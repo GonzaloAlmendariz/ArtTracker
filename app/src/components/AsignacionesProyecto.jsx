@@ -163,7 +163,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                     id={`recurso-${proyecto.id}-${responsabilidad}`}
                     value={recursos[responsabilidad]}
                     maxLength={120}
-                    placeholder={responsabilidad === 'recopilador' ? 'Ej. Kobo Toolbox' : 'Ej. Prosecnur'}
+                    placeholder={responsabilidad === 'recopilador' ? 'Ej. herramienta de recolección' : 'Ej. plataforma de seguimiento'}
                     onChange={(event) => setRecursos((actual) => ({ ...actual, [responsabilidad]: event.target.value }))}
                   />
                   <button type="submit" disabled={!recursoLimpio(recursos[responsabilidad])}

@@ -12,6 +12,7 @@
 //   POST /api/cambios            guarda cambios pequeños y los fusiona con lo vigente (editores)
 //   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
+//   GET  /api/equipo/vista       vista del equipo (coordinación; equipo si está abierta; ver equipo.js)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)
 //   GET  /api/respaldos          respaldos por hora                 (editores)
@@ -30,6 +31,7 @@
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { bucketDe } from './almacen-do.js';
+import { rutaEquipo } from './equipo.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, listarEnlaces, PAGINA_ENTRAR, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -236,6 +238,7 @@ async function cambiosDeSesion(request, env, usuario) {
 async function api(request, env, usuario, ruta) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
+  { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
 
   if (ruta === '/api/version' && metodo === 'GET') {
     return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });

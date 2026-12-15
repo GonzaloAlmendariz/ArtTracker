@@ -104,6 +104,7 @@ const TOPE_KEEPALIVE = 60 * 1024;
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
   version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null, alConfirmar = null,
+  comoEquipo = false,
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
@@ -227,6 +228,15 @@ export function crearBackendNube({
 
   const backend = {
     async load() {
+      // «Ver como equipo» (coordinación): solo la vista del equipo, en lectura.
+      if (comoEquipo) {
+        const vista = await fetchImpl(url('/api/equipo/vista'), { credentials: 'same-origin', cache: 'no-store' });
+        if (vista.status === 401) alSinSesion();
+        if (!vista.ok) throw new Error(await mensajeDe(vista));
+        soloConsulta = true;
+        etag = null;
+        return (await vista.json()).datos ?? null;
+      }
       const respuesta = await fetchImpl(url('/api/datos'), { credentials: 'same-origin', cache: 'no-store' });
       if (respuesta.status === 401) alSinSesion();
       if (respuesta.status === 404) {
@@ -235,6 +245,14 @@ export function crearBackendNube({
         return null;
       }
       if (respuesta.status === 403) {
+        // Quien no edita lee la vista del equipo si coordinación la abrió;
+        // si no, la consulta recortada de siempre.
+        const vista = await fetchImpl(url('/api/equipo/vista'), { credentials: 'same-origin', cache: 'no-store' });
+        if (vista.ok) {
+          soloConsulta = true;
+          etag = null;
+          return (await vista.json()).datos ?? null;
+        }
         const consulta = await fetchImpl(url('/api/consulta'), { credentials: 'same-origin', cache: 'no-store' });
         if (!consulta.ok) throw new Error(await mensajeDe(consulta));
         soloConsulta = true;

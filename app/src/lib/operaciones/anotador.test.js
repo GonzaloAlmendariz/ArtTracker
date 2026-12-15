@@ -10,9 +10,9 @@ const datos = () => demoDataset({ hoy: HOY });
 
 const CORREO = `De: Contraparte <contraparte@example.com>
 Asunto: RE: Encuesta de satisfacción ciudadana - cronograma
-Hola Gonzalo,
+Hola Andrés,
 - Se acordó con el cliente que el trabajo de campo termina el 21 de agosto.
-- Renzo envía la base limpia el viernes.
+- Bruno envía la base limpia el viernes.
 - Quedamos en esperar la aprobación del cliente hasta el 30 de julio.
 Saludos,
 Ana
@@ -103,7 +103,7 @@ test('proveedor de IA opcional: se valida y nunca se aplica solo', async () => {
 
 test('sin la nota, lo acordado se aplica igual, sin origen', () => {
   const d = datos();
-  const r = anotar(d, { texto: 'Encuesta de satisfacción ciudadana:\n- Renzo envía la base limpia el viernes.', tipo: 'reporte' }, ctx);
+  const r = anotar(d, { texto: 'Encuesta de satisfacción ciudadana:\n- Bruno envía la base limpia el viernes.', tipo: 'reporte' }, ctx);
   const sinNota = operacionesMarcadas(r.propuestas, r.propuestas.filter((p) => p.op !== 'nota.registrar').map((p) => p.id));
   assert.ok(sinNota.some((o) => o.op === 'micro.crear' && !o.args.origen));
   const lote = aplicarLote(d, sinNota, ctx);

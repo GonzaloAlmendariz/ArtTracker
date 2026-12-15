@@ -6,32 +6,6 @@ import { horasADias, leerDisponibilidadSemanal } from './availability.js';
 import { responsablesActivos } from './team-management.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
-export const PRACTICANTES_CUANTITATIVOS = Object.freeze([
-  { id: 'r-pulso-renzo', nombreFuente: 'Renzo', nombre: 'Renzo' },
-  { id: 'r-pulso-kamila', nombreFuente: 'Kamila', nombre: 'Camila' },
-  { id: 'r-pulso-ulises', nombreFuente: 'Ulises', nombre: 'Ulises' },
-]);
-
-export function datosEquipoCuantitativo(data) {
-  const activos = responsablesActivos(data);
-  const usados = new Set();
-  const responsables = PRACTICANTES_CUANTITATIVOS.flatMap((miembro) => {
-    const encontrado = activos.find((persona) => persona.id === miembro.id)
-      ?? activos.find((persona) => String(persona.nombre).trim().toLocaleLowerCase('es')
-        === miembro.nombreFuente.toLocaleLowerCase('es'));
-    if (!encontrado || usados.has(encontrado.id)) return [];
-    usados.add(encontrado.id);
-    return [{ ...encontrado, nombre: miembro.nombre, rol: 'practicante' }];
-  });
-  const ids = new Set(responsables.map((persona) => persona.id));
-  return {
-    ...data,
-    responsables,
-    macros: (data?.macros ?? []).filter((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id))),
-    micros: (data?.micros ?? []).filter((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id))),
-  };
-}
-
 export function capacidadDisponibleDias(data, responsableId, semana) {
   const disponibilidad = leerDisponibilidadSemanal(data?.disponibilidades, responsableId, semana);
   return disponibilidad ? horasADias(disponibilidad.horasDisponibles) : SOBRECARGA_DIAS;

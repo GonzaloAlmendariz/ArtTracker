@@ -121,7 +121,7 @@ test('API: lote con referencias y anotador', async () => {
   assert.equal(lote.status, 200, JSON.stringify(r));
   const micro = estado().datos.micros.find((m) => m.nombre === 'Enviar base limpia');
   assert.ok(estado().datos.proyectos.find((p) => p.id === macro.proyectoId).entregables.some((e) => e.microId === micro.id));
-  const anotado = await (await pedir(api, '/api/v1/anotador', { clave: claves.lectura, metodo: 'POST', cuerpo: { texto: 'Encuesta de satisfacción ciudadana:\n- Renzo envía la base limpia el viernes.', tipo: 'reporte' } })).json();
+  const anotado = await (await pedir(api, '/api/v1/anotador', { clave: claves.lectura, metodo: 'POST', cuerpo: { texto: 'Encuesta de satisfacción ciudadana:\n- Bruno envía la base limpia el viernes.', tipo: 'reporte' } })).json();
   assert.ok(anotado.propuestas.length >= 1);
 });
 

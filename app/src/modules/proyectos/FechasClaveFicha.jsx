@@ -1,5 +1,5 @@
 // «Fechas clave» en la ficha (solo lectura): aprobación, entregables al
-// cliente, controles Pulso con fecha límite y fecha final, en orden de fecha.
+// cliente, controles de etapa con fecha límite y fecha final, en orden de fecha.
 // Seleccionar una fila lleva a la sección donde se edita; aquí no se cambia
 // ningún dato.
 import { useMemo } from 'react';
@@ -19,7 +19,7 @@ const TIPO_LABEL = {
   aprobacion: 'Aprobación',
   'fecha-final': 'Fecha final',
   entregable: 'Entregable',
-  control: 'Control Pulso',
+  control: 'Control de etapa',
 };
 
 const SECCION_LABEL = {

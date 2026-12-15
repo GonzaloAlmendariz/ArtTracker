@@ -247,6 +247,7 @@ test('un correo que solo consulta carga la vista recortada y no intenta guardar'
   const fetchImpl = async (url, { method = 'GET' } = {}) => {
     pedidas.push(`${method} ${url}`);
     if (url === '/api/datos') return new Response('{"ok":false,"error":"Tu correo puede consultar, pero no editar."}', { status: 403 });
+    if (url === '/api/equipo/vista') return new Response('{"ok":false,"codigo":"equipo_cerrado"}', { status: 403 });
     if (url === '/api/consulta') return new Response(JSON.stringify({ ok: true, datos: { proyectos: [{ id: 'p1' }] } }));
     throw new Error(`inesperada: ${url}`);
   };
@@ -254,7 +255,37 @@ test('un correo que solo consulta carga la vista recortada y no intenta guardar'
   assert.deepEqual(await backend.load(), { proyectos: [{ id: 'p1' }] });
   assert.equal(backend.soloConsulta(), true);
   await assert.rejects(backend.save({ proyectos: [] }), (e) => e instanceof SoloConsulta && e.soloConsulta);
-  assert.deepEqual(pedidas, ['GET /api/datos', 'GET /api/consulta']);
+  assert.deepEqual(pedidas, ['GET /api/datos', 'GET /api/equipo/vista', 'GET /api/consulta']);
+});
+
+test('quien no edita lee la vista del equipo cuando está abierta', async () => {
+  const pedidas = [];
+  const fetchImpl = async (url, { method = 'GET' } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/datos') return new Response('{"ok":false}', { status: 403 });
+    if (url === '/api/equipo/vista') return new Response(JSON.stringify({ ok: true, rol: 'equipo', datos: { vista: 'equipo', proyectos: [] } }));
+    throw new Error(`inesperada: ${url}`);
+  };
+  const backend = crearBackendNube({ fetchImpl });
+  assert.deepEqual(await backend.load(), { vista: 'equipo', proyectos: [] });
+  assert.equal(backend.soloConsulta(), true);
+  assert.deepEqual(pedidas, ['GET /api/datos', 'GET /api/equipo/vista']);
+});
+
+test('«Ver como equipo» carga solo la vista del equipo y no guarda', async () => {
+  const pedidas = [];
+  const fetchImpl = async (url, { method = 'GET' } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/equipo/vista') return new Response(JSON.stringify({ ok: true, rol: 'coordinacion', datos: { vista: 'equipo', proyectos: [{ id: 'p1' }] } }));
+    throw new Error(`inesperada: ${url}`);
+  };
+  const confirmados = [];
+  const backend = crearBackendNube({ fetchImpl, comoEquipo: true, alConfirmar: (d) => confirmados.push(d) });
+  assert.deepEqual(await backend.load(), { vista: 'equipo', proyectos: [{ id: 'p1' }] });
+  assert.equal(backend.soloConsulta(), true);
+  await assert.rejects(backend.save({ proyectos: [] }), (e) => e instanceof SoloConsulta);
+  assert.deepEqual(pedidas, ['GET /api/equipo/vista']);
+  assert.deepEqual(confirmados, [], 'la vista del equipo nunca pisa la copia local');
 });
 
 test('sin red, la carga falla marcada como sin conexión', async () => {

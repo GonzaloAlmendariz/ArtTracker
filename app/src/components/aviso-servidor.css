@@ -16,13 +16,15 @@
   box-shadow: var(--shadow-popover);
   color: var(--text-soft); font-size: var(--text-note); line-height: 1.45;
 }
-.aviso-servidor[data-tipo='version'] {
+.aviso-servidor[data-tipo='version'],
+.aviso-servidor[data-tipo='como-equipo'] {
   border-color: var(--primary-border);
   background: var(--primary-soft);
 }
 .aviso-servidor-texto { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 16rem; }
 .aviso-servidor-texto strong { color: var(--text); }
-.aviso-servidor[data-tipo='version'] .aviso-servidor-texto strong { color: var(--primary); }
+.aviso-servidor[data-tipo='version'] .aviso-servidor-texto strong,
+.aviso-servidor[data-tipo='como-equipo'] .aviso-servidor-texto strong { color: var(--primary); }
 @media (max-width: 767px) {
   .aviso-servidor { left: var(--space-2); right: var(--space-2); bottom: calc(var(--space-9) * 2); max-width: none; width: auto; transform: none; }
 }

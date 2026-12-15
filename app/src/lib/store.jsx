@@ -24,6 +24,8 @@ import { fijarAutorSesion } from './mutators.js';
 import { VERSION_APP } from './version-app.js';
 import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
+import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
+import { COMO_EQUIPO } from './como-equipo.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -53,7 +55,7 @@ const backendLocal = {
 };
 
 const esNube = import.meta.env.VITE_BACKEND === 'nube';
-const backendInicial = esNube ? crearBackendNube() : backendLocal;
+const backendInicial = esNube ? crearBackendNube({ comoEquipo: COMO_EQUIPO }) : backendLocal;
 // La conexión de la app de escritorio con el servidor (preload.cjs), si existe.
 const servidorEscritorio = () => (!esNube && typeof window !== 'undefined' ? window.arttracker?.servidor ?? null : null);
 // Sin conexión, cada cuánto se vuelve a probar el servidor.
@@ -123,6 +125,7 @@ export function StoreProvider({ children }) {
         fetchServidorRef.current = fetchPorIpc(srv.pedir);
         backendRef.current = crearBackendNube({
           fetchImpl: fetchServidorRef.current,
+          comoEquipo: COMO_EQUIPO,
           alSinSesion: () => { sinSesionRef.current = true; },
           // El servidor rechazó un guardado por versión vieja (426).
           alVersionVieja: () => {
@@ -440,17 +443,22 @@ export function StoreProvider({ children }) {
       error,
       setError,
       soloLectura,
+      // Hay servidor (web o escritorio conectado): «Ver como equipo» tiene sentido.
+      conServidor,
+      // «Ver como equipo»: la app muestra la vista del equipo, en lectura.
+      comoEquipo: COMO_EQUIPO,
       // App de escritorio con el servidor: { modo, motivo, sincronizado } o null.
       servidor,
       reintentarServidor,
       descargarRespaldo,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, conServidor, servidor, reintentarServidor, descargarRespaldo]
   );
   return (
     <StoreCtx.Provider value={value}>
       {children}
-      {servidor && <AvisoServidor estado={servidor} onReintentar={reintentarServidor} />}
+      {servidor && !COMO_EQUIPO && <AvisoServidor estado={servidor} onReintentar={reintentarServidor} />}
+      {COMO_EQUIPO && <AvisoComoEquipo />}
     </StoreCtx.Provider>
   );
 }

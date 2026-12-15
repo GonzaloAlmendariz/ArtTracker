@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  analizarPlanCapacidad, capacidadEfectivaPorSemana, datosEquipoCuantitativo, diagnosticoEsfuerzoDiario,
+  analizarPlanCapacidad, capacidadEfectivaPorSemana, diagnosticoEsfuerzoDiario,
   nivelCargaDiaria, nivelEsfuerzoActividad,
 } from './capacity-planning.js';
 import { normalizarAjustesCarga } from './domain.js';
@@ -211,25 +211,6 @@ test('los márgenes configurables corren los umbrales de alto y crítico', () =>
   const estricto = { margenAlto: 0, margenCritico: 1 };
   assert.equal(nivelCargaDiaria(2, 1, estricto), 3);
   assert.equal(nivelCargaDiaria(3, 1, estricto), 4);
-});
-
-test('el diagnóstico cuantitativo fija el roster en Renzo, Camila y Ulises', () => {
-  const data = escenario();
-  data.responsables = [
-    { id: 'r-pulso-gonzalo', nombre: 'Gonzalo' },
-    { id: 'r-pulso-renzo', nombre: 'Renzo' },
-    { id: 'r-pulso-kamila', nombre: 'Kamila' },
-    { id: 'r-pulso-ulises', nombre: 'Ulises' },
-  ];
-  data.macros[0].responsableId = 'r-pulso-renzo';
-  data.micros[0].responsableId = 'r-pulso-kamila';
-
-  const filtrados = datosEquipoCuantitativo(data);
-
-  assert.deepEqual(filtrados.responsables.map((persona) => persona.nombre), ['Renzo', 'Camila', 'Ulises']);
-  assert.ok(filtrados.responsables.every((persona) => persona.rol === 'practicante'));
-  assert.deepEqual(filtrados.macros.map((actividad) => actividad.responsableId), ['r-pulso-renzo']);
-  assert.deepEqual(filtrados.micros.map((actividad) => actividad.responsableId), ['r-pulso-kamila']);
 });
 
 // ---- capacidad efectiva del grupo por semana (override + tolerancia) ----

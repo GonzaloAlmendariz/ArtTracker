@@ -1,3 +1,4 @@
+import { leerEspacio } from '../lib/espacio.js';
 import { useMemo, useState } from 'react';
 import { calcularIndicadores } from '../lib/indicators.js';
 import { IconBuscar, IconIndicadores } from '../lib/icons.js';
@@ -38,6 +39,7 @@ export default function IndicadoresCartera({ data, navegar }) {
   const [grupo, setGrupo] = useState('todos');
   const [busqueda, setBusqueda] = useState('');
   const indicadores = useMemo(() => calcularIndicadores(data), [data]);
+  const titulo = `Indicadores de ${leerEspacio(data).metodologia}`;
   const medidos = indicadores.filter((i) => i.estado === 'medido').length;
   const parciales = indicadores.filter((i) => i.estado === 'parcial').length;
   const instrumentar = indicadores.length - medidos - parciales;
@@ -99,7 +101,7 @@ export default function IndicadoresCartera({ data, navegar }) {
     <ViewGrid template="rows-band-main" className="indicadores-page">
       <div className="indicadores-banda">
         <header className="view-toolbar indicadores-summary">
-          <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">Indicadores de Pulso</span><strong>{indicadores.length} indicadores</strong></span></div>
+          <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">{titulo}</span><strong>{indicadores.length} indicadores</strong></span></div>
           <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
             <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}<small>%</small></strong></span>
             <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} sin datos</span></div>
@@ -162,13 +164,13 @@ export default function IndicadoresCartera({ data, navegar }) {
           flush
           className="indicadores-matriz"
           bodyClassName="indicadores-columnas"
-          label="Indicadores de Pulso"
+          label={titulo}
         >
           {/* La región conserva su composición aun con filtro vacío: la grilla
               mantiene el alto, el vacío se centra en la celda de datos y la
               nota de segmentación queda como pie fijo de la región. */}
           <div className="indicadores-tabla-scroll">
-            <AppDataTable density="comfortable" caption="Indicadores de Pulso" className="indicadores-tabla">
+            <AppDataTable density="comfortable" caption={titulo} className="indicadores-tabla">
               <thead>
                 <tr>
                   <ColumnaOrdenable clave="id" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar} className="indicador-col-id">N.º</ColumnaOrdenable>

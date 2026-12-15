@@ -64,7 +64,7 @@ export function generarCalendarioICS(eventos, {
     'VERSION:2.0',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'PRODID:-//Pulso//ArtTracker 1.0//ES',
+    'PRODID:-//ArtTracker//ArtTracker 1.0//ES',
     `X-WR-CALNAME:${escaparTexto(nombre)}`,
     `X-WR-TIMEZONE:${TZID}`,
     'BEGIN:VTIMEZONE',

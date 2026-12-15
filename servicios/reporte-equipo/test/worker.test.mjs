@@ -15,14 +15,14 @@ const hoja = (fecha = FECHA, personas = null) => ({
   horaLimite: '17:40',
   proyectos: [{ id: 'p1', nombre: 'Encuesta Lima', codigo: 'EL', color: '#2a7' }, { id: 'p2', nombre: 'Estudio Sur', codigo: 'ES', color: '#a72' }],
   personas: personas ?? [
-    { token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
+    { token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Carla', tareas: [
       { clave: 'micro:m1', tipo: 'micro', titulo: 'Limpiar base', proyectoId: 'p1', plazo: 'Día 2 de 4',
         fase: { id: 'f1', nombre: 'Procesamiento y sistematización' },
-        macro: { id: 'ma1', nombre: 'Procesamiento' }, companeros: ['Renzo'],
+        macro: { id: 'ma1', nombre: 'Procesamiento' }, companeros: ['Sergio'],
         entregables: [{ id: 'd1', nombre: 'Base depurada', fecha: '2026-10-05', estado: 'en_curso', estadoTexto: 'En curso' }] },
       { clave: 'fija:f1', tipo: 'fija', titulo: 'Pasar fichas', proyectoId: null, plazo: 'Todos los días' },
     ] },
-    { token: TOKEN_R, responsableId: 'r-renzo', nombre: 'Renzo', tareas: [] },
+    { token: TOKEN_R, responsableId: 'r-renzo', nombre: 'Sergio', tareas: [] },
   ],
 });
 
@@ -51,7 +51,7 @@ test('publicar la hoja, abrir el enlace, enviar y leer el reporte', async () => 
   assert.deepEqual(pub.publicadas, [FECHA]);
 
   const abierta = await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json();
-  assert.equal(abierta.nombre, 'Kamila');
+  assert.equal(abierta.nombre, 'Carla');
   assert.equal(abierta.tareas.length, 2);
   assert.equal(abierta.proyectos[0].id, 'p1', 'primero el proyecto donde tiene tareas');
   assert.equal(abierta.reporte, null);
@@ -100,7 +100,7 @@ test('«Me trabé» sin motivo y un reporte vacío se rechazan', async () => {
 
 test('un evento se informa como realizado o reprogramado, con la nueva fecha', async () => {
   const env = nuevoEnv();
-  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
+  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Carla', tareas: [
     { clave: 'macro:cap', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p1', plazo: 'Para hoy' },
     { clave: 'micro:m1', tipo: 'micro', titulo: 'Limpiar base', proyectoId: 'p1', plazo: 'Día 2 de 4' },
   ] }]);
@@ -121,7 +121,7 @@ test('un evento se informa como realizado o reprogramado, con la nueva fecha', a
 
 test('un evento también se informa como cualquier tarea', async () => {
   const env = nuevoEnv();
-  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
+  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Carla', tareas: [
     { clave: 'macro:cap', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p1', plazo: 'Hoy a las 09:00' },
   ] }]);
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [conEvento] }, { dueno: true });
@@ -169,9 +169,9 @@ test('la página del formulario se entrega con política de contenido estricta',
 
 test('texto del aviso nombra a quién envió y a quién falta', () => {
   const h = hoja();
-  assert.equal(textoAviso(h, [{ responsableId: 'r-kamila' }]), 'Recibidos: Kamila. Pendientes: Renzo.');
-  assert.equal(textoAviso(h, []), 'Ningún reporte recibido. Pendientes: Kamila, Renzo.');
-  assert.equal(textoAviso(h, [{ responsableId: 'r-kamila' }, { responsableId: 'r-renzo' }]), 'Reportes completos: Kamila, Renzo.');
+  assert.equal(textoAviso(h, [{ responsableId: 'r-kamila' }]), 'Recibidos: Carla. Pendientes: Sergio.');
+  assert.equal(textoAviso(h, []), 'Ningún reporte recibido. Pendientes: Carla, Sergio.');
+  assert.equal(textoAviso(h, [{ responsableId: 'r-kamila' }, { responsableId: 'r-renzo' }]), 'Reportes completos: Carla, Sergio.');
 });
 
 test('el aviso al teléfono sale una sola vez, después de la hora límite', async () => {
@@ -184,7 +184,7 @@ test('el aviso al teléfono sale una sola vez, después de la hora límite', asy
   assert.equal((await avisarSiToca(env, despues, fetchFalso)).avisado, true);
   assert.equal((await avisarSiToca(env, despues + 600000, fetchFalso)).motivo, 'ya-avisado');
   assert.equal(enviados.length, 1);
-  assert.match(enviados[0].body, /Pendientes: Kamila, Renzo/);
+  assert.match(enviados[0].body, /Pendientes: Carla, Sergio/);
 });
 
 test('la hoja trae lo que la persona contó de cada tarea la última vez', async () => {
@@ -211,7 +211,7 @@ test('la hoja conserva fase, compañeros y entregables, y el reporte informa su 
   const abierta = await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json();
   assert.equal(abierta.tareas[0].macro.nombre, 'Procesamiento');
   assert.equal(abierta.tareas[0].fase.nombre, 'Procesamiento y sistematización');
-  assert.deepEqual(abierta.tareas[0].companeros, ['Renzo']);
+  assert.deepEqual(abierta.tareas[0].companeros, ['Sergio']);
   assert.equal(abierta.tareas[0].entregables[0].nombre, 'Base depurada');
   assert.equal(abierta.cargo, 'Practicante');
   assert.deepEqual(abierta.funciones, { p1: ['Ejecuta'] });
@@ -227,7 +227,7 @@ test('el enlace del equipo lista quién reporta hoy y quién ya envió', async (
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [{ ...hoja(), equipo: EQUIPO }] }, { dueno: true });
   await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: FECHA, general: 'Listo' });
   const lista = await (await pedir(env, 'GET', `/api/equipo/${EQUIPO}`)).json();
-  assert.deepEqual(lista.personas.map((p) => [p.nombre, Boolean(p.enviadoEn)]), [['Kamila', true], ['Renzo', false]]);
+  assert.deepEqual(lista.personas.map((p) => [p.nombre, Boolean(p.enviadoEn)]), [['Carla', true], ['Sergio', false]]);
   assert.equal(lista.personas[0].token, TOKEN_K);
   assert.equal((await pedir(env, 'GET', `/api/equipo/${'f'.repeat(32)}`)).status, 404);
   assert.equal((await pedir(env, 'GET', `/equipo/${EQUIPO}`)).status, 200);
@@ -241,5 +241,5 @@ test('el aviso de producto listo sale en el momento y el dueño lo lee', async (
   assert.equal((await pedir(env, 'POST', `/api/r/${TOKEN_K}/listo`, { entregableId: 'ajeno' })).status, 404);
   assert.equal((await pedir(env, 'GET', `/api/dueno/avisos?desde=${FECHA}`)).status, 401);
   const { avisos } = await (await pedir(env, 'GET', `/api/dueno/avisos?desde=${FECHA}`, null, { dueno: true })).json();
-  assert.deepEqual(avisos.map((a) => [a.nombre, a.entregable, a.tareaClave, a.proyectoId]), [['Kamila', 'Base depurada', 'micro:m1', 'p1']]);
+  assert.deepEqual(avisos.map((a) => [a.nombre, a.entregable, a.tareaClave, a.proyectoId]), [['Carla', 'Base depurada', 'micro:m1', 'p1']]);
 });

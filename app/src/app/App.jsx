@@ -64,6 +64,7 @@ const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
 const AjustesModulos = lazy(() => import('../components/AjustesModulos.jsx'));
+const AjustesEspacio = lazy(() => import('../components/AjustesEspacio.jsx'));
 
 const ICONO_MODULO = {
   panorama: IconPuerto,
@@ -441,7 +442,7 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
+  const { data, mutate, exportar, importar, error, setError, soloLectura = false, conServidor = false } = useStore();
   useSincronizarReporte(data, mutate);
   // El servidor ya no acepta guardados de esta copia de la app (426): un solo
   // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».
@@ -464,6 +465,7 @@ function Shell({ tema, onCambiarTema }) {
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
+  const [espacioAbierto, setEspacioAbierto] = useState(false);
   const [atajosAbierto, setAtajosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
@@ -839,11 +841,14 @@ function Shell({ tema, onCambiarTema }) {
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />
+      {espacioAbierto && !soloLectura && (
+        <Suspense fallback={null}><AjustesEspacio data={data} mutate={mutate} conServidor={conServidor} onCerrar={() => setEspacioAbierto(false)} /></Suspense>
+      )}
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onEspacio={() => { setAjustesAbierto(false); setEspacioAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>

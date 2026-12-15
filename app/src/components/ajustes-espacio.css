@@ -1,0 +1,9 @@
+/* Ajustes del espacio: bloques tranquilos, como Ajustes › Módulos. */
+.ajustes-espacio-bloque {
+  display: grid; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface-paper);
+}
+.ajustes-espacio-detalle { font-size: var(--text-caption); color: var(--text-faint); line-height: 1.4; }
+.ajustes-espacio-ver { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }

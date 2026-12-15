@@ -1,3 +1,4 @@
+import { leerEspacio } from '../lib/espacio.js';
 import { useId, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import * as mut from '../lib/mutators.js';
@@ -94,6 +95,7 @@ const ESTADO_RIESGO_LABEL = { abierto: 'abierto', mitigando: 'mitigando', cerrad
 export default function ControlProyecto({ data, proyecto, mutate }) {
   const toast = useToast();
   const personasActivas = responsablesActivos(data);
+  const { metodologia } = leerEspacio(data);
   // Los selectores del riesgo cambian con un clic y sin confirmación (U27):
   // dejan aviso con Deshacer. Título y mitigación se escriben y no lo necesitan.
   const cambiarRiesgo = (riesgo, patch, detalle) => aplicarConDeshacer({
@@ -148,7 +150,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
       <header className="panel control-hero">
         {/* Cabecera en una barra (U38, como la del Plan): la descripción y las
             cifras en línea, sin recuadros por número. */}
-        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso</p>
+        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología {metodologia}</p>
         <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
           <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
           <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
@@ -161,7 +163,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
 
       <div className="control-cuerpo">
         <ViewRegion
-          eyebrow="Metodología Pulso"
+          eyebrow={`Metodología ${metodologia}`}
           title="Controles por etapa"
           meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} cumplidos</span>}
           className="compuertas-panel"
@@ -357,7 +359,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               })}
               {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de los controles</li>}
             </ol>
-            <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Basado en la metodología Pulso.</span></footer>
+            <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Basado en la metodología {metodologia}.</span></footer>
           </ViewRegion>
         </div>
       </div>

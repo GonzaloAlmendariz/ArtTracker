@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { demoDataset } from '../demo-dataset.js';
+import { migrarDatos } from '../domain.js';
+import { vistaEquipo } from './consultas.js';
+
+// Campos de gestión que nunca deben llegar al equipo. Si una clave nueva del
+// modelo aparece en la vista, la prueba de «solo campos conocidos» falla.
+const GESTION = [
+  'presupuesto', 'propuestaEconomica', 'riesgos', 'controles', 'desempeno', 'oportunidades', 'lecciones',
+  'bitacora', 'eventos', 'disponibilidades', 'ajustesCarga', 'cierresDia', 'reportesDia', 'tareasFijas',
+  'gruposEquipo', 'grupoId', 'correo', 'rol', 'calendarioExternoUrl', 'reporteEquipo', 'miResponsableId',
+  'plantillaCierre', 'equipoAbierto', 'fuente', 'importSource', 'cronogramaImportaciones', 'preimage',
+  'historialSistema', 'motivo', 'cierre', 'notas', 'valorEstimado', 'esfuerzo', 'esfuerzoPorResponsable',
+];
+
+const conGestion = () => {
+  const d = migrarDatos(demoDataset({ hoy: '2026-07-22', conReporte: true }));
+  d.ajustes = {
+    ...d.ajustes,
+    calendarioExternoUrl: 'https://calendar.google.com/calendar/ical/privado/basic.ics',
+    espacio: { organizacion: 'Org de prueba', plantillaCierre: ['Paso secreto'], equipoAbierto: true },
+  };
+  d.responsables = d.responsables.map((r) => ({ ...r, correo: `${r.id}@ejemplo.org` }));
+  const p = d.proyectos[0];
+  p.presupuesto = { ...p.presupuesto, montoTotal: 987654 };
+  p.riesgos = [{ id: 'rg1', descripcion: 'RIESGO-CANARIO' }];
+  p.fuente = '/Users/alguien/privado.xlsx';
+  p.entregables[0] = {
+    ...p.entregables[0],
+    rondas: [{
+      n: 1, enviadoEn: '2026-07-20T15:00:00.000Z', enviadoPor: 'r1', resultado: 'con_observaciones', comentarios: 'Revisar la pregunta 4',
+      observaciones: [{ id: 'o1', texto: 'Falta la opción «otro»', estado: 'pendiente', notaPrivada: 'NOTA-CANARIO' }],
+      motivoInterno: 'MOTIVO-CANARIO',
+    }],
+  };
+  return d;
+};
+
+const clavesDe = (valor, claves = new Set()) => {
+  if (Array.isArray(valor)) valor.forEach((v) => clavesDe(v, claves));
+  else if (valor && typeof valor === 'object') {
+    for (const [k, v] of Object.entries(valor)) { claves.add(k); clavesDe(v, claves); }
+  }
+  return claves;
+};
+
+test('ningún campo de gestión aparece en la vista del equipo', () => {
+  const vista = vistaEquipo(conGestion());
+  const claves = clavesDe(vista);
+  for (const campo of GESTION) assert.equal(claves.has(campo), false, `«${campo}» no debe salir en la vista del equipo`);
+  const texto = JSON.stringify(vista);
+  for (const canario of ['987654', 'RIESGO-CANARIO', 'NOTA-CANARIO', 'MOTIVO-CANARIO', 'privado.xlsx', 'calendar.google.com', '@ejemplo.org', 'Paso secreto']) {
+    assert.equal(texto.includes(canario), false, `«${canario}» no debe salir en la vista del equipo`);
+  }
+});
+
+test('la vista del equipo trae el trabajo de todos con sus rondas y observaciones', () => {
+  const d = conGestion();
+  const vista = vistaEquipo(d);
+  assert.equal(vista.vista, 'equipo');
+  assert.equal(vista.proyectos.length, d.proyectos.length);
+  assert.equal(vista.macros.length, d.macros.length);
+  assert.equal(vista.micros.length, d.micros.length);
+  const ronda = vista.proyectos[0].entregables[0].rondas[0];
+  assert.equal(ronda.comentarios, 'Revisar la pregunta 4');
+  assert.deepEqual(ronda.observaciones, [{ id: 'o1', texto: 'Falta la opción «otro»', estado: 'pendiente' }]);
+  assert.deepEqual(vista.ajustes, { espacio: { organizacion: 'Org de prueba', metodologia: 'Pulso', tiposCliente: [{ id: 'interno', nombre: 'Interno' }, { id: 'externo', nombre: 'Externo' }] } });
+  assert.ok(vista.responsables.every((r) => Object.keys(r).every((k) => ['id', 'nombre', 'iniciales', 'estado'].includes(k))));
+});
+
+test('la vista del equipo se abre con la misma migración que los datos completos', () => {
+  const migrada = migrarDatos(vistaEquipo(conGestion()));
+  assert.ok(Array.isArray(migrada.proyectos) && migrada.proyectos.length > 0);
+  assert.deepEqual(migrada.bitacora, []);
+  assert.deepEqual(migrada.oportunidades, []);
+});
+
+test('la vista del equipo tolera datos vacíos', () => {
+  const vista = vistaEquipo(null);
+  assert.deepEqual(vista.proyectos, []);
+  assert.equal(vista.ajustes.espacio.organizacion, 'Pulso');
+});

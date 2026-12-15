@@ -10,6 +10,9 @@ import { diaEnZona } from './reloj.js';
 import { campoEnCurso, lineaDeCampo } from './campo.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
 import { proyectoFinalizado } from '../project-lifecycle.js';
+import { CAMPOS_RONDA, redactarSnapshot } from '../web-snapshot.js';
+import { quitarSecretos } from '../secretos.js';
+import { espacioPublico } from '../espacio.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const quitarVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
@@ -253,4 +256,49 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
   ];
   const texto = lineas.length > 1 ? lineas.join('\n\n') : `${lineas[0]}\n\nNada atrasado, nada vencido y sin entregas esta semana.`;
   return { ...datos, texto };
+}
+
+// Vista del equipo: lo que lee alguien con rol «equipo» (y coordinación con
+// «Ver como equipo»). Es el trabajo de todos con la misma forma de los datos,
+// para que la app la abra en modo lectura: proyectos, fases, cronograma y
+// entregables con sus rondas, comentarios y observaciones. LISTA BLANCA, sobre
+// la del snapshot (web-snapshot.js): un campo nuevo queda fuera hasta que se
+// agregue aquí a propósito. Quedan fuera las vistas de gestión: grupos y
+// disponibilidad del equipo, carga, presupuesto, propuesta económica, riesgos y
+// controles, oportunidades, lecciones, la bitácora (notas del dueño), el
+// calendario, el cierre del día, los reportes del equipo, los ajustes (salvo
+// los nombres públicos del espacio) y los secretos.
+export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'llegoSinHora']);
+export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado']);
+export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
+
+const elegir = (o, campos) => Object.fromEntries(campos.filter((c) => o?.[c] !== undefined).map((c) => [c, o[c]]));
+
+const rondaEquipo = (r) => {
+  const limpia = elegir(r, CAMPOS_RONDA_EQUIPO);
+  if (Array.isArray(r?.observaciones)) limpia.observaciones = r.observaciones.map((o) => elegir(o, CAMPOS_OBSERVACION_EQUIPO));
+  return limpia;
+};
+
+export function vistaEquipo(d) {
+  const base = redactarSnapshot(quitarSecretos(d ?? {}));
+  const originales = new Map(lista(d?.proyectos).map((p) => [p.id, p]));
+  const proyectos = base.proyectos.map((p) => {
+    const entregables = new Map(lista(originales.get(p.id)?.entregables).map((e) => [e.id, e]));
+    return {
+      ...p,
+      entregables: p.entregables.map((e) => {
+        const rondas = entregables.get(e.id)?.rondas;
+        return Array.isArray(rondas) ? { ...e, rondas: rondas.map(rondaEquipo) } : e;
+      }),
+    };
+  });
+  const { gruposEquipo: _grupos, ...resto } = base;
+  return {
+    ...resto,
+    vista: 'equipo',
+    proyectos,
+    responsables: lista(d?.responsables).map((r) => elegir(r, CAMPOS_PERSONA_EQUIPO)),
+    ajustes: { espacio: espacioPublico(d) },
+  };
 }

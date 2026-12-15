@@ -1211,7 +1211,7 @@ const SCRIPT = String.raw`
         { clave: 'fija:2', tipo: 'fija', titulo: 'Escaneo de las fichas del día', proyectoId: 'p-sat', plazo: 'Lunes a viernes, mientras dure el campo',
           fase: { id: 'f-campo', nombre: 'Trabajo de campo' }, macro: { id: 'm-campo', nombre: 'Supervisión del trabajo de campo' } },
         { clave: 'micro:1', tipo: 'micro', titulo: 'Depuración de la base del piloto', proyectoId: 'p-hab', plazo: 'Día 2 de 4',
-          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' }, companeros: ['Renzo Vargas'],
+          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' }, companeros: ['Sergio Vargas'],
           anterior: { fecha: ayer, avance: 'avance', nota: 'Revisión de 60 de 180 casos.' },
           entregables: [{ id: 'd-base', nombre: 'Base depurada del piloto', fecha: manana, estado: 'en_curso', estadoTexto: 'En curso',
             ciclo: { fase: 'elaboracion', ronda: 0, comentarios: '', plazo: null, fechaRevision: hoy } }] },
@@ -1226,7 +1226,7 @@ const SCRIPT = String.raw`
         { clave: 'macro:2', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p-sat', plazo: 'Para hoy',
           fase: { id: 'f-campo', nombre: 'Trabajo de campo' } },
         { clave: 'micro:2', tipo: 'micro', titulo: 'Ajuste de preguntas filtro', proyectoId: 'p-sat', plazo: 'Fecha prevista: lunes', vencida: true,
-          fase: { id: 'f-dis', nombre: 'Diseño' }, macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Kamila Ríos', 'Renzo Vargas'],
+          fase: { id: 'f-dis', nombre: 'Diseño' }, macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Carla Ríos', 'Sergio Vargas'],
           anterior: { fecha: ayer, avance: 'trabada', nota: 'Pendiente la versión final del cuestionario.' } },
         { clave: 'compromiso:2', tipo: 'compromiso', titulo: 'Enviar la versión corregida del cuestionario al cliente', proyectoId: 'p-sat', plazo: 'Fecha prevista: mañana' },
         { clave: 'compromiso:1', tipo: 'compromiso', titulo: 'Envío del acta de reunión al equipo', proyectoId: null, plazo: 'Para hoy' }

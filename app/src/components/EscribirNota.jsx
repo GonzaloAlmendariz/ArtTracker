@@ -17,7 +17,7 @@ import './pegar-y-anotar.css';
 
 // Notas › «Escribir nota» (dic 2026): una sola manera de escribir. Texto
 // libre, sin elegir tipo ni sintaxis; mientras se escribe no se colorea, no
-// se autocompleta ni se convierte nada (regla de Gonzalo, 12 dic). Al guardar,
+// se autocompleta ni se convierte nada (regla del dueño, 12 dic). Al guardar,
 // la nota se guarda tal cual (partida por proyecto si sus encabezados nombran
 // varios) y, aparte, el anotador propone tareas o cambios de fecha que se
 // pueden aceptar, todas o ninguna. Ignorarlas no cuesta nada.
@@ -131,7 +131,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                 spellCheck
                 autoFocus
                 aria-describedby="escribir-nota-ayuda"
-                placeholder={'Encuesta de satisfacción:\n- Kamila envía la base limpia el viernes.\n- Se movió la entrega del informe al 18 dic.\n\nO una sola línea, sin encabezados.'}
+                placeholder={'Encuesta de satisfacción:\n- Carla envía la base limpia el viernes.\n- Se movió la entrega del informe al 18 dic.\n\nO una sola línea, sin encabezados.'}
                 onChange={(event) => { setTexto(event.target.value); setFaltaProyecto(false); }}
               />
             </label>
