@@ -9,7 +9,7 @@ import { sugerenciasDeFecha } from './fechas-naturales.js';
 import { normalizar } from './piezas-de-corrido.js';
 
 export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
-const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha):([^)\n]*)\)/g;
+const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta):([^)\n]*)\)/g;
 const ENLACE = /https?:\/\/[^\s<>()]+[^\s<>().,;:!?¿¡"'»]/g;
 const MAX_OPCIONES = 6;
 const lista = (v) => (Array.isArray(v) ? v : []);

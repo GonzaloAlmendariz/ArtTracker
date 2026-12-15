@@ -8,8 +8,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
 import { IconEnviar } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { cuandoConHora } from '../../lib/revision.js';
-import { agruparMensajes, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
@@ -80,17 +79,20 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
             <span>{tipo === 'directo' ? 'Escribe el primer mensaje: solo lo leen ustedes.' : 'Todavía no hay mensajes aquí.'}</span>
           </li>
         )}
-        {grupos.map((grupo) => {
+        {grupos.map((grupo, i) => {
           const primero = grupo.mensajes[0];
           const propio = esPropio(primero);
           const autor = nombreDeAutor(primero, estado);
-          return (
+          const dia = diaDeMensaje(primero.en);
+          const nuevoDia = i === 0 || diaDeMensaje(grupos[i - 1].mensajes[0].en) !== dia;
+          return [
+            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
             <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
               {!propio && tipo !== 'directo' && <Iniciales nombre={autor} tamano="chica" />}
               <div className="chat-globos">
                 <p className="chat-globos-cabeza">
                   {!propio && tipo !== 'directo' && <strong>{autor}</strong>}
-                  <time className="tnum" dateTime={primero.en}>{cuandoConHora(primero.en, hoy)}</time>
+                  <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
                 </p>
                 {grupo.mensajes.map((m) => (
                   <div key={m.id} className="chat-globo" data-borrado={m.borradoEn ? '' : undefined}>
@@ -101,8 +103,8 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
                   </div>
                 ))}
               </div>
-            </li>
-          );
+            </li>,
+          ];
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
@@ -122,7 +124,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
         <TextArea
           label="Mensaje"
           isLabelHidden
-          placeholder={compacta ? 'Escribe… (@ persona, # proyecto, $ fecha)' : `Escribe en ${nombre}. @ persona, # proyecto o entregable, $ fecha`}
+          placeholder="Escribe un mensaje"
           value={texto}
           rows={1}
           autoFocus={autoFoco}

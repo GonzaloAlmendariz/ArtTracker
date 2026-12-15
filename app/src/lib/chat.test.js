@@ -66,3 +66,13 @@ test('ventanas del chat abajo: abrir, plegar, cerrar y tope', async () => {
   assert.deepEqual(cerrarVentana(v, 'p:3').map((x) => x.canal), ['p:1', 'p:2']);
   assert.deepEqual(recortarVentanas(v, 1).map((x) => x.canal), ['p:2']);
 });
+
+test('fechas del chat: hoy, ayer y fecha', async () => {
+  const { etiquetaDeDia, cuandoEnLista } = await import('./chat.js');
+  assert.equal(etiquetaDeDia('2026-12-15', '2026-12-15'), 'Hoy');
+  assert.equal(etiquetaDeDia('2026-12-14', '2026-12-15'), 'Ayer');
+  assert.match(etiquetaDeDia('2026-12-10', '2026-12-15'), /^Jueves 10/);
+  const d = new Date(2026, 11, 14, 9, 30);
+  assert.equal(cuandoEnLista(d.toISOString(), '2026-12-15'), 'Ayer');
+  assert.match(cuandoEnLista(new Date(2026, 11, 15, 9, 30).toISOString(), '2026-12-15'), /9:30/);
+});

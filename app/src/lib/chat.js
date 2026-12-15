@@ -93,3 +93,42 @@ export const plegarVentana = (ventanas, canal, plegada = true) =>
   lista(ventanas).map((v) => (v.canal === canal ? { ...v, plegada } : v));
 export const cerrarVentana = (ventanas, canal) => lista(ventanas).filter((v) => v.canal !== canal);
 export const recortarVentanas = (ventanas, maximo) => lista(ventanas).slice(Math.max(0, lista(ventanas).length - Math.max(0, maximo)));
+
+// Fechas del chat, como en un chat de teléfono. El día es el de quien mira.
+const diaLocal = (iso) => {
+  const d = new Date(iso ?? '');
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const ayerDe = (hoy) => {
+  const d = new Date(`${hoy}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+const HORA = new Intl.DateTimeFormat('es-PE', { hour: 'numeric', minute: '2-digit' });
+const DIA_LARGO = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const DIA_CORTO = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+export const horaDeMensaje = (iso) => {
+  const d = new Date(iso ?? '');
+  return Number.isNaN(d.getTime()) ? '' : HORA.format(d);
+};
+export const diaDeMensaje = diaLocal;
+
+// Separador entre días dentro de la conversación: «Hoy», «Ayer», «lunes 14 dic.».
+export function etiquetaDeDia(dia, hoy) {
+  if (!dia) return '';
+  if (dia === hoy) return 'Hoy';
+  if (hoy && dia === ayerDe(hoy)) return 'Ayer';
+  const texto = DIA_LARGO.format(new Date(`${dia}T12:00:00Z`)).replace(',', '');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+// Hora en la lista de conversaciones: la hora si es de hoy, «Ayer» o la fecha.
+export function cuandoEnLista(iso, hoy) {
+  const dia = diaLocal(iso);
+  if (!dia) return '';
+  if (dia === hoy) return horaDeMensaje(iso);
+  if (hoy && dia === ayerDe(hoy)) return 'Ayer';
+  return DIA_CORTO.format(new Date(`${dia}T12:00:00Z`));
+}

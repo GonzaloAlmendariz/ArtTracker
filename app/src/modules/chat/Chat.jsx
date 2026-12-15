@@ -57,7 +57,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
               </span>
             </header>
             <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} />
-            {vivo && <p className="chat-nota">Los mensajes llegan al instante.</p>}
+            <p className="chat-nota">@ nombra a una persona, # un proyecto o entregable y $ una fecha.{vivo ? ' Los mensajes llegan al instante.' : ''}</p>
           </section>
         )}
       </div>

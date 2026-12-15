@@ -4,7 +4,6 @@
 // barra de título o se cierran. Se puede seguir trabajando en el plan con el
 // chat abierto. En el celular no hay ventanas: el chat es una pantalla propia.
 import { useNavigate, useLocation } from 'react-router-dom';
-import { IconButton } from '../../components/ui.jsx';
 import { IconAmpliar, IconCerrar, IconChat, IconMinimizar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion, { Iniciales } from './Conversacion.jsx';
@@ -32,8 +31,8 @@ export default function DockChat() {
             <span>Chat</span>
             {noLeidos > 0 && <span className="chat-no-leidos tnum" aria-label={`${noLeidos} sin leer`}>{noLeidos}</span>}
           </button>
-          {listaAbierta && <IconButton className="btn-ghost" label="Abrir el chat en grande" Icon={IconAmpliar} onClick={() => ampliar(null)} />}
-          {listaAbierta && <IconButton className="btn-ghost" label="Plegar" Icon={IconMinimizar} onClick={() => setListaAbierta(false)} />}
+          {listaAbierta && <button type="button" className="chat-accion" aria-label="Abrir el chat en grande" title="Abrir el chat en grande" onClick={() => ampliar(null)}><IconAmpliar aria-hidden="true" /></button>}
+          {listaAbierta && <button type="button" className="chat-accion" aria-label="Plegar" title="Plegar" onClick={() => setListaAbierta(false)}><IconMinimizar aria-hidden="true" /></button>}
         </header>
         {listaAbierta && <ListaCanales onAbrir={abrir} />}
       </section>
@@ -49,9 +48,9 @@ export default function DockChat() {
                 <span className="chat-barra-nombre">{datos.nombre}</span>
                 {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" aria-label={`${datos.noLeidos} sin leer`}>{datos.noLeidos}</span>}
               </button>
-              {!plegada && <IconButton className="btn-ghost" label="Abrir en grande" Icon={IconAmpliar} onClick={() => ampliar(canal)} />}
-              {!plegada && <IconButton className="btn-ghost" label="Plegar" Icon={IconMinimizar} onClick={() => plegar(canal, true)} />}
-              <IconButton className="btn-ghost" label="Cerrar" Icon={IconCerrar} onClick={() => cerrar(canal)} />
+              {!plegada && <button type="button" className="chat-accion" aria-label="Abrir en grande" title="Abrir en grande" onClick={() => ampliar(canal)}><IconAmpliar aria-hidden="true" /></button>}
+              {!plegada && <button type="button" className="chat-accion" aria-label="Plegar" title="Plegar" onClick={() => plegar(canal, true)}><IconMinimizar aria-hidden="true" /></button>}
+              <button type="button" className="chat-accion" aria-label="Cerrar" title="Cerrar" onClick={() => cerrar(canal)}><IconCerrar aria-hidden="true" /></button>
             </header>
             {!plegada && <Conversacion canal={canal} tipo={datos.tipo} nombre={datos.nombre} compacta autoFoco />}
           </section>
