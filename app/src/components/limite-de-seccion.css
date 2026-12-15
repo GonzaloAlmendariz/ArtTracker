@@ -1,0 +1,4 @@
+/* Aviso cuando una sección no se pudo abrir (LimiteDeSeccion.jsx): una
+   tarjeta tranquila en el lugar de la sección, sin franjas ni brillos. */
+.seccion-con-error { min-height: 100%; padding: var(--space-3); }
+.seccion-con-error-tarjeta { display: grid; place-items: center; }

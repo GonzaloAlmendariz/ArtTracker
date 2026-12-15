@@ -4,6 +4,7 @@
 // La «línea económica» pone en fila lo ofertado, lo asignado en el
 // presupuesto, lo ejecutado y lo facturado al cierre.
 import { resumirPresupuestoProyecto } from './project-budget.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const fecha = (valor) => (typeof valor === 'string' && FECHA_ISO.test(valor) ? valor : '');
@@ -16,11 +17,12 @@ function monto(valor) {
 
 export function normalizarPropuestaEconomica(valor) {
   const origen = valor && typeof valor === 'object' && !Array.isArray(valor) ? valor : {};
-  return {
+  // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
+  return conservarDesconocidos(origen, ['montoOfertado', 'fechaPresentacion', 'fechaLimitePropuesta'], {
     montoOfertado: monto(origen.montoOfertado),
     fechaPresentacion: fecha(origen.fechaPresentacion),
     fechaLimitePropuesta: fecha(origen.fechaLimitePropuesta),
-  };
+  });
 }
 
 // Lo que el proyecto trae de su oportunidad. Se usa al convertirla.

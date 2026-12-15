@@ -14,6 +14,7 @@ import { compromisosPorResponsable } from './compromisos.js';
 import { esperaActiva, esperaVencida } from './esperas.js';
 import { momentoValido, vencioAhora } from './momento-dia.js';
 import { miPerfil } from './enfoque.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -80,7 +81,9 @@ export function ajustesCierreDia(data) {
   const origen = data?.ajustes?.cierreDia ?? {};
   const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(origen.hora ?? '') ? origen.hora : AJUSTES_CIERRE_DEFAULT.hora;
   const sabado = [...new Set(lista(origen.sabado).filter((id) => typeof id === 'string' && id))];
-  return { hora, aviso: origen.aviso !== false, sabado };
+  // Lo que esta versión no conoce pasa sin tocar: los mutadores guardan esta
+  // lectura de vuelta en ajustes.cierreDia (lib/campos-desconocidos.js).
+  return conservarDesconocidos(origen, ['hora', 'aviso', 'sabado'], { hora, aviso: origen.aviso !== false, sabado });
 }
 
 // Día de cierre: de lunes a viernes, y el sábado si alguien trabaja ese día;

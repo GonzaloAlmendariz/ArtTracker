@@ -5,6 +5,7 @@
 // SQLite (plan gratuito) o en R2 si se configura (ver almacen-do.js). Delante va Cloudflare
 // Access: sin login por correo no se llega ni a la app ni a la API.
 //
+//   GET  /api/version            versión mínima para guardar y versión servida (cualquier login)
 //   GET  /api/yo                 quién soy, si puedo editar y (si se une) mi persona del equipo
 //   GET  /api/datos              datos completos + ETag            (editores)
 //   PUT  /api/datos              guardar con If-Match / If-None-Match: *  (editores)
@@ -39,6 +40,8 @@ import { crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/s
 import { ESTADO_POR_CODIGO, leerCuerpo } from '../../../app/src/lib/operaciones/http.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
 import { quitarSecretos } from '../../../app/src/lib/secretos.js';
+import { CABECERA_VERSION, versionAlcanza } from '../../../app/src/lib/version-app.js';
+import { VERSION_SERVIDA, versionMinima } from './version.js';
 import { redactarSnapshot } from '../../../app/src/lib/web-snapshot.js';
 
 const CABECERAS = {
@@ -53,6 +56,20 @@ const json = (cuerpo, estado = 200, extra = {}) => new Response(JSON.stringify(c
   headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', ...extra },
 });
 const error = (mensaje, estado) => json({ ok: false, error: mensaje }, estado);
+
+// Versión mínima para escribir. El Worker se publica junto con dist-nube (la
+// app que sirve), así que por omisión es la versión con que se construyó esa
+// app: una pestaña o PWA abierta con una versión anterior no puede guardar
+// encima con su forma vieja de los datos. VERSION_MINIMA (variable del Worker)
+// la fija a mano; una inválida se ignora. Solo se bloquean las escrituras de la
+// app (PUT /api/datos, POST /api/operaciones); las lecturas, /api/v1 y /mcp no.
+// Versión mínima: ver version.js. El módulo principal del Worker solo puede
+// exportar funciones y clases (workerd no arranca con un texto exportado).
+const MENSAJE_VERSION_VIEJA = 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.';
+function versionVieja(request, env) {
+  if (versionAlcanza(request.headers.get(CABECERA_VERSION), versionMinima(env))) return null;
+  return json({ ok: false, codigo: 'version_vieja', error: MENSAJE_VERSION_VIEJA, errores: [MENSAJE_VERSION_VIEJA], minima: versionMinima(env) }, 426);
+}
 
 // Access usa cookie: una página ajena podría disparar un PUT con ella. Las
 // escrituras solo se aceptan desde la propia app.
@@ -164,6 +181,10 @@ async function api(request, env, usuario, ruta) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
 
+  if (ruta === '/api/version' && metodo === 'GET') {
+    return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });
+  }
+
   if (ruta === '/api/yo' && metodo === 'GET') {
     const yo = await identidadDe(env, usuario);
     return json({
@@ -177,6 +198,8 @@ async function api(request, env, usuario, ruta) {
     if (metodo !== 'POST') return errorV1(405, 'metodo', 'Método no permitido.', { allow: 'POST' });
     if (!usuario.editor) return errorV1(403, 'no_permitida', 'Tu acceso puede consultar, pero no editar.');
     if (!mismoOrigen(request)) return errorV1(403, 'no_permitida', 'Solo la propia app puede guardar.');
+    const vieja = versionVieja(request, env);
+    if (vieja) return vieja;
     return operacionesDeSesion(request, env, usuario);
   }
 
@@ -202,6 +225,8 @@ async function api(request, env, usuario, ruta) {
     }
     if (metodo === 'PUT') {
       if (!mismoOrigen(request)) return error('Solo la propia app puede guardar.', 403);
+      const vieja = versionVieja(request, env);
+      if (vieja) return vieja;
       if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
         return error('Los datos deben enviarse como JSON.', 415);
       }

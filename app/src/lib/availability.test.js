@@ -19,7 +19,9 @@ test('normaliza cualquier fecha válida al lunes ISO de su semana', () => {
   assert.equal(normalizarSemana('19/07/2026'), null);
 });
 
-test('normaliza registros de forma idempotente y sin conservar campos ajenos', () => {
+// Un campo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js):
+// lo pudo escribir una versión más nueva de la app en el mismo servidor.
+test('normaliza registros de forma idempotente y conserva los campos que no conoce', () => {
   const entrada = {
     responsableId: '  r-1 ',
     semana: '2026-07-23',
@@ -34,6 +36,7 @@ test('normaliza registros de forma idempotente y sin conservar campos ajenos', (
     horasDisponibles: 20,
     motivo: 'Jornada parcial',
     nota: 'Solo mañanas',
+    persistido: true,
   };
   const unaVez = normalizarDisponibilidadSemanal(entrada);
   assert.deepEqual(unaVez, esperado);

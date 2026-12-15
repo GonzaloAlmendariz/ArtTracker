@@ -13,6 +13,7 @@ import { diffDays } from './domain.js';
 import { compromisosDeCartera } from './compromisos.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { esperaEnTexto } from './espera-en-texto.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -28,11 +29,12 @@ export function normalizarEspera(espera, hoy) {
   const desde = dia(espera.desde) ?? dia(hoy);
   const hasta = dia(espera.hasta);
   const llegoEn = dia(espera.llegoEn);
-  return {
+  // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
+  return conservarDesconocidos(espera, ['de', 'que', 'desde', 'hasta', 'llegoEn'], {
     de, que, desde,
     ...(hasta ? { hasta } : {}),
     ...(llegoEn ? { llegoEn } : {}),
-  };
+  });
 }
 
 export const esperaActiva = (actividad) => Boolean(

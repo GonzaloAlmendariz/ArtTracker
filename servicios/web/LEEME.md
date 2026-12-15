@@ -51,6 +51,25 @@ vivan en una sola máquina.
 - **Secretos**: los tokens del reporte del equipo y la dirección privada de
   Google Calendar nunca salen en `/api/exportar` ni en `/api/consulta`.
 
+## Versión mínima para guardar
+
+Cada escritura de la app (`PUT /api/datos`, `POST /api/operaciones`) lleva su
+versión (`version` de `app/package.json`) en la cabecera `x-arttracker-version`.
+El Worker se publica junto con `dist-nube`, así que la versión mínima por
+omisión es la de la app que sirve: una pestaña o una PWA abierta con una
+versión anterior recibe `426` con
+`{ "ok": false, "codigo": "version_vieja", "error": "Hay una versión nueva de ArtTracker. Recarga para seguir guardando." }`
+y no guarda nada; la app muestra arriba un aviso fijo con «Recargar» y deja de
+intentar. Las versiones se comparan por número (1.10.0 > 1.9.0).
+
+- Solo frena si la versión sube: para que un cambio en la forma de los datos
+  deje fuera a las copias viejas, subir `version` en `app/package.json`.
+- `VERSION_MINIMA` (variable del Worker, opcional) fija otra mínima, por
+  ejemplo más baja para dejar guardar a una versión anterior; si no es semver
+  válido se ignora.
+- No se bloquean las lecturas, ni `/api/v1` ni `/mcp` (los usan agentes, no la
+  app), ni el resto de rutas de la API.
+
 ## Instalarla como app
 
 El build para la nube es una PWA: en el iPhone o el iPad, Safari › Compartir
@@ -64,6 +83,7 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 
 | Ruta | Quién | Qué hace |
 | --- | --- | --- |
+| `GET /api/version` | cualquier login | `{ ok, minima, servida }`: versión mínima de la app para guardar y versión de la app que sirve este despliegue (ver «Versión mínima para guardar») |
 | `GET /api/yo` | cualquier login | correo y si puede editar; `personaId` y `nombre` si la sesión se une a una persona del equipo |
 | `GET /api/datos` | editores | datos completos con `ETag` |
 | `PUT /api/datos` | editores | guarda con `If-Match: <etag>` o `If-None-Match: *` la primera vez; deja una entrada `guardado_completo` en el registro |

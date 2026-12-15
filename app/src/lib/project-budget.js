@@ -1,3 +1,4 @@
+import { conservarDesconocidos } from './campos-desconocidos.js';
 export const VERSION_PRESUPUESTO_PROYECTO = 1;
 export const MONEDAS_PRESUPUESTO = Object.freeze(['PEN', 'USD', 'EUR']);
 export const CATEGORIAS_PARTIDA = Object.freeze(['campo', 'procesamiento', 'personal', 'otro']);
@@ -10,13 +11,19 @@ const numeroNoNegativo = (valor) => {
 const texto = (valor, limite = 160) => String(valor ?? '').trim().slice(0, limite);
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
+const CAMPOS_PRESUPUESTO = Object.freeze(['version', 'moneda', 'asignado', 'partidas', 'horas']);
+const CAMPOS_PARTIDA = Object.freeze(['id', 'categoria', 'concepto', 'planificado', 'ejecutado']);
+const CAMPOS_HORAS = Object.freeze(['id', 'personaId', 'actividadClave', 'planificadas', 'reales']);
+
 export function normalizarPresupuestoProyecto(presupuesto, desempenoLegacy = {}) {
   const origen = presupuesto && typeof presupuesto === 'object' && !Array.isArray(presupuesto)
     ? presupuesto : {};
   const planLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoPlan);
   const usadoLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoUsado);
   const partidasOrigen = lista(origen.partidas);
-  const partidas = partidasOrigen.map((partida, indice) => ({
+  // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js),
+  // en el presupuesto, en cada partida y en cada registro de horas.
+  const partidas = partidasOrigen.map((partida, indice) => conservarDesconocidos(partida, CAMPOS_PARTIDA, {
     id: texto(partida?.id, 80) || `partida-${indice + 1}`,
     categoria: CATEGORIAS_PARTIDA.includes(partida?.categoria) ? partida.categoria : 'otro',
     concepto: texto(partida?.concepto) || 'Partida sin nombre',
@@ -32,7 +39,7 @@ export function normalizarPresupuestoProyecto(presupuesto, desempenoLegacy = {})
       ejecutado: usadoLegacy,
     });
   }
-  const horas = lista(origen.horas).map((registro, indice) => ({
+  const horas = lista(origen.horas).map((registro, indice) => conservarDesconocidos(registro, CAMPOS_HORAS, {
     id: texto(registro?.id, 80) || `horas-${indice + 1}`,
     personaId: texto(registro?.personaId, 80) || null,
     actividadClave: texto(registro?.actividadClave, 160) || null,
@@ -40,13 +47,13 @@ export function normalizarPresupuestoProyecto(presupuesto, desempenoLegacy = {})
     reales: numeroNoNegativo(registro?.reales),
   }));
   const totalPartidas = partidas.reduce((total, partida) => total + partida.planificado, 0);
-  return {
+  return conservarDesconocidos(origen, CAMPOS_PRESUPUESTO, {
     version: VERSION_PRESUPUESTO_PROYECTO,
     moneda: MONEDAS_PRESUPUESTO.includes(origen.moneda) ? origen.moneda : 'PEN',
     asignado: Math.max(numeroNoNegativo(origen.asignado), totalPartidas, planLegacy),
     partidas,
     horas,
-  };
+  });
 }
 
 export function resumirPresupuestoProyecto(proyecto) {

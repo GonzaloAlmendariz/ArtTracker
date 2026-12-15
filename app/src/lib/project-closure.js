@@ -1,3 +1,4 @@
+import { conservarDesconocidos } from './campos-desconocidos.js';
 // El cierre amplía la ficha de desempeño existente. No introduce una entidad
 // paralela: la integración futura aplicará esta transacción al proyecto y solo
 // entonces su estado pasará a cerrado.
@@ -95,12 +96,14 @@ const normalizarRegistroHistorial = (registro) => {
   ) return null;
   const validacion = validarBorradorCierreProyecto(registro);
   if (!validacion.valido) return null;
-  return {
+  // Un registro válido conserva lo que esta versión no conoce; uno inválido
+  // se descarta como siempre.
+  return conservarDesconocidos(registro, ['revision', 'versionContrato', 'formalizadoEn', ...Object.keys(validacion.valor)], {
     revision: registro.revision,
     versionContrato: VERSION_CONTRATO_CIERRE_PROYECTO,
     formalizadoEn: new Date(registro.formalizadoEn).toISOString(),
     ...validacion.valor,
-  };
+  });
 };
 
 export function listarCierresFormalizadosProyecto(proyecto = {}) {

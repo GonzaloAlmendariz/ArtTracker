@@ -38,6 +38,7 @@ import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
+import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 // Historial por actividad (U31): quién cambió qué, según Mi perfil.
@@ -150,6 +151,7 @@ export const guardarCalendarioExterno = (url) => (d) => {
 // Cierre del día: cómo va una tarea de una persona en una fecha. Un estado
 // vacío borra lo registrado; «No va bien» guarda el porqué. Se reemplaza lo
 // que hubiera ese mismo día: el cierre es una foto del día, no un hilo.
+const CAMPOS_CIERRE_DIA = Object.freeze(['id', 'fecha', 'responsableId', 'clave', 'estado', 'motivo', 'titulo', 'proyectoId', 'registradoEn']);
 export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo = '', titulo = '', proyectoId = null }) => (d) => {
   if (!fecha || !responsableId || !clave) return d;
   const resto = (d.cierresDia ?? []).filter((registro) => !(registro.fecha === fecha
@@ -158,6 +160,9 @@ export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo
   const previo = (d.cierresDia ?? []).find((registro) => registro.fecha === fecha
     && registro.responsableId === responsableId && registro.clave === clave);
   const registro = {
+    // El registro se reemplaza (es la foto del día), pero lo que esta versión
+    // no conoce del anterior pasa sin tocar.
+    ...camposDesconocidos(previo, CAMPOS_CIERRE_DIA),
     id: previo?.id ?? uid('cierre'),
     fecha, responsableId, clave, estado,
     motivo: estado === 'no' ? String(motivo ?? '').trim() : '',
@@ -419,6 +424,8 @@ export const delProyecto = (id) => (d) => {
 
 // Edición manual confirmada de responsabilidades. Conserva a quienes ya
 // participaron como equipo histórico y registra el cambio como decisión.
+const CAMPOS_ASIGNACION = Object.freeze(['responsabilidad', 'sujetoTipo', 'responsableId', 'recurso']);
+const claveAsignacion = (item) => `${item.responsabilidad}:${item.responsableId ?? item.recurso ?? ''}`;
 export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha }) => (d) => {
   const proyecto = d.proyectos.find((item) => item.id === proyectoId);
   if (!proyecto || proyectoFinalizado(proyecto) || !fechaIsoValida(fecha) || !Array.isArray(asignaciones)) return d;
@@ -434,18 +441,25 @@ export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha
       && !vistas.has(clave);
     if (valida) vistas.add(clave);
     return valida;
-  }).map(({ responsableId, responsabilidad, recurso }) => ({
-    responsabilidad,
-    sujetoTipo: responsableId ? 'persona' : 'recurso',
-    responsableId: responsableId ?? null,
-    recurso: responsableId ? null : String(recurso).trim().slice(0, 120),
-  }));
+  }).map((item) => {
+    const { responsableId, responsabilidad, recurso } = item;
+    // Lo que esta versión no conoce pasa sin tocar: el de la asignación
+    // guardada y, encima, el del borrador que la trae.
+    const guardada = (proyecto.asignaciones ?? []).find((actual) => claveAsignacion(actual) === claveAsignacion({ responsabilidad, responsableId, recurso: String(recurso ?? '').trim().slice(0, 120) }));
+    return {
+      ...camposDesconocidos(guardada, CAMPOS_ASIGNACION),
+      ...camposDesconocidos(item, CAMPOS_ASIGNACION),
+      responsabilidad,
+      sujetoTipo: responsableId ? 'persona' : 'recurso',
+      responsableId: responsableId ?? null,
+      recurso: responsableId ? null : String(recurso).trim().slice(0, 120),
+    };
+  });
   const actuales = proyecto.asignaciones ?? [];
-  const clave = (item) => `${item.responsabilidad}:${item.responsableId ?? item.recurso ?? ''}`;
-  const actualesSet = new Set(actuales.map(clave));
-  const nuevasSet = new Set(limpias.map(clave));
-  const agregadas = limpias.filter((item) => !actualesSet.has(clave(item)));
-  const retiradas = actuales.filter((item) => !nuevasSet.has(clave(item)));
+  const actualesSet = new Set(actuales.map(claveAsignacion));
+  const nuevasSet = new Set(limpias.map(claveAsignacion));
+  const agregadas = limpias.filter((item) => !actualesSet.has(claveAsignacion(item)));
+  const retiradas = actuales.filter((item) => !nuevasSet.has(claveAsignacion(item)));
   if (!agregadas.length && !retiradas.length) return d;
 
   const responsableIds = [...new Set([
@@ -475,8 +489,8 @@ export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha
       texto: `Funciones del proyecto actualizadas.\n\n${movimientos}`,
       origenGobernanza: {
         tipo: 'actualizacion-manual',
-        agregadas: agregadas.map(clave),
-        retiradas: retiradas.map(clave),
+        agregadas: agregadas.map(claveAsignacion),
+        retiradas: retiradas.map(claveAsignacion),
       },
     }],
   };
@@ -859,7 +873,28 @@ const SUBLISTAS_PROYECTO = new Set(['etapas', 'insumos', 'entregables']);
 const ESTADOS_INSUMO = new Set(['pendiente', 'recibido']);
 const ESTADOS_ENTREGABLE = new Set(ESTADO_ENTREGABLE);
 const nombreSubValido = (nombre) => String(nombre ?? '').trim();
-const normalizarSub = (key, item) => {
+// Campos que esta versión conoce de cada sublista. Todo lo demás que traiga el
+// elemento guardado pasa sin tocar (lib/campos-desconocidos.js); los conocidos
+// se limpian como siempre, así que uno omitido a propósito sigue omitido.
+const CAMPOS_SUBLISTA = Object.freeze({
+  etapas: Object.freeze(['id', 'nombre', 'inicio', 'fin']),
+  insumos: Object.freeze(['id', 'nombre', 'estado', 'de', 'esperadoPara', 'llegoEn', 'rondaMacroId']),
+  entregables: Object.freeze([
+    'id', 'nombre', 'fecha', 'estado', 'microId', 'macroId', 'responsableIds', 'responsableId', 'encargadoEntregaId',
+    'importSource', 'transiciones', 'clase', 'anticipacionDias', 'rondas', 'cambiosFecha', 'avanceDe', 'conformidad',
+    // `noAplica` es conocido: si no trae fecha válida (o un patch lo quita al
+    // reabrir) se descarta a propósito, aunque el original lo tuviera.
+    'noAplica',
+  ]),
+});
+// `desconocidosDe`: de dónde salen los campos desconocidos. Al editar es el
+// elemento guardado, no el patch: un campo ajeno que mande la interfaz no se
+// guarda, como antes.
+const normalizarSub = (key, item, { desconocidosDe = item } = {}) => {
+  const limpio = normalizarSubConocidos(key, item);
+  return limpio ? conservarDesconocidos(desconocidosDe, CAMPOS_SUBLISTA[key], limpio) : null;
+};
+const normalizarSubConocidos = (key, item) => {
   const nombre = nombreSubValido(item?.nombre);
   if (!nombre || !SUBLISTAS_PROYECTO.has(key)) return null;
   if (key === 'etapas') {
@@ -906,7 +941,7 @@ const normalizarSub = (key, item) => {
   // si es oficial, el motivo. El vinculado los guarda en su macro o micro.
   const cambiosFecha = (Array.isArray(item.cambiosFecha) ? item.cambiosFecha : [])
     .filter((cambio) => fechaIsoValida(cambio?.de) && fechaIsoValida(cambio?.a) && typeof cambio?.fecha === 'string')
-    .map((cambio) => ({
+    .map((cambio) => conservarDesconocidos(cambio, ['de', 'a', 'fecha', 'motivo'], {
       de: cambio.de, a: cambio.a, fecha: cambio.fecha,
       ...(typeof cambio.motivo === 'string' && cambio.motivo.trim() ? { motivo: cambio.motivo.trim().slice(0, 200) } : {}),
     }))
@@ -933,6 +968,7 @@ const normalizarSub = (key, item) => {
     // persona (entregable.registrar_conformidad); nunca se infiere.
     ...(item.conformidad && fechaIsoValida(item.conformidad.en) ? {
       conformidad: {
+        ...camposDesconocidos(item.conformidad, ['en', 'nota']),
         en: item.conformidad.en,
         ...(typeof item.conformidad.nota === 'string' && item.conformidad.nota.trim() ? { nota: item.conformidad.nota.trim().slice(0, 300) } : {}),
       },
@@ -941,6 +977,7 @@ const normalizarSub = (key, item) => {
     // Conserva su estado; no cuenta como pendiente ni como entregado.
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
       noAplica: {
+        ...camposDesconocidos(item.noAplica, ['en', 'motivo']),
         en: item.noAplica.en,
         ...(typeof item.noAplica.motivo === 'string' && item.noAplica.motivo.trim() ? { motivo: item.noAplica.motivo.trim().slice(0, 200) } : {}),
       },
@@ -1116,7 +1153,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
         { de: actual.fecha, a: fechaSuelta, fecha: new Date().toISOString(), ...(nota?.motivo ? { motivo: nota.motivo } : {}) },
       ],
     } : {}),
-  }) : null;
+  }, { desconocidosDe: actual }) : null;
   if (!proyecto || !actual || !limpio) return d;
   // El vínculo de un entregable es excluyente: al repuntar de macro a micro
   // (o al soltarlo) hay que sobreescribir el padre anterior con null, porque
