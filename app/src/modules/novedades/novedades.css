@@ -103,7 +103,7 @@
 }
 
 @media (max-width: 767px) {
-  .novedades { grid-template-columns: minmax(0, 1fr); }
+  .novedades, .novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr); }
   .novedades-correo { order: 2; }
   .novedad { grid-template-columns: auto minmax(0, 1fr); }
   .novedad-marca { grid-column: 2; justify-self: start; }
