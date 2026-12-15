@@ -4,7 +4,10 @@
 import { addDays, diffDays, esFinDeSemana, rangoMicro, MAX_DIAS_MICRO } from './domain.js';
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
 import { claveActividadCronograma } from './schedule-critical.js';
-import { addEntregable, addEtapa, addMacro, addMicro, updMacro, updMicro, updSub } from './mutators.js';
+import {
+  addEntregable, addEtapa, addMacro, addMicro, fijarCarpetaActividad, fijarCarpetaEntregable, fijarEsperaAprobacion,
+  updMacro, updMicro, updSub,
+} from './mutators.js';
 
 // Duración que se propone cuando no se escribe ni se dibuja: una semana hábil
 // para una macro y dos para una fase.
@@ -302,8 +305,11 @@ export const PLANTILLAS_CRONOGRAMA = Object.freeze([
 // índice de su predecesora, que puede estar en otra fase).
 // Con `hasta` (la fecha final del proyecto), si la plantilla no cabe, cada
 // duración se acorta en la misma proporción (los eventos siguen de un día).
+// `plantillaId` puede ser también la plantilla misma (p. ej. una plantilla de
+// ciclo convertida por lib/plantillas-ciclo.js).
 export function planDePlantilla(plantillaId, inicio, { hasta = null } = {}) {
-  const plantilla = PLANTILLAS_CRONOGRAMA.find((item) => item.id === plantillaId);
+  const plantilla = plantillaId && typeof plantillaId === 'object'
+    ? plantillaId : PLANTILLAS_CRONOGRAMA.find((item) => item.id === plantillaId);
   if (!plantilla || !inicio) return null;
   const completo = calcularPlantilla(plantilla, inicio, 1);
   if (!hasta || hasta >= completo.fin || hasta < completo.inicio) return completo;
@@ -348,17 +354,35 @@ function calcularPlantilla(plantilla, inicio, factor) {
     inicio: fases[0]?.inicio ?? null,
     fin: fases.map((fase) => fase.fin).sort().pop() ?? null,
     macros: fases.reduce((total, fase) => total + fase.macros.length, 0),
-    entregables: fases.reduce((total, fase) => total + fase.macros.filter((m) => m.entregable).length, 0),
+    entregables: fases.reduce((total, fase) => total + fase.macros.reduce((suma, m) => suma + entregablesDeMacro(m).length, 0), 0),
   };
+}
+
+// Entregables que trae una macro de la plantilla: `entregable` (uno, las
+// plantillas de cronograma) o `entregables` (varios, las de ciclo). Cada uno
+// con una clave para poder quitarlo antes de aplicar.
+export function entregablesDeMacro(macro) {
+  const nombres = Array.isArray(macro?.entregables) ? macro.entregables : macro?.entregable ? [macro.entregable] : [];
+  const base = macro?.pasoId ?? macro?.indice;
+  return nombres
+    .map((nombre, i) => ({ clave: `${base}:${i}`, nombre: String(nombre ?? '').trim() }))
+    .filter((item) => item.nombre);
 }
 
 // Aplica la plantilla al proyecto: fases, macros con su predecesora y los
 // entregables de la plantilla. Devuelve un mutador.
-export const aplicarPlantilla = ({ plantillaId, proyectoId, inicio, hasta = null, responsableIds = [] }) => (d) => {
-  const plan = planDePlantilla(plantillaId, inicio, { hasta });
+// `plantilla`: en lugar de `plantillaId`, una plantilla ya armada.
+// `sinEntregables`: claves (entregablesDeMacro) de los que no van.
+// Las macros de una plantilla de ciclo traen además su carpeta de Drive, su
+// enlace y `esperaA`: el paso cuyo entregable debe estar aprobado antes.
+export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, inicio, hasta = null, responsableIds = [], sinEntregables = [] }) => (d) => {
+  const plan = planDePlantilla(plantilla ?? plantillaId, inicio, { hasta });
   if (!plan) return d;
+  const quitar = new Set(sinEntregables);
   let siguiente = d;
   const idPorIndice = new Map();
+  const entregablePorPaso = new Map();
+  const esperas = [];
   for (const fase of plan.fases) {
     const antes = siguiente;
     siguiente = addEtapa(proyectoId, { nombre: fase.nombre, inicio: fase.inicio, fin: fase.fin })(siguiente);
@@ -373,10 +397,26 @@ export const aplicarPlantilla = ({ plantillaId, proyectoId, inicio, hasta = null
       })(siguiente);
       const creada = siguiente.macros.at(-1);
       idPorIndice.set(macro.indice, creada.id);
-      if (macro.entregable) {
-        siguiente = addEntregable(proyectoId, { nombre: macro.entregable, fecha: macro.fin, macroId: creada.id, responsableIds })(siguiente);
+      if (macro.carpeta != null || macro.enlace) {
+        siguiente = fijarCarpetaActividad({ kind: 'macro', id: creada.id, carpeta: macro.carpeta ?? null, enlace: macro.enlace ?? null })(siguiente);
       }
+      if (macro.esperaA) esperas.push({ macroId: creada.id, pasoId: macro.esperaA });
+      entregablesDeMacro(macro).forEach(({ clave, nombre }, i) => {
+        if (quitar.has(clave)) return;
+        siguiente = addEntregable(proyectoId, { nombre, fecha: macro.fin, macroId: creada.id, responsableIds })(siguiente);
+        const entregable = siguiente.proyectos.find((p) => p.id === proyectoId).entregables.at(-1);
+        if (macro.carpeta != null) siguiente = fijarCarpetaEntregable({ proyectoId, entregableId: entregable.id, carpeta: macro.carpeta })(siguiente);
+        // La espera va al primer entregable del paso; si se quitó, no se
+        // pasa a otro.
+        if (macro.pasoId && i === 0) entregablePorPaso.set(macro.pasoId, entregable.id);
+      });
     }
+  }
+  // Un paso que espera a otro: espera la aprobación del primer entregable de
+  // ese paso. Si se quitó ese entregable, no espera nada.
+  for (const { macroId, pasoId } of esperas) {
+    const entregableId = entregablePorPaso.get(pasoId);
+    if (entregableId) siguiente = fijarEsperaAprobacion({ kind: 'macro', id: macroId, entregableId })(siguiente);
   }
   return siguiente;
 };
