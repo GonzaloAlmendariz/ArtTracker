@@ -109,7 +109,8 @@ export function StoreProvider({ children }) {
   const abrirServidor = () => abrirConServidor({
     fetchImpl: fetchServidorRef.current,
     backend: backendRef.current,
-    leerCopia: () => servidorEscritorio().leerCopia(),
+    // «Ver como equipo» nunca cae a la copia local (es la lectura completa).
+    leerCopia: () => (COMO_EQUIPO ? Promise.resolve(null) : servidorEscritorio().leerCopia()),
     version: VERSION_APP,
     sinSesion: () => sinSesionRef.current,
   });
