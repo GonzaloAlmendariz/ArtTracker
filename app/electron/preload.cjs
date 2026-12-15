@@ -35,6 +35,17 @@ contextBridge.exposeInMainWorld('arttracker', {
   },
   openExternal: (url) => ipcRenderer.invoke('arttracker:open-external', url),
   leerCalendarioExterno: (url) => ipcRenderer.invoke('arttracker:read-external-calendar', url),
+  // Servidor de ArtTracker: la interfaz nunca ve la sesión; pide rutas /api/*.
+  servidor: {
+    estado: () => ipcRenderer.invoke('arttracker:servidor-estado'),
+    conectar: (enlace) => ipcRenderer.invoke('arttracker:servidor-conectar', enlace),
+    usar: (valor) => ipcRenderer.invoke('arttracker:servidor-usar', valor),
+    olvidar: () => ipcRenderer.invoke('arttracker:servidor-olvidar'),
+    pedir: (ruta, opciones) => ipcRenderer.invoke('arttracker:servidor-pedir', ruta, opciones),
+    guardarCopia: (datos) => ipcRenderer.invoke('arttracker:servidor-guardar-copia', datos),
+    leerCopia: () => ipcRenderer.invoke('arttracker:servidor-leer-copia'),
+  },
+  descargarRespaldo: (datos) => ipcRenderer.invoke('arttracker:descargar-respaldo', datos),
   reporteEquipo: {
     estado: () => ipcRenderer.invoke('arttracker:reporte-estado'),
     conectar: (datos) => ipcRenderer.invoke('arttracker:reporte-conectar', datos),

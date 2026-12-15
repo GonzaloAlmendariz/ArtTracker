@@ -16,6 +16,8 @@ const { createReminderScheduler } = require('./reminders.cjs');
 const { safeExternalUrl, leerCalendarioExterno } = require('./security.cjs');
 const { registerAppLifecycle } = require('./app-lifecycle.cjs');
 const { createReporteRemoto } = require('./reporte-remoto.cjs');
+const { createServidor } = require('./servidor.cjs');
+const { createCopiaLocal } = require('./copia-local.cjs');
 
 const DEV = process.env.ARTTRACKER_DEV === '1';
 // Pruebas: otra carpeta de datos para no tocar nunca los datos reales.
@@ -50,13 +52,52 @@ const reporteConfigPath = () => join(dataDir(), 'reporte-equipo.json');
 const reporteRemoto = createReporteRemoto({
   leer: () => readFile(reporteConfigPath(), 'utf8'),
   escribir: (texto) => writeFile(reporteConfigPath(), texto, { encoding: 'utf8', mode: 0o600 }),
-  cifrar: (texto) => (safeStorage.isEncryptionAvailable()
-    ? `s:${safeStorage.encryptString(texto).toString('base64')}`
-    : `p:${texto}`),
-  descifrar: (texto) => (texto.startsWith('s:')
-    ? safeStorage.decryptString(Buffer.from(texto.slice(2), 'base64'))
-    : texto.slice(2)),
+  cifrar: (texto) => cifrarSistema(texto),
+  descifrar: (texto) => descifrarSistema(texto),
 });
+// Servidor de ArtTracker (tanda 0c-2): la sesión del enlace personal vive en
+// su propio archivo, cifrada por el sistema; la interfaz solo pide rutas /api/*
+// de la lista blanca (servidor.cjs). La copia de lectura y los respaldos
+// diarios van en la carpeta de datos de la app (copia-local.cjs).
+const servidorConfigPath = () => join(dataDir(), 'servidor.json');
+const cifrarSistema = (texto) => (safeStorage.isEncryptionAvailable()
+  ? `s:${safeStorage.encryptString(texto).toString('base64')}`
+  : `p:${texto}`);
+const descifrarSistema = (texto) => (texto.startsWith('s:')
+  ? safeStorage.decryptString(Buffer.from(texto.slice(2), 'base64'))
+  : texto.slice(2));
+const servidor = createServidor({
+  leer: () => readFile(servidorConfigPath(), 'utf8'),
+  escribir: (texto) => writeFile(servidorConfigPath(), texto, { encoding: 'utf8', mode: 0o600 }),
+  cifrar: cifrarSistema,
+  descifrar: descifrarSistema,
+});
+let copiaLocal = null;
+const copia = () => {
+  copiaLocal ??= createCopiaLocal({ carpeta: dataDir() });
+  return copiaLocal;
+};
+async function guardarCopiaServidor(_evt, datos) {
+  validateData(datos);
+  const { url } = await servidor.estado();
+  const sincronizado = await copia().guardar(datos, url || null);
+  await servidor.marcarSincronizado(sincronizado);
+  return sincronizado;
+}
+// «Descargar respaldo»: el documento actual donde el dueño elija.
+async function descargarRespaldo(_evt, datos) {
+  const win = BrowserWindow.getFocusedWindow();
+  const dia = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Descargar respaldo de ArtTracker',
+    defaultPath: `arttracker-respaldo-${dia}.json`,
+    filters: [{ name: 'JSON', extensions: ['json'] }],
+  });
+  if (canceled || !filePath) return false;
+  await writeFile(filePath, serializeData(datos), { encoding: 'utf8', mode: 0o600 });
+  return true;
+}
+
 // Aviso de la hora límite: el cuerpo lo arma la interfaz después de traer los
 // reportes; al tocarlo se abre el Cierre del día.
 function avisoDelReporte(_evt, aviso) {
@@ -330,6 +371,14 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:reporte-leer', (_evt, desde) => reporteRemoto.leerReportes(desde));
     ipcMain.handle('arttracker:reporte-avisos', (_evt, desde) => reporteRemoto.leerAvisos(desde));
     ipcMain.handle('arttracker:reporte-aviso', avisoDelReporte);
+    ipcMain.handle('arttracker:servidor-estado', () => servidor.estado());
+    ipcMain.handle('arttracker:servidor-conectar', (_evt, enlace) => servidor.conectar(enlace));
+    ipcMain.handle('arttracker:servidor-usar', (_evt, valor) => servidor.usar(valor === true));
+    ipcMain.handle('arttracker:servidor-olvidar', () => servidor.olvidar());
+    ipcMain.handle('arttracker:servidor-pedir', (_evt, ruta, opciones) => servidor.pedir(ruta, opciones));
+    ipcMain.handle('arttracker:servidor-guardar-copia', guardarCopiaServidor);
+    ipcMain.handle('arttracker:servidor-leer-copia', async () => copia().leer((await servidor.estado()).url || null));
+    ipcMain.handle('arttracker:descargar-respaldo', descargarRespaldo);
     ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);
       if (safeUrl) return shell.openExternal(safeUrl);

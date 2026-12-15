@@ -4,10 +4,13 @@ import { Switch } from '@astryxdesign/core/Switch';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import { MODULOS_OPCIONALES, cambiarModulo, moduloActivo } from '../lib/modulos.js';
 import AccesosNube from './AccesosNube.jsx';
+import ServidorEscritorio from './ServidorEscritorio.jsx';
 import './ajustes-modulos.css';
 
 // Enlaces del equipo y claves de API viven en el Worker: solo en la app web.
 const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
+// La conexión con el servidor: solo en la app de escritorio.
+const EN_ESCRITORIO = !EN_LA_NUBE && typeof window !== 'undefined' && Boolean(window.arttracker?.servidor);
 
 // Ajustes › Módulos (núcleo simple). El núcleo (proyectos, plan, entregables,
 // notas y calendario) siempre está; lo demás se enciende aquí. Apagar oculta
@@ -58,6 +61,7 @@ export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, so
           </section>
         )}
         {EN_LA_NUBE && !soloLectura && <AccesosNube />}
+        {EN_ESCRITORIO && <ServidorEscritorio />}
         <div className="dialog-actions">
           <Button label="Listo" variant="primary" onClick={onCerrar} />
         </div>

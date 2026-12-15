@@ -3,6 +3,14 @@
 // nube (VITE_BACKEND=nube, npm run build:nube) habla con el Worker de servicios/web/
 // (lib/backend-nube.js). En el navegador de QA/desarrollo cae a localStorage
 // con la misma forma de datos.
+//
+// App de escritorio conectada al servidor (Ajustes › Servidor, tanda 0c-2):
+// usa el mismo backend que la web (backend-nube.js) con un fetch que va por
+// IPC al proceso principal, que guarda la sesión. Cada estado que el servidor
+// confirma se guarda como copia local; sin conexión se abre esa copia en solo
+// lectura, y con una versión de la app más vieja que la mínima del servidor,
+// también (lib/servidor-escritorio.js). Sin conectar, todo sigue con el
+// archivo local, como siempre.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
@@ -13,6 +21,9 @@ import { conservarSecretos, quitarSecretos } from './secretos.js';
 import { crearBackendNube } from './backend-nube.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
 import { fijarAutorSesion } from './mutators.js';
+import { VERSION_APP } from './version-app.js';
+import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
+import AvisoServidor from '../components/AvisoServidor.jsx';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -42,7 +53,11 @@ const backendLocal = {
 };
 
 const esNube = import.meta.env.VITE_BACKEND === 'nube';
-const backend = esNube ? crearBackendNube() : backendLocal;
+const backendInicial = esNube ? crearBackendNube() : backendLocal;
+// La conexión de la app de escritorio con el servidor (preload.cjs), si existe.
+const servidorEscritorio = () => (!esNube && typeof window !== 'undefined' ? window.arttracker?.servidor ?? null : null);
+// Sin conexión, cada cuánto se vuelve a probar el servidor.
+const REINTENTO_SERVIDOR_MS = 30 * 1000;
 
 const avisoGuardado = (e) => (e?.soloConsulta
   ? errorConPaso('Tu acceso puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide un enlace de editor.', e)
@@ -55,6 +70,15 @@ export function StoreProvider({ children }) {
   // vienen de la consulta recortada y nada se guarda. La interfaz lo usa para
   // esconder los controles de edición.
   const [soloLectura, setSoloLectura] = useState(false);
+  // Backend activo: el de la web, el archivo local o, en la app de escritorio
+  // conectada, el servidor por IPC (se decide al cargar).
+  const backendRef = useRef(backendInicial);
+  const [conServidor, setConServidor] = useState(esNube);
+  // App de escritorio que usa el servidor: { modo, motivo, sincronizado }
+  // (servidor-escritorio.js); null con el archivo local o en la web.
+  const [servidor, setServidor] = useState(null);
+  const sinSesionRef = useRef(false);
+  const fetchServidorRef = useRef(null);
   const saveTimer = useRef(null);
   const loaded = useRef(false);
   const latestData = useRef(null);
@@ -69,24 +93,114 @@ export function StoreProvider({ children }) {
   // todavía no incluyen lo adoptado (enviarlos desharía cambios de otros).
   const generacionRef = useRef(0);
   const adoptados = useRef(new WeakMap());
-  const guardar = (datos) => backend.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
+  const guardar = (datos) => backendRef.current.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
   const puedeGuardar = () => guardadoPermitido({
     cargado: loaded.current, cargaFallida: cargaFallida.current, soloLectura: soloLecturaRef.current,
   });
 
+  const fijarSoloLectura = (valor) => {
+    soloLecturaRef.current = valor;
+    setSoloLectura(valor);
+  };
+
+  // App de escritorio: abre lo del servidor (o la copia local sin conexión).
+  const abrirServidor = () => abrirConServidor({
+    fetchImpl: fetchServidorRef.current,
+    backend: backendRef.current,
+    leerCopia: () => servidorEscritorio().leerCopia(),
+    version: VERSION_APP,
+    sinSesion: () => sinSesionRef.current,
+  });
+
   useEffect(() => {
-    cargarDatosIniciales(() => backend.load(), { vacio: seedData, migrar: migrarDatos })
-      .then(({ data: inicial, cargaFallida: fallo, error: errorCarga }) => {
-        cargaFallida.current = fallo;
-        if (fallo) setError(avisoCargaFallida(errorCarga));
-        soloLecturaRef.current = Boolean(backend.soloConsulta?.());
-        setSoloLectura(soloLecturaRef.current);
-        setData(inicial);
-        loaded.current = true;
-        // En la web, el historial se firma con la persona de la sesión.
-        if (esNube && backend.yo) backend.yo().then((yo) => fijarAutorSesion(yo?.personaId ?? null));
-      });
+    (async () => {
+      const srv = servidorEscritorio();
+      const estado = srv ? await srv.estado().catch(() => null) : null;
+      const usaServidor = Boolean(estado?.usar);
+      let abierto = null;
+      let cargar = () => backendRef.current.load();
+      if (usaServidor) {
+        fetchServidorRef.current = fetchPorIpc(srv.pedir);
+        backendRef.current = crearBackendNube({
+          fetchImpl: fetchServidorRef.current,
+          alSinSesion: () => { sinSesionRef.current = true; },
+          // El servidor rechazó un guardado por versión vieja (426).
+          alVersionVieja: () => {
+            fijarSoloLectura(true);
+            setServidor((actual) => ({ ...actual, modo: 'version-vieja' }));
+          },
+          // Cada estado que el servidor confirma queda como copia local.
+          alConfirmar: (confirmados) => {
+            srv.guardarCopia(confirmados)
+              .then((sincronizado) => setServidor((actual) => (actual ? { ...actual, sincronizado } : actual)))
+              .catch((e) => console.error(e));
+          },
+        });
+        cargar = async () => {
+          abierto = await abrirServidor();
+          return abierto.datos;
+        };
+      }
+      const { data: inicial, cargaFallida: fallo, error: errorCarga } = await cargarDatosIniciales(cargar, { vacio: seedData, migrar: migrarDatos });
+      cargaFallida.current = fallo;
+      if (fallo) setError(avisoCargaFallida(errorCarga));
+      fijarSoloLectura(Boolean(backendRef.current.soloConsulta?.()) || (usaServidor && abierto?.modo !== 'servidor'));
+      if (usaServidor) {
+        setServidor({
+          modo: abierto?.modo ?? 'sin-conexion',
+          motivo: abierto?.motivo ?? (sinSesionRef.current ? 'sesion' : 'red'),
+          sincronizado: abierto?.sincronizado ?? estado.sincronizado ?? null,
+        });
+      }
+      setConServidor(esNube || usaServidor);
+      setData(inicial);
+      loaded.current = true;
+      // Con el servidor, el historial se firma con la persona de la sesión.
+      if ((esNube || abierto?.modo === 'servidor') && backendRef.current.yo) {
+        backendRef.current.yo().then((yo) => fijarAutorSesion(yo?.personaId ?? null));
+      }
+    })();
   }, []);
+
+  // Sin conexión (app de escritorio): se vuelve a probar el servidor cada
+  // 30 s y al volver la red; si responde, se cargan sus datos y se sale del
+  // modo lectura.
+  const reintentando = useRef(false);
+  const reintentarServidor = useCallback(async () => {
+    if (!fetchServidorRef.current || reintentando.current) return false;
+    reintentando.current = true;
+    try {
+      sinSesionRef.current = false;
+      const abierto = await abrirServidor().catch(() => null);
+      if (!abierto || abierto.modo === 'sin-conexion') {
+        if (abierto) setServidor((actual) => ({ ...actual, motivo: abierto.motivo, sincronizado: abierto.sincronizado ?? actual?.sincronizado }));
+        return false;
+      }
+      const migrados = migrarDatos(abierto.datos);
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      cargaFallida.current = false;
+      setError(null);
+      fijarSoloLectura(abierto.modo !== 'servidor');
+      setServidor((actual) => ({ ...actual, modo: abierto.modo, motivo: null }));
+      latestData.current = migrados;
+      setData(migrados);
+      if (abierto.modo === 'servidor') backendRef.current.yo?.().then((yo) => fijarAutorSesion(yo?.personaId ?? null));
+      return true;
+    } finally {
+      reintentando.current = false;
+    }
+  }, []);
+  useEffect(() => {
+    if (servidor?.modo !== 'sin-conexion') return undefined;
+    const intentar = () => { reintentarServidor(); };
+    const reloj = setInterval(intentar, REINTENTO_SERVIDOR_MS);
+    window.addEventListener('online', intentar);
+    return () => {
+      clearInterval(reloj);
+      window.removeEventListener('online', intentar);
+    };
+  }, [servidor?.modo, reintentarServidor]);
 
   useEffect(() => {
     if (!loaded.current || !data) return;
@@ -131,7 +245,8 @@ export function StoreProvider({ children }) {
   // `referencia` (lo que este estado tenía de base) se vuelven a aplicar
   // encima. Si no queda nada propio, el guardado siguiente no envía nada.
   useEffect(() => {
-    if (!backend.alRecibirDatos) return undefined;
+    const backend = backendRef.current;
+    if (!conServidor || !backend.alRecibirDatos) return undefined;
     return backend.alRecibirDatos((recibidos, { referencia, generacion }) => {
       if (!loaded.current || cargaFallida.current || !recibidos) return;
       const migrados = migrarDatos(recibidos);
@@ -142,10 +257,13 @@ export function StoreProvider({ children }) {
         return siguiente;
       });
     });
-  }, []);
+  }, [conServidor]);
 
-  // App web: traer cambios de otros al volver a la pestaña y cada 60 s.
-  useEffect(() => (backend.vigilarCambios ? backend.vigilarCambios() : undefined), []);
+  // Con el servidor: traer cambios de otros al volver a la ventana y cada 60 s.
+  useEffect(() => {
+    const backend = backendRef.current;
+    return conServidor && backend.vigilarCambios ? backend.vigilarCambios() : undefined;
+  }, [conServidor]);
 
   useEffect(() => {
     if (!data || !window.arttracker?.syncReminders) return undefined;
@@ -295,6 +413,18 @@ export function StoreProvider({ children }) {
     }
   }, [flushPending]);
 
+  // «Descargar respaldo» (app de escritorio): el documento actual, donde el
+  // dueño elija. Sin tokens ni calendario privado, como Exportar datos.
+  const descargarRespaldo = useCallback(async () => {
+    if (!window.arttracker?.descargarRespaldo || !data) return false;
+    try {
+      return await window.arttracker.descargarRespaldo(quitarSecretos(data));
+    } catch (e) {
+      setError(errorConPaso('No se pudo descargar el respaldo.', 'Elige otra carpeta y vuelve a intentarlo.', e));
+      return false;
+    }
+  }, [data]);
+
   const value = useMemo(
     () => ({
       data,
@@ -303,16 +433,26 @@ export function StoreProvider({ children }) {
       importar,
       listarRespaldos,
       restaurarRespaldo,
-      recuperacionDisponible: !!window.arttracker?.listBackups,
+      // El historial de recuperación es del archivo local: con el servidor no aplica.
+      recuperacionDisponible: !!window.arttracker?.listBackups && !servidor,
       // Guarda ya lo pendiente (la ventana del anotador lo usa antes de cerrarse).
       guardarAhora: flushPending,
       error,
       setError,
       soloLectura,
+      // App de escritorio con el servidor: { modo, motivo, sincronizado } o null.
+      servidor,
+      reintentarServidor,
+      descargarRespaldo,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo]
   );
-  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+  return (
+    <StoreCtx.Provider value={value}>
+      {children}
+      {servidor && <AvisoServidor estado={servidor} onReintentar={reintentarServidor} />}
+    </StoreCtx.Provider>
+  );
 }
 
 // Para piezas que también se usan fuera de la app (el kit visual): sin
