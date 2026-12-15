@@ -101,6 +101,8 @@ export class ErrorDrive extends Error {
 
 const comoElemento = (f) => ({
   id: f.id, nombre: f.name, tipo: f.mimeType, modificado: f.modifiedTime ?? null, enlace: f.webViewLink ?? null,
+  // Quién lo cambió por última vez: lo dice la bandeja de novedades (tanda 10).
+  ...(f.lastModifyingUser?.displayName ? { modificadoPor: String(f.lastModifyingUser.displayName).slice(0, 80) } : {}),
 });
 
 // Presupuesto de peticiones a Google por lectura. Un Worker del plan gratis
@@ -146,7 +148,7 @@ async function hijosDeVarias(padres, token, fetchImpl, cuenta) {
       if (cuenta.n >= MAX_ELEMENTOS) { cuenta.truncado = true; return elementos; }
       const url = new URL(URL_ARCHIVOS);
       url.searchParams.set('q', consulta);
-      url.searchParams.set('fields', 'nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink, parents)');
+      url.searchParams.set('fields', 'nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink, parents, lastModifyingUser(displayName))');
       url.searchParams.set('pageSize', '1000');
       url.searchParams.set('supportsAllDrives', 'true');
       url.searchParams.set('includeItemsFromAllDrives', 'true');
@@ -237,7 +239,12 @@ export async function lecturaGuardada(bucket, proyectoId) {
 // La lectura del proyecto: la guardada si está fresca; si no (o con
 // `forzar`), vuelve a leer Drive y la guarda. Si Drive falla y hay una
 // guardada, la devuelve con el error para que la app diga desde cuándo es.
-export async function lecturaDeProyecto(bucket, env, { proyecto, ajustes, forzar = false, fetchImpl = fetch, ahora = Date.now() }) {
+// `alRenovar(anterior, lectura)`: se llama tras guardar una lectura nueva de
+// Drive (la bandeja de novedades compara ahí qué archivos llegaron). Nunca
+// hace fallar la lectura.
+export async function lecturaDeProyecto(bucket, env, {
+  proyecto, ajustes, forzar = false, fetchImpl = fetch, ahora = Date.now(), alRenovar = null,
+}) {
   const guardadaCualquiera = await lecturaGuardada(bucket, proyecto.id);
   // Solo vale la lectura de la carpeta que el proyecto tiene hoy.
   const guardada = guardadaCualquiera && guardadaCualquiera.raizId === carpetaIdDeUrl(proyecto.driveUrl) ? guardadaCualquiera : null;
@@ -255,5 +262,8 @@ export async function lecturaDeProyecto(bucket, env, { proyecto, ajustes, forzar
     return { lectura: guardada, desdeCopia: true, error: { codigo: falla.codigo, mensaje: falla.message } };
   }
   await bucket.put(claveDe(proyecto.id), JSON.stringify(lectura), { httpMetadata: { contentType: 'application/json' } });
+  if (alRenovar) {
+    try { await alRenovar(guardadaCualquiera, lectura); } catch (e) { console.error('Novedades de Drive:', e); }
+  }
   return { lectura, desdeCopia: false };
 }
