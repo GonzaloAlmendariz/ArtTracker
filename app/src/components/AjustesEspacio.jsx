@@ -93,6 +93,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const [organizacion, setOrganizacion] = useState(espacio.organizacion);
   const [metodologia, setMetodologia] = useState(espacio.metodologia);
   const [tipos, setTipos] = useState(espacio.tiposCliente.map((t) => t.nombre).join('\n'));
+  const [tiposEntregable, setTiposEntregable] = useState(espacio.tiposEntregable.map((t) => t.nombre).join('\n'));
   const [cierre, setCierre] = useState(espacio.plantillaCierre.join('\n'));
   const [encabezado, setEncabezado] = useState(espacio.plantillaObservaciones.encabezado);
 
@@ -101,6 +102,10 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const guardarTipos = () => {
     const previos = new Map(espacio.tiposCliente.map((t) => [t.nombre, t.id]));
     guardar({ tiposCliente: lineas(tipos).map((nombre) => ({ id: previos.get(nombre), nombre })) });
+  };
+  const guardarTiposEntregable = () => {
+    const previos = new Map(espacio.tiposEntregable.map((t) => [t.nombre, t.id]));
+    guardar({ tiposEntregable: lineas(tiposEntregable).map((nombre) => ({ id: previos.get(nombre), nombre })) });
   };
 
   return (
@@ -135,6 +140,14 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
             rows={3}
             onChange={setTipos}
             onBlur={guardarTipos}
+          />
+          <TextArea
+            label="Tipos de entregable"
+            description="Uno por línea. Cada entregable de «Lo que entregamos» lleva uno."
+            value={tiposEntregable}
+            rows={4}
+            onChange={setTiposEntregable}
+            onBlur={guardarTiposEntregable}
           />
           <TextArea
             label="Pasos para dar por cerrado un servicio"

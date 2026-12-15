@@ -49,9 +49,11 @@ import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
+import { revisarLista } from '../../lib/lo-que-entregamos.js';
 import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
+import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
 import {
   ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoAprobado, proyectoEnPausa, proyectoFinalizado,
 } from '../../lib/project-lifecycle.js';
@@ -387,6 +389,20 @@ export default function Proyectos({
     const { id, proyectoId: actividadProyectoId, editor, motivo, ...campos } = formMacro;
     mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMacro(null);
+  };
+  // L6: una micro pasa a macro y una macro corta a micro, con Deshacer.
+  // Lo que no se guardó en el diálogo se descarta, como al cerrarlo.
+  const convertirActividad = (tipo, id) => {
+    const lista = tipo === 'macro' ? data.macros : data.micros;
+    const nombre = lista.find((a) => a.id === id)?.nombre ?? 'La actividad';
+    const padre = tipo === 'macro' ? destinoMacroAMicro(data, id).padre : null;
+    aplicarConDeshacer({
+      toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'convertir-actividad',
+      cambio: tipo === 'macro' ? macroAMicro(id) : microAMacro(id),
+      mensaje: tipo === 'macro' ? `«${nombre}» ahora es micro de «${padre?.nombre}»` : `«${nombre}» ahora es una macro`,
+    });
+    setFormMacro(null);
+    setFormMicro(null);
   };
   const guardarMicro = () => {
     const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, ...campos } = formMicro;
@@ -781,6 +797,9 @@ export default function Proyectos({
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => setActividadEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
               )}
+              {formMacro.id && destinoMacroAMicro(data, formMacro.id).padre && (
+                <Button label="Convertir en micro" variant="ghost" onClick={() => convertirActividad('macro', formMacro.id)} />
+              )}
               <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : 'crear la macro'} faltantes={faltantesMacro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
               <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
@@ -920,6 +939,9 @@ export default function Proyectos({
               {formMicro.id && (
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => setActividadEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
+              )}
+              {formMicro.id && puedeSerMacro(data, formMicro.id) && (
+                <Button label="Convertir en macro" variant="ghost" onClick={() => convertirActividad('micro', formMicro.id)} />
               )}
               <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
@@ -1147,14 +1169,23 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     }));
   };
 
+  // Aprobado el proyecto, la lista de lo que se entrega tiene que estar completa.
+  const revisionEntregamos = revisarLista(data, proyecto);
+  const faltaEntregamos = revisionEntregamos.faltaDefinir ? revisionEntregamos.motivo : null;
   return (
-    <div className={`ficha ${esLectura ? 'tiene-aviso' : ''}`}>
+    <div className={`ficha ${esLectura || faltaEntregamos ? 'tiene-aviso' : ''}`}>
       {esLectura && (
         <aside className="panel proyecto-finalizado-aviso" role="status">
           <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>{conCierre ? 'Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.' : 'Puedes consultarlo cuando quieras. Para volver a editarlo, reábrelo.'}</p></span>
           {conCierre
             ? <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
             : <button className="btn-cta" onClick={reabrir}>Reabrir proyecto</button>}
+        </aside>
+      )}
+      {faltaEntregamos && (
+        <aside className="panel ficha-aviso-entregamos" role="status">
+          <span><strong>Falta definir lo que entregamos</strong><p>{faltaEntregamos}</p></span>
+          <button className="btn-ghost" onClick={() => onNavegar('insumos-entregables')}>Ir a lo que entregamos</button>
         </aside>
       )}
       {/* Identidad: primera región de la ficha, no un segundo encabezado. El

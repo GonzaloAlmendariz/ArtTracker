@@ -50,7 +50,7 @@ export function fechasClaveAbiertas(proyecto, hoy = hoyISO(), { conControles = t
     });
   }
   for (const entregable of lista(proyecto.entregables)) {
-    if (entregableCerrado(entregable) || !tieneFecha(entregable?.fecha)) continue;
+    if (entregableCerrado(entregable) || entregable?.porDefinir || !tieneFecha(entregable?.fecha)) continue;
     const dias = diffDays(hoy, entregable.fecha);
     items.push({
       tipo: 'entregable', id: entregable.id, titulo: entregable.nombre,
