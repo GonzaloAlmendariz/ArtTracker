@@ -7,6 +7,22 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
 El mapa de carpetas está en `README.md` y el índice de documentos en
 `docs/README.md`.
 
+## ArtTracker para el equipo y decisiones del dueño
+
+El trabajo de llevar ArtTracker al equipo (versiones 1 y 2) se guía por tres
+documentos: el plan por tandas en `docs/producto/equipo-plan-v1.md`, la
+propuesta de diseño y funciones en `docs/producto/equipo-propuesta.md` y las
+decisiones del dueño en `docs/producto/decisiones.md`.
+
+- Antes de empezar una tanda del plan o una unidad de un loop, leer
+  `docs/producto/decisiones.md` y preguntar al dueño, todas juntas y antes de
+  escribir código, las decisiones abiertas cuyo campo «Frena» la nombre.
+- No construir sobre una sugerencia como si estuviera aprobada; avanzar solo
+  en lo que no depende de la respuesta.
+- Al recibir la respuesta, pasarla a «Decididas» con la fecha y sus palabras.
+- La app es general y configurable: nada de nombres de personas, clientes ni
+  herramientas en el código; roles y ajustes en su lugar.
+
 ## Enrutamiento
 
 - Construir o corregir: `scope-lock` → implementación focalizada → gates →

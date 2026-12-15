@@ -9,6 +9,9 @@ código.
 | Documento | Para qué |
 | --- | --- |
 | [Núcleo de producto](producto/nucleo-producto.md) | Qué es ArtTracker, para quién y qué entra en el núcleo |
+| [Decisiones del dueño](producto/decisiones.md) | Lo que falta decidir y lo ya decidido; se pregunta antes de la tanda que frena |
+| [Plan para el equipo, versión 1](producto/equipo-plan-v1.md) | Las tandas para llevar ArtTracker al equipo |
+| [Propuesta para el equipo](producto/equipo-propuesta.md) | Diseño y funciones de ArtTracker como espacio del equipo |
 | [Modelo de trabajo y revisión](producto/plan-trabajo-y-revision.md) | Fases, macros, micros, entregables, series y reporte diario |
 | [Esperas, plazos y rondas](producto/plan-esperas-plazos-y-rondas.md) | Cómo se modelan las esperas de otros y las rondas de data |
 | [Ir y volver](producto/navegacion-ir-y-volver.md) | Regla de los enlaces entre secciones |
