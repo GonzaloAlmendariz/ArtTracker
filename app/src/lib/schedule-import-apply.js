@@ -5,6 +5,7 @@ import { feriadosPeruEntre } from './feriados-peru.js';
 import { nombreDeEntrega } from './serie-entregas.js';
 import { padreDeMicro } from './schedule-import.js';
 import { macroAMicro } from './convertir-actividad.js';
+import { claveActividadCronograma } from './schedule-critical.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -415,6 +416,15 @@ export function aplicarImportacionCronograma(data, {
     feriados: feriadosSumados.feriados,
     fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, appliedAt.slice(0, 10)),
   };
+  // Una fila que fue micro vuelve como macro: las dependencias que apuntaban a
+  // la micro apuntan ahora a la macro (la conversión de abajo las devuelve si
+  // la fila sigue siendo micro).
+  for (const micro of existingImportedMicros.filter((item) => importedIds.has(item.id))) {
+    const vieja = claveActividadCronograma('micro', micro.id);
+    const nueva = claveActividadCronograma('macro', micro.id);
+    const cambiar = (a) => (a.predecesoraClave === vieja ? { ...a, predecesoraClave: nueva } : a);
+    resultado = { ...resultado, macros: resultado.macros.map(cambiar), micros: resultado.micros.map(cambiar) };
+  }
   // L5: las filas cortas marcadas como micro pasan a la macro que las contiene.
   for (const activity of activities) {
     const padre = padreDeMicro(activities, activity);

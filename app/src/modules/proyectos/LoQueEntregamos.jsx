@@ -71,7 +71,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
   const anotar = () => {
     if (repite) {
       aplicarConDeshacer({
-        toast, mutate, colecciones: ['proyectos', 'micros'], uniqueID: 'lo-que-entregamos',
+        toast, mutate, colecciones: ['proyectos', 'macros', 'micros'], uniqueID: 'lo-que-entregamos',
         cambio: anotarEntregaQueSeRepite({ proyectoId: proyecto.id, ...serie }),
         mensaje: `${plural(fechasSerie.length, 'entrega', 'entregas')} de «${serie.nombre.trim()}» en la lista y en el cronograma`,
       });

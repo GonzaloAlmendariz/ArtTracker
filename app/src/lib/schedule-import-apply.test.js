@@ -313,3 +313,17 @@ test('L5: el plan de reimportación reconoce la fila que entró como micro', asy
   const otra = aplicarReimportacion(datos, { proyectoId: 'p-1', plan: { ...planConFilaCorta(), version: 'v2' }, hoy: '2026-07-19' });
   assert.equal(otra.datos.micros.filter((m) => m.nombre === 'Supervisión en campo').length, 1);
 });
+
+test('L5: una micro importada que vuelve como macro conserva quién depende de ella', () => {
+  const datos = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const micro = datos.micros.find((m) => m.nombre === 'Supervisión en campo');
+  const conSucesora = { ...datos, macros: [...datos.macros, { id: 'm-suc', proyectoId: 'p-1', etapaId: datos.macros[0].etapaId, nombre: 'Sucesora', inicio: '2026-07-20', fin: '2026-07-24', estado: 'pendiente', predecesoraClave: `micro:${micro.id}` }] };
+  const comoMacro = planConFilaCorta();
+  comoMacro.activities[2].microDe = undefined;
+  const otra = aplicarImportacionCronograma(conSucesora, {
+    projectId: 'p-1', plan: { ...comoMacro, version: 'v2' }, mode: 'integrate', appliedAt: '2026-07-19T12:00:00.000Z',
+  });
+  assert.equal(otra.macros.find((m) => m.id === 'm-suc').predecesoraClave, `macro:${micro.id}`);
+});
