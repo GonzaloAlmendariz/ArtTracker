@@ -133,6 +133,8 @@ export function StoreProvider({ children }) {
         backendRef.current = crearBackendNube({
           fetchImpl: fetchServidorRef.current,
           comoEquipo: COMO_EQUIPO,
+          // Por IPC no hay WebSocket: el chat pregunta cada pocos segundos.
+          chatEnVivo: false,
           alSinSesion: () => { sinSesionRef.current = true; },
           // El servidor rechazó un guardado por versión vieja (426).
           alVersionVieja: () => {
@@ -462,8 +464,10 @@ export function StoreProvider({ children }) {
       descargarRespaldo,
       // Drive (tanda 6): solo con servidor; sin él, null y la vista lo dice.
       leerDrive,
+      // Chat (versión 2): solo con servidor.
+      chat: conServidor ? backendRef.current?.chat ?? null : null,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor]
   );
   return (
     <StoreCtx.Provider value={value}>

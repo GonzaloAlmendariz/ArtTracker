@@ -26,7 +26,7 @@ import {
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
-  IconSecTuEspacio, IconSecTrabajoEquipo,
+  IconSecTuEspacio, IconSecTrabajoEquipo, IconChat,
 } from '../lib/icons.js';
 import {
   NAVIGATION_MODULES,
@@ -53,6 +53,7 @@ const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
+const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
 const TrabajoEquipo = lazy(() => import('../modules/equipo/TrabajoEquipo.jsx'));
 const Bitacora = lazy(() => import('../modules/bitacora/Bitacora.jsx'));
 const Carga = lazy(() => import('../modules/carga/Carga.jsx'));
@@ -108,6 +109,7 @@ const ICONO_SECCION = {
   'equipo:proyeccion-carga': IconSecProyeccion,
   'equipo:tu-espacio': IconSecTuEspacio,
   'equipo:trabajo': IconSecTrabajoEquipo,
+  'equipo:chat': IconChat,
   'calendario:calendario': IconSecCalendario,
   'calendario:cruces-agenda': IconSecCruces,
   'gestion-area:bitacora': IconSecBitacora,
@@ -319,6 +321,8 @@ function EquipoRoute() {
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
   if (seccion === 'tu-espacio') return <TuEspacio navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  // Versión 2: el chat del equipo; ?canal= dice qué conversación está abierta.
+  if (seccion === 'chat') return <Chat canal={sp.get('canal')} onCanal={(id) => cambiarParametro('canal', id)} />;
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {
     return (
       <Carga
@@ -392,6 +396,7 @@ const ICONO_GRUPO = {
   hoy: IconDestinoHoy,
   proyectos: IconProyectos,
   notas: IconBitacora,
+  chat: IconChat,
   calendario: IconCalendario,
   equipo: IconEquipo,
 };

@@ -108,7 +108,7 @@ nombren a alguien se traducen a roles o ajustes.
   personas del equipo.
 - **Sugerencia:** que sean privados.
 - **Frena:** versión 2 (chat).
-- **Estado:** abierta.
+- **Estado:** decidida el 15 dic 2026 (ver «Decididas»).
 
 ### C8. Los pendientes que crea el equipo desde el chat
 
@@ -116,7 +116,7 @@ nombren a alguien se traducen a roles o ajustes.
   directo al plan o pasa antes por coordinación.
 - **Sugerencia:** que pase por coordinación, como propuesta en su bandeja.
 - **Frena:** versión 2 (chat).
-- **Estado:** abierta.
+- **Estado:** decidida el 15 dic 2026 (ver «Decididas»).
 
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
@@ -178,6 +178,9 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Avisos solo dentro de la app, sin notificaciones del sistema | 25 set 2026 | ver `docs/loops/loop-usabilidad.md` |
 | Esperas: de quién se espera, momento del día, rondas copiadas, cadenas con motivo en lo oficial | 2 oct 2026 | ver `docs/producto/plan-esperas-plazos-y-rondas.md` §5 |
 | Paleta nueva de los temas claro y oscuro (identidad 1.4): se queda el fondo verdoso; estados y módulos apagados, acento oscuro más sobrio; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta y luego: «ojo per el fondo verdecito caracteristico esparte d ela iendtidad de la app» |
+| C7. Los mensajes directos del chat son privados: solo los leen quienes conversan, coordinación incluida (tanda 8) | 15 dic 2026 | eligió «Privados y tareas pasan por ti» en la tarjeta |
+| C8. Una /tarea creada por el equipo en el chat llega a la bandeja de coordinación antes de entrar al plan (tanda 9) | 15 dic 2026 | eligió «Privados y tareas pasan por ti» en la tarjeta |
+| La versión 2 empieza ya, por el chat, sin esperar la prueba con el equipo | 15 dic 2026 | «¿Porque hacía fine de enero si puede ser ahora?» |
 | Sin franjas laterales de acento ni brillos claros arriba en las cajas | 12 dic 2026 | ver `CLAUDE.md` (`qa:franjas`, `qa:brillos`) |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

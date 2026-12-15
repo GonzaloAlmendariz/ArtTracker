@@ -25,6 +25,16 @@ class_name = "AlmacenArtTracker"
 tag = "v1"
 new_sqlite_classes = ["AlmacenArtTracker"]
 
+# Chat del equipo (versión 2): otro Durable Object, aparte de los datos, para
+# que si el chat falla el plan siga funcionando. Ver src/chat-do.js.
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatArtTracker"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ChatArtTracker"]
+
 # Más adelante, para pasar a R2 (pide activar R2 en la cuenta): crear el
 # bucket, descomentar esto y volver a subir los datos desde la app. Si el
 # binding DATOS existe, el Worker lo usa en vez del Durable Object.
@@ -57,6 +67,14 @@ class_name = "AlmacenArtTracker"
 [[env.prueba.migrations]]
 tag = "v1"
 new_sqlite_classes = ["AlmacenArtTracker"]
+
+[[env.prueba.durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatArtTracker"
+
+[[env.prueba.migrations]]
+tag = "v2"
+new_sqlite_classes = ["ChatArtTracker"]
 
 # Reporte del equipo desde la web: el Worker habla con el servicio del
 # reporte (servicios/reporte-equipo/, «arttracker-reporte») por service binding;

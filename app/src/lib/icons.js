@@ -127,6 +127,8 @@ export {
   BookOpenText as IconSecBitacora,
   ClipboardPen as IconSecReporte,
   MessagesSquare as IconSecReuniones,
+  // Versión 2: el chat del equipo.
+  MessageCircle as IconChat,
   Gavel as IconSecDecisiones,
   Archive as IconSecActas,
   Database as IconSecDatos,

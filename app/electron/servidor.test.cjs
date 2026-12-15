@@ -118,6 +118,11 @@ test('pedir solo acepta las rutas de la lista blanca de ese dominio', async () =
   assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1/actualizar'), `${ORIGEN}/api/drive/proyectos/p-1/actualizar`);
   assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1/otra'), null);
   assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1?x=1'), null);
+  // Chat (versión 2): solo sus rutas; la consulta solo en mensajes.
+  assert.equal(rutaPermitida(ORIGEN, '/api/chat/mensajes?canal=general'), `${ORIGEN}/api/chat/mensajes?canal=general`);
+  assert.equal(rutaPermitida(ORIGEN, '/api/chat/leido'), `${ORIGEN}/api/chat/leido`);
+  assert.equal(rutaPermitida(ORIGEN, '/api/chat/leido?x=1'), null);
+  assert.equal(rutaPermitida(ORIGEN, '/api/chat/otra'), null);
 });
 
 test('sin red, pedir devuelve sin_conexion', async () => {
