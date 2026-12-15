@@ -325,7 +325,7 @@ export function crearBackendNube({
         });
         const cuerpo = await respuesta.json().catch(() => ({}));
         if (respuesta.ok && cuerpo?.lectura) return { ok: true, lectura: cuerpo.lectura, desdeCopia: Boolean(cuerpo.desdeCopia), error: cuerpo.error?.mensaje ?? null };
-        return { ok: false, codigo: cuerpo?.codigo ?? (respuesta.status === 403 ? 'sin_permiso' : 'drive'), error: cuerpo?.error ?? 'No se pudo leer Drive.' };
+        return { ok: false, codigo: cuerpo?.codigo ?? (respuesta.status === 403 ? 'sin_permiso' : 'drive'), error: typeof cuerpo?.error === 'string' ? cuerpo.error : (cuerpo?.error?.mensaje ?? 'No se pudo leer Drive.') };
       } catch {
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }

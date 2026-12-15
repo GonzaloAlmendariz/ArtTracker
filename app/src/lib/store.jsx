@@ -314,6 +314,10 @@ export function StoreProvider({ children }) {
   // mutate recibe un producer inmutable: (data) => nuevaData
   // La generación de lo adoptado viaja con cada cambio local: si React junta
   // la adopción y un cambio en un mismo render, el estado final sigue marcado.
+  // Función estable: si cambiara con cada edición, la vista volvería a pedir
+  // Drive tras cada cambio de datos.
+  const leerDriveEstable = useCallback((id, opciones) => backendRef.current.drive(id, opciones), []);
+  const leerDrive = conServidor && backendRef.current?.drive ? leerDriveEstable : null;
   const mutate = useCallback((fn) => setData((d) => {
     const siguiente = fn(d);
     const generacion = d ? adoptados.current.get(d) : undefined;
@@ -457,9 +461,9 @@ export function StoreProvider({ children }) {
       reintentarServidor,
       descargarRespaldo,
       // Drive (tanda 6): solo con servidor; sin él, null y la vista lo dice.
-      leerDrive: conServidor && backendRef.current?.drive ? (id, opciones) => backendRef.current.drive(id, opciones) : null,
+      leerDrive,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, conServidor]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive]
   );
   return (
     <StoreCtx.Provider value={value}>
