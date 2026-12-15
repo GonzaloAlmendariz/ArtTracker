@@ -14,6 +14,7 @@ import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerEspacio } from '../../lib/espacio.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { fechasDeSerie } from '../../lib/serie-entregas.js';
 import {
   PARA_QUIEN, actividadesParaEntregable, anotarEntregables, anotarEntregaQueSeRepite,
@@ -230,7 +231,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
                     {e.tipo && !espacio.tiposEntregable.some((t) => t.id === e.tipo) && <option value={e.tipo}>{e.tipo}</option>}
                   </select>
                 )}</td>
-                <td className="tnum lo-que-entregamos-fecha">{enActividad || lectura
+                <td className="tnum lo-que-entregamos-fecha">{enActividad || lectura || (!e.porDefinir && pideMotivoFechaEntregable(data, proyecto, e))
                   ? (e.porDefinir ? 'Por definir' : fmtCorto(e.fecha))
                   : <SelectorFecha etiqueta={`Fecha de ${e.nombre}`} valor={e.porDefinir ? null : e.fecha} permiteVaciar
                     detalle={e.porDefinir ? 'Por definir' : null}

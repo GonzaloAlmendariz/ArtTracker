@@ -86,8 +86,9 @@ export function leerLineasEntregables(textoPegado, { data = null, anio = new Dat
     let fecha = null;
     const iso = linea.match(ISO_FIN);
     const corta = !iso && linea.match(FECHA_FIN);
-    if (iso && ISO.test(iso[1])) {
-      fecha = iso[1];
+    const isoValida = iso && fechaDe(iso[1].slice(8, 10), iso[1].slice(5, 7), iso[1].slice(0, 4), anio);
+    if (isoValida) {
+      fecha = isoValida;
       linea = linea.slice(0, iso.index);
     } else if (corta) {
       fecha = fechaDe(corta[1], corta[2], corta[3], anio);

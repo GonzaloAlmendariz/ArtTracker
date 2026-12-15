@@ -125,3 +125,8 @@ test('mover una fecha ya definida desde la lista queda en su historial', () => {
   assert.equal(cambio.de, '2027-03-01');
   assert.equal(cambio.a, '2027-03-08');
 });
+
+test('una fecha ISO imposible al pegar queda por definir', () => {
+  const [fila] = leerLineasEntregables('Informe final, 2027-13-15', { anio: 2027 });
+  assert.equal(fila.fecha, null);
+});
