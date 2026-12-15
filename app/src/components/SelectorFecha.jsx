@@ -20,6 +20,16 @@ import { IconAnterior, IconCalendario, IconDesplegar, IconSiguiente } from '../l
 import './selector-fecha.css';
 
 const ANCHO_DOS_MESES = 940;
+// Por debajo, los atajos van arriba del mes y el globo cabe en un diálogo.
+const ANCHO_ANGOSTO = 760;
+
+// El ancho en que se abre el globo: la ventana o, si el campo está en un
+// diálogo, el diálogo.
+function anchoDisponible(disparador) {
+  if (typeof window === 'undefined') return 0;
+  const dialogo = disparador?.closest?.('dialog[open], [role="dialog"]');
+  return dialogo ? Math.min(window.innerWidth, dialogo.getBoundingClientRect().width) : window.innerWidth;
+}
 
 function Ficha({ ficha }) {
   return (
@@ -37,7 +47,7 @@ function Ficha({ ficha }) {
   );
 }
 
-function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados, fechaFinal, permiteVaciar, onUsar, onCerrar }) {
+function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados, fechaFinal, permiteVaciar, anchoDisponible, onUsar, onCerrar }) {
   const modoRango = Array.isArray(rango);
   const lim = intersectarLimites(contexto, limite);
   const [pendiente, setPendiente] = useState(modoRango ? null : valor || null);
@@ -48,7 +58,9 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
   const panelRef = useRef(null);
   const mesMin = lim?.inicio ? mesDe(lim.inicio) : null;
   const mesMax = lim?.fin ? mesDe(lim.fin) : null;
-  const dosMeses = typeof window !== 'undefined' && window.innerWidth >= ANCHO_DOS_MESES && !(mesMin && mesMin === mesMax);
+  // Dos meses solo si caben: en la ventana y, dentro de un diálogo, en el
+  // diálogo (el globo no debe salirse de él; captura del dueño, 15 dic).
+  const dosMeses = (anchoDisponible ?? 0) >= ANCHO_DOS_MESES && !(mesMin && mesMin === mesMax);
   const encuadrar = (mes) => {
     let m = mes;
     const ultimo = mesMax ? (dosMeses ? mesMas(mesMax, -1) : mesMax) : null;
@@ -193,6 +205,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
     <div
       className="sf-panel"
       data-dos={dosMeses || undefined}
+      data-angosto={(anchoDisponible ?? 0) < ANCHO_ANGOSTO || undefined}
       ref={panelRef}
       onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCerrar(); } }}
     >
@@ -278,6 +291,7 @@ export default function SelectorFecha({
       content={abierto ? (
         <Panel
           valor={valor} rango={rango} contexto={contexto} limite={limite} hoy={hoy}
+          anchoDisponible={anchoDisponible(botonRef.current)}
           feriados={feriados} nombresFeriados={nombresFeriados} fechaFinal={fechaFinal}
           permiteVaciar={permiteVaciar}
           onUsar={(v) => {

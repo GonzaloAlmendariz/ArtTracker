@@ -34,7 +34,7 @@
 .sf-disparador-chev { width: var(--space-3); height: var(--space-3); flex: none; margin-left: auto; color: var(--text-faint); }
 
 /* Globo: sin relleno propio; el panel ocupa todo el ancho, pie incluido. */
-.sf-popover.sf-popover { padding: 0; overflow: auto; max-width: calc(100vw - var(--space-6)); max-height: calc(100vh - var(--space-6)); }
+.sf-popover.sf-popover { padding: 0; overflow: auto; border-radius: var(--radius-card); max-width: calc(100vw - var(--space-6)); max-height: calc(100vh - var(--space-6)); }
 
 .sf-panel {
   --sf-color: var(--p-color, var(--primary));
@@ -193,12 +193,27 @@
   .sf-fichas { grid-template-columns: 1fr 1fr; }
   .sf-botones { width: auto; grid-auto-flow: column; }
 }
+/* Dentro de un diálogo angosto (iPad o PC): sigue horizontal pero compacto,
+   con los atajos en una columna estrecha (nombre y fecha uno sobre otro),
+   días más chicos y la leyenda en una línea, para que el globo quepa en el
+   diálogo y no llegue al borde de abajo (dueño, 15 dic). */
+@media (min-width: 761px) {
+  .sf-panel[data-angosto] { --sf-celda: 34px; grid-template-columns: 9.5rem auto; }
+  .sf-panel[data-angosto] .sf-atajos { padding: var(--space-2); }
+  .sf-panel[data-angosto] .sf-atajo { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-block: var(--space-1); }
+  .sf-panel[data-angosto] .sf-meses { padding: var(--space-2) var(--space-3) 0; }
+  .sf-panel[data-angosto] .sf-mes { gap: 2px; }
+  .sf-panel[data-angosto] .sf-pie { padding: var(--space-2) var(--space-3); }
+  .sf-panel[data-angosto] .sf-leyenda { margin-top: var(--space-1); padding: var(--space-2) 0; }
+  .sf-panel[data-angosto] .sf-botones { width: auto; }
+  .sf-panel[data-angosto] .sf-botones > button { white-space: nowrap; padding-inline: var(--space-3); }
+}
 @media (prefers-reduced-motion: reduce) {
   .sf-dia > span { transition: none; }
 }
 /* En la hoja de iPhone el panel ocupa todo el ancho y nada se sale. */
 @media (max-width: 767px) {
-  .sf-popover.sf-popover { max-width: 100%; max-height: none; }
+  .sf-popover.sf-popover { max-width: 100%; max-height: none; border-radius: var(--radius-card) var(--radius-card) 0 0; }
   .sf-panel { width: 100%; }
   .sf-meses { padding-inline: var(--space-3); }
   .sf-panel { --sf-celda: calc((100vw - var(--space-6)) / 7); }
@@ -213,4 +228,32 @@
   .sf-pie { position: sticky; bottom: 0; z-index: 1; background: var(--surface-raised, var(--surface)); }
   .sf-fichas { display: none; }
   .sf-botones { width: 100%; }
+}
+/* Hoja del celular compacta (dueño, 15 dic: «en teléfono es demasiado
+   grande»): los atajos van en una sola fila que se desliza de lado, los días
+   bajan a 38 px y la leyenda y el pie se aprietan, para que la hoja ocupe
+   cerca de la mitad de la pantalla. */
+@media (max-width: 767px) {
+  .sf-atajos {
+    display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain;
+    padding: var(--space-2) var(--space-3); scrollbar-width: none;
+  }
+  .sf-atajos::-webkit-scrollbar { display: none; }
+  .sf-atajos-grupo { display: none; }
+  .sf-atajo {
+    flex: none; display: inline-flex; align-items: center; gap: var(--space-1);
+    min-height: 36px; height: 36px; padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+  }
+  /* Gana a la regla de 44 px para opciones en globos (astryx-bridge.css):
+     aquí los días miden 38 de alto pero ~52 de ancho, toque cómodo. */
+  .sf-popover.sf-popover.sf-popover :is(.sf-atajo) { min-height: 36px; }
+  .sf-popover.sf-popover.sf-popover :is(.sf-dia, .sf-vacio) { min-height: 38px; }
+  .sf-quitar { flex: none; margin-top: 0; align-self: center; }
+  .sf-meses { padding: var(--space-2) var(--space-3) 0; }
+  .sf-mes { gap: 2px; }
+  .sf-vacio, .sf-dia { height: 38px; min-height: 38px; }
+  .sf-popover.sf-popover.sf-popover :is(.sf-flecha, .sf-flecha-hueco) { width: 40px; height: 36px; min-height: 36px; }
+  .sf-leyenda { margin-top: 0; padding: var(--space-2) 0; gap: var(--space-1) var(--space-3); }
+  .sf-pie { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
 }
