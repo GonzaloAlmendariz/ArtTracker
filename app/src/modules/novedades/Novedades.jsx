@@ -116,7 +116,7 @@ export default function Novedades({ navegar }) {
       />
       {aviso && <p className="novedades-aviso" role="alert">{aviso}</p>}
 
-      <div className="novedades">
+      <div className="novedades" data-con-correo={estado.correo.configurado ? '' : undefined}>
         <section className="novedades-lista" aria-label="Novedades" aria-busy={estado.cargando || undefined}>
           {!estado.cargando && !grupos.length && (
             <EmptyState Icon={IconNovedades} variant="compact" title="No hay novedades" description="Aquí aparece lo que cambie en tu trabajo: lo que te asignan, lo que vuelve con observaciones y lo que llega a Drive." />
@@ -156,21 +156,22 @@ export default function Novedades({ navegar }) {
           ))}
         </section>
 
-        <aside className="novedades-correo" aria-label="Resumen por correo">
-          <h2 className="micro-label">Resumen por correo</h2>
-          <Switch
-            label="Recibir un resumen cada mañana"
-            value={estado.preferencias.correoDiario}
-            onChange={cambiarCorreo}
-          />
-          <p className="novedades-nota">
-            Llega a la hora en que empieza tu jornada, solo en tus días de trabajo y solo si tienes algo pendiente o novedades sin leer.
-          </p>
-          {!estado.correo.configurado && (
-            <p className="novedades-nota">El envío por correo todavía no está activo en el servidor; mientras tanto, todo queda aquí.</p>
-          )}
-          <Button label="Ver el correo de hoy" variant="ghost" size="sm" onClick={verCorreo} />
-        </aside>
+        {/* El resumen por correo existe en el servidor pero el dueño decidió no
+            enviarlo (C9, 15 dic 2026): solo se ofrece si alguien lo enciende. */}
+        {estado.correo.configurado && (
+          <aside className="novedades-correo" aria-label="Resumen por correo">
+            <h2 className="micro-label">Resumen por correo</h2>
+            <Switch
+              label="Recibir un resumen cada mañana"
+              value={estado.preferencias.correoDiario}
+              onChange={cambiarCorreo}
+            />
+            <p className="novedades-nota">
+              Llega a la hora en que empieza tu jornada, solo en tus días de trabajo y solo si tienes algo pendiente o novedades sin leer.
+            </p>
+            <Button label="Ver el correo de hoy" variant="ghost" size="sm" onClick={verCorreo} />
+          </aside>
+        )}
       </div>
 
       {vistaPrevia && (

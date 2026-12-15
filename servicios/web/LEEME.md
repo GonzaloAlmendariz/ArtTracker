@@ -338,11 +338,15 @@ Cada 10 minutos (cron de `wrangler.toml`, `src/programado.js`) el servidor:
   tiene algo pendiente o novedades sin leer. El equipo, solo con la app
   abierta al equipo.
 
-### Encender el envío del resumen (paso del dueño, C9)
+### Envío del resumen (apagado por decisión C9)
 
-Mientras no se conecte un servicio de correo, el resumen no sale; la vista
-previa («Ver el correo de hoy») y la bandeja funcionan igual. Cualquiera de
-las dos maneras pide un dominio propio desde el que enviar:
+El dueño decidió el 15 dic 2026 no mandar correos: cada persona ve lo suyo al
+entrar a la app. El cron no envía nada mientras no haya un servicio de correo
+configurado, y la app no muestra el interruptor ni la vista previa. Si algún
+día se quiere, esto es lo que hace falta:
+
+
+Cualquiera de las dos maneras pide un dominio propio desde el que enviar:
 
 1. **Cloudflare Email Service**: sumar el dominio a Email Service en el
    panel de Cloudflare, descomentar el bloque `[[send_email]]` (binding

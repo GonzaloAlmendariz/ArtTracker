@@ -4,10 +4,12 @@
    laterales ni brillos (qa:franjas, qa:brillos). */
 .novedades {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
+  max-width: 48rem;
 }
+.novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); max-width: none; }
 .novedades-lista { display: grid; gap: var(--space-5); min-width: 0; }
 .novedades-dia { display: grid; gap: var(--space-2); }
 .novedades-dia h2 { margin: 0; }
@@ -101,7 +103,7 @@
 }
 
 @media (max-width: 767px) {
-  .novedades { grid-template-columns: minmax(0, 1fr); }
+  .novedades, .novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr); }
   .novedades-correo { order: 2; }
   .novedad { grid-template-columns: auto minmax(0, 1fr); }
   .novedad-marca { grid-column: 2; justify-self: start; }
