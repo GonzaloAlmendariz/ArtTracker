@@ -400,3 +400,22 @@ test('alConfirmar recibe cada estado que el servidor confirma: carga, guardado, 
   assert.deepEqual(confirmados.at(-1), servidor.actual(), 'fusión');
   assert.equal(confirmados.length, 4);
 });
+
+test('drive lee la carpeta del proyecto y «Actualizar ahora» la pide con POST', async () => {
+  const pedidas = [];
+  const fetchImpl = async (url, { method = 'GET' } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/drive/proyectos/p%201') return new Response(JSON.stringify({ ok: true, lectura: { carpetas: [] }, desdeCopia: true }));
+    if (url === '/api/drive/proyectos/p%201/actualizar') return new Response(JSON.stringify({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }), { status: 409 });
+    throw new Error(`inesperada: ${method} ${url}`);
+  };
+  const backend = crearBackendNube({ fetchImpl, alSinSesion: () => {} });
+  const leida = await backend.drive('p 1');
+  assert.equal(leida.ok, true);
+  assert.equal(leida.desdeCopia, true);
+  const forzada = await backend.drive('p 1', { forzar: true });
+  assert.deepEqual([forzada.ok, forzada.codigo], [false, 'sin_configurar']);
+  assert.deepEqual(pedidas, ['GET /api/drive/proyectos/p%201', 'POST /api/drive/proyectos/p%201/actualizar']);
+  const sinRed = await crearBackendNube({ fetchImpl: async () => { throw new TypeError('red'); }, alSinSesion: () => {} }).drive('x');
+  assert.equal(sinRed.codigo, 'red');
+});

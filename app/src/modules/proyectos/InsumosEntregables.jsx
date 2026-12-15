@@ -13,6 +13,7 @@ import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
+import ArchivosDrive, { ElegirArchivo } from '../../components/ArchivosDrive.jsx';
 import LoQueEntregamos from './LoQueEntregamos.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
@@ -77,7 +78,8 @@ function borradorTieneCambios(kind, item, borrador) {
     || (borrador.clase ?? 'interno') !== claseDe(item)
     || (borrador.anticipacionDias ?? anticipacionDe(item)) !== anticipacionDe(item)
     || (borrador.encargadoEntregaId ?? null) !== (item.encargadoEntregaId ?? null)
-    || (borrador.avanceDe ?? null) !== (item.avanceDe ?? null);
+    || (borrador.avanceDe ?? null) !== (item.avanceDe ?? null)
+    || (borrador.carpeta ?? null) !== (item.carpeta ?? null);
 }
 
 function razonEdicionNoGuardable(kind, item, borrador) {
@@ -100,6 +102,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const [cambioEstado, setCambioEstado] = useState(null);
   // Al registrar que te lo entregaron: cuándo llegó de verdad (puede ser ayer).
   const [llegada, setLlegada] = useState({ dia: null, hora: null });
+  // El archivo de Drive de la versión que llega (tanda 6), si se elige.
+  const [archivoEnviado, setArchivoEnviado] = useState(null);
   const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });
   const workbenchRef = useRef(null);
   const cicloFocusRef = useRef(null);
@@ -268,6 +272,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       anticipacionDias: anticipacionDe(entregable),
       encargadoEntregaId: entregable.encargadoEntregaId ?? null,
       avanceDe: entregable.avanceDe ?? null,
+      carpeta: entregable.carpeta ?? null,
     });
   };
 
@@ -369,7 +374,11 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       encargadoEntregaId: edicionEntregable.encargadoEntregaId ?? null,
       avanceDe: edicionEntregable.avanceDe ?? null,
     };
-    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision }, { motivo })(moverPadre ? moverPadre(d) : d));
+    // La carpeta de Drive (tanda 6): null la quita y vuelve a la de su actividad.
+    const carpeta = edicionEntregable.carpeta ?? null;
+    mutate((d) => mut.fijarCarpetaEntregable({ proyectoId: proyecto.id, entregableId: id, carpeta })(
+      mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision }, { motivo })(moverPadre ? moverPadre(d) : d),
+    ));
     setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);
     if (moverPadre) toast({ body: `Se movió «${vinculada.nombre}» al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);
@@ -384,6 +393,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     if (estadoDestino === 'en_curso' && rondaAbierta(entregable)) { setDevolviendoId(entregable.id); return; }
     cicloFocusRef.current = nombresEntregableRef.current.get(entregable.id) ?? null;
     setLlegada({ dia: hoyISO(), hora: null });
+    setArchivoEnviado(null);
     setCambioEstado({ id: entregable.id, a: estadoDestino });
   };
   const confirmarCambioEstado = () => {
@@ -397,7 +407,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     // «En revisión» y «Aprobado» siguen el ciclo de rondas, como en Panorama ›
     // Por revisar: así los dos lugares dicen lo mismo.
     const ids = { proyectoId: proyecto.id, entregableId: cambioEstado.id };
-    const recibir = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora });
+    const recibir = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora, archivo: archivoEnviado });
     if (cambioEstado.a === 'en_revision') mutate(recibir);
     else if (cambioEstado.a === 'aprobado') {
       mutate((d) => {
@@ -556,8 +566,14 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           {pideLlegada && (
             <LlegadaRonda value={llegada} onChange={setLlegada} hoy={hoyISO()} className="llegada-ronda-dialogo" />
           )}
+          {pideLlegada && (
+            <ElegirArchivo proyecto={proyecto} entregable={cambioEstadoDetalle.entregable} data={data}
+              value={archivoEnviado} onChange={setArchivoEnviado} />
+          )}
         </ConfirmActionDialog>
       )}
+
+      <ArchivosDrive proyecto={proyecto} hoy={hoyISO()} />
 
       {elementoEliminar && (
         <ConfirmActionDialog

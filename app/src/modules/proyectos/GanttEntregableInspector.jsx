@@ -1,7 +1,6 @@
 // Detalle de lectura de un entregable en el cronograma: se abre al elegir su
 // nombre o su rombo (dueño, 1 oct: «no hay una forma amigable de ver este
 // compromiso»). Mismo inspector que macros y micros; editar se pide aparte.
-import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
@@ -13,6 +12,8 @@ import {
   CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
 } from '../../lib/revision.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
+import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
+import { ReadInspector, abrirEnlace } from '../../components/ui.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
   IconBandera, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
@@ -96,6 +97,25 @@ export default function GanttEntregableInspector({
               : !entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}</span>}
           </dd>
         </div>
+        {(() => {
+          // Dónde va en Drive y qué versión se envió por última vez (tanda 6).
+          const carpeta = carpetaDeEntregable({ macros, micros }, entregable);
+          const version = versionVigente(entregable);
+          if (carpeta == null && !version) return null;
+          return (
+            <div>
+              <dt><IconEntregable aria-hidden="true" />Archivo</dt>
+              <dd>
+                {version?.archivo ? (
+                  version.archivo.enlace
+                    ? <button type="button" className="ficha-link" onClick={() => abrirEnlace(version.archivo.enlace)}>{version.archivo.nombre ?? 'Abrir en Drive'}</button>
+                    : <strong>{version.archivo.nombre ?? 'Archivo enviado'}</strong>
+                ) : <strong>{carpeta != null ? `Carpeta ${carpeta}` : 'Sin carpeta'}</strong>}
+                <span>{[version ? `Versión ${version.n}` : null, version?.archivo && carpeta != null ? `carpeta ${carpeta}` : null].filter(Boolean).join(', ')}</span>
+              </dd>
+            </div>
+          );
+        })()}
         {conOrigen && (() => {
           const origen = origenDe({ bitacora }, entregable, { proyecto, kind: 'entregable' });
           return <div><dt><IconHistorial aria-hidden="true" />Origen</dt><dd><strong>{origen.titulo}</strong><span>{origen.detalle}</span></dd></div>;

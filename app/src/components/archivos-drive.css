@@ -1,0 +1,64 @@
+/* Archivos de Drive de un proyecto (tanda 6): sobrio y plano, filas por
+   carpeta, sin franjas laterales ni brillos. */
+.archivos-drive {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.archivos-drive-cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.archivos-drive-cabeza .micro-label { margin: 0; margin-right: auto; }
+.archivos-drive-motivo,
+.archivos-drive-fecha,
+.archivos-drive-ruta,
+.archivos-drive-cuenta {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-note);
+}
+.archivos-drive-avisos {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+}
+.archivos-drive-avisos li { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-note); }
+.archivos-drive-carpetas { display: grid; gap: var(--space-1); }
+.archivos-drive-carpeta > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+.archivos-drive-carpeta ul { display: grid; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.archivos-drive-fila {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+}
+.archivos-drive-fila:hover { background: var(--surface-2); }
+.archivos-drive-nombre {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.archivos-drive-nombre:hover { text-decoration: underline; }

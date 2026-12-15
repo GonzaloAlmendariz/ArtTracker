@@ -456,8 +456,10 @@ export function StoreProvider({ children }) {
       servidor,
       reintentarServidor,
       descargarRespaldo,
+      // Drive (tanda 6): solo con servidor; sin él, null y la vista lo dice.
+      leerDrive: conServidor && backendRef.current?.drive ? (id, opciones) => backendRef.current.drive(id, opciones) : null,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, conServidor]
   );
   return (
     <StoreCtx.Provider value={value}>
