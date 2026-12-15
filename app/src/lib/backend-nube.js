@@ -25,6 +25,10 @@
 // Si el servidor ya sirve una versión más nueva que exige otra mínima, responde
 // 426: se lanza VersionVieja, se avisa a la interfaz (version-app.js) y no se
 // vuelve a intentar hasta recargar la página.
+//
+// alConfirmar(datos): cada vez que el servidor confirma un estado (carga,
+// guardado, fusión o refresco). La app de escritorio lo usa para su copia
+// local de lectura; fetchImpl le permite hablar con el servidor por IPC.
 import { CABECERA_VERSION, VERSION_APP, marcarVersionVieja } from './version-app.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
 
@@ -99,7 +103,7 @@ const TOPE_KEEPALIVE = 60 * 1024;
 
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
-  version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null,
+  version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null, alConfirmar = null,
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
@@ -111,6 +115,10 @@ export function crearBackendNube({
   let versionVieja = null;
   const oyentes = new Set(alRecibirDatos ? [alRecibirDatos] : []);
 
+  const confirmar = (datos) => {
+    if (!alConfirmar || !datos) return;
+    try { alConfirmar(datos); } catch (e) { console.error(e); }
+  };
   const url = (ruta) => `${String(base).replace(/\/+$/, '')}${ruta}`;
   const encadenar = (fn) => {
     cadena = cadena.catch(() => {}).then(fn);
@@ -134,6 +142,7 @@ export function crearBackendNube({
     confirmado = datos;
     etag = nuevoEtag ?? etag;
     generacion += 1;
+    confirmar(datos);
     // Un guardado en cola sin generación (llamadas directas) se rebasa aquí;
     // con generación lo descarta enviar() y la app vuelve a guardar.
     if (pendiente && pendiente.gen == null && referencia) {
@@ -177,6 +186,7 @@ export function crearBackendNube({
     if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
     etag = respuesta.headers.get('etag') ?? etag;
     confirmado = data;
+    confirmar(data);
     return true;
   }
 
@@ -209,6 +219,7 @@ export function crearBackendNube({
       } else {
         confirmado = data;
         etag = cuerpo.version ?? respuesta.headers.get('etag') ?? etag;
+        confirmar(data);
       }
       return true;
     }
@@ -233,6 +244,7 @@ export function crearBackendNube({
       if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
       etag = respuesta.headers.get('etag');
       confirmado = await respuesta.json();
+      confirmar(confirmado);
       return confirmado;
     },
     // `gen`: la generación de la que descienden los datos (la que recibió la

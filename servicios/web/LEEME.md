@@ -70,6 +70,34 @@ intentar. Las versiones se comparan por número (1.10.0 > 1.9.0).
 - No se bloquean las lecturas, ni `/api/v1` ni `/mcp` (los usan agentes, no la
   app), ni el resto de rutas de la API.
 
+## App de escritorio
+
+La app de Mac (Electron) puede usar este servidor como única fuente, igual que
+la web. En Ajustes › Servidor se pega el enlace personal
+(`https://<dominio>/entrar#<token>`): el proceso principal lo canjea con
+`POST /api/entrar` (con `origin` del mismo dominio) y guarda solo la cookie
+`at_sesion`, cifrada con el llavero del sistema, en `servidor.json` de la
+carpeta de datos de la app. El token no se guarda y la interfaz nunca ve la
+cookie: pide por IPC solo `/api/datos`, `/api/cambios`, `/api/yo`,
+`/api/version`, `/api/consulta` y `/api/respaldos*` de ese dominio
+(`app/electron/servidor.cjs`).
+
+- Conectar no cambia nada solo. Si `/api/datos` responde 404 (servidor vacío),
+  la Mac sigue con su archivo local; pasar esos datos al servidor es un paso
+  aparte. Si hay datos, la app pregunta antes de pasar a leer y guardar ahí; el
+  archivo local queda como estaba.
+- Cada estado que el servidor confirma se guarda como copia
+  (`servidor-copia.json`). Sin conexión, la app abre esa copia en solo lectura
+  con el aviso «Sin conexión. Datos de las 3:40 p. m.» y vuelve a probar cada
+  30 s. La primera copia de cada día queda en `respaldos-servidor/AAAA-MM-DD.json`;
+  los de más de 30 días se borran solos.
+- Al abrir, la app lee `GET /api/version`: si su versión es menor que
+  `minima`, abre en solo lectura con «Hay una versión nueva de ArtTracker» y un
+  botón de descarga (`URL_DESCARGA_APP` en `app/src/lib/servidor-escritorio.js`,
+  o `VITE_URL_DESCARGA_APP` al construir).
+- La sesión dura lo que la cookie (30 días); al vencer, la app abre la copia y
+  pide volver a pegar el enlace. «Olvidar conexión» borra la sesión.
+
 ## Instalarla como app
 
 El build para la nube es una PWA: en el iPhone o el iPad, Safari › Compartir

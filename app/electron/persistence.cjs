@@ -207,7 +207,9 @@ async function syncDirectory(dir) {
   }
 }
 
-async function writeDataAtomic(primaryPath, data, { nowMs = Date.now() } = {}) {
+// `historial: false`: solo la escritura atómica, sin .bak ni cortes diarios
+// (la copia local del servidor y los respaldos diarios llevan los suyos).
+async function writeDataAtomic(primaryPath, data, { nowMs = Date.now(), historial = true } = {}) {
   const json = serializeData(data);
   const dir = dirname(primaryPath);
   await mkdir(dir, { recursive: true });
@@ -221,12 +223,14 @@ async function writeDataAtomic(primaryPath, data, { nowMs = Date.now() } = {}) {
     handle = null;
 
     // Solo respalda un archivo previo que siga siendo JSON válido.
-    try {
-      await readValid(primaryPath);
-      await copyFile(primaryPath, `${primaryPath}.bak`);
-      await snapshotPrevious(primaryPath, nowMs);
-    } catch {
-      // Primera escritura o archivo previo corrupto: no reemplaza el respaldo.
+    if (historial) {
+      try {
+        await readValid(primaryPath);
+        await copyFile(primaryPath, `${primaryPath}.bak`);
+        await snapshotPrevious(primaryPath, nowMs);
+      } catch {
+        // Primera escritura o archivo previo corrupto: no reemplaza el respaldo.
+      }
     }
 
     try {
@@ -250,8 +254,10 @@ module.exports = {
   MAX_DATA_BYTES,
   MAX_HISTORY_FILES,
   MAX_RESTORE_POINTS,
+  limaDay,
   listBackupSnapshots,
   readDataFile,
+  readValid,
   restoreBackupSnapshot,
   serializeData,
   validateData,

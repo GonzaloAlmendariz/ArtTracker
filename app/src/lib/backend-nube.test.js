@@ -349,4 +349,21 @@ test('el tope de keepalive se mide en bytes: un texto con tildes que pasa los 60
   await backend.save(nuevo);
   assert.equal(opciones.length, 1);
   assert.equal(opciones[0].keepalive, undefined);
+test('alConfirmar recibe cada estado que el servidor confirma: carga, guardado, fusión y refresco', async () => {
+  const inicial = { proyectos: [{ id: 'p1', nombre: 'Uno' }, { id: 'p2', nombre: 'Dos' }] };
+  const servidor = servidorFalso({ inicial });
+  const confirmados = [];
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl, alConfirmar: (d) => confirmados.push(structuredClone(d)) });
+  const leido = await backend.load();
+  assert.deepEqual(confirmados.at(-1), inicial, 'carga');
+  const editado = { proyectos: [{ id: 'p1', nombre: 'Editado' }, leido.proyectos[1]] };
+  await backend.save(editado);
+  assert.deepEqual(confirmados.at(-1), editado, 'guardado');
+  servidor.cambiarPorFuera((d) => ({ ...d, proyectos: d.proyectos.map((p) => (p.id === 'p2' ? { ...p, nombre: 'Otro' } : p)) }));
+  await backend.refrescar();
+  assert.deepEqual(confirmados.at(-1), servidor.actual(), 'refresco');
+  servidor.cambiarPorFuera((d) => ({ ...d, proyectos: d.proyectos.map((p) => (p.id === 'p2' ? { ...p, nombre: 'Fuera' } : p)) }));
+  await backend.save({ proyectos: [{ id: 'p1', nombre: 'Mac' }, { id: 'p2', nombre: 'Otro' }] });
+  assert.deepEqual(confirmados.at(-1), servidor.actual(), 'fusión');
+  assert.equal(confirmados.length, 4);
 });
