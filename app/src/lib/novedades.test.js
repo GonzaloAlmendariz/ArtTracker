@@ -128,3 +128,12 @@ test('el resumen toca en días de trabajo, desde el inicio y hasta el fin de la 
   const temprano = { ...d, responsables: [{ id: 'r1', nombre: 'Ana', jornada: { dias: [1, 2, 3, 4, 5], inicio: '07:00', fin: '16:00' } }] };
   assert.equal(tocaResumen(temprano, 'r1', { dia: '2026-12-15', hora: '07:10' }), true);
 });
+
+test('mover una micro asignada avisa el cambio de fecha (su fin se calcula)', () => {
+  const d = base();
+  const conMicro = { ...d, micros: [{ id: 'u1', proyectoId: 'p1', nombre: 'Piloto', fecha: '2026-12-15', dias: 1, responsableIds: ['r1'] }] };
+  const movida = { ...conMicro, micros: [{ ...conMicro.micros[0], fecha: '2026-12-18' }] };
+  const n = novedadesDelCambio(conMicro, movida, coordinacion);
+  assert.deepEqual(n.map((x) => [x.para, x.tipo]), [['r1', 'plazo']]);
+  assert.equal(n[0].detalle, 'Ahora termina el 18 de diciembre (antes, el 15 de diciembre)');
+});

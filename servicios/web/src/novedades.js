@@ -192,10 +192,13 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
     const tope = new Date(ahora).toISOString();
     const pedido = typeof cuerpo.hasta === 'string' && !Number.isNaN(Date.parse(cuerpo.hasta)) ? new Date(cuerpo.hasta).toISOString() : tope;
     const hasta = pedido > tope ? tope : pedido;
-    const previo = await leerEstado(bucket, quien.clave);
-    // Marcar leído nunca vuelve atrás.
-    const leidoHasta = previo.leidoHasta && previo.leidoHasta > hasta ? previo.leidoHasta : hasta;
-    await cambiarEstado(bucket, quien.clave, { leidoHasta });
+    // Marcar leído nunca vuelve atrás: el máximo se calcula contra lo leído en
+    // cada intento de la escritura condicional (dos pestañas a la vez).
+    const guardado = await actualizarJson(bucket, claveEstado(quien.clave), (previo) => {
+      const anterior = typeof previo?.leidoHasta === 'string' ? previo.leidoHasta : null;
+      return { ...(previo ?? {}), leidoHasta: anterior && anterior > hasta ? anterior : hasta };
+    });
+    const { leidoHasta } = guardado;
     const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), leidoHasta);
     return json({ ok: true, leidoHasta, noLeidas: novedades.filter((n) => !n.leida).length });
   }

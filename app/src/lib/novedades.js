@@ -16,7 +16,7 @@
 //   · a coordinación: alguien del equipo manda una versión para revisar,
 //     escribe en una conversación o deja una propuesta en la bandeja
 // Nunca a quien hizo el cambio.
-import { entregableCerrado, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { cicloDe } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
@@ -161,10 +161,13 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
       // Una actividad nueva entera (importar un cronograma) no avisa una por una.
       if (a) {
         sumarA(quienes.filter((id) => !antesQuienes.includes(id)), { ...base, tipo: 'asignado', texto: `Te asignaron la actividad «${nombreAct(act)}»` });
-        const fin = act.fin ?? null;
-        if (ISO.test(a.fin ?? '') && ISO.test(fin ?? '') && a.fin !== fin && act.estado !== 'hecha') {
+        // Las micros guardan fecha y días; su fin se calcula (rangoMicro).
+        const finDe = (x) => (kind === 'micro' ? (ISO.test(x.fecha ?? '') ? rangoMicro(x).fin : null) : x.fin ?? null);
+        const finAntes = finDe(a);
+        const fin = finDe(act);
+        if (ISO.test(finAntes ?? '') && ISO.test(fin ?? '') && finAntes !== fin && act.estado !== 'hecha') {
           sumarA(quienes.filter((id) => antesQuienes.includes(id)), {
-            ...base, tipo: 'plazo', texto: `Cambió la fecha de «${nombreAct(act)}»`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(a.fin)})`,
+            ...base, tipo: 'plazo', texto: `Cambió la fecha de «${nombreAct(act)}»`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(finAntes)})`,
           });
         }
       }

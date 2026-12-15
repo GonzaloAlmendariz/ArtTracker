@@ -97,6 +97,20 @@ test('el equipo entra solo con la app abierta; la vista previa del correo respon
   assert.match(resumen.html, /^<!doctype html>/);
 });
 
+test('dos marcas de leído a la vez no hacen retroceder la marca', async () => {
+  const { env, etag } = await preparar();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos({ responsableIds: ['r1'] }), cabeceras: { 'if-match': etag } });
+  const nueva = new Date().toISOString();
+  const [a, b] = await Promise.all([
+    pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { hasta: nueva } }),
+    pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { hasta: '2026-01-01T00:00:00.000Z' } }),
+  ]);
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  const r = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(r.noLeidas, 0);
+});
+
 test('la bandeja guarda solo las más nuevas y no repite', async () => {
   const bucket = r2Falso();
   const ahora = Date.parse('2026-12-15T15:00:00Z');
