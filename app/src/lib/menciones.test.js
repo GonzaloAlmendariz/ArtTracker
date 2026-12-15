@@ -29,3 +29,14 @@ test('mencionesDe no confunde clases ni ids', () => {
   assert.strictEqual(mencionesDe(data, { clase: 'macro', id: 'm2' }).length, 1);
   assert.deepStrictEqual(mencionesDe(data, { clase: 'macro', id: null }), []);
 });
+
+test('L8: las decisiones que nombran la pieza van primero y se marcan', async () => {
+  const { mencionesDe } = await import('./menciones.js');
+  const data = { bitacora: [
+    { id: 'a', fecha: '2026-12-15', tipo: 'avance', texto: 'Avanzó @[Piloto](micro:m1)' },
+    { id: 'b', fecha: '2026-12-01', tipo: 'reunion', texto: '- **Decisión:** moverlo una semana @[Piloto](micro:m1)' },
+  ], responsables: [] };
+  const menciones = mencionesDe(data, { clase: 'micro', id: 'm1' });
+  assert.deepEqual(menciones.map((m) => [m.entradaId, m.esDecision]), [['b', true], ['a', false]]);
+  assert.equal(menciones[0].texto, 'moverlo una semana');
+});

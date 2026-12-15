@@ -285,7 +285,7 @@ Piezas que faltan, propuestas como unidades (esperan decisión del dueño):
 | U20. Avances de un producto | Un entregable puede ser avance de otro («Informe final, avance 1: introducción y metodología»), con su fecha y su revisión; el producto final muestra sus avances | ¿El avance es un entregable propio ligado al final (propuesta) o una ronda del mismo? |
 | U21. Actividad condicionada | Una micro declara qué espera y de quién («Autorización de CCSS»); el formulario lo muestra, «En espera» no es falla y la bandeja del dueño lo recuerda; se puede ligar al compromiso del dueño que la habilita | ¿Basta un texto de condición o se liga siempre a un compromiso? |
 | U22. Insumo que necesita un entregable | Un insumo (la data de DTI) se liga al entregable que lo necesita; si el insumo no llegó, el entregable lo avisa | ¿Se muestra también en el formulario del equipo? |
-| U23. Decisión que cambia actividades | La entrada de decisión de la bitácora se liga a las actividades que cambia (el correo a estudiantes de noveno) y se ve desde ellas | ¿Hace falta o basta con mencionarlas en el texto? |
+| U23. Decisión que cambia actividades | La entrada de decisión de la bitácora se liga a las actividades que cambia (el correo a estudiantes de noveno) y se ve desde ellas | Hecho el 15 dic 2026 (L8): «+ Qué cambia» en el registro de decisiones y la decisión primero en el detalle de la pieza |
 
 ## 9. Cronograma oficial y cronograma interno
 

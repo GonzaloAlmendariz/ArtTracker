@@ -172,3 +172,33 @@ test('lineasDeDecision: «Decisión:» en texto libre, sin negrita, también cue
   assert.equal(lineas.length, 1);
   assert.match(lineas[0].texto, /el informe se entrega/);
 });
+
+// L8: una decisión se liga a lo que cambia con una referencia en su línea.
+test('L8: ligar y quitar una pieza del plan de una línea «Decisión:»', async () => {
+  const { ligarPiezaADecision, registroDeDecisiones, decisionesQueCambian } = await import('./decisiones.js');
+  const texto = 'Reunión con el cliente\n- **Decisión:** postergar el piloto una semana\n- Otro punto';
+  const data = (t) => ({ bitacora: [{ id: 'b1', proyectoId: 'p', fecha: '2026-12-15', tipo: 'reunion', texto: t }], eventos: [] });
+  const [item] = registroDeDecisiones(data(texto));
+  assert.deepEqual(item.cambia, []);
+  const ligado = ligarPiezaADecision(texto, item, { clase: 'micro', id: 'm1', nombre: 'Piloto en Lima Norte' });
+  assert.match(ligado, /postergar el piloto una semana @\[Piloto en Lima Norte\]\(micro:m1\)\n- Otro punto$/);
+  const [despues] = registroDeDecisiones(data(ligado));
+  assert.equal(despues.texto, 'postergar el piloto una semana');
+  assert.deepEqual(despues.cambia, [{ clase: 'micro', id: 'm1', nombre: 'Piloto en Lima Norte' }]);
+  assert.equal(decisionesQueCambian(data(ligado), { clase: 'micro', id: 'm1' }).length, 1);
+  assert.equal(decisionesQueCambian(data(ligado), { clase: 'micro', id: 'otra' }).length, 0);
+  assert.equal(ligarPiezaADecision(ligado, despues, { clase: 'micro', id: 'm1' }), ligado, 'ligar dos veces no duplica');
+  assert.equal(ligarPiezaADecision(ligado, despues, { clase: 'micro', id: 'm1' }, { quitar: true }), texto);
+});
+
+test('L8: una entrada de tipo decisión se liga al final de su frase', async () => {
+  const { ligarPiezaADecision, registroDeDecisiones } = await import('./decisiones.js');
+  const texto = 'Se amplía la muestra a 400\n- con dos distritos más';
+  const data = (t) => ({ bitacora: [{ id: 'b2', proyectoId: 'p', fecha: '2026-12-15', tipo: 'decision', texto: t }], eventos: [] });
+  const [item] = registroDeDecisiones(data(texto));
+  const ligado = ligarPiezaADecision(texto, item, { clase: 'macro', id: 'M', nombre: 'Trabajo de campo' });
+  assert.equal(ligado, 'Se amplía la muestra a 400 @[Trabajo de campo](macro:M)\n- con dos distritos más');
+  const [despues] = registroDeDecisiones(data(ligado));
+  assert.equal(despues.texto, 'Se amplía la muestra a 400');
+  assert.deepEqual(despues.cambia.map((p) => p.id), ['M']);
+});

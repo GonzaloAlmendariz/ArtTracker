@@ -200,14 +200,6 @@ que tocan lo que verá el equipo.
 - **Origen:** `docs/producto/plan-trabajo-y-revision.md` §8 (U22).
 - **Estado:** abierta.
 
-### L8. Decisión de la bitácora ligada a las actividades que cambia
-
-- **Qué decidir:** si una decisión registrada se liga a las actividades que
-  cambia, o basta con nombrarlas en el texto.
-- **Frena:** ninguna tanda; etapa C.
-- **Origen:** `docs/producto/plan-trabajo-y-revision.md` §8 (U23).
-- **Estado:** abierta.
-
 ### L9. Barra de modos en las demás secciones de Panorama
 
 - **Qué decidir:** si el cambio de la barra de pestañas de modos que se hizo en
@@ -305,6 +297,7 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 | Avisos solo dentro de la app, sin notificaciones del sistema | 25 set 2026 | ver `docs/loops/loop-usabilidad.md` |
 | Esperas: de quién se espera, momento del día, rondas copiadas, cadenas con motivo en lo oficial | 2 oct 2026 | ver `docs/producto/plan-esperas-plazos-y-rondas.md` §5 |
 | Paleta nueva de los temas claro y oscuro (identidad 1.4): se queda el fondo verdoso; estados y módulos apagados, acento oscuro más sobrio; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta y luego: «ojo per el fondo verdecito caracteristico esparte d ela iendtidad de la app» |
+| Una decisión se liga a las macros, micros o entregables que cambia: en Notas › Bitácora › Decisiones, «+ Qué cambia» escribe la referencia `#` en la línea de la nota, y la decisión aparece primero, marcada, en el detalle de esa pieza (cierra L8) | 15 dic 2026 | «L8. Apliquesmolo de forma intujtiva.» |
 | Sin franjas laterales de acento ni brillos claros arriba en las cajas | 12 dic 2026 | ver `CLAUDE.md` (`qa:franjas`, `qa:brillos`) |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

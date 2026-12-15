@@ -3,7 +3,9 @@
 // detalle de esa pieza, sin ir a buscarlas. Se muestra la línea que la nombra,
 // en texto legible, con su fecha y autor; la más reciente primero.
 import { fragmentosInline } from './bitacora-format.js';
+import { esLineaDeDecision } from './decisiones.js';
 
+const PIEZAS_AL_FINAL = /(?:\s*@\[[^\]\n]*\]\((?:macro|micro|entregable):[^)\n]*\))+\s*$/;
 const LIMPIAR_LINEA = /^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?|\d+\.\s+|#{1,3}\s+)/;
 
 function textoLegible(linea) {
@@ -29,9 +31,16 @@ export function mencionesDe(data, { clase, id }) {
         entradaId: entrada.id,
         fecha: entrada.fecha,
         autor: autor?.nombre ?? null,
-        texto: textoLegible(linea),
+        texto: textoLegible(esLineaDeDecision(linea) || entrada.tipo === 'decision'
+          // En una decisión, la etiqueta y las piezas ligadas al final ya se
+          // ven (el chip «Decisión» y la pieza que se está mirando).
+          ? linea.replace(/^(\s*(?:[-*]\s+|\d+[.)]\s+)?)(?:\*\*Decisi[oó]n:\*\*|Decisi[oó]n:)\s*/, '$1').replace(PIEZAS_AL_FINAL, '')
+          : linea),
+        // L8: una decisión que nombra la pieza es lo que la cambia; va primero.
+        esDecision: entrada.tipo === 'decision' || esLineaDeDecision(linea),
       });
     }
   }
-  return menciones.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  return menciones.sort((a, b) => Number(b.esDecision) - Number(a.esDecision)
+    || String(b.fecha).localeCompare(String(a.fecha)));
 }
