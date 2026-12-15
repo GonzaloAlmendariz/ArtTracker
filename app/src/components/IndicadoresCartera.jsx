@@ -2,7 +2,7 @@ import { leerEspacio } from '../lib/espacio.js';
 import { useMemo, useState } from 'react';
 import { calcularIndicadores } from '../lib/indicators.js';
 import { IconBuscar, IconIndicadores } from '../lib/icons.js';
-import { AnilloDistribucion, PillApilada } from './graficos.jsx';
+import { AnilloAvance, AnilloDistribucion, PillApilada } from './graficos.jsx';
 import { AppDataTable, EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from './ColumnaOrdenable.jsx';
 
@@ -103,7 +103,7 @@ export default function IndicadoresCartera({ data, navegar }) {
         <header className="view-toolbar indicadores-summary">
           <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">{titulo}</span><strong>{indicadores.length} indicadores</strong></span></div>
           <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
-            <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}<small>%</small></strong></span>
+            <AnilloAvance className="indicadores-anillo" tamano="mini" valor={preparacion} total={100} centro={<>{preparacion}<small>%</small></>} de={null} ariaLabel={`Datos completos: ${preparacion}% en promedio`} />
             <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} sin datos</span></div>
           </div>
         </header>

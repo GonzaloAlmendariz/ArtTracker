@@ -10,8 +10,8 @@
 .indicadores-summary-copy > span { display: grid; gap: 1px; }
 .indicadores-summary-copy strong { font-size: var(--text-note); }
 .indicadores-preparacion { min-width: calc(var(--column-inspector-max) + var(--space-8)); display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); align-items: center; gap: var(--space-3); }
-.indicadores-anillo { --pct: 0; width: var(--space-9); height: var(--space-9); flex: none; display: grid; place-content: center; text-align: center; border-radius: var(--radius-pill); background: radial-gradient(circle at center, var(--surface) 59%, transparent 60%), conic-gradient(var(--primary) calc(var(--pct) * 1%), var(--surface-deep) 0); box-shadow: inset 0 0 0 1px var(--border); }
-.indicadores-anillo strong { font-size: var(--text-note); line-height: 1; }
+.indicadores-anillo { flex: none; }
+.indicadores-anillo .anillo-avance-centro strong { font-size: var(--text-note); line-height: 1; }
 /* El signo va al tamaño de rótulo: así «100%» cabe en el hueco con aire. */
 .indicadores-anillo strong small { font-size: var(--text-micro); font-weight: 600; }
 .indicadores-preparacion > div { display: grid; grid-template-columns: repeat(3, max-content); gap: var(--space-1) var(--space-3); }

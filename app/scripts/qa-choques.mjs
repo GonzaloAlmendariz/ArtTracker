@@ -236,16 +236,16 @@ function medir() {
       const escala = s.width / svg.viewBox.baseVal.width;
       return { caja: s, radio: (Number(pista.getAttribute('r')) - Number(pista.getAttribute('stroke-width')) / 2) * escala };
     }, texto: (n) => n.querySelector('.anillo-centro') },
-    // Degradado cónico tapado por un ::after con inset (salud de cartera).
-    { sel: '.salud-cartera-score', hueco: (n) => {
-      const s = n.getBoundingClientRect();
-      return { caja: s, radio: s.width / 2 - parseFloat(getComputedStyle(n, '::after').top) };
-    }, texto: (n) => n },
-    // Degradado cónico con un radial al 59 % del radio a la esquina.
-    { sel: '.indicadores-anillo', hueco: (n) => {
-      const s = n.getBoundingClientRect();
-      return { caja: s, radio: 0.59 * Math.hypot(s.width / 2, s.height / 2) };
-    }, texto: (n) => n },
+    // Anillo de avance (AnilloAvance: salud de cartera, indicadores, Tu
+    // espacio): mismo trazo SVG, en una caja de 100.
+    { sel: '.anillo-avance', hueco: (n) => {
+      const svg = n.querySelector('svg');
+      const pista = n.querySelector('.anillo-avance-pista');
+      if (!svg || !pista) return null;
+      const s = svg.getBoundingClientRect();
+      const escala = s.width / svg.viewBox.baseVal.width;
+      return { caja: s, radio: (Number(pista.getAttribute('r')) - Number(pista.getAttribute('stroke-width')) / 2) * escala };
+    }, texto: (n) => n.querySelector('.anillo-avance-centro') },
   ];
   for (const { sel, hueco, texto } of ANILLOS) {
     for (const figura of raiz.querySelectorAll(sel)) {

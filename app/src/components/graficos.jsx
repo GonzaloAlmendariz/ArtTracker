@@ -485,3 +485,65 @@ export function FilaAvance({ etiqueta, pct, color, extremo }) {
     </div>
   );
 }
+
+// Anillo de avance (tanda 7): una sola cifra contra su total, como «3 de 5
+// listos» o «68 de 100». SVG en una caja de 100 × 100 que escala con su
+// tamaño; el trazo empieza a las 12 y avanza en sentido horario. La cifra va
+// también en palabras para quien usa lector de pantalla, y el movimiento se
+// apaga con «reducir movimiento» (graficos.css).
+//   tamano: 'mini' (48 px, cabe en una banda), 'marca' (56 px) o 'estandar' (96 px)
+//   tono:   'primario' | 'exito' | 'aviso' | 'atencion' (sin rojo hacia el equipo:
+//           quien llama elige; 'atencion' es el rojo de coordinación)
+//   centro: lo que se lee dentro (por omisión, el valor); `de`: la escala bajo
+//           la cifra (por omisión «de N»; null para no mostrarla).
+export const GROSOR_ANILLO_AVANCE = Object.freeze({ mini: 8, marca: 8, estandar: 10 });
+
+export function AnilloAvance({
+  valor = 0, total = 0, etiqueta = '', titulo, tamano = 'estandar', tono = 'primario',
+  centro, de, ariaLabel, leyenda, className = '',
+}) {
+  const grosor = GROSOR_ANILLO_AVANCE[tamano] ?? GROSOR_ANILLO_AVANCE.estandar;
+  const radio = 50 - grosor / 2;
+  const seguro = Math.max(0, Number(valor) || 0);
+  const tope = Math.max(0, Number(total) || 0);
+  const pct = tope > 0 ? Math.min(100, (seguro / tope) * 100) : 0;
+  const frase = ariaLabel ?? (tope > 0
+    ? `${titulo ? `${titulo}: ` : ''}${seguro} de ${tope}${etiqueta ? ` ${etiqueta}` : ''}`
+    : `${titulo ? `${titulo}: ` : ''}sin datos todavía`);
+  const escala = de === undefined ? (tope > 0 ? `de ${tope}` : null) : de;
+  return (
+    <figure className={`anillo-avance ${className}`.trim()} data-tamano={tamano} data-tono={tono} role="img" aria-label={frase}>
+      <span className="anillo-avance-dibujo">
+        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <circle className="anillo-avance-pista" cx="50" cy="50" r={radio} strokeWidth={grosor} />
+          {pct > 0 && (
+            <circle
+              className="anillo-avance-arco"
+              cx="50" cy="50" r={radio}
+              strokeWidth={grosor}
+              pathLength="100"
+              strokeDasharray={`${pct} ${100 - pct}`}
+              transform="rotate(-90 50 50)"
+            />
+          )}
+        </svg>
+        <span className="anillo-avance-centro" aria-hidden="true">
+          <strong className="tnum">{centro ?? (tope > 0 ? seguro : '—')}</strong>
+          {escala && <small className="tnum">{escala}</small>}
+        </span>
+      </span>
+      {leyenda && <figcaption className="anillo-avance-leyenda" aria-hidden="true">{leyenda}</figcaption>}
+    </figure>
+  );
+}
+
+// Minilínea de tendencia sin ejes (la de Salud de cartera): puntos ya
+// calculados en una caja de 94 × 22. El color lo da `--trend-color` del
+// contenedor; la lectura va en `label`.
+export function MiniLineaTendencia({ puntos, label }) {
+  return (
+    <svg className="mini-linea-tendencia" viewBox="0 0 94 22" role="img" aria-label={label}>
+      <polyline points={puntos} />
+    </svg>
+  );
+}

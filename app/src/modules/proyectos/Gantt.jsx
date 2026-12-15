@@ -66,6 +66,7 @@ import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from 
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { avanceDeActividad, avanceParaBarra } from '../../lib/avance.js';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
@@ -1914,6 +1915,10 @@ export default function Gantt({
               // se distingue por su borde punteado, solo si hay uno oficial.
               const interna = conCronogramaOficial.has(f.proyectoId)
                 && !esOficial(f, { proyecto: data.proyectos.find((p) => p.id === f.proyectoId), kind: f.kind });
+              // Avance real (tanda 7): lo hecho de sus pasos o, en una macro, de
+              // sus micros. Solo se dibuja a medio camino: hecha ya se ve hecha.
+              const avanceReal = evento ? null : avanceDeActividad(f, f.kind, { data });
+              const avanceBarra = avanceParaBarra(avanceReal);
 
               return (
                 <div key={`${f.kind}-${f.id}`}
@@ -1961,8 +1966,8 @@ export default function Gantt({
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
-                          title={`${f.nombre}. ${fechas}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
+                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          title={`${f.nombre}. ${fechas}${avanceBarra !== null ? `. ${avanceBarra}% hecho` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
@@ -1976,6 +1981,7 @@ export default function Gantt({
                             }
                           }}
                         >
+                          {avanceBarra !== null && <i className="gantt-barra-avance" style={{ '--avance': `${avanceBarra}%` }} aria-hidden="true" />}
                           {!evento && (f.kind === 'macro' || anchoPx >= 60) && r && (
                             <span className="gantt-avatar" aria-hidden="true">{r.iniciales}</span>
                           )}

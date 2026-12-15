@@ -32,3 +32,10 @@
 .tu-espacio .proyecto-identidad-texto strong,
 .trabajo-equipo .proyecto-identidad-texto strong,
 .que-te-toca .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+
+/* Tu avance (tanda 7): dos anillos con su lectura al lado. */
+.tu-avance-anillos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-9) * 5)), 1fr)); gap: var(--space-3) var(--space-5); padding: 0 var(--space-5) var(--space-2); }
+.tu-avance-item { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.tu-avance-texto { display: grid; gap: var(--space-1); min-width: 0; }
+.tu-avance-texto strong { font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.tu-avance-texto span { font-size: var(--text-caption); color: var(--text-soft); }
