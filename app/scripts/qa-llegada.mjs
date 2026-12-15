@@ -38,14 +38,14 @@ const ir = async (ruta) => {
 for (const origen of ORIGENES) {
   await ir(origen.ruta);
   if (origen.antes) await pagina.getByRole('button', { name: origen.antes, exact: true }).first().click({ timeout: 3000 }).catch(() => {});
-  const total = await pagina.locator(origen.enlaces).count();
+  const total = await pagina.locator(`${origen.enlaces} >> visible=true`).count();
   for (let i = 0; i < total; i += 1) {
     await ir(origen.ruta);
     if (origen.antes) {
       await pagina.getByRole('button', { name: origen.antes, exact: true }).first().click({ timeout: 3000 }).catch(() => {});
       await pagina.waitForTimeout(300);
     }
-    const enlace = pagina.locator(origen.enlaces).nth(i);
+    const enlace = pagina.locator(`${origen.enlaces} >> visible=true`).nth(i);
     const nombre = ((await enlace.getAttribute('aria-label')) || (await enlace.innerText())).trim().replace(/\s+/g, ' ').slice(0, 60);
     const antes = await pagina.evaluate(() => location.hash);
     await enlace.scrollIntoViewIfNeeded().catch(() => {});

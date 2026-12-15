@@ -401,7 +401,7 @@ if (sondas.paletaVacia.opciones < 20 || sondas.paletaVacia.rotas.length) {
 // Paleta (U1): encuentra una macro, una micro, un entregable y las acciones
 // frecuentes del dueño (en U0: 0 de 5).
 const busquedas = {
-  paletaMacro: '— macro de', paletaMicro: '— micro de', paletaEntregable: '— entregable de',
+  paletaMacro: 'Macro de ', paletaMicro: 'Micro de ', paletaEntregable: 'Entregable de ',
   paletaAccion: 'Nuevo proyecto', paletaReunion: 'Registrar reunión de estatus',
 };
 const sinResultado = Object.entries(busquedas)
