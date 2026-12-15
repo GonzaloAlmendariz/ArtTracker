@@ -140,6 +140,8 @@ encuentra nada pendiente.
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 Observaciones del cierre del loop (2026-09-29), para el dueño; no se tocaron:
 - **Vista general:** cada proyecto dice «Iniciado» y, bajo su etapa, «Ejecución». No es un texto repetido: la demo deja los 4 proyectos en «Iniciado» aunque ya van por campo o procesamiento, y la ficha sugiere pasarlos a Ejecución. ¿El estado debería seguir a la etapa sin confirmación?
 - **Coordinación:** con nadie en curso, «Sin actividad en curso declarada» se repite una vez por persona; podría ser un solo aviso.

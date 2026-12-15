@@ -127,6 +127,8 @@ Lo que queda abierto, para retomar:
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - El banco usa nombres ficticios para clientes, proyectos y contrapartes
   (el repositorio se publica en GitHub); el equipo y la forma del reporte son
   los reales. Si el dueño prefiere el texto real, se cambia en

@@ -200,6 +200,8 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - ¿Mostrar el criterio del orden en la fila? Con «Ordenar por fecha final» la fecha solo está dentro de la frase («Cierra el 20 nov»), y con «por etapa», en sus primeras palabras. Se lee bien con pocos proyectos; con muchos podría ayudar un rótulo de grupo por etapa o por mes. No se toca sin decisión del dueño (U71).
 
 - ¿Cambiar también la barra de pestañas de modos en las demás secciones de Panorama? El dueño la encontró poco profesional en el Resumen operativo; no se toca sin su decisión.

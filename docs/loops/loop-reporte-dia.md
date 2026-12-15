@@ -116,6 +116,8 @@ encuentra nada pendiente.
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - U7b: «guardar como nota del área» las líneas sin proyecto. Pregunta al dueño: ¿existe una nota general de Gestión del área o esas líneas siempre van a un proyecto?
 
 - U29: ¿llevar a las reuniones (estatus y particular) que la tarjeta sin marcar en «Revisar lo acordado» muestre solo la línea? Hoy solo el reporte lo hace.

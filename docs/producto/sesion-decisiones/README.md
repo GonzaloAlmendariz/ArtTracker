@@ -1,5 +1,10 @@
 # Sesión de decisiones (etapa A)
 
+> **Decidida el 15 dic 2026.** El dueño pidió aplicar las sugerencias salvo
+> dos cambios: mejorar la paleta de los temas claro y oscuro (L15) y, en L12,
+> «el martes» un martes es la semana siguiente. Ver «Decididas» en
+> [`decisiones.md`](../decisiones.md).
+
 Para contestar con calma, sin la app abierta. Son las 17 preguntas que dejaron
 los loops (L1 a L17) y 6 cosas que ya funcionan así pero que nunca confirmaste
 (P1 a P6). Cada una trae cómo se ve hoy, las opciones y lo que sugiero.

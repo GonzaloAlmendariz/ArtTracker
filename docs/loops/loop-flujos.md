@@ -121,6 +121,8 @@ terminen las F del tablero. Cumplida: F17 y F18 cerradas; reloj detenido.
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - **Micro sugerida en fecha pasada** (F5): si la nota cita una macro que ya
   terminó (`#Trabajo de campo`, vencida en agosto), «Revisar lo acordado»
   propone la micro en el último día de la macro (5 ago, con hoy 27 set).
