@@ -61,12 +61,14 @@ export function partesDeMensaje(texto = '') {
 
 // El mensaje en texto legible (vista previa, avisos): «@Diana», «#Encuesta».
 export function textoLegible(texto = '') {
-  return partesDeMensaje(texto).map((p) => {
+  const cuerpo = String(texto ?? '').replace(/^\s*\/tarea\b\s*/i, 'Pendiente: ');
+  return partesDeMensaje(cuerpo).map((p) => {
+    if (p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta')) return '';
     if (p.tipo === 'pieza') return `${p.clase === 'persona' ? '@' : p.clase === 'fecha' ? '' : '#'}${p.texto}`;
     if (p.tipo === 'drive') return 'enlace de Drive';
     if (p.tipo === 'enlace') return p.url;
     return p.texto;
-  }).join('');
+  }).join('').trim();
 }
 
 // Lo que se está escribiendo tras «@», «#» o «$» justo antes del cursor
@@ -140,7 +142,11 @@ export function ponerPieza(texto, enCurso, opcion) {
 // enlazada (la primera vez que aparece; si se borró, queda como texto).
 export function textoConPiezas(texto, piezas = []) {
   let salida = String(texto ?? '');
-  const ordenadas = [...lista(piezas)].sort((a, b) => b.visible.length - a.visible.length);
+  // Si se eligieron dos piezas con el mismo nombre (se borró una y se eligió
+  // otra), vale la última elegida.
+  const ultimas = new Map();
+  for (const p of lista(piezas)) if (p?.visible) ultimas.set(p.visible, p);
+  const ordenadas = [...ultimas.values()].sort((a, b) => b.visible.length - a.visible.length);
   const usadas = [];
   for (const p of ordenadas) {
     const i = salida.indexOf(p.visible);

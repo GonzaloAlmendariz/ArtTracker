@@ -63,3 +63,13 @@ test('enlaces de Drive y su contexto', () => {
   assert.equal(contextoDeDrive('ARCHIVO_V1_456', proyectos).entregable, 'Informe final');
   assert.equal(contextoDeDrive('OTRO_ARCHIVO_00', proyectos), null);
 });
+
+test('con dos piezas del mismo nombre vale la última elegida', () => {
+  const a = { visible: '#Informe', token: '@[Informe](entregable:a/e1)' };
+  const b = { visible: '#Informe', token: '@[Informe](entregable:b/e2)' };
+  assert.equal(textoConPiezas('ver #Informe ya', [a, b]), 'ver @[Informe](entregable:b/e2) ya');
+});
+
+test('la vista previa de un /tarea dice «Pendiente:» sin la pieza de enlace', () => {
+  assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar @Ana');
+});

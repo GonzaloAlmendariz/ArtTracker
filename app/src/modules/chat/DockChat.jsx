@@ -52,7 +52,10 @@ export default function DockChat() {
               {!plegada && <button type="button" className="chat-accion" aria-label="Plegar" title="Plegar" onClick={() => plegar(canal, true)}><IconMinimizar aria-hidden="true" /></button>}
               <button type="button" className="chat-accion" aria-label="Cerrar" title="Cerrar" onClick={() => cerrar(canal)}><IconCerrar aria-hidden="true" /></button>
             </header>
-            {!plegada && <Conversacion canal={canal} tipo={datos.tipo} nombre={datos.nombre} compacta autoFoco />}
+            {/* Plegada sigue montada (oculta): lo que se estaba escribiendo no se pierde. */}
+            <div className="chat-ventana-cuerpo" hidden={plegada}>
+              <Conversacion canal={canal} tipo={datos.tipo} nombre={datos.nombre} visible={!plegada} compacta autoFoco />
+            </div>
           </section>
         );
       })}

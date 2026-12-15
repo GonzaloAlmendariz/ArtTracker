@@ -274,6 +274,8 @@
 .chat-accion:hover { background: var(--surface-2); color: var(--text); }
 .chat-accion:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .chat-barra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-ventana-cuerpo { min-height: 0; }
+.chat-ventana-cuerpo[hidden] { display: none; }
 .chat-ventana .chat-mensajes { padding: var(--space-2) var(--space-3); }
 .chat-ventana .chat-grupo-msj { max-width: 92%; }
 .chat-ventana .chat-escribir { padding: var(--space-2); }
@@ -373,3 +375,37 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 .chat-menu-piezas [aria-selected="true"] button,
 .chat-menu-piezas button:hover { background: var(--surface-2); }
 .chat-menu-piezas small { color: var(--text-soft); font-size: 11px; }
+
+/* — Tarjeta de un «/tarea» (tanda 9b) — */
+.chat-tarea {
+  display: grid;
+  gap: 4px;
+  min-width: 14rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+}
+.chat-tarea-cabeza { display: flex; justify-content: space-between; gap: var(--space-2); margin: 0; color: var(--text-soft); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.chat-tarea-estado { text-transform: none; letter-spacing: 0; font-weight: 500; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); }
+.chat-tarea[data-estado="hecha"] .chat-tarea-estado,
+.chat-tarea[data-estado="aceptada"] .chat-tarea-estado { background: var(--primary-soft); color: var(--primary); }
+.chat-tarea[data-estado="hecha"] .chat-tarea-titulo { text-decoration: line-through; color: var(--text-soft); }
+.chat-tarea-titulo { font-weight: 600; overflow-wrap: anywhere; }
+.chat-tarea-datos { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.chat-tarea-acciones { display: flex; gap: var(--space-2); }
+.chat-tarea-acciones:empty { display: none; }
+.chat-tarea-boton {
+  padding: 4px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-tarea-boton:hover { background: var(--primary-soft); }
+.chat-globo:has(.chat-tarea) { padding: 0; background: transparent !important; }

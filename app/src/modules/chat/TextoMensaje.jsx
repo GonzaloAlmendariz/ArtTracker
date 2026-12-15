@@ -5,19 +5,67 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
+import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
+import { alternarCompromiso } from '../../lib/bitacora-format.js';
+import * as mut from '../../lib/mutators.js';
 import { IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
 
-export default function TextoMensaje({ texto }) {
+export default function TextoMensaje({ texto, canal }) {
   const { data } = useStore();
+  if (esTarea(texto)) return <TarjetaTarea texto={texto} canal={canal} />;
+  return <TextoConPiezas texto={texto} data={data} />;
+}
+
+// Un «/tarea»: la tarjeta con el pendiente y su estado al día. Coordinación
+// lo marca hecho desde aquí; lo que propuso el equipo espera en la bandeja.
+function TarjetaTarea({ texto, canal }) {
+  const { data, mutate, soloLectura } = useStore();
+  const navigate = useNavigate();
+  const partes = partesDeMensaje(texto);
+  const enlace = partes.find((p) => p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta'));
+  const sinEnlace = texto.replace(/\n?@\[[^\]\n]*\]\((?:tarea|propuesta):[^)\n]*\)\s*$/, '');
+  const tarea = leerTarea(sinEnlace, { canal });
+  const estado = enlace ? estadoDeTarea(data, enlace) : { estado: 'desconocido' };
+  const proyecto = (data?.proyectos ?? []).find((p) => p.id === (tarea.proyectoId ?? estado.proyectoId));
+  const puedeMarcar = !soloLectura && estado.entrada && (estado.estado === 'abierta' || estado.estado === 'hecha');
+  const alternar = () => {
+    const nuevo = alternarCompromiso(estado.entrada.texto, estado.indice);
+    if (nuevo !== estado.entrada.texto) mutate(mut.updEntrada(estado.entrada.id, { texto: nuevo }));
+  };
+  return (
+    <div className="chat-tarea" data-estado={estado.estado}>
+      <p className="chat-tarea-cabeza">
+        <span>{enlace?.clase === 'propuesta' ? 'Pendiente propuesto' : 'Pendiente'}</span>
+        <span className="chat-tarea-estado">{ETIQUETA_ESTADO_TAREA[estado.estado]}</span>
+      </p>
+      <strong className="chat-tarea-titulo">{tarea.titulo ?? sinEnlace.replace(/^\s*\/tarea\s*/i, '')}</strong>
+      <p className="chat-tarea-datos">
+        {[tarea.personaNombre, tarea.fechaEtiqueta, proyecto?.nombre].filter(Boolean).join(' · ') || 'Sin responsable ni fecha'}
+      </p>
+      <span className="chat-tarea-acciones">
+        {puedeMarcar && (
+          <button type="button" className="chat-tarea-boton" onClick={alternar}>
+            {estado.estado === 'hecha' ? 'Abrir de nuevo' : 'Marcar hecho'}
+          </button>
+        )}
+        {estado.estado === 'por_revisar' && !soloLectura && (
+          <button type="button" className="chat-tarea-boton" onClick={() => navigate('/panorama/hoy')}>Ver en la bandeja de Hoy</button>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function TextoConPiezas({ texto, data }) {
   const navigate = useNavigate();
   const partes = useMemo(() => partesDeMensaje(texto), [texto]);
   const drives = partes.filter((p) => p.tipo === 'drive');
 
   const ir = (parte) => {
-    if (parte.clase === 'proyecto') navigate(`/proyectos/${encodeURIComponent(parte.valor)}/resumen`);
+    if (parte.clase === 'proyecto') navigate(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
     if (parte.clase === 'entregable') {
       const [proyectoId, entregableId] = parte.valor.split('/');
-      if (proyectoId && entregableId) navigate(`/proyectos/${encodeURIComponent(proyectoId)}/entregables?entregable=${encodeURIComponent(entregableId)}`);
+      if (proyectoId && entregableId) navigate(`/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`);
     }
   };
 

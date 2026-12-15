@@ -6,6 +6,7 @@ import { useStore } from '../../lib/store.jsx';
 import {
   abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos,
 } from '../../lib/chat.js';
+import { esTarea } from '../../lib/chat-tareas.js';
 
 const CADA_MS = 5000;
 const ChatContexto = createContext(null);
@@ -123,7 +124,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   const enviar = async (texto) => {
     if (!chat || !canal || enviando) return false;
     setEnviando(true);
-    const r = await chat.enviar(canal, texto);
+    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto) : await chat.enviar(canal, texto);
     setEnviando(false);
     if (!r.ok) { setAviso(r.error); return false; }
     setAviso(null);

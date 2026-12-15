@@ -8,6 +8,10 @@
 //   POST /api/chat/leido           { canal } marca leído hasta ahora
 //   POST /api/chat/borrar          { id } borra un mensaje propio
 //   GET  /api/chat/vivo            WebSocket: llegan los mensajes al instante
+//   POST /api/chat/tarea           { canal, texto } «/tarea …»: deja el
+//                                  pendiente (coordinación) o la propuesta
+//                                  (equipo, decisión C8) y publica el mensaje
+//                                  con su tarjeta
 //
 // Quién entra: coordinación siempre; el equipo, como en su vista, solo con
 // «Abrir la app al equipo» encendido y si su sesión corresponde a una
@@ -21,6 +25,9 @@ import { rolDeUsuario } from './equipo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
+import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
+import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
+import { almacenR2 } from './modulos.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -157,6 +164,46 @@ export async function rutaChat(request, env, usuario, ruta) {
       return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
     }
     return json({ ok: true, mensaje: r.mensaje });
+  }
+  if (ruta === '/api/chat/tarea') {
+    const canal = String(cuerpo.canal ?? '');
+    const texto = String(cuerpo.texto ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    if (!esTarea(texto)) return falla(400, 'invalida', 'Un pendiente empieza con /tarea.');
+    const tarea = leerTarea(texto, { canal, datos });
+    if (tarea.error) return falla(400, 'invalida', tarea.error);
+    const linea = lineaDeCompromiso(tarea);
+    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    const ctx = { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' };
+    // Coordinación deja el pendiente directo en la bitácora del proyecto; el
+    // equipo lo propone y llega a la bandeja de coordinación (C8).
+    const pedido = usuario?.editor
+      ? { op: 'nota.registrar', args: { proyectoId: tarea.proyectoId, texto: linea, tipo: 'avance' } }
+      : {
+        op: 'propuestas.crear',
+        args: {
+          origen: 'chat', tipo: 'operaciones', proyectoId: tarea.proyectoId,
+          resumen: `${quien.nombre ?? 'Alguien del equipo'} propone un pendiente: ${tarea.titulo}`.slice(0, 300),
+          operaciones: [{ op: 'nota.registrar', args: { proyectoId: tarea.proyectoId, texto: linea, tipo: 'avance' } }],
+          evidencia: { de: quien.nombre ?? undefined, extracto: texto.slice(0, 1000) },
+        },
+      };
+    let r;
+    try {
+      r = await servicio.ejecutar([pedido], ctx);
+    } catch (e) {
+      return falla(e?.codigo === 'conflicto' ? 409 : 400, e?.codigo ?? 'invalida', e?.message ?? 'No se pudo dejar el pendiente.');
+    }
+    if (!r.ok) return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo dejar el pendiente.').join('; '));
+    const id = r.resultados?.[0]?.id ?? null;
+    if (!id) return falla(500, 'sin_id', 'El pendiente se guardó, pero no se pudo enlazar con el mensaje.');
+    const pieza = piezaDeTarea(usuario?.editor ? { entradaId: id } : { propuestaId: id });
+    const publicado = await chat.pedir({
+      op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`,
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
+    return json({ ok: true, mensaje: publicado.mensaje, ...(usuario?.editor ? { entradaId: id } : { propuestaId: id }) });
   }
   if (ruta === '/api/chat/leido') {
     const canal = String(cuerpo.canal ?? '');

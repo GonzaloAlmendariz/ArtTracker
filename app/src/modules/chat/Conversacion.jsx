@@ -14,6 +14,10 @@ import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import TextoMensaje from './TextoMensaje.jsx';
 
+const COMANDOS = [
+  { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
+];
+
 export function Iniciales({ nombre, tamano = 'normal' }) {
   return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true">{iniciales(nombre)}</span>;
 }
@@ -34,13 +38,28 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
   useEffect(() => { setTexto(''); setPiezas([]); }, [canal]);
 
   // Menú de «@», «#» y «$» mientras se escribe.
-  const enCurso = menuCerrado ? null : consultaEnCurso(texto, cursor);
+  // «/» al empezar el mensaje ofrece los comandos.
+  const comando = !menuCerrado && /^\/[a-z]*$/i.test(texto.slice(0, cursor)) ? texto.slice(0, cursor).toLowerCase() : null;
+  const enCurso = menuCerrado || comando ? null : consultaEnCurso(texto, cursor);
   const proyectoId = canal?.startsWith('p:') ? canal.slice(2) : null;
-  const opciones = useMemo(() => (enCurso
+  const opciones = useMemo(() => (comando
+    ? COMANDOS.filter((c) => c.visible.startsWith(comando))
+    : enCurso
     ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId })
-    : []), [enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId]); // eslint-disable-line react-hooks/exhaustive-deps
+    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId]); // eslint-disable-line react-hooks/exhaustive-deps
   const menuAbierto = opciones.length > 0;
   const elegir = (opcion) => {
+    if (opcion.comando) {
+      const resto = texto.slice(cursor).replace(/^\S*\s?/, '');
+      const nuevo = `${opcion.visible} ${resto}`;
+      setTexto(nuevo);
+      setCursor(opcion.visible.length + 1);
+      requestAnimationFrame(() => {
+        const campo = campoRef.current;
+        if (campo) { campo.focus(); campo.setSelectionRange(opcion.visible.length + 1, opcion.visible.length + 1); }
+      });
+      return;
+    }
     const r = ponerPieza(texto, enCurso, opcion);
     setTexto(r.texto);
     setPiezas((previas) => [...previas, r.pieza]);
@@ -96,7 +115,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
                 </p>
                 {grupo.mensajes.map((m) => (
                   <div key={m.id} className="chat-globo" data-borrado={m.borradoEn ? '' : undefined}>
-                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} />}
+                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} />}
                     {propio && !m.borradoEn && (
                       <button type="button" className="chat-globo-borrar" onClick={() => borrar(m.id)}>Borrar</button>
                     )}
@@ -110,9 +129,9 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
       </ol>
       <div className="chat-escribir">
         {menuAbierto && (
-          <ul className="chat-menu-piezas" role="listbox" aria-label={enCurso.disparador === '@' ? 'Personas' : enCurso.disparador === '#' ? 'Proyectos y entregables' : 'Fechas'}>
+          <ul className="chat-menu-piezas" role="listbox" aria-label={comando ? 'Comandos' : enCurso.disparador === '@' ? 'Personas' : enCurso.disparador === '#' ? 'Proyectos y entregables' : 'Fechas'}>
             {opciones.map((o, i) => (
-              <li key={`${o.clase}:${o.valor}`} role="option" aria-selected={i === elegida}>
+              <li key={o.comando ?? `${o.clase}:${o.valor}`} role="option" aria-selected={i === elegida}>
                 <button type="button" onMouseDown={(e) => { e.preventDefault(); elegir(o); }}>
                   <span>{o.visible}</span>
                   {o.detalle && <small>{o.detalle}</small>}
