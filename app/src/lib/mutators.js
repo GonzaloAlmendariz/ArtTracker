@@ -39,6 +39,9 @@ import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorrecci
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
+import { partirMotivo } from './motivo-cambio.js';
+import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
+import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 // Autor de la sesión (app web): la persona del equipo que el servidor une a
@@ -893,7 +896,7 @@ const CAMPOS_SUBLISTA = Object.freeze({
     'importSource', 'transiciones', 'clase', 'anticipacionDias', 'rondas', 'cambiosFecha', 'avanceDe', 'conformidad',
     // `noAplica` es conocido: si no trae fecha válida (o un patch lo quita al
     // reabrir) se descarta a propósito, aunque el original lo tuviera.
-    'noAplica',
+    'noAplica', 'aprobacionFinal',
   ]),
 });
 // `desconocidosDe`: de dónde salen los campos desconocidos. Al editar es el
@@ -950,10 +953,14 @@ const normalizarSubConocidos = (key, item) => {
   // si es oficial, el motivo. El vinculado los guarda en su macro o micro.
   const cambiosFecha = (Array.isArray(item.cambiosFecha) ? item.cambiosFecha : [])
     .filter((cambio) => fechaIsoValida(cambio?.de) && fechaIsoValida(cambio?.a) && typeof cambio?.fecha === 'string')
-    .map((cambio) => conservarDesconocidos(cambio, ['de', 'a', 'fecha', 'motivo'], {
-      de: cambio.de, a: cambio.a, fecha: cambio.fecha,
-      ...(typeof cambio.motivo === 'string' && cambio.motivo.trim() ? { motivo: cambio.motivo.trim().slice(0, 200) } : {}),
-    }))
+    .map((cambio) => {
+      const { motivo, enlace } = partirMotivo(typeof cambio.motivo === 'string' ? cambio.motivo : '', cambio.enlace);
+      return conservarDesconocidos(cambio, ['de', 'a', 'fecha', 'motivo', 'enlace'], {
+        de: cambio.de, a: cambio.a, fecha: cambio.fecha,
+        ...(motivo ? { motivo } : {}),
+        ...(enlace ? { enlace } : {}),
+      });
+    })
     .slice(-50);
   return {
     id: item.id,
@@ -982,6 +989,9 @@ const normalizarSubConocidos = (key, item) => {
         ...(typeof item.conformidad.nota === 'string' && item.conformidad.nota.trim() ? { nota: item.conformidad.nota.trim().slice(0, 300) } : {}),
       },
     } : {}),
+    // Aprobación final (tanda 4, lib/aprobacion-final.js): si lo lleva y, al
+    // darse, el día y quién.
+    ...(normalizarAprobacionEntregable(item.aprobacionFinal) ? { aprobacionFinal: normalizarAprobacionEntregable(item.aprobacionFinal) } : {}),
     // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
     // Conserva su estado; no cuenta como pendiente ni como entregado.
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
@@ -1159,7 +1169,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
     ...(fechaSuelta ? {
       cambiosFecha: [
         ...(Array.isArray(actual.cambiosFecha) ? actual.cambiosFecha : []),
-        { de: actual.fecha, a: fechaSuelta, fecha: new Date().toISOString(), ...(nota?.motivo ? { motivo: nota.motivo } : {}) },
+        { de: actual.fecha, a: fechaSuelta, fecha: new Date().toISOString(), ...(nota?.motivo ? { motivo: nota.motivo } : {}), ...(nota?.enlace ? { enlace: nota.enlace } : {}) },
       ],
     } : {}),
   }, { desconocidosDe: actual }) : null;
@@ -1175,6 +1185,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       // Igual con «ya no aplica»: al reabrir, la marca se quita de verdad.
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
+      ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
     }
     : limpio;
   return {
@@ -1460,18 +1471,19 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
 // se anota en el último cambio de la actividad, sin crear un cambio nuevo.
 export const anotarMotivoUltimoCambio = ({ kind, id, motivo }) => (d) => {
   const coleccion = kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
-  const texto = typeof motivo === 'string' ? motivo.trim().slice(0, 200) : '';
+  const { motivo: texto, enlace } = partirMotivo(typeof motivo === 'string' ? motivo : '');
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   const historial = Array.isArray(actual?.historial) ? actual.historial : [];
   // El último cambio de fechas: si después se cambió otra cosa (responsable,
   // estado), el motivo sigue yendo al movimiento.
   const indice = historial.findLastIndex((entrada) => entrada.cambios?.some((c) => ['inicio', 'fin', 'fecha', 'dias'].includes(c.campo)));
   if (!texto || indice < 0) return d;
-  const siguiente = historial.map((entrada, i) => (i === indice ? { ...entrada, motivo: texto } : entrada));
+  const siguiente = historial.map((entrada, i) => (i === indice ? { ...entrada, motivo: texto, ...(enlace ? { enlace } : {}) } : entrada));
   return { ...d, [coleccion]: patchList(d[coleccion], id, { historial: siguiente }) };
 };
 export const updMacro = (id, patch, nota = {}) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
+  if (['en_curso', 'hecha'].includes(patch?.estado) && pideConfirmarInicio(d, actual)) return d;
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !macroValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionMacro(d, id).bloqueada) return d;
   // Regla estructural del esfuerzo: la macro con micros no lo declara — el
@@ -1702,6 +1714,7 @@ export const duplicarActividad = (kind, id) => (d) => {
 };
 export const updMicro = (id, patch, nota = {}) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
+  if (['en_curso', 'hecha'].includes(patch?.estado) && pideConfirmarInicio(d, actual)) return d;
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
   let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
@@ -1775,6 +1788,8 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+  // Espera una aprobación que falta (tanda 4): primero «Empezar igual».
+  if (pideConfirmarInicio(d, actual)) return d;
   if (bloqueoFinalizacionActividad(d, kind, id).bloqueada) return d;
 
   const responsablesPermitidos = new Set(
@@ -1807,6 +1822,7 @@ export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
     || !['pendiente', 'en_curso'].includes(estado)
     || !proyectoOperativo(d, actual.proyectoId)
   ) return d;
+  if (estado === 'en_curso' && pideConfirmarInicio(d, actual)) return d;
   return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) }, coleccion, id);
 };
 export const delMicro = (id) => (d) => {
@@ -2335,3 +2351,136 @@ export const updEstadoCatalogo = (id, patch) => (d) => ({
   ...d,
   catalogos: { ...d.catalogos, estadosProyecto: patchList(d.catalogos.estadosProyecto, id, patch) },
 });
+
+// ── Tanda 4: pasos marcables, aprobación final y pasos que esperan ─────────
+// (lib/pasos.js y lib/aprobacion-final.js). Cambios pequeños sobre una macro
+// o micro abierta de un proyecto en curso; no tocan fechas ni estado.
+const actividadAbierta = (d, kind, id) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  return actual && proyectoOperativo(d, actual.proyectoId) ? { coleccion, actual } : null;
+};
+// Una tarea hecha deja sus pasos como quedaron: para cambiarlos, se reabre.
+const conPasos = (d, kind, id, cambiar) => {
+  const hallada = actividadAbierta(d, kind, id);
+  if (!hallada || hallada.actual.estado === 'hecha') return d;
+  const pasos = normalizarPasos(cambiar(Array.isArray(hallada.actual.pasos) ? hallada.actual.pasos : []));
+  return { ...d, [hallada.coleccion]: patchList(d[hallada.coleccion], id, { pasos }) };
+};
+
+// Suma pasos al final: textos sueltos (o una lista pegada, una línea por paso).
+// Si no caben todos (MAX_PASOS), no se agrega ninguno: nada se pierde a medias.
+export const agregarPasos = ({ kind, id, textos }) => (d) => {
+  const nuevos = pasosDesdeTextos(textos);
+  const actual = actividadAbierta(d, kind, id)?.actual;
+  if (!nuevos.length || !actual || (actual.pasos?.length ?? 0) + nuevos.length > MAX_PASOS) return d;
+  return conPasos(d, kind, id, (pasos) => [...pasos, ...nuevos]);
+};
+// Copia los pasos de un paso tipo a la tarea.
+export const aplicarPasoTipo = ({ kind, id, pasoTipoId }) => (d) => {
+  const tipo = (d.catalogos?.pasosTipo ?? []).map(normalizarPasoTipo).find((item) => item?.id === pasoTipoId);
+  return tipo ? agregarPasos({ kind, id, textos: tipo.pasos })(d) : d;
+};
+// Marcar o desmarcar: queda quién y cuándo.
+export const marcarPaso = ({ kind, id, pasoId, hecho, cuando = new Date().toISOString(), autorId: autor = undefined }) => (d) => {
+  const autorId = autor === undefined ? metaHistorial(d).autorId : autor;
+  return conPasos(d, kind, id, (pasos) => pasos.map((paso) => {
+    if (paso.id !== pasoId) return paso;
+    if (!hecho) {
+      const { hechoEn: _en, hechoPor: _por, ...resto } = paso;
+      return { ...resto, hecho: false };
+    }
+    return { ...paso, hecho: true, hechoEn: cuando, ...(autorId ? { hechoPor: autorId } : {}) };
+  }));
+};
+export const editarPaso = ({ kind, id, pasoId, texto }) => (d) => {
+  const limpio = textoDePaso(texto);
+  return limpio ? conPasos(d, kind, id, (pasos) => pasos.map((paso) => (paso.id === pasoId ? { ...paso, texto: limpio } : paso))) : d;
+};
+export const quitarPaso = ({ kind, id, pasoId }) => (d) => conPasos(d, kind, id, (pasos) => pasos.filter((paso) => paso.id !== pasoId));
+export const moverPaso = ({ kind, id, pasoId, hacia }) => (d) => conPasos(d, kind, id, (pasos) => {
+  const i = pasos.findIndex((paso) => paso.id === pasoId);
+  const j = i + (hacia === 'arriba' ? -1 : 1);
+  if (i < 0 || j < 0 || j >= pasos.length) return pasos;
+  const copia = [...pasos];
+  [copia[i], copia[j]] = [copia[j], copia[i]];
+  return copia;
+});
+
+// Pasos tipo: una lista con nombre para reusar (catalogos.pasosTipo).
+const conPasosTipo = (d, cambiar) => ({
+  ...d,
+  catalogos: { ...d.catalogos, pasosTipo: cambiar(Array.isArray(d.catalogos?.pasosTipo) ? d.catalogos.pasosTipo : []) },
+});
+export const guardarPasoTipo = ({ id = null, nombre, pasos }) => (d) => {
+  const existente = id ? (d.catalogos?.pasosTipo ?? []).find((item) => item.id === id) : null;
+  const limpio = normalizarPasoTipo({ ...(existente ?? {}), id: existente ? id : uid('pt'), nombre, pasos });
+  if (!limpio) return d;
+  return conPasosTipo(d, (lista) => (existente
+    ? lista.map((item) => (item.id === id ? limpio : item))
+    : [...lista, limpio]));
+};
+export const quitarPasoTipo = (id) => (d) => conPasosTipo(d, (lista) => lista.filter((item) => item.id !== id));
+
+// Aprobación final del proyecto: quién la da y a qué alcanza; `null` la quita.
+export const fijarAprobacionFinalProyecto = (proyectoId, config) => (d) => {
+  if (!proyectoOperativo(d, proyectoId)) return d;
+  const limpio = config === null ? null : normalizarConfigAprobacion(config);
+  if (config !== null && !limpio) return d;
+  if (limpio?.aprobadorId && !responsablesSeguros(d, [limpio.aprobadorId]).length) return d;
+  return { ...d, proyectos: patchList(d.proyectos, proyectoId, { aprobacionFinal: limpio }) };
+};
+const aprobacionDe = (d, proyectoId, entregableId) => d.proyectos
+  .find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId)?.aprobacionFinal ?? null;
+// Este entregable sí o no lleva aprobación final (`null` vuelve al alcance del proyecto).
+export const marcarLlevaAprobacionFinal = (proyectoId, entregableId, lleva) => (d) => {
+  const { lleva: _previo, ...resto } = aprobacionDe(d, proyectoId, entregableId) ?? {};
+  const siguiente = typeof lleva === 'boolean' ? { ...resto, lleva } : resto;
+  return updSub(proyectoId, 'entregables', entregableId, { aprobacionFinal: Object.keys(siguiente).length ? siguiente : null })(d);
+};
+// Registrar la aprobación final: el día, quién la dio y quién la anotó.
+export const registrarAprobacionFinal = (proyectoId, entregableId, { en, porId = null, porNombre = '', nota = '', anotadaPor = undefined }) => (d) => {
+  const quienAnota = anotadaPor === undefined ? metaHistorial(d).autorId : anotadaPor;
+  if (!fechaIsoValida(en)) return d;
+  const previa = aprobacionDe(d, proyectoId, entregableId) ?? {};
+  const persona = porId && responsablesSeguros(d, [porId]).length ? porId : null;
+  const registro = {
+    ...(typeof previa.lleva === 'boolean' ? { lleva: previa.lleva } : {}),
+    en,
+    ...(persona ? { porId: persona } : { porNombre }),
+    ...(quienAnota ? { anotadaPor: quienAnota } : {}),
+    ...(nota ? { nota } : {}),
+  };
+  return updSub(proyectoId, 'entregables', entregableId, { aprobacionFinal: registro })(d);
+};
+export const quitarAprobacionFinal = (proyectoId, entregableId) => (d) => {
+  const previa = aprobacionDe(d, proyectoId, entregableId);
+  if (!previa?.en) return d;
+  return updSub(proyectoId, 'entregables', entregableId, {
+    aprobacionFinal: typeof previa.lleva === 'boolean' ? { lleva: previa.lleva } : null,
+  })(d);
+};
+
+// Una macro o micro que espera la aprobación de un entregable del mismo
+// proyecto; `entregableId` null la quita.
+export const fijarEsperaAprobacion = ({ kind, id, entregableId }) => (d) => {
+  const hallada = actividadAbierta(d, kind, id);
+  if (!hallada) return d;
+  if (!entregableId) return { ...d, [hallada.coleccion]: patchList(d[hallada.coleccion], id, { esperaAprobacion: null, inicioSinAprobacion: null }) };
+  const proyecto = d.proyectos.find((p) => p.id === hallada.actual.proyectoId);
+  if (!(proyecto?.entregables ?? []).some((e) => e.id === entregableId)) return d;
+  return { ...d, [hallada.coleccion]: patchList(d[hallada.coleccion], id, { esperaAprobacion: { entregableId } }) };
+};
+// Empezar igual, sin la aprobación: pasa a en curso y queda quién lo confirmó.
+export const empezarSinAprobacion = ({ kind, id, cuando = new Date().toISOString(), autorId = undefined }) => (d) => {
+  const hallada = actividadAbierta(d, kind, id);
+  if (!hallada || !pideConfirmarInicio(d, hallada.actual)) return d;
+  const { entregable } = requisitoDeActividad(d, hallada.actual);
+  const confirmada = {
+    ...d,
+    [hallada.coleccion]: patchList(d[hallada.coleccion], id, {
+      inicioSinAprobacion: { entregableId: entregable.id, autorId: autorId === undefined ? metaHistorial(d).autorId : autorId, cuando },
+    }),
+  };
+  return cambiarEstadoActividadAbierta({ kind, id, estado: 'en_curso' })(confirmada);
+};

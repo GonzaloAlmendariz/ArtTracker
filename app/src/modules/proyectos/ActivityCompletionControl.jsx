@@ -8,6 +8,8 @@ import {
 } from '../../lib/activity-completion.js';
 import { IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
 import { useEspacio } from '../../lib/use-espacio.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
+import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
 import './activity-completion.css';
 
 const nombrePersona = (responsable) => responsable?.nombre ?? 'Persona no disponible';
@@ -20,9 +22,19 @@ export default function ActivityCompletionControl({
   onConfirmar,
   onReabrir,
   onCambiarEstado,
-  completionBlockedReason,
+  completionBlockedReason: bloqueoPropio,
 }) {
   const { organizacion } = useEspacio();
+  // Tanda 4: si espera una aprobación que falta, no empieza ni se cierra desde
+  // aquí; se sigue con «Empezar igual» en su detalle, que deja quién confirmó.
+  const store = useStoreOpcional();
+  const guardada = store?.data && actividad
+    ? (store.data[kind === 'micro' ? 'micros' : 'macros'] ?? []).find((item) => item.id === actividad.id) ?? null
+    : null;
+  const inicioBloqueado = guardada && pideConfirmarInicio(store.data, guardada)
+    ? `${requisitoDeActividad(store.data, guardada).aviso}. Para seguir sin ella, usa «Empezar igual» en su detalle.`
+    : null;
+  const completionBlockedReason = bloqueoPropio || inicioBloqueado;
   const realizacion = leerRealizacionActividad(actividad);
   const [abierto, setAbierto] = useState(false);
   const [ejecutor, setEjecutor] = useState(EJECUTORES_REALIZACION.PULSO);
@@ -226,7 +238,7 @@ export default function ActivityCompletionControl({
                   Volver a pendiente
                 </button>
               )}
-              {!esRealizada && (
+              {!esRealizada && !inicioBloqueado && (
                 <button type="button" className="btn-ghost" onClick={cambiarEstadoAbierto}>
                   {actividad?.estado === 'en_curso' ? 'Volver a pendiente' : 'Marcar en curso'}
                 </button>

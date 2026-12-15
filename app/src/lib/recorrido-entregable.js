@@ -155,6 +155,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
     hechos.push({
       id: `fecha-${i}`, tipo: 'fecha', cuando: cambio.fecha,
       titulo: `Fecha movida del ${fmtCorto(cambio.de)} al ${fmtCorto(cambio.a)}`, detalle: cambio.motivo || null,
+      ...(cambio.enlace ? { enlace: cambio.enlace } : {}),
     });
   });
   lista(entregable?.transiciones).forEach((paso, i) => {

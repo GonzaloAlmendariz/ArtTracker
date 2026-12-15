@@ -4,6 +4,7 @@
 import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
   ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
@@ -116,6 +117,8 @@ export default function GanttEntregableInspector({
           </div>
         )}
       </dl>
+
+      <AprobacionFinalEntregable proyecto={proyecto} entregable={entregable} readOnly={readOnly} />
 
       {/* El ciclo de revisión, paso a paso: lo mismo que el carril de su fila. */}
       {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
