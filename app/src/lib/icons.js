@@ -129,6 +129,11 @@ export {
   MessagesSquare as IconSecReuniones,
   // Versión 2: el chat del equipo.
   MessageCircle as IconChat,
+  SendHorizontal as IconEnviar,
+  Maximize2 as IconAmpliar,
+  SquarePen as IconNuevoMensaje,
+  FolderOpen as IconCarpetaDrive,
+  FileText as IconArchivoDrive,
   Gavel as IconSecDecisiones,
   Archive as IconSecActas,
   Database as IconSecDatos,

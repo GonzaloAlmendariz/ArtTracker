@@ -11,7 +11,7 @@
 import { CATALOGO, esPublica } from './catalogo.js';
 import { conDefectos, validarEsquema } from './esquema.js';
 
-export const ORIGENES_PROPUESTA = ['correo', 'agente', 'nota'];
+export const ORIGENES_PROPUESTA = ['correo', 'agente', 'nota', 'chat'];
 // «operaciones»: cambios al plan. «nuevo_proyecto»: un proyecto que aún no
 // existe en la app; aceptarla solo la archiva (el proyecto se crea a mano).
 export const TIPOS_PROPUESTA = ['operaciones', 'nuevo_proyecto'];

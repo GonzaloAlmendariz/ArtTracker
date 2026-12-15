@@ -354,6 +354,13 @@ export function crearBackendNube({
       enviar(canal, texto) { return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto } }); },
       leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
+      // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)
+      // y publica el mensaje con su tarjeta; luego se traen los datos nuevos.
+      async tarea(canal, texto) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto } });
+        if (r.ok) backend.refrescar?.().catch?.(() => {});
+        return r;
+      },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
       // que la app). Devuelve la función para cerrar, o null si no se puede
       // (la app de escritorio pregunta cada pocos segundos).
