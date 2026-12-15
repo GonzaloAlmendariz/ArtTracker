@@ -34,7 +34,7 @@
 .sf-disparador-chev { width: var(--space-3); height: var(--space-3); flex: none; margin-left: auto; color: var(--text-faint); }
 
 /* Globo: sin relleno propio; el panel ocupa todo el ancho, pie incluido. */
-.sf-popover.sf-popover { padding: 0; overflow: auto; max-width: calc(100vw - var(--space-6)); max-height: calc(100vh - var(--space-6)); }
+.sf-popover.sf-popover { padding: 0; overflow: auto; border-radius: var(--radius-card); max-width: calc(100vw - var(--space-6)); max-height: calc(100vh - var(--space-6)); }
 
 .sf-panel {
   --sf-color: var(--p-color, var(--primary));
@@ -193,12 +193,19 @@
   .sf-fichas { grid-template-columns: 1fr 1fr; }
   .sf-botones { width: auto; grid-auto-flow: column; }
 }
+/* Lo mismo dentro de un diálogo angosto: el globo no se sale de él. */
+.sf-panel[data-angosto] { grid-template-columns: minmax(0, 1fr); }
+.sf-panel[data-angosto] .sf-atajos { border-right: 0; border-bottom: 1px solid var(--border); grid-template-columns: 1fr 1fr; }
+.sf-panel[data-angosto] .sf-atajos-grupo { grid-column: 1 / -1; }
+.sf-panel[data-angosto] .sf-meses { justify-content: center; }
+.sf-panel[data-angosto] .sf-pie { grid-template-columns: minmax(0, 1fr); }
+.sf-panel[data-angosto] .sf-botones { width: auto; grid-auto-flow: column; }
 @media (prefers-reduced-motion: reduce) {
   .sf-dia > span { transition: none; }
 }
 /* En la hoja de iPhone el panel ocupa todo el ancho y nada se sale. */
 @media (max-width: 767px) {
-  .sf-popover.sf-popover { max-width: 100%; max-height: none; }
+  .sf-popover.sf-popover { max-width: 100%; max-height: none; border-radius: var(--radius-card) var(--radius-card) 0 0; }
   .sf-panel { width: 100%; }
   .sf-meses { padding-inline: var(--space-3); }
   .sf-panel { --sf-celda: calc((100vw - var(--space-6)) / 7); }
