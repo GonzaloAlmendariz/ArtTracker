@@ -1,0 +1,88 @@
+// Estado semanal (tanda 6 del plan del equipo): una línea por estudio con su
+// salud, lo que cambió en la semana y lo trabado, para la reunión de estatus.
+// El día y la hora de la reunión se configuran en Ajustes del espacio (lib/
+// estado-semanal.js). Solo lee; cada fila abre su proyecto.
+import { useMemo, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { useToast } from '@astryxdesign/core/Toast';
+import { Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.jsx';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
+import { IconCopiar, IconSecEsperas } from '../../lib/icons.js';
+import './estado-semanal.css';
+
+function FilaEstudio({ fila, onAbrir }) {
+  return (
+    <li className="semanal-fila">
+      <button type="button" className="semanal-fila-cabeza" onClick={onAbrir} title={`Abrir ${fila.nombre}`}>
+        <ProyectoIdentidad proyecto={fila} size="micro" mostrarCodigo={false} sinFondo />
+        <span className="semanal-salud" data-tono={fila.salud.tono}>{fila.salud.texto}</span>
+      </button>
+      <div className="semanal-bloque">
+        <h4 className="micro-label">Cambió en la semana</h4>
+        {fila.cambios.length ? (
+          <ul>
+            {fila.cambios.map((c) => <li key={c}>{c}</li>)}
+            {fila.cambiosMas > 0 && <li className="semanal-mas">y {fila.cambiosMas} {fila.cambiosMas === 1 ? 'cambio más' : 'cambios más'}</li>}
+          </ul>
+        ) : <p className="semanal-nada">Sin cambios</p>}
+      </div>
+      <div className="semanal-bloque" data-trabado={fila.trabado.length > 0 || undefined}>
+        <h4 className="micro-label">Trabado</h4>
+        {fila.trabado.length ? (
+          <ul>
+            {fila.trabado.map((t) => <li key={t}>{t}</li>)}
+            {fila.trabadoMas > 0 && <li className="semanal-mas">y {fila.trabadoMas} más</li>}
+          </ul>
+        ) : <p className="semanal-nada">Nada trabado</p>}
+      </div>
+    </li>
+  );
+}
+
+export default function EstadoSemanal({ data, abrirProyecto }) {
+  const toast = useToast();
+  const [tipo, setTipo] = useState('todos');
+  const estado = useMemo(() => estadoSemanal(data, { tipoCliente: tipo === 'todos' ? null : tipo }), [data, tipo]);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(estadoSemanalEnTexto(estado));
+      toast({ body: 'Estado semanal copiado', uniqueID: 'estado-semanal' });
+    } catch {
+      toast({ body: 'No se pudo copiar', uniqueID: 'estado-semanal' });
+    }
+  };
+  return (
+    <ViewRegion
+      className="semanal"
+      title={estado.titulo}
+      description={estado.periodo}
+      meta={<Cifras items={[
+        { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
+        estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },
+      ].filter(Boolean)} />}
+      actions={(
+        <>
+          {estado.tipos.length > 1 && (
+            <ViewSwitch
+              label="Tipo de cliente"
+              value={tipo}
+              onChange={setTipo}
+              options={[{ id: 'todos', label: 'Todos' }, ...estado.tipos.map((t) => ({ id: t.id, label: t.nombre }))]}
+            />
+          )}
+          <Button label="Copiar para el acta" variant="secondary" size="sm" icon={<IconCopiar aria-hidden="true" />}
+            isDisabled={!estado.filas.length} onClick={copiar} />
+        </>
+      )}
+    >
+      {estado.filas.length ? (
+        <ul className="semanal-lista">
+          {estado.filas.map((fila) => <FilaEstudio key={fila.proyectoId} fila={fila} onAbrir={() => abrirProyecto?.(fila.proyectoId)} />)}
+        </ul>
+      ) : (
+        <EmptyState Icon={IconSecEsperas} variant="compact" title="No hay estudios en curso" description="Cuando un estudio esté en curso, aparece aquí con lo de su semana." />
+      )}
+    </ViewRegion>
+  );
+}

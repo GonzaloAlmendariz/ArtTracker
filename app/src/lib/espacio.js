@@ -38,6 +38,18 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   ]),
   // El equipo puede abrir su vista. Apagado hasta la prueba con el equipo.
   equipoAbierto: false,
+  // Días y horario de trabajo de quien no tiene los suyos (tanda 6,
+  // lib/jornada.js). Los días van de 0 (domingo) a 6 (sábado).
+  jornada: Object.freeze({ dias: Object.freeze([1, 2, 3, 4, 5]), inicio: '08:00', fin: '17:00' }),
+  // Para cuándo se arma el Estado semanal: el día y la hora de la reunión de
+  // estatus (lib/estado-semanal.js).
+  estadoSemanal: Object.freeze({ dia: 1, hora: '10:00' }),
+  // Plantilla con que se exportan las observaciones de una ronda
+  // (lib/exportar-observaciones.js): encabezado y columnas en orden.
+  plantillaObservaciones: Object.freeze({
+    encabezado: 'Observaciones a {entregable}\n{proyecto} · Ronda {ronda} · {fecha}',
+    columnas: Object.freeze(['numero', 'punto', 'ubicacion', 'observacion', 'estado']),
+  }),
 });
 
 const idDe = (nombre) => texto(nombre).toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '')
@@ -57,6 +69,54 @@ function tiposDe(valor, porDefecto, max = 12) {
 const tiposClienteDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposCliente);
 const tiposEntregableDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposEntregable, 20);
 
+// Hora «HH:MM» de 00:00 a 23:59, o null.
+export const horaValida = (valor) => (typeof valor === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(valor) ? valor : null);
+
+export function jornadaNormalizada(valor, base = ESPACIO_POR_DEFECTO.jornada) {
+  const j = objeto(valor);
+  const dias = Array.isArray(j.dias)
+    ? [...new Set(j.dias.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+    : [...base.dias];
+  const inicio = horaValida(j.inicio) ?? base.inicio;
+  const fin = horaValida(j.fin) ?? base.fin;
+  return { dias, inicio, fin: fin > inicio ? fin : base.fin > inicio ? base.fin : inicio };
+}
+
+function estadoSemanalDe(valor) {
+  const e = objeto(valor);
+  const dia = Number(e.dia);
+  return {
+    dia: Number.isInteger(dia) && dia >= 0 && dia <= 6 ? dia : ESPACIO_POR_DEFECTO.estadoSemanal.dia,
+    hora: horaValida(e.hora) ?? ESPACIO_POR_DEFECTO.estadoSemanal.hora,
+  };
+}
+
+// Columnas que sabe llenar la exportación de observaciones.
+export const COLUMNAS_OBSERVACIONES = Object.freeze([
+  Object.freeze({ id: 'numero', nombre: 'N.°' }),
+  Object.freeze({ id: 'punto', nombre: 'Punto de la pauta' }),
+  Object.freeze({ id: 'ubicacion', nombre: 'Dónde' }),
+  Object.freeze({ id: 'observacion', nombre: 'Observación' }),
+  Object.freeze({ id: 'estado', nombre: 'Estado' }),
+  Object.freeze({ id: 'ronda', nombre: 'Ronda' }),
+  Object.freeze({ id: 'fecha', nombre: 'Fecha' }),
+  Object.freeze({ id: 'entregable', nombre: 'Producto' }),
+  Object.freeze({ id: 'proyecto', nombre: 'Proyecto' }),
+]);
+const IDS_COLUMNAS = new Set(COLUMNAS_OBSERVACIONES.map((c) => c.id));
+
+function plantillaObservacionesDe(valor) {
+  const p = objeto(valor);
+  const base = ESPACIO_POR_DEFECTO.plantillaObservaciones;
+  const columnas = Array.isArray(p.columnas)
+    ? [...new Set(p.columnas.filter((c) => IDS_COLUMNAS.has(c)))]
+    : [...base.columnas];
+  return {
+    encabezado: typeof p.encabezado === 'string' ? p.encabezado.slice(0, 400) : base.encabezado,
+    columnas: columnas.includes('observacion') ? columnas : [...columnas, 'observacion'],
+  };
+}
+
 function pasosDe(valor) {
   if (!Array.isArray(valor)) return [...ESPACIO_POR_DEFECTO.plantillaCierre];
   return valor.map((p) => texto(p, 120)).filter(Boolean).slice(0, 20);
@@ -71,6 +131,9 @@ export function leerEspacio(data) {
     tiposEntregable: tiposEntregableDe(guardado.tiposEntregable),
     plantillaCierre: pasosDe(guardado.plantillaCierre),
     equipoAbierto: guardado.equipoAbierto === true,
+    jornada: jornadaNormalizada(guardado.jornada),
+    estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
+    plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
   };
 }
 
@@ -86,6 +149,9 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('tiposEntregable' in c) siguiente.tiposEntregable = tiposEntregableDe(lista(c.tiposEntregable));
   if ('plantillaCierre' in c) siguiente.plantillaCierre = pasosDe(lista(c.plantillaCierre));
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
+  if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
+  if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
+  if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };
 };
 

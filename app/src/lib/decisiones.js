@@ -4,7 +4,7 @@
 // de tipo decisión y las resoluciones de las actas de la reunión de estatus que
 // quedaron en sus eventos. Este módulo solo las junta y las ordena; no crea,
 // corrige ni completa nada.
-import { expandirSecciones, fragmentosInline, textoPlano } from './bitacora-format.js';
+import { expandirSecciones, fragmentosInline, referenciaComoTexto, textoPlano } from './bitacora-format.js';
 import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -13,6 +13,27 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // al inicio, en negrita (acta) o en texto libre («Decisión: …», dic 2026:
 // «Escribir nota» guarda lo escrito tal cual, sin convertir nada).
 const LINEA_DECISION = /^\s*(?:[-*]\s+|\d+[.)]\s+)?(?:\*\*Decisi[oó]n:\*\*|Decisi[oó]n:)(.*)$/;
+
+// L8 (dic 2026): una línea «Decisión:» que nombra una macro, una micro o un
+// entregable con `#` queda ligada a lo que cambia y se ve desde esa pieza.
+export const esLineaDeDecision = (linea = '') => LINEA_DECISION.test(String(linea));
+const CLASES_PLAN = new Set(['macro', 'micro', 'entregable']);
+// Las piezas ligadas al final de la línea no son parte de la frase: el
+// registro las muestra aparte, como «Cambia».
+const PIEZAS_AL_FINAL = /(?:\s*@\[[^\]\n]*\]\((?:macro|micro|entregable):[^)\n]*\))+\s*$/;
+const sinPiezasAlFinal = (texto = '') => String(texto).replace(PIEZAS_AL_FINAL, '');
+const piezasDelPlan = (texto) => {
+  const vistas = new Set();
+  const salida = [];
+  for (const f of fragmentosInline(texto)) {
+    if (f.tipo !== 'referencia' || !CLASES_PLAN.has(f.clase) || !f.valor) continue;
+    const k = `${f.clase}:${f.valor}`;
+    if (vistas.has(k)) continue;
+    vistas.add(k);
+    salida.push({ clase: f.clase, id: f.valor, nombre: f.texto });
+  }
+  return salida;
+};
 
 // Lo que dice una línea sin su etiqueta ni separadores sueltos al borde.
 const limpiar = (texto) => textoPlano(texto, { unaLinea: true })
@@ -46,13 +67,14 @@ export function lineasDeDecision(texto = '') {
   expandirSecciones(texto).split('\n').forEach((linea, indice) => {
     const resto = linea.match(LINEA_DECISION)?.[1];
     if (!resto?.trim()) return;
-    const textoLinea = limpiar(resto);
+    const textoLinea = limpiar(sinPiezasAlFinal(resto));
     if (!textoLinea) return;
     salida.push({
       indice,
       texto: textoLinea,
       responsableIds: referencias(resto, 'persona'),
       fechas: referencias(resto, 'fecha'),
+      cambia: piezasDelPlan(resto),
     });
   });
   return salida;
@@ -117,6 +139,7 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
         responsableIds: resolucion.responsableId ? [resolucion.responsableId] : [],
         autorId: null,
         fechas: resolucion.seguimientoFecha ? [resolucion.seguimientoFecha] : [],
+        cambia: [],
         origen: 'acta',
         reunion: { tipo: 'estatus', id: evento.id, fecha: evento.fecha ?? acta.cerradaEn },
         entradaId: entrada?.id ?? null,
@@ -153,6 +176,8 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
         responsableIds: linea.responsableIds,
         autorId: entrada.autorId ?? null,
         fechas: linea.fechas,
+        cambia: linea.cambia,
+        lineaIndice: linea.indice,
         origen: 'nota',
         reunion,
         entradaId: entrada.id,
@@ -175,12 +200,13 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
       id: `bitacora:${entrada.id}`,
       fecha: entrada.fecha,
       proyectoId: entrada.proyectoId ?? null,
-      texto: limpiar(frase || puntos[0] || entrada.texto),
+      texto: limpiar(sinPiezasAlFinal(frase || puntos[0] || entrada.texto)),
       puntos: (frase ? puntos : puntos.slice(1)).map(limpiar).filter(Boolean),
       tema: null,
       responsableIds,
       autorId: entrada.autorId ?? null,
       fechas: referencias(propio, 'fecha'),
+      cambia: piezasDelPlan(entrada.texto),
       origen: 'bitacora',
       reunion: origen?.eventoId ? { tipo: 'estatus', id: origen.eventoId, fecha: null } : reunion,
       entradaId: entrada.id,
@@ -219,4 +245,75 @@ export function origenDeDecision(item, fmt = (fecha) => fecha) {
   if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   return `Nota del ${fmt(item?.fecha)}`;
+}
+
+// L8: las decisiones que cambian una pieza del plan, de la más reciente a la
+// más antigua. `clase` es macro, micro o entregable.
+export function decisionesQueCambian(data, { clase, id }) {
+  if (!clase || !id) return [];
+  return registroDeDecisiones(data)
+    .filter((item) => (item.cambia ?? []).some((pieza) => pieza.clase === clase && pieza.id === id));
+}
+
+// En qué línea del texto guardado vive una decisión del registro: la línea
+// «Decisión:» cuyo texto limpio coincide; si la decisión es una entrada
+// entera de tipo decisión, su primera línea con contenido.
+function lineaDeLaDecision(lineas, item) {
+  if (item?.origen === 'nota') {
+    const objetivo = String(item.texto ?? '');
+    // El registro guarda en qué línea está la decisión: dos decisiones con el
+    // mismo texto en una nota no se confunden. Se comprueba que siga ahí.
+    if (Number.isInteger(item.lineaIndice)) {
+      const expandida = expandirSecciones(lineas.join('\n')).split('\n')[item.lineaIndice];
+      const resto = expandida?.match(LINEA_DECISION)?.[1];
+      if (resto != null && limpiar(sinPiezasAlFinal(resto)) === objetivo) return item.lineaIndice;
+    }
+    const indice = lineas.findIndex((linea) => {
+      const resto = linea.match(LINEA_DECISION)?.[1];
+      return resto != null && limpiar(sinPiezasAlFinal(resto)) === objetivo;
+    });
+    if (indice >= 0) return indice;
+    // Ítem bajo «### Decisiones»: la línea suelta que dice lo mismo.
+    return lineas.findIndex((linea) => limpiar(sinPiezasAlFinal(linea.replace(/^\s*(?:[-*]\s+|\d+[.)]\s+)/, ''))) === objetivo);
+  }
+  if (item?.origen === 'bitacora') {
+    // Al final de la frase (el último párrafo); si solo hay viñetas, en la
+    // primera, que es la que el registro muestra como decisión.
+    const esParrafo = (linea) => linea.trim() && !/^\s*(?:[-*•]|\d+[.)])\s+/.test(linea);
+    const ultimoParrafo = lineas.findLastIndex(esParrafo);
+    if (ultimoParrafo >= 0) return ultimoParrafo;
+    return lineas.findIndex((linea) => linea.trim() && !/^\s*[-*]\s+\[[ xX]\]/.test(linea));
+  }
+  return -1;
+}
+
+// Liga (o desliga) una pieza del plan a una decisión escribiendo o quitando
+// su referencia `#` al final de la línea. Devuelve el texto nuevo, o el mismo
+// si no encontró la línea o ya estaba como se pide.
+export function ligarPiezaADecision(texto = '', item, pieza, { quitar = false } = {}) {
+  if (!pieza?.clase || !pieza?.id) return texto;
+  const lineas = String(texto).replace(/\r\n?/g, '\n').split('\n');
+  const indice = lineaDeLaDecision(lineas, item);
+  if (indice < 0) return texto;
+  const linea = lineas[indice];
+  const ya = piezasDelPlan(item?.origen === 'bitacora' ? texto : linea)
+    .some((p) => p.clase === pieza.clase && p.id === pieza.id);
+  if (quitar) {
+    const id = String(pieza.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const token = new RegExp(`\\s*@\\[[^\\]\\n]*\\]\\(${pieza.clase}:${id}\\)`, 'g');
+    // Una entrada entera de decisión liga piezas en cualquiera de sus líneas
+    // (el registro las lee de todo el texto): se quitan de todas.
+    const objetivos = item?.origen === 'bitacora' ? lineas.map((_, i) => i) : [indice];
+    let cambio = false;
+    for (const i of objetivos) {
+      if (!piezasDelPlan(lineas[i]).some((p) => p.clase === pieza.clase && p.id === pieza.id)) continue;
+      lineas[i] = lineas[i].replace(token, '').replace(/\s+$/, '');
+      cambio = true;
+    }
+    if (!cambio) return texto;
+  } else {
+    if (ya) return texto;
+    lineas[indice] = `${linea.replace(/\s+$/, '')} ${referenciaComoTexto(pieza.clase, pieza.id, pieza.nombre ?? pieza.id)}`;
+  }
+  return lineas.join('\n');
 }

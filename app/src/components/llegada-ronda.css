@@ -40,6 +40,8 @@
 }
 .llegada-ronda-hora:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .llegada-ronda-hora input { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; outline: 0; }
+.llegada-ronda-hora .sf-disparador { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.llegada-ronda-hora .sf-disparador-ico { display: none; }
 .llegada-ronda.llegada-ronda-dialogo { margin-top: var(--space-3); }
 /* Una sola altura en la fila: en un diálogo los campos de fecha usan la
    estándar, y los atajos y la hora la siguen. */

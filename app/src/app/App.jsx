@@ -46,6 +46,7 @@ import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../l
 import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
 import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.js';
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
+import { IconSecEstadoSemanal } from '../lib/icons.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -84,6 +85,7 @@ const ICONO_SECCION = {
   'panorama:vista-general': IconSecVistaGeneral,
   'panorama:linea-tiempo': IconSecLineaTiempo,
   'panorama:resumen-operativo': IconSecResumenOperativo,
+  'panorama:estado-semanal': IconSecEstadoSemanal,
   'panorama:coordinacion': IconSecCoordinacion,
   'panorama:cierre-dia': IconSecCierreDia,
   'panorama:revisiones': IconSecRevisiones,

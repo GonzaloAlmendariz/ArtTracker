@@ -6,6 +6,7 @@ import { cambioDeshacible } from '../../lib/deshacer.js';
 import { ROL_LABEL } from '../../lib/domain.js';
 import { arbolEquipo, aCargoDe, cadenaDeMando, jefeDirecto, puedeReportarA } from '../../lib/jerarquia.js';
 import * as mut from '../../lib/mutators.js';
+import JornadaPersona from '../../components/JornadaPersona.jsx';
 import './estructura-equipo.css';
 
 // Estructura del equipo (U33, pedido del dueño 2026-09-26): quién es jefe(a)
@@ -180,6 +181,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
                 </label>
               ))}
             </fieldset>
+            <JornadaPersona data={data} mutate={mutate} persona={seleccion} />
             <button type="button" className="btn-ghost" onClick={() => setSeleccionId(null)}>Ver todos los grupos</button>
           </div>
         ) : (

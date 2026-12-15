@@ -17,3 +17,4 @@
   background: var(--surface-paper); color: var(--text-soft);
   font-family: var(--font-ui); font-size: var(--text-micro); font-style: normal; font-weight: 600; line-height: 1;
 }
+.menciones-bitacora-lista li.es-decision > span .chip { margin-right: var(--space-2); vertical-align: baseline; }

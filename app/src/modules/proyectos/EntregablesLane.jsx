@@ -11,6 +11,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
@@ -373,6 +374,7 @@ export default function EntregablesLane({
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
             ocultarObservacionesDe={revision && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
           />
+          <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
         </div>
       )}
@@ -744,6 +746,7 @@ export default function EntregablesLane({
             label={nuevoEntregable.microId ? 'Fecha (fin de la micro)' : nuevoEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
             value={nuevoEntregable.fecha}
             onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
+            plazoDe={nuevoEntregable.responsableId ?? null}
             isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
           />
           <p className="entregable-link-hint">{nuevoEntregable.microId
