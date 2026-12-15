@@ -1,18 +1,22 @@
 // El texto de un mensaje con sus piezas: @persona, #proyecto o #entregable
 // (llevan a su lugar en la app), $fecha, enlaces y tarjetas de Drive que
 // dicen de qué proyecto y entregable es el archivo, si la app lo sabe.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
 import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import * as mut from '../../lib/mutators.js';
+import { aCargoDe, esEstado, etiquetaDeEstado, OPCIONES_ESTADO, proyectoDePregunta, puedeResponder, MAX_NOTA_ESTADO } from '../../lib/chat-estado.js';
+import { horaDeMensaje, nombreDeAutor } from '../../lib/chat.js';
+import { useChat } from './chat-contexto.jsx';
 import { IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
 
-export default function TextoMensaje({ texto, canal }) {
+export default function TextoMensaje({ texto, canal, mensaje, respuestas, onResponderEstado }) {
   const { data } = useStore();
   if (esTarea(texto)) return <TarjetaTarea texto={texto} canal={canal} />;
+  if (esEstado(texto)) return <TarjetaEstado texto={texto} canal={canal} mensaje={mensaje} respuestas={respuestas ?? []} onResponder={onResponderEstado} />;
   return <TextoConPiezas texto={texto} data={data} />;
 }
 
@@ -56,6 +60,72 @@ function TarjetaTarea({ texto, canal }) {
   );
 }
 
+// Un «/estado»: pregunta cómo va el proyecto. Quien lo tiene a cargo (o
+// coordinación) responde con un botón y una nota opcional; la respuesta queda
+// en la bitácora del proyecto y como mensaje en el chat.
+function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
+  const { data } = useStore();
+  const { estado } = useChat();
+  const [elegida, setElegida] = useState(null);
+  const [nota, setNota] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const proyectoId = proyectoDePregunta(texto, { canal });
+  const proyecto = (data?.proyectos ?? []).find((p) => p.id === proyectoId);
+  const nombres = new Map((data?.responsables ?? []).map((r) => [r.id, r.nombre]));
+  const aCargo = aCargoDe(proyecto).map((id) => nombres.get(id)).filter(Boolean);
+  const yo = estado.yo;
+  const puede = Boolean(proyecto) && puedeResponder(proyecto, { personaId: yo?.personaId, coordinacion: yo?.rol === 'coordinacion' });
+  const yaRespondi = respuestas.some((r) => (r.mensaje.autorId ? r.mensaje.autorId === yo?.personaId : !yo?.personaId));
+  const responder = async () => {
+    if (!elegida || enviando || !mensaje) return;
+    setEnviando(true);
+    const ok = await onResponder?.(mensaje.id, elegida, nota);
+    setEnviando(false);
+    if (ok) { setElegida(null); setNota(''); }
+  };
+  return (
+    <div className="chat-tarea chat-estado-pregunta">
+      <p className="chat-tarea-cabeza"><span>Estado</span></p>
+      <strong className="chat-tarea-titulo">{proyecto ? `¿Cómo va ${proyecto.nombre}?` : 'Escribe /estado en el canal del proyecto o nómbralo con #.'}</strong>
+      {proyecto && <p className="chat-tarea-datos">{aCargo.length ? `Responde ${aCargo.join(', ')}` : 'El proyecto no tiene a nadie a cargo: responde coordinación.'}</p>}
+      {respuestas.length > 0 && (
+        <ul className="chat-estado-respuestas">
+          {respuestas.map((r) => (
+            <li key={r.mensaje.id}>
+              <strong>{nombreDeAutor(r.mensaje, estado)}</strong>
+              <span className="chat-estado-chip" data-opcion={r.opcion}>{etiquetaDeEstado(r.opcion)}</span>
+              <time className="tnum" dateTime={r.mensaje.en}>{horaDeMensaje(r.mensaje.en)}</time>
+            </li>
+          ))}
+        </ul>
+      )}
+      {puede && !yaRespondi && (
+        <div className="chat-estado-responder">
+          <span className="chat-tarea-acciones" role="group" aria-label="Cómo va">
+            {OPCIONES_ESTADO.map((o) => (
+              <button key={o.id} type="button" className="chat-tarea-boton" aria-pressed={elegida === o.id} onClick={() => setElegida(o.id)}>{o.etiqueta}</button>
+            ))}
+          </span>
+          {elegida && (
+            <span className="chat-estado-nota">
+              <input
+                type="text"
+                aria-label="Nota (opcional)"
+                placeholder="Nota (opcional)"
+                maxLength={MAX_NOTA_ESTADO}
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void responder(); } }}
+              />
+              <button type="button" className="chat-tarea-boton" data-principal="" onClick={responder} disabled={enviando}>{enviando ? 'Enviando…' : 'Responder'}</button>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TextoConPiezas({ texto, data }) {
   const navigate = useNavigate();
   const partes = useMemo(() => partesDeMensaje(texto), [texto]);
@@ -78,6 +148,8 @@ function TextoConPiezas({ texto, data }) {
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
           if (p.clase === 'persona') return <strong key={i} className="chat-pieza" data-clase="persona">@{p.texto}</strong>;
           if (p.clase === 'fecha') return <span key={i} className="chat-pieza" data-clase="fecha">{p.texto}</span>;
+          if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
+          if (p.clase === 'tarea' || p.clase === 'propuesta') return null;
           return (
             <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : 'Abrir el entregable'}>
               #{p.texto}

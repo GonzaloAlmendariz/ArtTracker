@@ -409,3 +409,34 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 }
 .chat-tarea-boton:hover { background: var(--primary-soft); }
 .chat-globo:has(.chat-tarea) { padding: 0; background: transparent !important; }
+
+/* — «/estado» (tanda 9c) — */
+.chat-estado-chip {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+.chat-estado-chip[data-opcion="trabada"] { background: color-mix(in srgb, var(--text-soft) 14%, transparent); color: var(--text); }
+.chat-estado-chip[data-opcion="nada"] { background: var(--surface-2); color: var(--text-soft); }
+.chat-estado-respuestas { display: grid; gap: 4px; margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-note); }
+.chat-estado-respuestas li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.chat-estado-respuestas time { color: var(--text-soft); font-size: 11px; }
+.chat-estado-responder { display: grid; gap: var(--space-2); margin-top: var(--space-1); }
+.chat-estado-responder .chat-tarea-acciones { flex-wrap: wrap; }
+.chat-tarea-boton[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); }
+.chat-tarea-boton[data-principal] { background: var(--primary-soft); border-color: var(--primary); }
+.chat-tarea-boton:disabled { opacity: 0.6; cursor: default; }
+.chat-estado-nota { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+.chat-estado-nota input {
+  min-width: 0;
+  padding: 4px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-note);
+}

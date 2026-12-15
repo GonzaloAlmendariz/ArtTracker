@@ -12,10 +12,12 @@ import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, iniciales,
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
+import { respuestasPorPregunta } from '../../lib/chat-estado.js';
 import TextoMensaje from './TextoMensaje.jsx';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
+  { comando: 'estado', visible: '/estado', detalle: 'Pregunta cómo va el proyecto a quien lo tiene a cargo' },
 ];
 
 export function Iniciales({ nombre, tamano = 'normal' }) {
@@ -24,7 +26,8 @@ export function Iniciales({ nombre, tamano = 'normal' }) {
 
 export default function Conversacion({ canal, tipo, nombre, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, enviando, aviso } = useConversacion(canal, { visible });
+  const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   const { data } = useStore();
   const [texto, setTexto] = useState('');
   const [piezas, setPiezas] = useState([]);
@@ -115,7 +118,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
                 </p>
                 {grupo.mensajes.map((m) => (
                   <div key={m.id} className="chat-globo" data-borrado={m.borradoEn ? '' : undefined}>
-                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} />}
+                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}
                     {propio && !m.borradoEn && (
                       <button type="button" className="chat-globo-borrar" onClick={() => borrar(m.id)}>Borrar</button>
                     )}

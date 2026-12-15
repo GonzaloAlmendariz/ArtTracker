@@ -196,3 +196,28 @@ test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para co
   const sinProyecto = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'general', texto: '/tarea algo' } });
   assert.equal(sinProyecto.status, 400);
 });
+
+test('/estado: responde quien tiene a cargo el proyecto; queda en la bitácora y en el chat', async () => {
+  const env = await preparar(true);
+  const d = datos(true);
+  d.proyectos[0].responsableIds = ['r2'];
+  const version = (await pedir(env, '/api/datos')).headers.get('etag');
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: d, cabeceras: { 'if-match': version } });
+  const pregunta = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/estado' } })).json();
+  const ajena = await pedir(env, '/api/chat/estado', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'avance' } });
+  assert.equal(ajena.status, 403, 'Ana no tiene a cargo el proyecto');
+  const mala = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'x' } });
+  assert.equal(mala.status, 400);
+  const ok = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'trabada', nota: 'Falta la base' } });
+  assert.equal(ok.status, 200);
+  const { mensaje } = await ok.json();
+  assert.equal(mensaje.texto, `@[En espera](estado:${pregunta.mensaje.id}/trabada) Falta la base`);
+  assert.equal(mensaje.autorId, 'r2');
+  const final = await (await pedir(env, '/api/datos')).json();
+  const nota = final.bitacora.at(-1);
+  assert.equal(nota.texto, '**Estado (respondido en el chat):** En espera. Falta la base');
+  assert.equal(nota.autorId, 'r2');
+  assert.equal(nota.proyectoId, 'p1');
+  const noPregunta = await pedir(env, '/api/chat/estado', { metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: mensaje.id, opcion: 'avance' } });
+  assert.equal(noPregunta.status, 404);
+});

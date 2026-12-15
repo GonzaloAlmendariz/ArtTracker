@@ -118,6 +118,11 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       return { canales: salida };
     },
+    // Un mensaje por su id (para responder a una pregunta de /estado).
+    ver({ id = '' }) {
+      const f = fila(String(id));
+      return f ? { mensaje: comoMensaje(f) } : { error: 'no_encontrado' };
+    },
     // Los directos en que está una persona.
     directos({ persona = null }) {
       const filas = sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
@@ -184,6 +189,7 @@ export class ChatArtTracker {
       : op === 'leido' ? this.nucleo.leido(args)
       : op === 'resumen' ? this.nucleo.resumen(args)
       : op === 'directos' ? this.nucleo.directos(args)
+      : op === 'ver' ? this.nucleo.ver(args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
     if ((op === 'publicar' || op === 'borrar') && r.mensaje) this.repartir({ tipo: op === 'publicar' ? 'mensaje' : 'borrado', mensaje: r.mensaje });

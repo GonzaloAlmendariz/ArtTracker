@@ -12,6 +12,9 @@
 //                                  pendiente (coordinación) o la propuesta
 //                                  (equipo, decisión C8) y publica el mensaje
 //                                  con su tarjeta
+//   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
+//                                  un «/estado»: queda en la bitácora del
+//                                  proyecto y en el chat
 //
 // Quién entra: coordinación siempre; el equipo, como en su vista, solo con
 // «Abrir la app al equipo» encendido y si su sesión corresponde a una
@@ -26,6 +29,7 @@ import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
+import { esEstado, notaDeBitacora, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { almacenR2 } from './modulos.js';
 
@@ -204,6 +208,38 @@ export async function rutaChat(request, env, usuario, ruta) {
     });
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
     return json({ ok: true, mensaje: publicado.mensaje, ...(usuario?.editor ? { entradaId: id } : { propuestaId: id }) });
+  }
+  if (ruta === '/api/chat/estado') {
+    const canal = String(cuerpo.canal ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    const { mensaje: pregunta } = await chat.pedir({ op: 'ver', id: String(cuerpo.preguntaId ?? '') });
+    if (!pregunta || pregunta.canal !== canal || pregunta.borradoEn || !esEstado(pregunta.texto)) {
+      return falla(404, 'no_encontrado', 'Esa pregunta ya no existe.');
+    }
+    const proyectoId = proyectoDePregunta(pregunta.texto, { canal });
+    const proyecto = proyectosDelChat(datos).find((p) => p.id === proyectoId);
+    if (!proyecto) return falla(400, 'invalida', 'La pregunta no dice de qué proyecto es.');
+    if (!puedeResponder(proyecto, { personaId: quien.personaId, coordinacion: quien.rol === 'coordinacion' })) {
+      return falla(403, 'no_permitida', 'Responde quien tiene a cargo el proyecto.');
+    }
+    const respuesta = respuestaValida({ opcion: cuerpo.opcion, nota: cuerpo.nota });
+    if (respuesta.error) return falla(400, 'invalida', respuesta.error);
+    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    try {
+      const r = await servicio.ejecutar(
+        [{ op: 'nota.registrar', args: { proyectoId, texto: notaDeBitacora(respuesta), tipo: 'avance' } }],
+        { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' },
+      );
+      if (!r.ok) return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo guardar el estado.').join('; '));
+    } catch (e) {
+      return falla(e?.codigo === 'conflicto' ? 409 : 400, e?.codigo ?? 'invalida', e?.message ?? 'No se pudo guardar el estado.');
+    }
+    const publicado = await chat.pedir({
+      op: 'publicar', canal, texto: textoDeRespuesta({ ...respuesta, preguntaId: pregunta.id }),
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (publicado.error) return falla(400, publicado.error, 'El estado se guardó, pero el mensaje no se pudo publicar.');
+    return json({ ok: true, mensaje: publicado.mensaje });
   }
   if (ruta === '/api/chat/leido') {
     const canal = String(cuerpo.canal ?? '');

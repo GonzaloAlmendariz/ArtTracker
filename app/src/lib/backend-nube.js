@@ -356,6 +356,12 @@ export function crearBackendNube({
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)
       // y publica el mensaje con su tarjeta; luego se traen los datos nuevos.
+      // Responder un «/estado»: queda en la bitácora del proyecto y en el chat.
+      async responderEstado(canal, preguntaId, opcion, nota = '') {
+        const r = await this.pedir('/api/chat/estado', { metodo: 'POST', cuerpo: { canal, preguntaId, opcion, nota } });
+        if (r.ok) backend.refrescar?.().catch?.(() => {});
+        return r;
+      },
       async tarea(canal, texto) {
         const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});
