@@ -363,14 +363,24 @@ export function crearBackendNube({
         let cerrado = false;
         let ping = null;
         let espera = 1000;
+        let yaAbrio = false;
         const abrir = () => {
           if (cerrado) return;
           ws = new globalThis.WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/chat/vivo`);
           ws.onmessage = (e) => { if (e.data !== 'pong') { try { alEvento(JSON.parse(e.data)); } catch { /* mensaje raro: se ignora */ } } };
-          ws.onopen = () => { espera = 1000; ping = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 30000); };
-          ws.onclose = () => {
+          ws.onopen = () => {
+            espera = 1000;
+            ping = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 30000);
+            // Tras un corte, lo que llegó mientras tanto se trae de nuevo.
+            if (yaAbrio) alEvento({ tipo: 'reconectado' });
+            yaAbrio = true;
+          };
+          ws.onclose = (e) => {
             clearInterval(ping);
-            if (!cerrado) { setTimeout(abrir, espera); espera = Math.min(espera * 2, 30000); }
+            if (cerrado) return;
+            // 4001: el servidor pide revalidar el acceso; se reconecta enseguida.
+            setTimeout(abrir, e?.code === 4001 ? 0 : espera);
+            if (e?.code !== 4001) espera = Math.min(espera * 2, 30000);
           };
         };
         abrir();

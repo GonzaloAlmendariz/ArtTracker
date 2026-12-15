@@ -16,7 +16,7 @@
 // (decisión C7 del dueño, 15 dic 2026: «Privados»).
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
-import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto } from './chat-do.js';
+import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto, VIGENCIA_CONEXION_MS } from './chat-do.js';
 import { rolDeUsuario } from './equipo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
@@ -130,7 +130,7 @@ export async function rutaChat(request, env, usuario, ruta) {
     if (request.headers.get('upgrade') !== 'websocket') return falla(426, 'websocket', 'Esta ruta espera un WebSocket.');
     if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede conectarse.');
     const canales = (await canalesDe(datos, quien, chat)).filter((c) => c.tipo !== 'directo').map((c) => c.id);
-    return chat.conectar(request, { personaId: quien.personaId, canales });
+    return chat.conectar(request, { personaId: quien.personaId, canales, hasta: Date.now() + VIGENCIA_CONEXION_MS });
   }
 
   if (ruta === '/api/chat/mensajes' && metodo === 'GET') {

@@ -126,6 +126,13 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   };
 }
 
+// Cada conexión en vivo dura poco: al vencer, la app se reconecta y el Worker
+// vuelve a revisar el acceso (una sesión revocada o una persona retirada deja
+// de recibir mensajes a más tardar en este plazo).
+export const VIGENCIA_CONEXION_MS = 5 * 60 * 1000;
+export const CIERRE_REVALIDAR = 4001;
+export const conexionVencida = (adjunto, ahora = Date.now()) => !adjunto || !(Number(adjunto.hasta) > ahora);
+
 // ¿Esta conexión puede recibir lo de `canal`? (la conexión guarda su persona y sus canales)
 export function conexionVe(adjunto, canal) {
   if (!adjunto) return false;
@@ -142,11 +149,18 @@ export class ChatArtTracker {
     this.nucleo = nucleoChat(ctx.storage.sql);
   }
 
-  repartir(evento) {
+  repartir(evento, ahora = Date.now()) {
     const canal = evento.mensaje?.canal;
     for (const ws of this.ctx.getWebSockets?.() ?? []) {
       let adjunto = null;
       try { adjunto = ws.deserializeAttachment(); } catch { adjunto = null; }
+      // Una conexión vencida se cierra sin recibir nada: la app vuelve a
+      // conectarse pasando otra vez por el Worker, que revisa la sesión, si la
+      // persona sigue activa y si el equipo sigue abierto.
+      if (conexionVencida(adjunto, ahora)) {
+        try { ws.close(CIERRE_REVALIDAR, 'revalidar'); } catch { /* ya cerrada */ }
+        continue;
+      }
       if (!conexionVe(adjunto, canal)) continue;
       try { ws.send(JSON.stringify(evento)); } catch { /* conexión cerrada: la limpia el runtime */ }
     }

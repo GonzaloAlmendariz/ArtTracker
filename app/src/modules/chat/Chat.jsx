@@ -65,14 +65,21 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
   useEffect(() => {
     if (!chat) return undefined;
     const cerrar = chat.vivo?.((evento) => {
+      if (evento?.tipo === 'reconectado') {
+        if (canalId) void cargarMensajes(canalId);
+        void cargarEstado();
+        return;
+      }
       if (!evento?.mensaje) return;
       setVivo(true);
       setMensajes((previo) => (previo.canal === evento.mensaje.canal ? { ...previo, lista: mezclarMensajes(previo.lista, [evento.mensaje]) } : previo));
       void cargarEstado();
     });
+    // También con la conexión en vivo se repasa el canal abierto de vez en
+    // cuando, por si algo se perdió en un corte.
     const reloj = setInterval(() => {
       void cargarEstado();
-      if (!cerrar && canalId) void cargarMensajes(canalId);
+      if (canalId) void cargarMensajes(canalId);
     }, cerrar ? CADA_MS * 6 : CADA_MS);
     return () => { clearInterval(reloj); cerrar?.(); };
   }, [chat, canalId, cargarEstado, cargarMensajes]);

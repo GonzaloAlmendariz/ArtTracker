@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { crearWorker } from '../src/worker.js';
-import { ChatArtTracker, canalDirecto, conexionVe, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
+import { ChatArtTracker, canalDirecto, conexionVe, conexionVencida, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
 import { r2Falso } from './r2-falso.mjs';
@@ -150,4 +150,20 @@ test('borrar solo lo propio y desde la app', async () => {
   assert.equal((await pedir(env, '/api/chat/borrar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { id: mensaje.id }, cabeceras: { 'sec-fetch-site': 'cross-site' } })).status, 403);
   const r = await (await pedir(env, '/api/chat/borrar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { id: mensaje.id } })).json();
   assert.equal(r.mensaje.texto, '');
+});
+
+test('una conexión en vivo vencida se cierra sin recibir y la app vuelve a pasar por el Worker', () => {
+  assert.equal(conexionVencida({ hasta: 2000 }, 1000), false);
+  assert.equal(conexionVencida({ hasta: 1000 }, 2000), true);
+  assert.equal(conexionVencida({}, 1000), true);
+  const enviados = [];
+  const cerrados = [];
+  const socket = (adjunto) => ({ deserializeAttachment: () => adjunto, send: (t) => enviados.push([adjunto.personaId, t]), close: (c) => cerrados.push([adjunto.personaId, c]) });
+  const objeto = new ChatArtTracker({ storage: { sql: sqlFalso() }, getWebSockets: () => [
+    socket({ personaId: 'a', canales: ['general'], hasta: 5000 }),
+    socket({ personaId: 'b', canales: ['general'], hasta: 1000 }),
+  ] });
+  objeto.repartir({ tipo: 'mensaje', mensaje: { canal: 'general' } }, 2000);
+  assert.deepEqual(enviados.map(([p]) => p), ['a']);
+  assert.deepEqual(cerrados, [['b', 4001]]);
 });
