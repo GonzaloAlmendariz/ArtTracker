@@ -21,7 +21,7 @@ export function entregasDeLaSemana(data, hoy = hoyISO(), dias = 7) {
   const items = [];
   for (const proyecto of proyectosOperativos(lista(data?.proyectos))) {
     for (const entregable of lista(proyecto.entregables)) {
-      if (entregableCerrado(entregable) || !entregable?.fecha || entregable.fecha > limite) continue;
+      if (entregableCerrado(entregable) || entregable?.porDefinir || !entregable?.fecha || entregable.fecha > limite) continue;
       items.push({
         id: `${proyecto.id}:${entregable.id}`,
         proyecto: { id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo, color: proyecto.color ?? '', icono: proyecto.icono },

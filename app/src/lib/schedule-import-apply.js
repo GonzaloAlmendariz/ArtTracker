@@ -3,6 +3,9 @@ import { compararCronogramaImportado, normalizarTexto, recordarFasesElegidas } f
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { feriadosPeruEntre } from './feriados-peru.js';
 import { nombreDeEntrega } from './serie-entregas.js';
+import { padreDeMicro } from './schedule-import.js';
+import { macroAMicro } from './convertir-actividad.js';
+import { claveActividadCronograma } from './schedule-critical.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,6 +39,7 @@ export function fingerprintImportacionCronograma({ projectId, plan, mode, update
     activities: (plan?.activities ?? []).filter((item) => item.include !== false).map((item) => ({
       key: item.key, signature: item.signature, name: item.name, phase: item.phase,
       start: item.start, end: item.end, responsibleId: item.responsibleId ?? null,
+      microDe: padreDeMicro(plan.activities, item)?.key ?? null,
       product: item.product ?? '', deliverableCandidate: Boolean(item.deliverableCandidate),
       ...(item.serie ? { serie: item.serie.fechas } : {}),
     })),
@@ -200,6 +204,8 @@ export function aplicarImportacionCronograma(data, {
   const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId);
   const comparisonByKey = new Map(comparison.items.map((item) => [item.key, item]));
   const existingMacros = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
+  // Filas que entraron como micro en una importación anterior (L5).
+  const existingImportedMicros = (data.micros ?? []).filter((item) => item.proyectoId === projectId && item.importSource?.key);
   const otherProjectMacros = (data.macros ?? []).filter((item) => item.proyectoId !== projectId);
   const untouchedProjectMacros = mode === 'integrate'
     ? existingMacros.filter((item) => !comparison.items.some((candidate) => candidate.existingId === item.id))
@@ -215,9 +221,11 @@ export function aplicarImportacionCronograma(data, {
     const match = comparisonByKey.get(activity.key);
     const existing = mode === 'integrate' && match?.existingId
       ? existingMacros.find((item) => item.id === match.existingId)
+        ?? existingImportedMicros.find((item) => item.id === match.existingId)
       : null;
+    const { macroId: _m, fecha: _f, dias: _d, ...previo } = existing ?? {};
     return {
-      ...(existing ?? {}),
+      ...previo,
       id: existing?.id ?? uid('m'),
       proyectoId: projectId,
       etapaId: phaseIds.get(activity.phase),
@@ -250,9 +258,11 @@ export function aplicarImportacionCronograma(data, {
       ...importedMacros,
     ]
     : [...otherProjectMacros, ...importedMacros];
+  // Una micro importada que vuelve en el archivo se rehace desde su fila.
+  const importedIds = new Set(importedMacros.map((macro) => macro.id));
   const microsBase = mode !== 'integrate'
     ? (data.micros ?? []).filter((item) => item.proyectoId !== projectId)
-    : (data.micros ?? []);
+    : (data.micros ?? []).filter((item) => !importedIds.has(item.id));
 
   const importedMacroByActivityKey = new Map(importedMacros.map((macro) => [macro.importSource?.key, macro]));
   // Series (reportes semanales): cada entrega es una micro de un día dentro de
@@ -287,7 +297,14 @@ export function aplicarImportacionCronograma(data, {
     seriesMicros.set(activity.key, entregas);
   }
   const macroById = new Map(macros.filter((macro) => macro.proyectoId === projectId).map((macro) => [macro.id, macro]));
-  const deliverables = (project.entregables ?? []).map((deliverable) => {
+  const deliverables = (project.entregables ?? []).map((original) => {
+    let deliverable = original;
+    // El entregable de una fila que antes fue micro pasa a su macro; si la
+    // fila vuelve a ser micro, la conversión de abajo lo devuelve.
+    if (deliverable.microId && importedIds.has(deliverable.microId)) {
+      const { microId, ...resto } = deliverable;
+      deliverable = { ...resto, microId: null, macroId: microId };
+    }
     const macro = deliverable.macroId ? macroById.get(deliverable.macroId) : null;
     return macro ? { ...deliverable, fecha: macro.fin } : deliverable;
   });
@@ -388,7 +405,7 @@ export function aplicarImportacionCronograma(data, {
     importSource: { importId },
   };
 
-  return {
+  let resultado = {
     ...data,
     proyectos: data.proyectos.map((item) => item.id === projectId ? nextProject : item),
     macros,
@@ -399,6 +416,23 @@ export function aplicarImportacionCronograma(data, {
     feriados: feriadosSumados.feriados,
     fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, appliedAt.slice(0, 10)),
   };
+  // Una fila que fue micro vuelve como macro: las dependencias que apuntaban a
+  // la micro apuntan ahora a la macro (la conversión de abajo las devuelve si
+  // la fila sigue siendo micro).
+  for (const micro of existingImportedMicros.filter((item) => importedIds.has(item.id))) {
+    const vieja = claveActividadCronograma('micro', micro.id);
+    const nueva = claveActividadCronograma('macro', micro.id);
+    const cambiar = (a) => (a.predecesoraClave === vieja ? { ...a, predecesoraClave: nueva } : a);
+    resultado = { ...resultado, macros: resultado.macros.map(cambiar), micros: resultado.micros.map(cambiar) };
+  }
+  // L5: las filas cortas marcadas como micro pasan a la macro que las contiene.
+  for (const activity of activities) {
+    const padre = padreDeMicro(activities, activity);
+    const macro = importedMacroByActivityKey.get(activity.key);
+    const destino = padre && importedMacroByActivityKey.get(padre.key);
+    if (macro && destino) resultado = macroAMicro(macro.id, { padreId: destino.id })(resultado);
+  }
+  return resultado;
 }
 
 export function revertirImportacionCronograma(data, {

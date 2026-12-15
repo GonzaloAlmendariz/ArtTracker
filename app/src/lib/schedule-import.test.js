@@ -272,3 +272,20 @@ test('los textos con tildes escritas como referencias se leen con su letra', () 
   assert.deepEqual(plan.activities.map((a) => a.name), ['Trabajo de campo en aulas', 'Envío de reporte del trabajo de campo', 'Reunión de coordinación']);
   assert.equal(plan.activities[1].serie?.fechas.length, 4, 'la serie se sigue reconociendo');
 });
+
+test('L5: sugiere micro para una fila de 1 o 2 días hábiles dentro de una fila anterior', async () => {
+  const { sugerirMicros, padreDeMicro } = await import('./schedule-import.js');
+  const filas = sugerirMicros([
+    { key: 'a', start: '2026-07-01', end: '2026-07-20' },
+    { key: 'b', start: '2026-07-06', end: '2026-07-07' },
+    { key: 'c', start: '2026-07-06', end: '2026-07-09' },
+    { key: 'd', start: '2026-07-25', end: '2026-07-25' },
+  ]);
+  assert.equal(filas[1].microDe, 'a');
+  assert.equal(filas[2].microDe, undefined);
+  assert.equal(filas[3].microDe, undefined);
+  assert.equal(padreDeMicro(filas, filas[1])?.key, 'a');
+  // Si se excluye la fila que la contiene, ya no hay a dónde entrar.
+  const sinPadre = filas.map((f) => (f.key === 'a' ? { ...f, include: false } : f));
+  assert.equal(padreDeMicro(sinPadre, sinPadre[1]), null);
+});

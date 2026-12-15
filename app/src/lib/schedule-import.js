@@ -1,3 +1,9 @@
+import { diasLaborables, rangoMicro } from './domain.js';
+import { diasDeMicroExacta } from './convertir-actividad.js';
+
+const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const rangoMicroFin = (micro) => rangoMicro(micro).fin;
+
 const MONTHS = [
   ['enero', 'ene'], ['febrero', 'feb'], ['marzo', 'mar'], ['abril', 'abr'],
   ['mayo', 'may'], ['junio', 'jun'], ['julio', 'jul'], ['agosto', 'ago'],
@@ -710,7 +716,7 @@ export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Da
   if (candidates.length === 0) {
     throw new TypeError('No se encontró una hoja con macros o micros, responsables y fechas de cronograma. Revisa que sea el archivo del cronograma y que tenga columnas de actividad, responsable y fechas.');
   }
-  const selected = candidates[0];
+  const selected = { ...candidates[0], activities: sugerirMicros(candidates[0].activities) };
   const warnings = [...selected.warnings];
   const supporting = analyzed.filter((sheet) => sheet.sheet !== selected.sheet && sheet.candidateScore < 45);
   if (supporting.length > 0) warnings.push(`${supporting.length} ${supporting.length === 1 ? 'hoja auxiliar fue excluida' : 'hojas auxiliares fueron excluidas'} del cronograma.`);
@@ -728,6 +734,45 @@ export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Da
   };
 }
 
+// L5 (15 dic 2026): una fila corta (1 o 2 días hábiles) entra como micro de
+// la fila anterior más cercana que la contiene en fechas y que no es corta.
+// Es una sugerencia: la tabla del importador deja volverla macro.
+export const MAX_DIAS_FILA_MICRO = 2;
+const diasHabiles = (a) => (ISO_FECHA.test(a.start ?? '') && ISO_FECHA.test(a.end ?? '') && a.end >= a.start
+  ? Math.max(1, diasLaborables(a.start, a.end).length) : null);
+export const filaCorta = (a) => !a.serie?.fechas?.length && (diasHabiles(a) ?? Infinity) <= MAX_DIAS_FILA_MICRO;
+// Sugerible como micro: corta y con inicio y fin hábiles, para que la micro
+// conserve las fechas del archivo.
+const filaMicroExacta = (a) => filaCorta(a) && Boolean(diasDeMicroExacta(a.start, a.end));
+const contiene = (padre, hija) => padre.start <= hija.start && hija.end <= padre.end;
+
+export function macroQueContiene(activities, key) {
+  const i = activities.findIndex((a) => a.key === key);
+  const hija = activities[i];
+  if (!hija || !filaMicroExacta(hija)) return null;
+  for (let j = i - 1; j >= 0; j--) {
+    const padre = activities[j];
+    if (padre.include === false || filaCorta(padre) || padre.serie?.fechas?.length) continue;
+    if (diasHabiles(padre) && contiene(padre, hija)) return padre;
+  }
+  return null;
+}
+
+export function sugerirMicros(activities) {
+  return activities.map((a) => {
+    const padre = macroQueContiene(activities, a.key);
+    return padre ? { ...a, microDe: padre.key } : a;
+  });
+}
+
+// La macro que recibirá la fila como micro, solo si sigue siendo válida
+// (después de editar fechas o excluir filas en la tabla).
+export function padreDeMicro(activities, activity) {
+  if (!activity?.microDe) return null;
+  const padre = macroQueContiene(activities, activity.key);
+  return padre?.key === activity.microDe ? padre : null;
+}
+
 function tokenSimilarity(a, b) {
   const left = new Set(normalizarTexto(a).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
   const right = new Set(normalizarTexto(b).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
@@ -737,7 +782,12 @@ function tokenSimilarity(a, b) {
 }
 
 export function compararCronogramaImportado(data, projectId, plan) {
-  const existing = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
+  // Una fila que entró como micro (L5) se reconoce al volver a importar.
+  const microsImportadas = (data.micros ?? [])
+    .filter((item) => item.proyectoId === projectId && item.importSource?.key)
+    .map((item) => ({ ...item, inicio: item.fecha, fin: rangoMicroFin(item) }));
+  const existing = [...(data.macros ?? []).filter((item) => item.proyectoId === projectId), ...microsImportadas];
+  const esMicroImportada = new Set(microsImportadas.map((item) => item.id));
   const unused = new Set(existing.map((item) => item.id));
   const items = plan.activities.map((activity) => {
     let match = existing.find((item) => unused.has(item.id) && item.importSource?.signature === activity.signature);
@@ -758,14 +808,19 @@ export function compararCronogramaImportado(data, projectId, plan) {
     if (match.inicio !== activity.start) changes.push('start');
     if (match.fin !== activity.end) changes.push('end');
     if (activity.responsibleId && match.responsableId !== activity.responsibleId) changes.push('responsible');
+    // L5: pasar de macro a micro (o al revés) también es un cambio.
+    if (Boolean(padreDeMicro(plan.activities, activity)) !== esMicroImportada.has(match.id)) changes.push('kind');
     return { ...activity, status: changes.length ? 'changed' : 'unchanged', existingId: match.id, changes };
   });
+  // Lo que no vino en el archivo: macros y también micros que entraron por
+  // una fila (L5), para que la reimportación las muestre y pueda cerrarlas.
+  const sinUsar = [...unused];
   return {
     items,
     newCount: items.filter((item) => item.status === 'new').length,
     changedCount: items.filter((item) => item.status === 'changed').length,
     unchangedCount: items.filter((item) => item.status === 'unchanged').length,
-    retainedCount: unused.size,
-    unmatchedExistingIds: [...unused],
+    retainedCount: sinUsar.length,
+    unmatchedExistingIds: sinUsar,
   };
 }

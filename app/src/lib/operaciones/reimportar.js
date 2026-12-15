@@ -14,8 +14,8 @@
 //     aplica» (sin borrar); las creadas a mano se conservan siempre.
 // Aplicar usa aplicarImportacionCronograma en modo «integrate» (con su
 // deshacer: revertirImportacionCronograma).
-import { bloqueoFinalizacionActividad } from '../domain.js';
-import { compararCronogramaImportado } from '../schedule-import.js';
+import { bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
+import { compararCronogramaImportado, padreDeMicro } from '../schedule-import.js';
 import { aplicarImportacionCronograma } from '../schedule-import-apply.js';
 import { planResolucion } from './vencidos.js';
 
@@ -32,6 +32,11 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
   const filas = filasConfirmadas(plan);
   const comparacion = compararCronogramaImportado(datos, proyectoId, { activities: filas });
   const macros = new Map(lista(datos.macros).filter((m) => m.proyectoId === proyectoId).map((m) => [m.id, m]));
+  // Filas que entraron como micro (L5): se comparan con sus fechas de micro.
+  const microsImportadas = new Map(lista(datos.micros)
+    .filter((m) => m.proyectoId === proyectoId && m.importSource?.key)
+    .map((m) => [m.id, { ...m, inicio: m.fecha, fin: rangoMicro(m).fin, etapaId: macros.get(m.macroId)?.etapaId ?? null }]));
+  const tipoFila = (item) => (padreDeMicro(filas, item) ? 'micro' : 'macro');
   const fase = (id) => lista(proyecto.etapas).find((e) => e.id === id)?.nombre ?? null;
 
   const nuevas = [];
@@ -42,9 +47,10 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
       nuevas.push({ clave: item.key, nombre: item.name, fase: item.phase, inicio: item.start, fin: item.end });
       continue;
     }
-    const m = macros.get(item.existingId);
-    const antes = { nombre: m.nombre, inicio: m.inicio, fin: m.fin, responsableId: m.responsableId ?? null };
-    const despues = { nombre: item.name, inicio: item.start, fin: item.end, responsableId: item.responsibleId ?? null };
+    const m = macros.get(item.existingId) ?? microsImportadas.get(item.existingId);
+    if (!m) continue;
+    const antes = { nombre: m.nombre, inicio: m.inicio, fin: m.fin, responsableId: m.responsableId ?? null, tipo: microsImportadas.has(m.id) ? 'micro' : 'macro' };
+    const despues = { nombre: item.name, inicio: item.start, fin: item.end, responsableId: item.responsibleId ?? null, tipo: tipoFila(item) };
     const campos = Object.keys(antes).filter((k) => antes[k] !== despues[k]);
     if (!campos.length) { iguales += 1; continue; }
     cambian.push({
@@ -60,8 +66,12 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
       diasCorrida: antes.fin !== despues.fin ? Math.round((Date.parse(despues.fin) - Date.parse(antes.fin)) / 86400000) : 0,
     });
   }
-  const desaparecidas = comparacion.unmatchedExistingIds.map((id) => macros.get(id)).map((m) => ({
+  const desaparecidas = comparacion.unmatchedExistingIds
+    .map((id) => (macros.has(id) ? { m: macros.get(id), tipo: 'macro' } : { m: microsImportadas.get(id), tipo: 'micro' }))
+    .filter(({ m }) => m)
+    .map(({ m, tipo }) => ({
     id: m.id,
+    tipo,
     nombre: m.nombre,
     fase: fase(m.etapaId),
     inicio: m.inicio,
@@ -70,7 +80,7 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
     deImportacion: Boolean(m.importSource?.importId),
     vencida: m.estado !== 'hecha' && hoy ? m.fin < hoy : undefined,
     // Con entregables sin entregar no se cierra como «ya no aplica».
-    entregablesPendientes: bloqueoFinalizacionActividad(datos, 'macro', m.id).pendientes.length || undefined,
+    entregablesPendientes: bloqueoFinalizacionActividad(datos, tipo, m.id).pendientes.length || undefined,
   })).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   const lineas = [
@@ -105,7 +115,7 @@ export function aplicarReimportacion(datos, {
   if (desaparecidas === 'no_aplica') {
     const motivo = `Ya no está en el cronograma${plan?.fileName ? ` «${plan.fileName}»` : ''}`.slice(0, 200);
     for (const x of previo.desaparecidas.filter((d) => d.deImportacion && d.estado !== 'hecha')) {
-      const r = planResolucion(siguiente, { items: [{ tipo: 'macro', id: x.id, accion: 'no_aplica', motivo }] }, { hoy, ahora });
+      const r = planResolucion(siguiente, { items: [{ tipo: x.tipo, id: x.id, accion: 'no_aplica', motivo }] }, { hoy, ahora });
       if (r.problemas.length) { sinCerrar.push({ id: x.id, nombre: x.nombre, motivo: r.problemas[0] }); continue; }
       siguiente = r.producir(siguiente);
       cerradas.push(x.id);

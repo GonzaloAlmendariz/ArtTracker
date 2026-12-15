@@ -116,6 +116,7 @@
 /* La serie se lee entera, en su propia fila: cuántas entregas y en qué fechas. */
 .schedule-activity-review tr.schedule-serie-fila td { padding-top: 0; border-top: 0; color: var(--primary); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; }
 .schedule-activity-review tr.schedule-serie-fila td > svg { width: var(--icon-compact); height: var(--icon-compact); margin-right: var(--space-1); vertical-align: text-bottom; }
+.schedule-activity-review tr.schedule-micro-fila label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-soft); font-weight: 500; cursor: pointer; }
 .schedule-activity-review tr:has(+ tr.schedule-serie-fila) td { border-bottom: 0; }
 .schedule-activity-review select, .schedule-name-input { width: 100%; height: var(--h-control-standard); padding-inline: var(--space-2); font-size: var(--text-kpi-label); }
 .schedule-source-tag { min-height: var(--h-chip); display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-mist); color: var(--text-soft); font-size: var(--text-micro); line-height: 1.25; }
