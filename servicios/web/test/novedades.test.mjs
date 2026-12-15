@@ -1,0 +1,175 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA } from '../src/version.js';
+import { _olvidarLlaves } from '../src/acceso.js';
+import { guardarNovedades, leerBandejas, MAX_EN_BANDEJA } from '../src/novedades.js';
+import { destinatariosDelResumen, horaEnZona, mandarResumenes, proyectoDelTurno, TURNO_DRIVE_MIN } from '../src/programado.js';
+import { correoConfigurado, enviarCorreo } from '../src/correo.js';
+import { r2Falso } from './r2-falso.mjs';
+
+// Por el Worker, con Access como en las otras pruebas (chat.test.mjs).
+const EQUIPO = 'equipo-prueba';
+const AUD = 'aud-prueba';
+const EDITOR = 'editor@ejemplo.com';
+const b64url = (bytes) => Buffer.from(bytes).toString('base64url');
+const { privateKey, publicKey } = await crypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true, ['sign', 'verify'],
+);
+const jwkPublica = { ...(await crypto.subtle.exportKey('jwk', publicKey)), kid: 'k1', alg: 'RS256' };
+const worker = crearWorker({ fetchImpl: async () => new Response(JSON.stringify({ keys: [jwkPublica] })) });
+async function firmar(email) {
+  const cabecera = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
+  const cuerpo = b64url(JSON.stringify({ aud: [AUD], email, iss: `https://${EQUIPO}.cloudflareaccess.com`, exp: Math.floor(Date.now() / 1000) + 600 }));
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(`${cabecera}.${cuerpo}`));
+  return `${cabecera}.${cuerpo}.${b64url(new Uint8Array(firma))}`;
+}
+const entorno = (extra = {}) => ({ ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, EDITORES: EDITOR, DATOS: r2Falso(), ...extra });
+async function pedir(env, ruta, { correo = EDITOR, metodo = 'GET', cuerpo, cabeceras = {} } = {}) {
+  const headers = new Headers({ 'x-arttracker-version': VERSION_SERVIDA, ...cabeceras });
+  headers.set('cf-access-jwt-assertion', await firmar(correo));
+  if (cuerpo !== undefined) headers.set('content-type', 'application/json');
+  return worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, {
+    method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  }), env);
+}
+const datos = ({ equipoAbierto = true, responsableIds = [] } = {}) => ({
+  version: 8,
+  proyectos: [{ id: 'p1', nombre: 'Estudio Alfa', entregables: [{ id: 'e1', nombre: 'Cuestionario', fecha: '2026-12-21', responsableIds }] }],
+  macros: [],
+  micros: [],
+  responsables: [
+    { id: 'r1', nombre: 'Ana Ruiz', correo: 'ana@ejemplo.org' },
+    { id: 'r2', nombre: 'Luis', correo: 'luis@ejemplo.org' },
+  ],
+  ajustes: { espacio: { equipoAbierto } },
+});
+async function preparar(opciones = {}, extra = {}) {
+  const env = entorno(extra);
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos(opciones), cabeceras: { 'if-none-match': '*' } });
+  return { env, etag: r.headers.get('etag') };
+}
+
+test.beforeEach(() => _olvidarLlaves());
+
+test('asignar un producto deja la novedad a esa persona, no a quien lo hizo', async () => {
+  const { env, etag } = await preparar();
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos({ responsableIds: ['r1'] }), cabeceras: { 'if-match': etag } });
+  assert.equal(r.status, 200);
+  const deAna = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(deAna.ok, true);
+  assert.equal(deAna.noLeidas, 1);
+  assert.equal(deAna.novedades[0].tipo, 'asignado');
+  assert.equal(deAna.novedades[0].texto, 'Te asignaron «Cuestionario»');
+  assert.equal(deAna.novedades[0].proyecto, 'Estudio Alfa');
+  assert.equal(deAna.preferencias.correoDiario, true);
+  assert.equal(deAna.correo.configurado, false);
+  const deLuis = await (await pedir(env, '/api/novedades', { correo: 'luis@ejemplo.org' })).json();
+  assert.equal(deLuis.novedades.length, 0);
+  const deCoordinacion = await (await pedir(env, '/api/novedades')).json();
+  assert.equal(deCoordinacion.novedades.length, 0, 'lo hizo coordinación');
+});
+
+test('marcar leído y apagar el correo quedan guardados por persona', async () => {
+  const { env, etag } = await preparar();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos({ responsableIds: ['r1'] }), cabeceras: { 'if-match': etag } });
+  const leido = await (await pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: {} })).json();
+  assert.equal(leido.noLeidas, 0);
+  const atras = await (await pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { hasta: '2020-01-01T00:00:00Z' } })).json();
+  assert.equal(atras.noLeidas, 0, 'marcar leído no vuelve atrás');
+  assert.equal((await pedir(env, '/api/novedades/preferencias', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { correoDiario: 'no' } })).status, 400);
+  await pedir(env, '/api/novedades/preferencias', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { correoDiario: false } });
+  const r = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(r.preferencias.correoDiario, false);
+  assert.equal(r.novedades[0].leida, true);
+});
+
+test('el equipo entra solo con la app abierta; la vista previa del correo responde', async () => {
+  const { env: cerrado } = await preparar({ equipoAbierto: false });
+  assert.equal((await pedir(cerrado, '/api/novedades', { correo: 'ana@ejemplo.org' })).status, 403);
+  assert.equal((await pedir(cerrado, '/api/novedades')).status, 200, 'coordinación siempre');
+  const { env } = await preparar();
+  assert.equal((await pedir(env, '/api/novedades', { correo: 'extrano@ejemplo.org' })).status, 403);
+  const resumen = await (await pedir(env, '/api/novedades/resumen', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(resumen.ok, true);
+  assert.equal(typeof resumen.asunto, 'string');
+  assert.match(resumen.html, /^<!doctype html>/);
+});
+
+test('la bandeja guarda solo las más nuevas y no repite', async () => {
+  const bucket = r2Falso();
+  const ahora = Date.parse('2026-12-15T15:00:00Z');
+  const muchas = Array.from({ length: MAX_EN_BANDEJA + 10 }, (_, i) => ({
+    id: `n${i}`, en: new Date(ahora - i * 1000).toISOString(), para: 'r1', tipo: 'comentario', texto: `Mensaje ${i}`,
+  }));
+  await guardarNovedades(bucket, muchas, { ahora });
+  await guardarNovedades(bucket, muchas.slice(0, 3), { ahora });
+  const vieja = { id: 'vieja', en: '2026-09-01T00:00:00Z', para: 'r1', tipo: 'comentario', texto: 'Hace meses' };
+  await guardarNovedades(bucket, [vieja], { ahora });
+  const leidas = await leerBandejas(bucket, ['r1']);
+  assert.equal(leidas.length, MAX_EN_BANDEJA);
+  assert.equal(leidas[0].id, 'n0');
+  assert.ok(!leidas.some((n) => n.id === 'vieja'));
+});
+
+test('el correo queda apagado sin remitente y usa el servicio configurado', async () => {
+  assert.equal(correoConfigurado({}), false);
+  assert.equal(correoConfigurado({ CORREO_PROVEEDOR: 'resend', CORREO_CLAVE: 'k' }), false, 'sin remitente');
+  const enviados = [];
+  const env = { CORREO_PROVEEDOR: 'resend', CORREO_CLAVE: 'k', CORREO_DESDE: 'avisos@ejemplo.org' };
+  const r = await enviarCorreo(env, { para: 'ana@ejemplo.org', asunto: 'A', texto: 't', html: '<p>t</p>' }, {
+    fetchImpl: async (url, init) => { enviados.push({ url, cuerpo: JSON.parse(init.body) }); return new Response('{}'); },
+  });
+  assert.equal(r.enviado, true);
+  assert.deepEqual(enviados[0].cuerpo.to, ['ana@ejemplo.org']);
+  const conBinding = [];
+  const r2 = await enviarCorreo({ CORREO_DESDE: 'avisos@ejemplo.org', CORREO: { send: async (m) => conBinding.push(m) } }, { para: 'luis@ejemplo.org', asunto: 'B', texto: 't' });
+  assert.equal(r2.enviado, true);
+  assert.equal(conBinding[0].to, 'luis@ejemplo.org');
+});
+
+test('el resumen diario sale a la hora de inicio, una vez por día y solo con algo pendiente', async () => {
+  const enviados = [];
+  const fetchImpl = async (_url, init) => { enviados.push(JSON.parse(init.body)); return new Response('{}'); };
+  const { env, etag } = await preparar({}, { CORREO_PROVEEDOR: 'resend', CORREO_CLAVE: 'k', CORREO_DESDE: 'avisos@ejemplo.org' });
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos({ responsableIds: ['r1'] }), cabeceras: { 'if-match': etag } });
+  const guardados = JSON.parse(await (await env.DATOS.get('datos/arttracker-data.json')).text());
+  // Martes 15 dic 2026: 7:50 en Lima es antes de la jornada (8:00 por defecto).
+  const antes = Date.parse('2026-12-15T12:50:00Z');
+  assert.equal((await mandarResumenes(env, guardados, { ahora: antes, fetchImpl })).enviados, 0);
+  const alInicio = Date.parse('2026-12-15T13:05:00Z');
+  assert.equal(horaEnZona(new Date(alInicio)), '08:05');
+  const r = await mandarResumenes(env, guardados, { ahora: alInicio, fetchImpl, urlApp: 'https://app.ejemplo.org/' });
+  assert.equal(r.enviados, 1, 'solo Ana tiene algo; Luis y coordinación no');
+  assert.deepEqual(enviados[0].to, ['ana@ejemplo.org']);
+  assert.match(enviados[0].text, /Hola, Ana\./);
+  assert.match(enviados[0].text, /Te asignaron «Cuestionario»/);
+  assert.equal((await mandarResumenes(env, guardados, { ahora: alInicio + 600_000, fetchImpl })).enviados, 0, 'una vez por día');
+  // Sábado: no se trabaja.
+  assert.equal((await mandarResumenes(env, guardados, { ahora: Date.parse('2026-12-19T13:05:00Z'), fetchImpl })).enviados, 0);
+});
+
+test('los destinatarios respetan la app cerrada al equipo y suman coordinación sin persona', () => {
+  const env = { EDITORES: 'editor@ejemplo.com, ana@ejemplo.org' };
+  const cerrado = destinatariosDelResumen(datos({ equipoAbierto: false }), env);
+  assert.deepEqual(cerrado.map((d) => d.lector), ['p:r1', 'c:editor@ejemplo.com']);
+  assert.equal(cerrado[0].rol, 'coordinacion');
+  const abierto = destinatariosDelResumen(datos(), env);
+  assert.deepEqual(abierto.map((d) => d.lector), ['p:r1', 'p:r2', 'c:editor@ejemplo.com']);
+});
+
+test('Drive se mira por turnos: el proyecto que lleva más tiempo sin leerse', () => {
+  const d = {
+    proyectos: [
+      { id: 'a', nombre: 'A', estado: 'activo', driveUrl: 'https://drive.google.com/drive/folders/1AbcdefghijKLMNOPqrstu' },
+      { id: 'b', nombre: 'B', estado: 'activo', driveUrl: 'https://drive.google.com/drive/folders/1Zyxwvutsrq0987654321a' },
+      { id: 'c', nombre: 'C', estado: 'activo' },
+    ],
+  };
+  const ahora = Date.parse('2026-12-15T15:00:00Z');
+  assert.equal(proyectoDelTurno(d, {}, ahora).id, 'a');
+  assert.equal(proyectoDelTurno(d, { a: new Date(ahora - 60_000).toISOString() }, ahora).id, 'b');
+  const recientes = { a: new Date(ahora - 60_000).toISOString(), b: new Date(ahora - 120_000).toISOString() };
+  assert.equal(proyectoDelTurno(d, recientes, ahora), null, `ninguno pasó ${TURNO_DRIVE_MIN} minutos`);
+});

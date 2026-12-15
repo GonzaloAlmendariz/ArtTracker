@@ -1,0 +1,144 @@
+// Lo que el servidor hace solo, cada 10 minutos (cron de wrangler.toml;
+// versión 2, tanda 10):
+//
+//   1. Mira Drive por turnos: lee la carpeta de UN proyecto en marcha (el que
+//      lleva más tiempo sin leerse, si pasaron TURNO_DRIVE_MIN minutos) y deja
+//      en la bandeja de quienes lo siguen los archivos nuevos o cambiados. Uno
+//      por vez porque un Worker gratis tiene 50 peticiones por ejecución.
+//   2. Manda el resumen diario por correo a quien le toque: en sus días de
+//      trabajo, desde la hora en que empieza su jornada, una vez por día, si lo
+//      tiene encendido y si hay algo pendiente. Como mucho MAX_CORREOS_POR_VUELTA
+//      por ejecución; los demás salen en la siguiente.
+import { bucketDe } from './almacen-do.js';
+import { leer } from './datos.js';
+import { lecturaDeProyecto, modoDrive } from './drive.js';
+import { correoConfigurado, enviarCorreo } from './correo.js';
+import {
+  bandejasDe, cambiarEstado, conLeidas, guardarNovedades, leerBandejas, leerEstado,
+} from './novedades.js';
+import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
+import { resumenDelDia, tocaResumen } from '../../../app/src/lib/resumen-diario.js';
+import { proyectosEnMarcha } from '../../../app/src/lib/que-te-toca.js';
+import { carpetaIdDeUrl } from '../../../app/src/lib/drive-mapa.js';
+import { leerEspacio } from '../../../app/src/lib/espacio.js';
+import { normalizarCorreo } from '../../../app/src/lib/identidad.js';
+import { diaEnZona, ZONA_NEGOCIO } from '../../../app/src/lib/operaciones/reloj.js';
+
+export const CLAVE_TURNOS_DRIVE = 'novedades/drive-turnos.json';
+export const TURNO_DRIVE_MIN = 60;
+export const MAX_CORREOS_POR_VUELTA = 3;
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+export function horaEnZona(instante, zona = ZONA_NEGOCIO) {
+  const partes = new Intl.DateTimeFormat('en-GB', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(instante);
+  const valor = (tipo) => partes.find((p) => p.type === tipo)?.value ?? '00';
+  return `${valor('hour')}:${valor('minute')}`;
+}
+
+async function leerJson(bucket, clave) {
+  const o = await bucket.get(clave);
+  if (!o) return null;
+  try { return JSON.parse(await o.text()); } catch { return null; }
+}
+
+// El proyecto con Drive al que le toca: el que lleva más tiempo sin mirarse.
+export function proyectoDelTurno(datos, turnos, ahora) {
+  const candidatos = proyectosEnMarcha(datos).filter((p) => carpetaIdDeUrl(p.driveUrl));
+  const limite = ahora - TURNO_DRIVE_MIN * 60_000;
+  return candidatos
+    .map((p) => ({ p, visto: Date.parse(turnos?.[p.id] ?? '') || 0 }))
+    .filter((x) => x.visto <= limite)
+    .sort((a, b) => a.visto - b.visto)[0]?.p ?? null;
+}
+
+export async function revisarDrive(env, datos, { ahora = Date.now(), fetchImpl } = {}) {
+  if (!modoDrive(env) || !datos) return { leido: null };
+  const bucket = bucketDe(env);
+  const turnos = (await leerJson(bucket, CLAVE_TURNOS_DRIVE)) ?? {};
+  const proyecto = proyectoDelTurno(datos, turnos, ahora);
+  if (!proyecto) return { leido: null };
+  let avisadas = 0;
+  const r = await lecturaDeProyecto(bucket, env, {
+    proyecto,
+    ajustes: datos.ajustes,
+    forzar: true,
+    ahora,
+    ...(fetchImpl ? { fetchImpl } : {}),
+    alRenovar: async (anterior, lectura) => {
+      const novedades = novedadesDeDrive(anterior, lectura, {
+        proyecto, para: interesadosEnProyecto(datos, proyecto.id), en: new Date(ahora).toISOString(),
+      });
+      avisadas = await guardarNovedades(bucket, novedades, { ahora });
+    },
+  });
+  const vigentes = new Set(proyectosEnMarcha(datos).map((p) => p.id));
+  const limpios = Object.fromEntries(Object.entries(turnos).filter(([id]) => vigentes.has(id)));
+  await bucket.put(CLAVE_TURNOS_DRIVE, JSON.stringify({ ...limpios, [proyecto.id]: new Date(ahora).toISOString() }));
+  return { leido: proyecto.id, avisadas, error: r.error?.codigo ?? null };
+}
+
+// A quiénes se les puede mandar el resumen: cada persona activa con correo
+// (el equipo solo con la app abierta al equipo) y los correos de
+// coordinación (EDITORES) que no son de una persona. Mismas claves de lector
+// que la app (chat.js › quienEnElChat).
+export function destinatariosDelResumen(datos, env) {
+  const editores = String(env.EDITORES ?? '').split(',').map((c) => normalizarCorreo(c)).filter(Boolean);
+  const equipoAbierto = leerEspacio(datos).equipoAbierto;
+  const salida = [];
+  const conPersona = new Set();
+  for (const p of lista(datos?.responsables)) {
+    const correo = normalizarCorreo(p?.correo);
+    if (!p?.id || p.estado === 'retirado' || !correo) continue;
+    const coordina = editores.includes(correo);
+    if (!coordina && !equipoAbierto) continue;
+    conPersona.add(correo);
+    salida.push({ lector: `p:${p.id}`, correo, personaId: p.id, nombre: p.nombre ?? null, rol: coordina ? 'coordinacion' : 'equipo' });
+  }
+  for (const correo of editores) {
+    if (!conPersona.has(correo)) salida.push({ lector: `c:${correo}`, correo, personaId: null, nombre: null, rol: 'coordinacion' });
+  }
+  return salida;
+}
+
+export async function mandarResumenes(env, datos, { ahora = Date.now(), fetchImpl, urlApp = env.URL_APP ?? '' } = {}) {
+  if (!correoConfigurado(env) || !datos) return { enviados: 0 };
+  const bucket = bucketDe(env);
+  const instante = new Date(ahora);
+  const momento = { dia: diaEnZona(instante), hora: horaEnZona(instante) };
+  let enviados = 0;
+  for (const d of destinatariosDelResumen(datos, env)) {
+    if (enviados >= MAX_CORREOS_POR_VUELTA) break;
+    if (!tocaResumen(datos, d.personaId, momento)) continue; // sin leer nada si aún no es su hora
+    // eslint-disable-next-line no-await-in-loop
+    const estado = await leerEstado(bucket, d.lector);
+    if (!estado.correoDiario || !tocaResumen(datos, d.personaId, momento, { ultimoCorreo: estado.ultimoCorreo })) continue;
+    // eslint-disable-next-line no-await-in-loop
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(d)), estado.leidoHasta).filter((n) => !n.leida);
+    const resumen = resumenDelDia(datos, {
+      personaId: d.personaId, nombre: d.nombre, coordinacion: d.rol === 'coordinacion', novedades, hoy: momento.dia, urlApp,
+    });
+    if (!resumen.vacio) {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await enviarCorreo(env, { para: d.correo, asunto: resumen.asunto, texto: resumen.texto, html: resumen.html }, fetchImpl ? { fetchImpl } : {});
+      if (!r.enviado) {
+        console.error(`Resumen diario sin enviar (${r.motivo}).`);
+        continue; // se reintenta en la siguiente vuelta
+      }
+      enviados += 1;
+    }
+    // Hecho por hoy, con o sin correo (sin nada pendiente no se manda).
+    // eslint-disable-next-line no-await-in-loop
+    await cambiarEstado(bucket, d.lector, { ultimoCorreo: momento.dia });
+  }
+  return { enviados };
+}
+
+export async function tareaProgramada(env, opciones = {}) {
+  const leido = await leer(bucketDe(env));
+  const datos = leido ? JSON.parse(leido.texto) : null;
+  const resultado = {};
+  try { resultado.drive = await revisarDrive(env, datos, opciones); } catch (e) { console.error('Drive programado:', e); }
+  try { resultado.correo = await mandarResumenes(env, datos, opciones); } catch (e) { console.error('Resumen diario:', e); }
+  return resultado;
+}

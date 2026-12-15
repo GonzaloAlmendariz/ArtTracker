@@ -32,6 +32,9 @@
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { correoCuentaServicio, lecturaDeProyecto, modoDrive } from './drive.js';
+import { avisarCambio, guardarNovedades, rutaNovedades } from './novedades.js';
+import { tareaProgramada } from './programado.js';
+import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
 import {
   cerrarSesionesGoogle, cookieNonce, borrarNonce, entrarConGoogle, googleActivo, listarSesionesGoogle, nuevoNonce, quienPorGoogle,
 } from './google.js';
@@ -136,14 +139,21 @@ async function operacionesDeSesion(request, env, usuario) {
     const yo = await identidadDe(env, usuario, primera.datos);
     const quien = quienDe(yo);
     const base = almacenR2(bucket, { quien });
+    // Lo leído por versión: al escribir, la bandeja de novedades compara
+    // contra lo que había (novedades.js).
+    const leidos = new Map();
     const almacen = {
       leer: async () => {
-        if (!primera) return base.leer();
-        const r = primera;
+        const r = primera ?? await base.leer();
         primera = null;
+        leidos.set(r.version, r.datos);
         return r;
       },
-      escribir: base.escribir,
+      escribir: async (pedido) => {
+        const r = await base.escribir(pedido);
+        await avisarCambio(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
+        return r;
+      },
     };
     const servicio = crearServicio({ almacen });
     const pedidos = (Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones : [])
@@ -236,6 +246,8 @@ async function cambiosDeSesion(request, env, usuario) {
     if (r.ok) {
       // eslint-disable-next-line no-await-in-loop
       await registrarCambios(env, usuario, datos, cambios, descartados);
+      // eslint-disable-next-line no-await-in-loop
+      await avisarCambio(env, vigente, datos, usuario);
       return responder(r.etag);
     }
     if (r.estado !== 412) return error(r.error, r.estado);
@@ -248,6 +260,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
   { const deChat = await rutaChat(request, env, usuario, ruta); if (deChat) return deChat; } // chat del equipo (chat.js)
+  { const deNovedades = await rutaNovedades(request, env, usuario, ruta); if (deNovedades) return deNovedades; } // bandeja de novedades (novedades.js)
 
   if (ruta === '/api/version' && metodo === 'GET') {
     return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });
@@ -316,9 +329,14 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
       const crear = request.headers.get('if-none-match') === '*';
       const etag = request.headers.get('if-match');
       const texto = await request.text();
+      // Lo que había, para la bandeja de novedades (solo si es lo que se reemplaza).
+      const previo = crear ? null : await leer(bucketDe(env));
       const resultado = await escribir(bucketDe(env), texto, crear ? { crear } : { etag });
       if (!resultado.ok) return error(resultado.error, resultado.estado);
       await registrarGuardado(env, usuario, texto, crear);
+      if (previo && sinComillas(previo.etag) === sinComillas(etag)) {
+        try { await avisarCambio(env, JSON.parse(previo.texto), JSON.parse(texto), usuario); } catch (e) { console.error(e); }
+      }
       return json({ ok: true }, 200, { etag: resultado.etag });
     }
     return error('Método no permitido.', 405);
@@ -423,6 +441,10 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     if (!proyecto) return error('No existe ese proyecto.', 404);
     const r = await lecturaDeProyecto(bucketDe(env), env, {
       proyecto, ajustes: actual.datos.ajustes, forzar, ...(fetchDrive ? { fetchImpl: fetchDrive } : {}),
+      // Lo que llegó a Drive desde la última lectura va a la bandeja de novedades.
+      alRenovar: async (anterior, lectura) => guardarNovedades(bucketDe(env), novedadesDeDrive(anterior, lectura, {
+        proyecto, para: interesadosEnProyecto(actual.datos, proyecto.id),
+      })),
     });
     if (!r.lectura) return json({ ok: false, codigo: r.error?.codigo ?? 'drive', error: r.error?.mensaje ?? 'No se pudo leer Drive.' }, 502);
     return json({ ok: true, ...r });
@@ -614,6 +636,11 @@ export function crearWorker({ fetchImpl } = {}) {
         console.error(e);
         return error('Algo falló en el servidor; tus datos no cambiaron.', 500);
       }
+    },
+    // Cada 10 minutos (wrangler.toml › triggers): Drive por turnos y el
+    // resumen diario por correo (programado.js).
+    async scheduled(_controlador, env, ctx) {
+      ctx.waitUntil(tareaProgramada(env, fetchImpl ? { fetchImpl } : {}));
     },
   };
 }

@@ -1,0 +1,255 @@
+// Bandeja de novedades (versión 2, tanda 10): qué cambió que le importa a
+// cada persona, dicho en una frase. Lógica pura: la usan el servidor, que
+// compara los datos antes y después de cada guardado y escribe las novedades
+// (servicios/web/src/novedades.js), y la app, que las muestra.
+//
+// Novedad: { id, en, para, tipo, texto, detalle?, proyectoId?, proyecto?,
+//            ruta?, autor?, objetivo? { tipo, id } }
+//   para  id de la persona que la recibe, o PARA_COORDINACION: la bandeja que
+//         lee quien coordina (una sola, la compartan una o varias personas).
+//   tipo  uno de TIPOS_NOVEDAD.
+//
+// Quién recibe qué (lenguaje llano hacia el equipo, como en Tu espacio):
+//   · a quien se asigna un producto o una actividad: «Te asignaron …»
+//   · a quien hace el producto: vuelve con observaciones, tiene visto bueno,
+//     cambia su plazo o alguien escribe en su conversación
+//   · a coordinación: alguien del equipo manda una versión para revisar,
+//     escribe en una conversación o deja una propuesta en la bandeja
+// Nunca a quien hizo el cambio.
+import { entregableCerrado, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { cicloDe } from './revision.js';
+import { rutaActividad, rutaProducto } from './que-te-toca.js';
+
+export const PARA_COORDINACION = 'coordinacion';
+export const TIPOS_NOVEDAD = Object.freeze([
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion',
+]);
+export const MAX_TEXTO_NOVEDAD = 240;
+export const MAX_DETALLE_NOVEDAD = 280;
+// Un guardado grande (importar un cronograma) no inunda la bandeja.
+export const MAX_NOVEDADES_POR_CAMBIO = 60;
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const recortar = (v, largo) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, largo) : '');
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// «17 de diciembre»; sin fecha válida, «sin fecha».
+export function fechaLlana(iso) {
+  if (!ISO.test(iso ?? '')) return 'sin fecha';
+  const [, m, d] = iso.split('-').map(Number);
+  return `${d} de ${MESES[m - 1]}`;
+}
+
+// «del 10 al 17 de diciembre» o «del 28 de diciembre al 4 de enero».
+export function rangoLlano(antes, despues) {
+  if (ISO.test(antes ?? '') && ISO.test(despues ?? '') && antes.slice(0, 7) === despues.slice(0, 7)) {
+    return `del ${Number(antes.slice(8))} al ${fechaLlana(despues)}`;
+  }
+  return `del ${fechaLlana(antes)} al ${fechaLlana(despues)}`;
+}
+
+export function normalizarNovedad(n) {
+  if (!n || typeof n !== 'object') return null;
+  const texto = recortar(n.texto, MAX_TEXTO_NOVEDAD);
+  const en = typeof n.en === 'string' && !Number.isNaN(Date.parse(n.en)) ? n.en : null;
+  if (!texto || !en || !TIPOS_NOVEDAD.includes(n.tipo)) return null;
+  const para = recortar(n.para, 80);
+  if (!para) return null;
+  const detalle = recortar(n.detalle, MAX_DETALLE_NOVEDAD);
+  const ruta = typeof n.ruta === 'string' && n.ruta.startsWith('/') && !n.ruta.startsWith('//') ? n.ruta.slice(0, 300) : null;
+  return {
+    id: recortar(n.id, 80) || `${en}-${Math.random().toString(36).slice(2, 8)}`,
+    en,
+    para,
+    tipo: n.tipo,
+    texto,
+    ...(detalle ? { detalle } : {}),
+    ...(recortar(n.proyectoId, 80) ? { proyectoId: recortar(n.proyectoId, 80) } : {}),
+    ...(recortar(n.proyecto, 120) ? { proyecto: recortar(n.proyecto, 120) } : {}),
+    ...(ruta ? { ruta } : {}),
+    ...(recortar(n.autor, 120) ? { autor: recortar(n.autor, 120) } : {}),
+    ...(n.objetivo?.id ? { objetivo: { tipo: recortar(n.objetivo.tipo, 40), id: recortar(String(n.objetivo.id), 120) } } : {}),
+  };
+}
+
+const porId = (items) => new Map(lista(items).filter((x) => x?.id).map((x) => [x.id, x]));
+const entregablesPlanos = (data) => lista(data?.proyectos).flatMap((p) => lista(p.entregables).map((e) => ({ p, e })));
+const activas = (data) => new Set(lista(data?.responsables).filter((r) => r?.id && r.estado !== 'retirado').map((r) => r.id));
+const nombreDe = (data, id) => lista(data?.responsables).find((r) => r.id === id)?.nombre ?? null;
+const nombreEnt = (e) => recortar(e?.nombre ?? e?.titulo, 120) || 'Un producto';
+const nombreAct = (a) => recortar(a?.nombre ?? a?.titulo, 120) || 'Una actividad';
+
+// Las novedades que deja un guardado. `autor`: { personaId, nombre, rol }
+// (rol 'coordinacion' | 'equipo'); `en`: instante del guardado.
+export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date().toISOString() } = {}) {
+  if (!antes || !despues || antes === despues) return [];
+  const yo = autor?.personaId ?? null;
+  const autorNombre = autor?.nombre ?? (yo ? nombreDe(despues, yo) : null);
+  const deCoordinacion = (autor?.rol ?? 'coordinacion') === 'coordinacion';
+  const personas = activas(despues);
+  const salida = [];
+  const sumar = (para, n) => {
+    if (!para || para === yo) return;
+    if (para === PARA_COORDINACION ? deCoordinacion : !personas.has(para)) return;
+    salida.push({ en, para, autor: autorNombre, ...n });
+  };
+  const sumarA = (ids, n) => { for (const id of new Set(ids)) sumar(id, n); };
+
+  // Productos (entregables).
+  const previos = new Map(entregablesPlanos(antes).map(({ e }) => [e.id, e]));
+  for (const { p, e } of entregablesPlanos(despues)) {
+    const a = previos.get(e.id);
+    const base = { proyectoId: p.id, proyecto: p.nombre, ruta: rutaProducto(p.id, e.id), objetivo: { tipo: 'entregable', id: e.id } };
+    const nombre = nombreEnt(e);
+    const quienes = responsablesDeEntregable(e);
+    const antesQuienes = a ? responsablesDeEntregable(a) : [];
+    const nuevos = quienes.filter((id) => !antesQuienes.includes(id));
+    sumarA(nuevos, { ...base, tipo: 'asignado', texto: `Te asignaron «${nombre}»`, ...(ISO.test(e.fecha ?? '') ? { detalle: `Para el ${fechaLlana(e.fecha)}` } : {}) });
+    if (!a) continue;
+    const viejos = quienes.filter((id) => antesQuienes.includes(id));
+    const cicloAntes = cicloDe(a);
+    const ciclo = cicloDe(e);
+    const rondasAntes = lista(a.rondas).length;
+    const rondas = lista(e.rondas).length;
+    if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
+      sumarA(viejos, {
+        ...base, tipo: 'observaciones', texto: `«${nombre}» volvió con observaciones`,
+        ...(ciclo.plazo ? { detalle: `Corregir para el ${fechaLlana(ciclo.plazo)}` } : (ciclo.comentarios ? { detalle: ciclo.comentarios } : {})),
+      });
+    }
+    if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
+      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `«${nombre}» tiene visto bueno` });
+    }
+    if (entregableCerrado(e) && !entregableCerrado(a) && ciclo.fase !== 'visto_bueno') {
+      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `«${nombre}» quedó entregado` });
+    }
+    if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
+      sumar(PARA_COORDINACION, {
+        ...base, tipo: 'para_revisar',
+        texto: `${autorNombre ?? 'Alguien del equipo'} mandó «${nombre}» para revisar`,
+        ...(rondas > 1 ? { detalle: `Versión ${rondas}` } : {}),
+      });
+    }
+    if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
+      sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de «${nombre}»`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}` });
+    }
+    const vistos = new Set(lista(a.conversacion).map((m) => m?.id));
+    for (const m of lista(e.conversacion)) {
+      if (!m?.id || vistos.has(m.id) || m.borradoEn || !recortar(m.texto, 10)) continue;
+      const quien = m.autorId ? nombreDe(despues, m.autorId) : autorNombre;
+      const n = { ...base, tipo: 'comentario', texto: `${quien ?? 'Alguien'} escribió sobre «${nombre}»`, detalle: recortar(m.texto, MAX_DETALLE_NOVEDAD), autor: quien };
+      sumarA(quienes.filter((id) => id !== m.autorId), n);
+      sumar(PARA_COORDINACION, n);
+    }
+  }
+
+  // Actividades (macros y micros).
+  const nombresProyecto = new Map(lista(despues.proyectos).map((p) => [p.id, p.nombre]));
+  for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
+    const previas = porId(antes[coleccion]);
+    for (const act of lista(despues[coleccion])) {
+      if (!act?.id) continue;
+      const a = previas.get(act.id);
+      const base = {
+        proyectoId: act.proyectoId, proyecto: nombresProyecto.get(act.proyectoId),
+        ...(act.proyectoId ? { ruta: rutaActividad(act.proyectoId, kind, act.id) } : {}),
+        objetivo: { tipo: kind, id: act.id },
+      };
+      const quienes = responsablesDeActividad(act);
+      const antesQuienes = a ? responsablesDeActividad(a) : [];
+      // Una actividad nueva entera (importar un cronograma) no avisa una por una.
+      if (a) {
+        sumarA(quienes.filter((id) => !antesQuienes.includes(id)), { ...base, tipo: 'asignado', texto: `Te asignaron la actividad «${nombreAct(act)}»` });
+        const fin = act.fin ?? null;
+        if (ISO.test(a.fin ?? '') && ISO.test(fin ?? '') && a.fin !== fin && act.estado !== 'hecha') {
+          sumarA(quienes.filter((id) => antesQuienes.includes(id)), {
+            ...base, tipo: 'plazo', texto: `Cambió la fecha de «${nombreAct(act)}»`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(a.fin)})`,
+          });
+        }
+      }
+    }
+  }
+
+  // Propuestas nuevas en la bandeja de coordinación.
+  const propuestasAntes = new Set(lista(antes.propuestas).map((p) => p?.id));
+  for (const p of lista(despues.propuestas)) {
+    if (!p?.id || propuestasAntes.has(p.id) || (p.estado && p.estado !== 'pendiente')) continue;
+    sumar(PARA_COORDINACION, {
+      tipo: 'propuesta', texto: recortar(p.titulo ?? p.resumen, 200) ? `Propuesta nueva: ${recortar(p.titulo ?? p.resumen, 200)}` : 'Llegó una propuesta nueva',
+      objetivo: { tipo: 'propuesta', id: p.id }, ruta: '/panorama/hoy',
+    });
+  }
+
+  return salida.slice(0, MAX_NOVEDADES_POR_CAMBIO).map(normalizarNovedad).filter(Boolean);
+}
+
+// Novedades de una lectura de Drive contra la anterior: archivos nuevos por
+// carpeta, en una frase por carpeta («Ana agregó 3 archivos a 3. Trabajo de
+// campo»). `para`: a quiénes avisar (ids y/o PARA_COORDINACION).
+export function novedadesDeDrive(anterior, lectura, { proyecto, para = [], en = new Date().toISOString() } = {}) {
+  if (!anterior || !lectura || anterior.raizId !== lectura.raizId || lectura.incompleto || anterior.incompleto) return [];
+  const archivos = (l) => [
+    ...lista(l.carpetas).flatMap((c) => lista(c.archivos).map((f) => ({ ...f, carpeta: c.nombre ?? `Carpeta ${c.numero}` }))),
+    ...lista(l.fueraDelMapa).map((f) => ({ ...f, carpeta: lista(f.ruta)[0] ?? 'la carpeta del proyecto' })),
+  ];
+  const previos = new Map(archivos(anterior).map((f) => [f.id, f]));
+  const grupos = new Map();
+  for (const f of archivos(lectura)) {
+    const a = previos.get(f.id);
+    const clase = !a ? 'nuevo' : (f.modificado && a.modificado && f.modificado !== a.modificado ? 'cambio' : null);
+    if (!clase) continue;
+    const quien = recortar(f.modificadoPor, 80) || null;
+    const clave = `${clase}|${f.carpeta}|${quien ?? ''}`;
+    if (!grupos.has(clave)) grupos.set(clave, { clase, carpeta: f.carpeta, quien, archivos: [] });
+    grupos.get(clave).archivos.push(f);
+  }
+  const salida = [];
+  for (const g of grupos.values()) {
+    const n = g.archivos.length;
+    const que = g.clase === 'nuevo'
+      ? `${n === 1 ? 'agregó un archivo' : `agregó ${n} archivos`} a ${g.carpeta}`
+      : `${n === 1 ? 'cambió un archivo' : `cambió ${n} archivos`} en ${g.carpeta}`;
+    const texto = `${g.quien ?? 'Alguien'} ${que}`;
+    const detalle = g.archivos.slice(0, 4).map((f) => f.nombre).join(', ') + (n > 4 ? ` y ${n - 4} más` : '');
+    for (const destino of new Set(para)) {
+      salida.push({
+        en, para: destino, tipo: 'drive', texto, detalle,
+        proyectoId: proyecto?.id, proyecto: proyecto?.nombre,
+        ...(proyecto?.id ? { ruta: `/proyectos/${encodeURIComponent(proyecto.id)}/insumos-entregables` } : {}),
+        ...(g.quien ? { autor: g.quien } : {}),
+      });
+    }
+  }
+  return salida.slice(0, MAX_NOVEDADES_POR_CAMBIO).map(normalizarNovedad).filter(Boolean);
+}
+
+// Quiénes siguen un proyecto: las personas que hacen alguno de sus productos
+// o actividades, más coordinación.
+export function interesadosEnProyecto(data, proyectoId) {
+  const ids = new Set([PARA_COORDINACION]);
+  const p = lista(data?.proyectos).find((x) => x.id === proyectoId);
+  for (const e of lista(p?.entregables)) for (const id of responsablesDeEntregable(e)) ids.add(id);
+  for (const a of [...lista(data?.macros), ...lista(data?.micros)]) {
+    if (a?.proyectoId === proyectoId) for (const id of responsablesDeActividad(a)) ids.add(id);
+  }
+  const vivas = activas(data);
+  return [...ids].filter((id) => id === PARA_COORDINACION || vivas.has(id));
+}
+
+// Agrupa por día de la bandeja: [{ dia, titulo, novedades }], de lo más nuevo
+// a lo más viejo. `diaDe(iso)` da el día local (AAAA-MM-DD).
+export function agruparPorDia(novedades, { hoy, diaDe }) {
+  const ayer = ISO.test(hoy ?? '') ? new Date(Date.parse(`${hoy}T12:00:00Z`) - 86400000).toISOString().slice(0, 10) : null;
+  const grupos = new Map();
+  for (const n of [...lista(novedades)].sort((a, b) => String(b.en).localeCompare(String(a.en)))) {
+    const dia = diaDe(n.en);
+    if (!grupos.has(dia)) grupos.set(dia, []);
+    grupos.get(dia).push(n);
+  }
+  return [...grupos.entries()].map(([dia, items]) => ({
+    dia,
+    titulo: dia === hoy ? 'Hoy' : dia === ayer ? 'Ayer' : fechaLlana(dia).replace(/^./, (c) => c.toUpperCase()),
+    novedades: items,
+  }));
+}
