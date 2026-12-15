@@ -107,8 +107,10 @@ export const plazoCorreccionPorDefecto = (fecha, feriados = null) => moverDiasHa
 
 const CAMPOS_RONDA = Object.freeze([
   'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',
-  'llegoSinHora', 'observaciones', 'archivo', 'pauta',
+  'llegoSinHora', 'observaciones', 'archivo', 'pauta', 'cambios',
 ]);
+// Lo que trae una versión, en palabras de quien la envía (tanda 11).
+export const MAX_TEXTO_CAMBIOS = 1000;
 const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'estado']);
 
 // Normaliza las rondas guardadas: numeradas en orden, con fechas válidas.
@@ -133,6 +135,8 @@ export function normalizarRondas(valor) {
       ...(normalizarArchivo(r.archivo) ? { archivo: normalizarArchivo(r.archivo) } : {}),
       // La pauta de revisión que se repasó al enviarla (lib/pautas-revision.js).
       ...(normalizarPautaMarcada(r.pauta).length ? { pauta: normalizarPautaMarcada(r.pauta) } : {}),
+      // Qué cambió en esta versión (lib/historial-versiones.js).
+      ...(texto(r.cambios, MAX_TEXTO_CAMBIOS) ? { cambios: texto(r.cambios, MAX_TEXTO_CAMBIOS) } : {}),
     }));
 }
 

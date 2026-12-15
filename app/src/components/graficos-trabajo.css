@@ -1,0 +1,172 @@
+/* Gráficos del trabajo (graficos-trabajo.jsx). Planos, sin franjas a un lado
+   ni brillos; el color va en las marcas y el texto en las tintas de texto.
+   Tonos por quién tiene el producto, los mismos del recorrido: en revisión el
+   de aviso, en corrección el azul de datos, con visto bueno el verde y en
+   elaboración el gris de contexto. */
+.camino {
+  --camino-elaboracion: var(--data-neutral);
+  --camino-revision: var(--data-warn);
+  --camino-correccion: var(--data-bright);
+  --camino-visto_bueno: var(--data-success);
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+.camino > figcaption { margin: 0 0 var(--space-1); }
+.camino-pista {
+  position: relative;
+  height: var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+}
+.camino-tramo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 2 px de superficie entre tramos vecinos. */
+  box-shadow: 0 0 0 1px var(--surface-paper);
+  border-radius: var(--radius-small);
+  background: var(--camino-elaboracion);
+}
+.camino-tramo[data-tipo="revision"] { background: var(--camino-revision); }
+.camino-tramo[data-tipo="correccion"] { background: var(--camino-correccion); }
+.camino-tramo[data-tipo="visto_bueno"] { background: var(--camino-visto_bueno); }
+/* Lo que sigue corriendo termina abierto: textura en vez de otro color. */
+.camino-tramo[data-abierto] {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / 0.35) 4px 6px);
+}
+.camino-marca {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--text);
+}
+.camino-marca.is-hoy { background: var(--text-soft); }
+.camino-marca.is-pactada {
+  background: repeating-linear-gradient(to bottom, var(--text) 0 3px, transparent 3px 5px);
+}
+.camino-versiones { position: relative; height: calc(var(--text-micro) * 1.6); }
+.camino-version {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.camino-ejes {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-micro);
+  color: var(--text-soft);
+}
+.camino-version[data-borde="inicio"] { transform: none; }
+.camino-version[data-borde="fin"] { transform: translateX(-100%); }
+.camino-version.is-hoy { color: var(--text); font-weight: 600; }
+.camino-leyenda i.is-pactada {
+  width: 2px;
+  height: var(--space-3);
+  border-radius: 0;
+  background: repeating-linear-gradient(to bottom, var(--text) 0 3px, transparent 3px 5px);
+}
+
+.camino-leyenda,
+.ritmo-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-note);
+  color: var(--text-soft);
+}
+.camino-leyenda li,
+.ritmo-leyenda li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.camino-leyenda .tnum { color: var(--text); }
+.camino-leyenda i,
+.ritmo-leyenda i {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 2px;
+  background: var(--camino-elaboracion);
+}
+.camino-leyenda i[data-tipo="revision"] { background: var(--camino-revision); }
+.camino-leyenda i[data-tipo="correccion"] { background: var(--camino-correccion); }
+.camino-leyenda i[data-tipo="visto_bueno"] { background: var(--camino-visto_bueno); }
+
+/* Ritmo semanal: columnas apiladas por semana. */
+.ritmo,
+.carga-equipo { display: grid; gap: var(--space-2); min-width: 0; }
+.ritmo > h3,
+.carga-equipo > h3 { margin: 0; }
+.ritmo-frase { margin: 0; color: var(--text); font-size: var(--text-note); }
+.ritmo-columnas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-2);
+  align-items: end;
+}
+.ritmo-col { display: grid; grid-template-rows: auto calc(var(--space-8) * 1.5) auto; gap: var(--space-1); justify-items: center; min-width: 0; }
+.ritmo-total { font-size: var(--text-micro); color: var(--text); min-height: 1.2em; }
+.ritmo-pista { display: flex; align-items: flex-end; width: 100%; max-width: calc(var(--space-6) * 1.2); height: 100%; }
+.ritmo-pila {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+}
+.ritmo-pila span { min-height: 3px; border-radius: 4px 4px 0 0; background: var(--data-primary); }
+.ritmo-pila span + span { border-radius: 4px 4px 0 0; }
+.ritmo-pila span[data-serie="actividades"],
+.ritmo-leyenda i[data-serie="actividades"] { background: var(--data-bright); }
+.ritmo-leyenda i[data-serie="versiones"] { background: var(--data-primary); }
+.ritmo-etiqueta { font-size: var(--text-micro); color: var(--text-soft); white-space: nowrap; }
+.ritmo-col[data-actual] .ritmo-etiqueta { color: var(--text); font-weight: 600; }
+
+/* Carga del equipo: persona por semana, tono por cuánto ocupa. */
+.carga-equipo-tabla { display: grid; gap: 2px; overflow-x: auto; }
+.carga-equipo-fila {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--space-8) * 2), 1.4fr) repeat(var(--carga-semanas, 6), minmax(calc(var(--space-8) * 1.1), 1fr));
+  gap: 2px;
+  align-items: stretch;
+}
+.carga-equipo-fila.is-cabeza { font-size: var(--text-micro); color: var(--text-soft); }
+.carga-equipo-persona { display: flex; align-items: center; min-width: 0; padding-right: var(--space-2); overflow-wrap: anywhere; }
+.carga-equipo-persona .btn-quiet { padding: 0; text-align: left; }
+.carga-equipo-semana { text-align: center; white-space: nowrap; }
+.carga-equipo-celda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-1);
+  min-height: var(--space-7);
+  padding: var(--space-1);
+  border-radius: var(--radius-small);
+  font-size: var(--text-note);
+  color: var(--text);
+  background: var(--surface-2);
+}
+.carga-equipo-celda[data-nivel="1"],
+.ritmo-leyenda i[data-nivel="1"] { background: var(--seq-1); }
+.carga-equipo-celda[data-nivel="2"],
+.ritmo-leyenda i[data-nivel="2"] { background: var(--seq-2); }
+.carga-equipo-celda[data-nivel="3"],
+.ritmo-leyenda i[data-nivel="3"] { background: var(--seq-3); }
+.carga-equipo-celda[data-nivel="3"] { color: var(--surface-paper); }
+.carga-equipo-celda[data-nivel="sobre"],
+.ritmo-leyenda i[data-nivel="sobre"] { background: var(--warn-bg); }
+.carga-equipo-celda[data-nivel="sobre"] { color: var(--warn-fg); font-weight: 600; }
+.carga-equipo-sobre { font-size: var(--text-micro); }
+:root[data-theme="dark"] .carga-equipo-celda[data-nivel="3"] { color: var(--text); }
+.ritmo-leyenda i[data-nivel="sobre"] { border: 1px solid var(--warn); }

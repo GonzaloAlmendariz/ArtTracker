@@ -36,6 +36,7 @@ import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
+import { textoDeCambios } from './historial-versiones.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
@@ -1238,11 +1239,15 @@ const conRondas = (rondas, cambio) => rondas.map((r, i) => (i === rondas.length 
 // El equipo avisa que el producto está listo (o corregido): abre una ronda.
 // `archivo` (opcional): el archivo de Drive que se envía, con la fecha de su
 // último cambio (lib/drive-versiones.js); si después cambia, la app avisa.
-export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null }) => (d) => {
+// `cambios` (opcional): qué trae esta versión, en palabras de quien la envía.
+export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '' }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e || e.estado === 'entregado' || e.estado === 'aprobado' || rondaAbierta(e)) return d;
   const archivoLimpio = normalizarArchivo(archivo);
-  const rondas = [...(e.rondas ?? []), { enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}) }];
+  const nota = textoDeCambios(cambios);
+  const rondas = [...(e.rondas ?? []), {
+    enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}), ...(nota ? { cambios: nota } : {}),
+  }];
   return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d);
 };
 export const reenviarCorregido = marcarListoParaRevision;
@@ -1272,9 +1277,9 @@ export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().t
 // `llegoEl` (día ISO) dice cuándo lo entregaron si fue antes de registrarlo
 // (dueño, 3 oct: «la persona cumplió con el plazo», lo registró al día
 // siguiente): la ronda llega ese día y la revisión empieza al registrarla.
-export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString(), llegoEl = null, llegoA = null, archivo = null }) => (d) => {
+export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString(), llegoEl = null, llegoA = null, archivo = null, cambios = '' }) => (d) => {
   const llegada = instanteDeLlegada(llegoEl, fecha, llegoA);
-  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha: llegada.instante, archivo })(d);
+  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha: llegada.instante, archivo, cambios })(d);
   if (abierto === d) return d;
   const conHora = llegada.sinHora ? marcarRondaSinHora(abierto, proyectoId, entregableId) : abierto;
   return empezarRevision({ proyectoId, entregableId, fecha })(conHora);

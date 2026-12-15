@@ -8,6 +8,9 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { IconEntregable } from '../../lib/icons.js';
 import { usePersonaSesion } from './TuEspacio.jsx';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
+import { CargaEquipo, RitmoSemanal } from '../../components/graficos-trabajo.jsx';
+import { cargaDelEquipo, ritmoSemanal } from '../../lib/graficos-trabajo.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
@@ -24,6 +27,10 @@ export default function TrabajoEquipo({ navegar, persona: filtro = null, onPerso
   const activas = useMemo(() => (data.responsables ?? []).filter((r) => r.estado !== 'retirado'), [data.responsables]);
   const soloDe = activas.some((r) => r.id === filtro) ? filtro : null;
   const grupos = useMemo(() => trabajoDelEquipo(data, hoy, { personaId: yo, soloDe }), [data, hoy, yo, soloDe]);
+  // Solo coordinación ve la carga del equipo y el ritmo de cada persona.
+  const coordinacion = !esVistaDelEquipo(data);
+  const carga = useMemo(() => (coordinacion ? cargaDelEquipo(data, hoy) : null), [coordinacion, data, hoy]);
+  const ritmo = useMemo(() => (coordinacion && soloDe ? ritmoSemanal(data, soloDe, hoy) : null), [coordinacion, data, hoy, soloDe]);
   const conProductos = grupos.filter((g) => g.productos.length > 0);
   const vacios = grupos.filter((g) => g.productos.length === 0);
   const productos = grupos.reduce((n, g) => n + g.productos.length, 0);
@@ -57,6 +64,15 @@ export default function TrabajoEquipo({ navegar, persona: filtro = null, onPerso
       />
       <div className="page-frame-body es-workbench">
         <div className="trabajo-equipo hoy-lectura">
+          {coordinacion && (
+            <section className="panel hoy-principal trabajo-equipo-graficos" aria-label="Carga y ritmo del equipo">
+              <CargaEquipo carga={carga} onPersona={onPersona ? (id) => onPersona(id === soloDe ? null : id) : null} />
+              {ritmo && (
+                <RitmoSemanal ritmo={ritmo} quien={activas.find((r) => r.id === soloDe)?.nombre}
+                  titulo={`Ritmo semanal de ${activas.find((r) => r.id === soloDe)?.nombre ?? 'esta persona'}`} />
+              )}
+            </section>
+          )}
           {grupos.length === 0 && (
             <section className="panel hoy-principal"><p className="hoy-vacio">{soloDe ? 'Esta persona no tiene productos abiertos.' : 'No hay proyectos en marcha.'}</p></section>
           )}
