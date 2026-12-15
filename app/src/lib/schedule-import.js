@@ -777,8 +777,11 @@ export function padreDeMicro(activities, activity, profundidad = 0) {
     if (!padre || padre.key === activity.key || padre.include === false || profundidad > 2 || demasiadoLargaParaMicro(activity)) return null;
     return padreDeMicro(activities, padre, profundidad + 1) ? null : padre;
   }
+  // Sugerida: vale si la macro que la contiene sigue siendo esa y no pasó a
+  // ser micro ella misma (si no, la fila se muestra y se importa como macro).
   const padre = macroQueContiene(activities, activity.key);
-  return padre?.key === activity.microDe ? padre : null;
+  if (padre?.key !== activity.microDe || profundidad > 2) return null;
+  return padreDeMicro(activities, padre, profundidad + 1) ? null : padre;
 }
 
 // ---- «Ordenar» (L5, dueño 15 dic): elegir qué es macro y qué es micro,

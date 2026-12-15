@@ -414,3 +414,21 @@ test('L5 ordenar: una micro importada cuya fila se excluye sigue contando como h
   const sinActa = { activities: plan.activities.map((a) => (a.key === 'k' ? { ...a, include: false } : a)) };
   assert.deepEqual([...filasQueSiguenComoMacro(data, 'p', sinActa)], ['b']);
 });
+
+test('L5 ordenar: si la macro sugerida pasa a ser micro, su micro sugerida vuelve a verse como macro', async () => {
+  const { moverFila, ordenDeMacros, conFechasDeMacrosOrdenadas, padreDeMicro } = await import('./schedule-import.js');
+  let filas = [
+    { key: 'B', start: '2026-07-01', end: '2026-07-31' },
+    { key: 'A', start: '2026-08-03', end: '2026-08-05' },
+    { key: 'C', start: '2026-08-04', end: '2026-08-04', microDe: 'A', include: false },
+  ];
+  filas = moverFila(filas, 'A', 'B');
+  filas = filas.map((f) => (f.key === 'C' ? { ...f, include: true } : f));
+  const grupos = ordenDeMacros(filas);
+  const visibles = grupos.flatMap((g) => [g.macro.key, ...g.micros.map((m) => m.key)]).sort();
+  assert.deepEqual(visibles, ['A', 'B', 'C']);
+  assert.deepEqual(grupos.find((g) => g.macro.key === 'B').micros.map((m) => m.key), ['A']);
+  const fijas = conFechasDeMacrosOrdenadas(filas);
+  assert.equal(padreDeMicro(fijas, fijas.find((f) => f.key === 'C')), null);
+  assert.equal(padreDeMicro(fijas, fijas.find((f) => f.key === 'A'))?.key, 'B');
+});
