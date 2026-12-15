@@ -13,11 +13,16 @@
 #                         en el servidor de prueba. Ver servicios/web/LEEME.md.
 # Sin los dos de Cloudflare, el flujo avisa y no hace nada.
 #
-# El acceso queda CERRADO al publicar. Solo se abre si se pide explícitamente:
-# la casilla «acceso abierto» al lanzarlo a mano, o la variable del
-# repositorio ACCESO_ABIERTO=si. Para cerrar, el flujo exige que exista una
-# forma de entrar (enlace del dueño o Cloudflare Access); si no la hay, no
-# publica y la versión anterior sigue en línea.
+# MIENTRAS SE CONSTRUYE (desde el 15 dic, pedido del dueño): el acceso queda
+# ABIERTO al publicar, para entrar desde el teléfono sin buscar el enlace.
+# Para CERRARLO basta una de estas dos cosas, sin tocar nada más:
+#   - la variable del repositorio ACCESO_ABIERTO=no (Settings › Secrets and
+#     variables › Actions › Variables) y volver a publicar, o
+#   - cambiar la línea ACCESO_ABIERTO de más abajo por la que está comentada.
+# Hay que cerrarlo antes de abrir la app al equipo o de cargar datos de
+# clientes. Para cerrar, el flujo exige que exista una forma de entrar (enlace
+# del dueño o Cloudflare Access); si no la hay, no publica y la versión
+# anterior sigue en línea.
 #
 # `wrangler deploy` no toca los datos del Durable Object; los secretos del
 # Worker solo se tocan aquí para poner la huella de ENLACE_DUENO y, si falta,
@@ -86,8 +91,11 @@ jobs:
       DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
       DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
       DESTINO: ${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
-      # Cerrado salvo pedido explícito (antes del 15 dic se abría por defecto).
-      ACCESO_ABIERTO: ${{ ((github.event_name == 'workflow_dispatch' && inputs.acceso_abierto) || vars.ACCESO_ABIERTO == 'si') && 'si' || 'no' }}
+      # Abierto mientras se construye (15 dic); la variable ACCESO_ABIERTO=no
+      # lo cierra. Para volver a «cerrado salvo pedido explícito», cambiar esta
+      # línea por la de antes:
+      #   ${{ ((github.event_name == 'workflow_dispatch' && inputs.acceso_abierto) || vars.ACCESO_ABIERTO == 'si') && 'si' || 'no' }}
+      ACCESO_ABIERTO: ${{ vars.ACCESO_ABIERTO != 'no' && 'si' || 'no' }}
     steps:
       - name: ¿Hay token de Cloudflare?
         id: token
