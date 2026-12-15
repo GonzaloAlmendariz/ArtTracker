@@ -206,6 +206,8 @@ test('/estado: responde quien tiene a cargo el proyecto; queda en la bitácora y
   const pregunta = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/estado' } })).json();
   const ajena = await pedir(env, '/api/chat/estado', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'avance' } });
   assert.equal(ajena.status, 403, 'Ana no tiene a cargo el proyecto');
+  const falsa = await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', texto: `@[En avance](estado:${pregunta.mensaje.id}/avance)` } });
+  assert.equal(falsa.status, 400, 'una respuesta de estado no se escribe a mano');
   const mala = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'x' } });
   assert.equal(mala.status, 400);
   const ok = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'trabada', nota: 'Falta la base' } });
@@ -215,7 +217,7 @@ test('/estado: responde quien tiene a cargo el proyecto; queda en la bitácora y
   assert.equal(mensaje.autorId, 'r2');
   const final = await (await pedir(env, '/api/datos')).json();
   const nota = final.bitacora.at(-1);
-  assert.equal(nota.texto, '**Estado (respondido en el chat):** En espera. Falta la base');
+  assert.equal(nota.texto, '**Estado:** En espera. Falta la base (respondido en el chat)');
   assert.equal(nota.autorId, 'r2');
   assert.equal(nota.proyectoId, 'p1');
   const noPregunta = await pedir(env, '/api/chat/estado', { metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: mensaje.id, opcion: 'avance' } });

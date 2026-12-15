@@ -39,9 +39,15 @@ export function respuestaValida({ opcion, nota } = {}) {
   return { opcion, nota: limpia };
 }
 
-// Lo que queda en la bitácora del proyecto.
+// Lo que queda en la bitácora del proyecto. Empieza con «**Estado:**», que es lo
+// que lee el «Último estado» del proyecto; el origen va al final.
 export const notaDeBitacora = ({ opcion, nota }) =>
-  `**Estado (respondido en el chat):** ${etiquetaDeEstado(opcion)}.${nota ? ` ${nota}` : ''}`;
+  `**Estado:** ${etiquetaDeEstado(opcion)}.${nota ? ` ${nota}` : ''} (respondido en el chat)`;
+
+// Piezas que solo escribe el servidor tras validar (pendiente, propuesta,
+// respuesta de estado): un mensaje común no puede traerlas.
+const PIEZA_RESERVADA = /@\[[^\]]*\]\((?:estado|tarea|propuesta):[^)]*\)/;
+export const traePiezaReservada = (texto) => typeof texto === 'string' && PIEZA_RESERVADA.test(texto);
 
 // El mensaje de respuesta en el chat.
 export const textoDeRespuesta = ({ opcion, nota, preguntaId }) =>

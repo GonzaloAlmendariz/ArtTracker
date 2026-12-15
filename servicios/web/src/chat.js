@@ -29,7 +29,7 @@ import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
-import { esEstado, notaDeBitacora, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
+import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { almacenR2 } from './modulos.js';
 
@@ -159,6 +159,7 @@ export async function rutaChat(request, env, usuario, ruta) {
   if (ruta === '/api/chat/mensajes') {
     const canal = String(cuerpo.canal ?? '');
     if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    if (traePiezaReservada(cuerpo.texto)) return falla(400, 'invalida', 'Ese tipo de pieza solo la escribe la app al responder o crear un pendiente.');
     const r = await chat.pedir({
       op: 'publicar', canal, texto: cuerpo.texto,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
