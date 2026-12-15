@@ -44,6 +44,10 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   // Para cuándo se arma el Estado semanal: el día y la hora de la reunión de
   // estatus (lib/estado-semanal.js).
   estadoSemanal: Object.freeze({ dia: 1, hora: '10:00' }),
+  // Borrador del reporte de avance al cliente (tanda 7, lib/reporte-cliente.js):
+  // el día para el que se arma y la plantilla con el tono y el cierre. Una
+  // plantilla vacía toma la de partida.
+  reporteCliente: Object.freeze({ dia: 5, plantilla: '' }),
   // Plantilla con que se exportan las observaciones de una ronda
   // (lib/exportar-observaciones.js): encabezado y columnas en orden.
   plantillaObservaciones: Object.freeze({
@@ -91,6 +95,15 @@ function estadoSemanalDe(valor) {
   };
 }
 
+function reporteClienteDe(valor) {
+  const r = objeto(valor);
+  const dia = Number(r.dia);
+  return {
+    dia: Number.isInteger(dia) && dia >= 0 && dia <= 6 ? dia : ESPACIO_POR_DEFECTO.reporteCliente.dia,
+    plantilla: typeof r.plantilla === 'string' ? r.plantilla.slice(0, 2000) : '',
+  };
+}
+
 // Columnas que sabe llenar la exportación de observaciones.
 export const COLUMNAS_OBSERVACIONES = Object.freeze([
   Object.freeze({ id: 'numero', nombre: 'N.°' }),
@@ -133,6 +146,7 @@ export function leerEspacio(data) {
     equipoAbierto: guardado.equipoAbierto === true,
     jornada: jornadaNormalizada(guardado.jornada),
     estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
+    reporteCliente: reporteClienteDe(guardado.reporteCliente),
     plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
   };
 }
@@ -151,6 +165,7 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
   if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
   if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
+  if ('reporteCliente' in c) siguiente.reporteCliente = reporteClienteDe(c.reporteCliente);
   if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };
 };
