@@ -150,6 +150,10 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                 const Icono = resuelta ? IconHecha : IconPendiente;
                 // Se marca cuando vuelve a tus manos; mientras el equipo corrige, se lee.
                 const marcable = !verificar.soloLectura && ciclo.fase !== 'comentarios';
+                // Tanda 7: el equipo marca lo que corrigió; tú lo confirmas aquí.
+                const atendida = !resuelta && observacion.atendidaEn
+                  ? `Corregida por ${personaDe?.(observacion.atendidaPor)?.nombre ?? 'el equipo'}`
+                  : null;
                 return (
                   <li key={observacion.id} data-estado={observacion.estado}>
                     {marcable ? (
@@ -157,13 +161,13 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                         aria-label={`${observacion.texto}: ${resuelta ? 'resuelta' : 'por verificar'}`}>
                         <Icono aria-hidden="true" />
                         <span>{observacion.texto}</span>
-                        <small>{resuelta ? 'Resuelta' : 'Por verificar'}</small>
+                        <small>{resuelta ? 'Resuelta' : atendida ? `Por verificar · ${atendida}` : 'Por verificar'}</small>
                       </button>
                     ) : (
                       <span className="revision-panel-observacion">
                         <Icono aria-hidden="true" />
                         <span>{observacion.texto}</span>
-                        {!verificar.soloLectura && <small>{resuelta ? 'Resuelta' : 'Pendiente'}</small>}
+                        {!verificar.soloLectura && <small>{resuelta ? 'Resuelta' : atendida ?? 'Pendiente'}</small>}
                       </span>
                     )}
                   </li>

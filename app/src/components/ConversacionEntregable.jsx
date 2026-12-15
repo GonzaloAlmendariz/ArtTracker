@@ -9,12 +9,16 @@ import { borrarMensaje, comentarEntregable, MAX_TEXTO_MENSAJE, mensajesDe } from
 import { cuandoConHora } from '../lib/revision.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { autorDeSesion } from '../lib/mutators.js';
+import { esVistaDelEquipo } from '../lib/como-equipo.js';
+import { usePersonaDelEquipo } from './AccionesDelEquipo.jsx';
 import './conversacion-entregable.css';
 
 export default function ConversacionEntregable({
   proyectoId, entregable, hoy, mutate, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
 }) {
   const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
   const store = useStoreOpcional();
   const lecturaDelStore = Boolean(store?.soloLectura);
   // Quién escribe: con servidor, la persona de la sesión (nunca el perfil, que
@@ -24,9 +28,23 @@ export default function ConversacionEntregable({
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_MENSAJE;
   const mensajes = mensajesDe(entregable);
-  const puedeEscribir = Boolean(mutate) && !soloLectura && !lecturaDelStore;
-  const enviar = () => {
-    if (!texto.trim() || demasiadoLargo || !puedeEscribir) return;
+  // Vista del equipo (tanda 7): se escribe por el servidor con
+  // «entregable.comentar», firmado con la persona de la sesión.
+  const accionDelEquipo = store?.accionDelEquipo ?? null;
+  const personaEquipo = usePersonaDelEquipo(store?.data, { entregable });
+  const delEquipo = Boolean(accionDelEquipo) && esVistaDelEquipo(store?.data) && Boolean(personaEquipo) && !soloLectura;
+  const puedeEscribir = delEquipo || (Boolean(mutate) && !soloLectura && !lecturaDelStore);
+  const enviar = async () => {
+    if (!texto.trim() || demasiadoLargo || !puedeEscribir || enviando) return;
+    if (delEquipo) {
+      setEnviando(true);
+      setError('');
+      const r = await accionDelEquipo([{ op: 'entregable.comentar', args: { proyectoId, entregableId: entregable.id, texto } }], { personaId: personaEquipo });
+      setEnviando(false);
+      if (!r?.ok) { setError(r?.error || 'No se pudo enviar. Vuelve a intentarlo.'); return; }
+      setTexto('');
+      return;
+    }
     mutate(comentarEntregable({ proyectoId, entregableId: entregable.id, texto, autorId }));
     setTexto('');
   };
@@ -48,14 +66,14 @@ export default function ConversacionEntregable({
               {m.borradoEn
                 ? <p className="conversacion-texto is-borrado">Mensaje borrado</p>
                 : <p className="conversacion-texto">{m.texto}</p>}
-              {puedeEscribir && !m.borradoEn && (!m.autorId || m.autorId === autorId) && (
+              {puedeEscribir && !delEquipo && !m.borradoEn && (!m.autorId || m.autorId === autorId) && (
                 <Button label="Borrar" variant="ghost" size="sm" className="conversacion-borrar" onClick={() => borrar(m.id)} />
               )}
             </li>
           ))}
         </ol>
       ) : (
-        <p className="conversacion-vacia">Las dudas y respuestas sobre este entregable quedan aquí, junto a sus versiones.</p>
+        <p className="conversacion-vacia">{delEquipo ? 'Las dudas y respuestas sobre este producto quedan aquí, junto a sus versiones.' : 'Las dudas y respuestas sobre este entregable quedan aquí, junto a sus versiones.'}</p>
       )}
       {puedeEscribir && (
         <div className="conversacion-escribir">
@@ -71,9 +89,10 @@ export default function ConversacionEntregable({
               if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
             }}
           />
-          <Button label="Enviar" variant="primary" size="sm" onClick={enviar} isDisabled={!texto.trim() || demasiadoLargo} />
+          <Button label="Enviar" variant="primary" size="sm" onClick={enviar} isLoading={enviando} isDisabled={!texto.trim() || demasiadoLargo || enviando} />
         </div>
       )}
+      {error && <p className="conversacion-error" role="alert">{error}</p>}
     </section>
   );
 }

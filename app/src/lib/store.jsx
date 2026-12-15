@@ -65,6 +65,10 @@ const backendLocal = {
 };
 
 const esNube = import.meta.env.VITE_BACKEND === 'nube';
+// ?demo=equipo (solo desarrollo, navegador): las acciones del equipo se
+// aplican en el navegador para revisar sus pantallas sin servidor.
+const DEMO_EQUIPO = Boolean(import.meta.env.DEV) && !esNube && typeof window !== 'undefined' && !window.arttracker
+  && new URLSearchParams(window.location.search).get('demo') === 'equipo';
 const backendInicial = esNube ? crearBackendNube({ comoEquipo: COMO_EQUIPO }) : backendLocal;
 // La conexión de la app de escritorio con el servidor (preload.cjs), si existe.
 const servidorEscritorio = () => (!esNube && typeof window !== 'undefined' ? window.arttracker?.servidor ?? null : null);
@@ -447,8 +451,25 @@ export function StoreProvider({ children }) {
 
   // Tanda 7: el equipo no guarda el archivo entero; pide operaciones de su
   // lista corta y adopta la vista que devuelve el servidor.
-  const accionDelEquipo = useCallback(async (operaciones) => {
-    const r = await backendRef.current?.equipo?.operar([].concat(operaciones));
+  // `personaId` solo lo usa la demo ?demo=equipo (sin servidor): ahí la
+  // operación se aplica en el navegador con las mismas reglas del servidor.
+  const accionDelEquipo = useCallback(async (operaciones, { personaId = null } = {}) => {
+    const pedidos = [].concat(operaciones);
+    if (DEMO_EQUIPO) {
+      const [{ aplicarLote }, { permisoDelEquipo }] = await Promise.all([import('./operaciones/index.js'), import('./operaciones/equipo.js')]);
+      const actual = latestData.current;
+      for (const pedido of pedidos) {
+        const motivo = permisoDelEquipo(actual, personaId, pedido);
+        if (motivo) return { ok: false, codigo: 'no_permitida', error: motivo };
+      }
+      const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
+      const r = aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
+      if (!r.ok) return { ok: false, codigo: r.codigo, error: [].concat(r.errores ?? []).join(' ') || 'No se pudo.' };
+      latestData.current = r.datos;
+      setData(r.datos);
+      return { ok: true, resultados: r.resultados, datos: r.datos };
+    }
+    const r = await backendRef.current?.equipo?.operar(pedidos);
     if (r?.ok && r.datos) setData(migrarDatos(r.datos));
     return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
   }, []);
@@ -479,7 +500,7 @@ export function StoreProvider({ children }) {
       // Chat (versión 2): solo con servidor.
       chat: conServidor ? backendRef.current?.chat ?? null : null,
       // Lo que el equipo puede hacer (tanda 7): solo con servidor.
-      accionDelEquipo: conServidor && backendRef.current?.equipo ? accionDelEquipo : null,
+      accionDelEquipo: DEMO_EQUIPO || (conServidor && backendRef.current?.equipo) ? accionDelEquipo : null,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),

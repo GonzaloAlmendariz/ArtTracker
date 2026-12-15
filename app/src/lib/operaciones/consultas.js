@@ -277,6 +277,8 @@ export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado'
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado', 'atendidaEn', 'atendidaPor']);
 export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
+export const CAMPOS_CAMPO_EQUIPO = Object.freeze(['meta', 'unidad', 'inicio', 'fin']);
+export const CAMPOS_REGISTRO_CAMPO_EQUIPO = Object.freeze(['id', 'fecha', 'efectivas', 'segmento', 'registradoEn']);
 
 const elegir = (o, campos) => Object.fromEntries(campos.filter((c) => o?.[c] !== undefined).map((c) => [c, o[c]]));
 
@@ -311,8 +313,15 @@ export function vistaEquipo(d) {
   const originales = new Map(lista(d?.proyectos).map((p) => [p.id, p]));
   const proyectos = base.proyectos.map((p) => {
     const entregables = new Map(lista(originales.get(p.id)?.entregables).map((e) => [e.id, e]));
+    const originalP = originales.get(p.id);
     return {
       ...p,
+      // Avance de campo (tanda 7): la meta y los partes del día, para que quien
+      // supervisa campo vea el ritmo y anote lo suyo. Sin las notas de cada parte.
+      ...(originalP?.campo && typeof originalP.campo === 'object' ? { campo: elegir(originalP.campo, CAMPOS_CAMPO_EQUIPO) } : {}),
+      ...(Array.isArray(originalP?.campoRegistros) && originalP.campoRegistros.length
+        ? { campoRegistros: originalP.campoRegistros.map((r) => elegir(r, CAMPOS_REGISTRO_CAMPO_EQUIPO)) }
+        : {}),
       entregables: p.entregables.map((e) => {
         const original = entregables.get(e.id);
         const rondas = original?.rondas;

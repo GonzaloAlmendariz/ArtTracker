@@ -17,6 +17,7 @@ import HistorialVersiones from '../../components/HistorialVersiones.jsx';
 import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
 import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
+import AccionesDelEquipo from '../../components/AccionesDelEquipo.jsx';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -396,6 +397,9 @@ export default function EntregablesLane({
             perfilId={revision?.data?.ajustes?.miResponsableId || null}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
+          {revision?.data && (
+            <AccionesDelEquipo data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
+          )}
           <RecorridoEntregable
             entregable={entregable}
             hoy={fechaReferencia}

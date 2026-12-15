@@ -102,3 +102,17 @@ test('del archivo de cada versión el equipo ve lo que abre el visor, y de cada 
   assert.deepEqual(ronda.archivo, { id: 'archivo-drive-123456', nombre: 'Informe v2.docx', modificado: '2026-07-20T14:00:00.000Z', enlace: 'https://drive.google.com/file/d/archivo-drive-123456' });
   assert.deepEqual(vista.micros[0].realizacion, { confirmadoEn: '2026-07-21T10:00:00.000Z', responsableIds: ['r1'] });
 });
+
+test('el avance de campo llega al equipo sin las notas de cada parte (tanda 7)', () => {
+  const d = conGestion();
+  const p = d.proyectos[0];
+  p.campo = { meta: 1200, unidad: 'encuestas', secreto: 'CAMPO-CANARIO' };
+  p.campoRegistros = [{ id: 'c1', fecha: '2026-07-20', efectivas: 40, nota: 'NOTA-CAMPO-CANARIO', registradoEn: '2026-07-20T20:00:00.000Z' }];
+  const vista = vistaEquipo(d);
+  const vp = vista.proyectos.find((x) => x.id === p.id);
+  assert.deepEqual(vp.campo, { meta: 1200, unidad: 'encuestas' });
+  assert.equal(vp.campoRegistros[0].efectivas, 40);
+  const texto = JSON.stringify(vista);
+  assert.equal(texto.includes('CAMPO-CANARIO'), false);
+  assert.equal(texto.includes('NOTA-CAMPO-CANARIO'), false);
+});
