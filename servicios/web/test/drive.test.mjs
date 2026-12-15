@@ -23,9 +23,10 @@ const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.expo
 const CUENTA = JSON.stringify({ client_email: 'lector@proyecto-falso.iam.gserviceaccount.com', private_key: pem });
 
 // Un Drive falso: árbol por carpeta padre.
-function driveFalso(arbol) {
+function driveFalso(arbol, { sinRed = null, paginasSinFin = false } = {}) {
   const llamadas = { token: 0, archivos: 0, cuerpos: [] };
   const fetchImpl = async (url, opciones = {}) => {
+    if (sinRed?.activo && url.startsWith(URL_ARCHIVOS)) throw new TypeError('fetch failed');
     if (url === URL_TOKEN) {
       llamadas.token += 1;
       const cuerpo = new URLSearchParams(opciones.body);
@@ -47,6 +48,10 @@ function driveFalso(arbol) {
       const q = new URL(url).searchParams.get('q');
       const padre = q.match(/^'([^']+)' in parents/)[1];
       if (!(padre in arbol)) return new Response('', { status: 404 });
+      if (paginasSinFin) {
+        const n = Number(new URL(url).searchParams.get('pageToken') ?? 0);
+        return Response.json({ files: Array.from({ length: 1000 }, (_, i) => a(`p${n}-${i}`, `Archivo ${n}-${i}.pdf`)), nextPageToken: String(n + 1) });
+      }
       return Response.json({ files: arbol[padre] });
     }
     throw new Error(`URL inesperada: ${url}`);
@@ -72,9 +77,9 @@ const cartera = () => {
   return d;
 };
 
-async function preparar(extra, arbol = arbolReal()) {
+async function preparar(extra, arbol = arbolReal(), opcionesDrive = {}) {
   _olvidarToken();
-  const drive = driveFalso(arbol);
+  const drive = driveFalso(arbol, opcionesDrive);
   const worker = crearWorker({ fetchImpl: drive.fetchImpl });
   const env = {
     ENLACE_DUENO_HASH: await hashToken(TOKEN_DUENO), SESION_FIRMA: 'f'.repeat(48), EDITORES: 'dueno@ejemplo.com',
@@ -188,4 +193,23 @@ test('solo coordinación lee Drive; un proyecto sin enlace o inexistente se expl
   const entrada = await worker.fetch(new Request(`${BASE}/api/entrar`, { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' }, body: JSON.stringify({ token }) }), env);
   const cookieEquipo = entrada.headers.get('set-cookie').split(';')[0];
   assert.equal((await pedir('/api/drive', { cookie: cookieEquipo })).status, 403);
+});
+
+test('un corte de red devuelve la última lectura con el error, no un 500', async () => {
+  const sinRed = { activo: false };
+  const { pedir, cookie, proyectoId } = await preparar(SA, arbolReal(), { sinRed });
+  await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
+  sinRed.activo = true;
+  const r = await pedir(`/api/drive/proyectos/${proyectoId}/actualizar`, { metodo: 'POST', cookie });
+  assert.equal(r.status, 200);
+  const cuerpo = await r.json();
+  assert.deepEqual([cuerpo.desdeCopia, cuerpo.error.codigo], [true, 'red']);
+  assert.equal(cuerpo.lectura.raizId, RAIZ);
+});
+
+test('si Drive tiene más elementos que el tope, la lectura queda marcada como incompleta', async () => {
+  const { pedir, cookie, proyectoId } = await preparar(SA, { [RAIZ]: [] }, { paginasSinFin: true });
+  const { lectura } = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
+  assert.equal(lectura.incompleto, true);
+  assert.equal(lectura.fueraDelMapa.length, 3000);
 });

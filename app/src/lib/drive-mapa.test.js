@@ -58,3 +58,11 @@ test('dos carpetas con el mismo número: la primera es la del mapa, la otra qued
   assert.deepEqual(r.carpetas.map((c) => c.id), ['a']);
   assert.deepEqual(r.sueltos.map((s) => s.id), ['b']);
 });
+
+test('una carpeta conocida que sale del mapa configurado deja de ser del mapa', () => {
+  const hijos = [carpeta('c4', '4. Sist'), carpeta('c5', '5. Inf')];
+  const antes = reconocerCarpetas(hijos);
+  const despues = reconocerCarpetas(hijos, { anterior: antes.carpetas, mapa: [{ numero: 4, nombre: null }] });
+  assert.deepEqual(despues.carpetas.map((c) => c.numero), [4]);
+  assert.deepEqual(despues.sueltos.map((s) => s.id), ['c5']);
+});

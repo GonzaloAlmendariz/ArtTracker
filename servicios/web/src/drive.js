@@ -103,8 +103,9 @@ const comoElemento = (f) => ({
   id: f.id, nombre: f.name, tipo: f.mimeType, modificado: f.modifiedTime ?? null, enlace: f.webViewLink ?? null,
 });
 
-// Lo que hay directamente dentro de una carpeta (todas las páginas).
-async function hijosDe(carpetaId, token, fetchImpl) {
+// Lo que hay directamente dentro de una carpeta (todas las páginas, hasta
+// MAX_ELEMENTOS). `cuenta.truncado` queda en true si Drive tenía más.
+async function hijosDe(carpetaId, token, fetchImpl, cuenta = {}) {
   const elementos = [];
   let pagina = '';
   do {
@@ -126,6 +127,7 @@ async function hijosDe(carpetaId, token, fetchImpl) {
     elementos.push(...(datos.files ?? []).map(comoElemento));
     pagina = datos.nextPageToken ?? '';
   } while (pagina && elementos.length < MAX_ELEMENTOS);
+  if (pagina) cuenta.truncado = true;
   return elementos;
 }
 
@@ -133,9 +135,9 @@ async function hijosDe(carpetaId, token, fetchImpl) {
 // la ruta de subcarpetas desde ella.
 async function archivosBajo(carpetaId, token, fetchImpl, { ruta = [], nivel = 1, cuenta = { n: 0 } } = {}) {
   const archivos = [];
-  for (const h of await hijosDe(carpetaId, token, fetchImpl)) {
+  for (const h of await hijosDe(carpetaId, token, fetchImpl, cuenta)) {
     cuenta.n += 1;
-    if (cuenta.n > MAX_ELEMENTOS) break;
+    if (cuenta.n > MAX_ELEMENTOS) { cuenta.truncado = true; break; }
     if (h.tipo === CARPETA) {
       if (nivel < PROFUNDIDAD) {
         // eslint-disable-next-line no-await-in-loop
@@ -153,11 +155,12 @@ export async function leerProyectoDeDrive(proyecto, env, { anterior = null, ajus
   const raizId = carpetaIdDeUrl(proyecto?.driveUrl);
   if (!raizId) throw new ErrorDrive('sin_carpeta', 'El proyecto no tiene un enlace a una carpeta de Drive.');
   const token = await tokenDrive(env, { fetchImpl, ahora });
-  const hijos = await hijosDe(raizId, token, fetchImpl);
+  const cuenta = { n: 0, truncado: false };
+  const hijos = await hijosDe(raizId, token, fetchImpl, cuenta);
+  cuenta.n = hijos.length;
   const mapa = mapaConfigurado(ajustes);
   const previas = anterior?.raizId === raizId ? anterior.carpetas : [];
   const { carpetas, faltantes, sueltos } = reconocerCarpetas(hijos, { anterior: previas, mapa });
-  const cuenta = { n: hijos.length };
   for (const carpeta of carpetas) {
     // eslint-disable-next-line no-await-in-loop
     carpeta.archivos = await archivosBajo(carpeta.id, token, fetchImpl, { cuenta });
@@ -179,7 +182,7 @@ export async function leerProyectoDeDrive(proyecto, env, { anterior = null, ajus
     carpetas,
     faltantes,
     fueraDelMapa,
-    incompleto: cuenta.n > MAX_ELEMENTOS,
+    incompleto: cuenta.truncado || cuenta.n > MAX_ELEMENTOS,
   };
 }
 
@@ -199,12 +202,16 @@ export async function lecturaDeProyecto(bucket, env, { proyecto, ajustes, forzar
   const fresca = guardada && guardada.raizId === carpetaIdDeUrl(proyecto.driveUrl)
     && Date.parse(guardada.actualizado) + MINUTOS_FRESCA * 60_000 > ahora;
   if (fresca && !forzar) return { lectura: guardada, desdeCopia: true };
+  let lectura;
   try {
-    const lectura = await leerProyectoDeDrive(proyecto, env, { anterior: guardada, ajustes, fetchImpl, ahora });
-    await bucket.put(claveDe(proyecto.id), JSON.stringify(lectura), { httpMetadata: { contentType: 'application/json' } });
-    return { lectura, desdeCopia: false };
+    lectura = await leerProyectoDeDrive(proyecto, env, { anterior: guardada, ajustes, fetchImpl, ahora });
   } catch (e) {
-    if (!(e instanceof ErrorDrive)) throw e;
-    return { lectura: guardada, desdeCopia: true, error: { codigo: e.codigo, mensaje: e.message } };
+    // Un corte de red (fetch que falla) cuenta como error de Drive: se
+    // devuelve la última lectura igual que con una respuesta de error.
+    const falla = e instanceof ErrorDrive ? e : new ErrorDrive('red', 'No se pudo llegar a Drive. Se muestra la última lectura.');
+    if (!(e instanceof ErrorDrive)) console.error('Drive:', e);
+    return { lectura: guardada, desdeCopia: true, error: { codigo: falla.codigo, mensaje: falla.message } };
   }
+  await bucket.put(claveDe(proyecto.id), JSON.stringify(lectura), { httpMetadata: { contentType: 'application/json' } });
+  return { lectura, desdeCopia: false };
 }

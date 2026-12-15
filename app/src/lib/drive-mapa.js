@@ -63,6 +63,7 @@ export function reconocerCarpetas(hijos, { anterior = [], mapa = [] } = {}) {
   for (const previa of Array.isArray(anterior) ? anterior : []) {
     const actual = porId.get(previa?.id);
     if (!actual || carpetas.has(previa.numero) || usadas.has(actual.id)) continue;
+    if (esperadas.size && !esperadas.has(previa.numero)) continue;
     carpetas.set(previa.numero, { numero: previa.numero, id: actual.id, nombre: actual.nombre, renombrada: numeroDeCarpeta(actual.nombre) !== previa.numero });
     usadas.add(actual.id);
   }
