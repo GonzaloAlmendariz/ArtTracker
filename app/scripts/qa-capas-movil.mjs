@@ -48,9 +48,17 @@ function capasFuera() {
     }
     // Contenido más ancho que la capa: se corta (lo que vio el dueño en Safari).
     if (capa.scrollWidth > capa.clientWidth + 1) exceso.push(`contenido ${capa.scrollWidth - capa.clientWidth} px más ancho que la capa`);
+    // Una fila que se desliza de lado (atajos del calendario en el celular)
+    // deja a propósito elementos fuera de la vista: cuenta la fila, no ellos.
+    const enFilaDeslizable = (el) => {
+      for (let p = el.parentElement; p && p !== capa; p = p.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return true;
+      }
+      return false;
+    };
     for (const hijo of capa.querySelectorAll('*')) {
       const h = hijo.getBoundingClientRect();
-      if (h.width && h.height && (h.right > vw + 1 || h.left < -1) && getComputedStyle(hijo).visibility !== 'hidden') {
+      if (h.width && h.height && (h.right > vw + 1 || h.left < -1) && getComputedStyle(hijo).visibility !== 'hidden' && !enFilaDeslizable(hijo)) {
         exceso.push(`${hijo.tagName.toLowerCase()}.${[...hijo.classList][0] ?? ''} fuera de la pantalla`);
         break;
       }

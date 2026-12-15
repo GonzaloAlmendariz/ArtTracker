@@ -229,3 +229,31 @@
   .sf-fichas { display: none; }
   .sf-botones { width: 100%; }
 }
+/* Hoja del celular compacta (dueño, 15 dic: «en teléfono es demasiado
+   grande»): los atajos van en una sola fila que se desliza de lado, los días
+   bajan a 38 px y la leyenda y el pie se aprietan, para que la hoja ocupe
+   cerca de la mitad de la pantalla. */
+@media (max-width: 767px) {
+  .sf-atajos {
+    display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain;
+    padding: var(--space-2) var(--space-3); scrollbar-width: none;
+  }
+  .sf-atajos::-webkit-scrollbar { display: none; }
+  .sf-atajos-grupo { display: none; }
+  .sf-atajo {
+    flex: none; display: inline-flex; align-items: center; gap: var(--space-1);
+    min-height: 36px; height: 36px; padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+  }
+  /* Gana a la regla de 44 px para opciones en globos (astryx-bridge.css):
+     aquí los días miden 38 de alto pero ~52 de ancho, toque cómodo. */
+  .sf-popover.sf-popover.sf-popover :is(.sf-atajo) { min-height: 36px; }
+  .sf-popover.sf-popover.sf-popover :is(.sf-dia, .sf-vacio) { min-height: 38px; }
+  .sf-quitar { flex: none; margin-top: 0; align-self: center; }
+  .sf-meses { padding: var(--space-2) var(--space-3) 0; }
+  .sf-mes { gap: 2px; }
+  .sf-vacio, .sf-dia { height: 38px; min-height: 38px; }
+  .sf-popover.sf-popover.sf-popover :is(.sf-flecha, .sf-flecha-hueco) { width: 40px; height: 36px; min-height: 36px; }
+  .sf-leyenda { margin-top: 0; padding: var(--space-2) 0; gap: var(--space-1) var(--space-3); }
+  .sf-pie { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+}
