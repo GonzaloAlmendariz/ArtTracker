@@ -444,8 +444,6 @@ export function StoreProvider({ children }) {
       error,
       setError,
       soloLectura,
-      // Hay servidor (web o escritorio conectado): «Ver como equipo» tiene sentido.
-      conServidor,
       // «Ver como equipo»: la app muestra la vista del equipo, en lectura.
       comoEquipo: COMO_EQUIPO,
       // App de escritorio con el servidor: { modo, motivo, sincronizado } o null.
@@ -453,7 +451,7 @@ export function StoreProvider({ children }) {
       reintentarServidor,
       descargarRespaldo,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, conServidor, servidor, reintentarServidor, descargarRespaldo]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo]
   );
   return (
     <StoreCtx.Provider value={value}>

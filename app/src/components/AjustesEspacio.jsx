@@ -14,9 +14,13 @@ import { actualizarEspacio, leerEspacio } from '../lib/espacio.js';
 import { verComoEquipo } from '../lib/como-equipo.js';
 import './ajustes-espacio.css';
 
+// «Ver como equipo» recarga la página con ?como=equipo: solo en la app web
+// (la ventana de escritorio no navega, por seguridad).
+const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
+
 const lineas = (texto) => String(texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
-export default function AjustesEspacio({ data, mutate, onCerrar, conServidor = false }) {
+export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const espacio = leerEspacio(data);
   const [organizacion, setOrganizacion] = useState(espacio.organizacion);
   const [metodologia, setMetodologia] = useState(espacio.metodologia);
@@ -82,7 +86,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar, conServidor = f
             observaciones. No ve la carga, el presupuesto, los riesgos, las oportunidades ni tus notas.
             Apagado, ve la consulta del cronograma como hasta ahora.
           </span>
-          {conServidor && (
+          {EN_LA_NUBE && (
             <span className="ajustes-espacio-ver">
               <Button label="Ver como equipo" variant="secondary" onClick={() => verComoEquipo(true)} />
               <span className="ajustes-espacio-detalle">Abre la app tal como la ve el equipo, en solo lectura.</span>
