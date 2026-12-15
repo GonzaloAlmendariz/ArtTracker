@@ -40,4 +40,4 @@ export function pedirYo(fetchImpl = typeof fetch === 'function' ? fetch : null) 
 }
 
 // La vista del equipo marca a su público (vistaEquipo: data.vista).
-export const esVistaDelEquipo = (data) => data?.vista === 'equipo';
+export const esVistaDelEquipo = (data) => data?.vista === 'equipo' || data?.ajustes?.publico === 'equipo';

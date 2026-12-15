@@ -271,9 +271,14 @@ export function trabajoDelEquipo(data, hoy, { personaId = null, soloDe = null } 
 
 // La persona de «Tu espacio»: la elegida (coordinación mirando el espacio de
 // otra persona), la de la sesión o «Mi perfil». Solo personas activas.
-export function personaDelEspacio(data, { elegida = null, sesion = null } = {}) {
+// En la vista del equipo (data.vista === 'equipo') nadie mira el espacio de
+// otra persona: cuenta solo la sesión (regla del dueño, 15 dic). `demo` lo
+// permite en la demo de desarrollo sin sesión.
+export function personaDelEspacio(data, { elegida = null, sesion = null, demo = false } = {}) {
   const activas = lista(data?.responsables).filter((r) => r.estado !== 'retirado');
   const existe = (id) => id && activas.some((r) => r.id === id);
+  const deEquipo = data?.vista === 'equipo' || data?.ajustes?.publico === 'equipo';
+  if (deEquipo && !(demo && !sesion)) return existe(sesion) ? sesion : null;
   if (existe(elegida)) return elegida;
   if (existe(sesion)) return sesion;
   const perfil = data?.ajustes?.miResponsableId;

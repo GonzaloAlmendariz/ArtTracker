@@ -134,3 +134,11 @@ test('la vista del equipo conserva «ya no aplica» y «espera a otro» sin sus 
   const texto = JSON.stringify(vista);
   assert.doesNotMatch(texto, /MOTIVO-PRIVADO|Cliente-Privado/);
 });
+
+test('en la vista del equipo nadie abre el espacio de otra persona (dueño, 15 dic)', () => {
+  const d = { ...datos(), vista: 'equipo', ajustes: {} };
+  assert.equal(personaDelEspacio(d, { elegida: 'beto', sesion: 'ana' }), 'ana');
+  assert.equal(personaDelEspacio(d, { elegida: 'beto' }), null);
+  assert.equal(personaDelEspacio(d, { elegida: 'beto', demo: true }), 'beto', 'solo la demo de desarrollo, sin sesión');
+  assert.equal(personaDelEspacio(datos(), { elegida: 'beto', sesion: 'coord' }), 'beto', 'coordinación sí');
+});

@@ -36,8 +36,12 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const { data } = useStore();
   const hoy = hoyISO();
   const sesion = usePersonaSesion();
-  const personaId = personaDelEspacio(data, { elegida, sesion });
   const equipo = esVistaDelEquipo(data);
+  // Regla del dueño (15 dic): en la vista del equipo cada persona ve solo su
+  // propio espacio; mirar el de otra persona es de coordinación. (La demo
+  // ?demo=equipo, solo en desarrollo, deja elegir para revisar la pantalla.)
+  const puedeElegir = Boolean(onPersona) && (!equipo || (import.meta.env?.DEV && !sesion));
+  const personaId = personaDelEspacio(data, { elegida: puedeElegir ? elegida : null, sesion, demo: Boolean(import.meta.env?.DEV) });
   const activas = useMemo(() => (data.responsables ?? []).filter((r) => r.estado !== 'retirado'), [data.responsables]);
   const persona = activas.find((r) => r.id === personaId) ?? null;
   // Coordinación revisa lo que el equipo envía; en la vista del equipo, nadie.
@@ -47,7 +51,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [verTodo, setVerTodo] = useState(false);
 
-  const elegir = onPersona && (
+  const elegir = puedeElegir && (
     <Selector
       label="Ver el espacio de"
       isLabelHidden
@@ -74,8 +78,8 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
           <PrimeraEntrada />
           {!persona ? (
             <section className="panel tu-espacio-sin-persona">
-              <p className="hoy-vacio">Elige de quién es el espacio para ver lo que le toca.</p>
-              {activas.length > 0 && <div className="tu-espacio-elegir">{elegir}</div>}
+              <p className="hoy-vacio">{puedeElegir ? 'Elige de quién es el espacio para ver lo que le toca.' : 'Tu cuenta todavía no está unida a una persona del equipo. Pídeselo a coordinación.'}</p>
+              {puedeElegir && activas.length > 0 && <div className="tu-espacio-elegir">{elegir}</div>}
             </section>
           ) : (
             <div className="lista-lectura">
