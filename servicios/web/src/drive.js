@@ -142,6 +142,8 @@ async function archivosBajo(carpetaId, token, fetchImpl, { ruta = [], nivel = 1,
       if (nivel < PROFUNDIDAD) {
         // eslint-disable-next-line no-await-in-loop
         archivos.push(...await archivosBajo(h.id, token, fetchImpl, { ruta: [...ruta, h.nombre], nivel: nivel + 1, cuenta }));
+      } else {
+        cuenta.truncado = true; // una carpeta más honda queda sin leer
       }
     } else {
       archivos.push({ ...h, ruta });
@@ -198,13 +200,15 @@ export async function lecturaGuardada(bucket, proyectoId) {
 // `forzar`), vuelve a leer Drive y la guarda. Si Drive falla y hay una
 // guardada, la devuelve con el error para que la app diga desde cuándo es.
 export async function lecturaDeProyecto(bucket, env, { proyecto, ajustes, forzar = false, fetchImpl = fetch, ahora = Date.now() }) {
-  const guardada = await lecturaGuardada(bucket, proyecto.id);
-  const fresca = guardada && guardada.raizId === carpetaIdDeUrl(proyecto.driveUrl)
+  const guardadaCualquiera = await lecturaGuardada(bucket, proyecto.id);
+  // Solo vale la lectura de la carpeta que el proyecto tiene hoy.
+  const guardada = guardadaCualquiera && guardadaCualquiera.raizId === carpetaIdDeUrl(proyecto.driveUrl) ? guardadaCualquiera : null;
+  const fresca = guardada
     && Date.parse(guardada.actualizado) + MINUTOS_FRESCA * 60_000 > ahora;
   if (fresca && !forzar) return { lectura: guardada, desdeCopia: true };
   let lectura;
   try {
-    lectura = await leerProyectoDeDrive(proyecto, env, { anterior: guardada, ajustes, fetchImpl, ahora });
+    lectura = await leerProyectoDeDrive(proyecto, env, { anterior: guardadaCualquiera, ajustes, fetchImpl, ahora });
   } catch (e) {
     // Un corte de red (fetch que falla) cuenta como error de Drive: se
     // devuelve la última lectura igual que con una respuesta de error.

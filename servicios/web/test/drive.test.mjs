@@ -213,3 +213,23 @@ test('si Drive tiene más elementos que el tope, la lectura queda marcada como i
   assert.equal(lectura.incompleto, true);
   assert.equal(lectura.fueraDelMapa.length, 3000);
 });
+
+test('una carpeta más honda que el límite deja la lectura incompleta', async () => {
+  const arbol = { [RAIZ]: [f('c4', '4. Sist')], c4: [f('n1', 'a')], n1: [f('n2', 'b')], n2: [f('n3', 'c')], n3: [f('n4', 'd')], n4: [a('hondo', 'Hondo.pdf')] };
+  const { pedir, cookie, proyectoId } = await preparar(SA, arbol);
+  const { lectura } = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
+  assert.equal(lectura.incompleto, true);
+});
+
+test('si el proyecto cambia de carpeta y la nueva falla, no muestra la lectura de la carpeta vieja', async () => {
+  const { pedir, cookie, proyectoId } = await preparar(SA);
+  await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
+  const leido = await (await pedir('/api/datos', { cookie })).json();
+  const datos = leido.datos ?? leido;
+  datos.proyectos[0].driveUrl = 'https://drive.google.com/drive/folders/otraCarpetaSinPermiso';
+  const etag = (await pedir('/api/datos', { cookie })).headers.get('etag');
+  assert.equal((await pedir('/api/datos', { metodo: 'PUT', cookie, cuerpo: datos, cabeceras: { 'if-match': etag } })).status, 200);
+  const r = await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
+  assert.equal(r.status, 502);
+  assert.equal((await r.json()).codigo, 'sin_permiso');
+});
