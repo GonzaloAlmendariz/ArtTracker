@@ -41,6 +41,19 @@ const moverDependencias = (d, vieja, nueva) => {
   return { ...d, macros: lista(d.macros).map(cambiar), micros: lista(d.micros).map(cambiar) };
 };
 
+// El plan aprobado (línea base) nombra la actividad por tipo e id: al cambiar
+// de tipo, su renglón cambia de tipo y conserva las fechas aprobadas.
+const moverEnLineaBase = (d, proyectoId, id, de, a) => ({
+  ...d,
+  proyectos: lista(d.proyectos).map((p) => (p.id !== proyectoId || !lista(p.cronogramaBaseline?.items).length ? p : {
+    ...p,
+    cronogramaBaseline: {
+      ...p.cronogramaBaseline,
+      items: p.cronogramaBaseline.items.map((item) => (item?.kind === de && item.id === id ? { ...item, kind: a } : item)),
+    },
+  })),
+});
+
 const moverEntregables = (d, proyectoId, de, a, fecha) => ({
   ...d,
   proyectos: lista(d.proyectos).map((p) => (p.id !== proyectoId ? p : {
@@ -70,6 +83,7 @@ export const microAMacro = (microId) => (d) => {
     macros: [...lista(d.macros), macro],
   };
   siguiente = moverEntregables(siguiente, micro.proyectoId, { campo: 'microId', id: microId }, { campo: 'macroId', id: microId }, fin);
+  siguiente = moverEnLineaBase(siguiente, micro.proyectoId, microId, 'micro', 'macro');
   return moverDependencias(siguiente, claveActividadCronograma('micro', microId), claveActividadCronograma('macro', microId));
 };
 
@@ -110,5 +124,6 @@ export const macroAMicro = (macroId, { padreId = null } = {}) => (d) => {
     .map((m) => (m.id === padre.id ? sin(m, ['esfuerzo', 'esfuerzoPorResponsable']) : m));
   let siguiente = { ...d, macros, micros: [...lista(d.micros), micro] };
   siguiente = moverEntregables(siguiente, macro.proyectoId, { campo: 'macroId', id: macroId }, { campo: 'microId', id: macroId }, rangoMicro(micro).fin);
+  siguiente = moverEnLineaBase(siguiente, macro.proyectoId, macroId, 'macro', 'micro');
   return moverDependencias(siguiente, claveActividadCronograma('macro', macroId), claveActividadCronograma('micro', macroId));
 };

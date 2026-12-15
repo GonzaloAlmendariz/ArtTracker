@@ -86,3 +86,17 @@ test('una macro con tareas que se repiten unidas no se convierte en micro', asyn
   assert.match(destinoMacroAMicro(d, 'b').motivo, /tareas que se repiten/);
   assert.equal(destinoMacroAMicro({ ...d, tareasFijas: [] }, 'b').padre.id, 'a');
 });
+
+test('convertir conserva el renglón del plan aprobado con su nuevo tipo', async () => {
+  const { microAMacro } = await import('./convertir-actividad.js');
+  const { esOficial } = await import('./cronograma-oficial.js');
+  const d = {
+    proyectos: [{ id: 'p', estado: 'ejecucion', entregables: [], cronogramaBaseline: { items: [{ kind: 'micro', id: 'mi', inicio: '2026-12-15', fin: '2026-12-15' }] } }],
+    macros: [{ id: 'a', proyectoId: 'p', inicio: '2026-12-14', fin: '2026-12-18' }],
+    micros: [{ id: 'mi', proyectoId: 'p', macroId: 'a', fecha: '2026-12-15', dias: 1 }],
+  };
+  const r = microAMacro('mi')(d);
+  const proyecto = r.proyectos[0];
+  assert.deepEqual(proyecto.cronogramaBaseline.items[0], { kind: 'macro', id: 'mi', inicio: '2026-12-15', fin: '2026-12-15' });
+  assert.equal(esOficial(r.macros.find((m) => m.id === 'mi'), { proyecto, kind: 'macro' }), true);
+});
