@@ -207,7 +207,9 @@ export function construirAvatar(rasgos) {
   const pelo = PEINADOS[r.peinado - 1].filas.join('');
   const extra = ACCESORIOS[r.accesorio].join('');
   const letras = [];
-  for (let i = 0; i < CELDAS_AVATAR; i += 1) letras.push(extra[i] !== '.' ? extra[i] : pelo[i] !== '.' ? pelo[i] : cara[i]);
+  // La vincha no se pinta encima de una gorra.
+  const tapada = (i) => r.accesorio === 'vincha' && 'Cc'.includes(pelo[i]);
+  for (let i = 0; i < CELDAS_AVATAR; i += 1) letras.push(extra[i] !== '.' && !tapada(i) ? extra[i] : pelo[i] !== '.' ? pelo[i] : cara[i]);
   const vacia = (x, y) => x >= 0 && x < TAM_AVATAR && y >= 0 && y < TAM_AVATAR && letras[y * TAM_AVATAR + x] === '.';
   let px = '';
   for (let i = 0; i < CELDAS_AVATAR; i += 1) {
@@ -233,7 +235,13 @@ export function otraOpcion(rasgo, actual, paso) {
 export const nombreDeOpcion = (rasgo, valor) => OPCIONES_AVATAR[rasgo]?.find((o) => o.valor === valor)?.nombre ?? '';
 
 const elegir = (opciones, azar) => opciones[Math.floor(azar() * opciones.length) % opciones.length];
-export const rasgosAlAzar = (azar = Math.random) => Object.fromEntries(RASGOS.map((r) => [r, elegir(OPCIONES_AVATAR[r], azar).valor]));
+// Al azar, la ropa (y la gorra) nunca del mismo color que el pelo, para que
+// no se fundan.
+export function rasgosAlAzar(azar = Math.random) {
+  const rasgos = Object.fromEntries(RASGOS.map((r) => [r, elegir(OPCIONES_AVATAR[r], azar).valor]));
+  if (rasgos.ropa === rasgos.pelo) rasgos.ropa = elegir(OPCIONES_AVATAR.ropa.filter((o) => o.valor !== rasgos.pelo), azar).valor;
+  return rasgos;
+}
 export const avatarAlAzar = (azar = Math.random) => construirAvatar(rasgosAlAzar(azar));
 
 // De quién es un avatar: la persona; coordinación sin persona usa «coordinacion».

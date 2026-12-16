@@ -55,6 +55,21 @@ test('el contorno y la frente bajo el pelo van en sombra', () => {
   assert.equal(conPelo[7 * 24 + 10], 'k', 'la frente bajo el flequillo');
 });
 
+test('la vincha no se pinta encima de la gorra', () => {
+  const base = { peinado: 14, pelo: '1', piel: '4', ojos: 'b', ropa: 'c', accesorio: 'ninguno' };
+  assert.equal(construirAvatar({ ...base, accesorio: 'vincha' }), construirAvatar(base));
+});
+
+test('cien combinaciones al azar: todas válidas y la ropa nunca del color del pelo', () => {
+  let semilla = 7;
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return (semilla - 1) / 2147483646; };
+  for (let i = 0; i < 100; i += 1) {
+    const r = rasgosAlAzar(azar);
+    assert.notEqual(r.ropa, r.pelo);
+    assert.ok(avatarValido(construirAvatar(r)));
+  }
+});
+
 test('la clave del avatar es la persona, o coordinación sin persona', () => {
   assert.equal(claveDeAvatar({ personaId: 'r1' }), 'r1');
   assert.equal(claveDeAvatar({ autorId: 'r2' }), 'r2');
