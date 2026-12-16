@@ -9,7 +9,9 @@ const ESTADO = {
   en_curso: { texto: 'En curso', tono: 'info' },
 };
 
-export default function IniciativasFrente({ data, proyecto, onNavegar }) {
+// La pausa también vale para un frente (un proyecto pausado que pasó a frente
+// conserva su condición): sin este control no habría cómo reanudarlo.
+export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa = false, onAlternarPausa = null }) {
   const iniciativas = iniciativasDeFrente(data, proyecto.id)
     // Lo vivo primero; lo terminado al final, que ya dejó algo.
     .sort((a, b) => Number(a.estado === 'hecha') - Number(b.estado === 'hecha'));
@@ -18,9 +20,14 @@ export default function IniciativasFrente({ data, proyecto, onNavegar }) {
     <ViewRegion
       eyebrow="Frente interno"
       title="Iniciativas"
-      meta={textoResumenFrente(resumen)}
+      meta={`${textoResumenFrente(resumen)}${enPausa ? ' · En pausa' : ''}`}
       className="frente-iniciativas"
-      actions={<QuietAction onClick={() => onNavegar('plan-trabajo')}>{iniciativas.length ? 'Abrir el plan' : 'Crear la primera en el plan'}</QuietAction>}
+      actions={(
+        <>
+          {onAlternarPausa && <QuietAction onClick={onAlternarPausa}>{enPausa ? 'Reanudar frente' : 'Pausar frente'}</QuietAction>}
+          <QuietAction onClick={() => onNavegar('plan-trabajo')}>{iniciativas.length ? 'Abrir el plan' : 'Crear la primera en el plan'}</QuietAction>
+        </>
+      )}
     >
       {iniciativas.length === 0 ? (
         <p className="frente-iniciativas-vacio">

@@ -115,3 +115,27 @@ test('en el reporte del día, el encabezado con el nombre del frente lleva sus l
   const lineas = lineasCandidatas(texto, data, { proyectoIds: ['p-1', 'f-1'], fechaReunion: '2026-12-16', reporte: true });
   assert.deepEqual(lineas.map((l) => l.proyectoId), ['p-1', 'f-1']);
 });
+
+test('la salud de la cartera deja fuera a los frentes internos', async () => {
+  const { evaluarSaludCartera } = await import('./project-health.js');
+  const d = actualizarFichaProyecto('p1', { naturaleza: 'frente' })({
+    ...datos(),
+    proyectos: [
+      { id: 'p1', nombre: 'Herramientas', codigo: 'HERR', estado: 'ejecucion' },
+      { id: 'p2', nombre: 'Estudio', codigo: 'EST', estado: 'ejecucion', deadline: '2026-12-31' },
+    ],
+  });
+  const cartera = evaluarSaludCartera(d, '2026-12-16');
+  assert.deepEqual(cartera.proyectos.map((p) => p.proyectoId), ['p2']);
+});
+
+test('un frente en pausa se puede reanudar', async () => {
+  const { cambiarEstadoProyecto } = await import('./mutators.js');
+  const { proyectoEnPausa } = await import('./project-lifecycle.js');
+  const frente = actualizarFichaProyecto('p1', { naturaleza: 'frente' })(datos());
+  const pausado = cambiarEstadoProyecto({ proyectoId: 'p1', estado: 'ejecucion', condicionOperativa: 'pausado', fecha: '2026-12-16' })(frente);
+  assert.equal(proyectoEnPausa(pausado.proyectos[0]), true);
+  const reanudado = cambiarEstadoProyecto({ proyectoId: 'p1', estado: 'ejecucion', condicionOperativa: 'operativo', fecha: '2026-12-16' })(pausado);
+  assert.equal(proyectoEnPausa(reanudado.proyectos[0]), false);
+  assert.equal(esFrente(reanudado.proyectos[0]), true);
+});

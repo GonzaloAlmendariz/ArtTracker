@@ -1274,7 +1274,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
               que se cambia desde su menú, con la sugerencia del plan dentro. */}
-          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
           {!esFrente(proyecto) && <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
             <header className="ficha-ciclo-head">
               <div className="ficha-ciclo-copy">
