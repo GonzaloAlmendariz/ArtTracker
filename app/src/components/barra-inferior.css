@@ -301,6 +301,22 @@
   .app-shell .gantt-row.is-proyecto .icono-proyecto,
   .app-shell .gantt-row.is-entregable .gantt-deliverable-icon { display: none; }
   .app-shell .gantt-label-proyecto small .gantt-dato:not(:first-child) { display: none; }
+  /* Vista Fases con varios proyectos: la fase conserva su nombre y conteo en
+     letra chica hasta dos renglones; el conteo queda en su detalle (antes el nombre iba en letra de cuerpo, se cortaba
+     en «Ejecució» y la fila medía 70 px). */
+  .app-shell .gantt-row.is-etapa.is-ejecutiva { min-height: var(--gantt-row-project-roomy); }
+  .app-shell .gantt-row.is-etapa.is-ejecutiva .gantt-label-text.gantt-fase-resumen {
+    display: grid; gap: 0; max-height: none;
+  }
+  .app-shell .gantt-row.is-etapa.is-ejecutiva .gantt-label-text,
+  .app-shell .gantt-fase-resumen strong {
+    font-size: var(--text-caption); line-height: 1.25;
+  }
+  .app-shell .gantt-fase-resumen strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; white-space: normal; overflow-wrap: normal; hyphens: auto; max-height: 2.5em;
+  }
+  .app-shell .gantt-fase-resumen small { display: none; }
 }
 
 /* iPad y otras pantallas táctiles: el menú y las pestañas se tocan con el
