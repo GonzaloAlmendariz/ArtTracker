@@ -222,7 +222,7 @@
 
 .chat-escribir {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-3);
@@ -402,6 +402,30 @@
   .chat-atras { display: inline-grid; }
   .chat-escribir { background: var(--surface); }
   .chat-escribir textarea { font-size: 16px; } /* iOS no acerca la página al escribir */
+  /* Con el teclado abierto, la conversación ocupa solo lo visible. */
+  .chat-pagina-conv {
+    inset: var(--arriba-visible, 0) 0 auto 0;
+    height: var(--alto-visible, 100dvh);
+  }
+  .chat-pagina-conv .chat-nota { display: none; }
+  /* Escribir como en un chat de teléfono: el campo ancho y «Enviar» como un
+     círculo lleno, fácil de tocar; emoji y urgente, discretos a un lado. */
+  .chat-escribir {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+  .app-shell .app-main .chat-escribir > .chat-accion { min-width: 40px; min-height: 44px; }
+  .app-shell .app-main .chat-escribir button.chat-enviar,
+  .chat-escribir .chat-enviar {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--surface);
+  }
+  .chat-escribir .chat-enviar:disabled { background: var(--surface-2); color: var(--text-soft); }
+  .chat-emojis-buscar { font-size: 16px; min-height: 40px; }
 }
 
 /* — Piezas del mensaje y tarjetas de Drive (tanda 9) — */
