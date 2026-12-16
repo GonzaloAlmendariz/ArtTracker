@@ -11,7 +11,7 @@ test('un avatar son 576 celdas (24×24) de la paleta y no puede estar vacío', (
   assert.equal(avatarValido(avatarVacio()), false, 'todo transparente no cuenta');
   assert.equal(avatarValido('1'.repeat(CELDAS_AVATAR)), true);
   assert.equal(CELDAS_AVATAR, 576);
-  assert.equal(avatarValido('w'.repeat(CELDAS_AVATAR)), false);
+  assert.equal(avatarValido('M'.repeat(CELDAS_AVATAR)), false);
   assert.equal(avatarValido('1'.repeat(144)), false, 'los de 12×12 ya no valen');
   assert.equal(avatarValido(null), false);
 });
@@ -29,7 +29,7 @@ test('los rasgos arman el personaje: cada estilo, accesorio y color da uno váli
   assert.equal(TOTAL_PEINADOS, 15);
   assert.equal(vistos.size, TOTAL_PEINADOS, 'cada estilo se ve distinto');
   const px = construirAvatar(base);
-  assert.equal(px[11 * 24 + 9], 'b', 'el ojo lleva el color elegido');
+  assert.equal(px[12 * 24 + 9], 'b', 'el ojo lleva el color elegido');
   assert.ok(celdasDeAvatar(px).length > 250);
   assert.ok(tramosDeAvatar(px).length < celdasDeAvatar(px).length, 'los tramos juntan celdas');
   assert.equal(construirAvatar({ ...base, piel: 'x' }), null);
@@ -44,7 +44,7 @@ test('los rasgos arman el personaje: cada estilo, accesorio y color da uno váli
   assert.equal(nombreDeOpcion('accesorio', 'sol'), 'Lentes de sol');
   const { accesorio, ...antiguo } = base;
   assert.equal(rasgosValidos(antiguo).accesorio, 'ninguno', 'los guardados antes de los accesorios siguen valiendo');
-  assert.notEqual(construirAvatar({ ...base, accesorio: 'sol' })[11 * 24 + 9], 'b', 'los lentes de sol tapan el ojo');
+  assert.notEqual(construirAvatar({ ...base, accesorio: 'sol' })[12 * 24 + 9], 'b', 'los lentes de sol tapan el ojo');
 });
 
 test('el contorno y la frente bajo el pelo van en sombra', () => {

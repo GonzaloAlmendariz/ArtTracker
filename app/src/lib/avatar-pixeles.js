@@ -2,9 +2,10 @@
 // estilos, sin dividir por género), accesorio y colores de pelo, piel, ojos y
 // ropa. Sin dibujar: pedido del dueño, 16 dic, para que sea simple y elegante.
 // El personaje es de 24×24 (16 dic: «más definición») con una paleta fija y
-// su sombra. Se guarda como texto de 576 caracteres en base 32, uno por celda
-// (fila por fila): «0» es transparente, «1»…«f» los colores de PALETA y
-// «g»…«v» los mismos colores en sombra (contorno y volumen).
+// dos tonos más de cada color. Se guarda como texto de 576 caracteres, uno por
+// celda (fila por fila) del ALFABETO: «0» es transparente, «1»…«f» los colores
+// de PALETA, «g»…«v» los mismos en sombra (contorno y volumen) y «w»…«L» los
+// mismos con luz (brillo del pelo y de los ojos).
 export const TAM_AVATAR = 24;
 export const CELDAS_AVATAR = TAM_AVATAR * TAM_AVATAR;
 
@@ -27,12 +28,16 @@ export const PALETA = [
   '#e8e4dc', // f crema
 ];
 const oscurecer = (hex, f = 0.74) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('')}`;
-// Los 32 tonos: los 16 de la paleta y su sombra.
-export const PALETA_COMPLETA = [...PALETA, ...PALETA.map((c) => (c ? oscurecer(c) : null))];
-const sombraDe = (valor) => (parseInt(valor, 32) % 16 + 16).toString(32);
+const aclarar = (hex, f = 0.3) => `#${[1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(v + (255 - v) * f).toString(16).padStart(2, '0'); }).join('')}`;
+export const ALFABETO = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKL';
+// Los 48 tonos: los 16 de la paleta, su sombra y su luz.
+export const PALETA_COMPLETA = [...PALETA, ...PALETA.map((c) => (c ? oscurecer(c) : null)), ...PALETA.map((c) => (c ? aclarar(c) : null))];
+const indice = (valor) => ALFABETO.indexOf(valor);
+const sombraDe = (valor) => ALFABETO[16 + (indice(valor) % 16)];
+const luzDe = (valor) => ALFABETO[32 + (indice(valor) % 16)];
 
-const FORMATO = new RegExp(`^[0-9a-v]{${CELDAS_AVATAR}}$`);
-export const avatarValido = (px) => typeof px === 'string' && FORMATO.test(px) && /[1-9a-fh-v]/.test(px);
+const FORMATO = new RegExp(`^[${ALFABETO}]{${CELDAS_AVATAR}}$`);
+export const avatarValido = (px) => typeof px === 'string' && FORMATO.test(px) && [...px].some((c) => PALETA_COMPLETA[indice(c)]);
 export const avatarVacio = () => '0'.repeat(CELDAS_AVATAR);
 
 // Las celdas con color, para dibujarlas: [{ x, y, color }].
@@ -40,7 +45,7 @@ export function celdasDeAvatar(px) {
   if (!avatarValido(px)) return [];
   const celdas = [];
   for (let i = 0; i < CELDAS_AVATAR; i += 1) {
-    const c = parseInt(px[i], 32);
+    const c = indice(px[i]);
     if (PALETA_COMPLETA[c]) celdas.push({ x: i % TAM_AVATAR, y: Math.floor(i / TAM_AVATAR), color: PALETA_COMPLETA[c] });
   }
   return celdas;
@@ -61,7 +66,9 @@ export function tramosDeAvatar(px) {
 // en hex). El personaje se arma por capas: la cara, el peinado y el
 // accesorio. Letras: S piel, N piel en sombra, W blanco del ojo, E ojo,
 // B ceja, M boca, T ropa, H pelo, h pelo en sombra, C gorra (color de la
-// ropa), c gorra en sombra, A negro, G gris, Y dorado, V terracota; «.» deja
+// ropa), c gorra en sombra, A negro, G gris, Y dorado, V terracota, L brillo del pelo, I brillo del ojo (W, el blanco, solo se ve en los
+// tonos de piel oscuros), m comisura, t pliegue de
+// la ropa, k brillo de la gorra, Z brillo dorado; «.» deja
 // lo de abajo. Al final, cada celda que toca el vacío pasa a su sombra
 // (contorno) y la frente bajo el pelo también (volumen).
 const _ = '........................';
@@ -77,29 +84,29 @@ const CARA = capa([
   '.....SSSSSSSSSSSSSS.....',
   '.....SSSSSSSSSSSSSS.....',
   '.....SSBBBSSSSBBBSS.....',
-  '....SSSSEESSSSEESSSS....',
+  '....SSSSEISSSSEISSSS....',
   '....SSSWEESSSSEEWSSS....',
   '....SSSSSSSSSSSSSSSS....',
   '.....SSSSSSSNSSSSSS.....',
   '.....SSSSSSSSSSSSSS.....',
-  '.....SSSSSMMMMSSSSS.....',
+  '.....SSSSSmMMmSSSSS.....',
   '......SSSSSSSSSSSS......',
   '.......SSSSSSSSSS.......',
   '.........NNNNNN.........',
   '......TTTSSSSSSTTT......',
-  '...TTTTTTTSSSSTTTTTTT...',
-  '..TTTTTTTTTTTTTTTTTTTT..',
+  '...TTTTTTtSSSStTTTTTT...',
+  '..TTTTTTTTTttTTTTTTTTT..',
   '.TTTTTTTTTTTTTTTTTTTTTT.',
 ], 4);
 // Lo de arriba de la cabeza que comparten varios peinados.
-const COPA = ['.........HHHHHH.........', '......HHHHHHHHHHHH......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....'];
+const COPA = ['.........HHHHHH.........', '......HHHLLLLHHHHH......', '.....HHHLLHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....'];
 const LARGO_LADOS = [
   '...HHHH..........HHHH...', '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...',
   '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...',
   '...HHHH..........HHHH...', '...HHHHH........HHHHH...', '..HHHHHH........HHHHHH..', '..HHHHH..........HHHHH..',
   '..HHHH............HHHH..',
 ];
-const GORRA = ['...........CC...........', '........CCCCCCCC........', '......CCCCCCCcCCCC......', '.....CCCCCCCCCCCCCC.....',
+const GORRA = ['...........CC...........', '........CCCCCCCC........', '......CCCkkkkCCCCC......', '.....CCCkkCCCCCCCCC.....',
   '....CCCCCCCCCCCCCCCC....', '....CCCCCCCCCCCCCCCC....', '...cccccccccccccccccc...'];
 // Una sola lista de peinados para todas las personas (pedido del dueño, 16
 // dic: sin dividir por género).
@@ -110,29 +117,29 @@ const PEINADOS = [
     '....HHH..........HHH....', '....HHHH........HHHH....', '....HHHHH......HHHHH....'], 2)],
   ['Rapado', capa(['........hHhHhHhH........', '......hHhHhHhHhHhH......', '.....hHhHhHhHhHhHhH.....', '.....hh..........hh.....',
     '.....h............h.....'], 3)],
-  ['Moño', capa(['..........HHHH..........', '.........HHHHHH.........', '.........HHHHHH.........', '..........hhhh..........',
-    '.......HHHHHHHHHH.......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHH........HHHH....',
+  ['Moño', capa(['..........HHHH..........', '.........HLLHHH.........', '.........HHHHHH.........', '..........hhhh..........',
+    '.......HHHLLLLHHH.......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHH........HHHH....',
     '....HHH..........HHH....', '....HH............HH....', '....H..............H....'])],
-  ['Cresta', capa(['...........HH...........', '..........HHHH..........', '..........HhHH..........', '..........HHHH..........',
+  ['Cresta', capa(['...........HH...........', '..........HLHH..........', '..........HLHH..........', '..........HHHH..........',
     '..........HHhH..........', '.........HHHHHH.........', '.....hh..HHHHHH..hh.....', '.....h............h.....'])],
   ['Trenzas', capa([...COPA, '....HHHH........HHHH....', '...HHHH..........HHHH...', '...HHH............HHH...',
     '...HH..............HH...', '..HH................HH..', '..hh................hh..', '..HH................HH..',
     '..hh................hh..', '..HH................HH..', '..hh................hh..', '..HH................HH..',
     '..hh................hh..', '..HH................HH..', '..VV................VV..', '...H................H...'], 2)],
-  ['Puntas', capa(['......H...H..H...H......', '......HH..HHHH..HH......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....',
+  ['Puntas', capa(['......H...H..H...H......', '......HH..HHHH..HH......', '.....HHHLLLHHHHHHHH.....', '....HHHLLHHHHHHHHHHH....',
     '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....', '....HHHH.HHHHH..HHHH....', '....HHH..........HHH....',
     '....HH............HH....'])],
-  ['Coleta', capa(['.........HHHHHH.........', '......HHHHHHHHHHHH......', '.....HHHHHHHHHHHHHHVV...', '....HHHHHHHHHHHHHHHHHH..',
+  ['Coleta', capa(['.........HHHHHH.........', '......HHHLLLLHHHHH......', '.....HHHLLHHHHHHHHHVV...', '....HHHHHHHHHHHHHHHHHH..',
     '....HHHHHHHHHHHHHHHHHHH.', '....HHH.......HHHHH.HHH.', '....HH...........H..HHH.', '....H.............H.HHH.',
     '....................HHH.', '.....................HH.', '.....................HH.', '.....................HH.',
     '.....................HH.', '.....................HH.', '......................H.'], 2)],
-  ['Afro', capa(['.......HHHHHHHHHH.......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '...HHHHHHHHHHHHHHHHHH...',
+  ['Afro', capa(['.......HHHHHHHHHH.......', '.....HHHHLLLLHHHHHH.....', '....HHHLLLHHHHHHHHHH....', '...HHHLLHHHHHHHHHHHHH...',
     '..HHHHHHHHHHHHHHHHHHHH..', '..HHHHHHHHHHHHHHHHHHHH..', '.HHHHHHHHHHHHHHHHHHHHHH.', '.HHHHHH..........HHHHHH.',
     '.HHHHH............HHHHH.', '.HHHH..............HHHH.', '.HHHH..............HHHH.', '..HH................HH..',
     '..HH................HH..', '...H................H...'], 1)],
   ['Flequillo de lado', capa([...COPA, '....HHHHHHHHHHH...HH....', '....HHHHHHHH.....HHH....', '....HHHHH.........HH....',
     '....HH............HH....', '....H..............H....'], 2)],
-  ['Asimétrico', capa(['.....HHHHH..............', '....HHHHHHHHHH..........', '....HHHHHHHHHHHHH.......', '....HHHHHHHHHHHHHHH.....',
+  ['Asimétrico', capa(['.....HHHHH..............', '....HHHLLLLHHH..........', '....HHLLHHHHHHHHH.......', '....HHHHHHHHHHHHHHH.....',
     '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHH..HH....', '....HHHHHHHHHHH....H....', '....HHHHHHHH.......H....',
     '....HHHHHH..............', '....HHHH................', '....HHH.................', '....HH..................',
     '....HH..................', '....H...................'], 1)],
@@ -192,8 +199,9 @@ export function construirAvatar(rasgos) {
   const r = rasgosValidos(rasgos);
   if (!r) return null;
   const tinta = {
-    S: r.piel, N: sombraDe(r.piel), W: 'f', E: r.ojos, B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
+    S: r.piel, N: sombraDe(r.piel), W: r.piel === '6' || r.piel === '7' ? 'f' : r.piel, E: r.ojos, B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
     C: r.ropa, c: sombraDe(r.ropa), A: '1', G: 'a', Y: '8', V: 'd', d: sombraDe('d'),
+    L: luzDe(r.pelo), I: 'f', m: sombraDe('d'), t: sombraDe(r.ropa), k: luzDe(r.ropa), Z: luzDe('8'),
   };
   const cara = CARA.join('');
   const pelo = PEINADOS[r.peinado - 1].filas.join('');
@@ -209,7 +217,7 @@ export function construirAvatar(rasgos) {
     const y = Math.floor(i / TAM_AVATAR);
     const borde = valor !== '0' && (vacia(x - 1, y) || vacia(x + 1, y) || vacia(x, y - 1) || vacia(x, y + 1));
     const bajoPelo = letra === 'S' && y > 0 && 'HhCc'.includes(letras[i - TAM_AVATAR]);
-    px += (borde || bajoPelo) && parseInt(valor, 32) < 16 ? sombraDe(valor) : valor;
+    px += (borde || bajoPelo) && indice(valor) < 16 ? sombraDe(valor) : valor;
   }
   return px;
 }
