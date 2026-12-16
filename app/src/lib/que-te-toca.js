@@ -223,7 +223,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
       return {
         clave: `${kind}:${a.id}`, kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, inicio, fin,
-        enCurso, atraso: fin < hoy, texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
+        enCurso, atraso: fin < hoy, espera: esperaAOtro(a), texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
       };
     })
     .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
@@ -311,14 +311,18 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     // Lo que espera revisión ya no está en sus manos hasta que vuelva.
     if (x.estado.tono === 'revision') continue;
     const fecha = x.fecha && ISO.test(x.fecha) ? x.fecha : null;
-    if (fecha && fecha > limite && !x.estado.atraso) continue;
+    // Lo que volvió con observaciones se corrige ya, aunque su fecha original
+    // quede lejos.
     const vuelta = x.estado.tono === 'espera';
+    if (fecha && fecha > limite && !x.estado.atraso && !vuelta) continue;
     grupos[vuelta ? 'hoy' : grupoDe(fecha, x.estado.atraso)].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: x.estado.texto, tono: x.estado.tono,
     });
   }
   for (const a of espacio.cronograma) {
+    // Lo que espera a otra persona no está en sus manos ni es atraso suyo.
+    if (a.espera) continue;
     // Lo en curso es de hoy aunque termine después; lo que empieza, va por
     // su inicio.
     const fecha = a.enCurso ? hoy : (a.inicio ?? a.fin);

@@ -159,6 +159,18 @@ test('mi día: actividades y productos en una sola lista, cada uno una vez (vist
   assert.equal(beto.enRevision, 1);
 });
 
+test('mi día: lo que espera a otra persona no es atraso, y lo devuelto se ve aunque su fecha esté lejos', () => {
+  const d = datos();
+  // Limpieza pasó su fin, pero espera algo de otra persona.
+  d.macros[1].espera = { esperando: 'Datos del cliente' };
+  // Cuestionario volvió con plazo de corrección cercano y fecha original lejana.
+  d.proyectos[0].entregables[0].fecha = '2026-10-30';
+  const r = miDia(d, 'ana', HOY);
+  const nombres = (g) => r.grupos[g].map((x) => x.nombre);
+  assert.deepEqual(nombres('atrasado'), ['Informe']);
+  assert.ok(nombres('hoy').includes('Cuestionario'));
+});
+
 test('mis proyectos: solo donde participa, con su próximo producto y actividad (vistas por rol, E2)', () => {
   const d = datos();
   d.proyectos.push({ id: 'p2', nombre: 'Estudio B', estado: 'ejecucion', entregables: [{ id: 'e9', nombre: 'Tablas B', fecha: '2026-08-01', estado: 'pendiente', responsableIds: ['beto'] }] });
