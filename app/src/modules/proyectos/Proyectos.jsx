@@ -1205,6 +1205,129 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   // Aprobado el proyecto, la lista de lo que se entrega tiene que estar completa.
   const revisionEntregamos = revisarLista(data, proyecto);
   const faltaEntregamos = revisionEntregamos.faltaDefinir ? revisionEntregamos.motivo : null;
+  // «Lo conversado» va junto al alcance en un proyecto; en un frente, que no
+  // tiene alcance ni fechas pactadas, ocupa el carril derecho (16 dic 2026).
+  const regionConversado = (
+      <ViewRegion
+        eyebrow="Lo conversado"
+        title={conversado.estado ? 'Último estado' : 'Sin estado registrado'}
+        meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
+        className="ficha-resumen-card ficha-conversado"
+      >
+        {(cronogramaConversado.hitos.length > 0 || cronogramaConversado.dependencias.length > 0) && (
+          <ul className="ficha-conversado-envios ficha-conversado-cronograma" aria-label="Hitos y dependencias dichos en reuniones">
+            {cronogramaConversado.dependencias.map((dependencia) => (
+              <li key={`dep-${dependencia.actividadId}`} className={dependencia.llegaTarde ? 'is-riesgo' : ''}>
+                <span><strong>Depende: {dependencia.nombre}</strong><small>{dependencia.texto || 'Dependencia externa'}, para el {fmtCorto(dependencia.fechaExterna)}{dependencia.llegaTarde ? `, ${contar(dependencia.dias, 'día', 'días')} después del inicio` : ', a tiempo'}</small></span>
+                <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+              </li>
+            ))}
+            {cronogramaConversado.hitos.map((hito) => (
+              <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
+                <span><strong>Hito: {hito.nombre}</strong><small>Dicho para el {fmtCorto(hito.fechaDicha)}, {diferenciaTexto(hito.diferencia)}</small></span>
+                <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {moduloActivo(data.ajustes, 'equipo') && rolesDichos.length > 0 && (
+          <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
+            {rolesDichos.map((rol) => (
+              <li key={rol.responsableId}>
+                <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto}; ` : ''}dicho el {fmtCorto(rol.fecha)}, sin asignar en el proyecto</small></span>
+                {!esLectura && (
+                  <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Funciones</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {porAgendar.length > 0 && (
+          <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
+            {porAgendar.map((reunion) => (
+              <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
+                <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
+                {!esLectura && reunion.fecha && agendando !== reunion.clave && (
+                  <button type="button" className="btn-quiet" onClick={() => setAgendando(reunion.clave)}>Agendar</button>
+                )}
+                {agendando === reunion.clave && (
+                  <PanelNombrar
+                    etiqueta="Título del evento"
+                    nombreInicial={reunion.titulo}
+                    detalle={`Se agenda en el calendario el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}.`}
+                    textoConfirmar="Agendar"
+                    ariaLabel={`Agendar la reunión: ${reunion.titulo}`}
+                    onConfirmar={(titulo) => agendar(reunion, titulo)}
+                    onCancelar={() => setAgendando(null)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {envios.length > 0 && (
+        <ul className="ficha-conversado-envios" aria-label="Enviados según reuniones, por confirmar">
+          {envios.map((envio) => (
+            <li key={envio.entregableId}>
+              <span><strong>{envio.nombre}</strong><small>Dicho enviado el {fmtCorto(envio.fecha)}; hoy está {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
+              {!esLectura && (
+                <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {conversado.estado ? (
+          <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
+        ) : (
+          <p>«Estado:» en una nota de reunión o de la bitácora aparece aquí</p>
+        )}
+        {conversado.compromisosAbiertos.length > 0 ? (
+          <div className="ficha-conversado-compromisos">
+            <span className="micro-label">
+              {conversado.compromisosAbiertos.length} {conversado.compromisosAbiertos.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
+              {conversado.sueltos.length > 0 && `, ${conversado.sueltos.length} sin dueño o plazo`}
+            </span>
+            <ul>
+              {conversado.compromisosAbiertos.slice(0, 4).map((compromiso) => {
+                const suelto = conversado.sueltos.some((item) => item.id === compromiso.id);
+                return (
+                  <li key={compromiso.id} className={suelto ? 'is-suelto' : ''}>
+                    <span>{compromiso.etiqueta}</span>
+                    {compromiso.fecha && <small className="tnum">{fmtCorto(compromiso.fecha)}</small>}
+                  </li>
+                );
+              })}
+            </ul>
+            {conversado.compromisosAbiertos.length > 4 && (
+              <small>y {conversado.compromisosAbiertos.length - 4} más</small>
+            )}
+          </div>
+        ) : (
+          conversado.estado && <p>Sin compromisos abiertos.</p>
+        )}
+        {[['Acuerdos', acuerdos], ['Coordinación externa', coordinaciones]].map(([titulo, lineas]) => lineas.length > 0 && (
+          <div className="ficha-conversado-compromisos ficha-conversado-memoria" key={titulo}>
+            <span className="micro-label">{titulo}</span>
+            <ul>
+              {lineas.map((linea) => (
+                <li key={linea.clave}>
+                  <span>{linea.texto}</span>
+                  <small className="tnum">{fmtCorto(linea.fecha)}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
+      </ViewRegion>
+  );
+
+  const datosFicha = (
+    <DatosProyectoFicha data={data} proyecto={proyecto} esLectura={esLectura} mutate={mutate} onNavegar={onNavegar}
+      edicion={edicionDatos} setEdicion={setEdicionDatos} />
+  );
+
   return (
     <div className={`ficha ${finalizado || faltaEntregamos ? 'tiene-aviso' : ''}`}>
       {finalizado && (
@@ -1365,128 +1488,19 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. Un frente interno
               no tiene alcance pactado con nadie. */}
-          <div className="ficha-fila-final">
-            {!esFrente(proyecto) && <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />}
-            <ViewRegion
-              eyebrow="Lo conversado"
-              title={conversado.estado ? 'Último estado' : 'Sin estado registrado'}
-              meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
-              className="ficha-resumen-card ficha-conversado"
-            >
-              {(cronogramaConversado.hitos.length > 0 || cronogramaConversado.dependencias.length > 0) && (
-                <ul className="ficha-conversado-envios ficha-conversado-cronograma" aria-label="Hitos y dependencias dichos en reuniones">
-                  {cronogramaConversado.dependencias.map((dependencia) => (
-                    <li key={`dep-${dependencia.actividadId}`} className={dependencia.llegaTarde ? 'is-riesgo' : ''}>
-                      <span><strong>Depende: {dependencia.nombre}</strong><small>{dependencia.texto || 'Dependencia externa'}, para el {fmtCorto(dependencia.fechaExterna)}{dependencia.llegaTarde ? `, ${contar(dependencia.dias, 'día', 'días')} después del inicio` : ', a tiempo'}</small></span>
-                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
-                    </li>
-                  ))}
-                  {cronogramaConversado.hitos.map((hito) => (
-                    <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
-                      <span><strong>Hito: {hito.nombre}</strong><small>Dicho para el {fmtCorto(hito.fechaDicha)}, {diferenciaTexto(hito.diferencia)}</small></span>
-                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {moduloActivo(data.ajustes, 'equipo') && rolesDichos.length > 0 && (
-                <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
-                  {rolesDichos.map((rol) => (
-                    <li key={rol.responsableId}>
-                      <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto}; ` : ''}dicho el {fmtCorto(rol.fecha)}, sin asignar en el proyecto</small></span>
-                      {!esLectura && (
-                        <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Funciones</button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {porAgendar.length > 0 && (
-                <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
-                  {porAgendar.map((reunion) => (
-                    <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
-                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
-                      {!esLectura && reunion.fecha && agendando !== reunion.clave && (
-                        <button type="button" className="btn-quiet" onClick={() => setAgendando(reunion.clave)}>Agendar</button>
-                      )}
-                      {agendando === reunion.clave && (
-                        <PanelNombrar
-                          etiqueta="Título del evento"
-                          nombreInicial={reunion.titulo}
-                          detalle={`Se agenda en el calendario el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}.`}
-                          textoConfirmar="Agendar"
-                          ariaLabel={`Agendar la reunión: ${reunion.titulo}`}
-                          onConfirmar={(titulo) => agendar(reunion, titulo)}
-                          onCancelar={() => setAgendando(null)}
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {envios.length > 0 && (
-              <ul className="ficha-conversado-envios" aria-label="Enviados según reuniones, por confirmar">
-                {envios.map((envio) => (
-                  <li key={envio.entregableId}>
-                    <span><strong>{envio.nombre}</strong><small>Dicho enviado el {fmtCorto(envio.fecha)}; hoy está {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
-                    {!esLectura && (
-                      <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {conversado.estado ? (
-                <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
-              ) : (
-                <p>«Estado:» en una nota de reunión o de la bitácora aparece aquí</p>
-              )}
-              {conversado.compromisosAbiertos.length > 0 ? (
-                <div className="ficha-conversado-compromisos">
-                  <span className="micro-label">
-                    {conversado.compromisosAbiertos.length} {conversado.compromisosAbiertos.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
-                    {conversado.sueltos.length > 0 && `, ${conversado.sueltos.length} sin dueño o plazo`}
-                  </span>
-                  <ul>
-                    {conversado.compromisosAbiertos.slice(0, 4).map((compromiso) => {
-                      const suelto = conversado.sueltos.some((item) => item.id === compromiso.id);
-                      return (
-                        <li key={compromiso.id} className={suelto ? 'is-suelto' : ''}>
-                          <span>{compromiso.etiqueta}</span>
-                          {compromiso.fecha && <small className="tnum">{fmtCorto(compromiso.fecha)}</small>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {conversado.compromisosAbiertos.length > 4 && (
-                    <small>y {conversado.compromisosAbiertos.length - 4} más</small>
-                  )}
-                </div>
-              ) : (
-                conversado.estado && <p>Sin compromisos abiertos.</p>
-              )}
-              {[['Acuerdos', acuerdos], ['Coordinación externa', coordinaciones]].map(([titulo, lineas]) => lineas.length > 0 && (
-                <div className="ficha-conversado-compromisos ficha-conversado-memoria" key={titulo}>
-                  <span className="micro-label">{titulo}</span>
-                  <ul>
-                    {lineas.map((linea) => (
-                      <li key={linea.clave}>
-                        <span>{linea.texto}</span>
-                        <small className="tnum">{fmtCorto(linea.fecha)}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
-            </ViewRegion>
-          </div>
+          {!esFrente(proyecto) && (
+            <div className="ficha-fila-final">
+              <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
+              {regionConversado}
+            </div>
+          )}
 
-          <DatosProyectoFicha data={data} proyecto={proyecto} esLectura={esLectura} mutate={mutate} onNavegar={onNavegar}
-            edicion={edicionDatos} setEdicion={setEdicionDatos} />
+          {!esFrente(proyecto) && datosFicha}
         </div>
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
+          {esFrente(proyecto) && regionConversado}
+          {esFrente(proyecto) && datosFicha}
           {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
             onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
           {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
