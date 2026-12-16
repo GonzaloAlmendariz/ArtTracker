@@ -326,6 +326,9 @@ export function vistaEquipo(d) {
       ...(Array.isArray(originalP?.campoRegistros) && originalP.campoRegistros.length
         ? { campoRegistros: originalP.campoRegistros.map((r) => elegir(r, CAMPOS_REGISTRO_CAMPO_EQUIPO)) }
         : {}),
+      // La carpeta de Drive del proyecto (tanda 7): con ella la app pide la
+      // lectura al servidor, que solo la sirve a quien participa en él.
+      ...(typeof originalP?.driveUrl === 'string' && originalP.driveUrl ? { driveUrl: originalP.driveUrl } : {}),
       entregables: p.entregables.map((e) => {
         const original = entregables.get(e.id);
         const rondas = original?.rondas;

@@ -133,3 +133,24 @@ test('pedir más plazo deja una propuesta en la bandeja sin mover la fecha', asy
   assert.equal(propuesta.operaciones[0].op, 'entregable.mover_fecha');
   assert.equal(propuesta.operaciones[0].args.fecha, '2027-01-27');
 });
+
+test('el equipo lee la carpeta de Drive solo de un proyecto en que participa (tanda 7)', async () => {
+  const env = await preparar();
+  const d = datos();
+  d.proyectos.push({ id: 'p2', nombre: 'Otro', estado: 'en_curso', entregables: [{ id: 'x', nombre: 'X', fecha: '2027-01-01', estado: 'en_curso', responsableIds: ['r-beto'] }] });
+  const actual = await (await pedir(env, '/api/datos')).json();
+  const etag = (await pedir(env, '/api/datos')).headers.get('etag');
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: { ...actual, proyectos: d.proyectos }, cabeceras: { 'if-match': etag } });
+  // Ana participa en p1: pasa el permiso (sin Drive configurado responde 409).
+  assert.equal((await pedir(env, '/api/drive/proyectos/p1', { correo: ANA })).status, 409);
+  // En p2 no participa: se niega.
+  assert.equal((await pedir(env, '/api/drive/proyectos/p2', { correo: ANA })).status, 403);
+  // El estado de la conexión y «Actualizar ahora» siguen siendo de coordinación.
+  assert.equal((await pedir(env, '/api/drive', { correo: ANA })).status, 403);
+  assert.equal((await pedir(env, '/api/drive/proyectos/p1/actualizar', { correo: ANA, metodo: 'POST', cuerpo: {} })).status, 403);
+});
+
+test('con la app cerrada al equipo, tampoco lee Drive', async () => {
+  const env = await preparar(false);
+  assert.equal((await pedir(env, '/api/drive/proyectos/p1', { correo: ANA })).status, 403);
+});

@@ -41,7 +41,7 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
-import { permisoDelEquipo } from '../../../app/src/lib/operaciones/equipo.js';
+import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { rutaChat } from './chat.js';
 import {
@@ -457,10 +457,13 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   }
 
   // Drive (tanda 5): estado de la conexión y lectura de la carpeta de cada
-  // proyecto con su mapa. Solo coordinación por ahora; el equipo lo verá en
-  // su vista (tanda 6).
+  // proyecto con su mapa. Coordinación todo; el equipo, solo leer (abajo).
   if (ruta === '/api/drive' || ruta.startsWith('/api/drive/')) {
-    const bloqueo = soloEditor();
+    // El equipo (tanda 7) solo lee la carpeta de un proyecto en que participa,
+    // para adjuntar el archivo al enviar una versión. Ni el estado de la
+    // conexión ni «Actualizar ahora»: eso sigue siendo de coordinación.
+    const lecturaDelEquipo = !usuario.editor && metodo === 'GET' && /^\/api\/drive\/proyectos\/[^/]+$/.test(ruta);
+    const bloqueo = lecturaDelEquipo ? null : soloEditor();
     if (bloqueo) return bloqueo;
     if (ruta === '/api/drive' && metodo === 'GET') {
       const modo = modoDrive(env);
@@ -471,11 +474,18 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     const forzar = Boolean(m[2]);
     if (forzar ? metodo !== 'POST' : metodo !== 'GET') return error('Método no permitido.', 405);
     if (forzar && !mismoOrigen(request)) return error('Solo la propia app puede pedir una lectura.', 403);
-    if (!modoDrive(env)) return json({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }, 409);
     const actual = await datosDe(bucketDe(env));
     const proyectoId = decodeURIComponent(m[1]);
     const proyecto = (actual?.datos?.proyectos ?? []).find((p) => p.id === proyectoId);
     if (!proyecto) return error('No existe ese proyecto.', 404);
+    if (lecturaDelEquipo) {
+      if (usuario.abierto || !leerEspacio(actual.datos).equipoAbierto) return error('La app todavía no está abierta al equipo.', 403);
+      const yo = await identidadDe(env, usuario, actual.datos);
+      if (!personaActiva(actual.datos, yo.personaId) || !participaEn(actual.datos, proyecto, yo.personaId)) {
+        return error('Solo ves los archivos de los proyectos en que participas.', 403);
+      }
+    }
+    if (!modoDrive(env)) return json({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }, 409);
     const r = await lecturaDeProyecto(bucketDe(env), env, {
       proyecto, ajustes: actual.datos.ajustes, forzar, ...(fetchDrive ? { fetchImpl: fetchDrive } : {}),
       // Lo que llegó a Drive desde la última lectura va a la bandeja de novedades.
