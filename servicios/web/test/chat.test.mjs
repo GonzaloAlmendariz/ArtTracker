@@ -218,6 +218,8 @@ test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para co
   const conCita = (await citada.json()).mensaje;
   assert.equal(conCita.respondeA.id, cuerpo.mensaje.id);
   assert.equal(conCita.urgente, true);
+  const conEstado = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea revisar @[En avance](estado:m1/avance)' } });
+  assert.equal(conEstado.status, 400, 'una tarea no puede traer una respuesta de estado');
   const malCitada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Otra', respondeA: 'nada' } });
   assert.equal(malCitada.status, 400);
 

@@ -99,6 +99,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   useEffect(() => { finRef.current?.scrollIntoView?.({ block: 'end' }); }, [ultimoId, visible]);
 
   const grupos = useMemo(() => agruparMensajes(lista), [lista]);
+  // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
+  const porId = useMemo(() => new Map(lista.map((m) => [m.id, m])), [lista]);
+  const citaBorrada = (cita) => Boolean(cita?.borrado || porId.get(cita?.id)?.borradoEn);
   const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
 
   const largo = texto.trim().length;
@@ -141,7 +144,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     {m.respondeA && (
                       <button type="button" className="chat-cita" onClick={() => irAMensaje(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
                         <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
-                        <span>{m.respondeA.borrado ? 'Mensaje borrado' : textoLegible(m.respondeA.texto)}</span>
+                        <span>{citaBorrada(m.respondeA) ? 'Mensaje borrado' : textoLegible(m.respondeA.texto)}</span>
                       </button>
                     )}
                     {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}

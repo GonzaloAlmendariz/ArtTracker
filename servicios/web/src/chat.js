@@ -184,6 +184,7 @@ export async function rutaChat(request, env, usuario, ruta) {
     const texto = String(cuerpo.texto ?? '');
     if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
     if (!esTarea(texto)) return falla(400, 'invalida', 'Un pendiente empieza con /tarea.');
+    if (traePiezaReservada(texto)) return falla(400, 'invalida', 'Ese tipo de pieza solo la escribe la app.');
     const tarea = leerTarea(texto, { canal, datos });
     if (tarea.error) return falla(400, 'invalida', tarea.error);
     // Responder y urgente valen también para un pendiente; se revisa antes de guardar.
