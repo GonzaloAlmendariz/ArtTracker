@@ -1014,3 +1014,21 @@
   .app-shell .cal-toolbar .view-bar-spacer { display: none; }
   .app-shell .cal-toolbar .view-bar-end { flex: 1 1 100%; }
 }
+
+/* Teléfono (dic 2026): «Nuevo evento» ocupaba una fila entera entre
+   Calendario | Cruces y la agenda. Ahora es un botón redondo de 44 px a la
+   derecha de esas pestañas; el nombre sigue ahí para el lector de pantalla. */
+@media (max-width: 767px) {
+  .app-shell .page-header:has(> .page-header-end > .cal-nuevo-evento) {
+    flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--space-2);
+  }
+  .app-shell .page-header:has(> .page-header-end > .cal-nuevo-evento) > .page-header-copy { flex: 1 1 auto; min-width: 0; }
+  .app-shell .page-header > .page-header-end:has(> .cal-nuevo-evento) { flex: none; width: auto; margin: 0; }
+  .app-shell .cal-nuevo-evento {
+    width: var(--toque-minimo, 44px); min-width: 0; padding: 0; justify-content: center;
+  }
+  .app-shell .cal-nuevo-evento svg { width: var(--space-5); height: var(--space-5); }
+  .cal-nuevo-evento-texto {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
