@@ -325,6 +325,19 @@
   .app-shell { --toque-minimo: calc(var(--h-cta) + var(--space-2)); }
   .app-shell .pestanas-destino-item { min-height: var(--toque-minimo); padding-inline: var(--space-3); }
 }
+/* iPad (dic 2026, «botones no aptos para sus dimensiones»): medían lo mismo
+   que con mouse, 28 a 32 px, chicos para el dedo. Con pantalla táctil y
+   ancho de tableta todos miden 36 px: botones con texto, de icono, pestañas
+   de modo, filtros y el «Hecho» de cada fila. */
+@media (pointer: coarse) and (min-width: 768px) {
+  .app-shell .app-main :is(.btn-ghost, .btn-cta, .btn-quiet, .astryx-button) {
+    min-height: var(--h-cta);
+  }
+  .app-shell .app-main .icon-btn { width: var(--h-cta); height: var(--h-cta); }
+  .app-shell .app-main .seg-switch button { height: var(--h-cta); }
+  .app-shell .app-main .filter-chip { min-height: var(--h-cta); }
+  .app-shell .app-main .hoy-rapido-boton { min-height: var(--h-cta); padding-inline: var(--space-4); }
+}
 @media (max-width: 767px) {
   .app-shell .gantt-barra-derecha { flex: 1 1 100%; max-width: 100%; }
   .app-shell .gantt-barra-derecha > * { min-width: 0; }
