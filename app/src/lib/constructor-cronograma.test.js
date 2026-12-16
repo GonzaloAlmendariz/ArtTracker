@@ -130,12 +130,18 @@ test('aplicarPlantilla crea fases, macros con predecesora y entregables', () => 
   vacio.macros = [];
   const d = aplicarPlantilla({ plantillaId: 'encuesta', proyectoId: 'p1', inicio: '2026-10-05', responsableIds: ['r1'] })(vacio);
   assert.equal(d.proyectos[0].etapas.length, 4);
-  assert.equal(d.macros.length, 14);
+  assert.equal(d.macros.length, 17);
   assert.equal(d.macros[0].evento, true);
   assert.equal(d.macros[0].predecesoraClave, null);
   assert.equal(d.macros[1].predecesoraClave, `macro:${d.macros[0].id}`);
   assert.equal(d.proyectos[0].entregables.length, 3);
   assert.ok(d.macros.every((m) => d.proyectos[0].etapas.some((e) => e.id === m.etapaId && m.inicio >= e.inicio && m.fin <= e.fin)));
+  // Cada macro nace con sus pasos para marcar, sin marcar.
+  const validar = d.macros.find((m) => m.nombre === 'Solicitud y validación de la base');
+  assert.equal(validar.pasos.length, 4);
+  assert.equal(validar.pasos.at(-1).texto, 'Base validada por el cliente');
+  assert.ok(validar.pasos.every((paso) => paso.hecho === false));
+  assert.equal(d.macros.find((m) => m.nombre === 'Tablas de resultados').pasos, undefined);
   const soloFases = aplicarPlantilla({ plantillaId: 'fases', proyectoId: 'p1', inicio: '2026-10-05' })(vacio);
   assert.equal(soloFases.proyectos[0].etapas.length, 4);
   assert.equal(soloFases.macros.length, 0);

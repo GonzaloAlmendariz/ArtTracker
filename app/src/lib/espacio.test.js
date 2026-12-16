@@ -6,7 +6,7 @@ test('sin ajustes, el espacio trae los valores de partida', () => {
   const e = leerEspacio({});
   assert.equal(e.organizacion, 'Pulso');
   assert.deepEqual(e.tiposCliente.map((t) => t.id), ['interno', 'externo']);
-  assert.equal(e.plantillaCierre.length, 4);
+  assert.equal(e.plantillaCierre.length, 8);
   assert.equal(e.equipoAbierto, false);
 });
 

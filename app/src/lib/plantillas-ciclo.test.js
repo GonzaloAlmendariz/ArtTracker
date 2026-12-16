@@ -118,3 +118,9 @@ test('quitar el primer entregable de un paso con varios no pasa la espera al sig
   const primero = con.proyectos[0].entregables.find((e) => e.nombre === 'Instrumento aprobado');
   assert.deepEqual(con.macros.find((m) => m.nombre === 'Campo').esperaAprobacion, { entregableId: primero.id });
 });
+
+test('un paso de la plantilla de ciclo puede traer su lista para marcar', () => {
+  const ciclo = normalizarPlantillaCiclo({ nombre: 'Corto', pasos: [{ nombre: 'Guía', dias: 3, pasos: ['  Borrador ', '', 'Aprobada'] }] });
+  assert.deepEqual(ciclo.pasos[0].pasos, ['Borrador', 'Aprobada']);
+  assert.deepEqual(cicloComoPlantilla(ciclo).fases[0].macros[0].pasos, ['Borrador', 'Aprobada']);
+});
