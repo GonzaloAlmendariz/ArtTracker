@@ -121,3 +121,18 @@
 /* La nota de una alerta en piezas cortas, sin punto final. */
 .atencion-piezas,
 .atencion-card-main small.atencion-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); overflow: visible; -webkit-line-clamp: unset; }
+
+/* Teléfono (revisión estética 16 dic, punto 1): la columna de responsables
+   guardaba su ancho de escritorio y el nombre del proyecto quedaba en 8 px,
+   una letra por renglón. La columna cede a su contenido y los datos de la
+   alerta bajan de línea en vez de apretarse. */
+@media (max-width: 767px) {
+  .atencion-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .atencion-card > aside { min-width: 0; }
+  .atencion-card-meta { flex-wrap: wrap; row-gap: 2px; }
+  .atencion-card-meta .atencion-proyecto { flex: 1 1 8rem; }
+  .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow-wrap: normal; }
+  .atencion-card-meta time { margin-left: 0; }
+  /* La persona queda en su avatar (el nombre completo en el globo). */
+  .atencion-card > aside .atencion-responsable:not(.is-shared) small { display: none; }
+}
