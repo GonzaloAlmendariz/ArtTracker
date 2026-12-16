@@ -13,6 +13,10 @@ import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
+import HistorialVersiones from '../../components/HistorialVersiones.jsx';
+import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
+import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -132,6 +136,9 @@ export default function EntregablesLane({
   // Panel de revisión bajo el entregable (dueño, 2 oct 2026).
   revision = null,
 }) {
+  // Los datos completos (macros y micros) para el camino de cada entregable.
+  const store = useStoreOpcional();
+  const datosCamino = revision?.data ?? store?.data ?? { proyectos: [proyecto], macros: [], micros: [] };
   const idEdicionActiva = edicionEntregable?.id;
   // Selección del inspector: por omisión, lo que espera tu revisión y, si no
   // hay nada, el próximo entregable. Llegar con uno señalado lo selecciona.
@@ -379,6 +386,16 @@ export default function EntregablesLane({
               Bloquea el cierre de su {entregable.microId ? 'micro' : 'macro'}
             </p>
           )}
+          <CaminoEntregable camino={caminoDeEntregable(datosCamino, entregable, fechaReferencia)} nombre={entregable.nombre} className="entregable-camino" />
+          <HistorialVersiones
+            key={`versiones-${proyecto.id}:${entregable.id}`}
+            proyectoId={proyecto.id}
+            entregable={entregable}
+            hoy={fechaReferencia}
+            mutate={mutate}
+            perfilId={revision?.data?.ajustes?.miResponsableId || null}
+            nombreDe={(id) => personaDe(id)?.nombre ?? null}
+          />
           <RecorridoEntregable
             entregable={entregable}
             hoy={fechaReferencia}

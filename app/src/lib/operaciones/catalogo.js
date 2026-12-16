@@ -13,6 +13,8 @@ import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
+import { anotarCambiosDeVersion } from '../historial-versiones.js';
+import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
@@ -40,6 +42,7 @@ const TIPO_ACTIVIDAD = { type: 'string', enum: ['macro', 'micro'], description: 
 const MOTIVO = { type: 'string', maxLength: 200, description: 'Por qué cambia (queda en el historial), p. ej. «Acordado por correo con el cliente».' };
 const ENLACE = { type: 'string', maxLength: 600, pattern: '^https?://', description: 'Enlace al correo donde se acordó el cambio (lo pide un cambio al cronograma oficial).' };
 const CONFIRMAR = { type: 'boolean', description: 'true para empezar igual aunque falte la aprobación que esta actividad espera (queda anotado quién confirmó).' };
+const CAMBIOS = { type: 'string', maxLength: MAX_TEXTO_CAMBIOS, description: 'Qué trae esta versión, una idea por línea (queda en su historial de versiones).' };
 const notaDeCambio = (a) => ({ ...(a.motivo ? { motivo: a.motivo.trim() } : {}), ...(a.enlace ? { enlace: a.enlace.trim() } : {}) });
 // Una actividad que espera la aprobación de un entregable no empieza sin
 // confirmarlo (tanda 4): avisa qué falta y cómo seguir.
@@ -505,12 +508,31 @@ const definiciones = [
     grupo: 'entregables',
     titulo: 'Recibir para revisión',
     descripcion: 'Registra que el equipo entregó el producto para revisión (por correo o en persona) y empieza la revisión.',
-    esquema: objeto({ proyectoId: ID, entregableId: ID, llegoEl: DIA, llegoA: HORA }, ['proyectoId', 'entregableId']),
+    esquema: objeto({ proyectoId: ID, entregableId: ID, llegoEl: DIA, llegoA: HORA, cambios: CAMBIOS }, ['proyectoId', 'entregableId']),
     construir: (a, d, ctx) => {
       entregable(d, a.proyectoId, a.entregableId);
-      return mut.recibirParaRevision({ proyectoId: a.proyectoId, entregableId: a.entregableId, fecha: ctx.ahora, llegoEl: a.llegoEl ?? null, llegoA: a.llegoA ?? null });
+      return mut.recibirParaRevision({
+        proyectoId: a.proyectoId, entregableId: a.entregableId, fecha: ctx.ahora, llegoEl: a.llegoEl ?? null, llegoA: a.llegoA ?? null, cambios: a.cambios ?? '',
+      });
     },
     resumen: (a, d) => `Recibir «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» para revisión`,
+  },
+  {
+    nombre: 'entregable.anotar_cambios',
+    grupo: 'entregables',
+    titulo: 'Anotar qué cambió en una versión',
+    descripcion: 'Escribe o corrige qué trae una versión enviada de un entregable (una idea por línea). Un texto vacío lo quita. Queda en su historial de versiones.',
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID,
+      version: { type: 'integer', minimum: 1, maximum: 200, description: 'Número de la versión (1 es la primera enviada).' },
+      cambios: { type: 'string', maxLength: MAX_TEXTO_CAMBIOS, description: 'Qué cambió; vacío para quitarlo.' },
+    }, ['proyectoId', 'entregableId', 'version', 'cambios']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!normalizarRondas(e.rondas).some((r) => r.n === a.version)) falla(`«${e.nombre}» no tiene la versión ${a.version}`, 'no_encontrado');
+      return anotarCambiosDeVersion({ proyectoId: a.proyectoId, entregableId: e.id, n: a.version, cambios: a.cambios });
+    },
+    resumen: (a, d) => `Qué cambió en la versión ${a.version} de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
   },
   {
     nombre: 'entregable.visto_bueno',

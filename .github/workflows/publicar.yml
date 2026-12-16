@@ -90,6 +90,14 @@ jobs:
       DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
       DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
       DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+      # Resumen diario por correo (tanda 10): apagado sin CORREO_DESDE.
+      # CORREO_PROVEEDOR (variable) = resend con el secreto CORREO_CLAVE; o el
+      # binding de Cloudflare Email Service en wrangler.toml. URL_APP (variable)
+      # es la dirección de la app que va en el correo.
+      CORREO_PROVEEDOR: ${{ vars.CORREO_PROVEEDOR }}
+      CORREO_DESDE: ${{ vars.CORREO_DESDE }}
+      CORREO_CLAVE: ${{ secrets.CORREO_CLAVE }}
+      URL_APP: ${{ vars.URL_APP }}
       DESTINO: ${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
       # Abierto mientras se construye (15 dic); la variable ACCESO_ABIERTO=no
       # lo cierra. Para volver a «cerrado salvo pedido explícito», cambiar esta
@@ -178,7 +186,7 @@ jobs:
               printf '%s' "$EDITORES" | $W secret put EDITORES -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
               echo "Correos de coordinación puestos en $NOMBRE."
             fi
-            for NOMBRE_SECRETO in DRIVE_CUENTA_SERVICIO DRIVE_CLIENT_ID DRIVE_CLIENT_SECRET DRIVE_REFRESH_TOKEN; do
+            for NOMBRE_SECRETO in DRIVE_CUENTA_SERVICIO DRIVE_CLIENT_ID DRIVE_CLIENT_SECRET DRIVE_REFRESH_TOKEN CORREO_CLAVE; do
               if [ -n "${!NOMBRE_SECRETO:-}" ]; then
                 printf '%s' "${!NOMBRE_SECRETO}" | $W secret put "$NOMBRE_SECRETO" -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
                 echo "Secreto $NOMBRE_SECRETO puesto en $NOMBRE."
@@ -225,6 +233,11 @@ jobs:
             "") ;;
             *) echo "::warning::DRIVE_MODO debe ser cuenta_servicio o dueno; Drive queda sin conectar." ;;
           esac
+          # El servidor de prueba nunca manda correos (sus personas son de la demo).
+          if [ "$DESTINO" = "prueba" ]; then CORREO_DESDE=""; fi
+          if [ -n "${CORREO_DESDE:-}" ]; then EXTRA+=(--var "CORREO_DESDE:$CORREO_DESDE"); echo "Resumen diario por correo desde $CORREO_DESDE."; fi
+          if [ -n "${CORREO_PROVEEDOR:-}" ]; then EXTRA+=(--var "CORREO_PROVEEDOR:$CORREO_PROVEEDOR"); fi
+          if [ -n "${URL_APP:-}" ]; then EXTRA+=(--var "URL_APP:$URL_APP"); fi
 
           # Con el Worker ya creado, los secretos van antes del despliegue para
           # que el cierre encuentre el enlace listo; la primera vez, después.

@@ -130,7 +130,11 @@ function conRevisionEnCurso(datos, hoy) {
         { id: 'o3', texto: 'Revisar el n de Lima Sur, no cuadra con la base', estado: 'pendiente' },
       ],
       plazoCorreccion: addDays(hoy, -1), cerradaEn: a(-2, '11:30') },
-    { n: 2, enviadoEn: a(-1, '17:10'), enviadoPor: kamila.id, revisionDesde: a(0, '09:00'), resultado: null, comentarios: '', plazoCorreccion: null, cerradaEn: null },
+    { n: 2, enviadoEn: a(-1, '17:10'), enviadoPor: kamila.id, revisionDesde: a(0, '09:00'), resultado: null, comentarios: '', plazoCorreccion: null, cerradaEn: null,
+      // Lo que trae la versión 2 (historial de versiones, tanda 11).
+      cambios: 'Rechazos separados por motivo\nPlan de supervisión de la segunda semana',
+      // Un archivo de demostración: el visor lo pide a Drive, que dirá que no existe.
+      archivo: { id: 'demo-reporte-calidad-v2', nombre: 'Reporte de control de calidad v2.docx', modificado: a(-1, '17:00') } },
   ];
   return {
     ...datos,

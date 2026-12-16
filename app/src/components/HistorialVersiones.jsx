@@ -1,0 +1,138 @@
+// Historial de versiones de un entregable (versión 2, tanda 11): cada envío
+// con lo que cambió, de la más reciente a la primera. Lo que cambió junta la
+// nota de quien la envió, las observaciones que atiende, el archivo y si
+// llegó a tiempo. Quien puede editar anota o corrige la nota de cada versión.
+// Los datos salen de lib/historial-versiones.js.
+import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { anotarCambiosDeVersion, frasesDeCambio, historialDeVersiones } from '../lib/historial-versiones.js';
+import { cuandoConHora, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../lib/revision.js';
+import { fmtCorto } from '../lib/domain.js';
+import { useStoreOpcional } from '../lib/store.jsx';
+import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
+import VisorVersion from './VisorVersion.jsx';
+import './historial-versiones.css';
+
+const VISIBLES = 3;
+
+export default function HistorialVersiones({
+  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
+}) {
+  const [viendo, setViendo] = useState(null);
+  const store = useStoreOpcional();
+  const puedeEditar = Boolean(mutate) && !soloLectura && !store?.soloLectura;
+  const [editando, setEditando] = useState(null);
+  const [borrador, setBorrador] = useState('');
+  const [verTodas, setVerTodas] = useState(false);
+  const versiones = historialDeVersiones(entregable, { nombreDe });
+  if (!versiones.length) return null;
+  const visibles = verTodas ? versiones : versiones.slice(0, VISIBLES);
+  const largo = borrador.trim().length;
+  const demasiadoLargo = largo > MAX_TEXTO_CAMBIOS;
+
+  const abrir = (n) => {
+    const ronda = normalizarRondas(entregable.rondas).find((r) => r.n === n);
+    setBorrador(ronda?.cambios ?? '');
+    setEditando(n);
+  };
+  const guardar = () => {
+    if (demasiadoLargo || editando == null) return;
+    mutate(anotarCambiosDeVersion({ proyectoId, entregableId: entregable.id, n: editando, cambios: borrador }));
+    setEditando(null);
+  };
+
+  return (
+    <section className={`versiones ${className}`.trim()} aria-label={`Versiones de ${entregable.nombre}`}>
+      <h4 className="micro-label">Versiones</h4>
+      <ol className="versiones-lista">
+        {visibles.map((v) => {
+          const frases = frasesDeCambio(v);
+          return (
+            <li key={v.n} className="version" data-vigente={v.vigente || undefined}>
+              <p className="version-cabeza">
+                <strong>Versión {v.n}</strong>
+                {v.vigente && <span className="version-chip">La última</span>}
+                <span className="version-chip" data-tono={v.resultado.tono}>{v.resultado.texto}</span>
+                <time className="tnum" dateTime={v.enviadoEn}>
+                  {v.quien ? `${v.quien}, ` : ''}
+                  {v.sinHora ? fmtCorto(v.enviadoEn.slice(0, 10)) : cuandoConHora(v.enviadoEn, hoy)}
+                </time>
+              </p>
+              {editando === v.n ? (
+                <div className="version-editar">
+                  <TextArea
+                    label={`Qué cambió en la versión ${v.n}`}
+                    placeholder="Una idea por línea"
+                    value={borrador}
+                    rows={3}
+                    onChange={setBorrador}
+                    status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CAMBIOS} caracteres; tiene ${largo}.` } : undefined}
+                    onKeyDown={(evento) => {
+                      if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); guardar(); }
+                      if (evento.key === 'Escape') { evento.stopPropagation(); setEditando(null); }
+                    }}
+                  />
+                  <div className="version-acciones">
+                    <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setEditando(null)} />
+                    <Button label="Guardar" variant="primary" size="sm" onClick={guardar} isDisabled={demasiadoLargo} />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {frases.length > 0
+                    ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                    : <p className="version-sin">{v.n === 1 ? 'Primera versión.' : 'Sin nota de lo que cambió.'}</p>}
+                  {(v.puntualidad || v.enRevision || v.plazoCorreccion) && (
+                    <p className="version-pie">
+                      {[
+                        v.puntualidad,
+                        v.enRevision && `En revisión ${v.enRevision}`,
+                        v.plazoCorreccion && `Nueva fecha: ${fmtCorto(v.plazoCorreccion)}`,
+                      ].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                  {(urlVistaPrevia(v.archivo) || puedeEditar) && (
+                    <div className="version-botones">
+                      {urlVistaPrevia(v.archivo) && (
+                        <Button
+                          label={claseDeArchivo(v.archivo.nombre) ? `Ver el ${claseDeArchivo(v.archivo.nombre)}` : 'Ver el archivo'}
+                          variant="secondary" size="sm" onClick={() => setViendo(v.n)}
+                        />
+                      )}
+                      {puedeEditar && (
+                        <Button
+                          label={v.cambios.length ? 'Editar qué cambió' : 'Anotar qué cambió'}
+                          variant="ghost" size="sm" onClick={() => abrir(v.n)}
+                        />
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {viendo != null && versiones.some((v) => v.n === viendo) && (
+        <VisorVersion
+          proyectoId={proyectoId}
+          entregable={entregable}
+          version={versiones.find((v) => v.n === viendo)}
+          hoy={hoy}
+          mutate={mutate}
+          perfilId={perfilId}
+          nombreDe={nombreDe}
+          soloLectura={soloLectura}
+          onCerrar={() => setViendo(null)}
+        />
+      )}
+      {versiones.length > VISIBLES && (
+        <Button
+          label={verTodas ? 'Ver solo las últimas' : `Ver las ${versiones.length} versiones`}
+          variant="ghost" size="sm" className="versiones-mas" onClick={() => setVerTodas((x) => !x)}
+        />
+      )}
+    </section>
+  );
+}

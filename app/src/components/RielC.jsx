@@ -346,7 +346,7 @@ export default function RielC({
     const aviso = (s.conAviso ?? (m.id === 'panorama' && s.id === 'estado-alertas')) && urgentes?.total > 0 ? urgentes : null;
     const base = s.to !== undefined ? s.to : seccionPath(m, s, proyectoActivoId);
     const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
-    const conteo = sub ? objeto?.conteos?.[s.id] ?? null : null;
+    const conteo = s.conteo ?? (sub ? objeto?.conteos?.[s.id] ?? null : null);
     // Plan y Gantt son el mismo lugar: Plan queda marcado en los dos modos.
     // Lo mismo con los lugares que viven dentro de otro (dueño, 12 dic):
     // Decisiones dentro de Bitácora; Esperas y Alertas dentro de Hoy.

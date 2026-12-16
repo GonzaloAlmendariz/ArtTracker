@@ -5,12 +5,16 @@ import { hoyISO } from '../../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../../lib/como-equipo.js';
 import { espacioDe, personaDelEspacio, queTeToca } from '../../lib/que-te-toca.js';
 import { autorDeSesion } from '../../lib/mutators.js';
+import { avanceDePersona } from '../../lib/avance.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
+import { AnilloAvance } from '../../components/graficos.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
 import { IconEnCurso, IconEntregable, IconPendiente } from '../../lib/icons.js';
 import QueTeToca from './QueTeToca.jsx';
+import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
+import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
@@ -27,6 +31,33 @@ export function usePersonaSesion() {
 }
 
 const TOPE = 8;
+
+// Tu avance (tanda 7): dos anillos con lo que ya está hecho. Lo tuyo en los
+// proyectos en marcha y lo que termina esta semana. Sin rojo: el anillo solo
+// cuenta lo hecho, nunca lo que falta.
+function TuAvance({ avance }) {
+  if (!avance) return null;
+  const { productos, semana } = avance;
+  const notaProductos = productos.total === 0 ? 'Aún no tienes productos'
+    : productos.enRevision > 0 ? `${productos.enRevision} en revisión` : `${productos.total - productos.listos} por terminar`;
+  const notaSemana = semana.total === 0 ? 'Nada tuyo termina esta semana'
+    : semana.hechas === semana.total ? 'Todo al día' : `${semana.total - semana.hechas} por hacer`;
+  return (
+    <section className="panel hoy-principal tu-avance" aria-labelledby="tu-espacio-avance">
+      <h2 id="tu-espacio-avance" className="hoy-grupo-titulo">Tu avance</h2>
+      <div className="tu-avance-anillos">
+        <div className="tu-avance-item">
+          <AnilloAvance tamano="marca" titulo="Tus productos" valor={productos.listos} total={productos.total} etiqueta={productos.listos === 1 ? 'listo' : 'listos'} />
+          <span className="tu-avance-texto"><strong>Tus productos listos</strong><span>{notaProductos}</span></span>
+        </div>
+        <div className="tu-avance-item">
+          <AnilloAvance tamano="marca" titulo="Esta semana" valor={semana.hechas} total={semana.total} etiqueta={semana.hechas === 1 ? 'actividad hecha' : 'actividades hechas'} tono="exito" />
+          <span className="tu-avance-texto"><strong>Actividades de esta semana</strong><span>{notaSemana}</span></span>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // Tu espacio (tanda 6 del plan del equipo): lo que le toca a cada persona.
 // Arriba «Qué te toca hoy»; debajo lo que está en tus manos, tu parte del
@@ -48,6 +79,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const coordinacion = !equipo && Boolean(personaId) && personaId === data.ajustes?.miResponsableId;
   const lectura = useMemo(() => queTeToca(data, { personaId, hoy, coordinacion }), [data, personaId, hoy, coordinacion]);
   const espacio = useMemo(() => (personaId ? espacioDe(data, personaId, hoy) : null), [data, personaId, hoy]);
+  const avance = useMemo(() => (personaId ? avanceDePersona(data, personaId, hoy) : null), [data, personaId, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [verTodo, setVerTodo] = useState(false);
 
@@ -87,6 +119,8 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                 <section className="panel hoy-principal">
                   <QueTeToca lectura={lectura} proyectoDe={proyectoDe} navegar={navegar} />
                 </section>
+
+                <TuAvance avance={avance} />
 
                 <section className="panel hoy-principal" aria-labelledby="tu-espacio-manos">
                   <h2 id="tu-espacio-manos" className="hoy-grupo-titulo">En tus manos <span className="tnum">{espacio.productos.length}</span></h2>
@@ -159,6 +193,12 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                     </ul>
                   </>
                 )}
+                <RitmoSemanal
+                  ritmo={ritmoSemanal(data, personaId, hoy)}
+                  quien={persona?.nombre}
+                  titulo={personaId === (sesion ?? data.ajustes?.miResponsableId) ? 'Tu ritmo semanal' : `Ritmo semanal de ${persona?.nombre ?? 'esta persona'}`}
+                  className="tu-espacio-ritmo"
+                />
               </aside>
             </div>
           )}

@@ -118,6 +118,10 @@ nombren a alguien se traducen a roles o ajustes.
 - **Frena:** versión 2 (chat).
 - **Estado:** decidida el 15 dic 2026 (ver «Decididas»).
 
+### C9. Resumen diario por correo
+
+- **Estado:** decidida el 15 dic 2026 (ver «Decididas»): no se envían correos.
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en
@@ -147,6 +151,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 | Decisión | Fecha | Sus palabras |
 | --- | --- | --- |
+| C9. Sin correo de resumen diario: cada persona ve sus pendientes y novedades al entrar a la app (Hoy › Novedades, con el número sin leer en el riel). El envío queda en el código, apagado y sin nada en pantalla | 15 dic 2026 | «basta con que la persona se registre y entre a su cuenta de esta app y ahí va a ver todo lo pendiente, ¿no? O sea, no hace falta que se lo enviemos a su correo electrónico» |
 | L1. Esc en un formulario corto con algo escrito pregunta «¿Descartar lo escrito?» antes de cerrar (tanda 6) | 15 dic 2026 | «1. a» |
 | L2. Fecha y hora con selector propio en todas partes, adaptado al tamaño de la pantalla (tanda 6) | 15 dic 2026 | «2. si, en todas aprtes y adaptado a las dimensiones de la pantalla» |
 | L3. El estado del proyecto sigue a su etapa y avisa del cambio con Deshacer (tanda 3) | 15 dic 2026 | «3. si» |

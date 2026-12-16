@@ -20,6 +20,7 @@ import { verComoEquipo } from '../lib/como-equipo.js';
 import { pasosTipoDe } from '../lib/pasos.js';
 import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
+import { PLANTILLA_REPORTE_CLIENTE } from '../lib/reporte-cliente.js';
 import './ajustes-espacio.css';
 import './jornada.css';
 
@@ -111,6 +112,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const [tiposEntregable, setTiposEntregable] = useState(espacio.tiposEntregable.map((t) => t.nombre).join('\n'));
   const [cierre, setCierre] = useState(espacio.plantillaCierre.join('\n'));
   const [encabezado, setEncabezado] = useState(espacio.plantillaObservaciones.encabezado);
+  const [plantillaReporte, setPlantillaReporte] = useState(espacio.reporteCliente.plantilla || PLANTILLA_REPORTE_CLIENTE);
 
   const pasosTipo = pasosTipoDe(data);
   const pautas = pautasDe(data);
@@ -216,6 +218,35 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
             <SelectorHora etiqueta="Hora de la reunión" valor={espacio.estadoSemanal.hora}
               onCambio={(hora) => hora && guardar({ estadoSemanal: { ...espacio.estadoSemanal, hora } })} />
           </div>
+        </section>
+        <section className="ajustes-espacio-bloque" aria-label="Reporte al cliente">
+          <span className="ajustes-espacio-titulo">
+            <strong>Reporte al cliente</strong>
+            <span className="ajustes-espacio-detalle">
+              El día para el que se arma el borrador del reporte de avance de cada proyecto, con la semana que termina ese día.
+              La app no lo envía: lo copias a tu correo. Hoy: los {DIAS_LARGOS[espacio.reporteCliente.dia]}.
+            </span>
+          </span>
+          <div className="jornada-dias" role="radiogroup" aria-label="Día del reporte al cliente">
+            {ORDEN_DIAS.map((dia) => (
+              <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={espacio.reporteCliente.dia === dia}
+                aria-pressed={espacio.reporteCliente.dia === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]}
+                onClick={() => guardar({ reporteCliente: { ...espacio.reporteCliente, dia } })}>
+                {DIAS_INICIAL[dia]}
+              </button>
+            ))}
+          </div>
+          <TextArea
+            label="Plantilla"
+            description="Tu tono y tu cierre. Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
+            value={plantillaReporte}
+            rows={6}
+            onChange={setPlantillaReporte}
+            onBlur={() => {
+              const plantilla = plantillaReporte.trim() === PLANTILLA_REPORTE_CLIENTE ? '' : plantillaReporte;
+              if (plantilla !== espacio.reporteCliente.plantilla) guardar({ reporteCliente: { ...espacio.reporteCliente, plantilla } });
+            }}
+          />
         </section>
         <section className="ajustes-espacio-bloque" aria-label="Exportar observaciones">
           <span className="ajustes-espacio-titulo">

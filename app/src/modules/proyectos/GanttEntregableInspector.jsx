@@ -4,6 +4,9 @@
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
+import HistorialVersiones from '../../components/HistorialVersiones.jsx';
+import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
+import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
@@ -141,6 +144,9 @@ export default function GanttEntregableInspector({
 
       <AprobacionFinalEntregable proyecto={proyecto} entregable={entregable} readOnly={readOnly} />
 
+      {/* El camino de punta a punta y sus versiones con lo que cambió. */}
+      <CaminoEntregable camino={caminoDeEntregable({ macros, micros }, entregable, hoy)} nombre={entregable.nombre} className="gantt-inspector-camino" />
+      <HistorialVersiones proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />
       {/* El ciclo de revisión, paso a paso: lo mismo que el carril de su fila. */}
       {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
         <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" />

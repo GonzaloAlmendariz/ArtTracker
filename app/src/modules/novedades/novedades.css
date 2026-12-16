@@ -1,0 +1,110 @@
+/* Bandeja de novedades (Novedades.jsx). Lista por día a la izquierda y el
+   resumen por correo a la derecha; en el celular, una columna. Lo no leído
+   se dice con un tono de fondo, el icono y la palabra «Nueva»: sin franjas
+   laterales ni brillos (qa:franjas, qa:brillos). */
+.novedades {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  max-width: 48rem;
+}
+.novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); max-width: none; }
+.novedades-lista { display: grid; gap: var(--space-5); min-width: 0; }
+.novedades-dia { display: grid; gap: var(--space-2); }
+.novedades-dia h2 { margin: 0; }
+.novedades-dia ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+.novedades-dia li + li { border-top: 1px solid var(--border); }
+.novedad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.novedad:hover { background: var(--surface-2); }
+.novedad:focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: -2px; }
+.novedad[data-no-leida] { background: var(--info-bg); }
+.novedad[data-no-leida]:hover { background: color-mix(in srgb, var(--info-bg) 80%, var(--surface-2)); }
+.novedad-icono {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+.novedad-icono svg { width: var(--space-4); height: var(--space-4); }
+.novedad[data-no-leida] .novedad-icono { background: var(--surface); color: var(--info-fg); }
+.novedad-cuerpo { display: grid; gap: var(--space-1); min-width: 0; }
+.novedad-texto { font-weight: 600; overflow-wrap: anywhere; }
+.novedad-detalle { color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.novedad-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.novedad-proyecto { overflow-wrap: anywhere; }
+.novedad-marca {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--info-fg);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: var(--h-badge);
+  white-space: nowrap;
+}
+.novedades-correo {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.novedades-correo h2 { margin: 0; }
+.novedades-nota { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.novedades-aviso { margin: 0 0 var(--space-3); color: var(--danger-fg); }
+.novedades-vista-previa { display: grid; gap: var(--space-3); }
+.novedades-asunto { margin: 0; overflow-wrap: anywhere; }
+.novedades-texto-correo {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  font: inherit;
+  font-size: var(--text-note);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .novedades, .novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr); }
+  .novedades-correo { order: 2; }
+  .novedad { grid-template-columns: auto minmax(0, 1fr); }
+  .novedad-marca { grid-column: 2; justify-self: start; }
+}
