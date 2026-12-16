@@ -1,1 +1,16 @@
 .dialog-faltante { margin-right: auto; align-self: center; color: var(--text-soft); font-size: var(--text-micro); }
+/* Teléfono (revisión estética 16 dic, punto 15): junto a «Cancelar» y el
+   botón principal el aviso se apretaba en tres renglones. Pasa a su propia
+   línea encima de los botones. */
+@media (max-width: 767px) {
+  .dialog-faltante { flex: 1 1 100%; order: -1; margin-right: 0; }
+  *:has(> .dialog-faltante) { flex-wrap: wrap; }
+}
+@media (max-width: 767px) {
+  /* Mismo punto 15: en un diálogo del teléfono los campos de una fila
+     (Código, Cliente, Fecha final) quedaban de anchos distintos; cada uno
+     ocupa el ancho entero. Los colores eran óvalos por el mínimo táctil de
+     44 px de alto: círculos de 36 px. */
+  .astryx-dialog-cuerpo .form-inline > * { flex: 1 1 100%; min-width: 0; }
+  .app-shell .app-main button.pers-swatch, .app-shell button.pers-swatch { width: var(--h-cta); height: var(--h-cta); min-height: 0; min-width: 0; }
+}
