@@ -291,7 +291,7 @@ test('observación: coordinación la guarda en la bitácora; el equipo la propon
 
 test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibujo; null lo quita', async () => {
   const env = await preparar(true);
-  const rasgos = { sexo: 'mujer', peinado: 3, pelo: '2', piel: '5', ojos: 'c', ropa: 'e' };
+  const rasgos = { peinado: 3, pelo: '2', piel: '5', ojos: 'c', ropa: 'e', accesorio: 'lentes' };
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: { ...rasgos, piel: 'z' } } })).status, 400);
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos } })).status, 200);
   assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos: { ...rasgos, peinado: 8 } } })).status, 200);

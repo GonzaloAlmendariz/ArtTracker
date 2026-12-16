@@ -145,6 +145,7 @@ export {
   Maximize2 as IconAmpliar,
   Reply as IconResponder,
   NotebookPen as IconObservacion,
+  Dices as IconAlAzar,
   SquarePen as IconNuevoMensaje,
   FolderOpen as IconCarpetaDrive,
   FileText as IconArchivoDrive,
