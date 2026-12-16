@@ -645,6 +645,10 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   cursor: pointer;
 }
 .chat-tu-avatar:hover { background: var(--surface-2); }
+/* Con avatar de píxeles (cuadro redondeado al 30 %), el botón sigue la misma
+   curva: su radio es el del avatar más el margen, así las dos formas son
+   concéntricas. Con iniciales (círculo) queda la píldora. */
+.chat-tu-avatar:has(.chat-avatar-px) { border-radius: calc(1.75rem * 0.3 + var(--space-1)); }
 .editor-avatar { display: grid; gap: var(--space-4); }
 .editor-avatar-estudio { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .editor-avatar-escenario { display: grid; justify-items: center; gap: var(--space-3); }
