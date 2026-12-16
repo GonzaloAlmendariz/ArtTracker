@@ -13,6 +13,7 @@
 // repartir un mensaje directo, solo lo reciben las conexiones de sus
 // miembros (decisión C7: los directos son privados).
 import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
+import { agruparReacciones, esEmoji, MAX_EMOJIS_POR_MENSAJE } from '../../../app/src/lib/chat-reacciones.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -51,7 +52,7 @@ const comoCita = (f) => ({
   ...(f.borrado_en ? { borrado: true } : { texto: f.texto }),
 });
 
-const comoMensaje = (f, original = null) => ({
+const comoMensaje = (f, original = null, reacciones = []) => ({
   id: f.id,
   canal: f.canal,
   en: new Date(f.en).toISOString(),
@@ -63,6 +64,7 @@ const comoMensaje = (f, original = null) => ({
   ...(f.aviso ? { aviso: true } : {}),
   ...(f.observacion && f.observacion !== RESERVADA && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
   ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
+  ...(reacciones.length && !f.borrado_en ? { reacciones } : {}),
 });
 
 // El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
@@ -82,10 +84,13 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
   if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
+  // Reacciones: una fila por persona y emoji en cada mensaje.
+  sql.exec('CREATE TABLE IF NOT EXISTS reacciones (mensaje TEXT NOT NULL, clave TEXT NOT NULL, emoji TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (mensaje, clave, emoji))');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
-  const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null);
+  const reaccionesDe = (id) => agruparReacciones(sql.exec('SELECT emoji, clave, en FROM reacciones WHERE mensaje = ?', id).toArray());
+  const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id));
 
   return {
     // { canal, autor: { clave, id?, nombre? }, texto, respondeA?, urgente? } → mensaje o { error }.
@@ -130,6 +135,21 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       if (!cualquiera && f.autor_clave !== autorClave) return { error: 'ajeno' };
       if (!f.borrado_en) sql.exec('UPDATE mensajes SET borrado_en = ?, texto = ? WHERE id = ?', ahora(), '', id);
       return { mensaje: mensajeDe(fila(id)) };
+    },
+    // Pone o quita (si ya estaba) el emoji de `clave` en el mensaje.
+    reaccionar({ id = '', clave = '', emoji = '' }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      if (!clave || !esEmoji(emoji)) return { error: 'invalido' };
+      const ya = sql.exec('SELECT 1 FROM reacciones WHERE mensaje = ? AND clave = ? AND emoji = ?', f.id, clave, emoji).toArray().length > 0;
+      if (ya) {
+        sql.exec('DELETE FROM reacciones WHERE mensaje = ? AND clave = ? AND emoji = ?', f.id, clave, emoji);
+      } else {
+        const distintos = sql.exec('SELECT COUNT(DISTINCT emoji) AS n FROM reacciones WHERE mensaje = ? AND emoji != ?', f.id, emoji).toArray()[0]?.n ?? 0;
+        if (distintos >= MAX_EMOJIS_POR_MENSAJE) return { error: 'muchas' };
+        sql.exec('INSERT INTO reacciones (mensaje, clave, emoji, en) VALUES (?, ?, ?, ?)', f.id, clave, emoji, ahora());
+      }
+      return { mensaje: mensajeDe(fila(f.id)) };
     },
     leido({ lector, canal, hasta = null }) {
       const marca = hasta ? Date.parse(hasta) : ahora();
@@ -284,9 +304,10 @@ export class ChatArtTracker {
       : op === 'liberarObservacion' ? this.nucleo.liberarObservacion(args)
       : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
       : op === 'avatares' ? this.nucleo.avatares(args)
+      : op === 'reaccionar' ? this.nucleo.reaccionar(args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
-    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion') && r.mensaje) {
+    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar') && r.mensaje) {
       this.repartir({ tipo: op === 'publicar' ? 'mensaje' : op === 'borrar' ? 'borrado' : 'cambio', mensaje: r.mensaje });
     }
     return Response.json({ r });

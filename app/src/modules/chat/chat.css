@@ -222,7 +222,7 @@
 
 .chat-escribir {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: end;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3) var(--space-3);
@@ -668,3 +668,159 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 /* Las piezas son enlaces dentro del texto: no llevan el alto táctil de los
    botones del teléfono (barra-inferior.css), que partía la línea. */
 .app-shell .app-main button.chat-pieza { display: inline; min-height: 0; }
+
+/* Reacciones: el emoji y cuántos, bajo el mensaje; la tuya con tono primario.
+   Los emojis usan la letra del sistema (en Apple, los de Apple). */
+.chat-reacciones,
+.chat-emojis,
+.chat-reaccion-emoji,
+.chat-emoji {
+  --emoji-letra: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+}
+.chat-reacciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.app-shell .app-main button.chat-reaccion,
+.chat-reaccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  min-width: 0;
+  padding: 1px var(--space-2) 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.app-shell .app-main button.chat-reaccion:hover,
+.chat-reaccion:hover { color: var(--text); border-color: var(--border-strong, var(--border)); }
+.app-shell .app-main button.chat-reaccion[aria-pressed="true"],
+.chat-reaccion[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+.chat-reaccion-emoji { font-family: var(--emoji-letra); font-size: 14px; line-height: 1; }
+
+/* El aviso deja lugar a sus reacciones y a su botón, que aparece al pasar. */
+.chat-aviso {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--space-2);
+}
+.chat-aviso .chat-reacciones { grid-column: 2 / -1; grid-row: 2; margin-top: 2px; }
+.app-shell .app-main button.chat-aviso-reaccionar,
+.chat-aviso-reaccionar {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  min-height: 0;
+  min-width: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-soft);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+.chat-aviso:hover .chat-aviso-reaccionar,
+.chat-aviso:focus-within .chat-aviso-reaccionar,
+.chat-aviso-reaccionar[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .chat-aviso-reaccionar { opacity: 1; } }
+
+/* La biblioteca de emojis. */
+.chat-emojis-globo.chat-emojis-globo { padding: 0; }
+.chat-emojis {
+  display: grid;
+  gap: var(--space-2);
+  width: min(22rem, calc(100vw - var(--space-6)));
+  padding: var(--space-3);
+}
+.chat-emojis-rapidas {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.chat-emojis-buscar {
+  width: 100%;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.chat-emojis-buscar:focus { outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent); outline-offset: 1px; }
+.chat-emojis-grupos {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+.app-shell .app-main .chat-emojis-grupos button,
+.chat-emojis-grupos button {
+  flex: 1;
+  min-height: 30px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  font-family: var(--emoji-letra);
+  font-size: 17px;
+  line-height: 1;
+  filter: grayscale(.85);
+  opacity: .7;
+  cursor: pointer;
+}
+.chat-emojis-grupos button:hover { filter: none; opacity: 1; }
+.app-shell .app-main .chat-emojis-grupos button[aria-selected="true"],
+.chat-emojis-grupos button[aria-selected="true"] { background: var(--surface-2); filter: none; opacity: 1; }
+.chat-emojis-titulo { margin: 0; color: var(--text-soft); font-size: 12px; font-weight: 500; }
+.chat-emojis-rejilla {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-auto-rows: 2.5rem;
+  gap: 2px;
+  height: 14.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+.app-shell .app-main button.chat-emoji,
+.chat-emoji {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  font-family: var(--emoji-letra);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-shell .app-main button.chat-emoji:is(:hover, :focus-visible),
+.chat-emoji:hover, .chat-emoji:focus-visible { background: var(--surface-2); }
+.app-shell .app-main button.chat-emoji[aria-pressed="true"],
+.chat-emoji[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
+.chat-emojis-rapidas .chat-emoji { width: 2.5rem; height: 2.5rem; font-size: 26px; }
+@media (max-width: 767px) {
+  .chat-emojis { width: 100%; }
+  .chat-emojis-rejilla { grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); grid-auto-rows: 2.75rem; height: 45dvh; }
+}

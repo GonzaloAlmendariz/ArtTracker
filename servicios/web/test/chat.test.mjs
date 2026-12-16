@@ -327,3 +327,30 @@ test('avisos del trabajo: una nota nueva en la bitácora se avisa en el canal de
   assert.equal((await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: apagado, cabeceras: { 'if-match': etag2 } })).status, 200);
   assert.equal((await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json()).mensajes.length, 1);
 });
+
+test('reacciones: cada quien pone o quita su emoji; no en directos ajenos; sin mostrar el correo de coordinación', async () => {
+  const env = await preparar(true);
+  const { mensaje } = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Terminamos el campo' } })).json();
+  const reaccionar = (correo, emoji, id = mensaje.id) => pedir(env, '/api/chat/reaccion', { correo, metodo: 'POST', cuerpo: { mensajeId: id, emoji } });
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍')).status, 200);
+  assert.equal((await reaccionar('eva@ejemplo.org', '👍')).status, 200);
+  const r = await (await reaccionar(EDITOR, '🎉')).json();
+  assert.deepEqual(r.mensaje.reacciones.map((x) => [x.emoji, x.quienes.length]), [['👍', 2], ['🎉', 1]]);
+  assert.ok(!JSON.stringify(r.mensaje.reacciones).includes(EDITOR), 'el correo de coordinación no se ve');
+  const yo = (await (await pedir(env, '/api/chat')).json()).yo;
+  assert.deepEqual(r.mensaje.reacciones[1].quienes, [yo.claveVisible]);
+  // Tocar otra vez la quita.
+  const quitada = await (await reaccionar('luis@ejemplo.org', '👍')).json();
+  assert.deepEqual(quitada.mensaje.reacciones[0].quienes, ['p:r3']);
+  // Solo emojis.
+  assert.equal((await reaccionar('luis@ejemplo.org', 'hola')).status, 400);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍👍')).status, 400);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍🏽')).status, 200, 'con tono de piel es un solo emoji');
+  // Se ven al listar.
+  const lista = await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1', { correo: 'eva@ejemplo.org' })).json();
+  assert.equal(lista.mensajes[0].reacciones.length, 3);
+  // En un directo ajeno, no.
+  const directo = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'Privado' } })).json();
+  assert.equal((await reaccionar('eva@ejemplo.org', '👍', directo.mensaje.id)).status, 404);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍', directo.mensaje.id)).status, 200);
+});
