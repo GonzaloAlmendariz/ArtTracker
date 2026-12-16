@@ -1,6 +1,8 @@
 /* Prueba con el equipo (PruebaEquipo.jsx): una tarjeta por persona y una fila
    por medida. El estado va con tono de fondo, icono y palabra, sin rojo. */
-.prueba-equipo { display: grid; gap: var(--space-4); }
+/* align-content: start (revisión estética 16 dic, punto 10): el marco de
+   trabajo estiraba cada caja vacía hasta llenar la pantalla. */
+.prueba-equipo { display: grid; gap: var(--space-4); align-content: start; }
 .prueba-persona { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
 .prueba-persona > h2 { margin: 0; }
 .prueba-medidas { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }

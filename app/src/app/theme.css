@@ -380,6 +380,11 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 /* Identidad 1.3 (D25): la miga va en Petróleo; el proyecto aporta solo su icono. */
 .page-header--objeto .page-header-eyebrow { color: var(--brand-primary); text-transform: none; font-size: var(--text-caption); }
 .page-header-objeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Revisión estética 16 dic, punto 7: dentro de un proyecto el título grande
+   era la sección («Resumen») y el proyecto iba en letra chica. Ahora manda el
+   proyecto y la sección queda como rótulo debajo. */
+.page-header--objeto .page-header-objeto { color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.25; }
+.page-header--objeto .page-header-copy h1 { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
 /* Código del proyecto como etiqueta propia, sin «·» entre código y nombre. */
 .page-header-codigo {
   margin-right: var(--space-1); padding: 0 var(--space-1);
@@ -1321,3 +1326,17 @@ svg.lucide { stroke-width: 1.5; }
     align-items: start;
   }
 }
+
+/* Módulo apagado (revisión estética 16 dic, punto 17): era un aviso pegado
+   arriba, sin aire, y el resto de la página en blanco. Ahora es un estado
+   vacío centrado, con su acción para encenderlo. */
+.modulo-apagado {
+  display: grid; justify-items: center; gap: var(--space-2);
+  width: min(100%, calc(var(--space-9) * 10));
+  margin: clamp(var(--space-6), 14vh, var(--space-9) * 3) auto 0;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+}
+.modulo-apagado-titulo { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
+.modulo-apagado-texto { max-width: 42ch; margin: 0; color: var(--text-soft); font-size: var(--text-body); line-height: 1.45; }
+.modulo-apagado .btn-cta { margin-top: var(--space-3); }
