@@ -81,3 +81,14 @@ test('fechas del chat: hoy, ayer y fecha', async () => {
   assert.equal(cuandoEnLista(d.toISOString(), '2026-12-15'), 'Ayer');
   assert.match(cuandoEnLista(new Date(2026, 11, 15, 9, 30).toISOString(), '2026-12-15'), /9:30/);
 });
+
+test('aviso del riel: urgentes en su grupo y, en el chat, los no leídos', async () => {
+  const { avisoDeGrupo, cifraDeAviso } = await import('./chat.js');
+  assert.equal(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 0 }), null);
+  assert.deepEqual(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 3 }), { total: 3, que: 'mensajes sin leer' });
+  assert.equal(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 1 }).que, 'mensaje sin leer');
+  assert.equal(avisoDeGrupo({ id: 'hoy', conAviso: true }, { urgentes: { total: 2 }, noLeidosChat: 5 }).total, 2);
+  assert.equal(avisoDeGrupo({ id: 'notas' }, { urgentes: { total: 2 }, noLeidosChat: 5 }), null);
+  assert.equal(cifraDeAviso(120), '99+');
+  assert.equal(cifraDeAviso(7), '7');
+});

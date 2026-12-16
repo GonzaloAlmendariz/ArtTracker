@@ -515,7 +515,16 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 }
 
 /* Avatares de píxeles */
-.chat-avatar-px { overflow: hidden; border-radius: 30%; background: var(--surface-2); }
+/* El personaje va siempre sobre un fondo claro fijo, igual en claro y en
+   oscuro: así el pelo negro o la ropa oscura no se pierden (pedido del dueño,
+   16 dic, en el celular con modo oscuro). */
+.chat-avatar-px,
+.editor-avatar-lienzo { --avatar-fondo: radial-gradient(circle at 50% 38%, #f1f4ef, #d2ddd5 78%); }
+.chat-avatar-px {
+  overflow: hidden;
+  border-radius: 30%;
+  background: var(--avatar-fondo);
+}
 .chat-avatar-px svg { display: block; width: 100%; height: 100%; }
 .chat-tu-avatar {
   display: inline-flex;
@@ -541,7 +550,7 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   width: 100%;
   aspect-ratio: 1;
   border-radius: 20px;
-  background: radial-gradient(circle at 50% 40%, var(--surface), var(--surface-2) 70%);
+  background: var(--avatar-fondo);
   border: 1px solid var(--border);
 }
 .editor-avatar-lienzo .chat-avatar-px { background: transparent; }
