@@ -10,6 +10,7 @@ import { loQueEsperoDeOtros } from './esperas.js';
 import { resumenOperativo } from './resumen-operativo.js';
 import { DIAS_LARGOS } from './selector-fecha.js';
 import { horaCorta } from './jornada.js';
+import { respuestasParaReunion, textoRespuesta, textoSalida } from './pregunta-semanal.js';
 
 const TOPE = 3;
 
@@ -61,6 +62,8 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
   const resumen = resumenOperativo(data, { hoy, desde });
   const esperas = loQueEsperoDeOtros(data, hoy);
   const proyectos = new Map((data?.proyectos ?? []).map((p) => [p.id, p]));
+  // Lo que respondió el equipo a la pregunta semanal (tanda 12).
+  const pregunta = respuestasParaReunion(data, reunion, { dia: hoy, hora: horaActual });
   const filas = resumen.proyectos.map((p) => {
     const proyecto = proyectos.get(p.proyectoId) ?? {};
     const cambios = p.paso.items.map((h) => h.texto);
@@ -81,6 +84,7 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
       cambiosMas: Math.max(0, cambios.length - TOPE) + p.paso.mas,
       trabado: trabado.slice(0, TOPE),
       trabadoMas: Math.max(0, trabado.length - TOPE),
+      equipo: pregunta?.salio ? pregunta.porProyecto.get(p.proyectoId) ?? null : null,
     };
   });
   const visibles = tipoCliente ? filas.filter((f) => f.tipoCliente === tipoCliente) : filas;
@@ -94,6 +98,8 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
     filas: visibles,
     tipos,
     trabados: visibles.filter((f) => f.trabado.length).length,
+    // Si la pregunta de esta reunión aún no sale, cuándo sale.
+    pregunta: pregunta ? { salio: pregunta.salio, sale: pregunta.sale, texto: pregunta.salio ? '' : `La pregunta al equipo sale ${textoSalida(pregunta.sale)}` } : null,
   };
 }
 
@@ -106,6 +112,8 @@ export function estadoSemanalEnTexto(estado) {
     if (fila.cambiosMas) lineas.push(`  - y ${fila.cambiosMas} ${fila.cambiosMas === 1 ? 'cambio más' : 'cambios más'}`);
     if (!fila.cambios.length) lineas.push('  - Sin cambios en la semana');
     for (const t of fila.trabado) lineas.push(`  ! ${t}`);
+    for (const r of fila.equipo?.respuestas ?? []) lineas.push(`  > ${textoRespuesta(r)}`);
+    if (fila.equipo?.faltan?.length) lineas.push(`  > Sin responder: ${fila.equipo.faltan.join(', ')}`);
     lineas.push('');
   }
   return lineas.join('\n').trim();

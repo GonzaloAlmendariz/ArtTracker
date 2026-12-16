@@ -223,6 +223,32 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
               onCambio={(hora) => hora && guardar({ estadoSemanal: { ...espacio.estadoSemanal, hora } })} />
           </div>
         </section>
+        <section className="ajustes-espacio-bloque" aria-label="Pregunta semanal">
+          <span className="ajustes-espacio-titulo">
+            <strong>Pregunta semanal</strong>
+            <span className="ajustes-espacio-detalle">
+              La app pregunta a cada persona cómo va su parte en cada proyecto, en su espacio y en Novedades. Las respuestas
+              llegan al Estado semanal. Si ese día no se trabaja, sale el día de trabajo anterior.{espacio.preguntaSemanal.activa ? ` Hoy: los ${DIAS_LARGOS[espacio.preguntaSemanal.dia]} a las ${horaLegible(espacio.preguntaSemanal.hora)}.` : ' Hoy: apagada.'}
+            </span>
+          </span>
+          <Switch label="Preguntar cada semana" value={espacio.preguntaSemanal.activa}
+            onChange={(activa) => guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, activa } })} />
+          {espacio.preguntaSemanal.activa && (
+            <div className="jornada-horas">
+              <div className="jornada-dias" role="radiogroup" aria-label="Día de la pregunta">
+                {ORDEN_DIAS.map((dia) => (
+                  <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={espacio.preguntaSemanal.dia === dia}
+                    aria-pressed={espacio.preguntaSemanal.dia === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]}
+                    onClick={() => guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, dia } })}>
+                    {DIAS_INICIAL[dia]}
+                  </button>
+                ))}
+              </div>
+              <SelectorHora etiqueta="Hora de la pregunta" valor={espacio.preguntaSemanal.hora}
+                onCambio={(hora) => hora && guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, hora } })} />
+            </div>
+          )}
+        </section>
         <section className="ajustes-espacio-bloque" aria-label="Reporte al cliente">
           <span className="ajustes-espacio-titulo">
             <strong>Reporte al cliente</strong>

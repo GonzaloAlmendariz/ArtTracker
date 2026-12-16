@@ -8,7 +8,10 @@
 //   2. Manda el resumen diario por correo a quien le toque: en sus días de
 //      trabajo, desde la hora en que empieza su jornada, una vez por día, si lo
 //      tiene encendido y si hay algo pendiente. Como mucho MAX_CORREOS_POR_VUELTA
-//      por ejecución; los demás salen en la siguiente.
+//      por ejecución; los demás salen en la siguiente. (Apagado: la app no
+//      envía correos, decisión C9.)
+//   3. Deja la pregunta semanal (versión 2, tanda 12) en la bandeja de cada
+//      persona a quien se le pregunta, una vez por semana, cuando sale.
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { lecturaDeProyecto, modoDrive } from './drive.js';
@@ -23,6 +26,7 @@ import { carpetaIdDeUrl } from '../../../app/src/lib/drive-mapa.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { normalizarCorreo } from '../../../app/src/lib/identidad.js';
 import { diaEnZona, ZONA_NEGOCIO } from '../../../app/src/lib/operaciones/reloj.js';
+import { preguntaVigente, proyectosDePregunta, textoSalida } from '../../../app/src/lib/pregunta-semanal.js';
 
 export const CLAVE_TURNOS_DRIVE = 'novedades/drive-turnos.json';
 export const TURNO_DRIVE_MIN = 60;
@@ -134,11 +138,42 @@ export async function mandarResumenes(env, datos, { ahora = Date.now(), fetchImp
   return { enviados };
 }
 
+// La pregunta semanal en la bandeja: cuando sale, una novedad para cada
+// persona activa con correo (con la app abierta al equipo) que participa en
+// algún proyecto en marcha. La marca de la semana evita repetirla.
+export const PREFIJO_PREGUNTA = 'novedades/pregunta-semanal/';
+export async function avisarPreguntaSemanal(env, datos, { ahora = Date.now() } = {}) {
+  if (!datos || !leerEspacio(datos).equipoAbierto) return { avisadas: 0 };
+  const vigente = preguntaVigente(datos, new Date(ahora));
+  if (!vigente) return { avisadas: 0 };
+  const bucket = bucketDe(env);
+  const marca = `${PREFIJO_PREGUNTA}${vigente.semana}`;
+  if (await bucket.head(marca)) return { avisadas: 0 };
+  const en = new Date(ahora).toISOString();
+  const novedades = [];
+  for (const p of lista(datos.responsables)) {
+    if (!p?.id || p.estado === 'retirado' || !normalizarCorreo(p.correo)) continue;
+    const proyectos = proyectosDePregunta(datos, p.id);
+    if (!proyectos.length) continue;
+    novedades.push({
+      id: `pregunta-${vigente.semana}-${p.id}`,
+      en, para: p.id, tipo: 'pregunta',
+      texto: proyectos.length === 1 ? `¿Cómo va tu parte en ${proyectos[0].nombre} esta semana?` : '¿Cómo va tu parte en tus proyectos esta semana?',
+      detalle: `Responde en Tu espacio antes de la reunión de estatus, ${textoSalida(vigente.cierra)}.`,
+      ruta: '/equipo/tu-espacio',
+    });
+  }
+  const avisadas = novedades.length ? await guardarNovedades(bucket, novedades, { ahora }) : 0;
+  await bucket.put(marca, en);
+  return { avisadas };
+}
+
 export async function tareaProgramada(env, opciones = {}) {
   const leido = await leer(bucketDe(env));
   const datos = leido ? JSON.parse(leido.texto) : null;
   const resultado = {};
   try { resultado.drive = await revisarDrive(env, datos, opciones); } catch (e) { console.error('Drive programado:', e); }
   try { resultado.correo = await mandarResumenes(env, datos, opciones); } catch (e) { console.error('Resumen diario:', e); }
+  try { resultado.pregunta = await avisarPreguntaSemanal(env, datos, opciones); } catch (e) { console.error('Pregunta semanal:', e); }
   return resultado;
 }

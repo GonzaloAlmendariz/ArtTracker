@@ -1,0 +1,79 @@
+/* Rutinas del equipo en Tu espacio (tanda 12): pregunta semanal y reporte del
+   día. Cajas del arquetipo de Hoy; el estado se dice con tono de fondo,
+   icono y palabra, sin franjas ni brillos. */
+.rutina { display: grid; gap: var(--space-2); }
+.rutina-cabeza { display: grid; gap: var(--space-1); padding: 0 var(--space-5); }
+.rutina-cabeza .hoy-grupo-titulo { padding: 0; }
+.rutina-cabeza-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding-bottom: var(--space-2); }
+.rutina-cabeza-fila > span { display: grid; gap: var(--space-1); min-width: 0; }
+.rutina-frase { margin: 0; font-size: var(--text-note); color: var(--text-soft); line-height: 1.4; }
+.rutina-frase > span:not(.rutina-marca) { color: var(--text-soft); }
+
+.hoy-lectura .rutina-lista, .rutina-lista { list-style: none; margin: 0; padding: 0 var(--space-5) var(--space-3); display: grid; gap: var(--space-2); }
+.rutina-proyecto {
+  display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr); gap: var(--space-2) var(--space-4); align-items: start;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.rutina-proyecto:first-child { border-top: 0; }
+.rutina-proyecto .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.rutina-respondida { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.rutina-nota { font-size: var(--text-note); color: var(--text); overflow-wrap: anywhere; }
+.rutina-responder { display: grid; gap: var(--space-2); min-width: 0; }
+.rutina-botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.rutina-opciones { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.rutina-opcion {
+  min-height: var(--h-control);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface-paper); color: var(--text);
+  font: inherit; font-size: var(--text-note); cursor: pointer;
+}
+.rutina-opcion:hover { border-color: var(--primary-border); }
+.rutina-opcion:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.rutina-opcion[aria-pressed="true"] { font-weight: 600; background: var(--primary-soft); border-color: var(--primary-border); }
+.rutina-opcion[aria-pressed="true"][data-valor="bien"],
+.rutina-opcion[aria-pressed="true"][data-valor="terminada"] { background: var(--success-bg); color: var(--success-fg); }
+.rutina-opcion[aria-pressed="true"][data-valor="dudas"],
+.rutina-opcion[aria-pressed="true"][data-valor="trabada"],
+.rutina-opcion[aria-pressed="true"][data-valor="reprogramada"] { background: var(--warn-bg); color: var(--warn-fg); }
+
+.rutina-marca {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  font-size: var(--text-micro); font-weight: 600;
+  background: var(--surface-2); color: var(--text-soft);
+}
+.rutina-marca svg { width: var(--icon-compact); height: var(--icon-compact); }
+.rutina-marca[data-estado="bien"] { background: var(--success-bg); color: var(--success-fg); }
+.rutina-marca[data-estado="dudas"],
+.rutina-marca[data-estado="trabada"] { background: var(--warn-bg); color: var(--warn-fg); }
+
+.rutina-aviso { margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); }
+.rutina-ayuda { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+
+/* El formulario del reporte: un grupo por proyecto, una fila por tarea. */
+.rutina-reporte { display: grid; gap: var(--space-4); }
+.rutina-grupo { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.rutina-grupo > legend { padding: 0 0 var(--space-1); font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.rutina-tareas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.rutina-tarea {
+  display: grid; gap: var(--space-2); min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.rutina-tarea-titulo { display: grid; gap: 2px; min-width: 0; }
+.rutina-tarea-titulo strong { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.rutina-tarea-titulo small { font-size: var(--text-caption); color: var(--text-soft); }
+.rutina-extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); }
+.rutina-extra > * { min-width: 0; max-width: 100%; }
+.rutina-extra > button { justify-self: start; }
+
+@media (max-width: 767px) {
+  .rutina-tarea .rutina-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rutina-tarea .rutina-opcion { padding-inline: var(--space-2); }
+  .rutina-proyecto { grid-template-columns: minmax(0, 1fr); }
+  .rutina-cabeza, .hoy-lectura .rutina-lista { padding-inline: var(--space-4); }
+}

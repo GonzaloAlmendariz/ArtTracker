@@ -33,6 +33,8 @@ const LS_KEY = 'arttracker-data';
 const DEMO_NOVEDADES = import.meta.env.DEV && typeof window !== 'undefined' && !window.arttracker
   && new URLSearchParams(window.location.search).has('demo');
 const StoreCtx = createContext(null);
+// ?demo=equipo: los datos completos detrás de la vista del equipo.
+let demoEquipoCompleto = null;
 
 const backendLocal = {
   async load() {
@@ -49,7 +51,11 @@ const backendLocal = {
       // revisar sus pantallas (tanda 6) sin servidor.
       if (variante === 'equipo') {
         const { vistaEquipo } = await import('./operaciones/consultas.js');
-        return vistaEquipo(demoDataset());
+        // Con el reporte diario encendido (tanda 12). Los datos completos
+        // quedan aquí: las acciones del equipo se aplican sobre ellos, como
+        // en el servidor, y la pantalla recibe de nuevo su vista.
+        demoEquipoCompleto = demoDataset({ conReporte: true });
+        return vistaEquipo(demoEquipoCompleto);
       }
       return demoDataset({ conReunion: variante === 'reunion', conReporte: variante === 'reporte' });
     }
@@ -456,8 +462,10 @@ export function StoreProvider({ children }) {
   const accionDelEquipo = useCallback(async (operaciones, { personaId = null } = {}) => {
     const pedidos = [].concat(operaciones);
     if (DEMO_EQUIPO) {
-      const [{ aplicarLote }, { permisoDelEquipo }] = await Promise.all([import('./operaciones/index.js'), import('./operaciones/equipo.js')]);
-      const actual = latestData.current;
+      const [{ aplicarLote }, { permisoDelEquipo }, { vistaEquipo }] = await Promise.all([
+        import('./operaciones/index.js'), import('./operaciones/equipo.js'), import('./operaciones/consultas.js'),
+      ]);
+      const actual = demoEquipoCompleto ?? latestData.current;
       for (const pedido of pedidos) {
         const motivo = permisoDelEquipo(actual, personaId, pedido);
         if (motivo) return { ok: false, codigo: 'no_permitida', error: motivo };
@@ -465,9 +473,11 @@ export function StoreProvider({ children }) {
       const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
       const r = aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
       if (!r.ok) return { ok: false, codigo: r.codigo, error: [].concat(r.errores ?? []).join(' ') || 'No se pudo.' };
-      latestData.current = r.datos;
-      setData(r.datos);
-      return { ok: true, resultados: r.resultados, datos: r.datos };
+      if (demoEquipoCompleto) demoEquipoCompleto = r.datos;
+      const vista = demoEquipoCompleto ? vistaEquipo(r.datos) : r.datos;
+      latestData.current = vista;
+      setData(vista);
+      return { ok: true, resultados: r.resultados, datos: vista };
     }
     const r = await backendRef.current?.equipo?.operar(pedidos);
     if (r?.ok && r.datos) setData(migrarDatos(r.datos));
@@ -475,6 +485,17 @@ export function StoreProvider({ children }) {
   }, []);
 
   const vistaDelEquipo = esVistaDelEquipo(data);
+
+  // El reporte del día y la pregunta semanal de una persona (tanda 12). En la
+  // vista del equipo los arma el servidor (la vista no lleva reportes ni
+  // respuestas); con los datos completos (coordinación, demo), el navegador.
+  const leerRutinas = useCallback(async (personaId) => {
+    const { rutinasDePersona } = await import('./rutinas-equipo.js');
+    if (DEMO_EQUIPO && demoEquipoCompleto) return { ok: true, personaId, ...rutinasDePersona(demoEquipoCompleto, personaId) };
+    if (!esVistaDelEquipo(latestData.current)) return { ok: true, personaId, ...rutinasDePersona(latestData.current, personaId) };
+    const r = await backendRef.current?.equipo?.rutinas?.();
+    return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -507,11 +528,12 @@ export function StoreProvider({ children }) {
       chat: conServidor ? backendRef.current?.chat ?? null : null,
       // Lo que el equipo puede hacer (tanda 7): solo con servidor.
       accionDelEquipo: DEMO_EQUIPO || (conServidor && backendRef.current?.equipo) ? accionDelEquipo : null,
+      leerRutinas,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo, leerRutinas]
   );
   return (
     <StoreCtx.Provider value={value}>

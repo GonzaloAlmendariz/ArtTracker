@@ -375,6 +375,19 @@ export function crearBackendNube({
           return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
         }
       },
+      // Lo suyo (versión 2, tanda 12, GET /api/equipo/mio): el reporte del
+      // día y la pregunta semanal de la persona de la sesión.
+      async rutinas() {
+        try {
+          const respuesta = await fetchImpl(url('/api/equipo/mio'), { credentials: 'same-origin', cache: 'no-store' });
+          if (respuesta.status === 401) alSinSesion();
+          const r = await respuesta.json().catch(() => ({}));
+          if (!respuesta.ok || r?.ok === false) return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: r?.error ?? 'No se pudo leer.' };
+          return { ok: true, personaId: r.personaId ?? null, reporte: r.reporte ?? null, pregunta: r.pregunta ?? null };
+        } catch {
+          return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+        }
+      },
     },
     // Chat del equipo (versión 2, servicios/web/src/chat.js). Cada llamada
     // responde { ok, … } o { ok: false, codigo, error }; nunca lanza.

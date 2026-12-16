@@ -14,6 +14,7 @@
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
 //   GET  /api/equipo/vista       vista del equipo (coordinación; equipo si está abierta; ver equipo.js)
 //   POST /api/equipo/operaciones lo que el equipo puede hacer (lista corta; operaciones/equipo.js)
+//   GET  /api/equipo/mio         el reporte del día y la pregunta semanal de quien llama (equipo.js)
 //   …    /api/chat/*             chat del equipo (otro Durable Object; ver chat.js)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)

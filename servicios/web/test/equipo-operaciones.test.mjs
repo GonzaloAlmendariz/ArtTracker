@@ -154,3 +154,57 @@ test('con la app cerrada al equipo, tampoco lee Drive', async () => {
   const env = await preparar(false);
   assert.equal((await pedir(env, '/api/drive/proyectos/p1', { correo: ANA })).status, 403);
 });
+
+// ── Versión 2, tanda 12: pregunta semanal y reporte del día ────────────────
+// La pregunta sale hoy a las 00:00 (todos los días son de trabajo) y la
+// reunión es mañana: así está abierta sin depender del día en que corre.
+const diaLimaHoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+async function prepararPregunta() {
+  _olvidarLlaves();
+  const env = { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, EDITORES: EDITOR, DATOS: r2Falso() };
+  const hoy = new Date(`${diaLimaHoy()}T12:00:00Z`).getUTCDay();
+  const d = datos();
+  d.ajustes.espacio = {
+    equipoAbierto: true,
+    jornada: { dias: [0, 1, 2, 3, 4, 5, 6], inicio: '00:00', fin: '23:59' },
+    preguntaSemanal: { activa: true, dia: hoy, hora: '00:00' },
+    estadoSemanal: { dia: (hoy + 1) % 7, hora: '10:00' },
+  };
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: d, cabeceras: { 'if-none-match': '*' } });
+  assert.ok(r.ok, await r.text());
+  return env;
+}
+
+test('GET /api/equipo/mio trae la pregunta de la persona de la sesión, y nada de otros', async () => {
+  const env = await prepararPregunta();
+  const r = await pedir(env, '/api/equipo/mio', { correo: ANA });
+  assert.equal(r.status, 200);
+  const cuerpo = await r.json();
+  assert.equal(cuerpo.personaId, 'r-ana');
+  assert.equal(cuerpo.pregunta.abierta, true);
+  assert.deepEqual(cuerpo.pregunta.proyectos.map((p) => p.id), ['p1']);
+  assert.equal(cuerpo.reporte, null, 'sin el reporte encendido');
+  const ajeno = await (await pedir(env, '/api/equipo/mio', { correo: AJENO })).json();
+  assert.equal(ajeno.personaId, null);
+  assert.equal(ajeno.pregunta, null);
+});
+
+test('responde la pregunta semanal y la respuesta no viaja en la vista del equipo', async () => {
+  const env = await prepararPregunta();
+  const r = await operar(env, ANA, [{ op: 'equipo.responder_semana', args: { proyectoId: 'p1', estado: 'dudas', nota: 'Falta la muestra' } }]);
+  assert.equal(r.status, 200, await r.clone().text());
+  const guardada = (await leerDatos(env)).respuestasSemana;
+  assert.equal(guardada.length, 1);
+  assert.equal(guardada[0].personaId, 'r-ana');
+  assert.equal(guardada[0].nota, 'Falta la muestra');
+  const vista = await (await pedir(env, '/api/equipo/vista', { correo: BETO })).json();
+  assert.equal(vista.datos.respuestasSemana, undefined);
+  const mio = await (await pedir(env, '/api/equipo/mio', { correo: ANA })).json();
+  assert.equal(mio.pregunta.proyectos[0].respuesta.estado, 'dudas');
+});
+
+test('con la app cerrada al equipo, /api/equipo/mio no responde al equipo', async () => {
+  const env = await preparar(false);
+  const r = await pedir(env, '/api/equipo/mio', { correo: ANA });
+  assert.equal(r.status, 403);
+});

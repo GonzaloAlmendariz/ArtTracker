@@ -444,3 +444,14 @@ test('lo del equipo va a /api/equipo/operaciones y trae la vista de nuevo (tanda
   const mala = await backend.equipo.operar([{ op: 'entregable.eliminar', args: {} }]);
   assert.deepEqual([mala.ok, mala.codigo, mala.error], [false, 'no_permitida', 'no está']);
 });
+
+test('las rutinas de la persona se leen de /api/equipo/mio (tanda 12)', async () => {
+  const fetchImpl = async (url) => (url === '/api/equipo/mio'
+    ? new Response('{"ok":true,"personaId":"r1","reporte":null,"pregunta":{"abierta":true,"proyectos":[]}}')
+    : new Response('{"ok":false,"codigo":"equipo_cerrado"}', { status: 403 }));
+  const backend = crearBackendNube({ fetchImpl, alSinSesion: () => {} });
+  const r = await backend.equipo.rutinas();
+  assert.deepEqual([r.ok, r.personaId, r.pregunta.abierta], [true, 'r1', true]);
+  const cerrado = crearBackendNube({ fetchImpl: async () => new Response('{"ok":false,"codigo":"equipo_cerrado"}', { status: 403 }), alSinSesion: () => {} });
+  assert.deepEqual(await cerrado.equipo.rutinas().then((x) => [x.ok, x.codigo]), [false, 'equipo_cerrado']);
+});

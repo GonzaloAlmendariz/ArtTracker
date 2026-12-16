@@ -13,6 +13,7 @@ import { AnilloAvance } from '../../components/graficos.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
 import { IconEnCurso, IconEntregable, IconPendiente } from '../../lib/icons.js';
 import QueTeToca from './QueTeToca.jsx';
+import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
 import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
 import '../puerto/hoy.css';
@@ -64,7 +65,7 @@ function TuAvance({ avance }) {
 // cronograma y los proyectos en que participas. Solo lectura: cada fila abre
 // su lugar.
 export default function TuEspacio({ navegar, persona: elegida = null, onPersona }) {
-  const { data } = useStore();
+  const { data, accionDelEquipo } = useStore();
   const hoy = hoyISO();
   const sesion = usePersonaSesion();
   const equipo = esVistaDelEquipo(data);
@@ -82,6 +83,10 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const avance = useMemo(() => (personaId ? avanceDePersona(data, personaId, hoy) : null), [data, personaId, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [verTodo, setVerTodo] = useState(false);
+  // Pregunta semanal y reporte del día (tanda 12): solo en la vista del
+  // equipo, de la persona de la sesión (en la demo, la elegida).
+  const conRutinas = equipo && Boolean(accionDelEquipo) && Boolean(persona);
+  const [rutinas, recargarRutinas] = useRutinas(conRutinas ? personaId : null);
 
   const elegir = puedeElegir && (
     <Selector
@@ -116,6 +121,12 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
           ) : (
             <div className="lista-lectura">
               <div className="tu-espacio-principal">
+                {conRutinas && (
+                  <>
+                    <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />
+                    <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
+                  </>
+                )}
                 <section className="panel hoy-principal">
                   <QueTeToca lectura={lectura} proyectoDe={proyectoDe} navegar={navegar} />
                 </section>

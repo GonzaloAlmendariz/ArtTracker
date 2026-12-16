@@ -23,6 +23,10 @@ import {
   updMacro, confirmarActividadRealizada, addEvento, crearSerieDeEntregas, addTareaFija,
 } from './mutators.js';
 import { fechasDeSerie } from './serie-entregas.js';
+import { preguntadosEn, semanaParaReunion } from './pregunta-semanal.js';
+import { proximaReunion } from './estado-semanal.js';
+import { leerEspacio } from './espacio.js';
+import { proyectosEnMarcha as proyectosEnCurso } from './que-te-toca.js';
 
 // Pipe simple de producers inmutables (data) => data.
 const aplicar = (data, ...fns) => fns.reduce((acc, fn) => fn(acc), data);
@@ -255,6 +259,23 @@ function conReporteDelEquipo(datos, hoy) {
   };
 }
 
+// Pregunta semanal (tanda 12): algunas respuestas para la próxima reunión de
+// estatus, para que el Estado semanal muestre cómo dice el equipo que va.
+// Cada proyecto deja al menos a una persona sin responder.
+function conRespuestasSemana(datos, hoy) {
+  const reunion = proximaReunion(leerEspacio(datos).estadoSemanal, hoy, '00:00');
+  const objetivo = semanaParaReunion(datos, reunion);
+  if (!objetivo) return datos;
+  const guion = [['bien', ''], ['dudas', 'Falta confirmar la muestra con el cliente'], ['trabada', 'Esperamos la base del cliente desde el lunes']];
+  const respuestas = proyectosEnCurso(datos).slice(0, 3).flatMap((p, i) => {
+    const [persona] = preguntadosEn(datos, p);
+    if (!persona) return [];
+    const [estado, nota] = guion[i % guion.length];
+    return [{ id: `${objetivo.semana}|${p.id}|${persona.id}`, semana: objetivo.semana, proyectoId: p.id, personaId: persona.id, estado, ...(nota ? { nota } : {}), en: `${objetivo.sale.dia}T21:00:00.000Z` }];
+  });
+  return { ...datos, respuestasSemana: respuestas };
+}
+
 // `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
@@ -263,7 +284,7 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
   const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
-  const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
+  const datos = conRespuestasSemana(conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;

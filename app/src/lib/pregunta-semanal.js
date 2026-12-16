@@ -1,0 +1,209 @@
+// Pregunta semanal por proyecto (versión 2, tanda 12): una vez por semana, el
+// día y la hora que coordinación configura en Ajustes del espacio (de partida,
+// el jueves a las 15:00), la app pregunta a cada persona cómo va su parte en
+// cada proyecto en marcha en que participa. Tres respuestas (bien, con dudas,
+// trabada) y una línea. Las respuestas llegan juntas al Estado semanal, listas
+// para la reunión de estatus.
+//
+// La pregunta no escribe a nadie: aparece en Tu espacio y en la bandeja de
+// Novedades (la app no envía correos, decisión C9). Si el día elegido no es
+// laborable (feriado o fuera de la jornada del espacio), sale el día laborable
+// anterior de esa semana. Queda abierta hasta la reunión de estatus siguiente.
+//
+// Guardado: data.respuestasSemana = [{ semana, proyectoId, personaId, estado,
+// nota, en }], una por semana, proyecto y persona (responder de nuevo la
+// reemplaza). `semana` es el lunes de la semana de la pregunta (AAAA-MM-DD).
+//
+// Lógica pura: corre igual en la app y en el servidor.
+import { addDays, feriadosSet } from './domain.js';
+import { leerEspacio } from './espacio.js';
+import { participaEn } from './operaciones/equipo.js';
+import { proyectosEnMarcha } from './que-te-toca.js';
+import { diaEnZona, ZONA_NEGOCIO } from './operaciones/reloj.js';
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+export const RESPUESTAS_SEMANA = Object.freeze(['bien', 'dudas', 'trabada']);
+export const RESPUESTA_SEMANA_LABEL = Object.freeze({ bien: 'Bien', dudas: 'Con dudas', trabada: 'Trabada' });
+export const MAX_NOTA_SEMANA = 280;
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+const diaDe = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+const horaCorta = (hora) => String(hora ?? '').replace(/^0(\d)/, '$1');
+
+// El instante en Lima, como día y hora: { dia: 'AAAA-MM-DD', hora: 'HH:MM' }.
+export function momentoLima(ahora = new Date(), zona = ZONA_NEGOCIO) {
+  const instante = ahora instanceof Date ? ahora : new Date(ahora);
+  const partes = new Intl.DateTimeFormat('en-GB', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(instante);
+  const valor = (tipo) => partes.find((p) => p.type === tipo)?.value ?? '00';
+  return { dia: diaEnZona(instante, zona), hora: `${valor('hour')}:${valor('minute')}` };
+}
+const clave = ({ dia, hora }) => `${dia}T${hora}`;
+
+// Lunes de la semana de un día.
+export function semanaDe(iso) {
+  return addDays(iso, -((diaDe(iso) + 6) % 7));
+}
+
+export const ajustesPreguntaSemanal = (data) => leerEspacio(data).preguntaSemanal;
+
+// ¿Se trabaja ese día en el espacio? Días de la jornada y sin feriado.
+function laborable(data, iso, feriados) {
+  return leerEspacio(data).jornada.dias.includes(diaDe(iso)) && !feriados.has(iso);
+}
+
+// Cuándo sale la pregunta de una semana: el día configurado o, si no es
+// laborable, el laborable anterior dentro de la misma semana (si no hay, el
+// siguiente). Devuelve { dia, hora }.
+export function salidaDeLaSemana(data, semana) {
+  const { dia, hora } = ajustesPreguntaSemanal(data);
+  const feriados = feriadosSet(data);
+  const elegido = addDays(semana, (dia + 6) % 7);
+  if (laborable(data, elegido, feriados)) return { dia: elegido, hora };
+  for (let i = 1; i <= 6; i += 1) {
+    const antes = addDays(elegido, -i);
+    if (antes < semana) break;
+    if (laborable(data, antes, feriados)) return { dia: antes, hora };
+  }
+  for (let i = 1; i <= 6; i += 1) {
+    const despues = addDays(elegido, i);
+    if (despues > addDays(semana, 6)) break;
+    if (laborable(data, despues, feriados)) return { dia: despues, hora };
+  }
+  return { dia: elegido, hora };
+}
+
+// La reunión de estatus que sigue a un momento (estricto: la misma hora ya
+// cuenta como pasada).
+export function reunionDespuesDe(data, momento) {
+  const { dia, hora } = leerEspacio(data).estadoSemanal;
+  for (let i = 0; i <= 7; i += 1) {
+    const candidata = addDays(momento.dia, i);
+    if (diaDe(candidata) !== dia) continue;
+    if (i === 0 && hora <= momento.hora) continue;
+    return { dia: candidata, hora };
+  }
+  return { dia: addDays(momento.dia, 7), hora };
+}
+
+// La pregunta que corre ahora, si hay: la de esta semana desde que sale, o la
+// de la semana pasada mientras no llegue su reunión de estatus.
+// { semana, sale, cierra, abierta }.
+export function preguntaVigente(data, ahora = new Date()) {
+  const ajustes = ajustesPreguntaSemanal(data);
+  if (!ajustes.activa) return null;
+  const ya = momentoLima(ahora);
+  for (const semana of [semanaDe(ya.dia), addDays(semanaDe(ya.dia), -7)]) {
+    const sale = salidaDeLaSemana(data, semana);
+    const cierra = reunionDespuesDe(data, sale);
+    if (clave(sale) <= clave(ya) && clave(ya) < clave(cierra)) return { semana, sale, cierra, abierta: true };
+  }
+  return null;
+}
+
+// La próxima vez que sale la pregunta (para decirlo en pantalla).
+export function proximaSalida(data, ahora = new Date()) {
+  const ya = momentoLima(ahora);
+  for (const semana of [semanaDe(ya.dia), addDays(semanaDe(ya.dia), 7)]) {
+    const sale = salidaDeLaSemana(data, semana);
+    if (clave(sale) > clave(ya)) return { semana, ...sale };
+  }
+  return null;
+}
+
+// «el jueves 18 de diciembre a las 15:00» → aquí sin mes: «el jueves 18 a las 15:00».
+export function textoSalida({ dia, hora }) {
+  return `el ${DIAS[diaDe(dia)]} ${Number(dia.slice(8))} a las ${horaCorta(hora)}`;
+}
+
+// A quiénes se pregunta en un proyecto: personas activas que participan en
+// él, sin la persona de coordinación (su perfil).
+export function preguntadosEn(data, proyecto) {
+  const coordinacion = data?.ajustes?.miResponsableId ?? null;
+  return lista(data?.responsables)
+    .filter((r) => r?.id && r.estado !== 'retirado' && r.id !== coordinacion && participaEn(data, proyecto, r.id));
+}
+
+// Los proyectos en que se le pregunta a una persona.
+export function proyectosDePregunta(data, personaId) {
+  if (!personaId || personaId === data?.ajustes?.miResponsableId) return [];
+  return proyectosEnMarcha(data).filter((p) => participaEn(data, p, personaId));
+}
+
+export const respuestasSemana = (data) => lista(data?.respuestasSemana)
+  .filter((r) => r && ISO.test(r.semana ?? '') && r.proyectoId && r.personaId && RESPUESTAS_SEMANA.includes(r.estado));
+
+export function respuestaDe(data, semana, proyectoId, personaId) {
+  return respuestasSemana(data).find((r) => r.semana === semana && r.proyectoId === proyectoId && r.personaId === personaId) ?? null;
+}
+
+// Lo que ve una persona en Tu espacio: la pregunta vigente con sus proyectos
+// y lo que ya respondió, o cuándo sale la próxima.
+export function preguntaParaPersona(data, personaId, ahora = new Date()) {
+  if (!ajustesPreguntaSemanal(data).activa) return null;
+  const proyectos = proyectosDePregunta(data, personaId);
+  if (!proyectos.length) return null;
+  const vigente = preguntaVigente(data, ahora);
+  if (!vigente) return { abierta: false, proxima: proximaSalida(data, ahora), proyectos: [] };
+  return {
+    ...vigente,
+    proyectos: proyectos.map((p) => ({
+      id: p.id, nombre: p.nombre, codigo: p.codigo ?? '', color: p.color ?? '', icono: p.icono ?? null,
+      respuesta: respuestaDe(data, vigente.semana, p.id, personaId),
+    })),
+  };
+}
+
+// Productor: guarda (o reemplaza) la respuesta de una persona.
+export const guardarRespuestaSemana = ({ semana, proyectoId, personaId, estado, nota = '', en }) => (data) => {
+  const resto = lista(data?.respuestasSemana)
+    .filter((r) => !(r?.semana === semana && r?.proyectoId === proyectoId && r?.personaId === personaId));
+  const limpia = String(nota ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTA_SEMANA);
+  return {
+    ...data,
+    respuestasSemana: [...resto, { id: `${semana}|${proyectoId}|${personaId}`, semana, proyectoId, personaId, estado, ...(limpia ? { nota: limpia } : {}), en }],
+  };
+};
+
+// La semana cuyas respuestas van a una reunión: la última pregunta que salió
+// antes de ella.
+export function semanaParaReunion(data, reunion) {
+  const momento = { dia: reunion.fecha ?? reunion.dia, hora: reunion.hora };
+  for (const semana of [semanaDe(momento.dia), addDays(semanaDe(momento.dia), -7)]) {
+    const sale = salidaDeLaSemana(data, semana);
+    if (clave(sale) < clave(momento)) return { semana, sale };
+  }
+  return null;
+}
+
+// Para el Estado semanal: por proyecto, quién respondió y quién falta. Si la
+// pregunta para esa reunión aún no sale, `sale` dice cuándo y `salio` es false.
+// `ahora`: un instante o { dia, hora } de Lima.
+export function respuestasParaReunion(data, reunion, ahora = new Date()) {
+  if (!ajustesPreguntaSemanal(data).activa) return null;
+  const objetivo = semanaParaReunion(data, reunion);
+  if (!objetivo) return null;
+  const ya = ahora?.dia && ahora?.hora ? ahora : momentoLima(ahora);
+  const salio = clave(objetivo.sale) <= clave(ya);
+  const nombres = new Map(lista(data?.responsables).map((r) => [r.id, r.nombre]));
+  const porProyecto = new Map();
+  for (const p of proyectosEnMarcha(data)) {
+    const preguntados = preguntadosEn(data, p);
+    if (!preguntados.length) continue;
+    const respuestas = preguntados
+      .map((persona) => respuestaDe(data, objetivo.semana, p.id, persona.id))
+      .filter(Boolean)
+      .map((r) => ({ ...r, nombre: nombres.get(r.personaId) ?? 'Alguien del equipo' }));
+    const respondieron = new Set(respuestas.map((r) => r.personaId));
+    porProyecto.set(p.id, {
+      respuestas: respuestas.sort((a, b) => RESPUESTAS_SEMANA.indexOf(b.estado) - RESPUESTAS_SEMANA.indexOf(a.estado)),
+      faltan: preguntados.filter((persona) => !respondieron.has(persona.id)).map((persona) => persona.nombre),
+    });
+  }
+  return { semana: objetivo.semana, sale: objetivo.sale, salio, porProyecto };
+}
+
+export function textoRespuesta(r) {
+  return `${r.nombre}: ${RESPUESTA_SEMANA_LABEL[r.estado]}${r.nota ? `. ${r.nota}` : ''}`;
+}

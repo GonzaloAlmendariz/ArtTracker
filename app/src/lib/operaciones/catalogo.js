@@ -22,6 +22,8 @@ import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
+import { armarReporteEnApp, guardarReporteDia } from '../reporte-equipo.js';
+import { guardarRespuestaSemana, MAX_NOTA_SEMANA, preguntaVigente, proyectosDePregunta, RESPUESTAS_SEMANA } from '../pregunta-semanal.js';
 import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
@@ -1070,6 +1072,53 @@ const definiciones = [
       });
     },
     resumen: (a, d) => `Pedir mover «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» al ${a.fecha}`,
+  },
+  // ── Versión 2, tanda 12: pregunta semanal y reporte diario en la app ─────
+  {
+    nombre: 'equipo.responder_semana',
+    grupo: 'equipo',
+    titulo: 'Responder la pregunta semanal',
+    descripcion: 'Cuenta cómo va tu parte en un proyecto esta semana: bien, con dudas o trabada, con una línea opcional. La respuesta llega al Estado semanal.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID,
+      estado: { type: 'string', enum: [...RESPUESTAS_SEMANA], description: 'bien, dudas o trabada.' },
+      nota: { type: 'string', maxLength: MAX_NOTA_SEMANA, description: 'Una línea (opcional).' },
+    }, ['proyectoId', 'estado']),
+    construir: (a, d, ctx) => {
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién responde', 'no_permitida');
+      const vigente = preguntaVigente(d, new Date(ctx.ahora)) ?? falla('La pregunta de esta semana todavía no sale', 'conflicto');
+      if (!proyectosDePregunta(d, personaId).some((p) => p.id === a.proyectoId)) falla('Solo respondes por un proyecto en marcha en que participas', 'no_permitida');
+      if (a.estado === 'trabada' && !String(a.nota ?? '').trim()) falla('Cuenta en una línea qué la tiene trabada', 'invalida');
+      return guardarRespuestaSemana({ semana: vigente.semana, proyectoId: a.proyectoId, personaId, estado: a.estado, nota: a.nota ?? '', en: ctx.ahora });
+    },
+    resumen: (a, d) => `Responder cómo va «${nombreDe((d.proyectos ?? []).find((p) => p.id === a.proyectoId))}» esta semana`,
+  },
+  {
+    nombre: 'equipo.enviar_reporte',
+    grupo: 'equipo',
+    titulo: 'Enviar el reporte del día',
+    descripcion: 'Quien está en el reporte diario cuenta cómo le fue en cada tarea del día, lo que hizo fuera de la lista y una nota general. Enviarlo de nuevo el mismo día lo reemplaza.',
+    publica: false,
+    esquema: objeto({
+      proyectos: { type: 'array', maxItems: 60, items: ID, description: 'Proyectos en que trabajó hoy.' },
+      tareas: {
+        type: 'array', maxItems: 80, description: 'Estado de cada tarea de su hoja.',
+        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 } }, ['clave', 'avance']),
+      },
+      extras: {
+        type: 'array', maxItems: 40, description: 'Otro trabajo del día, por proyecto (o sin proyecto).',
+        items: objeto({ proyectoId: { type: ['string', 'null'], maxLength: 120 }, nota: { type: 'string', maxLength: 1500 } }, ['nota']),
+      },
+      general: { type: 'string', maxLength: 2000, description: 'Nota general (opcional).' },
+    }),
+    construir: (a, d, ctx) => {
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién envía', 'no_permitida');
+      const { reporte, error } = armarReporteEnApp(d, personaId, a, new Date(ctx.ahora));
+      if (error) falla(error, 'invalida');
+      return guardarReporteDia(reporte);
+    },
+    resumen: () => 'Enviar el reporte del día',
   },
 ];
 

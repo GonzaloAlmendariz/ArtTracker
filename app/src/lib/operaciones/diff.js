@@ -3,7 +3,7 @@
 // colección. Las sublistas del proyecto (fases, entregables, insumos) se
 // tratan como colecciones propias con su `proyectoId`.
 
-const COLECCIONES = ['proyectos', 'macros', 'micros', 'bitacora', 'eventos', 'responsables', 'feriados', 'lecciones', 'oportunidades', 'reportesDia', 'cierresDia', 'tareasFijas', 'disponibilidades', 'gruposEquipo', 'historialSistema', 'propuestas'];
+const COLECCIONES = ['proyectos', 'macros', 'micros', 'bitacora', 'eventos', 'responsables', 'feriados', 'lecciones', 'oportunidades', 'reportesDia', 'respuestasSemana', 'cierresDia', 'tareasFijas', 'disponibilidades', 'gruposEquipo', 'historialSistema', 'propuestas'];
 export const SUBLISTAS = ['etapas', 'entregables', 'insumos', 'riesgos', 'controles', 'controlHistorial', 'cronogramaImportaciones', 'campoRegistros'];
 // Registro que el dominio lleva solo; no se muestra como cambio de campo.
 const CAMPOS_DE_REGISTRO = new Set(['historial', 'transiciones', 'cambiosFecha']);

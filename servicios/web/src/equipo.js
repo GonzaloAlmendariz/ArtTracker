@@ -1,6 +1,7 @@
 // Vista del equipo (tanda 3 del plan del equipo): GET /api/equipo/vista.
 // También GET /api/equipo/preparacion (tanda 7): qué falta para abrir la app
-// al equipo, solo coordinación.
+// al equipo, solo coordinación; y GET /api/equipo/mio (versión 2, tanda 12):
+// el reporte del día y la pregunta semanal de la persona de la sesión.
 //
 // Devuelve la lectura que arma vistaEquipo (app/src/lib/operaciones/consultas.js):
 // el trabajo de todos, sin las vistas de gestión ni los secretos. La lectura y
@@ -19,6 +20,7 @@ import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import { diaLima, registrarActividad } from './actividad.js';
 import { equipoEntra, googleActivo } from './google.js';
+import { rutinasDePersona } from '../../../app/src/lib/rutinas-equipo.js';
 
 // Visitas (tanda 7, medidas de la prueba): la primera vez al día de Lima que
 // alguien del equipo abre su vista queda una entrada «visita» en el registro
@@ -64,6 +66,7 @@ export async function rutaEquipo(request, env, usuario, ruta) {
     if (rolDeUsuario(usuario) !== 'coordinacion') return json({ ok: false, error: 'Solo coordinación.' }, 403);
     return json({ ok: true, accesoAbierto: usuario?.abierto === true, google: googleActivo(env), googleEquipo: equipoEntra(env) });
   }
+  if (ruta === '/api/equipo/mio') return rutinasDeSesion(request, env, usuario);
   if (ruta !== '/api/equipo/vista') return json({ ok: false, error: 'No existe.' }, 404);
   if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido.' }, 405);
   const leido = await leer(bucketDe(env));
@@ -79,4 +82,21 @@ export async function rutaEquipo(request, env, usuario, ruta) {
   }
   if (rol !== 'coordinacion' && datos) await registrarVisita(bucketDe(env), datos, usuario);
   return json({ ok: true, rol, datos: datos ? vistaEquipo(datos) : null });
+}
+
+// Lo suyo: el reporte del día y la pregunta semanal de quien llama. Solo de
+// su persona; nunca los reportes ni las respuestas de otros.
+async function rutinasDeSesion(request, env, usuario, { ahora = new Date() } = {}) {
+  if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido.' }, 405);
+  const rol = rolDeUsuario(usuario);
+  if (rol !== 'coordinacion' && usuario?.abierto) {
+    return json({ ok: false, codigo: 'acceso_abierto', error: 'Con el acceso abierto la app no se abre al equipo.' }, 403);
+  }
+  const leido = await leer(bucketDe(env));
+  const datos = leido ? JSON.parse(leido.texto) : null;
+  if (rol !== 'coordinacion' && !leerEspacio(datos).equipoAbierto) {
+    return json({ ok: false, codigo: 'equipo_cerrado', error: 'La vista del equipo todavía no está abierta.' }, 403);
+  }
+  const yo = datos ? quienEs(datos, usuario) : {};
+  return json({ ok: true, personaId: yo.personaId ?? null, ...rutinasDePersona(datos, yo.personaId ?? null, ahora) });
 }

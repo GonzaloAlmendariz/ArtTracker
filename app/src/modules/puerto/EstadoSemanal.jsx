@@ -8,6 +8,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
+import { RESPUESTA_SEMANA_LABEL } from '../../lib/pregunta-semanal.js';
 import { IconCopiar, IconSecEsperas } from '../../lib/icons.js';
 import './estado-semanal.css';
 
@@ -36,7 +37,29 @@ function FilaEstudio({ fila, onAbrir }) {
           </ul>
         ) : <p className="semanal-nada">Nada trabado</p>}
       </div>
+      {fila.equipo && <RespuestasEquipo equipo={fila.equipo} />}
     </li>
+  );
+}
+
+// Lo que contó el equipo en la pregunta semanal (tanda 12): una línea por
+// persona, con su respuesta como marca de tono y palabra.
+function RespuestasEquipo({ equipo }) {
+  return (
+    <div className="semanal-bloque semanal-equipo">
+      <h4 className="micro-label">Cómo dice el equipo que va</h4>
+      {equipo.respuestas.length ? (
+        <ul>
+          {equipo.respuestas.map((r) => (
+            <li key={r.personaId}>
+              <span className="semanal-salud" data-tono={r.estado === 'bien' ? 'bien' : 'atento'}>{RESPUESTA_SEMANA_LABEL[r.estado]}</span>
+              <span><strong>{r.nombre}</strong>{r.nota ? `: ${r.nota}` : ''}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="semanal-nada">Nadie respondió todavía</p>}
+      {equipo.faltan.length > 0 && equipo.respuestas.length > 0 && <p className="semanal-nada">Sin responder: {equipo.faltan.join(', ')}</p>}
+    </div>
   );
 }
 
@@ -56,7 +79,7 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
     <ViewRegion
       className="semanal"
       title={estado.titulo}
-      description={estado.periodo}
+      description={estado.pregunta?.texto ? `${estado.periodo}. ${estado.pregunta.texto}.` : estado.periodo}
       meta={<Cifras items={[
         { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
         estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },
