@@ -304,3 +304,26 @@ test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibu
   await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: null } });
   assert.equal((await (await pedir(env, '/api/chat')).json()).avatares.r1, undefined);
 });
+
+test('avisos del trabajo: una nota nueva en la bitácora se avisa en el canal del proyecto', async () => {
+  const env = await preparar();
+  const etag = (await pedir(env, '/api/datos')).headers.get('etag');
+  const cambiados = {
+    ...datos(true),
+    bitacora: [{ id: 'b1', proyectoId: 'p1', tipo: 'observacion', texto: 'Dos encuestadores saltaron la pregunta 12', autorId: 'r2', fecha: '2026-12-16' }],
+  };
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: cambiados, cabeceras: { 'if-match': etag } });
+  assert.equal(r.status, 200);
+  const { mensajes } = await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json();
+  assert.equal(mensajes.length, 1);
+  assert.equal(mensajes[0].aviso, true);
+  assert.equal(mensajes[0].texto, 'Luis agregó una observación a la bitácora: @[Dos encuestadores saltaron la pregunta 12](nota:p1/b1)');
+  // Quien guardó no lo tiene como no leído; el equipo sí.
+  const deAna = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(deAna.canales.find((c) => c.id === 'p:p1').noLeidos, 1);
+  // Apagados en los ajustes, no se publican.
+  const etag2 = r.headers.get('etag');
+  const apagado = { ...cambiados, ajustes: { ...cambiados.ajustes, chat: { avisos: false } }, bitacora: [...cambiados.bitacora, { id: 'b2', proyectoId: 'p1', tipo: 'avance', texto: 'Otra', fecha: '2026-12-16' }] };
+  assert.equal((await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: apagado, cabeceras: { 'if-match': etag2 } })).status, 200);
+  assert.equal((await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json()).mensajes.length, 1);
+});

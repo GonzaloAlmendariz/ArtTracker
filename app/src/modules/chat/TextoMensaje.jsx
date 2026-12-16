@@ -3,6 +3,7 @@
 // dicen de qué proyecto y entregable es el archivo, si la app lo sabe.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { rutaDeNota } from '../../lib/chat-avisos.js';
 import { useStore } from '../../lib/store.jsx';
 import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
 import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
@@ -132,6 +133,7 @@ function TextoConPiezas({ texto, data }) {
   const drives = partes.filter((p) => p.tipo === 'drive');
 
   const ir = (parte) => {
+    if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) navigate(ruta); return; }
     if (parte.clase === 'proyecto') navigate(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
     if (parte.clase === 'entregable') {
       const [proyectoId, entregableId] = parte.valor.split('/');
@@ -151,8 +153,8 @@ function TextoConPiezas({ texto, data }) {
           if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
           if (p.clase === 'tarea' || p.clase === 'propuesta') return null;
           return (
-            <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : 'Abrir el entregable'}>
-              #{p.texto}
+            <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}>
+              {p.clase === 'nota' ? `«${p.texto}»` : `#${p.texto}`}
             </button>
           );
         })}

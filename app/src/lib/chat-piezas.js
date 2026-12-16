@@ -9,7 +9,7 @@ import { sugerenciasDeFecha } from './fechas-naturales.js';
 import { normalizar } from './piezas-de-corrido.js';
 
 export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
-const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta|estado):([^)\n]*)\)/g;
+const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta|estado|nota):([^)\n]*)\)/g;
 const ENLACE = /https?:\/\/[^\s<>()]+[^\s<>().,;:!?¿¡"'»]/g;
 const MAX_OPCIONES = 6;
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -65,6 +65,7 @@ export function textoLegible(texto = '') {
   return partesDeMensaje(cuerpo).map((p) => {
     if (p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta')) return '';
     if (p.tipo === 'pieza' && p.clase === 'estado') return p.texto;
+    if (p.tipo === 'pieza' && p.clase === 'nota') return `«${p.texto}»`;
     if (p.tipo === 'pieza') return `${p.clase === 'persona' ? '@' : p.clase === 'fecha' ? '' : '#'}${p.texto}`;
     if (p.tipo === 'drive') return 'enlace de Drive';
     if (p.tipo === 'enlace') return p.url;

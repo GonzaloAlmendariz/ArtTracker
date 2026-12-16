@@ -90,6 +90,31 @@
   font-size: 11px;
   font-weight: 500;
 }
+.chat-aviso {
+  align-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: min(36rem, 92%);
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: var(--text-note);
+  line-height: 1.4;
+}
+.chat-aviso > svg { flex: none; align-self: center; color: var(--primary); }
+.chat-aviso > div, .chat-aviso p { min-width: 0; }
+.chat-aviso p { margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.45; }
+.chat-aviso .chat-pieza {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  text-align: start;
+  white-space: normal;
+}
+.chat-aviso time { flex: none; font-size: 11px; }
 .chat-vacio {
   display: grid;
   justify-items: center;
@@ -391,7 +416,7 @@
   font-weight: 600;
   cursor: default;
 }
-button.chat-pieza { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent); text-underline-offset: 2px; }
+button.chat-pieza { min-height: 0; min-width: 0; line-height: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent); text-underline-offset: 2px; }
 button.chat-pieza:hover { background: var(--primary-soft); }
 .chat-pieza[data-clase="fecha"] { color: var(--text); background: color-mix(in srgb, var(--primary) 10%, transparent); font-weight: 500; }
 .chat-globo a { color: var(--primary); overflow-wrap: anywhere; }
@@ -639,3 +664,7 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   .editor-avatar-lienzo .chat-iniciales[data-tamano="enorme"] { width: 6.5rem; height: 6.5rem; }
 }
 .editor-avatar-aviso { margin: 0; color: var(--danger-fg); font-size: var(--text-note); }
+
+/* Las piezas son enlaces dentro del texto: no llevan el alto táctil de los
+   botones del teléfono (barra-inferior.css), que partía la línea. */
+.app-shell .app-main button.chat-pieza { display: inline; min-height: 0; }

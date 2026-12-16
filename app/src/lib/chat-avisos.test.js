@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { avisosDelCambio, etiquetaDeNota, MAX_AVISOS_POR_PROYECTO, rutaDeNota } from './chat-avisos.js';
+import { partesDeMensaje, textoLegible } from './chat-piezas.js';
+
+const base = () => ({
+  proyectos: [{ id: 'p1', nombre: 'Estudio', etapaEstudio: 'campo', entregables: [{ id: 'e1', nombre: 'Base de datos', fecha: '2026-12-10' }] }],
+  responsables: [{ id: 'r1', nombre: 'Ulises' }],
+  bitacora: [],
+});
+
+test('una nota nueva de la bitácora se avisa con su autor y un enlace a la nota', () => {
+  const antes = base();
+  const despues = { ...base(), bitacora: [{ id: 'b1', proyectoId: 'p1', tipo: 'observacion', texto: '**Observación:** Los encuestadores 3 y 7 no aplicaron el filtro', autorId: 'r1' }] };
+  const [aviso] = avisosDelCambio(antes, despues, { autor: { nombre: 'Coordinación' } });
+  assert.equal(aviso.canal, 'p:p1');
+  assert.equal(textoLegible(aviso.texto), 'Ulises agregó una observación a la bitácora: «Los encuestadores 3 y 7 no aplicaron el filtro»');
+  const pieza = partesDeMensaje(aviso.texto).find((p) => p.tipo === 'pieza');
+  assert.equal(pieza.clase, 'nota');
+  assert.equal(rutaDeNota(pieza.valor), '/gestion-area/bitacora?modo=diario&proyecto=p1&entrada=b1');
+});
+
+test('etapa, producto nuevo y plazo movido se avisan; sin cambios, nada', () => {
+  assert.deepEqual(avisosDelCambio(base(), base()), []);
+  const despues = base();
+  despues.proyectos[0].etapaEstudio = 'procesamiento';
+  despues.proyectos[0].entregables = [{ id: 'e1', nombre: 'Base de datos', fecha: '2026-12-17' }, { id: 'e2', nombre: 'Informe' }];
+  const textos = avisosDelCambio(base(), despues, { autor: { nombre: 'Ana' } }).map((a) => textoLegible(a.texto));
+  assert.deepEqual(textos, [
+    'Ana pasó el proyecto a la etapa «Procesamiento»',
+    'Cambió el plazo de #Base de datos: pasó del 10 al 17 de diciembre',
+    'Ana agregó el producto #Informe',
+  ]);
+});
+
+test('un guardado grande deja una sola línea por proyecto, y nada fuera de los proyectos', () => {
+  const despues = base();
+  despues.bitacora = Array.from({ length: MAX_AVISOS_POR_PROYECTO + 2 }, (_, i) => ({ id: `b${i}`, proyectoId: 'p1', texto: `n${i}` }));
+  despues.bitacora.push({ id: 'suelta', proyectoId: 'otro', texto: 'x' }, { id: 'sin', texto: 'sin proyecto' });
+  const avisos = avisosDelCambio(base(), despues, { autor: { nombre: 'Ana' } });
+  assert.deepEqual(avisos, [{ canal: 'p:p1', texto: `Ana hizo ${MAX_AVISOS_POR_PROYECTO + 2} cambios en el proyecto` }]);
+});
+
+test('la etiqueta de una nota es corta y sin marcas', () => {
+  assert.equal(etiquetaDeNota('**Decisión:** Se _amplía_ la muestra'), 'Se amplía la muestra');
+  assert.ok(etiquetaDeNota('x'.repeat(200)).length <= 70);
+  assert.equal(etiquetaDeNota(''), 'nota');
+  assert.equal(rutaDeNota('solo'), null);
+});

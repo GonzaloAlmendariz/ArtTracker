@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlerta, IconCerrar, IconEnviar, IconObservacion, IconResponder } from '../../lib/icons.js';
+import { IconAlerta, IconCerrar, IconEnviar, IconHistorial, IconObservacion, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
@@ -129,8 +129,19 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           const autor = nombreDeAutor(primero, estado);
           const dia = diaDeMensaje(primero.en);
           const nuevoDia = i === 0 || diaDeMensaje(grupos[i - 1].mensajes[0].en) !== dia;
+          const marcaDia = nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>;
+          if (grupo.aviso) {
+            return [
+              marcaDia,
+              <li key={primero.id} className="chat-aviso" data-mensaje-id={primero.id}>
+                <IconHistorial size={14} aria-hidden="true" />
+                <TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} />
+                <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
+              </li>,
+            ];
+          }
           return [
-            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
+            marcaDia,
             <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
               {!propio && tipo !== 'directo' && <Avatar nombre={autor} clave={claveDeAvatar({ autorId: primero.autorId })} tamano="chica" />}
               <div className="chat-globos">

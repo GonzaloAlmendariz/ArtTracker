@@ -36,6 +36,7 @@ import { claveDeAvatar } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
+import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
 import { almacenR2 } from './modulos.js';
 
 const CABECERAS = {
@@ -73,6 +74,31 @@ export function quienEnElChat(datos, usuario) {
     personaId: yo.personaId ?? null,
     nombre: yo.nombre ?? (coordinacion ? 'Coordinación' : null),
   };
+}
+
+// Tras un guardado: los avisos del trabajo en el canal de cada proyecto
+// («Ulises agregó una observación a la bitácora: …»). Nunca hace fallar el
+// guardado. Se apagan con ajustes.chat.avisos = false.
+export async function avisarEnElChat(env, antes, despues, usuario) {
+  try {
+    if (!env?.CHAT || !antes || !despues || despues?.ajustes?.chat?.avisos === false) return 0;
+    const quien = quienEnElChat(despues, usuario);
+    if (quien.error) return 0;
+    const avisos = avisosDelCambio(antes, despues, { autor: { nombre: quien.nombre } })
+      .filter((a) => puedeEnCanal(despues, quien, a.canal));
+    const chat = chatDO(env.CHAT);
+    for (const a of avisos) {
+      // eslint-disable-next-line no-await-in-loop
+      await chat.pedir({
+        op: 'publicar', canal: a.canal, texto: a.texto, aviso: true,
+        autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+      });
+    }
+    return avisos.length;
+  } catch (e) {
+    console.error('No se pudieron publicar los avisos en el chat:', e);
+    return 0;
+  }
 }
 
 // ¿Puede leer y escribir en este canal?
