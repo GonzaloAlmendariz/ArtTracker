@@ -112,4 +112,9 @@ test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () =>
   const delAcuerdo = reporte.tareas.find((t) => t.clave === acuerdo.clave);
   assert.equal(delAcuerdo?.avance, 'terminada');
   assert.equal(delAcuerdo?.nota, 'Lista');
+  // Al editar, aunque llegue la respuesta vieja del acuerdo, manda la de la tarea.
+  const editado = armarReporteEnApp(d, 'r-uli', { tareas: [
+    { clave: acuerdo.clave, avance: 'avance', nota: 'vieja' }, { clave: 'macro:m1', avance: 'trabada', nota: 'Falta la base' },
+  ] }, a('16:30')).reporte;
+  assert.deepEqual(editado.tareas.map((t) => [t.clave, t.avance, t.nota]), [['macro:m1', 'trabada', 'Falta la base'], [acuerdo.clave, 'trabada', 'Falta la base']]);
 });

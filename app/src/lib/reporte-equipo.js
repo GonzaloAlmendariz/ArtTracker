@@ -372,7 +372,9 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
   const vistas = new Set();
   const tareas = lista(entrada.tareas).slice(0, 80).flatMap((t) => {
     const tarea = porClave.get(t?.clave);
-    if (!tarea || vistas.has(tarea.clave) || !AVANCES.includes(t.avance)) return [];
+    // Un acuerdo unido a una tarea del plan no se responde aparte: toma
+    // siempre la respuesta actual de esa tarea (abajo).
+    if (!tarea || tarea.igualA || vistas.has(tarea.clave) || !AVANCES.includes(t.avance)) return [];
     if (t.avance === 'reprogramada' && !tarea.evento) return [];
     vistas.add(tarea.clave);
     return [{ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) }];
@@ -381,7 +383,7 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
   // presenta una vez y recibe la misma respuesta, como en el formulario
   // externo: el Cierre del día busca cada tarea por su propia clave.
   for (const tarea of hoja.tareas) {
-    if (!tarea.igualA || vistas.has(tarea.clave)) continue;
+    if (!tarea.igualA) continue;
     const original = tareas.find((t) => t.clave === tarea.igualA);
     if (!original) continue;
     vistas.add(tarea.clave);
