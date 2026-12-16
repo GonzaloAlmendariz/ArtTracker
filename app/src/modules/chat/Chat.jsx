@@ -27,11 +27,19 @@ function useAltoVisible(ref, activo) {
     const ajustar = () => {
       el.style.setProperty('--alto-visible', `${Math.round(vista.height)}px`);
       el.style.setProperty('--arriba-visible', `${Math.round(vista.offsetTop)}px`);
+      // Con el teclado abierto no hace falta el margen de la barra de inicio
+      // del iPhone: sin esto queda un hueco entre el cuadro y el teclado.
+      const teclado = (globalThis.innerHeight || 0) - vista.height > 120;
+      if (teclado) el.dataset.teclado = 'si'; else delete el.dataset.teclado;
     };
     ajustar();
     vista.addEventListener('resize', ajustar);
     vista.addEventListener('scroll', ajustar);
-    return () => { vista.removeEventListener('resize', ajustar); vista.removeEventListener('scroll', ajustar); };
+    return () => {
+      vista.removeEventListener('resize', ajustar);
+      vista.removeEventListener('scroll', ajustar);
+      delete el.dataset.teclado;
+    };
   }, [ref, activo]);
 }
 
