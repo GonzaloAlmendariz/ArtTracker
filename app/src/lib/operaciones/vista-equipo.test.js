@@ -123,3 +123,9 @@ test('los pasos de cada actividad llegan al equipo solo con texto y si están he
   const vista = vistaEquipo(d);
   assert.deepEqual(vista.micros[0].pasos, [{ id: 'p1', texto: 'Armar base', hecho: true }]);
 });
+
+test('la carpeta de Drive del proyecto llega al equipo para adjuntar archivos (tanda 7)', () => {
+  const d = conGestion();
+  d.proyectos[0].driveUrl = 'https://drive.google.com/drive/folders/CARPETA_123';
+  assert.equal(vistaEquipo(d).proyectos[0].driveUrl, 'https://drive.google.com/drive/folders/CARPETA_123');
+});

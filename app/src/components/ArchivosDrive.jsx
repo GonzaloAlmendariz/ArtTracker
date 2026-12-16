@@ -60,6 +60,8 @@ function FilaArchivo({ archivo, hoy }) {
 
 export default function ArchivosDrive({ proyecto, hoy }) {
   const drive = useLecturaDrive(proyecto);
+  // El equipo lee la última lectura; «Actualizar ahora» es de coordinación.
+  const { vistaDelEquipo = false } = useStore();
   const { lectura } = drive;
   const avisos = useMemo(() => avisosDeArchivos(proyecto, lectura), [proyecto, lectura]);
   const nombreEntregable = (id) => proyecto.entregables?.find((e) => e.id === id)?.nombre ?? '';
@@ -72,7 +74,7 @@ export default function ArchivosDrive({ proyecto, hoy }) {
       <header className="archivos-drive-cabeza">
         <h3 className="micro-label">Archivos en Drive</h3>
         {lectura?.actualizado && <span className="archivos-drive-fecha">Leído {cuandoConHora(lectura.actualizado, hoy)}</span>}
-        <Button label={drive.cargando ? 'Leyendo…' : 'Actualizar ahora'} variant="ghost" size="sm" onClick={drive.actualizar} isDisabled={drive.cargando} />
+        {!vistaDelEquipo && <Button label={drive.cargando ? 'Leyendo…' : 'Actualizar ahora'} variant="ghost" size="sm" onClick={drive.actualizar} isDisabled={drive.cargando} />}
       </header>
       {drive.motivo && <p className="archivos-drive-motivo">{drive.motivo}</p>}
       {drive.error && lectura && <p className="archivos-drive-motivo">No se pudo leer Drive ahora; esta es la última lectura.</p>}
