@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlerta, IconCerrar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
+import { IconCerrar, IconCopiar, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
@@ -21,6 +21,8 @@ import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
+import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
+import { marcaDeMensaje } from '../../lib/chat-marcas.js';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
@@ -40,13 +42,13 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [elegida, setElegida] = useState(0);
   const [menuCerrado, setMenuCerrado] = useState(false);
   const [respondiendo, setRespondiendo] = useState(null);
-  const [urgente, setUrgente] = useState(false);
+  const [marca, setMarca] = useState(null);
   const [menuDe, setMenuDe] = useState(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
   const hoy = hoyISO();
 
-  useEffect(() => { setTexto(''); setPiezas([]); setRespondiendo(null); setUrgente(false); }, [canal]);
+  useEffect(() => { setTexto(''); setPiezas([]); setRespondiendo(null); setMarca(null); }, [canal]);
   const listaRef = useRef(null);
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
@@ -124,8 +126,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const demasiadoLargo = largo > MAX_TEXTO_CHAT;
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
-    const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(urgente ? { urgente: true } : {}) };
-    if (await enviar(textoConPiezas(texto, piezas), opciones)) { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setUrgente(false); }
+    const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(marca ? { marca, ...(marca === 'urgente' ? { urgente: true } : {}) } : {}) };
+    if (await enviar(textoConPiezas(texto, piezas), opciones)) { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); }
   };
 
   return (
@@ -194,7 +196,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
-      <div className="chat-escribir" data-urgente={urgente ? '' : undefined}>
+      <div className="chat-escribir" data-marca={marca ?? undefined}>
         {respondiendo && (
           <div className="chat-respondiendo">
             <IconResponder size={14} aria-hidden="true" />
@@ -217,16 +219,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} className="chat-accion chat-poner-emoji" alignment="start">
           <IconEmoji size={16} aria-hidden="true" />
         </SelectorEmoji>
-        <button
-          type="button"
-          className="chat-accion chat-marcar-urgente"
-          aria-pressed={urgente}
-          aria-label={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
-          title={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
-          onClick={() => setUrgente((v) => !v)}
-        >
-          <IconAlerta size={16} aria-hidden="true" />
-        </button>
+        <MarcaMensaje marca={marca} onMarca={setMarca} />
         <TextArea
           label="Mensaje"
           isLabelHidden
@@ -310,11 +303,11 @@ function Globo({ m, propio, canal, estado, respuestas, citaBorrada, menuAbierto,
       tabIndex={-1}
       data-mensaje-id={m.id}
       data-borrado={m.borradoEn ? '' : undefined}
-      data-urgente={m.urgente ? '' : undefined}
+      data-marca={marcaDeMensaje(m) ?? undefined}
       data-presionando={presionando || menuAbierto ? '' : undefined}
       {...manejadores}
     >
-      {m.urgente && <span className="chat-urgente-marca"><IconAlerta size={12} aria-hidden="true" />Urgente</span>}
+      {!m.borradoEn && <EtiquetaMarca marca={marcaDeMensaje(m)} />}
       {m.respondeA && (
         <button type="button" className="chat-cita" onClick={() => onIr(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
           <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
@@ -325,6 +318,19 @@ function Globo({ m, propio, canal, estado, respuestas, citaBorrada, menuAbierto,
       {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
       {!m.borradoEn && m.reacciones?.length > 0 && (
         <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />
+      )}
+      {!m.borradoEn && (
+        // Pantalla ancha: al pasar el puntero, los botones aparecen al lado del
+        // globo y se quedan un momento al salir, para alcanzarlos sin apuro.
+        <span className="chat-globo-acciones" role="toolbar" aria-label="Acciones del mensaje">
+          <SelectorEmoji etiqueta="Reaccionar" rapidas marcadas={misReacciones(m, estado)} onElegir={onReaccionar} alignment={propio ? 'end' : 'start'}>
+            <IconReaccionar size={15} aria-hidden="true" />
+          </SelectorEmoji>
+          <button type="button" onClick={onResponder} aria-label="Responder" title="Responder"><IconResponder size={15} aria-hidden="true" /></button>
+          {onObservacion && <button type="button" onClick={onObservacion} aria-label="Guardar como observación del proyecto" title="Guardar como observación"><IconObservacion size={15} aria-hidden="true" /></button>}
+          {copiar && <button type="button" onClick={copiar} aria-label="Copiar texto" title="Copiar texto"><IconCopiar size={15} aria-hidden="true" /></button>}
+          {propio && <button type="button" data-peligro="" onClick={onBorrar} aria-label="Borrar" title="Borrar"><IconEliminar size={15} aria-hidden="true" /></button>}
+        </span>
       )}
       {!m.borradoEn && (
         <MenuMensaje

@@ -7,7 +7,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
-import { AppSidebar } from '../components/AppSidebar.jsx';
+import { AppSidebar, tieneC } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
 import BarraSuperior from '../components/BarraSuperior.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
@@ -662,6 +662,8 @@ function Shell({ tema, onCambiarTema }) {
       cargar: CARGADOR_MODULO[recordada?.moduleId],
     };
   }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
+  // La C ocupa sitio solo si el grupo tiene entre qué elegir (Chat no).
+  const grupoConC = tieneC(gruposRiel.find((g) => g.id === grupoActual?.id));
 
   const abrirPaleta = useCallback(() => {
     const activeElement = document.activeElement;
@@ -783,7 +785,7 @@ function Shell({ tema, onCambiarTema }) {
   return (
     <ChatProvider>
     <div
-      className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${rielVisible && grupoActual ? 'has-riel-c' : ''} ${cFija && grupoActual ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${rielVisible && grupoConC ? 'has-riel-c' : ''} ${cFija && grupoConC ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el

@@ -4,7 +4,7 @@
 //                                  mensaje, quién eres y con quién puedes
 //                                  abrir un directo
 //   GET  /api/chat/mensajes        ?canal=…&antes=… mensajes de un canal
-//   POST /api/chat/mensajes        { canal, texto, respondeA?, urgente? } escribe
+//   POST /api/chat/mensajes        { canal, texto, respondeA?, urgente?, marca? } escribe
 //   POST /api/chat/leido           { canal } marca leído hasta ahora
 //   POST /api/chat/borrar          { id } borra un mensaje propio
 //   GET  /api/chat/vivo            WebSocket: llegan los mensajes al instante
@@ -39,6 +39,7 @@ import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puede
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
 import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
+import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
 
 const CABECERAS = {
@@ -202,6 +203,7 @@ export async function rutaChat(request, env, usuario, ruta) {
       op: 'publicar', canal, texto: cuerpo.texto,
       respondeA: typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null,
       urgente: cuerpo.urgente === true,
+      marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (r.error) {
@@ -252,6 +254,7 @@ export async function rutaChat(request, env, usuario, ruta) {
     const pieza = piezaDeTarea(usuario?.editor ? { entradaId: id } : { propuestaId: id });
     const publicado = await chat.pedir({
       op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`, respondeA, urgente: cuerpo.urgente === true,
+      marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');

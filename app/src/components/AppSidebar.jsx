@@ -21,6 +21,10 @@ import { useChat } from '../modules/chat/chat-contexto.jsx';
 // en el grupo activo muestra u oculta la C. Con el teclado: flechas
 // arriba/abajo recorren grupos, derecha entra a la C e izquierda o Escape
 // vuelven al grupo.
+// La C solo aparece si hay entre qué elegir: Proyectos siempre (lista los
+// proyectos), y los demás grupos con más de una sección.
+export const tieneC = (m) => Boolean(m) && (m.conProyectos || m.id === 'proyectos' || (m.secciones?.length ?? 0) > 1);
+
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
   onBuscar, onAtajos, onKit, onRespaldos, onImport, onExport,
@@ -37,7 +41,9 @@ export function AppSidebar({
   const avisoDe = (m) => avisoDeGrupo(m, { urgentes, noLeidosChat });
   useEffect(() => { setModuloMostrado(moduloActivo); }, [moduloActivo]);
   const moduloC = modulos.find((m) => m.id === moduloMostrado) ?? null;
-  const abierta = rielVisible && Boolean(moduloC);
+  // Un grupo con una sola sección (p. ej. Chat) no necesita la C: el grupo ya
+  // es la puerta.
+  const abierta = rielVisible && Boolean(moduloC) && tieneC(moduloC);
 
   const anclaDe = useCallback(
     (id) => railRef.current?.querySelector(`.rail-nav [data-module-id="${id}"]`) ?? null,
@@ -102,13 +108,14 @@ export function AppSidebar({
                   data-module-id={m.id}
                   aria-label={avisoDe(m) ? `${m.titulo}: ${avisoDe(m).total} ${avisoDe(m).que}` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
-                  aria-expanded={mostrado && abierta}
+                  aria-expanded={tieneC(m) ? mostrado && abierta : undefined}
                   // El cursor sobre un módulo no abre nada: solo el nombre del
                   // sistema. Las secciones se ven al hacer clic.
-                  title={mostrado ? `${m.titulo}: ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
+                  title={mostrado && tieneC(m) ? `${m.titulo}: ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
                   onClick={() => {
                     // Un módulo no navega: muestra sus secciones en la C (o, si
                     // ya las muestra, las oculta). Se navega al elegir una.
+                    if (!tieneC(m)) { setModuloMostrado(m.id); if (m.path) navigate(m.path); return; }
                     if (mostrado) { onRielVisible?.(!rielVisible); return; }
                     setModuloMostrado(m.id);
                     if (!rielVisible) onRielVisible?.(true);
@@ -187,6 +194,9 @@ export function AppSidebar({
         objeto={objeto}
         urgentes={urgentes}
         onSalir={volverAlModulo}
+        // Al elegir una sección la C se retrae y deja todo el ancho; un clic en
+        // el grupo la vuelve a mostrar.
+        onElegido={() => onRielVisible?.(false)}
         fija={cFija}
       />
     </aside>

@@ -75,6 +75,23 @@ test('responder cita el original (o dice que se borró) y urgente cuenta aparte'
   assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'x', respondeA: 'm1' }).error, 'respuesta', 'no se responde a uno borrado');
 });
 
+test('la marca da el tono del mensaje; solo «urgente» cuenta aparte', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  const nota = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'Dato útil', marca: 'nota' }).mensaje;
+  assert.equal(nota.marca, 'nota');
+  assert.equal(nota.urgente, undefined);
+  const raro = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'x', marca: 'peligro' }).mensaje;
+  assert.equal(raro.marca, undefined, 'una marca desconocida no se guarda');
+  const urg = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'Ya', marca: 'urgente' }).mensaje;
+  assert.equal(urg.marca, 'urgente');
+  assert.equal(urg.urgente, true);
+  const viejo = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'Antes', urgente: true }).mensaje;
+  assert.equal(viejo.marca, 'urgente');
+  assert.equal(chat.resumen({ lector: 'p:b', canales: ['general'] }).canales.general.urgentes, 2);
+});
+
 test('los directos ordenan a sus miembros y solo los ven ellos', () => {
   assert.equal(canalDirecto(['b', 'a']), 'd:a+b');
   assert.equal(canalDirecto(['a']), null);

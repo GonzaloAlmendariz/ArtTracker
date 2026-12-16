@@ -410,9 +410,9 @@ export function crearBackendNube({
         const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
         return this.pedir(`/api/chat/mensajes?${q}`);
       },
-      // opciones: { respondeA: id del mensaje citado, urgente: true }.
-      enviar(canal, texto, { respondeA = null, urgente = false } = {}) {
-        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}) } });
+      // opciones: { respondeA: id del mensaje citado, urgente: true, marca }.
+      enviar(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
+        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
       },
       // Pone o quita tu reacción (un emoji) en un mensaje.
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
@@ -433,8 +433,8 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
-      async tarea(canal, texto, { respondeA = null, urgente = false } = {}) {
-        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}) } });
+      async tarea(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },

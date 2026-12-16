@@ -51,7 +51,7 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // teclado se ensancha sobre el contenido y muestra los nombres (hasta dos
 // líneas). La forma se dibuja por cuadro; los ítems se animan con CSS.
 export default function RielC({
-  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir, fija = false,
+  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir, onElegido, fija = false,
 }) {
   const location = useLocation();
   const rellenoRef = useRef(null);
@@ -370,6 +370,7 @@ export default function RielC({
             to={to}
             end
             className={({ isActive }) => `riel-c-item ${isActive || tambien ? 'active' : ''}`}
+            onClick={() => onElegido?.()}
             aria-label={aviso
               ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
               : conteo ? `${s.titulo} · ${conteo.texto}` : undefined}
