@@ -163,23 +163,41 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border), var(--shadow-e1, 0 1px 2px rgb(0 0 0 / 0.08));
+  /* Invisible pero en el orden del teclado: con Tab se llega y aparece. */
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
   transform: translate(-4px, -50%);
   transition:
     opacity var(--mov-medio, 200ms) ease 0.9s,
     transform var(--mov-medio, 200ms) ease 0.9s,
-    visibility 0s linear calc(0.9s + var(--mov-medio, 200ms));
+    pointer-events 0s linear calc(0.9s + var(--mov-medio, 200ms));
+  transition-behavior: allow-discrete;
 }
 .chat-grupo-msj[data-propio] .chat-globo-acciones { left: auto; right: calc(100% + var(--space-1)); flex-direction: row-reverse; transform: translate(4px, -50%); }
 .chat-globo:hover .chat-globo-acciones,
 .chat-globo:focus-within .chat-globo-acciones,
 .chat-globo-acciones:has([aria-expanded="true"]) {
   opacity: 1;
-  visibility: visible;
+  pointer-events: auto;
   transform: translate(0, -50%);
   transition-delay: 0s;
 }
+/* Al lado del globo hace falta sitio: la fila de mensajes lo deja libre. */
+.chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem)); }
+/* En las ventanas angostas de abajo no cabe al lado: va sobre el globo, en
+   su esquina de adentro. */
+.chat-ventana .chat-globo-acciones,
+.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones {
+  top: auto;
+  bottom: calc(100% - 6px);
+  left: 0;
+  right: auto;
+  transform: translateY(4px);
+}
+.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones { left: auto; right: 0; }
+.chat-ventana .chat-globo:hover .chat-globo-acciones,
+.chat-ventana .chat-globo:focus-within .chat-globo-acciones,
+.chat-ventana .chat-globo-acciones:has([aria-expanded="true"]) { transform: translateY(0); }
 .app-shell .app-main .chat-globo-acciones button,
 .chat-globo-acciones button {
   display: inline-grid;
@@ -227,7 +245,7 @@
   .chat-globo[data-presionando] { transform: scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-globo-acciones { transform: translate(0, -50%) !important; transition: visibility 0s linear 0.9s, opacity 0s linear 0.9s; }
+  .chat-globo-acciones { transition: opacity 0s linear 0.9s, pointer-events 0s linear 0.9s; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-globo { transition: none; } }
 
