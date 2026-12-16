@@ -182,8 +182,6 @@
   transform: translate(0, -50%);
   transition-delay: 0s;
 }
-/* Al lado del globo hace falta sitio: la fila de mensajes lo deja libre. */
-.chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem)); }
 /* En las ventanas angostas de abajo no cabe al lado: va sobre el globo, en
    su esquina de adentro. */
 .chat-ventana .chat-globo-acciones,
@@ -238,6 +236,8 @@
 /* En pantalla ancha el menú no hace falta: las acciones están al lado. */
 @media (hover: hover) and (pointer: fine) {
   .chat-globo-menu { display: none; }
+  /* Al lado del globo hace falta sitio: la fila de mensajes lo deja libre. */
+  .chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem)); }
 }
 @media not ((hover: hover) and (pointer: fine)) {
   .chat-globo-acciones { display: none; }
