@@ -20,7 +20,7 @@ import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
   actualizarMiPerfil, updSub, updEntrada, setControlProyecto, actualizarAsignacionesProyecto,
-  updMacro, confirmarActividadRealizada, addEvento, crearSerieDeEntregas, addTareaFija,
+  updMacro, updMicro, confirmarActividadRealizada, addEvento, crearSerieDeEntregas, addTareaFija,
 } from './mutators.js';
 import { fechasDeSerie } from './serie-entregas.js';
 import { preguntadosEn, semanaParaReunion } from './pregunta-semanal.js';
@@ -496,6 +496,22 @@ function guionDemo() {
   d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'campo', tipo: 'repetir', titulo: 'Piloto en dos distritos antes del despliegue', quepaso: 'El piloto en Lima Norte y Lima Sur mostró dos preguntas filtro confusas antes de salir a campo completo.', aprendizaje: 'Hacer siempre un piloto corto en al menos dos zonas distintas y ajustar el instrumento antes del despliegue.', autorId: gonzalo, fecha: '2026-07-24' })(d);
   d = addLeccion({ proyectoId: pid['SOC-2026'], etapa: 'preprocesamiento', tipo: 'mejorar', titulo: 'La base administrativa llegó tarde', quepaso: 'El cliente entregó la base con dos semanas de retraso y se comprimió la limpieza.', aprendizaje: 'Pedir la base en el acta de inicio con fecha comprometida y un responsable del lado del cliente.', autorId: kamila, fecha: '2026-08-06' })(d);
   d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'planificacion', tipo: 'mejorar', titulo: 'Cuotas por distrito sin holgura', quepaso: 'Las cuotas de Lima Sur se cerraron al límite porque el plan no dejaba días de reserva.', aprendizaje: 'Reservar uno o dos días de holgura por zona en el plan de campo.', autorId: gonzalo, fecha: '2026-08-10' })(d);
+
+  // --- Trabajo interno (16 dic 2026): un frente sin cliente ni fecha final,
+  // con una iniciativa en curso (una serie de sesiones) y otra terminada que
+  // anota qué dejó. ---
+  d = addProyecto({ nombre: 'Herramientas del equipo', codigo: 'HERR', icono: 'Wrench', naturaleza: 'frente' })(d);
+  const frente = ultimoProyecto(d);
+  d = addMacro({ proyectoId: frente, etapaId: null, nombre: 'Capacitación en entregables', inicio: '2026-06-01', fin: '2026-06-12', responsableId: gonzalo })(d);
+  d = updMacro(d.macros.at(-1).id, { estado: 'hecha', queDejo: 'Una guía escrita de entregables que el equipo ya usa' })(d);
+  d = addMacro({ proyectoId: frente, etapaId: null, nombre: 'Guía de uso de la herramienta de campo', inicio: '2026-07-20', fin: '2026-07-31', responsableId: gonzalo })(d);
+  const guia = d.macros.at(-1).id;
+  for (const [nombre, fecha] of [['Sesión 1: editor de formularios', '2026-07-20'], ['Sesión 2: materiales de campo', '2026-07-23'], ['Sesión 3: monitoreo de campo', '2026-07-27'], ['Sesión 4: gráficos y tablero', '2026-07-30']]) {
+    d = addMicro({ proyectoId: frente, macroId: guia, nombre, fecha, dias: 1, responsableId: gonzalo })(d);
+  }
+  // La primera sesión ya se dio; la guía está en curso.
+  d = updMacro(guia, { estado: 'en_curso' })(d);
+  d = updMicro(d.micros.find((mi) => mi.macroId === guia).id, { estado: 'hecha' })(d);
 
   // --- Feriados: Fiestas Patrias (días hábiles que cruzan las macros) ---
   d = marcarFeriado({ fecha: '2026-07-28', nombre: 'Fiestas Patrias' })(d);

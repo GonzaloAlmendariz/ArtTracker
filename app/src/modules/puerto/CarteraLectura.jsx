@@ -6,6 +6,8 @@ import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
 import { resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
 import './cartera-lectura.css';
+import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
+import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 
 // Cartera (ola 2 de estética, dic 2026): «Cómo van» se funde aquí. Arriba la
 // frase de la cartera; debajo, una tabla de 4 columnas (proyecto con su
@@ -29,6 +31,8 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
+  const frentes = useMemo(() => frentesInternos(proyectosOperativos(data.proyectos))
+    .sort((x, y) => String(x.nombre).localeCompare(String(y.nombre), 'es')), [data]);
 
   return (
     <div className="cartera-lectura lista-lectura">
@@ -75,6 +79,23 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
         <div className="cartera-pie">
           <QuietAction onClick={() => navegar?.('/panorama/resumen-operativo')}>Ver qué pasó y qué viene en cada proyecto</QuietAction>
         </div>
+        {/* Frentes internos (16 dic 2026): no entran en la salud de la
+            cartera, pero se ven aquí para llegar a ellos. */}
+        {frentes.length > 0 && (
+          <div className="cartera-frentes">
+            <h2 className="cartera-frentes-titulo">Trabajo interno</h2>
+            <ul>
+              {frentes.map((f) => (
+                <li key={f.id}>
+                  <button type="button" className="cartera-frente" onClick={() => abrirProyecto(f.id)}>
+                    <ProyectoIdentidad proyecto={f} mostrarCodigo={false} />
+                    <small>{textoResumenFrente(resumenDeFrente(data, f.id))}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
       <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
         <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Fechas clave · 30 días</h2>

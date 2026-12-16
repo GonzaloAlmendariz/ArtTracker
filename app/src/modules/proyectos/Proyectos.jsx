@@ -18,7 +18,7 @@ import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
 import {
-  contar, hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
+  contar, hoyISO, addDays, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
@@ -41,6 +41,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -60,6 +61,7 @@ import {
 } from '../../lib/project-lifecycle.js';
 import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
+import { esFrente, NATURALEZA_FRENTE, resumenDeFrente, seccionAplica, textoResumenFrente } from '../../lib/frentes.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -103,6 +105,7 @@ import DatosProyectoFicha from './DatosProyectoFicha.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
 import { MarcaEstado, TONO_ENTREGABLE } from '../../components/Estado.jsx';
 import './proyectos.css';
+import IniciativasFrente from './IniciativasFrente.jsx';
 import './project-contracts.css';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -342,7 +345,9 @@ export default function Proyectos({
   const estaFinalizado = proyectoFinalizado(proyecto);
   // El equipo (tanda 7) lee el plan en el cronograma: el Plan de trabajo es
   // la mesa de edición de coordinación.
-  const seccionVisible = estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva)
+  const esFrenteInterno = esFrente(proyecto);
+  const seccionVisible = (estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva))
+    || !seccionAplica(proyecto, seccionActiva)
     ? 'ficha'
     : vistaDelEquipo && seccionActiva === 'plan-trabajo' ? 'cronograma' : seccionActiva;
   const entregablesActividadEliminar = actividadEliminar?.kind === 'macro' && proyecto
@@ -350,10 +355,10 @@ export default function Proyectos({
     : [];
 
   useEffect(() => {
-    if ((estaFinalizado || vistaDelEquipo) && proyecto && seccionVisible !== seccionActiva && navegar) {
+    if ((estaFinalizado || vistaDelEquipo || esFrenteInterno) && proyecto && seccionVisible !== seccionActiva && navegar) {
       navegar(`/proyectos/${proyecto.id}/${seccionVisible}`, { replace: true });
     }
-  }, [estaFinalizado, vistaDelEquipo, proyecto?.id, seccionActiva, seccionVisible, navegar]);
+  }, [estaFinalizado, vistaDelEquipo, esFrenteInterno, proyecto?.id, seccionActiva, seccionVisible, navegar]);
 
   // «Quién» es opcional (núcleo simple): solo con el módulo de equipo
   // encendido se propone a la primera persona para que cuente en su carga.
@@ -469,7 +474,13 @@ export default function Proyectos({
 
   const tituloSeccion = (vistaDelEquipo && NOMBRE_PARA_EL_EQUIPO[`proyectos:${seccionVisible}`])
     || (SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen');
-  const estadoProyecto = proyecto
+  const estadoProyecto = proyecto && esFrenteInterno
+    ? <Cifras items={[
+      { etiqueta: 'Trabajo interno' },
+      proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
+      { etiqueta: textoResumenFrente(resumenDeFrente(data, proyecto.id)) },
+    ]} />
+    : proyecto
     ? <Cifras items={[
       // Un solo ciclo a la vista: la etapa del estudio; el estado solo
       // cuando el proyecto ya terminó o está en pausa.
@@ -570,6 +581,7 @@ export default function Proyectos({
                     predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
                     horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'cronograma',
                     ...(m.espera ? { espera: m.espera } : {}), ...(m.momento ? { momento: m.momento } : {}),
+                    ...(m.queDejo ? { queDejo: m.queDejo } : {}),
                   })}
                   onEditarMicro={(mi) => setFormMicro({
                     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
@@ -655,10 +667,12 @@ export default function Proyectos({
               // en el aviso, sin sacar al dueño de la ficha.
               let cerrar = null;
               cerrar = toastProyecto({
-                body: 'Proyecto creado. El siguiente paso es definir sus fases.',
+                body: campos.naturaleza === NATURALEZA_FRENTE
+                  ? 'Frente creado. El siguiente paso es crear su primera iniciativa.'
+                  : 'Proyecto creado. El siguiente paso es definir sus fases.',
                 uniqueID: 'proyecto-creado',
                 autoHideDuration: DURACION_AVISO,
-                endContent: <Button label="Definir fases" variant="ghost" onClick={() => { cerrar?.(); irA(`/proyectos/${idCreado}/plan-trabajo`); }} />,
+                endContent: <Button label={campos.naturaleza === NATURALEZA_FRENTE ? 'Ir al plan' : 'Definir fases'} variant="ghost" onClick={() => { cerrar?.(); irA(`/proyectos/${idCreado}/plan-trabajo`); }} />,
               });
             }
             setDialogoNuevo(false);
@@ -670,9 +684,9 @@ export default function Proyectos({
       {formMacro && (
         <Dialog isOpen onOpenChange={(open) => !open && setFormMacro(null)} purpose="form" width="var(--dialog-width-form)">
           <AppDialogHeader
-            title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
+            title={esFrente(proyectoFormMacro) ? (formMacro.id ? 'Editar iniciativa' : 'Nueva iniciativa') : (formMacro.id ? 'Editar macro' : 'Nueva macro')}
             subtitle={formMacro.editor === 'plan'
-              ? 'Actividad con inicio y fin dentro de una fase'
+              ? (esFrente(proyectoFormMacro) ? 'Algo que el área quiere lograr; sus micros son las sesiones o pasos' : 'Actividad con inicio y fin dentro de una fase')
               : proyectoFormMacro ? `${proyectoFormMacro.nombre} (${proyectoFormMacro.codigo})` : undefined}
             onClose={() => setFormMacro(null)}
           />
@@ -680,7 +694,7 @@ export default function Proyectos({
             {formMacro.editor !== 'cronograma' && <TextInput
               label="Nombre"
               value={formMacro.nombre}
-              placeholder="Despliegue de campo en la zona norte"
+              placeholder={esFrente(proyectoFormMacro) ? 'Guía de uso de la herramienta de campo' : 'Despliegue de campo en la zona norte'}
               onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
             />}
             {!macroFormConMicros && (
@@ -699,7 +713,7 @@ export default function Proyectos({
                   <AppDateField label="Día" value={formMacro.inicio}
                     contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
                     fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
-                    ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
+                    ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), esFrente(proyectoFormMacro) ? undefined : 'Dentro de las fechas de su fase')}
                     plazoDe={formMacro.responsableIds ?? []}
                     onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '', fin: v ?? '' })} />
                   <div className="field">
@@ -724,7 +738,7 @@ export default function Proyectos({
                 <AppDateField label="Inicio" value={formMacro.inicio}
                   contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
                   fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
-                  ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
+                  ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), esFrente(proyectoFormMacro) ? undefined : 'Dentro de las fechas de su fase')}
                   onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
                 <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
                   contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
@@ -755,6 +769,13 @@ export default function Proyectos({
             {!macroFormConMicros && (
               <CampoEspera espera={formMacro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMacro?.id)}
                 onCambio={(espera) => setFormMacro({ ...formMacro, espera })} />
+            )}
+            {/* Frente interno: al cerrar una iniciativa se anota qué dejó
+                (una guía, un cambio de proceso, una herramienta). */}
+            {formMacro.id && esFrente(proyectoFormMacro) && (
+              <TextArea label="Qué dejó (opcional)" rows={2} maxLength={600} value={formMacro.queDejo ?? ''}
+                placeholder="La guía escrita, el cambio que quedó en el proceso, lo que el equipo ya hace distinto"
+                onChange={(queDejo) => setFormMacro({ ...formMacro, queDejo })} />
             )}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
@@ -807,9 +828,9 @@ export default function Proyectos({
               {formMacro.id && destinoMacroAMicro(data, formMacro.id).padre && (
                 <Button label="Convertir en micro" variant="ghost" onClick={() => convertirActividad('macro', formMacro.id)} />
               )}
-              <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : 'crear la macro'} faltantes={faltantesMacro} />
+              <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : (esFrente(proyectoFormMacro) ? 'crear la iniciativa' : 'crear la macro')} faltantes={faltantesMacro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
-              <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
+              <Button label={formMacro.id ? 'Guardar cambios' : (esFrente(proyectoFormMacro) ? 'Crear iniciativa' : 'Crear macro')} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
                 isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || !horarioMacroValido || esperaIncompleta(formMacro.espera)}
                 onClick={guardarMacro} />
             </div>
@@ -1184,6 +1205,132 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   // Aprobado el proyecto, la lista de lo que se entrega tiene que estar completa.
   const revisionEntregamos = revisarLista(data, proyecto);
   const faltaEntregamos = revisionEntregamos.faltaDefinir ? revisionEntregamos.motivo : null;
+  // «Lo conversado» va junto al alcance en un proyecto; en un frente, que no
+  // tiene alcance ni fechas pactadas, ocupa el carril derecho (16 dic 2026).
+  const regionConversado = (
+      <ViewRegion
+        eyebrow="Lo conversado"
+        // Revisión estética 16 dic, punto 10: «Sin estado registrado» como
+        // título grande parecía contenido. El título es siempre el mismo
+        // y el vacío se dice en tono apagado dentro de la tarjeta.
+        title="Último estado"
+        meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
+        className="ficha-resumen-card ficha-conversado"
+      >
+        {(cronogramaConversado.hitos.length > 0 || cronogramaConversado.dependencias.length > 0) && (
+          <ul className="ficha-conversado-envios ficha-conversado-cronograma" aria-label="Hitos y dependencias dichos en reuniones">
+            {cronogramaConversado.dependencias.map((dependencia) => (
+              <li key={`dep-${dependencia.actividadId}`} className={dependencia.llegaTarde ? 'is-riesgo' : ''}>
+                <span><strong>Depende: {dependencia.nombre}</strong><small>{dependencia.texto || 'Dependencia externa'}, para el {fmtCorto(dependencia.fechaExterna)}{dependencia.llegaTarde ? `, ${contar(dependencia.dias, 'día', 'días')} después del inicio` : ', a tiempo'}</small></span>
+                <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+              </li>
+            ))}
+            {cronogramaConversado.hitos.map((hito) => (
+              <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
+                <span><strong>Hito: {hito.nombre}</strong><small>Dicho para el {fmtCorto(hito.fechaDicha)}, {diferenciaTexto(hito.diferencia)}</small></span>
+                <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {moduloActivo(data.ajustes, 'equipo') && rolesDichos.length > 0 && (
+          <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
+            {rolesDichos.map((rol) => (
+              <li key={rol.responsableId}>
+                <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto}; ` : ''}dicho el {fmtCorto(rol.fecha)}, sin asignar en el proyecto</small></span>
+                {!esLectura && (
+                  <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Funciones</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {porAgendar.length > 0 && (
+          <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
+            {porAgendar.map((reunion) => (
+              <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
+                <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
+                {!esLectura && reunion.fecha && agendando !== reunion.clave && (
+                  <button type="button" className="btn-quiet" onClick={() => setAgendando(reunion.clave)}>Agendar</button>
+                )}
+                {agendando === reunion.clave && (
+                  <PanelNombrar
+                    etiqueta="Título del evento"
+                    nombreInicial={reunion.titulo}
+                    detalle={`Se agenda en el calendario el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}.`}
+                    textoConfirmar="Agendar"
+                    ariaLabel={`Agendar la reunión: ${reunion.titulo}`}
+                    onConfirmar={(titulo) => agendar(reunion, titulo)}
+                    onCancelar={() => setAgendando(null)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {envios.length > 0 && (
+        <ul className="ficha-conversado-envios" aria-label="Enviados según reuniones, por confirmar">
+          {envios.map((envio) => (
+            <li key={envio.entregableId}>
+              <span><strong>{envio.nombre}</strong><small>Dicho enviado el {fmtCorto(envio.fecha)}; hoy está {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
+              {!esLectura && (
+                <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {conversado.estado ? (
+          <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
+        ) : (
+          <p className="ficha-vacio">Todavía no hay. Escribe «Estado:» en una nota de reunión o de la bitácora y aparece aquí.</p>
+        )}
+        {conversado.compromisosAbiertos.length > 0 ? (
+          <div className="ficha-conversado-compromisos">
+            <span className="micro-label">
+              {conversado.compromisosAbiertos.length} {conversado.compromisosAbiertos.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
+              {conversado.sueltos.length > 0 && `, ${conversado.sueltos.length} sin dueño o plazo`}
+            </span>
+            <ul>
+              {conversado.compromisosAbiertos.slice(0, 4).map((compromiso) => {
+                const suelto = conversado.sueltos.some((item) => item.id === compromiso.id);
+                return (
+                  <li key={compromiso.id} className={suelto ? 'is-suelto' : ''}>
+                    <span>{compromiso.etiqueta}</span>
+                    {compromiso.fecha && <small className="tnum">{fmtCorto(compromiso.fecha)}</small>}
+                  </li>
+                );
+              })}
+            </ul>
+            {conversado.compromisosAbiertos.length > 4 && (
+              <small>y {conversado.compromisosAbiertos.length - 4} más</small>
+            )}
+          </div>
+        ) : (
+          conversado.estado && <p>Sin compromisos abiertos.</p>
+        )}
+        {[['Acuerdos', acuerdos], ['Coordinación externa', coordinaciones]].map(([titulo, lineas]) => lineas.length > 0 && (
+          <div className="ficha-conversado-compromisos ficha-conversado-memoria" key={titulo}>
+            <span className="micro-label">{titulo}</span>
+            <ul>
+              {lineas.map((linea) => (
+                <li key={linea.clave}>
+                  <span>{linea.texto}</span>
+                  <small className="tnum">{fmtCorto(linea.fecha)}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
+      </ViewRegion>
+  );
+
+  const datosFicha = (
+    <DatosProyectoFicha data={data} proyecto={proyecto} esLectura={esLectura} mutate={mutate} onNavegar={onNavegar}
+      edicion={edicionDatos} setEdicion={setEdicionDatos} />
+  );
+
   return (
     <div className={`ficha ${finalizado || faltaEntregamos ? 'tiene-aviso' : ''}`}>
       {finalizado && (
@@ -1213,7 +1360,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </button>
           )}
           <span className="ficha-cabecera-quien">
-            <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
+            <span className="ficha-cabecera-sub">{esFrente(proyecto) ? 'Trabajo interno' : (proyecto.cliente || 'Sin cliente')}</span>
           </span>
         </div>
         <div className="ficha-cabecera-chips">
@@ -1249,11 +1396,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
-          <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />
+          {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
               que se cambia desde su menú, con la sugerencia del plan dentro. */}
-          <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
+          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
+          {!esFrente(proyecto) && <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
             <header className="ficha-ciclo-head">
               <div className="ficha-ciclo-copy">
                 <span className="micro-label">Etapa del estudio</span>
@@ -1337,140 +1485,29 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 {estadoCicloProyecto(estadoPropuesto).description}
               </ConfirmActionDialog>
             )}
-          </section>
+          </section>}
 
 
           {/* La última fila se reparte: el alcance que se pactó y lo que se
-              viene conversando del proyecto, lado a lado. */}
-          <div className="ficha-fila-final">
-            <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
-            <ViewRegion
-              eyebrow="Lo conversado"
-              // Revisión estética 16 dic, punto 10: «Sin estado registrado» como
-              // título grande parecía contenido. El título es siempre el mismo
-              // y el vacío se dice en tono apagado dentro de la tarjeta.
-              title="Último estado"
-              meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
-              className="ficha-resumen-card ficha-conversado"
-            >
-              {(cronogramaConversado.hitos.length > 0 || cronogramaConversado.dependencias.length > 0) && (
-                <ul className="ficha-conversado-envios ficha-conversado-cronograma" aria-label="Hitos y dependencias dichos en reuniones">
-                  {cronogramaConversado.dependencias.map((dependencia) => (
-                    <li key={`dep-${dependencia.actividadId}`} className={dependencia.llegaTarde ? 'is-riesgo' : ''}>
-                      <span><strong>Depende: {dependencia.nombre}</strong><small>{dependencia.texto || 'Dependencia externa'}, para el {fmtCorto(dependencia.fechaExterna)}{dependencia.llegaTarde ? `, ${contar(dependencia.dias, 'día', 'días')} después del inicio` : ', a tiempo'}</small></span>
-                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
-                    </li>
-                  ))}
-                  {cronogramaConversado.hitos.map((hito) => (
-                    <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
-                      <span><strong>Hito: {hito.nombre}</strong><small>Dicho para el {fmtCorto(hito.fechaDicha)}, {diferenciaTexto(hito.diferencia)}</small></span>
-                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {moduloActivo(data.ajustes, 'equipo') && rolesDichos.length > 0 && (
-                <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
-                  {rolesDichos.map((rol) => (
-                    <li key={rol.responsableId}>
-                      <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto}; ` : ''}dicho el {fmtCorto(rol.fecha)}, sin asignar en el proyecto</small></span>
-                      {!esLectura && (
-                        <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Funciones</button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {porAgendar.length > 0 && (
-                <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
-                  {porAgendar.map((reunion) => (
-                    <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
-                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
-                      {!esLectura && reunion.fecha && agendando !== reunion.clave && (
-                        <button type="button" className="btn-quiet" onClick={() => setAgendando(reunion.clave)}>Agendar</button>
-                      )}
-                      {agendando === reunion.clave && (
-                        <PanelNombrar
-                          etiqueta="Título del evento"
-                          nombreInicial={reunion.titulo}
-                          detalle={`Se agenda en el calendario el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}.`}
-                          textoConfirmar="Agendar"
-                          ariaLabel={`Agendar la reunión: ${reunion.titulo}`}
-                          onConfirmar={(titulo) => agendar(reunion, titulo)}
-                          onCancelar={() => setAgendando(null)}
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {envios.length > 0 && (
-              <ul className="ficha-conversado-envios" aria-label="Enviados según reuniones, por confirmar">
-                {envios.map((envio) => (
-                  <li key={envio.entregableId}>
-                    <span><strong>{envio.nombre}</strong><small>Dicho enviado el {fmtCorto(envio.fecha)}; hoy está {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
-                    {!esLectura && (
-                      <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {conversado.estado ? (
-                <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
-              ) : (
-                <p className="ficha-vacio">Todavía no hay. Escribe «Estado:» en una nota de reunión o de la bitácora y aparece aquí.</p>
-              )}
-              {conversado.compromisosAbiertos.length > 0 ? (
-                <div className="ficha-conversado-compromisos">
-                  <span className="micro-label">
-                    {conversado.compromisosAbiertos.length} {conversado.compromisosAbiertos.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
-                    {conversado.sueltos.length > 0 && `, ${conversado.sueltos.length} sin dueño o plazo`}
-                  </span>
-                  <ul>
-                    {conversado.compromisosAbiertos.slice(0, 4).map((compromiso) => {
-                      const suelto = conversado.sueltos.some((item) => item.id === compromiso.id);
-                      return (
-                        <li key={compromiso.id} className={suelto ? 'is-suelto' : ''}>
-                          <span>{compromiso.etiqueta}</span>
-                          {compromiso.fecha && <small className="tnum">{fmtCorto(compromiso.fecha)}</small>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {conversado.compromisosAbiertos.length > 4 && (
-                    <small>y {conversado.compromisosAbiertos.length - 4} más</small>
-                  )}
-                </div>
-              ) : (
-                conversado.estado && <p>Sin compromisos abiertos.</p>
-              )}
-              {[['Acuerdos', acuerdos], ['Coordinación externa', coordinaciones]].map(([titulo, lineas]) => lineas.length > 0 && (
-                <div className="ficha-conversado-compromisos ficha-conversado-memoria" key={titulo}>
-                  <span className="micro-label">{titulo}</span>
-                  <ul>
-                    {lineas.map((linea) => (
-                      <li key={linea.clave}>
-                        <span>{linea.texto}</span>
-                        <small className="tnum">{fmtCorto(linea.fecha)}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-              {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
-            </ViewRegion>
-          </div>
+              viene conversando del proyecto, lado a lado. Un frente interno
+              no tiene alcance pactado con nadie. */}
+          {!esFrente(proyecto) && (
+            <div className="ficha-fila-final">
+              <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
+              {regionConversado}
+            </div>
+          )}
 
-          <DatosProyectoFicha data={data} proyecto={proyecto} esLectura={esLectura} mutate={mutate} onNavegar={onNavegar}
-            edicion={edicionDatos} setEdicion={setEdicionDatos} />
+          {!esFrente(proyecto) && datosFicha}
         </div>
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
-          <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
-            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />
-          {moduloActivo(data.ajustes, 'presupuesto') && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
-          {moduloActivo(data.ajustes, 'equipo') && <ViewRegion
+          {esFrente(proyecto) && regionConversado}
+          {esFrente(proyecto) && datosFicha}
+          {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
+            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
+          {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
             meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}
@@ -1495,7 +1532,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             )}
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
           </ViewRegion>}
-          <ViewRegion
+          {/* Un frente lee su plan en «Iniciativas»: no se repite aquí. */}
+          {!esFrente(proyecto) && <ViewRegion
             eyebrow="Plan"
             title={vistaDelEquipo
               ? `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} y ${macros.length + micros.length} ${macros.length + micros.length === 1 ? 'actividad' : 'actividades'}`
@@ -1532,8 +1570,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {vistaDelEquipo
               ? <QuietAction onClick={() => onNavegar?.('cronograma')}>Ver el cronograma</QuietAction>
               : !esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
-          </ViewRegion>
-          <ViewRegion
+          </ViewRegion>}
+          {(!esFrente(proyecto) || proyecto.entregables.length > 0) && <ViewRegion
             eyebrow={vistaDelEquipo ? 'Productos' : 'Entregables'}
             title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
             meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
@@ -1575,7 +1613,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </>
             )}
             {!finalizado && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>{vistaDelEquipo ? 'Ver los productos' : 'Abrir Entregables'}</QuietAction>}
-          </ViewRegion>
+          </ViewRegion>}
         </aside>
       </div>
 
@@ -1642,6 +1680,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const micros = microsDe(data, proyecto.id);
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
   const macrosSinFase = macros.filter((m) => !proyecto.etapas.some((e) => e.id === m.etapaId));
+  // Frente interno: el plan son iniciativas (macros) sin fases obligatorias.
+  const frente = esFrente(proyecto);
+  const nuevaIniciativa = () => setFormMacro({
+    proyectoId: proyecto.id, etapaId: null, nombre: '', inicio: hoyISO(), fin: addDays(hoyISO(), 13),
+    responsableIds: [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona([]), predecesoraClave: null, editor: 'plan',
+  });
   // Acciones en lote (U8, decisión del dueño 2026-09-26): «Seleccionar» muestra
   // una casilla por fila; Mayús + clic marca un tramo (y, fuera del modo, lo
   // abre). En el modo, un clic en la fila marca en vez de abrir el detalle.
@@ -1938,6 +1982,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'plan',
     ...(m.espera ? { espera: m.espera } : {}),
     ...(m.momento ? { momento: m.momento } : {}),
+    ...(m.queDejo ? { queDejo: m.queDejo } : {}),
   });
   const editarMicro = (mi) => setFormMicro({
     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
@@ -2215,12 +2260,17 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             «Más». El glosario pasa a «¿Qué es cada cosa?» bajo demanda. */}
         <div className="acts-barra" role="toolbar" aria-label="Acciones del plan">
           <span className="acts-barra-grupo">
-            <button className="btn-cta" onClick={() => setFormEtapa({
+            {frente && (
+              <button className="btn-cta" onClick={nuevaIniciativa}>
+                <IconAgregar aria-hidden="true" /> Nueva iniciativa
+              </button>
+            )}
+            {!frente && <button className="btn-cta" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
             })}>
               <IconAgregar aria-hidden="true" /> Nueva fase
-            </button>
-            {onImportarExcel && (
+            </button>}
+            {onImportarExcel && !frente && (
               <button className="btn-ghost" onClick={onImportarExcel}
                 title="Vuelve a leer el Excel del cronograma: actualiza lo que coincide, agrega lo nuevo y no duplica">
                 <IconImportar aria-hidden="true" /> {macros.length ? 'Actualizar desde Excel' : 'Importar desde Excel'}
@@ -2248,7 +2298,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             </button>
           </span>
           <dl className="acts-cifras cifras-en-linea" aria-label="Contenido del plan">
-            <div><dd className="tnum">{proyecto.etapas.length}</dd><dt>{proyecto.etapas.length === 1 ? 'fase' : 'fases'}</dt></div>
+            {(!frente || proyecto.etapas.length > 0) && <div><dd className="tnum">{proyecto.etapas.length}</dd><dt>{proyecto.etapas.length === 1 ? 'fase' : 'fases'}</dt></div>}
             <div><dd className="tnum">{macros.length}</dd><dt>{macros.length === 1 ? 'macro' : 'macros'}</dt></div>
             <div><dd className="tnum">{micros.length}</dd><dt>{micros.length === 1 ? 'micro' : 'micros'}</dt></div>
             <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
@@ -2273,10 +2323,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       <div className="acts-cuerpo">
       <ViewRegion
         eyebrow="Jerarquía"
-        title="Fases, macros y micros"
+        title={frente ? 'Iniciativas y pasos' : 'Fases, macros y micros'}
         className="acts-region"
-        flush={proyecto.etapas.length > 0}
-        center={proyecto.etapas.length === 0}
+        flush={proyecto.etapas.length > 0 || (frente && macrosSinFase.length > 0)}
+        center={proyecto.etapas.length === 0 && !(frente && macrosSinFase.length > 0)}
         label="Estructura del plan de trabajo"
       >
       {seleccionando && (
@@ -2474,10 +2524,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       {/* Igual que las micros sin macro: una macro sin fase (o con una fase
           que ya no existe) no se dibujaba, y con ella sus micros. */}
       {macrosSinFase.length > 0 && (
-        <section className="acts-etapa acts-sin-macro" aria-label="Macros sin fase">
+        <section className="acts-etapa acts-sin-macro" aria-label={frente ? 'Iniciativas' : 'Macros sin fase'}>
           <div className="acts-etapa-head">
-            <span className="section-title">Macros sin fase</span>
-            <span className="acts-etapa-rango">Arrástralas a una fase para ubicarlas en el plan</span>
+            <span className="section-title">{frente ? 'Iniciativas' : 'Macros sin fase'}</span>
+            <span className="acts-etapa-rango">{frente ? 'Cada una con sus sesiones o pasos como micros' : 'Arrástralas a una fase para ubicarlas en el plan'}</span>
           </div>
           {macrosSinFase.map((m) => (
             <div key={m.id} className="acts-macro" data-recien-movida={recienMovida === m.id ? '' : undefined}>
@@ -2496,7 +2546,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>Macro sin fase</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>{frente ? 'Iniciativa' : 'Macro sin fase'}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                   <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                 </button>
@@ -2574,7 +2624,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           </div>
         </section>
       )}
-      {proyecto.etapas.length === 0 && (
+      {frente && proyecto.etapas.length === 0 && macrosSinFase.length === 0 && (
+        <EmptyState
+          Icon={IconActividades}
+          title="Crea la primera iniciativa"
+          description="Una iniciativa es algo que el área quiere lograr, como una serie de capacitaciones o una guía de uso. Sus micros son las sesiones o pasos, y al terminarla anotas qué dejó."
+          actions={<button className="btn-cta" onClick={nuevaIniciativa}><IconAgregar aria-hidden="true" /> Nueva iniciativa</button>}
+        />
+      )}
+      {!frente && proyecto.etapas.length === 0 && (
         <EmptyState
           Icon={IconActividades}
           title="Define la primera fase"
@@ -2767,42 +2825,69 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
 /* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad ArtTracker, D6) ---------- */
 function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
-  const [form, setForm] = useState(() => ({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: mut.colorSugeridoProyecto(data) }));
+  const [form, setForm] = useState(() => ({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: mut.colorSugeridoProyecto(data), naturaleza: null }));
   // Un campo recién abierto no está «mal»: su error se muestra después de
   // escribir en él. Lo que falta para crear ya lo dice el aviso del pie.
   const [tocados, setTocados] = useState({});
+  // Frente interno (16 dic 2026): trabajo del área sin cliente ni fecha
+  // final (capacitaciones, herramientas, procesos). No pide esos datos.
+  const frente = form.naturaleza === NATURALEZA_FRENTE;
   const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });
   const errorDe = (campo) => (tocados[campo] ? validacion.errores[campo] : null);
-  const valido = validacion.valido && form.deadline;
+  const valido = validacion.valido && (frente || form.deadline);
   const faltantes = [
     !validacion.valor.nombre && 'nombre',
     !validacion.valor.codigo && 'código',
-    !form.deadline && 'fecha final',
+    !frente && !form.deadline && 'fecha final',
   ].filter(Boolean);
+  const tipos = [
+    { id: null, titulo: 'Proyecto con cliente', detalle: 'Fases, entregables y fecha final' },
+    { id: NATURALEZA_FRENTE, titulo: 'Frente interno', detalle: 'Capacitaciones, herramientas, procesos' },
+  ];
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title="Nuevo proyecto" onClose={onCerrar} />
+      <AppDialogHeader title={frente ? 'Nuevo frente interno' : 'Nuevo proyecto'} onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo form-stack">
+        <div className="nuevo-tipo" role="radiogroup" aria-label="Qué vas a crear">
+          {tipos.map((tipo) => (
+            <button key={tipo.titulo} type="button" role="radio" aria-checked={form.naturaleza === tipo.id}
+              className={`nuevo-tipo-opcion ${form.naturaleza === tipo.id ? 'is-activo' : ''}`.trim()}
+              onClick={() => setForm((actual) => ({ ...actual, naturaleza: tipo.id }))}>
+              <strong>{tipo.titulo}</strong>
+              <small>{tipo.detalle}</small>
+            </button>
+          ))}
+        </div>
         <TextInput
           label="Nombre"
           value={form.nombre}
-          placeholder="Encuesta de satisfacción de usuarios"
+          placeholder={frente ? 'Herramientas del equipo' : 'Encuesta de satisfacción de usuarios'}
           status={errorDe('nombre') ? { type: 'error', message: errorDe('nombre') } : undefined}
           onChange={(v) => { setForm({ ...form, nombre: v }); setTocados((t) => ({ ...t, nombre: true })); }}
         />
         <div className="form-inline">
-          <TextInput label="Código" value={form.codigo} placeholder="ESU-2026"
+          <TextInput label="Código" value={form.codigo} placeholder={frente ? 'HERR' : 'ESU-2026'}
             status={errorDe('codigo') ? { type: 'error', message: errorDe('codigo') } : undefined}
             onChange={(v) => { setForm({ ...form, codigo: v }); setTocados((t) => ({ ...t, codigo: true })); }} />
-          <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
-            <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
-              onChange={(v) => setForm({ ...form, cliente: v })} />
-          </div>
-          <AppDateField label="Fecha final" value={form.deadline}
-            ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
-            plazoDe={null}
-            onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
+          {!frente && (
+            <>
+              <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
+                <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
+                  onChange={(v) => setForm({ ...form, cliente: v })} />
+              </div>
+              <AppDateField label="Fecha final" value={form.deadline}
+                ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
+                plazoDe={null}
+                onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
+            </>
+          )}
         </div>
+        {frente && (
+          <p className="panel-hint nuevo-tipo-ayuda">
+            Un frente no tiene cliente ni fecha final y sigue abierto todo el año. Sus macros son iniciativas,
+            como una serie de capacitaciones, y sus micros, las sesiones o pasos.
+          </p>
+        )}
         <SelectorIconoColor
           icono={form.icono}
           color={form.color}
@@ -2810,9 +2895,10 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
         />
         <div className="dialog-actions">
           {/* Un botón apagado sin motivo confunde: se dice qué falta. */}
-          <AvisoFaltante id="faltante-proyecto" accion="crear el proyecto" faltantes={faltantes} />
+          <AvisoFaltante id="faltante-proyecto" accion={frente ? 'crear el frente' : 'crear el proyecto'} faltantes={faltantes} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label="Crear proyecto" variant="primary" {...motivoFaltante('faltante-proyecto', faltantes)} isDisabled={!valido} onClick={() => onCrear({ ...form, ...validacion.valor })} />
+          <Button label={frente ? 'Crear frente' : 'Crear proyecto'} variant="primary" {...motivoFaltante('faltante-proyecto', faltantes)} isDisabled={!valido}
+            onClick={() => onCrear({ ...form, ...(frente ? { cliente: '', deadline: null } : {}), ...validacion.valor })} />
         </div>
       </div>
     </Dialog>

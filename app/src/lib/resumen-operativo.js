@@ -14,6 +14,7 @@ import { lineasDeHistorial } from './historial-actividad.js';
 import { leerMotivo } from './motivo-cambio.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
+import { proyectosConCliente } from './frentes.js';
 
 export const HORIZONTE_DIAS = 14;
 export const DIAS_SIN_REUNION = 7;
@@ -450,7 +451,9 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const referencia = fechaValida(desde)
     ? { desde: desde > hoy ? hoy : desde, origen: 'elegida', reunionId: null }
     : fechaDeReferencia(data, hoy);
-  const proyectos = proyectosOperativos(data.proyectos ?? [])
+  // Los frentes internos no son parte de la cartera con clientes: se leen
+  // en su propia ficha, en Hoy, en el calendario y en la carga.
+  const proyectos = proyectosConCliente(proyectosOperativos(data.proyectos ?? []))
     .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad, saludes }));
   const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;

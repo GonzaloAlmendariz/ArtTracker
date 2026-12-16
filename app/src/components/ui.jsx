@@ -544,6 +544,8 @@ export function ChipTipo({ tipo }) {
 }
 
 export function ChipDeadline({ proyecto }) {
+  // Sin fecha final (un frente interno) no hay plazo que mostrar.
+  if (!proyecto?.deadline) return null;
   const dias = diasAlDeadline(proyecto);
   const tono = dias < 0 ? 'chip--danger' : dias <= 7 ? 'chip--danger' : dias <= 14 ? 'chip--warn' : '';
   const estimada = proyecto.confianzaFin === 'estimada';

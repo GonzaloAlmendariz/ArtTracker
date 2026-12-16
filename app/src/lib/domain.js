@@ -870,6 +870,7 @@ export function progresoProyecto(data, proyectoId) {
   return Math.round((pts / acts.length) * 100);
 }
 export function diasAlDeadline(proyecto, hoy = hoyISO()) {
+  if (!proyecto?.deadline) return null;
   return diffDays(hoy, proyecto.deadline);
 }
 export function rangoProyecto(data, proyecto) {
@@ -879,9 +880,10 @@ export function rangoProyecto(data, proyecto) {
   for (const mi of microsDe(data, proyecto.id)) {
     fechas.push(mi.fecha, addDays(mi.fecha, (mi.dias ?? 1) - 1));
   }
-  fechas.push(proyecto.deadline);
-  fechas.sort();
-  return { inicio: fechas[0], fin: fechas[fechas.length - 1] };
+  // Un frente interno no tiene fecha final: sin ella, el rango es su plan.
+  if (proyecto.deadline) fechas.push(proyecto.deadline);
+  const validas = fechas.filter(Boolean).sort();
+  return { inicio: validas[0], fin: validas[validas.length - 1] };
 }
 
 // Rango de fechas (micro respeta su duración en días laborables)

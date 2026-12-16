@@ -27,6 +27,8 @@ export const CAMPOS_PROYECTO = [
   'id', 'nombre', 'codigo', 'cliente', 'estado', 'condicionOperativa',
   'etapaEstudio', 'etapaPipeline', 'categoriaId', 'color', 'icono',
   'confianzaFin', 'deadline', 'tipoCronograma', 'tipoProyecto', 'responsableIds',
+  // Frente interno (16 dic 2026): el equipo lo ve aparte, como trabajo del área.
+  'naturaleza',
 ];
 export const CAMPOS_ASIGNACION = ['responsableId', 'responsabilidad'];
 export const CAMPOS_ETAPA = ['id', 'nombre', 'inicio', 'fin'];
@@ -41,6 +43,8 @@ export const CAMPOS_RONDA = ['n', 'enviadoEn', 'revisionDesde', 'resultado', 'pl
 export const CAMPOS_MACRO = [
   'id', 'proyectoId', 'etapaId', 'nombre', 'inicio', 'fin', 'estado',
   'responsableId', 'responsableIds', 'predecesoraClave', 'momento',
+  // Lo que dejó una iniciativa de un frente interno: es trabajo del área.
+  'queDejo',
 ];
 export const CAMPOS_MICRO = [
   'id', 'proyectoId', 'macroId', 'nombre', 'fecha', 'dias', 'estado',
