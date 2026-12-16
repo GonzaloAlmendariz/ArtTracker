@@ -15,6 +15,8 @@ import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, te
 import { cicloDe, fechaRevision } from './revision.js';
 import { cuandoMomento, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { leerEspacio } from './espacio.js';
+import { diaEnZona } from './operaciones/reloj.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -125,12 +127,13 @@ export function textoPlazoEquipo(tarea, hoy) {
 
 // Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin
 // nadie que reporte va en `quitar`, para que el servicio borre una hoja vieja.
-export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
-  const { enlaces, equipo, obligatorio } = ajustesReporteEquipo(data);
-  const { hora } = ajustesCierreDia(data);
-  const proyectos = [...proyectosEnMarcha(data).values()].map((proyecto) => ({
-    id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '',
-  }));
+const proyectosDeHoja = (data) => [...proyectosEnMarcha(data).values()].map((proyecto) => ({
+  id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '',
+}));
+
+// Las personas de la hoja de un día, cada una con sus tareas y su contexto
+// (sin enlace). `incluir(responsableId)` elige a quiénes.
+function personasDeHoja(data, fecha, incluir) {
   const nombres = new Map(lista(data?.responsables).map((persona) => [persona.id, persona.nombre]));
   const personasPorId = new Map(lista(data?.responsables).map((persona) => [persona.id, persona]));
   const proyectosPorId = new Map(lista(data?.proyectos).map((proyecto) => [proyecto.id, proyecto]));
@@ -190,15 +193,10 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
       entregables,
     };
   };
-  const hojas = [];
-  const quitar = [];
-  for (let i = 0; i < dias; i += 1) {
-    const fecha = addDays(desde, i);
-    const personas = esDiaDeCierre(data, fecha)
-      ? tareasDelCierre(data, fecha)
-        .filter((persona) => enlaces[persona.responsableId])
+  if (!esDiaDeCierre(data, fecha)) return [];
+  return tareasDelCierre(data, fecha)
+        .filter((persona) => incluir(persona.responsableId))
         .map((persona) => ({
-          token: enlaces[persona.responsableId],
           responsableId: persona.responsableId,
           nombre: nombres.get(persona.responsableId) ?? '',
           cargo: ROL_LABEL[personasPorId.get(persona.responsableId)?.rol] && personasPorId.get(persona.responsableId)?.rol !== 'sin_definir'
@@ -216,8 +214,19 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
             ...(tarea.evento ? { evento: true } : {}),
             ...(tarea.igualA ? { igualA: tarea.igualA } : {}),
           })),
-        }))
-      : [];
+        }));
+}
+
+export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
+  const { enlaces, equipo, obligatorio } = ajustesReporteEquipo(data);
+  const { hora } = ajustesCierreDia(data);
+  const proyectos = proyectosDeHoja(data);
+  const hojas = [];
+  const quitar = [];
+  for (let i = 0; i < dias; i += 1) {
+    const fecha = addDays(desde, i);
+    const personas = personasDeHoja(data, fecha, (id) => enlaces[id])
+      .map((persona) => ({ token: enlaces[persona.responsableId], ...persona }));
     if (personas.length) hojas.push({ fecha, horaLimite: hora, equipo, obligatorio, proyectos, personas });
     else quitar.push(fecha);
   }
@@ -236,6 +245,7 @@ function limpiarReporte(reporte) {
     primeroEn: reporte.primeroEn ?? reporte.enviadoEn,
     envios: Math.max(1, Number(reporte.envios) || 1),
     aTiempo: reporte.aTiempo !== false,
+    ...(reporte.enApp === true ? { enApp: true } : {}),
     proyectos: lista(reporte.proyectos).filter((id) => typeof id === 'string'),
     tareas: lista(reporte.tareas)
       .filter((t) => t?.clave && AVANCES.includes(t.avance))
@@ -281,13 +291,14 @@ export function reporteDe(data, fecha, responsableId) {
 }
 
 // Quién debía reportar ese día y quién lo hizo. Deben reportar todas las
-// personas del cierre que trabajan ese día y tienen enlace, tengan o no
-// tareas: también cuenta lo que hicieron fuera de la lista.
+// personas del cierre que trabajan ese día y tienen enlace o entran a la app
+// con su cuenta, tengan o no tareas: también cuenta lo que hicieron fuera de
+// la lista.
 export function estadoReportesDelDia(data, fecha = hoyISO()) {
   const { activo, enlaces } = ajustesReporteEquipo(data);
   if (!activo || !esDiaDeCierre(data, fecha)) return { activo, personas: [], enviaron: [], faltan: [] };
   const personas = personasDelCierre(data, fecha)
-    .filter((persona) => enlaces[persona.id])
+    .filter((persona) => enlaces[persona.id] || reportaEnApp(data, persona))
     .map((persona) => ({ persona, reporte: reporteDe(data, fecha, persona.id) }));
   return {
     activo,
@@ -310,3 +321,113 @@ export function horaDeEnvio(iso) {
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? new Date(ms - 5 * 3600000).toISOString().slice(11, 16) : '';
 }
+
+// ── El reporte dentro de la app (versión 2, tanda 12) ──────────────────────
+// Con la app abierta al equipo, cada persona con correo llena su reporte en Tu
+// espacio, con el mismo inicio de sesión: sin enlace suelto. Lo que envía va
+// directo a `data.reportesDia`, igual que lo que trae el servicio externo, y
+// coordinación lo ve en el Cierre del día.
+export const reportaEnApp = (data, persona) => Boolean(leerEspacio(data).equipoAbierto && persona?.correo && persona.estado !== 'retirado');
+
+// Instante límite del día en Lima (UTC-5, sin horario de verano).
+const instanteLimite = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-05:00`);
+
+// Lo que ve la persona en Tu espacio: su hoja de hoy y lo que ya envió.
+// null si el reporte no está encendido.
+export function reporteParaPersona(data, personaId, ahora = new Date()) {
+  const { activo, obligatorio } = ajustesReporteEquipo(data);
+  if (!activo || !personaId) return null;
+  const fecha = diaEnZona(ahora instanceof Date ? ahora : new Date(ahora));
+  const { hora } = ajustesCierreDia(data);
+  const persona = personasDeHoja(data, fecha, (id) => id === personaId)[0] ?? null;
+  const enviado = reporteDe(data, fecha, personaId);
+  // Lo que contó de cada tarea en su reporte anterior: continuidad.
+  const anterior = lista(data?.reportesDia)
+    .filter((r) => r.responsableId === personaId && r.fecha < fecha)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))[0] ?? null;
+  const tareas = (persona?.tareas ?? []).map((tarea) => {
+    const previo = anterior?.tareas?.find((t) => t.clave === tarea.clave);
+    return previo ? { ...tarea, anterior: { fecha: anterior.fecha, avance: previo.avance, nota: previo.nota } } : tarea;
+  });
+  const conTareas = new Set(tareas.map((t) => t.proyectoId).filter(Boolean));
+  return {
+    fecha,
+    horaLimite: hora,
+    obligatorio,
+    toca: Boolean(persona),
+    tareas,
+    proyectos: proyectosDeHoja(data).sort((a, b) => Number(conTareas.has(b.id)) - Number(conTareas.has(a.id)) || a.nombre.localeCompare(b.nombre, 'es')),
+    enviado,
+  };
+}
+
+// Arma el reporte que envía la persona desde la app, validado contra su hoja
+// del día. Devuelve { reporte } o { error }.
+export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Date()) {
+  const hoja = reporteParaPersona(data, personaId, ahora);
+  if (!hoja) return { error: 'El reporte diario no está encendido.' };
+  if (!hoja.toca) return { error: 'Hoy no te toca enviar el reporte.' };
+  const porClave = new Map(hoja.tareas.map((t) => [t.clave, t]));
+  const proyectosValidos = new Set(hoja.proyectos.map((p) => p.id));
+  const vistas = new Set();
+  const tareas = lista(entrada.tareas).slice(0, 80).flatMap((t) => {
+    const tarea = porClave.get(t?.clave);
+    // Un acuerdo unido a una tarea del plan no se responde aparte: toma
+    // siempre la respuesta actual de esa tarea (abajo).
+    if (!tarea || tarea.igualA || vistas.has(tarea.clave) || !AVANCES.includes(t.avance)) return [];
+    if (t.avance === 'reprogramada' && !tarea.evento) return [];
+    vistas.add(tarea.clave);
+    return [{ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) }];
+  });
+  // Un acuerdo de reunión que repite una tarea del plan (`igualA`) se
+  // presenta una vez y recibe la misma respuesta, como en el formulario
+  // externo: el Cierre del día busca cada tarea por su propia clave.
+  for (const tarea of hoja.tareas) {
+    if (!tarea.igualA) continue;
+    const original = tareas.find((t) => t.clave === tarea.igualA);
+    if (!original) continue;
+    vistas.add(tarea.clave);
+    tareas.push({ ...original, clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null });
+  }
+  const sinMotivo = tareas.find((t) => (t.avance === 'trabada' || t.avance === 'reprogramada') && !t.nota);
+  if (sinMotivo) return { error: `Falta decir qué se espera en «${sinMotivo.titulo}».` };
+  if (hoja.obligatorio) {
+    const falta = hoja.tareas.find((t) => !vistas.has(t.clave) && !t.igualA);
+    if (falta) return { error: `Falta el estado de «${falta.titulo}».` };
+  }
+  const extras = lista(entrada.extras).slice(0, 40)
+    .map((x) => ({ proyectoId: proyectosValidos.has(x?.proyectoId) ? x.proyectoId : null, nota: texto(x?.nota, 1500) }))
+    .filter((x) => x.nota);
+  const general = texto(entrada.general, 2000);
+  if (!tareas.length && !extras.length && !general) return { error: 'El reporte está vacío.' };
+  const proyectos = [...new Set([
+    ...lista(entrada.proyectos).filter((id) => proyectosValidos.has(id)),
+    ...tareas.map((t) => t.proyectoId).filter((id) => proyectosValidos.has(id)),
+    ...extras.map((x) => x.proyectoId).filter(Boolean),
+  ])];
+  const instante = ahora instanceof Date ? ahora : new Date(ahora);
+  const enviadoEn = instante.toISOString();
+  const previo = hoja.enviado;
+  return {
+    reporte: {
+      fecha: hoja.fecha,
+      responsableId: personaId,
+      enviadoEn,
+      primeroEn: previo?.primeroEn ?? previo?.enviadoEn ?? enviadoEn,
+      envios: (previo?.envios ?? 0) + 1,
+      aTiempo: instante.getTime() <= instanteLimite(hoja.fecha, hoja.horaLimite),
+      enApp: true,
+      proyectos,
+      tareas,
+      entregables: [],
+      extras,
+      general,
+    },
+  };
+}
+
+// Productor: deja (o reemplaza) el reporte del día de una persona.
+export const guardarReporteDia = (reporte) => (data) => ({
+  ...data,
+  reportesDia: [...lista(data?.reportesDia).filter((r) => llave(r) !== llave(reporte)), reporte],
+});

@@ -1,0 +1,301 @@
+// Rutinas del equipo en Tu espacio (versión 2, tanda 12): la pregunta semanal
+// por proyecto y el reporte del día, con el mismo inicio de sesión de la app.
+// Lo que la persona responde va por accionDelEquipo (POST
+// /api/equipo/operaciones) y lo que ve lo arma el servidor (GET
+// /api/equipo/mio), porque la vista del equipo no lleva reportes ni
+// respuestas de nadie. Solo aparece en la vista del equipo.
+//
+// Lectura y edición separadas: cada tarjeta dice en una línea dónde está la
+// rutina; responder o llenar el reporte es un botón explícito.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { useStoreOpcional } from '../../lib/store.jsx';
+import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida } from '../../lib/pregunta-semanal.js';
+import { etiquetaAvance, horaDeEnvio } from '../../lib/reporte-equipo.js';
+import { horaCorta } from '../../lib/jornada.js';
+import { fmtCorto } from '../../lib/domain.js';
+import { IconHecha } from '../../lib/icons.js';
+import './rutinas.css';
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const REFRESCO_MS = 5 * 60 * 1000;
+
+// Lee las rutinas de la persona y las vuelve a leer tras cada respuesta.
+export function useRutinas(personaId) {
+  const store = useStoreOpcional();
+  const leer = store?.leerRutinas ?? null;
+  const [rutinas, setRutinas] = useState(null);
+  const recargar = useCallback(async () => {
+    if (!leer || !personaId) { setRutinas(null); return; }
+    const r = await leer(personaId);
+    setRutinas(r?.ok ? r : null);
+  }, [leer, personaId]);
+  // Se vuelven a leer al volver a la pestaña y cada pocos minutos: la
+  // pregunta abre y el reporte cambia de día aunque la página siga abierta.
+  useEffect(() => {
+    recargar();
+    const alVolver = () => { if (document.visibilityState === 'visible') recargar(); };
+    const reloj = setInterval(alVolver, REFRESCO_MS);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => {
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+    };
+  }, [recargar]);
+  return [rutinas, recargar];
+}
+
+// ── Pregunta semanal ──────────────────────────────────────────────────────
+function RespuestaProyecto({ proyecto, enviar }) {
+  const guardada = proyecto.respuesta;
+  const [editando, setEditando] = useState(!guardada);
+  const [estado, setEstado] = useState(guardada?.estado ?? null);
+  const [nota, setNota] = useState(guardada?.nota ?? '');
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const pideNota = estado === 'trabada';
+
+  const guardar = async () => {
+    if (!estado) { setError('Elige cómo va.'); return; }
+    if (pideNota && !nota.trim()) { setError('Cuenta en una línea qué la tiene trabada.'); return; }
+    setOcupado(true);
+    setError('');
+    const r = await enviar({ proyectoId: proyecto.id, estado, nota: nota.trim() });
+    setOcupado(false);
+    if (!r?.ok) { setError(r?.error || 'No se pudo guardar. Vuelve a intentarlo.'); return; }
+    setEditando(false);
+  };
+
+  return (
+    <li className="rutina-proyecto">
+      <ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />
+      {!editando && guardada ? (
+        <div className="rutina-respondida">
+          <span className="rutina-marca" data-estado={guardada.estado}>
+            {guardada.estado === 'bien' && <IconHecha aria-hidden="true" />}{RESPUESTA_SEMANA_LABEL[guardada.estado]}
+          </span>
+          {guardada.nota && <span className="rutina-nota">{guardada.nota}</span>}
+          <Button label="Cambiar" variant="ghost" size="sm" onClick={() => { setEditando(true); setEstado(guardada.estado); setNota(guardada.nota ?? ''); }} />
+        </div>
+      ) : (
+        <div className="rutina-responder">
+          <div className="rutina-opciones" role="group" aria-label={`Cómo va tu parte en ${proyecto.nombre}`}>
+            {RESPUESTAS_SEMANA.map((valor) => (
+              <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={estado === valor}
+                onClick={() => { setEstado(valor); setError(''); }}>
+                {RESPUESTA_SEMANA_LABEL[valor]}
+              </button>
+            ))}
+          </div>
+          {estado && (
+            <TextInput
+              label={pideNota ? 'Qué la tiene trabada' : 'Una línea (opcional)'}
+              isLabelHidden
+              placeholder={pideNota ? 'Qué la tiene trabada, en una línea' : 'Una línea, si quieres contar algo'}
+              value={nota}
+              maxLength={MAX_NOTA_SEMANA}
+              onChange={setNota}
+            />
+          )}
+          {(estado || guardada) && (
+            <div className="rutina-botones">
+              <Button label="Enviar" variant="primary" size="sm" isLoading={ocupado} isDisabled={ocupado || !estado} onClick={guardar} />
+              {guardada && <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado} onClick={() => { setEditando(false); setError(''); }} />}
+            </div>
+          )}
+          {error && <p className="rutina-aviso" role="alert">{error}</p>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
+  if (!pregunta?.abierta || !pregunta.proyectos?.length) return null;
+  const faltan = pregunta.proyectos.filter((p) => !p.respuesta).length;
+  const enviar = async (args) => {
+    const r = await accion([{ op: 'equipo.responder_semana', args }], { personaId });
+    if (r?.ok) await alResponder?.();
+    return r;
+  };
+  return (
+    <section className="panel hoy-principal rutina" aria-labelledby="rutina-pregunta">
+      <div className="rutina-cabeza">
+        <h2 id="rutina-pregunta" className="hoy-grupo-titulo">Pregunta de la semana</h2>
+        <p className="rutina-frase">
+          {faltan ? '¿Cómo va tu parte?' : 'Respondiste todo. Puedes cambiar una respuesta hasta la reunión.'}
+          {faltan > 0 && <span> Antes de la reunión de estatus, {textoSalida(pregunta.cierra)}.</span>}
+        </p>
+      </div>
+      <ul className="rutina-lista">
+        {pregunta.proyectos.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}
+      </ul>
+    </section>
+  );
+}
+
+// ── Reporte del día ───────────────────────────────────────────────────────
+// Orden de progreso: sin avance → en avance → completada; la espera va al
+// final porque es una excepción, no un paso (como en el formulario externo).
+const OPCIONES = ['nada', 'avance', 'terminada', 'trabada'];
+const OPCIONES_DIARIA = ['nada', 'terminada', 'trabada'];
+const OPCIONES_EVENTO = ['nada', 'avance', 'terminada', 'trabada', 'reprogramada'];
+const opcionesDe = (tarea) => (tarea.evento ? OPCIONES_EVENTO : tarea.tipo === 'fija' ? OPCIONES_DIARIA : OPCIONES);
+const NOTA = {
+  avance: { rotulo: 'Detalle del avance', ayuda: 'Por ejemplo: revisión de 40 encuestas del piloto' },
+  terminada: { rotulo: 'Resultado (opcional)', ayuda: 'Por ejemplo: base depurada enviada a coordinación' },
+  trabada: { rotulo: 'Qué se espera o qué apoyo hace falta', ayuda: 'Por ejemplo: confirmación de la muestra por parte del cliente', obligatoria: true },
+  nada: { rotulo: 'Motivo (opcional)', ayuda: 'Por ejemplo: prioridad en otro proyecto' },
+  reprogramada: { rotulo: 'Para qué fecha queda y por qué', ayuda: 'Por ejemplo: jueves 8, por cambio del local', obligatoria: true },
+};
+const TIPO = { compromiso: 'Acordado en reunión' };
+
+function estadoInicial(reporte) {
+  const enviado = reporte?.enviado;
+  return {
+    tareas: Object.fromEntries(lista(enviado?.tareas).map((t) => [t.clave, { avance: t.avance, nota: t.nota ?? '' }])),
+    extras: lista(enviado?.extras).map((x, i) => ({ id: `x${i}`, proyectoId: x.proyectoId ?? '', nota: x.nota })),
+    general: enviado?.general ?? '',
+  };
+}
+
+function ReporteDialog({ reporte, enviar, onClose }) {
+  const [form, setForm] = useState(() => estadoInicial(reporte));
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const proyectos = reporte.proyectos;
+  const nombreProyecto = (id) => proyectos.find((p) => p.id === id) ?? null;
+  // Las tareas por proyecto, en el orden de la hoja; lo sin proyecto al final.
+  const grupos = useMemo(() => {
+    const mapa = new Map();
+    for (const t of reporte.tareas.filter((x) => !x.igualA)) {
+      const clave = t.proyectoId ?? '';
+      if (!mapa.has(clave)) mapa.set(clave, []);
+      mapa.get(clave).push(t);
+    }
+    return [...mapa.entries()].sort(([a], [b]) => Number(a === '') - Number(b === ''));
+  }, [reporte.tareas]);
+
+  const ponerTarea = (clave, cambio) => setForm((f) => ({ ...f, tareas: { ...f.tareas, [clave]: { ...(f.tareas[clave] ?? { nota: '' }), ...cambio } } }));
+  const ponerExtra = (id, cambio) => setForm((f) => ({ ...f, extras: f.extras.map((x) => (x.id === id ? { ...x, ...cambio } : x)) }));
+
+  const mandar = async () => {
+    const tareas = Object.entries(form.tareas).filter(([, v]) => v?.avance).map(([clave, v]) => ({ clave, avance: v.avance, nota: (v.nota ?? '').trim() }));
+    const sinMotivo = tareas.find((t) => NOTA[t.avance]?.obligatoria && !t.nota);
+    if (sinMotivo) {
+      const tarea = reporte.tareas.find((t) => t.clave === sinMotivo.clave);
+      setError(`Falta decir qué se espera en «${tarea?.titulo ?? 'una tarea'}».`);
+      return;
+    }
+    const extras = form.extras.map((x) => ({ proyectoId: x.proyectoId || null, nota: x.nota.trim() })).filter((x) => x.nota);
+    setOcupado(true);
+    setError('');
+    const r = await enviar({ tareas, extras, general: form.general.trim() });
+    setOcupado(false);
+    if (!r?.ok) { setError(r?.error || 'No se pudo enviar. Vuelve a intentarlo.'); return; }
+    onClose();
+  };
+
+  return (
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
+      <AppDialogHeader title={`Tu reporte del ${fmtCorto(reporte.fecha)}`} onClose={onClose} />
+      <form className="astryx-dialog-cuerpo form-stack rutina-reporte" onSubmit={(e) => { e.preventDefault(); mandar(); }}>
+        {grupos.length === 0 && <p className="rutina-ayuda">Hoy no tienes tareas en la lista. Cuenta lo que hiciste abajo.</p>}
+        {grupos.map(([proyectoId, tareas]) => (
+          <fieldset key={proyectoId || 'sin'} className="rutina-grupo">
+            <legend>{proyectoId ? <ProyectoIdentidad proyecto={nombreProyecto(proyectoId) ?? { nombre: 'Proyecto' }} mostrarCodigo={false} /> : 'Sin proyecto'}</legend>
+            <ul className="rutina-tareas">
+              {tareas.map((t) => {
+                const elegida = form.tareas[t.clave]?.avance ?? null;
+                const nota = NOTA[elegida];
+                return (
+                  <li key={t.clave} className="rutina-tarea">
+                    <span className="rutina-tarea-titulo">
+                      <strong>{t.titulo}</strong>
+                      <small>
+                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(' · ')}
+                        {t.anterior && <> · Antes: {etiquetaAvance(t, t.anterior.avance)}</>}
+                      </small>
+                    </span>
+                    <div className="rutina-opciones" role="group" aria-label={`Estado de ${t.titulo}`}>
+                      {opcionesDe(t).map((valor) => (
+                        <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={elegida === valor}
+                          onClick={() => ponerTarea(t.clave, { avance: elegida === valor ? null : valor })}>
+                          {etiquetaAvance(t, valor)}
+                        </button>
+                      ))}
+                    </div>
+                    {nota && (
+                      <TextInput label={nota.rotulo} placeholder={nota.ayuda} value={form.tareas[t.clave]?.nota ?? ''} maxLength={1000}
+                        onChange={(v) => ponerTarea(t.clave, { nota: v })} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        ))}
+
+        <fieldset className="rutina-grupo">
+          <legend>Otro trabajo del día</legend>
+          {form.extras.map((x) => (
+            <div key={x.id} className="rutina-extra">
+              <Selector label="Proyecto" placeholder="Sin proyecto" hasClear value={x.proyectoId || null}
+                options={proyectos.map((p) => ({ value: p.id, label: p.nombre }))}
+                onChange={(v) => ponerExtra(x.id, { proyectoId: v ?? '' })} />
+              <TextArea label="Qué hiciste" rows={2} value={x.nota} onChange={(v) => ponerExtra(x.id, { nota: v })} />
+              <Button label="Quitar" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, extras: f.extras.filter((y) => y.id !== x.id) }))} />
+            </div>
+          ))}
+          <Button label="Agregar otro trabajo" variant="secondary" size="sm"
+            onClick={() => setForm((f) => ({ ...f, extras: [...f.extras, { id: `x${Date.now()}`, proyectoId: '', nota: '' }] }))} />
+        </fieldset>
+
+        <TextArea label="Nota general (opcional)" rows={2} value={form.general} onChange={(v) => setForm((f) => ({ ...f, general: v }))} />
+
+        {error && <p className="rutina-aviso" role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <span style={{ flex: 1 }} />
+          <Button label="Cancelar" variant="ghost" onClick={onClose} />
+          <Button label={reporte.enviado ? 'Enviar de nuevo' : 'Enviar reporte'} variant="primary" isLoading={ocupado} isDisabled={ocupado} onClick={mandar} />
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+export function ReporteDelDia({ reporte, accion, personaId, alEnviar }) {
+  const [abierto, setAbierto] = useState(false);
+  if (!reporte?.toca) return null;
+  const tareas = reporte.tareas.filter((t) => !t.igualA).length;
+  const enviar = async (args) => {
+    const r = await accion([{ op: 'equipo.enviar_reporte', args }], { personaId });
+    if (r?.ok) await alEnviar?.();
+    return r;
+  };
+  const enviado = reporte.enviado;
+  return (
+    <section className="panel hoy-principal rutina" aria-labelledby="rutina-reporte">
+      <div className="rutina-cabeza rutina-cabeza-fila">
+        <span>
+          <h2 id="rutina-reporte" className="hoy-grupo-titulo">Tu reporte de hoy</h2>
+          <p className="rutina-frase">
+            {enviado
+              ? <><span className="rutina-marca" data-estado="bien"><IconHecha aria-hidden="true" />Enviado a las {horaDeEnvio(enviado.enviadoEn)}</span></>
+              : `${tareas ? `${tareas} ${tareas === 1 ? 'tarea' : 'tareas'} en tu lista. ` : ''}Envíalo antes de las ${horaCorta(reporte.horaLimite)}.`}
+          </p>
+        </span>
+        <Button label={enviado ? 'Editar reporte' : 'Llenar reporte'} variant={enviado ? 'secondary' : 'primary'} size="sm" onClick={() => setAbierto(true)} />
+      </div>
+      {abierto && <ReporteDialog reporte={reporte} enviar={enviar} onClose={() => setAbierto(false)} />}
+    </section>
+  );
+}

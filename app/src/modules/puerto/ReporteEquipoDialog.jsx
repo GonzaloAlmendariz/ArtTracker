@@ -104,7 +104,8 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
       <AppDialogHeader title="Reporte del equipo" onClose={onClose} />
       <div className="astryx-dialog-cuerpo form-stack reporte-equipo">
         <p className="reporte-nota">
-          Cada integrante registra desde su computadora el estado de sus tareas, proyecto por proyecto, y confirma el envío.
+          Cada integrante registra el estado de sus tareas, proyecto por proyecto, y confirma el envío. Con la app abierta al
+          equipo, quien tiene correo lo llena en su espacio, con su propia cuenta; el enlace queda para quien aún no entra.
           El plazo de envío es a las <strong>{horaBonita(hora)}</strong>; a esa hora llega el aviso con los reportes recibidos y pendientes.
         </p>
 

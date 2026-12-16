@@ -19,7 +19,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
   IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
-  IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPropuesta, IconNovedadVistoBueno,
+  IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
 } from '../../lib/icons.js';
 import './novedades.css';
 
@@ -33,6 +33,7 @@ const ICONO = {
   propuesta: IconNovedadPropuesta,
   drive: IconNovedadDrive,
   mencion: IconNovedadMencion,
+  pregunta: IconNovedadPregunta,
 };
 const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
 

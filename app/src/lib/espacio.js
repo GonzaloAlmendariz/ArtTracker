@@ -47,6 +47,9 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   // Para cuándo se arma el Estado semanal: el día y la hora de la reunión de
   // estatus (lib/estado-semanal.js).
   estadoSemanal: Object.freeze({ dia: 1, hora: '10:00' }),
+  // Pregunta semanal por proyecto (versión 2, tanda 12; lib/pregunta-semanal.js):
+  // el día y la hora en que sale, con margen antes de la reunión de estatus.
+  preguntaSemanal: Object.freeze({ activa: true, dia: 4, hora: '15:00' }),
   // Borrador del reporte de avance al cliente (tanda 7, lib/reporte-cliente.js):
   // el día para el que se arma y la plantilla con el tono y el cierre. Una
   // plantilla vacía toma la de partida.
@@ -95,6 +98,17 @@ function estadoSemanalDe(valor) {
   return {
     dia: Number.isInteger(dia) && dia >= 0 && dia <= 6 ? dia : ESPACIO_POR_DEFECTO.estadoSemanal.dia,
     hora: horaValida(e.hora) ?? ESPACIO_POR_DEFECTO.estadoSemanal.hora,
+  };
+}
+
+function preguntaSemanalDe(valor) {
+  const p = objeto(valor);
+  const base = ESPACIO_POR_DEFECTO.preguntaSemanal;
+  const dia = Number(p.dia);
+  return {
+    activa: p.activa !== false,
+    dia: Number.isInteger(dia) && dia >= 0 && dia <= 6 ? dia : base.dia,
+    hora: horaValida(p.hora) ?? base.hora,
   };
 }
 
@@ -152,6 +166,7 @@ export function leerEspacio(data) {
     personasPrueba: idsDe(guardado.personasPrueba),
     jornada: jornadaNormalizada(guardado.jornada),
     estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
+    preguntaSemanal: preguntaSemanalDe(guardado.preguntaSemanal),
     reporteCliente: reporteClienteDe(guardado.reporteCliente),
     plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
   };
@@ -172,6 +187,7 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('personasPrueba' in c) siguiente.personasPrueba = idsDe(c.personasPrueba);
   if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
   if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
+  if ('preguntaSemanal' in c) siguiente.preguntaSemanal = preguntaSemanalDe(c.preguntaSemanal);
   if ('reporteCliente' in c) siguiente.reporteCliente = reporteClienteDe(c.reporteCliente);
   if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };

@@ -22,7 +22,7 @@ import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;

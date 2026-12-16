@@ -141,6 +141,7 @@ export {
   Lightbulb as IconNovedadPropuesta,
   FolderOpen as IconNovedadDrive,
   AtSign as IconNovedadMencion,
+  MessageCircleQuestion as IconNovedadPregunta,
   SendHorizontal as IconEnviar,
   Maximize2 as IconAmpliar,
   Reply as IconResponder,

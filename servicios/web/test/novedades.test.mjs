@@ -4,7 +4,7 @@ import { crearWorker } from '../src/worker.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
 import { guardarNovedades, leerBandejas, MAX_EN_BANDEJA } from '../src/novedades.js';
-import { destinatariosDelResumen, horaEnZona, mandarResumenes, proyectoDelTurno, TURNO_DRIVE_MIN } from '../src/programado.js';
+import { avisarPreguntaSemanal, destinatariosDelResumen, horaEnZona, mandarResumenes, proyectoDelTurno, TURNO_DRIVE_MIN } from '../src/programado.js';
 import { correoConfigurado, enviarCorreo } from '../src/correo.js';
 import { r2Falso } from './r2-falso.mjs';
 
@@ -186,4 +186,26 @@ test('Drive se mira por turnos: el proyecto que lleva más tiempo sin leerse', (
   assert.equal(proyectoDelTurno(d, { a: new Date(ahora - 60_000).toISOString() }, ahora).id, 'b');
   const recientes = { a: new Date(ahora - 60_000).toISOString(), b: new Date(ahora - 120_000).toISOString() };
   assert.equal(proyectoDelTurno(d, recientes, ahora), null, `ninguno pasó ${TURNO_DRIVE_MIN} minutos`);
+});
+
+test('la pregunta semanal llega a la bandeja una vez, cuando sale, solo a quien participa', async () => {
+  const env = entorno();
+  const d = {
+    ...datos(),
+    proyectos: [{ id: 'p1', nombre: 'Estudio Alfa', estado: 'ejecucion', condicionOperativa: 'operativo', entregables: [] }],
+    macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-12-01', fin: '2026-12-30', responsableIds: ['r1'] }],
+  };
+  // Jueves 17 dic 2026: sale a las 15:00 de Lima (20:00Z).
+  assert.equal((await avisarPreguntaSemanal(env, d, { ahora: Date.parse('2026-12-17T19:50:00Z') })).avisadas, 0);
+  assert.equal((await avisarPreguntaSemanal(env, d, { ahora: Date.parse('2026-12-17T20:05:00Z') })).avisadas, 1);
+  assert.equal((await avisarPreguntaSemanal(env, d, { ahora: Date.parse('2026-12-17T20:15:00Z') })).avisadas, 0, 'una vez por semana');
+  const [n] = await leerBandejas(env.DATOS, ['r1']);
+  assert.equal(n.tipo, 'pregunta');
+  assert.equal(n.texto, '¿Cómo va tu parte en Estudio Alfa esta semana?');
+  assert.equal(n.ruta, '/equipo/tu-espacio');
+  assert.match(n.detalle, /el lunes 21 a las 10:00/);
+  assert.deepEqual(await leerBandejas(env.DATOS, ['r2']), []);
+  // Con la app cerrada al equipo, nadie recibe nada.
+  const cerrado = { ...d, ajustes: { espacio: { equipoAbierto: false } } };
+  assert.equal((await avisarPreguntaSemanal(entorno(), cerrado, { ahora: Date.parse('2026-12-17T20:05:00Z') })).avisadas, 0);
 });

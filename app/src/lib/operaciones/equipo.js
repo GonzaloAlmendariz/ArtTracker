@@ -8,7 +8,10 @@
 //     persona tiene a cargo (lo nombra a ella o a la actividad de la que sale);
 //   - comentar: en cualquier producto de un proyecto en marcha;
 //   - pedir más plazo: en lo suyo; llega a la bandeja de coordinación (C5);
-//   - avance de campo: en un proyecto en que participa.
+//   - avance de campo: en un proyecto en que participa;
+//   - pregunta semanal y reporte del día (versión 2, tanda 12): lo suyo; la
+//     operación misma comprueba que la pregunta esté abierta, que participe
+//     en el proyecto y que el reporte le toque hoy.
 // Nada se borra ni cambia fechas directamente.
 import { productoEsDe } from '../que-te-toca.js';
 import { responsablesDeActividad } from '../domain.js';
@@ -21,6 +24,8 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.pedir_plazo',
   'entregable.comentar',
   'campo.registrar_avance',
+  'equipo.responder_semana',
+  'equipo.enviar_reporte',
 ]);
 const SOBRE_LO_SUYO = new Set(['equipo.enviar_version', 'equipo.retirar_envio', 'equipo.marcar_atendida', 'equipo.pedir_plazo']);
 
@@ -44,9 +49,13 @@ export function permisoDelEquipo(datos, personaId, pedido) {
   if (!OPERACIONES_EQUIPO.includes(op)) return `«${op}» no está entre lo que el equipo puede hacer.`;
   if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
   const args = pedido.args ?? {};
+  if (op === 'equipo.enviar_reporte') return null;
   const proyecto = lista(datos?.proyectos).find((p) => p.id === args.proyectoId);
   if (!proyecto) return 'No existe ese proyecto.';
   if (!proyectoOperativo(proyecto)) return 'Ese proyecto está cerrado.';
+  if (op === 'equipo.responder_semana') {
+    return participaEn(datos, proyecto, personaId) ? null : 'Solo respondes por un proyecto en que participas.';
+  }
   if (op === 'campo.registrar_avance') {
     return participaEn(datos, proyecto, personaId) ? null : 'Solo registras el avance de campo de un proyecto en que participas.';
   }
