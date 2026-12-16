@@ -115,7 +115,9 @@ export function PanelEmojis({ onElegir, rapidas = false, marcadas = [] }) {
 }
 
 // Un botón que abre el panel en un globo (en el celular, una hoja abajo).
-export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = [], onElegir, children, className, placement = 'above', alignment = 'start' }) {
+// Con `quedaAbierto` (al escribir) el selector no se cierra al elegir: se
+// pueden poner varios emojis y se cierra al tocar fuera o con Escape.
+export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = [], onElegir, children, className, placement = 'above', alignment = 'start', quedaAbierto = false }) {
   const [abierto, setAbierto] = useState(false);
   return (
     <Popover
@@ -129,7 +131,7 @@ export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = []
       hasAutoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
       closeButtonLabel="Cerrar emojis"
       className="chat-emojis-globo"
-      content={abierto ? <PanelEmojis rapidas={rapidas} marcadas={marcadas} onElegir={(e) => { setAbierto(false); onElegir(e); }} /> : null}
+      content={abierto ? <PanelEmojis rapidas={rapidas} marcadas={marcadas} onElegir={(e) => { if (!quedaAbierto) setAbierto(false); onElegir(e); }} /> : null}
     >
       <button type="button" className={className} aria-label={etiqueta} title={etiqueta}>{children}</button>
     </Popover>

@@ -22,6 +22,7 @@ import SelectorEmoji from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
+import EspejoEmojis from './EspejoEmojis.jsx';
 import { marcaDeMensaje } from '../../lib/chat-marcas.js';
 
 const COMANDOS = [
@@ -99,15 +100,19 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     });
   };
   // Un emoji del selector entra donde está el cursor.
+  // Con el selector abierto se pueden poner varios seguidos: cada uno entra
+  // donde quedó el anterior, sin llevar el foco al cuadro (cerraría el
+  // selector en el celular al abrir el teclado).
+  const cursorRef = useRef(0);
+  cursorRef.current = cursor;
   const ponerEmoji = (emoji) => {
-    const nuevo = `${texto.slice(0, cursor)}${emoji}${texto.slice(cursor)}`;
-    const fin = cursor + emoji.length;
-    setTexto(nuevo);
+    const en = cursorRef.current;
+    const fin = en + emoji.length;
+    setTexto((previo) => `${previo.slice(0, en)}${emoji}${previo.slice(en)}`);
+    cursorRef.current = fin;
     setCursor(fin);
-    requestAnimationFrame(() => {
-      const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
-      if (campo) { campo.focus(); campo.setSelectionRange(fin, fin); }
-    });
+    const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+    requestAnimationFrame(() => { if (campo) campo.setSelectionRange?.(fin, fin); });
   };
   const seguirCursor = (evento) => {
     campoRef.current = evento.target;
@@ -216,10 +221,11 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             ))}
           </ul>
         )}
-        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} className="chat-accion chat-poner-emoji" alignment="start">
+        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} quedaAbierto className="chat-accion chat-poner-emoji" alignment="start">
           <IconEmoji size={16} aria-hidden="true" />
         </SelectorEmoji>
         <MarcaMensaje marca={marca} onMarca={setMarca} />
+        <EspejoEmojis texto={texto}>
         <TextArea
           label="Mensaje"
           isLabelHidden
@@ -251,6 +257,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />
+        </EspejoEmojis>
         <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
       </div>
     </div>
@@ -282,7 +289,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
             onClick={() => onAlternar(r.emoji)}
           >
             <span className="chat-reaccion-emoji" aria-hidden="true"><Emoji e={r.emoji} /></span>
-            <span className="tnum" aria-hidden="true">{r.quienes.length}</span>
+            {r.quienes.length > 1 && <span className="tnum chat-reaccion-cifra" aria-hidden="true">{r.quienes.length}</span>}
           </button>
         );
       })}
