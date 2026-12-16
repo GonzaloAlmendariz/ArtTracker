@@ -149,6 +149,11 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
         <div className="equipo-work-distribution">
           <PillApilada partes={distribucion} size="compact"
             titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
+          {/* La barra es el estado de sus actividades, no la carga: sin esta
+              línea, toda gris se leía como «sobrecarga apagada». */}
+          <small className="equipo-work-leyenda tnum" aria-hidden="true">
+            {conteo('hecha')} hechas · {conteo('en_curso')} en curso · {conteo('pendiente')} pendientes
+          </small>
         </div>
         {medible ? (
           <span

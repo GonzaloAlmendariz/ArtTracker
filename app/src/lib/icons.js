@@ -187,4 +187,11 @@ export {
   Hourglass as IconEstadoEspera,
   CircleDashed as IconEstadoPendiente,
   Sparkles as IconSugerencia,
+  // Marcas de un mensaje del chat.
+  Info as IconMarcaNota,
+  Lightbulb as IconMarcaConsejo,
+  CircleAlert as IconMarcaImportante,
+  TriangleAlert as IconMarcaAdvertencia,
+  Siren as IconMarcaUrgente,
+  Tag as IconMarca,
 } from 'lucide-react';

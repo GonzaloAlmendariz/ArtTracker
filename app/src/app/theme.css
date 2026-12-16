@@ -33,6 +33,12 @@
 
 /* ---------- Alias del contrato de patrones ---------- */
 :root {
+  /* Letra mínima de 12 px (ola 1, reafirmado en la revisión estética del
+     16 dic, punto 4): «micro» medía 11 px y era el 50–75 % del texto de
+     Coordinación, Esperas, Funciones, Calendario, Gantt y Carga. Pasa a
+     12 px; la jerarquía la dan el peso y el tono, no un píxel menos.
+     tokens.css está congelado, así que se resuelve aquí. */
+  --text-micro: var(--text-caption);
   --brand-primary: var(--primary);
   --brand-primary-soft: var(--primary-soft);
   --brand-primary-border: var(--primary-border);

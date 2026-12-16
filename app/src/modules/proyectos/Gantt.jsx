@@ -826,7 +826,7 @@ export default function Gantt({
     // En el teléfono caben pocos días: abrir al comienzo de lo atrasado dejaba
     // la pantalla en blanco (las barras quedaban fuera, a la derecha). Ahí se
     // abre en hoy, cerca del borde izquierdo; lo atrasado se ve deslizando.
-    const angosto = Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px)').matches);
+    const angosto = Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 1100px)').matches);
     const destino = abrirEnAtrasado && !angosto ? 0
       : Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
     el.scrollTo({
@@ -1526,8 +1526,9 @@ export default function Gantt({
         {puedeConstruir && (
           <button type="button" className={`${construyendo ? 'btn-cta' : 'btn-ghost'} gantt-construir`} aria-pressed={construyendo}
             onClick={alternarConstruir}
-            title={construyendo ? 'Terminar de construir: el cronograma vuelve a ser de lectura' : 'Crear fases, macros y micros escribiendo o dibujando sobre los días'}>
-            <IconEditar aria-hidden="true" /> {construyendo ? 'Listo' : 'Construir'}
+            title={construyendo ? 'Terminar de construir: el cronograma vuelve a ser de lectura' : 'Crear fases, macros y micros escribiendo o dibujando sobre los días'}
+            aria-label={construyendo ? 'Listo' : 'Construir'}>
+            <IconEditar aria-hidden="true" /> <span className="gantt-construir-texto">{construyendo ? 'Listo' : 'Construir'}</span>
           </button>
         )}
 

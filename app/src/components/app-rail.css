@@ -302,9 +302,15 @@
 }
 .rail-etiqueta {
   font-size: var(--text-micro);
-  font-weight: 600;
+  /* A 12 px (letra mínima), «Calendario» tocaba el borde del riel de 68 px
+     en peso 600: con 500 y algo menos de espacio entre letras cabe con aire. */
+  font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
+  /* Centrada sobre el botón entero, no sobre su caja interior (4 px menos
+     por lado): «Calendario» queda con el mismo aire a cada lado. */
+  justify-self: center;
+  margin-inline: calc(var(--space-1) * -1);
   white-space: nowrap;
 }
 
