@@ -376,7 +376,7 @@ export function crearBackendNube({
       enviar(canal, texto, { respondeA = null, urgente = false } = {}) {
         return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}) } });
       },
-      avatar(px) { return this.pedir('/api/chat/avatar', { metodo: 'POST', cuerpo: { px } }); },
+      avatar(rasgos) { return this.pedir('/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos } }); },
       leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)

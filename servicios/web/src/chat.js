@@ -14,7 +14,7 @@
 //                                  con su tarjeta
 //   POST /api/chat/observacion     { canal, mensajeId } guarda un mensaje como
 //                                  observación del proyecto (equipo: propuesta)
-//   POST /api/chat/avatar          { px } guarda (o quita) tu avatar de píxeles
+//   POST /api/chat/avatar          { rasgos } guarda (null: quita) tu avatar de píxeles
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
 //                                  proyecto y en el chat
@@ -139,7 +139,10 @@ export async function rutaChat(request, env, usuario, ruta) {
       yo: { clave: quien.clave, personaId: quien.personaId, nombre: quien.nombre, rol: quien.rol },
       canales: await canalesDe(datos, quien, chat),
       personas,
-      avatares: (await chat.pedir({ op: 'avatares' })).avatares ?? {},
+      ...await (async () => {
+        const r = await chat.pedir({ op: 'avatares', dueno: claveDeAvatar({ personaId: quien.personaId }) });
+        return { avatares: r.avatares ?? {}, miAvatar: r.mios ?? null };
+      })(),
       maxTexto: MAX_TEXTO_CHAT,
     });
   }
@@ -300,10 +303,10 @@ export async function rutaChat(request, env, usuario, ruta) {
     return json({ ok: true, mensaje: marcado.mensaje });
   }
   if (ruta === '/api/chat/avatar') {
-    // Cada quien dibuja el suyo; px vacío lo quita.
-    const px = typeof cuerpo.px === 'string' ? cuerpo.px : '';
-    const r = await chat.pedir({ op: 'guardarAvatar', dueno: claveDeAvatar({ personaId: quien.personaId }), px });
-    if (r.error) return falla(400, 'invalida', 'El dibujo no es válido.');
+    // Cada quien arma el suyo con sus rasgos; rasgos null lo quita.
+    const rasgos = cuerpo.rasgos ?? null;
+    const r = await chat.pedir({ op: 'guardarAvatar', dueno: claveDeAvatar({ personaId: quien.personaId }), rasgos });
+    if (r.error) return falla(400, 'invalida', 'Elige una opción de cada rasgo.');
     return json({ ok: true });
   }
   if (ruta === '/api/chat/leido') {

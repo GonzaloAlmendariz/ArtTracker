@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  avatarAlAzar, avatarValido, avatarVacio, celdasDeAvatar, CELDAS_AVATAR, claveDeAvatar, galeriaDeAvatares, PALETA,
+  avatarAlAzar, avatarValido, avatarVacio, celdasDeAvatar, CELDAS_AVATAR, claveDeAvatar, construirAvatar, OPCIONES_AVATAR,
+  PALETA, rasgosAlAzar, rasgosValidos, RASGOS,
 } from './avatar-pixeles.js';
 
 test('un avatar son 144 celdas de la paleta y no puede estar vacío', () => {
@@ -10,30 +11,28 @@ test('un avatar son 144 celdas de la paleta y no puede estar vacío', () => {
   assert.equal(avatarValido(avatarVacio()), false, 'todo transparente no cuenta');
   assert.equal(avatarValido('1'.repeat(CELDAS_AVATAR)), true);
   assert.equal(avatarValido('g'.repeat(CELDAS_AVATAR)), false);
-  assert.equal(avatarValido('1'.repeat(10)), false);
   assert.equal(avatarValido(null), false);
 });
 
-test('celdasDeAvatar devuelve las celdas con color y la galería no repite', () => {
-  const px = `${'0'.repeat(13)}c${'0'.repeat(130)}`;
-  assert.deepEqual(celdasDeAvatar(px), [{ x: 1, y: 1, color: PALETA[12] }]);
-  const galeria = galeriaDeAvatares(12);
-  assert.equal(galeria.length, 12);
-  assert.equal(new Set(galeria).size, 12);
-  assert.ok(galeria.every(avatarValido));
-});
-
-test('el personaje al azar es válido y simétrico', () => {
-  let n = 0;
-  const azar = () => ((n += 0.37) % 1);
-  for (let k = 0; k < 10; k += 1) {
-    const px = avatarAlAzar(azar);
-    assert.ok(avatarValido(px));
-    for (let y = 0; y < 12; y += 1) {
-      const fila = px.slice(y * 12, y * 12 + 12);
-      assert.equal(fila, [...fila].reverse().join(''), `fila ${y} simétrica`);
+test('los rasgos arman el personaje: cada opción de cada rasgo da uno válido y simétrico', () => {
+  const base = { peinado: 'corto', pelo: '1', piel: '4', ojos: 'b', ropa: 'c' };
+  for (const r of RASGOS) {
+    for (const o of OPCIONES_AVATAR[r]) {
+      const px = construirAvatar({ ...base, [r]: o.valor });
+      assert.ok(avatarValido(px), `${r}=${o.valor}`);
+      for (let y = 0; y < 12; y += 1) {
+        const fila = px.slice(y * 12, y * 12 + 12);
+        assert.equal(fila, [...fila].reverse().join(''));
+      }
     }
   }
+  const px = construirAvatar(base);
+  assert.equal(px[5 * 12 + 3], 'b', 'el ojo lleva el color elegido');
+  assert.ok(celdasDeAvatar(px).length > 50);
+  assert.equal(construirAvatar({ ...base, piel: 'x' }), null);
+  assert.equal(rasgosValidos({ ...base, extra: 1 }).extra, undefined);
+  assert.ok(rasgosValidos(rasgosAlAzar()));
+  assert.ok(avatarValido(avatarAlAzar()));
 });
 
 test('la clave del avatar es la persona, o coordinación sin persona', () => {

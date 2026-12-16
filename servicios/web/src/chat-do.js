@@ -12,7 +12,7 @@
 // conoce la sesión y los datos; este objeto solo guarda y reparte. Al
 // repartir un mensaje directo, solo lo reciben las conexiones de sus
 // miembros (decisión C7: los directos son privados).
-import { avatarValido } from '../../../app/src/lib/avatar-pixeles.js';
+import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -78,6 +78,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   if (!columnas.has('observacion')) sql.exec('ALTER TABLE mensajes ADD COLUMN observacion TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
+  if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
@@ -182,18 +183,26 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', JSON.stringify(valor), f.id);
       return { mensaje: mensajeDe(fila(f.id)) };
     },
-    // Avatares de píxeles: guardar el propio (px vacío lo quita) y leerlos todos.
-    guardarAvatar({ dueno = '', px = '' }) {
+    // Avatares de píxeles: se guardan los rasgos elegidos y el dibujo que
+    // sale de ellos (rasgos null lo quita). Se leen todos los dibujos y, para
+    // quien pregunta, sus rasgos (para volver a abrir el armador).
+    guardarAvatar({ dueno = '', rasgos = null }) {
       if (!dueno || !ID.test(String(dueno))) return { error: 'invalido' };
-      if (!px) { sql.exec('DELETE FROM avatares WHERE dueno = ?', dueno); return { ok: true }; }
-      if (!avatarValido(px)) return { error: 'invalido' };
-      sql.exec('INSERT OR REPLACE INTO avatares (dueno, px, en) VALUES (?, ?, ?)', dueno, px, ahora());
+      if (rasgos == null) { sql.exec('DELETE FROM avatares WHERE dueno = ?', dueno); return { ok: true }; }
+      const limpios = rasgosValidos(rasgos);
+      const px = limpios ? construirAvatar(limpios) : null;
+      if (!px) return { error: 'invalido' };
+      sql.exec('INSERT OR REPLACE INTO avatares (dueno, px, en, rasgos) VALUES (?, ?, ?, ?)', dueno, px, ahora(), JSON.stringify(limpios));
       return { ok: true };
     },
-    avatares() {
+    avatares({ dueno = null } = {}) {
       const salida = {};
-      for (const f of sql.exec('SELECT dueno, px FROM avatares').toArray()) salida[f.dueno] = f.px;
-      return { avatares: salida };
+      let mios = null;
+      for (const f of sql.exec('SELECT dueno, px, rasgos FROM avatares').toArray()) {
+        if (avatarValido(f.px)) salida[f.dueno] = f.px;
+        if (dueno && f.dueno === dueno && f.rasgos) { try { mios = rasgosValidos(JSON.parse(f.rasgos)); } catch { mios = null; } }
+      }
+      return { avatares: salida, mios };
     },
     // Los directos en que está una persona.
     directos({ persona = null }) {

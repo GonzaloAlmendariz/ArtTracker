@@ -1,27 +1,27 @@
-// Avatares de píxeles: cada persona elige el suyo de una galería de
-// personajes de 12×12 con una paleta fija (sin dibujar: decisión del dueño,
-// 16 dic, para que sea simple). Se guarda como texto de 144 caracteres, uno por celda
+// Avatares de píxeles: cada persona arma el suyo eligiendo peinado y colores
+// de pelo, piel, ojos y ropa (sin dibujar: pedido del dueño, 16 dic, para que
+// sea simple y elegante). El personaje es de 12×12 con una paleta fija. Se guarda como texto de 144 caracteres, uno por celda
 // (fila por fila): «0» es transparente y «1»…«f» son los colores de PALETA.
 export const TAM_AVATAR = 12;
 export const CELDAS_AVATAR = TAM_AVATAR * TAM_AVATAR;
 
 export const PALETA = [
-  null, // 0: transparente
-  '#1f2733', // 1 casi negro
-  '#f7f8f6', // 2 blanco
-  '#f2c9a0', // 3 piel clara
-  '#d19a6a', // 4 piel media
-  '#8d5a3b', // 5 piel oscura
-  '#4a2f22', // 6 castaño
-  '#e8b64c', // 7 amarillo
-  '#e07a5f', // 8 coral
-  '#c0392b', // 9 rojo
-  '#3d8b6e', // a verde
-  '#8cc7a1', // b verde claro
-  '#3b6ea8', // c azul
-  '#9cc3e6', // d celeste
-  '#7d5ba6', // e morado
-  '#9aa1a9', // f gris
+  null, // 0 transparente
+  '#232a33', // 1 negro
+  '#5a3a28', // 2 castaño
+  '#f6d7bd', // 3 piel 1
+  '#e7b48c', // 4 piel 2
+  '#c68a5e', // 5 piel 3
+  '#8e5a3a', // 6 piel 4
+  '#4e3223', // 7 piel 5
+  '#d9b25f', // 8 rubio
+  '#b4573a', // 9 cobrizo
+  '#a7adb4', // a gris
+  '#4f86b8', // b azul
+  '#4f9a7a', // c verde
+  '#c9634f', // d terracota (boca)
+  '#7a62a8', // e morado
+  '#e8e4dc', // f crema
 ];
 
 const FORMATO = new RegExp(`^[0-9a-f]{${CELDAS_AVATAR}}$`);
@@ -39,39 +39,65 @@ export function celdasDeAvatar(px) {
   return celdas;
 }
 
-// Un personaje al azar para empezar: pelo (o gorra), piel, ojos, boca y polera.
-// H pelo, S piel, E ojo, M boca, T polera, C gorra.
-const PLANTILLAS = [
-  ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HHSSSSSSHH.', '.HSSSSSSSSH.', '.SSESSSSESS.',
+// Los rasgos que se eligen y sus opciones (valor = índice de PALETA en hex).
+// Plantillas: H pelo, S piel, E ojo, M boca, T ropa, C gorra (color de la ropa).
+const PLANTILLAS = {
+  corto: ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HHSSSSSSHH.', '.HSSSSSSSSH.', '.SSESSSSESS.',
     '.SSSSSSSSSS.', '..SSSMMSSS..', '...SSSSSS...', '....SSSS....', '.TTTTTTTTTT.', 'TTTTTTTTTTTT'],
-  ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HHSSSSSSHH.', '.HSSSSSSSSH.', '.HSESSSSESH.',
+  largo: ['....HHHH....', '..HHHHHHHH..', '.HHHHHHHHHH.', '.HHSSSSSSHH.', '.HSSSSSSSSH.', '.HSESSSSESH.',
     '.HSSSSSSSSH.', '.HSSSMMSSSH.', '.HHSSSSSSHH.', '.HH.SSSS.HH.', '.TTTTTTTTTT.', 'TTTTTTTTTTTT'],
-  ['............', '...CCCCCC...', '..CCCCCCCC..', '.CCCCCCCCCC.', '.SSSSSSSSSS.', '.SSESSSSESS.',
+  gorra: ['............', '...CCCCCC...', '..CCCCCCCC..', '.CCCCCCCCCC.', '.SSSSSSSSSS.', '.SSESSSSESS.',
     '.SSSSSSSSSS.', '..SSSMMSSS..', '...SSSSSS...', '....SSSS....', '.TTTTTTTTTT.', 'TTTTTTTTTTTT'],
-];
+  sinpelo: ['............', '....SSSS....', '..SSSSSSSS..', '.SSSSSSSSSS.', '.SSSSSSSSSS.', '.SSESSSSESS.',
+    '.SSSSSSSSSS.', '..SSSMMSSS..', '...SSSSSS...', '....SSSS....', '.TTTTTTTTTT.', 'TTTTTTTTTTTT'],
+};
+export const OPCIONES_AVATAR = {
+  peinado: [
+    { valor: 'corto', nombre: 'Corto' }, { valor: 'largo', nombre: 'Largo' },
+    { valor: 'gorra', nombre: 'Gorra' }, { valor: 'sinpelo', nombre: 'Sin pelo' },
+  ],
+  pelo: [
+    { valor: '1', nombre: 'Negro' }, { valor: '2', nombre: 'Castaño' }, { valor: '8', nombre: 'Rubio' },
+    { valor: '9', nombre: 'Cobrizo' }, { valor: 'a', nombre: 'Gris' },
+  ],
+  piel: [
+    { valor: '3', nombre: 'Tono 1' }, { valor: '4', nombre: 'Tono 2' }, { valor: '5', nombre: 'Tono 3' },
+    { valor: '6', nombre: 'Tono 4' }, { valor: '7', nombre: 'Tono 5' },
+  ],
+  ojos: [
+    { valor: '1', nombre: 'Negros' }, { valor: '2', nombre: 'Café' }, { valor: 'b', nombre: 'Azules' },
+    { valor: 'c', nombre: 'Verdes' }, { valor: 'a', nombre: 'Grises' },
+  ],
+  ropa: [
+    { valor: 'b', nombre: 'Azul' }, { valor: 'c', nombre: 'Verde' }, { valor: 'd', nombre: 'Terracota' },
+    { valor: 'e', nombre: 'Morado' }, { valor: '8', nombre: 'Mostaza' }, { valor: '1', nombre: 'Negro' }, { valor: 'f', nombre: 'Crema' },
+  ],
+};
+export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa'];
+export const colorDe = (valor) => PALETA[parseInt(valor, 16)] ?? null;
+
+// Rasgos limpios o null si alguno no es una opción.
+export function rasgosValidos(rasgos) {
+  if (!rasgos || typeof rasgos !== 'object') return null;
+  const limpios = {};
+  for (const r of RASGOS) {
+    if (!OPCIONES_AVATAR[r].some((o) => o.valor === rasgos[r])) return null;
+    limpios[r] = rasgos[r];
+  }
+  return limpios;
+}
+
+// El dibujo de 144 celdas que corresponde a unos rasgos (o null).
+export function construirAvatar(rasgos) {
+  const r = rasgosValidos(rasgos);
+  if (!r) return null;
+  const colores = { H: r.pelo, S: r.piel, E: r.ojos, M: 'd', T: r.ropa, C: r.ropa, '.': '0' };
+  return PLANTILLAS[r.peinado].join('').split('').map((letra) => colores[letra] ?? '0').join('');
+}
+
 const elegir = (opciones, azar) => opciones[Math.floor(azar() * opciones.length) % opciones.length];
-
-export function avatarAlAzar(azar = Math.random) {
-  const plantilla = elegir(PLANTILLAS, azar);
-  const polera = elegir(['7', '8', '9', 'a', 'b', 'c', 'd', 'e'], azar);
-  const colores = {
-    H: elegir(['6', '1', '7', '5', '9', 'f', 'e'], azar),
-    S: elegir(['3', '4', '5'], azar),
-    E: '1',
-    M: elegir(['8', '9'], azar),
-    T: polera,
-    C: elegir(['7', '8', '9', 'a', 'b', 'c', 'd', 'e'].filter((c) => c !== polera), azar),
-    '.': '0',
-  };
-  return plantilla.join('').split('').map((letra) => colores[letra] ?? '0').join('');
-}
-
-// Una galería de `n` personajes distintos para elegir.
-export function galeriaDeAvatares(n = 12, azar = Math.random) {
-  const vistos = new Set();
-  for (let intentos = 0; vistos.size < n && intentos < n * 20; intentos += 1) vistos.add(avatarAlAzar(azar));
-  return [...vistos];
-}
+export const rasgosAlAzar = (azar = Math.random) => Object.fromEntries(RASGOS.map((r) => [r, elegir(OPCIONES_AVATAR[r], azar).valor]));
+export const avatarAlAzar = (azar = Math.random) => construirAvatar(rasgosAlAzar(azar));
 
 // De quién es un avatar: la persona; coordinación sin persona usa «coordinacion».
 export const DUENO_COORDINACION = 'coordinacion';

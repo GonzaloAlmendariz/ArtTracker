@@ -45,7 +45,7 @@ export function ChatProvider({ children }) {
     if (!chat) return;
     const r = await chat.estado();
     setEstado((previo) => (r.ok
-      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {} }
+      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {}, miAvatar: r.miAvatar ?? null }
       : { ...previo, cargando: false, error: r.error, codigo: r.codigo }));
   }, [chat]);
 
@@ -79,8 +79,8 @@ export function ChatProvider({ children }) {
     abrir: (canal) => { setVentanas((v) => abrirVentana(v, canal, { maximo: caben })); },
     plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
     cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
-    guardarAvatar: async (px) => {
-      const r = await chat.avatar(px);
+    guardarAvatar: async (rasgos) => {
+      const r = await chat.avatar(rasgos);
       if (r.ok) await cargarEstado();
       return r;
     },
