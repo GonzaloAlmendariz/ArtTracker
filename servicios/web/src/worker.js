@@ -173,16 +173,22 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false } 
         return errorV1(403, 'equipo_cerrado', 'La app todavía no está abierta al equipo.');
       }
       if (!yo.personaId) return errorV1(403, 'no_permitida', 'Tu correo no corresponde a una persona del equipo.');
-      for (const [indice, pedido] of pedidos.entries()) {
-        const motivo = permisoDelEquipo(datosAhora, yo.personaId, pedido);
-        if (motivo) return errorV1(403, 'no_permitida', `operación ${indice} (${pedido.op}): ${motivo}`);
-      }
     }
+    // Lo del equipo se vuelve a autorizar con los datos de cada intento: si
+    // coordinación reasignó el producto entre medio, el reintento se niega.
+    const autorizar = delEquipo ? (datos) => {
+      if (rolDe(usuario) !== 'coordinacion' && !leerEspacio(datos).equipoAbierto) return 'La app todavía no está abierta al equipo.';
+      for (const [indice, pedido] of pedidos.entries()) {
+        const motivo = permisoDelEquipo(datos, yo.personaId, pedido);
+        if (motivo) return `operación ${indice} (${pedido.op}): ${motivo}`;
+      }
+      return null;
+    } : null;
     const vistaPrevia = cuerpo.vistaPrevia === true;
     const ifMatch = request.headers.get('if-match')?.replace(/^W\//, '').replace(/"/g, '') || null;
     const versionEsperada = cuerpo.version != null ? String(cuerpo.version).replace(/"/g, '') : ifMatch;
     const r = await servicio.ejecutar(pedidos, {
-      vistaPrevia, autor: yo.nombre ?? yo.correo, autorId: yo.personaId, canal: 'sesion', versionEsperada,
+      vistaPrevia, autor: yo.nombre ?? yo.correo, autorId: yo.personaId, canal: 'sesion', versionEsperada, autorizar,
     });
     if (!r.ok) {
       return errorV1(ESTADOS_SESION[r.codigo] ?? 400, r.codigo,
