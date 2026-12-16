@@ -11,7 +11,7 @@ import { partirEmojis, rutaDeEmoji } from '../../lib/emoji-dibujo.js';
 const COPIAR = [
   'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
-  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'tabSize',
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'tabSize',
 ];
 
 // El fondo que se ve detrás del texto: el del cuadro o, si es transparente,
@@ -44,15 +44,21 @@ export default function EspejoEmojis({ texto, children }) {
       espejo.style.top = `${rc.top - rb.top}px`;
       espejo.style.width = `${rc.width}px`;
       espejo.style.height = `${rc.height}px`;
+      // Barra de desplazamiento del cuadro (si no flota): el espejo reserva el
+      // mismo hueco a la derecha para que las líneas corten en el mismo sitio.
+      const bordes = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
+      const barra = Math.max(0, campo.offsetWidth - campo.clientWidth - bordes);
+      espejo.style.paddingRight = `${parseFloat(estilo.paddingRight) + barra}px`;
       espejo.style.setProperty('--campo-fondo', fondoDe(campo));
       espejo.scrollTop = campo.scrollTop;
     };
     ajustar();
     const seguir = () => { espejo.scrollTop = campo.scrollTop; };
+    campo.addEventListener('input', ajustar);
     campo.addEventListener('scroll', seguir);
     const vigia = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ajustar) : null;
     vigia?.observe(campo);
-    return () => { campo.removeEventListener('scroll', seguir); vigia?.disconnect(); };
+    return () => { campo.removeEventListener('scroll', seguir); campo.removeEventListener('input', ajustar); vigia?.disconnect(); };
   });
 
   return (

@@ -1090,6 +1090,7 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   z-index: 1;
   overflow: hidden;
   margin: 0;
+  box-sizing: border-box;
   border-style: solid;
   border-color: transparent;
   color: transparent;
