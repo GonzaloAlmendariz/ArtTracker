@@ -47,3 +47,12 @@ test('la etiqueta de una nota es corta y sin marcas', () => {
   assert.equal(etiquetaDeNota(''), 'nota');
   assert.equal(rutaDeNota('solo'), null);
 });
+
+test('un producto que «ya no aplica» no se avisa como entregado', () => {
+  const antes = { proyectos: [{ id: 'p1', nombre: 'Alfa', entregables: [{ id: 'e1', nombre: 'Informe', estado: 'pendiente', fecha: '2026-12-20' }] }] };
+  const despues = structuredClone(antes);
+  despues.proyectos[0].entregables[0].noAplica = { en: '2026-12-16' };
+  const textos = avisosDelCambio(antes, despues, { autor: { nombre: 'Ana' } }).map((a) => a.texto);
+  assert.ok(!textos.some((t) => t.includes('entregado')), textos.join(' | '));
+  assert.ok(textos.some((t) => t.includes('ya no aplica')), textos.join(' | '));
+});

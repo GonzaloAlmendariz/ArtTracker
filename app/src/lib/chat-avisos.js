@@ -4,7 +4,7 @@
 // observación a la bitácora: …»). Lógica pura: el servidor compara los datos
 // antes y después de cada guardado y publica estas líneas en el chat
 // (servicios/web/src/chat-avisos.js). Sin React.
-import { ETAPA_ESTUDIO_LABEL, entregableCerrado } from './domain.js';
+import { ETAPA_ESTUDIO_LABEL, entregableCerrado, entregableEntregado, entregableNoAplica } from './domain.js';
 import { rangoLlano } from './novedades.js';
 import { cicloDe } from './revision.js';
 import { piezaComoTexto } from './chat-piezas.js';
@@ -84,7 +84,8 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
         sumar(p.id, `${pieza} volvió con observaciones`);
       }
       if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') sumar(p.id, `${pieza} tiene visto bueno`);
-      if (entregableCerrado(e) && !entregableCerrado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
+      if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
+      if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como «ya no aplica»`);
       if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
         sumar(p.id, `Cambió el plazo de ${pieza}: pasó ${rangoLlano(a.fecha, e.fecha)}`);
       }
