@@ -66,8 +66,10 @@ export default function EspejoEmojis({ texto, children }) {
       {children}
       {conEmojis && (
         <div ref={espejoRef} className="chat-campo-espejo" aria-hidden="true">
+          {/* La clave lleva el emoji: si cambia, el span se rehace y no hereda
+              la marca «sin-dibujo» del emoji que estaba antes en ese lugar. */}
           {partes.map((p, i) => (p.emoji
-            ? <span key={i} className="chat-campo-emoji">{p.emoji}<img src={rutaDeEmoji(p.emoji)} alt="" onError={(e) => { e.currentTarget.parentElement?.classList.add('sin-dibujo'); }} /></span>
+            ? <span key={`${i}:${p.emoji}`} className="chat-campo-emoji">{p.emoji}<img src={rutaDeEmoji(p.emoji)} alt="" onError={(e) => { e.currentTarget.parentElement?.classList.add('sin-dibujo'); }} /></span>
             : <span key={i}>{p.texto}</span>))}
           {/* Un salto al final se ve en el cuadro: el espejo también lo cuenta. */}
           {texto.endsWith('\n') ? ' ' : null}
