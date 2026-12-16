@@ -159,11 +159,11 @@ test('el acta se copia como texto legible con encabezado y una sección por proy
   const estado = registrar(base(), '2026-08-03', ['p-1', 'p-2']);
   const acta = actaComoTexto(sesionesDeReunion(estado)[0], estado);
 
-  assert.match(acta, /^Reunión de estatus — /);
+  assert.match(acta, /^Reunión de estatus, /);
   assert.match(acta, /Registró: Ana/);
   assert.match(acta, /2 proyectos/);
-  assert.match(acta, /Uno — P-01/);
-  assert.match(acta, /Dos — P-02/);
+  assert.match(acta, /Uno \(P-01\)/);
+  assert.match(acta, /Dos \(P-02\)/);
   assert.match(acta, /Nota de p-1/);
   assert.equal(actaComoTexto(null, estado), '');
 });

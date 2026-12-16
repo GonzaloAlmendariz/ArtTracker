@@ -54,7 +54,7 @@ test('las iniciativas cuentan sus pasos hechos y lo que dejaron', () => {
   const d = {
     macros: [
       { id: 'm1', proyectoId: 'f', nombre: 'Guía de uso', estado: 'en_curso' },
-      { id: 'm2', proyectoId: 'f', nombre: 'Capacitación de abril', estado: 'hecha', queDejo: ' Guía escrita ' },
+      { id: 'm2', proyectoId: 'f', nombre: 'Capacitación de abril', estado: 'hecha', producto: ' Guía escrita ' },
       { id: 'm3', proyectoId: 'otro', nombre: 'Ajena' },
     ],
     micros: [
@@ -64,7 +64,7 @@ test('las iniciativas cuentan sus pasos hechos y lo que dejaron', () => {
   const iniciativas = iniciativasDeFrente(d, 'f');
   assert.equal(iniciativas.length, 2);
   assert.deepEqual([iniciativas[0].hechos, iniciativas[0].pasos], [1, 2]);
-  assert.equal(iniciativas[1].queDejo, 'Guía escrita');
+  assert.equal(iniciativas[1].producto, 'Guía escrita');
   const resumen = resumenDeFrente(d, 'f');
   assert.deepEqual(resumen, { total: 2, enCurso: 1, terminadas: 1 });
   assert.equal(textoResumenFrente(resumen), '1 iniciativa en curso · 1 terminada');

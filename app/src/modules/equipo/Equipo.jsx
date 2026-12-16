@@ -189,7 +189,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
             <li key={`${t.kind}-${t.id}`} className={`equipo-tarea estado-${t.estado} ${!verHechas && recienHechas.has(`${t.kind}-${t.id}`) ? 'is-saliendo' : ''}`.trim()}>
               <button
                 className={`estado-btn estado-btn--${t.estado}`}
-                title={`${ESTADO_LABEL[t.estado]} — clic para pasar a ${ESTADO_LABEL[siguiente]}`}
+                title={`${ESTADO_LABEL[t.estado]}. Clic para pasar a ${ESTADO_LABEL[siguiente]}`}
                 aria-label={`${t.nombre}: ${ESTADO_LABEL[t.estado]}. Cambiar a ${ESTADO_LABEL[siguiente]}`}
                 onClick={(event) => {
                   // Marca el botón pulsado: solo su ícono nuevo se anima (M12).

@@ -601,7 +601,7 @@ test('Reuniones distingue la reunión particular y no la cuenta como de estatus'
   assert.equal(resumenReuniones(soloParticular).total, 0);
   // La reunión siguiente retoma lo último de estatus, no la particular.
   assert.equal(notasPreviasPorProyecto(estado).get('p-sat').texto, 'Nota de estatus');
-  assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular: Muestra con el cliente — 25 set 2026/);
+  assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular: Muestra con el cliente, 25 set 2026/);
 });
 
 test('la decisión de una reunión particular llega al Registro con su origen', () => {

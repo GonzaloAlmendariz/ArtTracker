@@ -309,7 +309,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
           <EmptyState
             variant="brand"
             title="La cartera está en calma"
-            description="Cuando registres tu primer proyecto, aquí verás el estado de toda la cartera de un vistazo."
+            description="Cuando registres tu primer proyecto, aquí verás el estado de la cartera."
           />
         </ViewRegion>
       </ViewGrid>
@@ -644,7 +644,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                 data-estado={p.estado}
                 style={{ '--p-color': colorPintado(p.color) }}
                 draggable={!readOnly}
-                ariaLabel={readOnly ? `${p.nombre} — abrir etapa del estudio` : `${p.nombre} — arrastra a otra etapa`}
+                ariaLabel={readOnly ? `${p.nombre}: abrir etapa del estudio` : `${p.nombre}: arrastra a otra etapa`}
                 onDragStart={(e) => {
                   if (readOnly) return;
                   e.dataTransfer.setData('text/plain', p.id);
@@ -653,7 +653,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                 onDragEnd={() => setColDestino(null)}
               >
                 <button className="pipeline-card-main" onClick={() => abrirProyecto(p.id, 'fase-estudio')}
-                  title={readOnly ? `Abrir la etapa de ${p.nombre}` : `Abrir ${p.nombre} — arrastra la tarjeta para cambiar de etapa`}>
+                  title={readOnly ? `Abrir la etapa de ${p.nombre}` : `Abrir ${p.nombre}. Arrastra la tarjeta para cambiar de etapa`}>
                   <span className="pipeline-card-titulo">
                     <IconoProyecto proyecto={p} size="estandar" />
                     <strong>{p.nombre}</strong>

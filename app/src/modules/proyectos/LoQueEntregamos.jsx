@@ -192,7 +192,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
 
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-wide)">
-      <AppDialogHeader title="Lo que entregamos" subtitle="La lista dice qué se entrega; el cronograma, cómo se llega." onClose={onCerrar} />
+      <AppDialogHeader title="Lo que entregamos" subtitle="Une cada entregable con la actividad del plan que lo produce." onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo form-stack">
         {uniendo && (
           <section className="lo-que-entregamos-paso" aria-label={`Unir «${uniendo.nombre}» a una actividad`}>

@@ -359,7 +359,7 @@ export function BulletChart({ etiqueta, valor = 0, objetivo, color = 'var(--prim
   const xObjetivo = tieneObjetivo ? Math.min(width - tickWidth, (objetivo / maximo) * width) : null;
   const excede = tieneObjetivo && valor > objetivo;
   const detalle = tieneObjetivo
-    ? `${formato(valor)} de ${formato(objetivo)}${excede ? ' — excede el plan' : ''}`
+    ? `${formato(valor)} de ${formato(objetivo)}${excede ? ', excede el plan' : ''}`
     : `${formato(valor)} · sin plan`;
   return (
     <figure className="bullet-chart" data-tone={excede ? 'exceso' : tone}>

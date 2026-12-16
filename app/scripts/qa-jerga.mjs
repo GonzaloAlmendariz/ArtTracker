@@ -44,6 +44,11 @@ const VETADAS = [
   { patron: /\bpanor[aá]mica\b/i, motivo: 'choca con Panorama', usar: 'Alejada (escala), Línea de tiempo' },
   { patron: /\bplegar\b/i, motivo: 'inconsistente', usar: 'Contraer / Expandir' },
   { patron: /\bmacros\/micros\b/i, motivo: 'abreviatura con barra', usar: 'actividades, macros y micros' },
+  // Giros que suenan a texto generado (dueño, 16 dic 2026).
+  { patron: /\bqu[eé] dej[oó]\b/i, motivo: 'suena a texto generado', usar: 'Producto' },
+  { patron: /\bde un vistazo\b/i, motivo: 'suena a texto generado', usar: '(quitar)' },
+  { patron: /\besto voy a hacer\b/i, motivo: 'la app no habla en primera persona', usar: 'Cambios propuestos' },
+  { patron: /\bno est[aá] seguro\b/i, motivo: 'la app no habla de sí misma', usar: 'dato por confirmar' },
   { patron: /\bproyectos (vivos|operativos)\b/i, motivo: 'inconsistente', usar: 'Proyectos activos' },
   { patron: /\bmapa de (ejecuci[oó]n|etapas)\b/i, motivo: 'metáfora', usar: 'Proyectos por etapa' },
   { patron: /\bmatriz completa\b|\bpreparaci[oó]n de datos\b|\bsegmentaci[oó]n prevista\b/i, motivo: 'abstracto', usar: 'Todos los indicadores, Datos completos, Desgloses previstos' },

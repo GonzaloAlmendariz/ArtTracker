@@ -48,8 +48,8 @@ El trabajo del área que no sigue la lógica de un proyecto con cliente
   cronograma flexible. No tiene Etapa del estudio, Funciones, Presupuesto ni
   Cierre, y no pide «lo que entregamos».
 - Sus macros son **iniciativas** y pueden ir sin fase; sus micros son las
-  sesiones o pasos. Al terminar una iniciativa se anota **Qué dejó**
-  (`macro.queDejo`).
+  sesiones o pasos. Al terminar una iniciativa se anota su **Producto**
+  (`macro.producto`).
 - Se lista aparte («Trabajo interno») en la C, el panel del teléfono y Todos
   los proyectos, y va al final del cronograma general. No entra en la salud,
   el Estado semanal ni los indicadores de la cartera; sí en Hoy, el

@@ -43,8 +43,8 @@ export const CAMPOS_RONDA = ['n', 'enviadoEn', 'revisionDesde', 'resultado', 'pl
 export const CAMPOS_MACRO = [
   'id', 'proyectoId', 'etapaId', 'nombre', 'inicio', 'fin', 'estado',
   'responsableId', 'responsableIds', 'predecesoraClave', 'momento',
-  // Lo que dejó una iniciativa de un frente interno: es trabajo del área.
-  'queDejo',
+  // Producto de una iniciativa de un frente interno: es trabajo del área.
+  'producto',
 ];
 export const CAMPOS_MICRO = [
   'id', 'proyectoId', 'macroId', 'nombre', 'fecha', 'dias', 'estado',
