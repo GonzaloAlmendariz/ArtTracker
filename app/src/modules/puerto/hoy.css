@@ -38,7 +38,8 @@
    siguiente empezaba con un «·» suelto (iPad, dic 2026). */
 @media (min-width: 768px) {
   .hoy-fila-linea { flex-wrap: nowrap; align-items: baseline; }
-  .hoy-fila-linea > .proyecto-identidad { flex: none; }
+  /* El proyecto no se encoge salvo pasado el 75 % (nombre muy largo: se elide y su globo lo muestra entero). */
+  .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 75%; }
   .hoy-fila-linea > span:last-child { min-width: 0; }
 }
 .hoy-fila-fecha { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
