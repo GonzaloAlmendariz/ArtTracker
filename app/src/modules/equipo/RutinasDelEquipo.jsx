@@ -24,6 +24,7 @@ import { IconHecha } from '../../lib/icons.js';
 import './rutinas.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
+const REFRESCO_MS = 5 * 60 * 1000;
 
 // Lee las rutinas de la persona y las vuelve a leer tras cada respuesta.
 export function useRutinas(personaId) {
@@ -35,7 +36,20 @@ export function useRutinas(personaId) {
     const r = await leer(personaId);
     setRutinas(r?.ok ? r : null);
   }, [leer, personaId]);
-  useEffect(() => { recargar(); }, [recargar]);
+  // Se vuelven a leer al volver a la pestaña y cada pocos minutos: la
+  // pregunta abre y el reporte cambia de día aunque la página siga abierta.
+  useEffect(() => {
+    recargar();
+    const alVolver = () => { if (document.visibilityState === 'visible') recargar(); };
+    const reloj = setInterval(alVolver, REFRESCO_MS);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => {
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+    };
+  }, [recargar]);
   return [rutinas, recargar];
 }
 

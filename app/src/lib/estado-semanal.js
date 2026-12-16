@@ -63,7 +63,10 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
   const esperas = loQueEsperoDeOtros(data, hoy);
   const proyectos = new Map((data?.proyectos ?? []).map((p) => [p.id, p]));
   // Lo que respondió el equipo a la pregunta semanal (tanda 12).
-  const pregunta = respuestasParaReunion(data, reunion, { dia: hoy, hora: horaActual });
+  // El día de la reunión, ya pasada su hora, las respuestas siguen siendo las
+  // de esa reunión (se discuten en ella), no las de la semana siguiente.
+  const reunionDeRespuestas = diaDe(hoy) === config.dia && horaActual >= config.hora ? { fecha: hoy, hora: config.hora } : reunion;
+  const pregunta = respuestasParaReunion(data, reunionDeRespuestas, { dia: hoy, hora: horaActual });
   const filas = resumen.proyectos.map((p) => {
     const proyecto = proyectos.get(p.proyectoId) ?? {};
     const cambios = p.paso.items.map((h) => h.texto);

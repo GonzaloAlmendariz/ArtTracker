@@ -377,6 +377,16 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
     vistas.add(tarea.clave);
     return [{ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) }];
   });
+  // Un acuerdo de reunión que repite una tarea del plan (`igualA`) se
+  // presenta una vez y recibe la misma respuesta, como en el formulario
+  // externo: el Cierre del día busca cada tarea por su propia clave.
+  for (const tarea of hoja.tareas) {
+    if (!tarea.igualA || vistas.has(tarea.clave)) continue;
+    const original = tareas.find((t) => t.clave === tarea.igualA);
+    if (!original) continue;
+    vistas.add(tarea.clave);
+    tareas.push({ ...original, clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null });
+  }
   const sinMotivo = tareas.find((t) => (t.avance === 'trabada' || t.avance === 'reprogramada') && !t.nota);
   if (sinMotivo) return { error: `Falta decir qué se espera en «${sinMotivo.titulo}».` };
   if (hoja.obligatorio) {

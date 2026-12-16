@@ -99,3 +99,17 @@ test('la operación equipo.enviar_reporte firma con la persona de la sesión', (
   // Sin persona de la sesión no se firma con nadie.
   assert.equal(aplicarLote(d, [pedido], { canal: 'sesion', ahora: a('17:10').toISOString() }).ok, false);
 });
+
+test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () => {
+  const d = {
+    ...datos(),
+    bitacora: [{ id: 'b1', proyectoId: 'p1', fecha: '2026-09-28', texto: '- [ ] Revisar base limpia para el jueves @[Ulises](persona:r-uli)' }],
+  };
+  const hoja = reporteParaPersona(d, 'r-uli', a('15:00'));
+  const acuerdo = hoja.tareas.find((t) => t.igualA === 'macro:m1');
+  assert.ok(acuerdo, 'el acuerdo se une a la macro');
+  const { reporte } = armarReporteEnApp(d, 'r-uli', { tareas: [{ clave: 'macro:m1', avance: 'terminada', nota: 'Lista' }] }, a('16:00'));
+  const delAcuerdo = reporte.tareas.find((t) => t.clave === acuerdo.clave);
+  assert.equal(delAcuerdo?.avance, 'terminada');
+  assert.equal(delAcuerdo?.nota, 'Lista');
+});

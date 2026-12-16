@@ -114,3 +114,11 @@ test('las respuestas llegan juntas al Estado semanal, con quién falta', () => {
   assert.equal(martes.pregunta.texto, 'La pregunta al equipo sale el jueves 17 a las 15:00');
   assert.equal(martes.filas.find((f) => f.proyectoId === 'p1').equipo, null);
 });
+
+test('durante la reunión de estatus siguen las respuestas de esa reunión', () => {
+  const d = guardarRespuestaSemana({ semana: '2026-12-14', proyectoId: 'p1', personaId: 'r-ana', estado: 'bien', en: 'x' })(datos());
+  for (const hora of ['09:59', '10:00', '16:00']) {
+    const estado = estadoSemanal(d, { hoy: '2026-12-21', horaActual: hora });
+    assert.equal(estado.filas.find((f) => f.proyectoId === 'p1').equipo?.respuestas[0]?.estado, 'bien', `a las ${hora}`);
+  }
+});
