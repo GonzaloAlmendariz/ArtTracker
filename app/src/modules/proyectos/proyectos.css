@@ -1991,6 +1991,8 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 3; }
   .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-row: 1; align-self: center; margin-bottom: 0; }
+  /* Si la macro lleva los dos avisos, el segundo va bajo la fecha. */
+  .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-row: 3; }
 }
 
 /* Revisión del entregable (lib/revision.js): para quién es, desde cuándo
