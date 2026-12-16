@@ -1,0 +1,112 @@
+// Avisos del trabajo en el canal de cada proyecto (pedido del dueño, 16 dic):
+// cuando alguien agrega algo a la bitácora de un proyecto o mueve un producto,
+// el canal del proyecto lo dice en una línea con enlace («Ulises agregó una
+// observación a la bitácora: …»). Lógica pura: el servidor compara los datos
+// antes y después de cada guardado y publica estas líneas en el chat
+// (servicios/web/src/chat-avisos.js). Sin React.
+import { ETAPA_ESTUDIO_LABEL, entregableCerrado, entregableEntregado, entregableNoAplica } from './domain.js';
+import { rangoLlano } from './novedades.js';
+import { cicloDe } from './revision.js';
+import { piezaComoTexto } from './chat-piezas.js';
+
+// Un guardado grande (importar un cronograma) deja una sola línea por proyecto.
+export const MAX_AVISOS_POR_PROYECTO = 6;
+export const MAX_ETIQUETA_NOTA = 70;
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const plano = (v) => (typeof v === 'string' ? v.replace(/[*_#>`]/g, '').replace(/\s+/g, ' ').trim() : '');
+
+// Qué se agregó a la bitácora, dicho en llano.
+const QUE_NOTA = {
+  avance: 'un avance', dificultad: 'una dificultad', observacion: 'una observación', decision: 'una decisión',
+  reunion: 'notas de una reunión', reporte: 'un reporte',
+};
+
+// Primeras palabras de una nota, sin el encabezado en negrita («**Decisión:**»).
+export function etiquetaDeNota(texto) {
+  const limpio = plano(String(texto ?? '').replace(/^\s*\*\*[^*\n]{1,40}:\*\*\s*/, ''));
+  if (!limpio) return 'nota';
+  return limpio.length > MAX_ETIQUETA_NOTA ? `${limpio.slice(0, MAX_ETIQUETA_NOTA - 1).trimEnd()}…` : limpio;
+}
+
+const nombreDe = (datos, id) => lista(datos?.responsables).find((r) => r?.id === id)?.nombre ?? null;
+const porId = (v) => new Map(lista(v).filter((x) => x?.id).map((x) => [x.id, x]));
+
+// Avisos de un guardado: [{ canal: 'p:<id>', texto }]. `autor`: quien guardó
+// ({ nombre }); las notas con autorId nombran a su autor.
+export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
+  if (!antes || !despues || antes === despues) return [];
+  const quien = autor?.nombre || 'Alguien';
+  const proyectos = new Map(lista(despues.proyectos).filter((p) => p?.id).map((p) => [p.id, p]));
+  const porProyecto = new Map();
+  const sumar = (proyectoId, texto) => {
+    if (!proyectos.has(proyectoId)) return;
+    if (!porProyecto.has(proyectoId)) porProyecto.set(proyectoId, []);
+    porProyecto.get(proyectoId).push(texto);
+  };
+
+  // Bitácora: cada nota nueva de un proyecto.
+  const notasAntes = new Set(lista(antes.bitacora).map((e) => e?.id));
+  for (const e of lista(despues.bitacora)) {
+    if (!e?.id || notasAntes.has(e.id) || !e.proyectoId) continue;
+    const de = (e.autorId && nombreDe(despues, e.autorId)) || quien;
+    const que = QUE_NOTA[e.tipo] ?? 'una nota';
+    sumar(e.proyectoId, `${de} agregó ${que} a la bitácora: ${piezaComoTexto('nota', `${e.proyectoId}/${e.id}`, etiquetaDeNota(e.texto))}`);
+  }
+
+  // Proyecto: cambio de etapa.
+  const proyectosAntes = porId(antes.proyectos);
+  for (const p of proyectos.values()) {
+    const a = proyectosAntes.get(p.id);
+    if (a && p.etapaEstudio && a.etapaEstudio !== p.etapaEstudio) {
+      sumar(p.id, `${quien} pasó el proyecto a la etapa «${ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? p.etapaEstudio}»`);
+    }
+  }
+
+  // Productos (entregables).
+  for (const p of proyectos.values()) {
+    const previos = porId(proyectosAntes.get(p.id)?.entregables);
+    if (!proyectosAntes.has(p.id)) continue;
+    for (const e of lista(p.entregables)) {
+      if (!e?.id) continue;
+      const pieza = piezaComoTexto('entregable', `${p.id}/${e.id}`, e.nombre || e.titulo || 'producto');
+      const a = previos.get(e.id);
+      if (!a) { sumar(p.id, `${quien} agregó el producto ${pieza}`); continue; }
+      const cicloAntes = cicloDe(a);
+      const ciclo = cicloDe(e);
+      const rondas = lista(e.rondas).length;
+      const rondasAntes = lista(a.rondas).length;
+      if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
+        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}`);
+      }
+      if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
+        sumar(p.id, `${pieza} volvió con observaciones`);
+      }
+      if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') sumar(p.id, `${pieza} tiene visto bueno`);
+      if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
+      if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como «ya no aplica»`);
+      if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
+        sumar(p.id, `Cambió el plazo de ${pieza}: pasó ${rangoLlano(a.fecha, e.fecha)}`);
+      }
+    }
+  }
+
+  const salida = [];
+  for (const [proyectoId, textos] of porProyecto) {
+    const canal = `p:${proyectoId}`;
+    if (textos.length > MAX_AVISOS_POR_PROYECTO) {
+      salida.push({ canal, texto: `${quien} hizo ${textos.length} cambios en el proyecto` });
+    } else {
+      for (const texto of textos) salida.push({ canal, texto });
+    }
+  }
+  return salida;
+}
+
+// Adónde lleva la pieza de una nota de la bitácora.
+export const rutaDeNota = (valor) => {
+  const [proyectoId, entradaId] = String(valor ?? '').split('/');
+  if (!proyectoId || !entradaId) return null;
+  return `/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(proyectoId)}&entrada=${encodeURIComponent(entradaId)}`;
+};

@@ -10,6 +10,7 @@ import Conversacion from './Conversacion.jsx';
 import Avatar, { claveDeCanal } from './Avatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
+import './emoji-letra.css';
 
 export default function DockChat() {
   const ctx = useChat();

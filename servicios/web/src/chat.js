@@ -14,6 +14,7 @@
 //                                  con su tarjeta
 //   POST /api/chat/observacion     { canal, mensajeId } guarda un mensaje como
 //                                  observación del proyecto (equipo: propuesta)
+//   POST /api/chat/reaccion        { mensajeId, emoji } pone o quita tu reacción
 //   POST /api/chat/avatar          { rasgos } guarda (null: quita) tu avatar de píxeles
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
@@ -36,6 +37,8 @@ import { claveDeAvatar } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
+import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
+import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { almacenR2 } from './modulos.js';
 
 const CABECERAS = {
@@ -73,6 +76,31 @@ export function quienEnElChat(datos, usuario) {
     personaId: yo.personaId ?? null,
     nombre: yo.nombre ?? (coordinacion ? 'Coordinación' : null),
   };
+}
+
+// Tras un guardado: los avisos del trabajo en el canal de cada proyecto
+// («Ulises agregó una observación a la bitácora: …»). Nunca hace fallar el
+// guardado. Se apagan con ajustes.chat.avisos = false.
+export async function avisarEnElChat(env, antes, despues, usuario) {
+  try {
+    if (!env?.CHAT || !antes || !despues || despues?.ajustes?.chat?.avisos === false) return 0;
+    const quien = quienEnElChat(despues, usuario);
+    if (quien.error) return 0;
+    const avisos = avisosDelCambio(antes, despues, { autor: { nombre: quien.nombre } })
+      .filter((a) => puedeEnCanal(despues, quien, a.canal));
+    const chat = chatDO(env.CHAT);
+    for (const a of avisos) {
+      // eslint-disable-next-line no-await-in-loop
+      await chat.pedir({
+        op: 'publicar', canal: a.canal, texto: a.texto, aviso: true,
+        autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+      });
+    }
+    return avisos.length;
+  } catch (e) {
+    console.error('No se pudieron publicar los avisos en el chat:', e);
+    return 0;
+  }
 }
 
 // ¿Puede leer y escribir en este canal?
@@ -136,7 +164,7 @@ export async function rutaChat(request, env, usuario, ruta) {
       .map((r) => ({ id: r.id, nombre: r.nombre, canal: quien.personaId ? canalDirecto([quien.personaId, r.id]) : null }));
     return json({
       ok: true,
-      yo: { clave: quien.clave, personaId: quien.personaId, nombre: quien.nombre, rol: quien.rol },
+      yo: { clave: quien.clave, claveVisible: claveVisible(quien.clave), personaId: quien.personaId, nombre: quien.nombre, rol: quien.rol },
       canales: await canalesDe(datos, quien, chat),
       personas,
       ...await (async () => {
@@ -301,6 +329,15 @@ export async function rutaChat(request, env, usuario, ruta) {
     const marcado = await chat.pedir({ op: 'marcarObservacion', id: mensaje.id, observacion: usuario?.editor ? { entradaId: id } : { propuestaId: id } });
     if (marcado.error) return falla(409, 'ya', 'La observación se guardó, pero el mensaje no se pudo marcar.');
     return json({ ok: true, mensaje: marcado.mensaje });
+  }
+  if (ruta === '/api/chat/reaccion') {
+    // Solo en mensajes de canales que puedes ver.
+    const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
+    if (!mensaje || mensaje.borradoEn || !puedeEnCanal(datos, quien, mensaje.canal)) return falla(404, 'no_encontrado', 'Ese mensaje ya no existe.');
+    const r = await chat.pedir({ op: 'reaccionar', id: mensaje.id, clave: quien.clave, emoji: String(cuerpo.emoji ?? '') });
+    if (r.error === 'muchas') return falla(400, 'muchas', 'Ese mensaje ya tiene demasiadas reacciones distintas.');
+    if (r.error) return falla(400, 'invalida', 'Elige un emoji.');
+    return json({ ok: true, mensaje: r.mensaje });
   }
   if (ruta === '/api/chat/avatar') {
     // Cada quien arma el suyo con sus rasgos; rasgos null lo quita.

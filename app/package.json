@@ -76,6 +76,7 @@
     "@astryxdesign/cli": "^0.1.6",
     "@astryxdesign/core": "^0.1.6",
     "@astryxdesign/theme-neutral": "^0.1.6",
+    "@fontsource/noto-color-emoji": "^5.3.4",
     "@tiptap/extension-highlight": "^3.35.2",
     "@tiptap/extension-list": "^3.35.2",
     "@tiptap/extensions": "^3.35.2",
@@ -91,6 +92,8 @@
     "read-excel-file": "^9.3.1"
   },
   "devDependencies": {
+    "@iconify-json/fluent-emoji": "1.2.7",
+    "@iconify-json/fluent-emoji-flat": "1.2.6",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",

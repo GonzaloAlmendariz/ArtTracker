@@ -13,6 +13,7 @@ import Avatar, { claveDeCanal } from './Avatar.jsx';
 import EditorAvatar from './EditorAvatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
+import './emoji-letra.css';
 
 const esAncha = () => Boolean(globalThis.matchMedia?.('(min-width: 768px)').matches);
 

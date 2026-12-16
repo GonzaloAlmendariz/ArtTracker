@@ -3,7 +3,10 @@
 // dicen de qué proyecto y entregable es el archivo, si la app lo sabe.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { rutaDeNota } from '../../lib/chat-avisos.js';
 import { useStore } from '../../lib/store.jsx';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
+import { TextoConEmojis } from './Emoji.jsx';
 import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
 import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
@@ -132,6 +135,7 @@ function TextoConPiezas({ texto, data }) {
   const drives = partes.filter((p) => p.tipo === 'drive');
 
   const ir = (parte) => {
+    if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) navigate(ruta); return; }
     if (parte.clase === 'proyecto') navigate(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
     if (parte.clase === 'entregable') {
       const [proyectoId, entregableId] = parte.valor.split('/');
@@ -143,16 +147,18 @@ function TextoConPiezas({ texto, data }) {
     <>
       <p>
         {partes.map((p, i) => {
-          if (p.tipo === 'texto') return <span key={i}>{p.texto}</span>;
+          if (p.tipo === 'texto') return <span key={i}><TextoConEmojis texto={p.texto} /></span>;
           if (p.tipo === 'enlace') return <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
           if (p.clase === 'persona') return <strong key={i} className="chat-pieza" data-clase="persona">@{p.texto}</strong>;
           if (p.clase === 'fecha') return <span key={i} className="chat-pieza" data-clase="fecha">{p.texto}</span>;
           if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
           if (p.clase === 'tarea' || p.clase === 'propuesta') return null;
+          // La vista del equipo no trae la bitácora: la nota va como texto, sin enlace.
+          if (p.clase === 'nota' && esVistaDelEquipo(data)) return <span key={i} className="chat-pieza" data-clase="nota">«{p.texto}»</span>;
           return (
-            <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : 'Abrir el entregable'}>
-              #{p.texto}
+            <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}>
+              {p.clase === 'nota' ? `«${p.texto}»` : `#${p.texto}`}
             </button>
           );
         })}
