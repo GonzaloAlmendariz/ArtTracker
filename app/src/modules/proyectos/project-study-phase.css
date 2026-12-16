@@ -453,3 +453,7 @@
   .study-phase-dwell-meter b,
   .study-phase-step-action { transition: none; }
 }
+
+/* Revisión estética 16 dic, punto 8: el historial mide lo que tiene; estirado
+   al alto de la lista de etapas quedaba como una caja vacía. */
+.study-phase-history { align-self: start; }

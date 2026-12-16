@@ -509,6 +509,7 @@ export default function Proyectos({
         eyebrow="Proyectos"
         title={proyecto ? tituloSeccion : 'Proyectos'}
         meta={estadoProyecto}
+        className={proyecto && seccionVisible !== 'ficha' ? 'proy-acciones-en-resumen' : ''}
         action={proyecto ? (
           <>
             {!soloLectura && porPonerAlDia > 0 && (
@@ -1499,14 +1500,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           )}
 
           {!esFrente(proyecto) && datosFicha}
-        </div>
-
-        <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
-          {esFrente(proyecto) && regionConversado}
-          {esFrente(proyecto) && datosFicha}
-          {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
-            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
-          {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {/* Revisión estética 16 dic, punto 8: Equipo y funciones va bajo
+              los datos; en la columna lateral dejaba un hueco grande aquí. */}
           {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
@@ -1532,6 +1527,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             )}
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
           </ViewRegion>}
+        </div>
+
+        <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
+          {esFrente(proyecto) && regionConversado}
+          {esFrente(proyecto) && datosFicha}
+          {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
+            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
+          {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
           {/* Un frente lee su plan en «Iniciativas»: no se repite aquí. */}
           {!esFrente(proyecto) && <ViewRegion
             eyebrow="Plan"

@@ -62,3 +62,24 @@
 /* Íconos de la leyenda y la celda histórica: el menor de la escala (12 px). */
 .matriz-leyenda svg { width: var(--icon-micro); height: var(--icon-micro); }
 .matriz-leyenda > strong { margin-left: auto; font-weight: 500; }
+
+/* Tarjetas por proyecto: solo en el teléfono (revisión estética 16 dic, 12). */
+.matriz-tarjetas { display: none; }
+@media (max-width: 767px) {
+  .matriz-responsabilidades .matriz-scroll,
+  .matriz-responsabilidades .matriz-leyenda { display: none; }
+  .matriz-tarjetas { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+  .matriz-tarjeta { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+  .matriz-tarjeta:last-child { border-bottom: 0; }
+  .matriz-tarjeta-cabeza {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    width: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: var(--text);
+  }
+  .matriz-tarjeta-cabeza .matriz-abrir { flex: none; color: var(--text-faint); }
+  .matriz-tarjeta > ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .matriz-tarjeta > ul > li { display: grid; gap: 1px; }
+  .matriz-tarjeta > ul strong { font-size: var(--text-note); font-weight: 600; }
+  .matriz-tarjeta > ul span { color: var(--text-soft); font-size: var(--text-caption); }
+  .matriz-tarjeta > ul li[data-tipo="historica"] span { color: var(--text-faint); }
+  .matriz-tarjeta-vacia { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
+}

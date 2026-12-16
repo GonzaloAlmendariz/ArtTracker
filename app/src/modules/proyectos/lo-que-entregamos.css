@@ -29,11 +29,33 @@
   border-radius: var(--radius-card);
   background: var(--surface-subtle);
 }
-.insumos-workbench:has(> .lo-que-entregamos) { grid-template-rows: auto auto minmax(0, 1fr); }
+/* Revisión estética 16 dic, punto 9: la banda vive dentro del encabezado de
+   la tarjeta de Entregables (una caja menos antes de la lista). */
+.insumos-lane-header:has(> .lo-que-entregamos) { flex-wrap: wrap; row-gap: var(--space-2); }
+.lo-que-entregamos.en-cabecera {
+  flex: 1 1 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.lo-que-entregamos.en-cabecera[data-falta] {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--warning-soft);
+}
 .lo-que-entregamos-tabla .lo-que-entregamos-fecha { min-width: var(--field-min-compact); }
 /* Teléfono (dic 2026): el título arriba a todo el ancho y los botones debajo;
    lado a lado, «Lo que entregamos» se partía en tres líneas. */
 @media (max-width: 767px) {
   .lo-que-entregamos { flex-direction: column; align-items: stretch; }
+  .insumos-lane-header:has(> .lo-que-entregamos) { flex-wrap: nowrap; }
+  .lo-que-entregamos.en-cabecera { flex: 0 0 auto; gap: var(--space-2); }
+  .lo-que-entregamos.en-cabecera .lo-que-entregamos-acciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lo-que-entregamos.en-cabecera .lo-que-entregamos-acciones > :only-child,
+  .lo-que-entregamos.en-cabecera .lo-que-entregamos-acciones > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .lo-que-entregamos-acciones { justify-content: flex-start; }
 }
