@@ -203,3 +203,15 @@
   --vidrio-riel-canto: rgb(255 255 255 / 0.28);
   --vidrio-riel-burbuja: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%);
 }
+
+/* Revisión estética 16 dic, punto 14. En oscuro el fin de semana del Gantt
+   usaba la Bruma, que aquí es más oscura que la superficie: franjas casi
+   negras. Pasa a un velo claro muy tenue, como en el tema claro. */
+:root[data-theme="dark"] .gantt-scroll { --gantt-finde: color-mix(in srgb, var(--text) 4%, transparent); }
+:root[data-theme="dark"] .gantt-dia.is-finde { background: color-mix(in srgb, var(--text) 4%, transparent); }
+/* El diálogo apenas se separaba del velo: velo más denso y borde visible. */
+:root[data-theme="dark"] .dialog-backdrop { background: rgb(0 0 0 / 62%); }
+:root[data-theme="dark"] .dialog { border-color: var(--border-strong); }
+:root[data-theme="dark"] .gantt-scroll.is-panorama { --gantt-finde: color-mix(in srgb, var(--text) 2%, transparent); }
+:root[data-theme="dark"] .astryx-dialog::backdrop { background: rgb(0 0 0 / 62%); }
+:root[data-theme="dark"] .astryx-dialog { box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-high); }
