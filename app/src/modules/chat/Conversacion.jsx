@@ -20,6 +20,7 @@ import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
+import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
@@ -40,6 +41,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [menuCerrado, setMenuCerrado] = useState(false);
   const [respondiendo, setRespondiendo] = useState(null);
   const [urgente, setUrgente] = useState(false);
+  const [menuDe, setMenuDe] = useState(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
   const hoy = hoyISO();
@@ -168,38 +170,23 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                   <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
                 </p>
                 {grupo.mensajes.map((m) => (
-                  <div key={m.id} className="chat-globo" tabIndex={-1} data-mensaje-id={m.id} data-borrado={m.borradoEn ? '' : undefined} data-urgente={m.urgente ? '' : undefined}>
-                    {m.urgente && <span className="chat-urgente-marca"><IconAlerta size={12} aria-hidden="true" />Urgente</span>}
-                    {m.respondeA && (
-                      <button type="button" className="chat-cita" onClick={() => irAMensaje(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
-                        <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
-                        <span>{citaBorrada(m.respondeA) ? 'Mensaje borrado' : textoLegible(m.respondeA.texto)}</span>
-                      </button>
-                    )}
-                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}
-                    {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
-                    {!m.borradoEn && m.reacciones?.length > 0 && (
-                      <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={(e) => reaccionar(m.id, e)} />
-                    )}
-                    {!m.borradoEn && (
-                      <span className="chat-globo-acciones">
-                        <SelectorEmoji
-                          etiqueta="Reaccionar"
-                          rapidas
-                          marcadas={misReacciones(m, estado)}
-                          onElegir={(e) => reaccionar(m.id, e)}
-                          alignment={propio ? 'end' : 'start'}
-                        >
-                          <IconReaccionar size={13} aria-hidden="true" />
-                        </SelectorEmoji>
-                        <button type="button" onClick={() => responderA(m)} aria-label="Responder" title="Responder"><IconResponder size={13} aria-hidden="true" /></button>
-                        {!observacionPosible(m, { canal }).error && (
-                          <button type="button" onClick={() => guardarObservacion(m.id)} aria-label="Guardar como observación del proyecto" title="Guardar como observación del proyecto"><IconObservacion size={13} aria-hidden="true" /></button>
-                        )}
-                        {propio && <button type="button" onClick={() => borrar(m.id)}>Borrar</button>}
-                      </span>
-                    )}
-                  </div>
+                  <Globo
+                    key={m.id}
+                    m={m}
+                    propio={propio}
+                    canal={canal}
+                    estado={estado}
+                    respuestas={respuestas.get(m.id)}
+                    menuAbierto={menuDe === m.id}
+                    onMenu={(abrir) => setMenuDe(abrir ? m.id : null)}
+                    onIr={irAMensaje}
+                    citaBorrada={citaBorrada}
+                    onResponderEstado={responderEstado}
+                    onReaccionar={(e) => reaccionar(m.id, e)}
+                    onResponder={() => responderA(m)}
+                    onObservacion={observacionPosible(m, { canal }).error ? null : () => guardarObservacion(m.id)}
+                    onBorrar={() => borrar(m.id)}
+                  />
                 ))}
               </div>
             </li>,
@@ -307,5 +294,51 @@ function Reacciones({ reacciones, estado, onAlternar }) {
         );
       })}
     </span>
+  );
+}
+
+// Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
+// pantalla ancha; mantener presionado en el celular).
+function Globo({ m, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onResponder, onObservacion, onBorrar }) {
+  const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn);
+  const copiar = m.texto && globalThis.navigator?.clipboard
+    ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
+    : null;
+  return (
+    <div
+      className="chat-globo"
+      tabIndex={-1}
+      data-mensaje-id={m.id}
+      data-borrado={m.borradoEn ? '' : undefined}
+      data-urgente={m.urgente ? '' : undefined}
+      data-presionando={presionando || menuAbierto ? '' : undefined}
+      {...manejadores}
+    >
+      {m.urgente && <span className="chat-urgente-marca"><IconAlerta size={12} aria-hidden="true" />Urgente</span>}
+      {m.respondeA && (
+        <button type="button" className="chat-cita" onClick={() => onIr(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
+          <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
+          <span>{citaBorrada(m.respondeA) ? 'Mensaje borrado' : textoLegible(m.respondeA.texto)}</span>
+        </button>
+      )}
+      {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas} onResponderEstado={onResponderEstado} />}
+      {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
+      {!m.borradoEn && m.reacciones?.length > 0 && (
+        <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />
+      )}
+      {!m.borradoEn && (
+        <MenuMensaje
+          abierto={menuAbierto}
+          onAbierto={onMenu}
+          propio={propio}
+          marcadas={misReacciones(m, estado)}
+          onReaccionar={onReaccionar}
+          onResponder={onResponder}
+          onObservacion={onObservacion}
+          onCopiar={copiar}
+          onBorrar={onBorrar}
+        />
+      )}
+    </div>
   );
 }
