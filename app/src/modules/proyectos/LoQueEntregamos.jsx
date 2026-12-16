@@ -15,6 +15,8 @@ import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerEspacio } from '../../lib/espacio.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
+import ReporteCliente from './ReporteCliente.jsx';
 import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { fechasDeSerie } from '../../lib/serie-entregas.js';
 import {
@@ -29,7 +31,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 // «Lo que entregamos»: la lista de lo prometido encabeza Entregables. Leer es
 // el resumen; anotar y revisar la lista son acciones explícitas.
 export default function LoQueEntregamos({ data, proyecto, mutate }) {
-  const [dialogo, setDialogo] = useState(null); // 'anotar' | 'lista'
+  const [dialogo, setDialogo] = useState(null); // 'anotar' | 'lista' | 'reporte'
   const revision = revisarLista(data, proyecto);
   // Sin editar: proyecto finalizado o quien solo consulta (vista del equipo, tanda 7).
   const soloLectura = Boolean(useStoreOpcional()?.soloLectura);
@@ -50,10 +52,14 @@ export default function LoQueEntregamos({ data, proyecto, mutate }) {
         <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>
       </span>
       <span className="lo-que-entregamos-acciones">
+        {(alCliente.length > 0 || proyecto.campo?.meta > 0) && !esVistaDelEquipo(data) && (
+          <Button label="Reporte al cliente" variant="ghost" onClick={() => setDialogo('reporte')} />
+        )}
         {entregables.length > 0 && <Button label="Revisar la lista" variant="ghost" onClick={() => setDialogo('lista')} />}
         {!lectura && <Button label="Anotar entregables" variant={entregables.length ? 'secondary' : 'primary'} onClick={() => setDialogo('anotar')} />}
       </span>
       {dialogo === 'anotar' && <DialogoAnotar data={data} proyecto={proyecto} mutate={mutate} onCerrar={() => setDialogo(null)} />}
+      {dialogo === 'reporte' && <ReporteCliente data={data} proyecto={proyecto} onCerrar={() => setDialogo(null)} />}
       {dialogo === 'lista' && <DialogoLista data={data} proyecto={proyecto} mutate={mutate} lectura={lectura} onCerrar={() => setDialogo(null)} />}
     </section>
   );
