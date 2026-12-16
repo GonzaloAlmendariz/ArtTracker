@@ -43,6 +43,11 @@ test('canales recientes y mensajes agrupados', async () => {
     { id: 'general', tipo: 'general', nombre: 'General' },
   ]).map((c) => c.id);
   assert.deepEqual(orden, ['p:1', 'general', 'd:a+b']);
+  const conUrgente = canalesRecientes([
+    { id: 'p:1', tipo: 'proyecto', nombre: 'Uno', ultimo: { en: '2026-12-15T10:00:00Z' } },
+    { id: 'd:a+b', tipo: 'directo', nombre: 'B', urgentes: 1, ultimo: { en: '2026-12-15T09:00:00Z' } },
+  ]).map((c) => c.id);
+  assert.deepEqual(conUrgente, ['d:a+b', 'p:1'], 'lo urgente sin leer va primero');
   const grupos = agruparMensajes([
     { id: '1', autorId: 'a', en: '2026-12-15T10:00:00Z' },
     { id: '2', autorId: 'a', en: '2026-12-15T10:03:00Z' },

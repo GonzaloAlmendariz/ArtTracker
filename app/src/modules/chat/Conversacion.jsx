@@ -6,36 +6,57 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconEnviar } from '../../lib/icons.js';
+import { IconAlerta, IconCerrar, IconEnviar, IconObservacion, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
-import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas } from '../../lib/chat-piezas.js';
+import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
+import { respuestasPorPregunta } from '../../lib/chat-estado.js';
+import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
+import Avatar, { Iniciales } from './Avatar.jsx';
+import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
+  { comando: 'estado', visible: '/estado', detalle: 'Pregunta cómo va el proyecto a quien lo tiene a cargo' },
 ];
 
-export function Iniciales({ nombre, tamano = 'normal' }) {
-  return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true">{iniciales(nombre)}</span>;
-}
+export { Iniciales };
 
-export default function Conversacion({ canal, tipo, nombre, visible = true, compacta = false, autoFoco = false }) {
+export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso } = useConversacion(canal, { visible });
+  const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   const { data } = useStore();
   const [texto, setTexto] = useState('');
   const [piezas, setPiezas] = useState([]);
   const [cursor, setCursor] = useState(0);
   const [elegida, setElegida] = useState(0);
   const [menuCerrado, setMenuCerrado] = useState(false);
+  const [respondiendo, setRespondiendo] = useState(null);
+  const [urgente, setUrgente] = useState(false);
   const finRef = useRef(null);
   const campoRef = useRef(null);
   const hoy = hoyISO();
 
-  useEffect(() => { setTexto(''); setPiezas([]); }, [canal]);
+  useEffect(() => { setTexto(''); setPiezas([]); setRespondiendo(null); setUrgente(false); }, [canal]);
+  const listaRef = useRef(null);
+
+  // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
+  const responderA = (m) => {
+    setRespondiendo(m);
+    requestAnimationFrame(() => (campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea'))?.focus());
+  };
+  // Tocar una cita lleva al mensaje original y lo señala un momento.
+  const irAMensaje = (id) => {
+    const el = listaRef.current?.querySelector(`[data-mensaje-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.setAttribute('data-senalado', '');
+    setTimeout(() => el.removeAttribute('data-senalado'), 1600);
+  };
 
   // Menú de «@», «#» y «$» mientras se escribe.
   // «/» al empezar el mensaje ofrece los comandos.
@@ -78,22 +99,26 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
   useEffect(() => { finRef.current?.scrollIntoView?.({ block: 'end' }); }, [ultimoId, visible]);
 
   const grupos = useMemo(() => agruparMensajes(lista), [lista]);
+  // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
+  const porId = useMemo(() => new Map(lista.map((m) => [m.id, m])), [lista]);
+  const citaBorrada = (cita) => Boolean(cita?.borrado || porId.get(cita?.id)?.borradoEn);
   const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
 
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_CHAT;
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
-    if (await enviar(textoConPiezas(texto, piezas))) { setTexto(''); setPiezas([]); setCursor(0); }
+    const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(urgente ? { urgente: true } : {}) };
+    if (await enviar(textoConPiezas(texto, piezas), opciones)) { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setUrgente(false); }
   };
 
   return (
     <div className="chat-conv" data-compacta={compacta ? '' : undefined}>
-      <ol className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
+      <ol ref={listaRef} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
         {cargado && !lista.length && (
           <li className="chat-vacio">
-            <Iniciales nombre={nombre} tamano="grande" />
+            <Avatar nombre={nombre} clave={cara} tamano="grande" />
             <strong>{nombre}</strong>
             <span>{tipo === 'directo' ? 'Escribe el primer mensaje: solo lo leen ustedes.' : 'Todavía no hay mensajes aquí.'}</span>
           </li>
@@ -107,17 +132,31 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
           return [
             nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
             <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
-              {!propio && tipo !== 'directo' && <Iniciales nombre={autor} tamano="chica" />}
+              {!propio && tipo !== 'directo' && <Avatar nombre={autor} clave={claveDeAvatar({ autorId: primero.autorId })} tamano="chica" />}
               <div className="chat-globos">
                 <p className="chat-globos-cabeza">
                   {!propio && tipo !== 'directo' && <strong>{autor}</strong>}
                   <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
                 </p>
                 {grupo.mensajes.map((m) => (
-                  <div key={m.id} className="chat-globo" data-borrado={m.borradoEn ? '' : undefined}>
-                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} />}
-                    {propio && !m.borradoEn && (
-                      <button type="button" className="chat-globo-borrar" onClick={() => borrar(m.id)}>Borrar</button>
+                  <div key={m.id} className="chat-globo" tabIndex={-1} data-mensaje-id={m.id} data-borrado={m.borradoEn ? '' : undefined} data-urgente={m.urgente ? '' : undefined}>
+                    {m.urgente && <span className="chat-urgente-marca"><IconAlerta size={12} aria-hidden="true" />Urgente</span>}
+                    {m.respondeA && (
+                      <button type="button" className="chat-cita" onClick={() => irAMensaje(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
+                        <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
+                        <span>{citaBorrada(m.respondeA) ? 'Mensaje borrado' : textoLegible(m.respondeA.texto)}</span>
+                      </button>
+                    )}
+                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}
+                    {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
+                    {!m.borradoEn && (
+                      <span className="chat-globo-acciones">
+                        <button type="button" onClick={() => responderA(m)} aria-label="Responder" title="Responder"><IconResponder size={13} aria-hidden="true" /></button>
+                        {!observacionPosible(m, { canal }).error && (
+                          <button type="button" onClick={() => guardarObservacion(m.id)} aria-label="Guardar como observación del proyecto" title="Guardar como observación del proyecto"><IconObservacion size={13} aria-hidden="true" /></button>
+                        )}
+                        {propio && <button type="button" onClick={() => borrar(m.id)}>Borrar</button>}
+                      </span>
                     )}
                   </div>
                 ))}
@@ -127,7 +166,14 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
-      <div className="chat-escribir">
+      <div className="chat-escribir" data-urgente={urgente ? '' : undefined}>
+        {respondiendo && (
+          <div className="chat-respondiendo">
+            <IconResponder size={14} aria-hidden="true" />
+            <p><strong>Respondes a {nombreDeAutor(respondiendo, estado)}</strong><span>{textoLegible(respondiendo.texto)}</span></p>
+            <button type="button" className="chat-accion" aria-label="No responder" onClick={() => setRespondiendo(null)}><IconCerrar size={14} aria-hidden="true" /></button>
+          </div>
+        )}
         {menuAbierto && (
           <ul className="chat-menu-piezas" role="listbox" aria-label={comando ? 'Comandos' : enCurso.disparador === '@' ? 'Personas' : enCurso.disparador === '#' ? 'Proyectos y entregables' : 'Fechas'}>
             {opciones.map((o, i) => (
@@ -167,9 +213,20 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
               }
               if (evento.key === 'Escape') { evento.preventDefault(); setMenuCerrado(true); return; }
             }
+            if (evento.key === 'Escape' && respondiendo) { evento.preventDefault(); setRespondiendo(null); return; }
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />
+        <button
+          type="button"
+          className="chat-accion chat-marcar-urgente"
+          aria-pressed={urgente}
+          aria-label={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
+          title={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
+          onClick={() => setUrgente((v) => !v)}
+        >
+          <IconAlerta size={16} aria-hidden="true" />
+        </button>
         <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
       </div>
     </div>

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { construirAvatar } from '../../../app/src/lib/avatar-pixeles.js';
 import { crearWorker } from '../src/worker.js';
 import { ChatArtTracker, canalDirecto, conexionVe, conexionVencida, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
 import { VERSION_SERVIDA } from '../src/version.js';
@@ -40,6 +41,27 @@ test('el núcleo guarda, lista, cuenta no leídos y borra dejando el lugar', () 
   const borrado = chat.borrar({ id: 'm1', autorClave: 'p:a' }).mensaje;
   assert.equal(borrado.texto, '');
   assert.ok(borrado.borradoEn);
+});
+
+test('responder cita el original (o dice que se borró) y urgente cuenta aparte', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: '¿Quién revisa la base?' });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:a', id: 'a' }, texto: 'otro canal' });
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'yo', respondeA: 'm2' }).error, 'respuesta', 'otro canal');
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'yo', respondeA: 'nada' }).error, 'respuesta');
+  const r = chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'Yo la reviso', respondeA: 'm1', urgente: true }).mensaje;
+  assert.deepEqual(r.respondeA, { id: 'm1', autorId: 'a', texto: '¿Quién revisa la base?' });
+  assert.equal(r.urgente, true);
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'normal' });
+  const resumen = chat.resumen({ lector: 'p:a', canales: ['general'] }).canales.general;
+  assert.equal(resumen.noLeidos, 2);
+  assert.equal(resumen.urgentes, 1);
+  chat.borrar({ id: 'm1', autorClave: 'p:a' });
+  const lista = chat.listar({ canal: 'general' }).mensajes;
+  assert.deepEqual(lista.find((m) => m.id === 'm3').respondeA, { id: 'm1', autorId: 'a', borrado: true });
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'x', respondeA: 'm1' }).error, 'respuesta', 'no se responde a uno borrado');
 });
 
 test('los directos ordenan a sus miembros y solo los ven ellos', () => {
@@ -193,6 +215,92 @@ test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para co
   assert.equal(propuesta.operaciones[0].op, 'nota.registrar');
   assert.equal(d2.bitacora.length, d1.bitacora.length, 'lo del equipo no entra solo al plan');
 
+  const citada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Mandar la base', respondeA: cuerpo.mensaje.id, urgente: true } });
+  const conCita = (await citada.json()).mensaje;
+  assert.equal(conCita.respondeA.id, cuerpo.mensaje.id);
+  assert.equal(conCita.urgente, true);
+  const conEstado = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea revisar @[En avance](estado:m1/avance)' } });
+  assert.equal(conEstado.status, 400, 'una tarea no puede traer una respuesta de estado');
+  const malCitada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Otra', respondeA: 'nada' } });
+  assert.equal(malCitada.status, 400);
+
   const sinProyecto = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'general', texto: '/tarea algo' } });
   assert.equal(sinProyecto.status, 400);
+});
+
+test('/estado: responde quien tiene a cargo el proyecto; queda en la bitácora y en el chat', async () => {
+  const env = await preparar(true);
+  const d = datos(true);
+  d.proyectos[0].responsableIds = ['r2'];
+  const version = (await pedir(env, '/api/datos')).headers.get('etag');
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: d, cabeceras: { 'if-match': version } });
+  const pregunta = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/estado' } })).json();
+  const ajena = await pedir(env, '/api/chat/estado', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'avance' } });
+  assert.equal(ajena.status, 403, 'Ana no tiene a cargo el proyecto');
+  const falsa = await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', texto: `@[En avance](estado:${pregunta.mensaje.id}/avance)` } });
+  assert.equal(falsa.status, 400, 'una respuesta de estado no se escribe a mano');
+  const mala = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'x' } });
+  assert.equal(mala.status, 400);
+  const ok = await pedir(env, '/api/chat/estado', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: pregunta.mensaje.id, opcion: 'trabada', nota: 'Falta la base' } });
+  assert.equal(ok.status, 200);
+  const { mensaje } = await ok.json();
+  assert.equal(mensaje.texto, `@[En espera](estado:${pregunta.mensaje.id}/trabada) Falta la base`);
+  assert.equal(mensaje.autorId, 'r2');
+  const final = await (await pedir(env, '/api/datos')).json();
+  const nota = final.bitacora.at(-1);
+  assert.equal(nota.texto, '**Estado:** En espera. Falta la base (respondido en el chat)');
+  assert.equal(nota.autorId, 'r2');
+  assert.equal(nota.proyectoId, 'p1');
+  const noPregunta = await pedir(env, '/api/chat/estado', { metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: mensaje.id, opcion: 'avance' } });
+  assert.equal(noPregunta.status, 404);
+});
+
+test('observación: coordinación la guarda en la bitácora; el equipo la propone; una sola vez', async () => {
+  const env = await preparar(true);
+  const propio = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'La base llegó con dos zonas de menos' } })).json();
+  const r = await pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: propio.mensaje.id } });
+  assert.equal(r.status, 200);
+  const { mensaje } = await r.json();
+  assert.ok(mensaje.observacion.entradaId);
+  const d = await (await pedir(env, '/api/datos')).json();
+  const nota = d.bitacora.find((e) => e.id === mensaje.observacion.entradaId);
+  assert.equal(nota.tipo, 'observacion');
+  assert.equal(nota.proyectoId, 'p1');
+  assert.match(nota.texto, /^La base llegó con dos zonas de menos \(del chat/);
+  const otraVez = await pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: propio.mensaje.id } });
+  assert.equal(otraVez.status, 409);
+
+  const doble = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Dos clics a la vez' } })).json();
+  const antes = (await (await pedir(env, '/api/datos')).json()).bitacora.length;
+  const [a, b] = await Promise.all([1, 2].map(() => pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: doble.mensaje.id } })));
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal((await (await pedir(env, '/api/datos')).json()).bitacora.length, antes + 1, 'una sola nota');
+
+  const deAna = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'En @[Estudio](proyecto:p1) cambió el plazo' } })).json();
+  const sinProyecto = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'Hola' } })).json();
+  assert.equal((await pedir(env, '/api/chat/observacion', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', mensajeId: sinProyecto.mensaje.id } })).status, 400);
+  const equipo = await pedir(env, '/api/chat/observacion', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', mensajeId: deAna.mensaje.id } });
+  assert.equal(equipo.status, 200);
+  const marcado = (await equipo.json()).mensaje;
+  assert.ok(marcado.observacion.propuestaId);
+  const d2 = await (await pedir(env, '/api/datos')).json();
+  const propuesta = d2.propuestas.find((p) => p.id === marcado.observacion.propuestaId);
+  assert.equal(propuesta.origen, 'chat');
+  assert.equal(propuesta.operaciones[0].args.tipo, 'observacion');
+});
+
+test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibujo; null lo quita', async () => {
+  const env = await preparar(true);
+  const rasgos = { peinado: 3, pelo: '2', piel: '5', ojos: 'c', ropa: 'e', accesorio: 'lentes' };
+  assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: { ...rasgos, piel: 'z' } } })).status, 400);
+  assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos } })).status, 200);
+  assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos: { ...rasgos, peinado: 8 } } })).status, 200);
+  const deAna = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
+  assert.deepEqual(deAna.miAvatar, rasgos);
+  const visto = await (await pedir(env, '/api/chat', { correo: 'luis@ejemplo.org' })).json();
+  assert.equal(visto.avatares.r1, construirAvatar(rasgos));
+  assert.equal(visto.avatares.coordinacion, construirAvatar({ ...rasgos, peinado: 8 }));
+  assert.equal(visto.miAvatar, null);
+  await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: null } });
+  assert.equal((await (await pedir(env, '/api/chat')).json()).avatares.r1, undefined);
 });

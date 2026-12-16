@@ -6,7 +6,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { hoyISO } from '../../lib/domain.js';
 import { canalesRecientes, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
-import { Iniciales } from './Conversacion.jsx';
+import Avatar, { claveDeCanal } from './Avatar.jsx';
 
 export default function ListaCanales({ actual = null, onAbrir }) {
   const { estado } = useChat();
@@ -37,14 +37,14 @@ export default function ListaCanales({ actual = null, onAbrir }) {
               data-sin-leer={c.noLeidos > 0 && c.id !== actual ? '' : undefined}
               onClick={() => onAbrir?.(c.id)}
             >
-              <Iniciales nombre={c.nombre} />
+              <Avatar nombre={c.nombre} clave={claveDeCanal(c, estado)} />
               <span className="chat-fila-texto">
                 <span className="chat-fila-nombre">{c.nombre}</span>
                 <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>
               </span>
               <span className="chat-fila-lado">
                 {c.ultimo && <time className="tnum" dateTime={c.ultimo.en}>{cuandoEnLista(c.ultimo.en, hoy)}</time>}
-                {c.noLeidos > 0 && c.id !== actual && <span className="chat-no-leidos tnum" aria-label={`${c.noLeidos} sin leer`}>{c.noLeidos}</span>}
+                {c.noLeidos > 0 && c.id !== actual && <span className="chat-no-leidos tnum" data-urgente={c.urgentes ? '' : undefined} aria-label={`${c.noLeidos} sin leer${c.urgentes ? ', urgente' : ''}`}>{c.noLeidos}</span>}
               </span>
             </button>
           </li>

@@ -12,6 +12,7 @@
 // conoce la sesión y los datos; este objeto solo guarda y reparte. Al
 // repartir un mensaje directo, solo lo reciben las conexiones de sus
 // miembros (decisión C7: los directos son privados).
+import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -35,7 +36,22 @@ const textoLimpio = (v) => (typeof v === 'string'
   ? v.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   : '');
 
-const comoMensaje = (f) => ({
+// La marca de un mensaje guardado como observación: { entradaId } o { propuestaId }.
+const RESERVADA = '{"reservada":true}';
+const leerObservacion = (v) => {
+  try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch { return null; }
+};
+
+// Lo que se ve de un mensaje citado: su autor y su texto (o que se borró);
+// la app lo muestra legible y recortado.
+const comoCita = (f) => ({
+  id: f.id,
+  ...(f.autor_id ? { autorId: f.autor_id } : {}),
+  ...(f.autor_nombre ? { autorNombre: f.autor_nombre } : {}),
+  ...(f.borrado_en ? { borrado: true } : { texto: f.texto }),
+});
+
+const comoMensaje = (f, original = null) => ({
   id: f.id,
   canal: f.canal,
   en: new Date(f.en).toISOString(),
@@ -43,6 +59,9 @@ const comoMensaje = (f) => ({
   ...(f.autor_nombre ? { autorNombre: f.autor_nombre } : {}),
   texto: f.borrado_en ? '' : f.texto,
   ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
+  ...(f.urgente && !f.borrado_en ? { urgente: true } : {}),
+  ...(f.observacion && f.observacion !== RESERVADA && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
+  ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
 });
 
 // El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
@@ -52,31 +71,44 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
     autor_clave TEXT NOT NULL, autor_id TEXT, autor_nombre TEXT,
     texto TEXT NOT NULL, borrado_en INTEGER)`);
   sql.exec('CREATE INDEX IF NOT EXISTS mensajes_canal ON mensajes (canal, en)');
+  // Columnas que llegaron después (responder y urgente).
+  const columnas = new Set(sql.exec('PRAGMA table_info(mensajes)').toArray().map((c) => c.name));
+  if (!columnas.has('responde_a')) sql.exec('ALTER TABLE mensajes ADD COLUMN responde_a TEXT');
+  if (!columnas.has('urgente')) sql.exec('ALTER TABLE mensajes ADD COLUMN urgente INTEGER');
+  if (!columnas.has('observacion')) sql.exec('ALTER TABLE mensajes ADD COLUMN observacion TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
+  sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
+  if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
+  const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null);
 
   return {
-    // { canal, autor: { clave, id?, nombre? }, texto } → mensaje o { error }.
-    publicar({ canal, autor, texto }) {
+    // { canal, autor: { clave, id?, nombre? }, texto, respondeA?, urgente? } → mensaje o { error }.
+    // `respondeA` es el id de un mensaje del mismo canal que no esté borrado.
+    publicar({ canal, autor, texto, respondeA = null, urgente = false }) {
       if (!canalValido(canal)) return { error: 'canal' };
       const limpio = textoLimpio(texto);
       if (!limpio) return { error: 'vacio' };
       if (limpio.length > MAX_TEXTO_CHAT) return { error: 'largo' };
       if (!autor?.clave) return { error: 'autor' };
+      if (respondeA != null) {
+        const original = typeof respondeA === 'string' ? fila(respondeA) : null;
+        if (!original || original.canal !== canal || original.borrado_en) return { error: 'respuesta' };
+      }
       const id = nuevoId();
       const en = ahora();
       sql.exec(
-        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio,
+        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, urgente === true ? 1 : null,
       );
       for (const persona of miembrosDeDirecto(canal) ?? []) {
         sql.exec('INSERT OR IGNORE INTO directos (canal, persona) VALUES (?, ?)', canal, persona);
       }
       // Quien escribe ya leyó hasta su propio mensaje.
       sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
-      return { mensaje: comoMensaje(fila(id)) };
+      return { mensaje: mensajeDe(fila(id)) };
     },
     // Los últimos `limite` mensajes del canal antes de `antes` (ISO), del más antiguo al más reciente.
     listar({ canal, antes = null, limite = 50 }) {
@@ -86,7 +118,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
         'SELECT * FROM mensajes WHERE canal = ? AND en < ? ORDER BY en DESC, id DESC LIMIT ?',
         canal, Number.isFinite(tope) ? tope : Number.MAX_SAFE_INTEGER, n + 1,
       ).toArray();
-      return { mensajes: filas.slice(0, n).reverse().map(comoMensaje), hayMas: filas.length > n };
+      return { mensajes: filas.slice(0, n).reverse().map(mensajeDe), hayMas: filas.length > n };
     },
     // Borra un mensaje propio (o cualquiera, si `cualquiera`): deja su lugar.
     borrar({ id, autorClave, cualquiera = false }) {
@@ -94,7 +126,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       if (!f) return { error: 'no_encontrado' };
       if (!cualquiera && f.autor_clave !== autorClave) return { error: 'ajeno' };
       if (!f.borrado_en) sql.exec('UPDATE mensajes SET borrado_en = ?, texto = ? WHERE id = ?', ahora(), '', id);
-      return { mensaje: comoMensaje(fila(id)) };
+      return { mensaje: mensajeDe(fila(id)) };
     },
     leido({ lector, canal, hasta = null }) {
       const marca = hasta ? Date.parse(hasta) : ahora();
@@ -113,10 +145,69 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
           'SELECT COUNT(*) AS n FROM mensajes WHERE canal = ? AND en > ? AND autor_clave != ? AND borrado_en IS NULL',
           canal, hasta, lector,
         ).toArray()[0]?.n ?? 0;
+        const urgentes = noLeidos ? sql.exec(
+          'SELECT COUNT(*) AS n FROM mensajes WHERE canal = ? AND en > ? AND autor_clave != ? AND borrado_en IS NULL AND urgente = 1',
+          canal, hasta, lector,
+        ).toArray()[0]?.n ?? 0 : 0;
         const ultimo = sql.exec('SELECT * FROM mensajes WHERE canal = ? ORDER BY en DESC, id DESC LIMIT 1', canal).toArray()[0];
-        salida[canal] = { noLeidos, ...(ultimo ? { ultimo: comoMensaje(ultimo) } : {}) };
+        salida[canal] = { noLeidos, ...(urgentes ? { urgentes } : {}), ...(ultimo ? { ultimo: comoMensaje(ultimo) } : {}) };
       }
       return { canales: salida };
+    },
+    // Un mensaje por su id (para responder a una pregunta de /estado).
+    ver({ id = '' }) {
+      const f = fila(String(id));
+      return f ? { mensaje: mensajeDe(f) } : { error: 'no_encontrado' };
+    },
+    // Reserva el mensaje antes de guardar la observación: dos pedidos a la vez
+    // no la guardan dos veces (el objeto atiende una operación por vez).
+    reservarObservacion({ id = '' }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      if (f.observacion) return { error: 'ya' };
+      sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', RESERVADA, f.id);
+      return { ok: true };
+    },
+    liberarObservacion({ id = '' }) {
+      sql.exec('UPDATE mensajes SET observacion = NULL WHERE id = ? AND observacion = ?', String(id), RESERVADA);
+      return { ok: true };
+    },
+    // Marca el mensaje como guardado en observación (tras reservarlo).
+    marcarObservacion({ id = '', observacion = null }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      if (f.observacion && f.observacion !== RESERVADA) return { error: 'ya' };
+      const valor = observacion?.entradaId ? { entradaId: String(observacion.entradaId) }
+        : observacion?.propuestaId ? { propuestaId: String(observacion.propuestaId) } : null;
+      if (!valor) return { error: 'invalido' };
+      sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', JSON.stringify(valor), f.id);
+      return { mensaje: mensajeDe(fila(f.id)) };
+    },
+    // Avatares de píxeles: se guardan los rasgos elegidos y el dibujo que
+    // sale de ellos (rasgos null lo quita). Se leen todos los dibujos y, para
+    // quien pregunta, sus rasgos (para volver a abrir el armador).
+    guardarAvatar({ dueno = '', rasgos = null }) {
+      if (!dueno || !ID.test(String(dueno))) return { error: 'invalido' };
+      if (rasgos == null) { sql.exec('DELETE FROM avatares WHERE dueno = ?', dueno); return { ok: true }; }
+      const limpios = rasgosValidos(rasgos);
+      const px = limpios ? construirAvatar(limpios) : null;
+      if (!px) return { error: 'invalido' };
+      sql.exec('INSERT OR REPLACE INTO avatares (dueno, px, en, rasgos) VALUES (?, ?, ?, ?)', dueno, px, ahora(), JSON.stringify(limpios));
+      return { ok: true };
+    },
+    avatares({ dueno = null } = {}) {
+      const salida = {};
+      let mios = null;
+      for (const f of sql.exec('SELECT dueno, px, rasgos FROM avatares').toArray()) {
+        // Con rasgos, el dibujo se vuelve a armar: así los guardados antes de un
+        // cambio de dibujo (12×12 → 24×24, 16 dic) salen con el nuevo.
+        let rasgos = null;
+        if (f.rasgos) { try { rasgos = rasgosValidos(JSON.parse(f.rasgos)); } catch { rasgos = null; } }
+        const px = rasgos ? construirAvatar(rasgos) : f.px;
+        if (avatarValido(px)) salida[f.dueno] = px;
+        if (dueno && f.dueno === dueno) mios = rasgos;
+      }
+      return { avatares: salida, mios };
     },
     // Los directos en que está una persona.
     directos({ persona = null }) {
@@ -184,9 +275,17 @@ export class ChatArtTracker {
       : op === 'leido' ? this.nucleo.leido(args)
       : op === 'resumen' ? this.nucleo.resumen(args)
       : op === 'directos' ? this.nucleo.directos(args)
+      : op === 'ver' ? this.nucleo.ver(args)
+      : op === 'marcarObservacion' ? this.nucleo.marcarObservacion(args)
+      : op === 'reservarObservacion' ? this.nucleo.reservarObservacion(args)
+      : op === 'liberarObservacion' ? this.nucleo.liberarObservacion(args)
+      : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
+      : op === 'avatares' ? this.nucleo.avatares(args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
-    if ((op === 'publicar' || op === 'borrar') && r.mensaje) this.repartir({ tipo: op === 'publicar' ? 'mensaje' : 'borrado', mensaje: r.mensaje });
+    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion') && r.mensaje) {
+      this.repartir({ tipo: op === 'publicar' ? 'mensaje' : op === 'borrar' ? 'borrado' : 'cambio', mensaje: r.mensaje });
+    }
     return Response.json({ r });
   }
 

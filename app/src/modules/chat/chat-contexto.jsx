@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos,
+  abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos, totalUrgentes,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 
@@ -33,7 +33,7 @@ function useAncho() {
 
 export function ChatProvider({ children }) {
   const { chat } = useStore();
-  const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [] });
+  const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [], avatares: {} });
   const [vivo, setVivo] = useState(false);
   const [ventanas, setVentanas] = useState([]);
   const [listaAbierta, setListaAbierta] = useState(false);
@@ -45,7 +45,7 @@ export function ChatProvider({ children }) {
     if (!chat) return;
     const r = await chat.estado();
     setEstado((previo) => (r.ok
-      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas }
+      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {}, miAvatar: r.miAvatar ?? null }
       : { ...previo, cargando: false, error: r.error, codigo: r.codigo }));
   }, [chat]);
 
@@ -79,7 +79,13 @@ export function ChatProvider({ children }) {
     abrir: (canal) => { setVentanas((v) => abrirVentana(v, canal, { maximo: caben })); },
     plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
     cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
+    guardarAvatar: async (rasgos) => {
+      const r = await chat.avatar(rasgos);
+      if (r.ok) await cargarEstado();
+      return r;
+    },
     noLeidos: totalNoLeidos(estado.canales),
+    urgentes: totalUrgentes(estado.canales),
   }), [chat, estado, vivo, cargarEstado, escuchar, caben, ventanas, listaAbierta]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
@@ -121,15 +127,30 @@ export function useConversacion(canal, { visible = true } = {}) {
     void chat.leido(canal).then(() => ctx?.cargarEstado());
   }, [chat, canal, visible, ultimoId, mensajes.canal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const enviar = async (texto) => {
+  const enviar = async (texto, opciones = {}) => {
     if (!chat || !canal || enviando) return false;
     setEnviando(true);
-    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto) : await chat.enviar(canal, texto);
+    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto, opciones) : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) { setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     void ctx?.cargarEstado();
+    return true;
+  };
+  const responderEstado = async (preguntaId, opcion, nota) => {
+    const r = await chat.responderEstado(canal, preguntaId, opcion, nota);
+    if (!r.ok) { setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
+    void ctx?.cargarEstado();
+    return true;
+  };
+  const guardarObservacion = async (mensajeId) => {
+    const r = await chat.observacion(canal, mensajeId);
+    if (!r.ok) { setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
   const borrar = async (id) => {
@@ -148,6 +169,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso, setAviso,
   };
 }
