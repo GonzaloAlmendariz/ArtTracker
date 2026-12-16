@@ -913,6 +913,43 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 }
 .chat-reaccion-emoji { font-family: var(--emoji-letra); font-size: 14px; line-height: 1; }
 
+/* En el globo, las reacciones van en una burbujita que monta sobre su borde
+   de abajo (como en las apps de mensajes): sin contorno, con sombra suave, y
+   el número solo si hay más de una. La tuya, con un tono primario suave. */
+.chat-globo:has(> .chat-reacciones) { margin-bottom: 14px; }
+.chat-globo > .chat-reacciones {
+  position: absolute;
+  bottom: -14px;
+  right: 10px;
+  z-index: 1;
+  gap: 0;
+  margin: 0;
+  padding: 1px 2px;
+  flex-wrap: nowrap;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), 0 2px 6px color-mix(in srgb, var(--text) 12%, transparent);
+}
+.chat-grupo-msj[data-propio] .chat-globo > .chat-reacciones { right: auto; left: 10px; }
+.app-shell .app-main .chat-globo > .chat-reacciones button.chat-reaccion,
+.chat-globo > .chat-reacciones .chat-reaccion {
+  gap: 2px;
+  padding: 2px 5px;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.app-shell .app-main .chat-globo > .chat-reacciones button.chat-reaccion:hover,
+.chat-globo > .chat-reacciones .chat-reaccion:hover { background: var(--surface-2); }
+.app-shell .app-main .chat-globo > .chat-reacciones button.chat-reaccion[aria-pressed="true"],
+.chat-globo > .chat-reacciones .chat-reaccion[aria-pressed="true"] {
+  border: 0;
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  color: var(--primary);
+}
+.chat-globo > .chat-reacciones .chat-reaccion-emoji .emoji-dibujo { width: 18px; height: 18px; vertical-align: -4px; }
+
 /* El aviso deja lugar a sus reacciones y a su botón, que aparece al pasar. */
 .chat-aviso {
   display: grid;

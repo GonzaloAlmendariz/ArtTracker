@@ -289,7 +289,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
             onClick={() => onAlternar(r.emoji)}
           >
             <span className="chat-reaccion-emoji" aria-hidden="true"><Emoji e={r.emoji} /></span>
-            <span className="tnum" aria-hidden="true">{r.quienes.length}</span>
+            {r.quienes.length > 1 && <span className="tnum chat-reaccion-cifra" aria-hidden="true">{r.quienes.length}</span>}
           </button>
         );
       })}
