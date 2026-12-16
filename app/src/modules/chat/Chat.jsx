@@ -4,6 +4,7 @@
 // ventanas de abajo (DockChat) dejan chatear desde cualquier pantalla. En el
 // celular es como un chat de teléfono: la lista ocupa la pantalla y la
 // conversación se abre encima, a pantalla completa, con «atrás» arriba.
+import { useEffect, useRef } from 'react';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { PageHeader } from '../../components/ui.jsx';
 import { IconVolver } from '../../lib/icons.js';
@@ -15,10 +16,31 @@ import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
 import './emoji-letra.css';
 
+// En el iPhone el teclado tapa la parte de abajo de una capa fija: la
+// conversación se ajusta a lo que queda visible (visualViewport), así el
+// cuadro para escribir y el botón de enviar quedan siempre a la vista.
+function useAltoVisible(ref, activo) {
+  useEffect(() => {
+    const vista = globalThis.visualViewport;
+    const el = ref.current;
+    if (!activo || !vista || !el) return undefined;
+    const ajustar = () => {
+      el.style.setProperty('--alto-visible', `${Math.round(vista.height)}px`);
+      el.style.setProperty('--arriba-visible', `${Math.round(vista.offsetTop)}px`);
+    };
+    ajustar();
+    vista.addEventListener('resize', ajustar);
+    vista.addEventListener('scroll', ajustar);
+    return () => { vista.removeEventListener('resize', ajustar); vista.removeEventListener('scroll', ajustar); };
+  }, [ref, activo]);
+}
+
 const esAncha = () => Boolean(globalThis.matchMedia?.('(min-width: 768px)').matches);
 
 export default function Chat({ canal: canalUrl = null, onCanal }) {
   const ctx = useChat();
+  const convRef = useRef(null);
+  useAltoVisible(convRef, Boolean(canalUrl) && !esAncha());
 
   if (!ctx?.chat) {
     return (
@@ -50,7 +72,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
       <div className="chat-pagina" data-con-canal={canalUrl ? '' : undefined}>
         <ListaCanales actual={canalId} onAbrir={(id) => onCanal?.(id)} />
         {actual && (
-          <section className="chat-pagina-conv" aria-label={actual.nombre}>
+          <section ref={convRef} className="chat-pagina-conv" aria-label={actual.nombre}>
             <header className="chat-pagina-cabeza">
               <button type="button" className="chat-atras" aria-label="Volver a las conversaciones" onClick={() => onCanal?.(null)}><IconVolver aria-hidden="true" /></button>
               <Avatar nombre={actual.nombre} clave={claveDeCanal(actual, estado)} />

@@ -124,6 +124,9 @@ export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = []
       placement={placement}
       alignment={alignment}
       label={etiqueta}
+      // En pantallas táctiles no se enfoca el buscador al abrir: el teclado
+      // taparía los emojis.
+      hasAutoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
       closeButtonLabel="Cerrar emojis"
       className="chat-emojis-globo"
       content={abierto ? <PanelEmojis rapidas={rapidas} marcadas={marcadas} onElegir={(e) => { setAbierto(false); onElegir(e); }} /> : null}

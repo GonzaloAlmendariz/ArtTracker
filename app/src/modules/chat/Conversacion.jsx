@@ -227,6 +227,19 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             ))}
           </ul>
         )}
+        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} className="chat-accion chat-poner-emoji" alignment="start">
+          <IconEmoji size={16} aria-hidden="true" />
+        </SelectorEmoji>
+        <button
+          type="button"
+          className="chat-accion chat-marcar-urgente"
+          aria-pressed={urgente}
+          aria-label={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
+          title={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
+          onClick={() => setUrgente((v) => !v)}
+        >
+          <IconAlerta size={16} aria-hidden="true" />
+        </button>
         <TextArea
           label="Mensaje"
           isLabelHidden
@@ -258,19 +271,6 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />
-        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} className="chat-accion chat-poner-emoji" alignment="end">
-          <IconEmoji size={16} aria-hidden="true" />
-        </SelectorEmoji>
-        <button
-          type="button"
-          className="chat-accion chat-marcar-urgente"
-          aria-pressed={urgente}
-          aria-label={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
-          title={urgente ? 'Quitar urgente' : 'Marcar como urgente'}
-          onClick={() => setUrgente((v) => !v)}
-        >
-          <IconAlerta size={16} aria-hidden="true" />
-        </button>
         <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
       </div>
     </div>
