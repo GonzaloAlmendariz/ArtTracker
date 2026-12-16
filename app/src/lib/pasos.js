@@ -6,6 +6,9 @@
 //
 //   actividad.pasos: [{ id, texto, hecho, hechoEn?, hechoPor? }]
 //   catalogos.pasosTipo: [{ id, nombre, pasos: [texto] }]
+//
+// Sin pasos tipo guardados valen los de partida (PASOS_TIPO_POR_DEFECTO), que
+// coordinación cambia o quita en Ajustes del espacio.
 import { uid } from './domain.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 
@@ -70,6 +73,69 @@ export function normalizarPasoTipo(item) {
   return conservarDesconocidos(item, ['id', 'nombre', 'pasos'], { id, nombre, pasos });
 }
 
-export const pasosTipoDe = (data) => lista(data?.catalogos?.pasosTipo)
+const pasoTipo = (id, nombre, pasos) => Object.freeze({ id, nombre, pasos: Object.freeze(pasos) });
+export const PASOS_TIPO_POR_DEFECTO = Object.freeze([
+  pasoTipo('pt-validar-base', 'Validar la base del cliente', [
+    'Pedir la base con la lista de variables necesarias',
+    'Revisar casos, variables y valores fuera de rango',
+    'Enviar las observaciones al cliente',
+    'Recibir la base corregida y darla por validada',
+  ]),
+  pasoTipo('pt-base-barrido', 'Armar base de barrido', [
+    'Definir las variables de control',
+    'Cargar la muestra asignada',
+    'Compartir la base con quien hace el campo',
+    'Revisar el avance cada día',
+  ]),
+  pasoTipo('pt-probar-encuesta', 'Probar la encuesta en la plataforma', [
+    'Llenar la encuesta con datos de ensayo',
+    'Revisar saltos, filtros y validaciones',
+    'Descargar la base de ensayo y revisar las variables',
+    'Borrar los datos de ensayo',
+  ]),
+  pasoTipo('pt-piloto', 'Piloto con retroalimentación', [
+    'Aplicar el piloto',
+    'Anotar dudas, tiempos y preguntas difíciles',
+    'Reunión de retroalimentación con quienes aplicaron',
+    'Ajustar el instrumento',
+  ]),
+  pasoTipo('pt-supervision-audios', 'Supervisión de audios', [
+    'Elegir al azar los audios a escuchar',
+    'Revisar lectura de preguntas y registro de respuestas',
+    'Anotar los casos observados',
+    'Reponer o anular los casos observados',
+  ]),
+  pasoTipo('pt-supervision-telefonica', 'Supervisión telefónica', [
+    'Elegir al azar los casos a llamar',
+    'Confirmar que la entrevista se hizo',
+    'Anotar los casos que no se confirman',
+  ]),
+  pasoTipo('pt-convocatoria', 'Convocatoria de personal de campo', [
+    'Publicar la convocatoria con el perfil',
+    'Revisar postulaciones',
+    'Entrevistar y elegir',
+    'Confirmar contratos y fechas de capacitación',
+  ]),
+  pasoTipo('pt-limpiar-base', 'Limpieza de la base', [
+    'Quitar duplicados y casos de prueba',
+    'Codificar los valores perdidos de forma uniforme',
+    'Recodificar «Otros» en categorías',
+    'Revisar consistencia entre preguntas',
+    'Actualizar el libro de códigos',
+  ]),
+  pasoTipo('pt-datos-personales', 'Datos personales en campo', [
+    'Pedir el consentimiento de cada participante',
+    'Guardar los datos personales separados de las respuestas',
+    'Compartir bases sin datos personales',
+    'Revocar los accesos al terminar el campo',
+  ]),
+]);
+
+// Lo guardado en el catálogo o, si nunca se guardó nada, los de partida.
+export const pasosTipoGuardados = (data) => (Array.isArray(data?.catalogos?.pasosTipo)
+  ? data.catalogos.pasosTipo
+  : PASOS_TIPO_POR_DEFECTO);
+
+export const pasosTipoDe = (data) => lista(pasosTipoGuardados(data))
   .map(normalizarPasoTipo)
   .filter(Boolean);

@@ -41,7 +41,7 @@ import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propu
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 import { partirMotivo } from './motivo-cambio.js';
-import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
+import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, pasosTipoGuardados, textoDePaso } from './pasos.js';
 import { normalizarArchivo, normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
 import { camposDeFrente, NATURALEZA_FRENTE } from './frentes.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
@@ -2398,7 +2398,7 @@ export const agregarPasos = ({ kind, id, textos }) => (d) => {
 };
 // Copia los pasos de un paso tipo a la tarea.
 export const aplicarPasoTipo = ({ kind, id, pasoTipoId }) => (d) => {
-  const tipo = (d.catalogos?.pasosTipo ?? []).map(normalizarPasoTipo).find((item) => item?.id === pasoTipoId);
+  const tipo = pasosTipoGuardados(d).map(normalizarPasoTipo).find((item) => item?.id === pasoTipoId);
   return tipo ? agregarPasos({ kind, id, textos: tipo.pasos })(d) : d;
 };
 // Marcar o desmarcar: queda quién y cuándo.
@@ -2430,10 +2430,10 @@ export const moverPaso = ({ kind, id, pasoId, hacia }) => (d) => conPasos(d, kin
 // Pasos tipo: una lista con nombre para reusar (catalogos.pasosTipo).
 const conPasosTipo = (d, cambiar) => ({
   ...d,
-  catalogos: { ...d.catalogos, pasosTipo: cambiar(Array.isArray(d.catalogos?.pasosTipo) ? d.catalogos.pasosTipo : []) },
+  catalogos: { ...d.catalogos, pasosTipo: cambiar([...pasosTipoGuardados(d)]) },
 });
 export const guardarPasoTipo = ({ id = null, nombre, pasos }) => (d) => {
-  const existente = id ? (d.catalogos?.pasosTipo ?? []).find((item) => item.id === id) : null;
+  const existente = id ? pasosTipoGuardados(d).find((item) => item.id === id) : null;
   const limpio = normalizarPasoTipo({ ...(existente ?? {}), id: existente ? id : uid('pt'), nombre, pasos });
   if (!limpio) return d;
   return conPasosTipo(d, (lista) => (existente
