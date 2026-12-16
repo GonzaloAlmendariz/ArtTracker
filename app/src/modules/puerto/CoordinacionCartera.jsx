@@ -89,7 +89,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           <EmptyState
             variant="brand"
             title="Nada que coordinar todavía"
-            description="Cuando existan proyectos activos con plan de trabajo, aquí verás quién hace qué, qué se viene y cómo avanza cada frente."
+            description="Cuando existan proyectos activos con plan de trabajo, aquí verás quién hace qué, qué viene y cómo avanza cada proyecto."
           />
         </ViewRegion>
       </ViewGrid>

@@ -3,7 +3,7 @@
 // fondo, icono y palabra (sin franjas laterales). «Urgente» además cuenta
 // aparte en los no leídos.
 export const MARCAS = [
-  { id: 'nota', nombre: 'Nota', detalle: 'Información para tener a la mano' },
+  { id: 'nota', nombre: 'Nota', detalle: 'Información de referencia' },
   { id: 'consejo', nombre: 'Consejo', detalle: 'Una sugerencia o buena práctica' },
   { id: 'importante', nombre: 'Importante', detalle: 'Algo que no hay que pasar por alto' },
   { id: 'advertencia', nombre: 'Advertencia', detalle: 'Ojo: puede traer un problema' },

@@ -268,7 +268,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
           </div>
           <TextArea
             label="Plantilla"
-            description="Tu tono y tu cierre. Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
+            description="Saludo, redacción y cierre del correo. Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
             value={plantillaReporte}
             rows={6}
             onChange={setPlantillaReporte}

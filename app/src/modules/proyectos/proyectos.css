@@ -2215,6 +2215,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .frente-iniciativa-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .frente-iniciativa-fila strong { margin-inline-end: auto; }
 .frente-iniciativa-pasos { color: var(--ink-secondary); font-size: var(--text-caption); }
-.frente-iniciativa-dejo { margin: 0; color: var(--ink-secondary); font-size: var(--text-caption); }
-.frente-iniciativa-dejo span { color: var(--ink); font-weight: 600; }
+.frente-iniciativa-producto { margin: 0; color: var(--ink-secondary); font-size: var(--text-caption); }
+.frente-iniciativa-producto span { color: var(--ink); font-weight: 600; }
 .frente-iniciativas-vacio { margin: 0; color: var(--ink-secondary); }

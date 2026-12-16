@@ -111,7 +111,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-import)" maxHeight="calc(100vh - var(--space-8))">
       <AppDialogHeader
         title="Pegar correo o notas"
-        subtitle={resultado ? 'Esto voy a hacer: marca lo que quieres aplicar' : 'Pega el texto y revisa lo que propone antes de guardar'}
+        subtitle={resultado ? 'Cambios propuestos: marca los que quieres aplicar' : 'Pega el texto y revisa lo que propone antes de guardar'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />

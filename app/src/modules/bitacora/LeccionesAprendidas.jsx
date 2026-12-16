@@ -52,7 +52,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
       width="var(--dialog-width-import)" maxHeight="calc(100vh - var(--space-8))">
       <AppDialogHeader
         title={leccion ? 'Editar lección' : 'Registrar lección aprendida'}
-        subtitle="Lo que este proyecto deja para los siguientes, en la etapa donde ocurrió"
+        subtitle="Qué repetir y qué evitar en los próximos proyectos, por etapa"
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo leccion-form">

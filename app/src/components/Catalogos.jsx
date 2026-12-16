@@ -97,7 +97,7 @@ export default function Catalogos({ data, mutate, onCerrar }) {
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-catalog)">
       <AppDialogHeader
         title="Catálogos"
-        subtitle="Categorías y estados con la paleta asignable de la identidad"
+        subtitle="Categorías de estudio y estados de proyecto, con su nombre y color"
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo form-stack">
@@ -134,7 +134,7 @@ export default function Catalogos({ data, mutate, onCerrar }) {
         </section>
         <section aria-label="Estados de proyecto">
           <h3 className="micro-label cat-titulo">Estados de proyecto</h3>
-          <p className="cat-hint">El nombre y el color son tuyos; el comportamiento (orden, carga, atenuación) sigue al estado.</p>
+          <p className="cat-hint">Puedes cambiar el nombre y el color. El orden, la carga y la atenuación dependen del estado.</p>
           {cat.estadosProyecto.map((e) => (
             <FilaCatalogo
               key={e.id}

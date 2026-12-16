@@ -45,7 +45,7 @@ export function camposDeFrente() {
 }
 
 // Iniciativas de un frente (sus macros) con su avance contado en pasos.
-// «Qué dejó» se anota al terminar una iniciativa.
+// El producto se anota al terminar una iniciativa.
 export function iniciativasDeFrente(data, frenteId) {
   const macros = (data?.macros ?? []).filter((m) => m.proyectoId === frenteId);
   const micros = data?.micros ?? [];
@@ -58,7 +58,7 @@ export function iniciativasDeFrente(data, frenteId) {
       estado: m.estado ?? 'pendiente',
       pasos: pasos.length,
       hechos,
-      queDejo: String(m.queDejo ?? '').trim(),
+      producto: String(m.producto ?? '').trim(),
     };
   });
 }

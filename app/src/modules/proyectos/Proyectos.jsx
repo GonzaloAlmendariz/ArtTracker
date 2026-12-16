@@ -581,7 +581,7 @@ export default function Proyectos({
                     predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
                     horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'cronograma',
                     ...(m.espera ? { espera: m.espera } : {}), ...(m.momento ? { momento: m.momento } : {}),
-                    ...(m.queDejo ? { queDejo: m.queDejo } : {}),
+                    ...(m.producto ? { producto: m.producto } : {}),
                   })}
                   onEditarMicro={(mi) => setFormMicro({
                     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
@@ -770,12 +770,12 @@ export default function Proyectos({
               <CampoEspera espera={formMacro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMacro?.id)}
                 onCambio={(espera) => setFormMacro({ ...formMacro, espera })} />
             )}
-            {/* Frente interno: al cerrar una iniciativa se anota qué dejó
+            {/* Frente interno: al cerrar una iniciativa se anota su producto
                 (una guía, un cambio de proceso, una herramienta). */}
             {formMacro.id && esFrente(proyectoFormMacro) && (
-              <TextArea label="Qué dejó (opcional)" rows={2} maxLength={600} value={formMacro.queDejo ?? ''}
-                placeholder="La guía escrita, el cambio que quedó en el proceso, lo que el equipo ya hace distinto"
-                onChange={(queDejo) => setFormMacro({ ...formMacro, queDejo })} />
+              <TextArea label="Producto (opcional)" rows={2} maxLength={600} value={formMacro.producto ?? ''}
+                placeholder="Por ejemplo: guía de uso, plantilla, procedimiento actualizado"
+                onChange={(producto) => setFormMacro({ ...formMacro, producto })} />
             )}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
@@ -1332,7 +1332,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     <div className={`ficha ${finalizado || faltaEntregamos ? 'tiene-aviso' : ''}`}>
       {finalizado && (
         <aside className="panel proyecto-finalizado-aviso" role="status">
-          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>{conCierre ? 'Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.' : 'Puedes consultarlo cuando quieras. Para volver a editarlo, reábrelo.'}</p></span>
+          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>{conCierre ? 'Para volver a editarlo, reábrelo desde su acta de cierre.' : 'Para volver a editarlo, reábrelo.'}</p></span>
           {conCierre
             ? <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
             : <button className="btn-cta" onClick={reabrir}>Reabrir proyecto</button>}
@@ -1979,7 +1979,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'plan',
     ...(m.espera ? { espera: m.espera } : {}),
     ...(m.momento ? { momento: m.momento } : {}),
-    ...(m.queDejo ? { queDejo: m.queDejo } : {}),
+    ...(m.producto ? { producto: m.producto } : {}),
   });
   const editarMicro = (mi) => setFormMicro({
     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
@@ -2625,7 +2625,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         <EmptyState
           Icon={IconActividades}
           title="Crea la primera iniciativa"
-          description="Una iniciativa es algo que el área quiere lograr, como una serie de capacitaciones o una guía de uso. Sus micros son las sesiones o pasos, y al terminarla anotas qué dejó."
+          description="Una iniciativa es un trabajo del área con inicio y fin, como una serie de capacitaciones o una guía de uso. Sus micros son las sesiones o pasos. Al terminarla, anota su producto."
           actions={<button className="btn-cta" onClick={nuevaIniciativa}><IconAgregar aria-hidden="true" /> Nueva iniciativa</button>}
         />
       )}

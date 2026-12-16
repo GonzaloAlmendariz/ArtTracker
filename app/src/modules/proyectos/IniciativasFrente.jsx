@@ -1,6 +1,6 @@
 // Iniciativas de un frente interno (16 dic 2026): en la ficha del frente,
 // en lugar de la etapa del estudio, se leen sus iniciativas (las macros) con
-// cuántos pasos llevan y, al terminar, qué dejaron. Se editan en el Plan.
+// cuántos pasos llevan y, al terminar, su producto. Se editan en el Plan.
 import { ViewRegion, QuietAction } from '../../components/ui.jsx';
 import { iniciativasDeFrente, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
 
@@ -13,7 +13,7 @@ const ESTADO = {
 // conserva su condición): sin este control no habría cómo reanudarlo.
 export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa = false, onAlternarPausa = null }) {
   const iniciativas = iniciativasDeFrente(data, proyecto.id)
-    // Lo vivo primero; lo terminado al final, que ya dejó algo.
+    // Las iniciativas abiertas primero; las terminadas al final.
     .sort((a, b) => Number(a.estado === 'hecha') - Number(b.estado === 'hecha'));
   const resumen = resumenDeFrente(data, proyecto.id);
   return (
@@ -31,7 +31,7 @@ export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa =
     >
       {iniciativas.length === 0 ? (
         <p className="frente-iniciativas-vacio">
-          Una iniciativa es una macro del plan, como una serie de capacitaciones; sus micros son las sesiones o pasos.
+          Una iniciativa es un trabajo del área con inicio y fin, como una serie de capacitaciones. Sus micros son las sesiones o pasos.
         </p>
       ) : (
         <ul className="frente-iniciativas-lista">
@@ -46,7 +46,7 @@ export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa =
                   )}
                   <span className={`chip ${estado.tono ? `chip--${estado.tono}` : ''}`.trim()}>{estado.texto}</span>
                 </div>
-                {iniciativa.queDejo && <p className="frente-iniciativa-dejo"><span>Qué dejó:</span> {iniciativa.queDejo}</p>}
+                {iniciativa.producto && <p className="frente-iniciativa-producto"><span>Producto:</span> {iniciativa.producto}</p>}
               </li>
             );
           })}

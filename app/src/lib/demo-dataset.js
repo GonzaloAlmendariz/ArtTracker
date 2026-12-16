@@ -499,11 +499,11 @@ function guionDemo() {
 
   // --- Trabajo interno (16 dic 2026): un frente sin cliente ni fecha final,
   // con una iniciativa en curso (una serie de sesiones) y otra terminada que
-  // anota qué dejó. ---
+  // anota su producto. ---
   d = addProyecto({ nombre: 'Herramientas del equipo', codigo: 'HERR', icono: 'Wrench', naturaleza: 'frente' })(d);
   const frente = ultimoProyecto(d);
   d = addMacro({ proyectoId: frente, etapaId: null, nombre: 'Capacitación en entregables', inicio: '2026-06-01', fin: '2026-06-12', responsableId: gonzalo })(d);
-  d = updMacro(d.macros.at(-1).id, { estado: 'hecha', queDejo: 'Una guía escrita de entregables que el equipo ya usa' })(d);
+  d = updMacro(d.macros.at(-1).id, { estado: 'hecha', producto: 'Guía de entregables para el equipo' })(d);
   d = addMacro({ proyectoId: frente, etapaId: null, nombre: 'Guía de uso de la herramienta de campo', inicio: '2026-07-20', fin: '2026-07-31', responsableId: gonzalo })(d);
   const guia = d.macros.at(-1).id;
   for (const [nombre, fecha] of [['Sesión 1: editor de formularios', '2026-07-20'], ['Sesión 2: materiales de campo', '2026-07-23'], ['Sesión 3: monitoreo de campo', '2026-07-27'], ['Sesión 4: gráficos y tablero', '2026-07-30']]) {

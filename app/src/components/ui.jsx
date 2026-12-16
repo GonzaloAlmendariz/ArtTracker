@@ -29,7 +29,7 @@ export function Avatar({ resp, title }) {
   return (
     <span
       className={`avatar avatar--rol-${rol}`}
-      title={title ?? `${resp.nombre} — ${ROL_LABEL[rol]}`}
+      title={title ?? `${resp.nombre}, ${ROL_LABEL[rol]}`}
     >
       {resp.iniciales}
     </span>

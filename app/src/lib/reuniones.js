@@ -167,13 +167,13 @@ export function actaComoTexto(sesion, data) {
   const proyectoDe = (id) => (data?.proyectos ?? []).find((item) => item.id === id);
   const autor = (data?.responsables ?? []).find((item) => item.id === sesion.autorId);
   const encabezado = [
-    `${nombreDeSesion(sesion)} — ${fmtLargo(sesion.fecha)}`,
+    `${nombreDeSesion(sesion)}, ${fmtLargo(sesion.fecha)}`,
     autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
     `${sesion.notas.length} ${sesion.notas.length === 1 ? 'proyecto' : 'proyectos'}`,
   ].filter(Boolean).join('\n');
   const cuerpo = sesion.notas.map((nota) => {
     const proyecto = proyectoDe(nota.proyectoId);
-    const titulo = proyecto ? `${proyecto.nombre} — ${proyecto.codigo}` : 'Proyecto no disponible';
+    const titulo = proyecto ? `${proyecto.nombre} (${proyecto.codigo})` : 'Proyecto no disponible';
     return `${titulo}\n${'—'.repeat(titulo.length)}\n${textoPlano(nota.texto)}`;
   }).join('\n\n');
   return `${encabezado}\n\n${cuerpo}\n`;
