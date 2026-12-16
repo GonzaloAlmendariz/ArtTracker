@@ -279,6 +279,28 @@
   .app-shell .gantt-label-resp { display: none; }
   .app-shell .gantt-indent { max-width: var(--space-2); }
   .app-shell .gantt-label-text { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  /* Cronograma en el teléfono (dic 2026): la columna de nombres ocupaba casi
+     la mitad y cada nombre bajaba a tres líneas. Ahora mide 136 px, el nombre
+     va en letra chica hasta dos líneas (completo en el globo) y la fila del
+     proyecto deja solo su nombre y código. */
+  .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 2 + var(--space-8)); }
+  .app-shell .gantt-label { gap: var(--space-1); padding-inline: var(--space-1); }
+  .app-shell .gantt-label-text,
+  .app-shell .gantt-label-proyecto strong,
+  .app-shell .gantt-deliverable-label strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; white-space: normal; hyphens: none;
+    font-size: var(--text-caption); line-height: 1.25;
+    max-height: 2.5em; padding-block: 0;
+  }
+  /* El mínimo táctil de 44 px estiraba el rombo del entregable en una
+     diagonal y destapaba una tercera línea del nombre: aquí no aplica (la
+     fila entera es el área de toque). */
+  .app-shell .app-main .gantt-scroll button.gantt-deliverable-node { min-height: 0; min-width: 0; }
+  .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }
+  .app-shell .gantt-row.is-proyecto .icono-proyecto,
+  .app-shell .gantt-row.is-entregable .gantt-deliverable-icon { display: none; }
+  .app-shell .gantt-label-proyecto small .gantt-dato:not(:first-child) { display: none; }
 }
 
 /* iPad y otras pantallas táctiles: el menú y las pestañas se tocan con el
@@ -869,4 +891,22 @@
     color: var(--text-faint);
     font-size: var(--text-caption);
   }
+}
+/* Teléfono acostado (dic 2026): la app usa el riel de iPad, pero la columna
+   de nombres del cronograma medía 286 px de 700. Más angosta, se ven dos
+   semanas de barras. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 3 + var(--space-7)); }
+  .app-shell .gantt-wbs,
+  .app-shell .gantt-label-resp,
+  .app-shell .gantt-row.is-proyecto .icono-proyecto,
+  .app-shell .gantt-label-proyecto small .gantt-dato:not(:first-child) { display: none; }
+  .app-shell .gantt-label-text,
+  .app-shell .gantt-label-proyecto strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; white-space: normal;
+    font-size: var(--text-caption); line-height: 1.25; max-height: 2.5em;
+  }
+  .app-shell .app-main .gantt-scroll button.gantt-deliverable-node { min-height: 0; min-width: 0; }
+  .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }
 }
