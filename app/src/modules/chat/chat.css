@@ -918,19 +918,22 @@ button.chat-pieza:hover { background: var(--primary-soft); }
    el número solo si hay más de una. La tuya, con un tono primario suave. */
 .chat-globo:has(> .chat-reacciones) { margin-bottom: 14px; }
 .chat-globo > .chat-reacciones {
-  position: absolute;
-  bottom: -14px;
-  right: 10px;
+  /* Va en el flujo del globo (no flotando suelta): así el globo se ensancha
+     lo que haga falta y la tira nunca sale de la conversación; si aun así no
+     cabe, se parte en dos filas. El margen negativo la baja sobre el borde. */
+  position: relative;
   z-index: 1;
+  width: fit-content;
+  max-width: 100%;
   gap: 0;
-  margin: 0;
+  margin: 2px 0 calc(-1 * var(--space-2) - 14px) auto;
   padding: 1px 2px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   border-radius: var(--radius-pill);
   background: var(--surface);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent), 0 2px 6px color-mix(in srgb, var(--text) 12%, transparent);
 }
-.chat-grupo-msj[data-propio] .chat-globo > .chat-reacciones { right: auto; left: 10px; }
+.chat-grupo-msj[data-propio] .chat-globo > .chat-reacciones { margin-left: 0; margin-right: auto; }
 .app-shell .app-main .chat-globo > .chat-reacciones button.chat-reaccion,
 .chat-globo > .chat-reacciones .chat-reaccion {
   gap: 2px;
