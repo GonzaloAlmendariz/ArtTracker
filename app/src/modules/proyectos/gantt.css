@@ -501,6 +501,18 @@
 }
 .gantt-serie-marca:hover, .gantt-serie-marca.is-selected { background: var(--primary-soft); }
 .gantt-serie-marca:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.gantt-serie-borde {
+  position: absolute; top: 50%; z-index: 2;
+  left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+  cursor: pointer;
+}
+.gantt-serie-borde.is-despues { transform: translate(-100%, -50%); }
+.gantt-serie-borde.is-antes { transform: translate(0, -50%); left: calc(var(--col) * var(--day-w)); }
+.gantt-serie-borde:hover { border-color: var(--border-strong); color: var(--text); }
 .gantt-serie-punto {
   width: var(--indicator-node); height: var(--indicator-node);
   border: 2px solid color-mix(in srgb, var(--p-color, var(--primary)) 62%, var(--border-strong));

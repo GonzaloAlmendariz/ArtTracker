@@ -1736,7 +1736,7 @@ export default function Gantt({
               }
               if (f.kind === 'serie') {
                 return <GanttSerieRow key={`serie-${f.proyectoId}-${f.id}`}
-                  fila={f} col={col} hoy={hoy}
+                  fila={f} col={col} hoy={hoy} rango={rangoVisible}
                   seleccionadaId={seleccion?.kind === 'micro' && seleccion.proyectoId === f.proyectoId ? seleccion.id : null}
                   onSeleccionar={(micro, trigger) => seleccionarFila({ kind: 'micro', id: micro.id, proyectoId: f.proyectoId }, trigger)} />;
               }

@@ -125,8 +125,26 @@
    página): al estrecharse retira las métricas y conserva la lectura densa. */
 @container equipo-directorio (max-width: 880px) {
   .equipo-gestion-table .equipo-col-metrica { display: none; }
-  .equipo-col-rol { width: 22%; }
-  .equipo-col-grupo { width: 28%; }
+  /* Sin métricas, el ancho liberado va primero al nombre: con 18 % «Andrés»
+     y «Diana Rivas» se cortaban (ventana de 1180). Proyectos toma el resto y
+     sus chips vuelven a ir en línea. */
+  .equipo-col-persona { width: 20%; }
+  .equipo-col-rol { width: 14%; }
+  .equipo-col-grupo { width: 21%; }
+  .equipo-col-proyectos { width: auto; }
+}
+/* Directorio angosto (ventana de 1024 o iPad acostado): con cuatro columnas
+   el nombre se reducía a «A.» y el cargo se partía («Practican/te»). Cargo
+   y grupo bajan bajo el nombre y sus columnas se ocultan. */
+.equipo-cargo-bajo { display: none; }
+@media (min-width: 768px) {
+  @container equipo-directorio (max-width: 700px) {
+    .equipo-gestion-table :is(.equipo-col-rol, .equipo-gestion-rol, .equipo-col-grupo, .equipo-gestion-grupo) { display: none; }
+    .equipo-gestion-persona > .equipo-nombre-marca { flex-wrap: wrap; row-gap: 0; }
+    .equipo-cargo-bajo { display: block; flex-basis: 100%; color: var(--text-faint); font-size: var(--text-caption); }
+    .equipo-col-persona { width: 46%; }
+    .equipo-col-proyectos { width: auto; }
+  }
 }
 
 /* Grupos: región lateral de igual altura con lista editable. */
