@@ -291,15 +291,15 @@ test('observación: coordinación la guarda en la bitácora; el equipo la propon
 
 test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibujo; null lo quita', async () => {
   const env = await preparar(true);
-  const rasgos = { peinado: 'largo', pelo: '2', piel: '5', ojos: 'c', ropa: 'e' };
+  const rasgos = { sexo: 'mujer', peinado: 3, pelo: '2', piel: '5', ojos: 'c', ropa: 'e' };
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: { ...rasgos, piel: 'z' } } })).status, 400);
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos } })).status, 200);
-  assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos: { ...rasgos, peinado: 'gorra' } } })).status, 200);
+  assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos: { ...rasgos, peinado: 8 } } })).status, 200);
   const deAna = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
   assert.deepEqual(deAna.miAvatar, rasgos);
   const visto = await (await pedir(env, '/api/chat', { correo: 'luis@ejemplo.org' })).json();
   assert.equal(visto.avatares.r1, construirAvatar(rasgos));
-  assert.equal(visto.avatares.coordinacion, construirAvatar({ ...rasgos, peinado: 'gorra' }));
+  assert.equal(visto.avatares.coordinacion, construirAvatar({ ...rasgos, peinado: 8 }));
   assert.equal(visto.miAvatar, null);
   await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: null } });
   assert.equal((await (await pedir(env, '/api/chat')).json()).avatares.r1, undefined);

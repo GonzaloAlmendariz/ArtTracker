@@ -1,16 +1,18 @@
-// «Tu avatar»: cada persona arma su personaje de píxeles eligiendo peinado y
-// los colores de pelo, piel, ojos y ropa; la vista grande cambia al instante.
+// «Tu avatar»: cada persona arma su personaje de píxeles eligiendo sexo,
+// peinado (con flechas, «Estilo 1 … 8») y los colores de pelo, piel, ojos y ropa; la vista grande cambia al instante.
 // Sin dibujar (pedido del dueño, 16 dic: simple y elegante).
 import { useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { claveDeAvatar, colorDe, construirAvatar, OPCIONES_AVATAR, rasgosAlAzar, rasgosValidos } from '../../lib/avatar-pixeles.js';
+import {
+  claveDeAvatar, colorDe, construirAvatar, OPCIONES_AVATAR, otroPeinado, rasgosAlAzar, rasgosValidos, TOTAL_PEINADOS,
+} from '../../lib/avatar-pixeles.js';
+import { IconAnterior, IconSiguiente } from '../../lib/icons.js';
 import Avatar, { AvatarPixeles } from './Avatar.jsx';
 import { useChat } from './chat-contexto.jsx';
 
 const FILAS = [
-  { rasgo: 'peinado', titulo: 'Peinado' },
   { rasgo: 'pelo', titulo: 'Pelo' },
   { rasgo: 'piel', titulo: 'Piel' },
   { rasgo: 'ojos', titulo: 'Ojos' },
@@ -51,9 +53,34 @@ export default function EditorAvatar() {
         <Dialog isOpen onOpenChange={(v) => !v && cerrar()} purpose="form" width="min(30rem, calc(100vw - var(--space-4)))">
           <AppDialogHeader title="Tu avatar" subtitle="Lo ve todo el equipo en el chat." onClose={cerrar} restoreFocusRef={botonRef} />
           <div className="astryx-dialog-cuerpo editor-avatar">
-            <div className="editor-avatar-vista">
-              <AvatarPixeles px={px} tamano="enorme" />
-              <Button label="Al azar" variant="ghost" size="sm" onClick={() => setRasgos(rasgosAlAzar())} />
+            <div className="editor-avatar-cabeza">
+              <div className="editor-avatar-vista">
+                <AvatarPixeles px={px} tamano="enorme" />
+                <Button label="Al azar" variant="ghost" size="sm" onClick={() => setRasgos(rasgosAlAzar())} />
+              </div>
+              <div className="editor-avatar-forma">
+                <div className="editor-avatar-fila" role="radiogroup" aria-label="Sexo">
+                  <span className="editor-avatar-titulo">Sexo</span>
+                  <div className="editor-avatar-opciones">
+                    {OPCIONES_AVATAR.sexo.map((o) => (
+                      <button key={o.valor} type="button" role="radio" aria-checked={rasgos.sexo === o.valor}
+                        className="editor-avatar-chip" onClick={() => setRasgos({ ...rasgos, sexo: o.valor })}>{o.nombre}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="editor-avatar-fila">
+                  <span className="editor-avatar-titulo" id="editor-avatar-peinado">Peinado</span>
+                  <div className="editor-avatar-flechas" role="group" aria-labelledby="editor-avatar-peinado">
+                    <button type="button" className="chat-accion" aria-label="Estilo anterior" onClick={() => setRasgos({ ...rasgos, peinado: otroPeinado(rasgos.peinado, -1) })}>
+                      <IconAnterior aria-hidden="true" />
+                    </button>
+                    <span className="editor-avatar-estilo" aria-live="polite">Estilo {rasgos.peinado} <small>de {TOTAL_PEINADOS}</small></span>
+                    <button type="button" className="chat-accion" aria-label="Estilo siguiente" onClick={() => setRasgos({ ...rasgos, peinado: otroPeinado(rasgos.peinado, 1) })}>
+                      <IconSiguiente aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
             {FILAS.map(({ rasgo, titulo }) => (
               <div key={rasgo} className="editor-avatar-fila" role="radiogroup" aria-label={titulo}>
@@ -61,12 +88,7 @@ export default function EditorAvatar() {
                 <div className="editor-avatar-opciones">
                   {OPCIONES_AVATAR[rasgo].map((o) => {
                     const elegido = rasgos[rasgo] === o.valor;
-                    return rasgo === 'peinado' ? (
-                      <button key={o.valor} type="button" role="radio" aria-checked={elegido} aria-label={o.nombre} title={o.nombre}
-                        className="editor-avatar-peinado" onClick={() => setRasgos({ ...rasgos, peinado: o.valor })}>
-                        <AvatarPixeles px={construirAvatar({ ...rasgos, peinado: o.valor })} />
-                      </button>
-                    ) : (
+                    return (
                       <button key={o.valor} type="button" role="radio" aria-checked={elegido} aria-label={o.nombre} title={o.nombre}
                         className="editor-avatar-color" onClick={() => setRasgos({ ...rasgos, [rasgo]: o.valor })}>
                         <span style={{ background: colorDe(o.valor) }} />
