@@ -424,3 +424,23 @@ test('el chat por IPC (app de escritorio) no abre WebSocket y pregunta cada poco
   const backend = crearBackendNube({ fetchImpl: async () => new Response('{}'), chatEnVivo: false });
   assert.equal(backend.chat.vivo(() => {}), null);
 });
+
+test('lo del equipo va a /api/equipo/operaciones y trae la vista de nuevo (tanda 7)', async () => {
+  const pedidas = [];
+  const fetchImpl = async (url, { method = 'GET', body } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/equipo/operaciones') {
+      const { operaciones } = JSON.parse(body);
+      if (operaciones[0].op === 'entregable.eliminar') return new Response('{"ok":false,"codigo":"no_permitida","errores":["no está"]}', { status: 403 });
+      return new Response('{"ok":true,"resultados":[{"op":"x"}]}');
+    }
+    if (url === '/api/equipo/vista') return new Response('{"ok":true,"datos":{"vista":"equipo"}}');
+    return new Response('{}', { status: 404 });
+  };
+  const backend = crearBackendNube({ fetchImpl, alSinSesion: () => {} });
+  const r = await backend.equipo.operar([{ op: 'equipo.enviar_version', args: {} }]);
+  assert.deepEqual([r.ok, r.datos.vista], [true, 'equipo']);
+  assert.deepEqual(pedidas, ['POST /api/equipo/operaciones', 'GET /api/equipo/vista']);
+  const mala = await backend.equipo.operar([{ op: 'entregable.eliminar', args: {} }]);
+  assert.deepEqual([mala.ok, mala.codigo, mala.error], [false, 'no_permitida', 'no está']);
+});

@@ -75,3 +75,18 @@ test('la vista del equipo muestra solo el trabajo, sin las vistas de gestión', 
   }
   for (const clave of ['equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
 });
+
+test('el equipo no ve la Lista del plan y lee «Cronograma» y «Productos» (tanda 7)', () => {
+  const equipo = { publico: 'equipo' };
+  const grupo = gruposVisibles(equipo).find((g) => g.id === 'proyecto') ?? gruposVisibles(equipo).find((g) => seccionesDeGrupo(g, equipo).some((s) => s.deProyecto));
+  const secciones = seccionesDeGrupo(grupo, equipo);
+  const claves = secciones.map((s) => s.clave);
+  assert.ok(!claves.includes('proyectos:plan-trabajo'));
+  const cronograma = secciones.find((s) => s.clave === 'proyectos:cronograma');
+  assert.deepEqual([cronograma.titulo, cronograma.soloPestana], ['Cronograma', false]);
+  assert.equal(secciones.find((s) => s.clave === 'proyectos:insumos-entregables').titulo, 'Productos');
+  // Coordinación queda igual.
+  const coord = seccionesDeGrupo(grupo, {});
+  assert.equal(coord.find((s) => s.clave === 'proyectos:insumos-entregables').titulo, 'Entregables');
+  assert.equal(coord.find((s) => s.clave === 'proyectos:cronograma').soloPestana, true);
+});

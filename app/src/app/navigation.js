@@ -152,6 +152,10 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
   section('trabajo', 'Trabajo del equipo', '/equipo/trabajo', {
     aliases: ['Trabajo de todos', 'En qué va cada uno', 'Productos del equipo'],
   }),
+  // Tanda 7: las medidas de la prueba con el equipo (solo coordinación).
+  section('prueba', 'Prueba con el equipo', '/equipo/prueba', {
+    aliases: ['Medidas de la prueba', 'Cómo va la prueba', 'Prueba piloto'],
+  }),
   // Versión 2: el chat del equipo (canal general, por proyecto y directos).
   section('chat', 'Chat', '/equipo/chat', {
     aliases: ['Mensajes', 'Conversaciones', 'Canal del equipo', 'Mensajes directos'],

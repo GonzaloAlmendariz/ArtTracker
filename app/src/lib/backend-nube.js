@@ -351,6 +351,31 @@ export function crearBackendNube({
       preferencias(cambio) { return this.pedir('/api/novedades/preferencias', { metodo: 'POST', cuerpo: cambio }); },
       resumen() { return this.pedir('/api/novedades/resumen'); },
     },
+    // Lo que el equipo puede hacer (tanda 7, POST /api/equipo/operaciones):
+    // la lista corta de operaciones/equipo.js. Tras aplicar, trae la vista del
+    // equipo de nuevo. Responde { ok, datos, resultados } o { ok: false,
+    // codigo, error }; nunca lanza.
+    equipo: {
+      async operar(operaciones) {
+        try {
+          const respuesta = await fetchImpl(url('/api/equipo/operaciones'), {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: cabecerasDeEscritura(version), body: JSON.stringify({ operaciones }),
+          });
+          const r = await respuesta.json().catch(() => ({}));
+          if (respuesta.status === 401) alSinSesion();
+          if (!respuesta.ok || r?.ok === false) {
+            const error = Array.isArray(r?.errores) ? r.errores.join(' ') : (typeof r?.error === 'string' ? r.error : 'No se pudo guardar.');
+            return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error };
+          }
+          const vista = await fetchImpl(url('/api/equipo/vista'), { credentials: 'same-origin', cache: 'no-store' });
+          const leida = vista.ok ? await vista.json().catch(() => null) : null;
+          return { ok: true, resultados: r.resultados ?? [], datos: leida?.datos ?? null };
+        } catch {
+          return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+        }
+      },
+    },
     // Chat del equipo (versión 2, servicios/web/src/chat.js). Cada llamada
     // responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
     chat: {

@@ -25,7 +25,9 @@ function fraccionPropia(actividad) {
 // `micros`: las micros de la macro (si se omiten, se buscan en `data`).
 export function fraccionDeActividad(actividad, kind = 'micro', { data = null, micros = null } = {}) {
   const propia = fraccionPropia(actividad);
-  if (kind !== 'macro' || propia === 1) return propia;
+  // Solo una macro hecha deja de mirar sus micros; sus pasos propios
+  // completos no bastan si quedan micros abiertas.
+  if (kind !== 'macro' || actividad?.estado === 'hecha') return propia;
   const hijas = (micros ?? lista(data?.micros).filter((m) => m.macroId === actividad?.id)).filter((m) => !m.noAplica);
   if (!hijas.length) return propia;
   // Con micros, la macro avanza por ellas; una micro sin nada marcado suma 0.
@@ -61,7 +63,8 @@ export function avanceDePersona(data, personaId, hoy) {
   const productos = { listos: 0, enRevision: 0, total: 0 };
   for (const p of enMarcha) {
     for (const e of lista(p.entregables)) {
-      if (!productoEsDe(data, e, personaId)) continue;
+      // Lo que ya no aplica no cuenta: ni se entregó ni queda por hacer.
+      if (e.noAplica || !productoEsDe(data, e, personaId)) continue;
       productos.total += 1;
       if (entregableCerrado(e)) productos.listos += 1;
       else if (estadoLlano(e, hoy).tono === 'revision') productos.enRevision += 1;

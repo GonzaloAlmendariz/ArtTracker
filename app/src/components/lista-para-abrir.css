@@ -1,0 +1,17 @@
+/* Antes de abrir la app al equipo (ListaParaAbrir.jsx). El estado se dice con
+   tono de fondo, icono y palabra; sin franjas ni brillos. */
+.lista-abrir { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.lista-abrir-punto {
+  display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr) auto; align-items: start; gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font-size: var(--text-note); line-height: 1.4;
+}
+.lista-abrir-punto[data-estado="listo"] { background: var(--success-bg); color: var(--success-fg); }
+.lista-abrir-punto[data-estado="falta"] { background: var(--warn-bg); color: var(--warn-fg); }
+.lista-abrir-icono { width: var(--icon-standard); height: var(--icon-standard); margin-top: 1px; }
+.lista-abrir-texto { display: grid; gap: var(--space-1); min-width: 0; }
+.lista-abrir-texto > strong { font-weight: 600; }
+.lista-abrir-texto > span { color: inherit; opacity: 0.9; overflow-wrap: anywhere; }
+.lista-abrir-estado { font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }

@@ -63,7 +63,9 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
   // versionEsperada (If-Match): si no coincide, no se reintenta.
   // autor: nombre para el registro; autorId: la persona del equipo que firma
   // (en el servidor, la única fuente de autoría: «Mi perfil» no vale).
-  async function ejecutar(pedidos, { vistaPrevia = false, autor = null, autorId = null, canal = 'api', versionEsperada = null } = {}) {
+  // autorizar(datos): opcional; se llama con los datos de CADA intento (también
+  // tras un conflicto) y devuelve null o el motivo para negar (rol equipo).
+  async function ejecutar(pedidos, { vistaPrevia = false, autor = null, autorId = null, canal = 'api', versionEsperada = null, autorizar = null } = {}) {
     // Todo o nada: un lote demasiado grande se rechaza entero, nunca se recorta.
     if (!Array.isArray(pedidos) || !pedidos.length || pedidos.length > MAXIMO_LOTE) {
       throw new ErrorServicio(`operaciones: entre 1 y ${MAXIMO_LOTE}`, 'invalida');
@@ -73,6 +75,8 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
       if (versionEsperada != null && String(versionEsperada) !== String(version)) {
         throw new ErrorServicio('Los datos cambiaron desde tu última lectura', 'version_distinta', { version });
       }
+      const negado = autorizar ? autorizar(datos) : null;
+      if (negado) throw new ErrorServicio(negado, 'no_permitida');
       const ctx = contexto({ canal, autor, ...(autorId ? { autorId } : {}) });
       if (vistaPrevia) return { ...previsualizarLote(datos, pedidos, ctx), version };
       const r = aplicarLote(datos, pedidos, ctx);

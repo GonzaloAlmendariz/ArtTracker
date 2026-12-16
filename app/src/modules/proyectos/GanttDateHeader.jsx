@@ -1,6 +1,7 @@
 import {
   esFinDeSemana, fmtCorto, fmtDiaSemana, fmtLargo, lunesDe, parseISO,
 } from '../../lib/domain.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function GanttDateHeader({
   meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col,
@@ -8,6 +9,7 @@ export default function GanttDateHeader({
   // La semana en curso se resalta para anclar la lectura temporal sin
   // depender únicamente de la línea vertical de hoy.
   const semanaActual = lunesDe(hoy);
+  const delEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
   return (
     <>
       <div className="gantt-head-row is-meses">
@@ -40,7 +42,7 @@ export default function GanttDateHeader({
 
       <div className="gantt-head-row is-dias">
         <div className="gantt-label gantt-corner">
-          <span className="micro-label">Fases, macros, micros y entregables</span>
+          <span className="micro-label">{delEquipo ? 'Fases, actividades y productos' : 'Fases, macros, micros y entregables'}</span>
         </div>
         <div className="gantt-track gantt-track-dias">
           {dias.map((dia) => (

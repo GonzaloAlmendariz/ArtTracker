@@ -1,0 +1,187 @@
+// Lo que alguien del equipo puede hacer con un producto (tanda 7, «abrir la
+// app al equipo»): enviar una versión, retirarla mientras nadie la tomó,
+// marcar lo que corrigió de una versión devuelta y pedir más plazo. Todo va
+// al servidor por accionDelEquipo (POST /api/equipo/operaciones), que vuelve
+// a comprobar que el producto es suyo. Solo aparece en la vista del equipo y
+// con servidor (o en la demo ?demo=equipo).
+//
+// Lectura y edición separadas: el detalle se lee arriba; cada acción es un
+// botón explícito y lo que pide datos (plazo, envío) abre su formulario.
+import { useEffect, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { TextArea } from '@astryxdesign/core/TextArea';
+import AppDateField from './AppDateField.jsx';
+import PautaRevision from './PautaRevision.jsx';
+import { ElegirArchivo } from './ArchivosDrive.jsx';
+import { useStoreOpcional } from '../lib/store.jsx';
+import { entregableCerrado, fmtLargo } from '../lib/domain.js';
+import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
+import { autorDeSesion } from '../lib/mutators.js';
+import { productoEsDe } from '../lib/que-te-toca.js';
+import { rondaAbierta } from '../lib/revision.js';
+import { envioRetirable } from '../lib/revision-equipo.js';
+import { participaEn } from '../lib/operaciones/equipo.js';
+import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
+import { IconHecha, IconPendiente } from '../lib/icons.js';
+import './acciones-del-equipo.css';
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+// Quién es la persona de la sesión (GET /api/yo una vez). En la demo
+// ?demo=equipo, sin sesión, se toma a la primera persona a cargo del
+// producto para poder revisar la pantalla.
+export function usePersonaDelEquipo(data, { entregable = null, proyecto = null } = {}) {
+  const [sesion, setSesion] = useState(() => autorDeSesion());
+  useEffect(() => {
+    let vivo = true;
+    pedirYo().then((yo) => { if (vivo && yo?.personaId) setSesion(yo.personaId); });
+    return () => { vivo = false; };
+  }, []);
+  if (sesion) return sesion;
+  const demo = Boolean(import.meta.env?.DEV) && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('demo') === 'equipo';
+  if (!demo || (!entregable && !proyecto)) return null;
+  const suya = (id) => (entregable ? productoEsDe(data, entregable, id) : participaEn(data, proyecto, id));
+  return lista(data?.responsables).find((r) => r.estado !== 'retirado' && suya(r.id))?.id ?? null;
+}
+
+// La versión devuelta más reciente que todavía hay que corregir.
+export function rondaPorCorregir(entregable) {
+  const ultima = lista(entregable?.rondas).at(-1);
+  return ultima?.resultado === 'comentarios' && lista(ultima.observaciones).length ? ultima : null;
+}
+
+export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
+  const store = useStoreOpcional();
+  const personaId = usePersonaDelEquipo(data, { entregable });
+  const accion = store?.accionDelEquipo ?? null;
+  const [abierto, setAbierto] = useState(null); // 'enviar' | 'plazo' | null
+  const [ocupado, setOcupado] = useState(null);
+  const [error, setError] = useState('');
+  const [hecho, setHecho] = useState('');
+  const [archivo, setArchivo] = useState(null);
+  const [marcados, setMarcados] = useState([]);
+  const [fecha, setFecha] = useState(null);
+  const [motivo, setMotivo] = useState('');
+
+  if (!accion || !esVistaDelEquipo(data) || !personaId) return null;
+  const suyo = productoEsDe(data, entregable, personaId);
+  if (!suyo) return null;
+  const cerrado = entregableCerrado(entregable) || entregable.estado === 'entregado' || entregable.estado === 'aprobado';
+  const enEspera = Boolean(rondaAbierta(entregable));
+  const retirable = envioRetirable(entregable, personaId);
+  const porCorregir = rondaPorCorregir(entregable);
+  const pauta = pautaDeEntregable(data, entregable);
+  const args = { proyectoId: proyecto.id, entregableId: entregable.id };
+
+  const correr = async (clave, operaciones, mensaje) => {
+    setOcupado(clave);
+    setError('');
+    setHecho('');
+    const r = await accion(operaciones, { personaId });
+    setOcupado(null);
+    if (!r?.ok) { setError(r?.error || 'No se pudo guardar. Vuelve a intentarlo.'); return false; }
+    setHecho(mensaje);
+    setAbierto(null);
+    return true;
+  };
+
+  const enviar = () => correr('enviar', [{
+    op: 'equipo.enviar_version',
+    args: { ...args, ...(archivo ? { archivo } : {}), ...(pauta.length ? { pauta: pautaMarcada(pauta, marcados) } : {}) },
+  }], 'Versión enviada. Coordinación la verá en su bandeja.').then((ok) => { if (ok) { setArchivo(null); setMarcados([]); } });
+  const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
+  const pedirPlazo = () => {
+    if (!fecha) { setError('Elige la fecha que necesitas.'); return; }
+    if (!motivo.trim()) { setError('Escribe en una línea por qué hace falta más plazo.'); return; }
+    correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, motivo: motivo.trim() } }],
+      `Pedido enviado: coordinación decide si pasa al ${fmtLargo(fecha)}.`).then((ok) => { if (ok) { setFecha(null); setMotivo(''); } });
+  };
+  const marcar = (o) => correr(`obs:${o.id}`, [{
+    op: 'equipo.marcar_atendida',
+    args: { ...args, observacionId: o.id, ronda: porCorregir.n, atendida: !o.atendidaEn },
+  }], o.atendidaEn ? 'Observación desmarcada.' : 'Marcada como corregida. Coordinación la confirma al revisar.');
+
+  return (
+    <section className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
+      <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Lo que puedes hacer</h4>
+
+      {porCorregir && !enEspera && (
+        <div className="acciones-equipo-observaciones">
+          <p className="acciones-equipo-ayuda">Marca lo que ya corregiste de la versión {porCorregir.n}.</p>
+          <ul>
+            {porCorregir.observaciones.map((o) => {
+              const confirmada = o.estado === 'resuelta';
+              const atendida = Boolean(o.atendidaEn) || confirmada;
+              const Icono = atendida ? IconHecha : IconPendiente;
+              return (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    className="acciones-equipo-observacion"
+                    aria-pressed={atendida}
+                    disabled={confirmada || ocupado !== null}
+                    aria-busy={ocupado === `obs:${o.id}` || undefined}
+                    onClick={() => marcar(o)}
+                  >
+                    <Icono aria-hidden="true" />
+                    <span>{o.texto}</span>
+                    <small>{confirmada ? 'Confirmada' : atendida ? 'Corregida' : 'Por corregir'}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {!abierto && (
+        <div className="acciones-equipo-botones">
+          {!cerrado && !enEspera && (
+            <Button label={porCorregir ? 'Enviar versión corregida' : 'Enviar versión'} variant="primary" size="sm"
+              isDisabled={ocupado !== null} onClick={() => { setAbierto('enviar'); setError(''); setHecho(''); }} />
+          )}
+          {retirable && (
+            <Button label="Retirar envío" variant="secondary" size="sm" isLoading={ocupado === 'retirar'}
+              isDisabled={ocupado !== null} onClick={retirar} />
+          )}
+          {!cerrado && (
+            <Button label="Pedir más plazo" variant="ghost" size="sm" isDisabled={ocupado !== null}
+              onClick={() => { setAbierto('plazo'); setError(''); setHecho(''); }} />
+          )}
+        </div>
+      )}
+      {enEspera && !retirable && !abierto && (
+        <p className="acciones-equipo-ayuda">Tu versión ya está en revisión.</p>
+      )}
+
+      {abierto === 'enviar' && (
+        <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
+          <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} />
+          <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
+          <p className="acciones-equipo-ayuda">Coordinación la recibe para revisar. Mientras no la empiece, puedes retirarla.</p>
+          <div className="acciones-equipo-botones">
+            <Button label="Enviar" variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null} onClick={enviar} />
+            <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
+          </div>
+        </div>
+      )}
+
+      {abierto === 'plazo' && (
+        <div className="acciones-equipo-formulario" role="group" aria-label="Pedir más plazo">
+          <AppDateField label="Nueva fecha" value={fecha ?? ''} onChange={setFecha} min={hoy} permiteVaciar={false}
+            ayuda={entregable.fecha ? `La fecha actual es el ${fmtLargo(entregable.fecha)}.` : null} />
+          <TextArea label="Por qué" placeholder="Una línea, por ejemplo: el cliente cambió el cuestionario" value={motivo} rows={2} onChange={setMotivo} />
+          <p className="acciones-equipo-ayuda">Llega a coordinación, que lo acepta o no. La fecha no cambia hasta entonces.</p>
+          <div className="acciones-equipo-botones">
+            <Button label="Enviar pedido" variant="primary" size="sm" isLoading={ocupado === 'plazo'} isDisabled={ocupado !== null} onClick={pedirPlazo} />
+            <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
+          </div>
+        </div>
+      )}
+
+      {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
+      {hecho && !error && <p className="acciones-equipo-hecho" role="status">{hecho}</p>}
+    </section>
+  );
+}

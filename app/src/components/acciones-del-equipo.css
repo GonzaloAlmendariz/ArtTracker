@@ -1,0 +1,39 @@
+/* Lo que alguien del equipo puede hacer con un producto (AccionesDelEquipo.jsx).
+   Una caja de tono suave, sin franjas ni brillos: el estado se dice con
+   icono y palabra. */
+.acciones-equipo {
+  display: grid; gap: var(--space-2); min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.acciones-equipo > h4 { margin: 0; }
+.acciones-equipo-botones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.acciones-equipo-formulario { display: grid; gap: var(--space-2); min-width: 0; }
+.acciones-equipo-ayuda { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.4; }
+.acciones-equipo-hecho,
+.acciones-equipo-aviso {
+  margin: 0; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--text-note); line-height: 1.4;
+}
+.acciones-equipo-hecho { background: var(--success-bg); color: var(--success-fg); }
+.acciones-equipo-aviso { background: var(--warn-bg); color: var(--warn-fg); }
+.acciones-equipo-observaciones { display: grid; gap: var(--space-2); min-width: 0; }
+.acciones-equipo-observaciones ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.acciones-equipo-observacion {
+  width: 100%; min-height: var(--h-control);
+  display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface-paper); color: var(--text);
+  font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer;
+}
+.acciones-equipo-observacion:hover:not(:disabled) { border-color: var(--primary-border); }
+.acciones-equipo-observacion:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.acciones-equipo-observacion:disabled { cursor: default; }
+.acciones-equipo-observacion span { overflow-wrap: anywhere; line-height: 1.4; }
+.acciones-equipo-observacion svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
+.acciones-equipo-observacion small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+.acciones-equipo-observacion[aria-pressed="true"] svg,
+.acciones-equipo-observacion[aria-pressed="true"] small { color: var(--success-fg); }

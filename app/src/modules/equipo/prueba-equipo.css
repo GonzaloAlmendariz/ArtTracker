@@ -1,0 +1,33 @@
+/* Prueba con el equipo (PruebaEquipo.jsx): una tarjeta por persona y una fila
+   por medida. El estado va con tono de fondo, icono y palabra, sin rojo. */
+.prueba-equipo { display: grid; gap: var(--space-4); }
+.prueba-persona { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.prueba-persona > h2 { margin: 0; }
+.prueba-medidas { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.prueba-medida {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.prueba-medida[data-tono="hecho"] { background: var(--success-bg); }
+.prueba-medida[data-tono="espera"] { background: var(--warn-bg); }
+.prueba-medida-texto { display: grid; gap: var(--space-1); min-width: 0; }
+.prueba-medida-texto > strong { font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.prueba-medida-texto > span { font-size: var(--text-note); color: var(--text-soft); }
+.prueba-medida-texto > small { font-size: var(--text-caption); color: var(--text-faint); }
+.prueba-medida-estado { font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); white-space: nowrap; }
+.prueba-medida[data-tono="hecho"] .prueba-medida-estado { color: var(--success-fg); }
+.prueba-medida[data-tono="espera"] .prueba-medida-estado { color: var(--warn-fg); }
+.prueba-nota { margin: 0; font-size: var(--text-note); color: var(--text-soft); line-height: 1.45; }
+.prueba-aviso {
+  margin: 0; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--surface); color: var(--text-soft);
+  font-size: var(--text-note);
+}
+@media (max-width: 600px) {
+  .prueba-persona { padding: var(--space-3); }
+  .prueba-medida { grid-template-columns: auto minmax(0, 1fr); }
+  .prueba-medida-estado { grid-column: 2; }
+}

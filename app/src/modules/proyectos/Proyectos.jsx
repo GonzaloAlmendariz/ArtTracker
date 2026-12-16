@@ -4,7 +4,8 @@
 import { senalar } from '../../app/llegada.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useStore } from '../../lib/store.jsx';
+import { useStore, useStoreOpcional } from '../../lib/store.jsx';
+import { NOMBRE_PARA_EL_EQUIPO } from '../../app/destinos.js';
 import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
 import CampoProyecto from '../../components/CampoProyecto.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
@@ -234,7 +235,7 @@ export default function Proyectos({
   proyectoId, setProyectoId, abrirBitacora, entregableId = null, editarEntregable = false, seccion = 'ficha', navegar,
   nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
-  const { data, mutate, setError, soloLectura } = useStore();
+  const { data, mutate, setError, soloLectura, vistaDelEquipo = false } = useStore();
   const toastProyecto = useToast();
   // M9: el proyecto como Markdown para Notion u Obsidian (lo guarda el dueño).
   const exportarMarkdown = async (proyecto) => {
@@ -339,18 +340,20 @@ export default function Proyectos({
   const faseCubreMacros = Boolean(rangoMacrosDeFase && formEtapaCronograma?.inicio && formEtapaCronograma?.fin
     && formEtapaCronograma.inicio <= rangoMacrosDeFase.inicio && formEtapaCronograma.fin >= rangoMacrosDeFase.fin);
   const estaFinalizado = proyectoFinalizado(proyecto);
+  // El equipo (tanda 7) lee el plan en el cronograma: el Plan de trabajo es
+  // la mesa de edición de coordinación.
   const seccionVisible = estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva)
     ? 'ficha'
-    : seccionActiva;
+    : vistaDelEquipo && seccionActiva === 'plan-trabajo' ? 'cronograma' : seccionActiva;
   const entregablesActividadEliminar = actividadEliminar?.kind === 'macro' && proyecto
     ? entregablesDeMacro(proyecto, actividadEliminar.id)
     : [];
 
   useEffect(() => {
-    if (estaFinalizado && seccionVisible !== seccionActiva && navegar) {
+    if ((estaFinalizado || vistaDelEquipo) && proyecto && seccionVisible !== seccionActiva && navegar) {
       navegar(`/proyectos/${proyecto.id}/${seccionVisible}`, { replace: true });
     }
-  }, [estaFinalizado, proyecto?.id, seccionActiva, seccionVisible, navegar]);
+  }, [estaFinalizado, vistaDelEquipo, proyecto?.id, seccionActiva, seccionVisible, navegar]);
 
   // «Quién» es opcional (núcleo simple): solo con el módulo de equipo
   // encendido se propone a la primera persona para que cuente en su carga.
@@ -464,7 +467,8 @@ export default function Proyectos({
     formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
   ] : [];
 
-  const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen';
+  const tituloSeccion = (vistaDelEquipo && NOMBRE_PARA_EL_EQUIPO[`proyectos:${seccionVisible}`])
+    || (SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen');
   const estadoProyecto = proyecto
     ? <Cifras items={[
       // Un solo ciclo a la vista: la etapa del estudio; el estado solo
@@ -502,8 +506,10 @@ export default function Proyectos({
                 <IconHecha aria-hidden="true" /> Poner al día <span className="tnum">{porPonerAlDia}</span>
               </button>
             )}
-            <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
-              onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
+            {!soloLectura && (
+              <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
+                onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
+            )}
             {/* Lo de cada tanto va en «⋯» (dic 2026): el encabezado cabe en una
                 línea también con «Poner al día». */}
             <DropdownMenu
@@ -554,6 +560,7 @@ export default function Proyectos({
                 <Gantt
                   data={data}
                   proyecto={proyecto}
+                  readOnly={soloLectura}
                   alcance="proyecto"
                   onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/linea-tiempo')}
                   onEditarMacro={(m) => setFormMacro({
@@ -1060,7 +1067,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const [personalizando, setPersonalizando] = useState(false);
   // Edición de «Datos del proyecto»: null = lectura; { foco } = abierta.
   const [edicionDatos, setEdicionDatos] = useState(null);
-  const esLectura = proyectoFinalizado(proyecto);
+  // Sin editar: un proyecto finalizado o quien solo consulta (también la
+  // vista del equipo, tanda 7). El aviso de «finalizado» es solo del primero.
+  const { soloLectura = false, vistaDelEquipo = false } = useStoreOpcional() ?? {};
+  const finalizado = proyectoFinalizado(proyecto);
+  const esLectura = finalizado || soloLectura;
+  const palabraProducto = vistaDelEquipo ? 'producto' : 'entregable';
   useEffect(() => {
     setPersonalizando(false);
     setEdicionDatos(null);
@@ -1173,8 +1185,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const revisionEntregamos = revisarLista(data, proyecto);
   const faltaEntregamos = revisionEntregamos.faltaDefinir ? revisionEntregamos.motivo : null;
   return (
-    <div className={`ficha ${esLectura || faltaEntregamos ? 'tiene-aviso' : ''}`}>
-      {esLectura && (
+    <div className={`ficha ${finalizado || faltaEntregamos ? 'tiene-aviso' : ''}`}>
+      {finalizado && (
         <aside className="panel proyecto-finalizado-aviso" role="status">
           <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>{conCierre ? 'Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.' : 'Puedes consultarlo cuando quieras. Para volver a editarlo, reábrelo.'}</p></span>
           {conCierre
@@ -1192,10 +1204,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           nombre y el código ya están en el antetítulo; aquí se editan en Datos. */}
       <section className="panel ficha-cabecera" style={{ '--p-color': colorPintado(proyecto.color) }} aria-label="Encabezado del proyecto">
         <div className="ficha-cabecera-titulo">
-          <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
-            aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
-            <IconoProyecto proyecto={proyecto} size="hero" />
-          </button>
+          {soloLectura && !finalizado ? (
+            <span className="ficha-identidad-btn"><IconoProyecto proyecto={proyecto} size="hero" /></span>
+          ) : (
+            <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
+              aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
+              <IconoProyecto proyecto={proyecto} size="hero" />
+            </button>
+          )}
           <span className="ficha-cabecera-quien">
             <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
           </span>
@@ -1233,7 +1249,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
-          <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={esLectura} />
+          <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
               que se cambia desde su menú, con la sugerencia del plan dentro. */}
@@ -1248,8 +1264,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </small>
               </div>
               <div className="ficha-ciclo-condicion">
-                {esLectura ? (
+                {finalizado ? (
                   <span className="chip chip--success">Finalizado, solo lectura</span>
+                ) : soloLectura ? (
+                  <span className="chip">{estadoCiclo.label}{enPausa ? ', en pausa' : ''}</span>
                 ) : (
                   <span ref={estadoRef} className="ficha-ciclo-estado">
                     <DropdownMenu
@@ -1270,6 +1288,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     />
                   </span>
                 )}
+                {!vistaDelEquipo && (
                 <span ref={etapaRef} className="ficha-ciclo-estado">
                   <DropdownMenu
                     button={{ label: esLectura ? 'Etapas' : 'Cambiar etapa', variant: 'ghost', size: 'sm' }}
@@ -1289,6 +1308,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     ]}
                   />
                 </span>
+                )}
               </div>
             </header>
             <ol className="ficha-etapas" aria-label={`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}: ${ETAPA_ESTUDIO_LABEL[etapaActual]}`}>
@@ -1435,7 +1455,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   </ul>
                 </div>
               ))}
-              {onAbrirBitacora && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
+              {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
             </ViewRegion>
           </div>
 
@@ -1474,7 +1494,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           </ViewRegion>}
           <ViewRegion
             eyebrow="Plan"
-            title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
+            title={vistaDelEquipo
+              ? `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} y ${macros.length + micros.length} ${macros.length + micros.length === 1 ? 'actividad' : 'actividades'}`
+              : `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
             meta={<span className="tnum">{actividadesAbiertas.length} abiertas</span>}
             className="ficha-resumen-card"
           >
@@ -1497,27 +1519,29 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <p className={`ficha-resumen-hito ${hitoVencido ? 'is-vencido' : ''}`}>
                 {/* Sin actividades por venir, el primer hito abierto ya pasó:
                     se dice «vencido», no «próximo». */}
-                <span className="micro-label">{hitoVencido ? 'Hito vencido' : 'Próximo hito'}</span>
+                <span className="micro-label">{hitoVencido ? (vistaDelEquipo ? 'Hito pendiente' : 'Hito vencido') : 'Próximo hito'}</span>
                 <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{proximoHito.tipo} del {fmtCorto(proximoHito.fecha)}{hitoVencido ? `, venció hace ${contar(diasHito, 'día', 'días')}` : ''}</small>
+                <small className="tnum">{vistaDelEquipo ? 'Actividad' : proximoHito.tipo} del {fmtCorto(proximoHito.fecha)}{hitoVencido ? (vistaDelEquipo ? `, debía terminar hace ${contar(diasHito, 'día', 'días')}` : `, venció hace ${contar(diasHito, 'día', 'días')}`) : ''}</small>
               </p>
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
+            {vistaDelEquipo
+              ? <QuietAction onClick={() => onNavegar?.('cronograma')}>Ver el cronograma</QuietAction>
+              : !esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
           </ViewRegion>
           <ViewRegion
-            eyebrow="Entregables"
-            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}`}
+            eyebrow={vistaDelEquipo ? 'Productos' : 'Entregables'}
+            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
             meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
             className="ficha-resumen-card"
           >
             {proyecto.entregables.length === 0 ? (
-              <p className="ficha-resumen-alerta">Aún no hay entregables. Registra el primero para seguir su avance.</p>
+              <p className="ficha-resumen-alerta">{vistaDelEquipo ? 'Aún no hay productos.' : 'Aún no hay entregables. Registra el primero para seguir su avance.'}</p>
             ) : (
               <>
                 <div className="ficha-resumen-medidor">
-                  <span className="micro-label">Entregables</span>
+                  <span className="micro-label">{vistaDelEquipo ? 'Productos' : 'Entregables'}</span>
                   <PillApilada
                     size="compact"
                     titulo="Entregados frente a pendientes"
@@ -1536,18 +1560,18 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </div>
                 {siguienteEntregable ? (
                   <p className="ficha-resumen-hito">
-                    <span className="micro-label">Próximo entregable</span>
+                    <span className="micro-label">Próximo {palabraProducto}</span>
                     <strong>{siguienteEntregable.nombre}</strong>
                     {/* En tu revisión no corre plazo del equipo: se dice en qué va. */}
                     <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {(lecturaPlazo(siguienteEntregable, hoy).texto
                       ?? textoDeProducto(siguienteEntregable, hoy)).toLocaleLowerCase('es')}</small>
                   </p>
                 ) : (
-                  <p>Todos los entregables se entregaron.</p>
+                  <p>Todos los {palabraProducto}s se entregaron.</p>
                 )}
               </>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir Entregables</QuietAction>}
+            {!finalizado && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>{vistaDelEquipo ? 'Ver los productos' : 'Abrir Entregables'}</QuietAction>}
           </ViewRegion>
         </aside>
       </div>

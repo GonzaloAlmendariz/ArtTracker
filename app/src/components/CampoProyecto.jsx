@@ -7,6 +7,10 @@ import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { ritmoDeCampo } from '../lib/operaciones/campo.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
+import { useStoreOpcional } from '../lib/store.jsx';
+import { esVistaDelEquipo } from '../lib/como-equipo.js';
+import { participaEn } from '../lib/operaciones/equipo.js';
+import { usePersonaDelEquipo } from './AccionesDelEquipo.jsx';
 import './campo-proyecto.css';
 
 // Avance de campo en el Resumen del proyecto (dic 2026): cuántas efectivas
@@ -43,6 +47,13 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
   const [meta, setMeta] = useState('');
   const [unidad, setUnidad] = useState('');
   const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  // Vista del equipo (tanda 7): quien participa en el proyecto anota el
+  // avance por el servidor (campo.registrar_avance); la meta es de coordinación.
+  const accionDelEquipo = useStoreOpcional()?.accionDelEquipo ?? null;
+  const personaEquipo = usePersonaDelEquipo(data, { proyecto });
+  const delEquipo = Boolean(accionDelEquipo) && esVistaDelEquipo(data);
+  const equipoAnota = delEquipo && Boolean(personaEquipo) && participaEn(data, proyecto, personaEquipo);
   if (!r) return null;
   const tieneCampo = Boolean(r.meta || r.total || r.ultimosRegistros?.length);
 
@@ -55,9 +66,23 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     setModo(null);
     setCifra('');
   };
-  const registrar = () => {
+  const registrar = async () => {
     const n = Number.parseInt(String(cifra).replace(/[.\s]/g, ''), 10);
     if (!Number.isFinite(n) || n < 0) { setError('Escribe una cifra.'); return; }
+    if (equipoAnota) {
+      setOcupado(true);
+      const res = await accionDelEquipo([{
+        op: 'campo.registrar_avance',
+        args: { proyectoId: proyecto.id, fecha, ...(comoAcumulado ? { acumulado: n } : { efectivas: n }), ...(segmento.trim() ? { segmento: segmento.trim() } : {}) },
+      }], { personaId: personaEquipo });
+      setOcupado(false);
+      if (!res?.ok) { setError(res?.error || 'No se pudo anotar. Vuelve a intentarlo.'); return; }
+      setError('');
+      setModo(null);
+      setCifra('');
+      toast?.({ body: `Avance de campo anotado (${miles(n)}${comoAcumulado ? ' en total' : ' del día'})` });
+      return;
+    }
     aplicarOp({
       op: 'campo.registrar_avance',
       args: { proyectoId: proyecto.id, fecha, ...(comoAcumulado ? { acumulado: n } : { efectivas: n }), ...(segmento.trim() ? { segmento: segmento.trim() } : {}) },
@@ -70,7 +95,8 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
   };
 
   if (!tieneCampo && modo !== 'meta') {
-    if (soloLectura) return null;
+    // Sin meta, el campo lo abre coordinación (el equipo no define metas).
+    if (soloLectura || delEquipo) return null;
     return (
       <section className="panel campo-proyecto campo-proyecto--vacio" aria-label="Avance de campo">
         <p>¿Este proyecto tiene campo? Define la meta y anota el avance cuando llegue el reporte.</p>
@@ -104,7 +130,12 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
       {r.porSegmento?.length > 0 && (
         <p className="campo-segmentos">{r.porSegmento.map((s) => `${s.segmento}: ${miles(s.efectivas)}`).join(' · ')}</p>
       )}
-      {!soloLectura && modo !== 'avance' && modo !== 'meta' && (
+      {equipoAnota && modo !== 'avance' && (
+        <div className="campo-acciones">
+          <button type="button" className="btn-cta" onClick={() => { setModo('avance'); setFecha(hoy); }}>Registrar avance</button>
+        </div>
+      )}
+      {!soloLectura && !delEquipo && modo !== 'avance' && modo !== 'meta' && (
         <div className="campo-acciones">
           <button type="button" className="btn-ghost" onClick={() => { setModo('meta'); setMeta(r.meta ? String(r.meta) : ''); setUnidad(r.unidad === 'efectivas' ? '' : r.unidad); }}>
             {r.meta ? 'Cambiar meta' : 'Definir meta'}
@@ -129,7 +160,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
           </label>
           <span className="campo-formulario-botones">
             <button type="button" className="btn-ghost" onClick={() => setModo(null)}>Cancelar</button>
-            <button type="button" className="btn-cta" onClick={registrar}>Anotar</button>
+            <button type="button" className="btn-cta" onClick={registrar} disabled={ocupado} aria-busy={ocupado || undefined}>Anotar</button>
           </span>
         </div>
       )}

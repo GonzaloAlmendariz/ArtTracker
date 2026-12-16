@@ -25,7 +25,7 @@ import { VERSION_APP } from './version-app.js';
 import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
 import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
-import { COMO_EQUIPO } from './como-equipo.js';
+import { COMO_EQUIPO, esVistaDelEquipo } from './como-equipo.js';
 import { novedadesDeDemo } from './novedades-demo.js';
 
 const LS_KEY = 'arttracker-data';
@@ -65,6 +65,10 @@ const backendLocal = {
 };
 
 const esNube = import.meta.env.VITE_BACKEND === 'nube';
+// ?demo=equipo (solo desarrollo, navegador): las acciones del equipo se
+// aplican en el navegador para revisar sus pantallas sin servidor.
+const DEMO_EQUIPO = Boolean(import.meta.env.DEV) && !esNube && typeof window !== 'undefined' && !window.arttracker
+  && new URLSearchParams(window.location.search).get('demo') === 'equipo';
 const backendInicial = esNube ? crearBackendNube({ comoEquipo: COMO_EQUIPO }) : backendLocal;
 // La conexión de la app de escritorio con el servidor (preload.cjs), si existe.
 const servidorEscritorio = () => (!esNube && typeof window !== 'undefined' ? window.arttracker?.servidor ?? null : null);
@@ -445,6 +449,33 @@ export function StoreProvider({ children }) {
     }
   }, [data]);
 
+  // Tanda 7: el equipo no guarda el archivo entero; pide operaciones de su
+  // lista corta y adopta la vista que devuelve el servidor.
+  // `personaId` solo lo usa la demo ?demo=equipo (sin servidor): ahí la
+  // operación se aplica en el navegador con las mismas reglas del servidor.
+  const accionDelEquipo = useCallback(async (operaciones, { personaId = null } = {}) => {
+    const pedidos = [].concat(operaciones);
+    if (DEMO_EQUIPO) {
+      const [{ aplicarLote }, { permisoDelEquipo }] = await Promise.all([import('./operaciones/index.js'), import('./operaciones/equipo.js')]);
+      const actual = latestData.current;
+      for (const pedido of pedidos) {
+        const motivo = permisoDelEquipo(actual, personaId, pedido);
+        if (motivo) return { ok: false, codigo: 'no_permitida', error: motivo };
+      }
+      const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
+      const r = aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
+      if (!r.ok) return { ok: false, codigo: r.codigo, error: [].concat(r.errores ?? []).join(' ') || 'No se pudo.' };
+      latestData.current = r.datos;
+      setData(r.datos);
+      return { ok: true, resultados: r.resultados, datos: r.datos };
+    }
+    const r = await backendRef.current?.equipo?.operar(pedidos);
+    if (r?.ok && r.datos) setData(migrarDatos(r.datos));
+    return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
+  }, []);
+
+  const vistaDelEquipo = esVistaDelEquipo(data);
+
   const value = useMemo(
     () => ({
       data,
@@ -459,7 +490,11 @@ export function StoreProvider({ children }) {
       guardarAhora: flushPending,
       error,
       setError,
-      soloLectura,
+      // En la vista del equipo nada se guarda por `mutate` (tanda 7): la app
+      // queda en lectura y lo del equipo va por accionDelEquipo. Un solo
+      // criterio para ocultar los controles de coordinación.
+      soloLectura: soloLectura || vistaDelEquipo,
+      vistaDelEquipo,
       // «Ver como equipo»: la app muestra la vista del equipo, en lectura.
       comoEquipo: COMO_EQUIPO,
       // App de escritorio con el servidor: { modo, motivo, sincronizado } o null.
@@ -470,11 +505,13 @@ export function StoreProvider({ children }) {
       leerDrive,
       // Chat (versión 2): solo con servidor.
       chat: conServidor ? backendRef.current?.chat ?? null : null,
+      // Lo que el equipo puede hacer (tanda 7): solo con servidor.
+      accionDelEquipo: DEMO_EQUIPO || (conServidor && backendRef.current?.equipo) ? accionDelEquipo : null,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo]
   );
   return (
     <StoreCtx.Provider value={value}>

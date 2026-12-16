@@ -75,3 +75,10 @@ test('avance de una persona: sus productos y lo que termina esta semana', () => 
   assert.deepEqual({ hechas: avance.semana.hechas, total: avance.semana.total }, { hechas: 1, total: 2 });
   assert.equal(avanceDePersona(data, null, '2026-12-16').productos.total, 0);
 });
+
+test('una macro con sus pasos completos y micros abiertas no llega a 100', async () => {
+  const { fraccionDeActividad } = await import('./avance.js');
+  const macro = { id: 'm', estado: 'en_curso', pasos: [{ id: 'a', texto: 'x', hecho: true }] };
+  const micros = [{ id: 'u1', macroId: 'm', estado: 'hecha' }, { id: 'u2', macroId: 'm', estado: 'pendiente' }];
+  assert.equal(fraccionDeActividad(macro, 'macro', { micros }), 0.5);
+});

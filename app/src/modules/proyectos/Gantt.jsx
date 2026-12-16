@@ -112,7 +112,7 @@ export default function Gantt({
   // ?actividad=macro:ID o micro:ID (U20, «Ver en el cronograma» del Plan).
   actividadSolicitada = null, onActividadAtendida = null,
 }) {
-  const { mutate, setError } = useStore();
+  const { mutate, setError, vistaDelEquipo = false } = useStore();
   const toast = useToast();
   const hoy = hoyISO();
   const scrollRef = useRef(null);
@@ -584,8 +584,10 @@ export default function Gantt({
       if (macrosSueltas.length || microsSueltas.length) {
         // El nombre dice qué hay dentro, con las mismas palabras que el plan
         // de trabajo («Macros sin fase», «Micros sin macro»).
-        const nombreSueltas = macrosSueltas.length && microsSueltas.length ? 'Sin fase o sin macro'
-          : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
+        // Hacia el equipo (tanda 7), sin «macro» ni «micro».
+        const nombreSueltas = vistaDelEquipo ? 'Actividades sueltas'
+          : macrosSueltas.length && microsSueltas.length ? 'Sin fase o sin macro'
+            : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
         filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length, agrupador: true });
         if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
           for (const [mIndex, m] of macrosSueltas.entries()) {
@@ -1766,7 +1768,7 @@ export default function Gantt({
                           f.p.codigo,
                           cat && alcance === 'todos' ? cat.nombre : null,
                           `${f.actividades} ${f.actividades === 1 ? 'actividad' : 'actividades'}`,
-                          `${f.p.entregables.length} ${f.p.entregables.length === 1 ? 'entregable' : 'entregables'}`,
+                          `${f.p.entregables.length} ${f.p.entregables.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}`,
                         ].filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>])}</small>
                       </button>
                     </div>
@@ -1808,7 +1810,7 @@ export default function Gantt({
                   ? [
                     `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}`,
                     `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
-                    (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? 'entregable' : 'entregables'}` : null,
+                    (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}` : null,
                   ]
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
                   .filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>]);
@@ -2040,7 +2042,7 @@ export default function Gantt({
           </div>
           {(cintaCompromisos.length > 0 || ventanasRevision.length > 0) && (
             <div className="gantt-ribbon" role="group"
-              aria-label={`Entregas: ${totalCompromisos} ${totalCompromisos === 1 ? 'entregable' : 'entregables'} en la ventana visible`}>
+              aria-label={`Entregas: ${totalCompromisos} ${totalCompromisos === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')} en la ventana visible`}>
               <div className="gantt-label gantt-ribbon-label">
                 {/* «Compromiso» queda para lo acordado en notas (1 oct). */}
                 <span className="micro-label">Entregas</span>
@@ -2059,7 +2061,7 @@ export default function Gantt({
                   const principal = items.find((item) => !entregableCerrado(item)) ?? items[0];
                   const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente; revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
                   const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
-                  const etiqueta = `${items.length === 1 ? 'Entregable' : `${items.length} entregables`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
+                  const etiqueta = `${items.length === 1 ? (vistaDelEquipo ? 'Producto' : 'Entregable') : `${items.length} ${vistaDelEquipo ? 'productos' : 'entregables'}`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
                   const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;
                   return (
                     <span key={fecha}
