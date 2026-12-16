@@ -1300,5 +1300,11 @@ svg.lucide { stroke-width: 1.5; }
     flex-basis: 100%;
     display: flex; justify-content: flex-end;
     max-width: none;
+    /* Las cifras van debajo de los botones, no encima: arriba quedaban
+       sueltas sobre el título, como si no fueran de esta página (dic 2026). */
+    order: 1;
+  }
+  .page-header:has(> .page-header-end > .page-header-meta):has(> .page-header-end > :not(.page-header-meta, .page-header-modes)) {
+    align-items: start;
   }
 }

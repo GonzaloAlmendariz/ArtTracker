@@ -326,7 +326,7 @@ export function ColumnasPorDia({ dias, size = 'standard' }) {
                   ))}
                 </div>
               </div>
-              <span className="columnas-dia-etiqueta tnum" aria-hidden="true">{d.esHoy ? 'Hoy' : d.etiqueta}</span>
+              <span className="columnas-dia-etiqueta tnum" aria-hidden="true">{d.esHoy ? 'Hoy' : (d.corta ?? d.etiqueta)}</span>
             </div>
           );
         })}

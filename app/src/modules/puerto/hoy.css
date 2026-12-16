@@ -34,6 +34,14 @@
 .hoy-fila-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .hoy-fila-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-fila-linea .proyecto-identidad { font-size: var(--text-caption); }
+/* El detalle se parte dentro de su propia columna: al bajar entero a la línea
+   siguiente empezaba con un «·» suelto (iPad, dic 2026). */
+@media (min-width: 768px) {
+  .hoy-fila-linea { flex-wrap: nowrap; align-items: baseline; }
+  /* El proyecto no se encoge salvo pasado el 75 % (nombre muy largo: se elide y su globo lo muestra entero). */
+  .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 75%; }
+  .hoy-fila-linea > span:last-child { min-width: 0; }
+}
 .hoy-fila-fecha { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
 .hoy-grupo-mas, .hoy-vacio { margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-agenda-fila { display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-4); }

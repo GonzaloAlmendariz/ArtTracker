@@ -336,21 +336,14 @@
   font-size: var(--text-note); font-weight: 600; line-height: 1.35;
 }
 .ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-detalle strong { color: var(--text-soft); }
-/* Segunda línea: fecha (columna fija) y plazo; tercera: responsables. */
+/* Segunda línea: fecha (columna fija), plazo y responsables. */
 .ficha-fechas-meta {
   min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-1);
   color: var(--text-faint); font-size: var(--text-caption);
 }
 .ficha-fechas-fecha { flex: none; min-width: 2.75rem; color: var(--text-soft); font-weight: 600; white-space: nowrap; }
-.ficha-fechas-resp {
-  min-width: 0; display: flex; align-items: center; gap: var(--space-1);
-  color: var(--text-soft); font-size: var(--text-caption);
-}
-.ficha-fechas-nombres { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-fechas-resp { min-width: 0; margin-left: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
 .ficha-fechas-resp.ficha-fechas-sin { color: var(--text-faint); }
-.ficha-fechas-personas { flex: none; }
-.ficha-fechas-personas .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
-.ficha-fechas-personas .people-group-overflow { font-size: var(--text-micro); }
 .ficha-fechas-plazo {
   flex: none; padding: 1px var(--space-1); border-radius: var(--radius-pill);
   background: var(--surface-2); color: var(--text-soft);
@@ -401,8 +394,15 @@
 @container proyecto (max-width: 860px) {
   .ficha-columnas {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
+    /* Una sola columna (iPad vertical): cada parte mide lo que dice y se
+       desplaza el conjunto. Con filas 1.6fr/1fr quedaba un hueco vacío
+       entre «Datos del proyecto» y «Fechas clave» (dic 2026). */
+    grid-template-rows: max-content max-content;
+    align-content: start;
+    overflow-y: auto;
   }
+  .ficha-columnas > .ficha-col-main,
+  .ficha-columnas > .ficha-resumenes { max-height: none; overflow: visible; }
   .ficha-resumenes {
     grid-template-rows: max-content;
     grid-template-columns: repeat(3, minmax(0, 1fr));
