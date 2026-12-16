@@ -146,9 +146,78 @@
 .chat-globo[data-borrado] { background: transparent; border: 1px dashed var(--border); color: var(--text-soft); font-style: italic; }
 .chat-grupo-msj[data-propio] .chat-globo[data-borrado] { background: transparent; color: var(--text-soft); }
 .chat-globo:focus { outline: none; }
-/* «⋯» en la esquina del globo: aparece al pasar el puntero (pantalla ancha).
-   En el celular no se ve: el menú se abre manteniendo presionado. */
+/* Acciones del mensaje.
+   Pantalla ancha (puntero fino): al pasar el puntero, una fila de botones
+   aparece al lado del globo con un deslizamiento corto, y se queda un momento
+   al salir. Táctil: el menú se abre manteniendo presionado; su botón queda
+   invisible pero sigue disponible para el teclado y VoiceOver. */
 .chat-globo { position: relative; }
+.chat-globo-acciones {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-1));
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-e1, 0 1px 2px rgb(0 0 0 / 0.08));
+  /* Invisible pero en el orden del teclado: con Tab se llega y aparece. */
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity var(--mov-medio, 200ms) ease 0.9s,
+    transform var(--mov-medio, 200ms) ease 0.9s,
+    pointer-events 0s linear calc(0.9s + var(--mov-medio, 200ms));
+  transition-behavior: allow-discrete;
+}
+.chat-grupo-msj[data-propio] .chat-globo-acciones { left: auto; right: calc(100% + var(--space-1)); flex-direction: row-reverse; transform: translate(4px, -50%); }
+.chat-globo:hover .chat-globo-acciones,
+.chat-globo:focus-within .chat-globo-acciones,
+.chat-globo-acciones:has([aria-expanded="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+  transition-delay: 0s;
+}
+/* En las ventanas angostas de abajo no cabe al lado: va sobre el globo, en
+   su esquina de adentro. */
+.chat-ventana .chat-globo-acciones,
+.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones {
+  top: auto;
+  bottom: calc(100% - 6px);
+  left: 0;
+  right: auto;
+  transform: translateY(4px);
+}
+.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones { left: auto; right: 0; }
+.chat-ventana .chat-globo:hover .chat-globo-acciones,
+.chat-ventana .chat-globo:focus-within .chat-globo-acciones,
+.chat-ventana .chat-globo-acciones:has([aria-expanded="true"]) { transform: translateY(0); }
+.app-shell .app-main .chat-globo-acciones button,
+.chat-globo-acciones button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.app-shell .app-main .chat-globo-acciones button:hover,
+.chat-globo-acciones button:hover { color: var(--text); background: var(--surface-2); }
+.chat-globo-acciones button[data-peligro]:hover { color: var(--danger-fg); }
+
+.chat-globo-menu { position: absolute; top: 0; right: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.chat-grupo-msj[data-propio] .chat-globo-menu { right: auto; left: 0; }
+.chat-globo-menu:has(:focus-visible) { width: auto; height: auto; overflow: visible; opacity: 1; top: -6px; }
 .app-shell .app-main .chat-globo button.chat-globo-mas,
 .chat-globo-mas {
   display: inline-grid;
@@ -163,30 +232,20 @@
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--border);
   color: var(--text-soft);
-  cursor: pointer;
 }
-.chat-globo-menu {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  z-index: 1;
-  line-height: 0;
-  opacity: 0;
-  transition: opacity var(--mov-rapido, 120ms) ease;
+/* En pantalla ancha el menú no hace falta: las acciones están al lado. */
+@media (hover: hover) and (pointer: fine) {
+  .chat-globo-menu { display: none; }
+  /* Al lado del globo hace falta sitio: la fila de mensajes lo deja libre. */
+  .chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem)); }
 }
-/* En tus mensajes va en la esquina de adentro (izquierda). */
-.chat-grupo-msj[data-propio] .chat-globo-menu { right: auto; left: -6px; }
-.chat-globo-mas:hover { color: var(--text); background: var(--surface-2); }
-.chat-globo:hover .chat-globo-menu,
-.chat-globo:focus-within .chat-globo-menu,
-.chat-globo[data-presionando] .chat-globo-menu { opacity: 1; }
-@media (pointer: coarse) {
-  /* No se ve, pero sigue en el orden del teclado y para VoiceOver; aparece al
-     llegar con el teclado. */
-  .chat-conv .chat-globo .chat-globo-menu { opacity: 0; }
-  .chat-conv .chat-globo .chat-globo-menu:has(:focus-visible) { opacity: 1; }
+@media not ((hover: hover) and (pointer: fine)) {
+  .chat-globo-acciones { display: none; }
   .chat-globo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform var(--mov-medio, 200ms) ease; }
   .chat-globo[data-presionando] { transform: scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-globo-acciones { transition: opacity 0s linear 0.9s, pointer-events 0s linear 0.9s; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-globo { transition: none; } }
 
@@ -215,19 +274,59 @@
 .chat-menu-msj-lista button[data-peligro] svg { color: currentColor; }
 .chat-menu-msj-mas { color: var(--text-soft); }
 
-/* Urgente: tono de alerta en el fondo, con icono y palabra (sin franjas). */
-.chat-globo[data-urgente],
-.chat-grupo-msj[data-propio] .chat-globo[data-urgente] { background: var(--danger-bg); }
-.chat-urgente-marca {
+/* Marcas del mensaje (nota, consejo, importante, advertencia, urgente):
+   cada una con su tono de fondo, icono y palabra, como los recuadros de un
+   documento. Sin franjas laterales. */
+[data-marca="nota"] { --marca-bg: color-mix(in srgb, var(--info-fg) 14%, var(--surface)); --marca-fg: var(--info-fg); }
+[data-marca="consejo"] { --marca-bg: var(--success-bg); --marca-fg: var(--success-fg); }
+[data-marca="importante"] { --marca-bg: color-mix(in srgb, var(--tipo-decision) 14%, var(--surface)); --marca-fg: var(--tipo-decision); }
+[data-marca="advertencia"] { --marca-bg: var(--warning-soft); --marca-fg: var(--warning-text); }
+[data-marca="urgente"] { --marca-bg: var(--danger-bg); --marca-fg: var(--danger-fg); }
+.chat-globo[data-marca],
+.chat-grupo-msj[data-propio] .chat-globo[data-marca] { background: var(--marca-bg); }
+.chat-marca-etiqueta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   margin-bottom: 2px;
-  color: var(--danger-fg);
+  color: var(--marca-fg);
   font-size: 11px;
   font-weight: 600;
 }
-.chat-urgente-marca svg { display: block; }
+.chat-marca-etiqueta svg { display: block; }
+.app-shell .app-main .chat-escribir button.chat-marcar[data-marca],
+.chat-accion.chat-marcar[data-marca] { background: var(--marca-bg); color: var(--marca-fg); }
+.chat-marcas { display: grid; gap: 2px; min-width: 16rem; margin: 0; padding: var(--space-2); list-style: none; }
+.app-shell .app-main .chat-marcas button,
+.chat-marcas button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-marcas button:hover,
+.chat-marcas [aria-selected="true"] button { background: var(--surface-2); }
+.chat-marcas-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--marca-bg, var(--surface-2));
+  color: var(--marca-fg, var(--text-soft));
+}
+.chat-marcas strong { display: block; font-weight: 600; }
+.chat-marcas small { display: block; color: var(--text-soft); font-size: 11px; }
 
 .chat-observacion-marca {
   display: inline-flex;
@@ -270,7 +369,6 @@
 }
 .chat-escribir textarea { max-height: 8rem; border-radius: 20px; resize: none; }
 .chat-enviar { color: var(--primary); }
-.chat-accion.chat-marcar-urgente[aria-pressed="true"] { background: var(--danger-bg); color: var(--danger-fg); }
 .chat-respondiendo {
   display: grid;
   grid-column: 1 / -1;

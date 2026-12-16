@@ -14,6 +14,7 @@
 // miembros (decisión C7: los directos son privados).
 import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
 import { agruparReacciones, esEmoji, MAX_EMOJIS_POR_MENSAJE } from '../../../app/src/lib/chat-reacciones.js';
+import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -61,6 +62,7 @@ const comoMensaje = (f, original = null, reacciones = []) => ({
   texto: f.borrado_en ? '' : f.texto,
   ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
   ...(f.urgente && !f.borrado_en ? { urgente: true } : {}),
+  ...(f.marca && !f.borrado_en ? { marca: f.marca } : {}),
   ...(f.aviso ? { aviso: true } : {}),
   ...(f.observacion && f.observacion !== RESERVADA && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
   ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
@@ -81,6 +83,8 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   if (!columnas.has('observacion')) sql.exec('ALTER TABLE mensajes ADD COLUMN observacion TEXT');
   // Avisos del trabajo (bitácora, productos): los escribe el servidor.
   if (!columnas.has('aviso')) sql.exec('ALTER TABLE mensajes ADD COLUMN aviso INTEGER');
+  // Marca del mensaje: nota, consejo, importante, advertencia o urgente.
+  if (!columnas.has('marca')) sql.exec('ALTER TABLE mensajes ADD COLUMN marca TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
   if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
@@ -93,9 +97,10 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id));
 
   return {
-    // { canal, autor: { clave, id?, nombre? }, texto, respondeA?, urgente? } → mensaje o { error }.
+    // { canal, autor: { clave, id?, nombre? }, texto, respondeA?, urgente?, marca? } → mensaje o { error }.
+    // `marca` (lib/chat-marcas.js) da el tono; «urgente» además cuenta aparte.
     // `respondeA` es el id de un mensaje del mismo canal que no esté borrado.
-    publicar({ canal, autor, texto, respondeA = null, urgente = false, aviso = false }) {
+    publicar({ canal, autor, texto, respondeA = null, urgente = false, marca = null, aviso = false }) {
       if (!canalValido(canal)) return { error: 'canal' };
       const limpio = textoLimpio(texto);
       if (!limpio) return { error: 'vacio' };
@@ -107,9 +112,10 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       const id = nuevoId();
       const en = ahora();
+      const tono = esMarca(marca) ? marca : urgente === true ? 'urgente' : null;
       sql.exec(
-        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente, aviso) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, urgente === true ? 1 : null, aviso === true ? 1 : null,
+        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente, aviso, marca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, tono === 'urgente' ? 1 : null, aviso === true ? 1 : null, tono,
       );
       for (const persona of miembrosDeDirecto(canal) ?? []) {
         sql.exec('INSERT OR IGNORE INTO directos (canal, persona) VALUES (?, ?)', canal, persona);
