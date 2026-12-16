@@ -821,7 +821,12 @@ export default function Gantt({
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || idxHoy === null) return;
-    const destino = abrirEnAtrasado ? 0 : Math.max(0, idxHoy * diaW - el.clientWidth / 3);
+    // En el teléfono caben pocos días: abrir al comienzo de lo atrasado dejaba
+    // la pantalla en blanco (las barras quedaban fuera, a la derecha). Ahí se
+    // abre en hoy, cerca del borde izquierdo; lo atrasado se ve deslizando.
+    const angosto = Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px)').matches);
+    const destino = abrirEnAtrasado && !angosto ? 0
+      : Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
     el.scrollTo({
       left: Math.round(destino / diaW) * diaW,
       behavior: 'instant',
