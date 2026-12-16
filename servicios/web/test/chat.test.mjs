@@ -43,6 +43,17 @@ test('el núcleo guarda, lista, cuenta no leídos y borra dejando el lugar', () 
   assert.ok(borrado.borradoEn);
 });
 
+test('un aviso del trabajo no da por leído lo anterior de su autor', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:b', id: 'b' }, texto: 'Urgente: revisar la base', urgente: true });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:a', id: 'a' }, texto: 'Ana agregó un avance', aviso: true });
+  const r = chat.resumen({ lector: 'p:a', canales: ['p:x'] }).canales['p:x'];
+  assert.equal(r.noLeidos, 1);
+  assert.equal(r.urgentes, 1);
+});
+
 test('responder cita el original (o dice que se borró) y urgente cuenta aparte', () => {
   let t = 1_000;
   let n = 0;

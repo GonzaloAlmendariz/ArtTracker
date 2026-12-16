@@ -114,8 +114,9 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       for (const persona of miembrosDeDirecto(canal) ?? []) {
         sql.exec('INSERT OR IGNORE INTO directos (canal, persona) VALUES (?, ?)', canal, persona);
       }
-      // Quien escribe ya leyó hasta su propio mensaje.
-      sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
+      // Quien escribe ya leyó hasta su propio mensaje. Un aviso del trabajo no:
+      // sale al guardar fuera del chat y no debe dar por leído lo anterior.
+      if (!aviso) sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
       return { mensaje: mensajeDe(fila(id)) };
     },
     // Los últimos `limite` mensajes del canal antes de `antes` (ISO), del más antiguo al más reciente.

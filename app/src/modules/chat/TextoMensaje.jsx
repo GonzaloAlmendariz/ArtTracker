@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { rutaDeNota } from '../../lib/chat-avisos.js';
 import { useStore } from '../../lib/store.jsx';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
 import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
@@ -152,6 +153,8 @@ function TextoConPiezas({ texto, data }) {
           if (p.clase === 'fecha') return <span key={i} className="chat-pieza" data-clase="fecha">{p.texto}</span>;
           if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
           if (p.clase === 'tarea' || p.clase === 'propuesta') return null;
+          // La vista del equipo no trae la bitácora: la nota va como texto, sin enlace.
+          if (p.clase === 'nota' && esVistaDelEquipo(data)) return <span key={i} className="chat-pieza" data-clase="nota">«{p.texto}»</span>;
           return (
             <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}>
               {p.clase === 'nota' ? `«${p.texto}»` : `#${p.texto}`}
