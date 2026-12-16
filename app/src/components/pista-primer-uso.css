@@ -11,3 +11,4 @@
    ellas en vez de punto y coma. */
 .pista-glosario { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
 .pista-glosario b { margin-right: var(--space-1); }
+.acts-glosario-esfuerzo { display: inline-flex; align-items: center; gap: var(--space-2); }

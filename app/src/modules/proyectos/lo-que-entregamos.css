@@ -31,3 +31,9 @@
 }
 .insumos-workbench:has(> .lo-que-entregamos) { grid-template-rows: auto auto minmax(0, 1fr); }
 .lo-que-entregamos-tabla .lo-que-entregamos-fecha { min-width: var(--field-min-compact); }
+/* Teléfono (dic 2026): el título arriba a todo el ancho y los botones debajo;
+   lado a lado, «Lo que entregamos» se partía en tres líneas. */
+@media (max-width: 767px) {
+  .lo-que-entregamos { flex-direction: column; align-items: stretch; }
+  .lo-que-entregamos-acciones { justify-content: flex-start; }
+}
