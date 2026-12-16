@@ -525,11 +525,15 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: var(--bar-control-h, var(--h-control-standard));
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  /* Secundario con cuerpo (dic 2026, «botones poco pulidos»): antes era un
+     contorno gris sobre blanco translúcido que se perdía en las tarjetas.
+     Ahora es superficie sólida, borde firme y una sombra mínima. */
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
-  background: rgba(255,255,255,.7);
-  color: var(--text-soft);
+  background: var(--surface);
+  color: var(--text);
   font-size: var(--text-note); font-weight: var(--control-weight);
+  box-shadow: var(--shadow-e1);
   transition: border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std),
     transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
@@ -1139,6 +1143,9 @@ svg.lucide { stroke-width: 1.5; }
   .app-shell .view-filter select {
     border-radius: var(--radius-pill);
   }
+  /* Con 44 px de alto, una píldora de una palabra («Hecho») quedaba casi
+     redonda: más aire a los lados para que se lea como botón. */
+  .app-shell :is(.btn-cta, .btn-ghost) { padding-inline: var(--space-4); }
   /* Astryx dibuja el radio del botón desde su propia variable, en una capa
      que gana a la nuestra; se lo damos por ahí. Sus campos no cambian. */
   .app-shell .astryx-button { --_button-radius: var(--radius-pill); }
