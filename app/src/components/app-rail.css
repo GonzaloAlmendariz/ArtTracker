@@ -62,6 +62,9 @@
 .riel-superficie.is-expandida .riel-superficie-c {
   filter: drop-shadow(0 var(--space-2) var(--space-5) var(--riel-c-sombra));
 }
+/* Fija, la C es parte del riel: sin sombra de tarjeta y con la lista arriba. */
+.riel-superficie.is-fija.is-expandida .riel-superficie-c { filter: none; }
+.riel-c.is-fija { justify-content: flex-start; }
 .riel-superficie-borde { fill: none; stroke: url(#riel-canto); stroke-width: 1; }
 .riel-superficie-fondo-a { stop-color: var(--riel-fondo-a); }
 .riel-superficie-fondo-b { stop-color: var(--riel-fondo-b); }

@@ -217,7 +217,11 @@ export default function RielC({
       lista.style.maxHeight = `${Math.max(0, maximo - minimo)}px`;
       natural = lista.scrollHeight;
     }
-    const { arriba, alto } = ubicarC({ centro, alto: natural, minimo, maximo });
+    // Revisión estética 16 dic, punto 6: fija, la C es una columna de arriba
+    // abajo (no una tarjeta que cambia de alto y de lugar según el módulo).
+    const { arriba, alto } = fija
+      ? { arriba: minimo, alto: Math.max(0, maximo - minimo) }
+      : ubicarC({ centro, alto: natural, minimo, maximo });
     return {
       arriba, alto, ancho: expandidaRef.current ? med.expandida : med.angosta,
       centro, boton: alturaBoton, botonArriba: centro - alturaBoton / 2,
@@ -410,7 +414,7 @@ export default function RielC({
 
   return (
     <>
-      <svg className={`riel-superficie ${expandida ? 'is-expandida' : ''}`} aria-hidden="true" focusable="false">
+      <svg className={`riel-superficie ${expandida ? 'is-expandida' : ''} ${fija ? 'is-fija' : ''}`} aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="riel-fondo" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" className="riel-superficie-fondo-a" />
@@ -449,7 +453,7 @@ export default function RielC({
       {m && (
         <nav
           ref={navRef}
-          className={`riel-c ${esProyectos ? 'riel-c--objeto' : ''} ${abierto ? '' : 'is-cerrada'} ${expandida ? 'is-expandida' : ''}`}
+          className={`riel-c ${esProyectos ? 'riel-c--objeto' : ''} ${abierto ? '' : 'is-cerrada'} ${expandida ? 'is-expandida' : ''} ${fija ? 'is-fija' : ''}`}
           aria-label={`Secciones de ${m.titulo}`}
           data-modulo={m.id}
           inert={!abierto}

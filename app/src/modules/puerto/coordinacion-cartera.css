@@ -254,3 +254,18 @@
 /* Vacío con su botón: sin margen de más, para que quepa sin un scroll de
    pocos píxeles que corta la última línea. */
 .coord-horizonte-region .empty-state--compact { padding-block: var(--space-3); }
+
+/* Revisión estética 16 dic, punto 12: en el teléfono cada actividad es una
+   tarjeta apilada (nombre y plazo arriba, proyecto y fechas debajo) en vez
+   de tres columnas apretadas. */
+@media (max-width: 767px) {
+  .coord-persona li > button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nombre dias" "meta meta";
+    row-gap: 2px;
+    padding-block: var(--space-2);
+  }
+  .coord-persona li > button .coord-actividad-nombre { grid-area: nombre; font-size: var(--text-note); }
+  .coord-persona li > button .coord-actividad-meta { grid-area: meta; }
+  .coord-persona li > button .coord-actividad-dias { grid-area: dias; }
+}

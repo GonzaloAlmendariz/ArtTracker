@@ -472,7 +472,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
         siguienteEntregable={siguienteEntregable}
         siguienteTemporal={siguienteTemporal}
       />
-      <LoQueEntregamos data={data} proyecto={proyecto} mutate={mutate} />
 
       <div
         className="insumos-lanes"
@@ -508,6 +507,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
         />
 
         <EntregablesLane
+          cabeceraExtra={<LoQueEntregamos data={data} proyecto={proyecto} mutate={mutate} enCabecera />}
           creacion={{
             abrir: abrirCreacionEntregable,
             cerrar: cerrarCreacionEntregable,

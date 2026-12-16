@@ -191,6 +191,9 @@
   .app-shell .page-header-eyebrow::-webkit-scrollbar { display: none; }
   .app-shell .page-header-end { justify-content: flex-start; flex-wrap: wrap; gap: var(--space-2); }
   .app-shell .page-header-meta { display: none; }
+  /* Las acciones del proyecto (Poner al día, Fijar, ⋯) viven en su Resumen:
+     en el teléfono no se repiten como fila propia en cada pestaña. */
+  .app-shell .page-header.proy-acciones-en-resumen > .page-header-end { display: none; }
 
   /* Toques de 44 px en botones y pestañas. */
   .app-shell .app-main button,

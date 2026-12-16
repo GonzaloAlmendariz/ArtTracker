@@ -30,7 +30,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 // «Lo que entregamos»: la lista de lo prometido encabeza Entregables. Leer es
 // el resumen; anotar y revisar la lista son acciones explícitas.
-export default function LoQueEntregamos({ data, proyecto, mutate }) {
+export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = false }) {
   const [dialogo, setDialogo] = useState(null); // 'anotar' | 'lista' | 'reporte'
   const revision = revisarLista(data, proyecto);
   // Sin editar: proyecto finalizado o quien solo consulta (vista del equipo, tanda 7).
@@ -46,9 +46,16 @@ export default function LoQueEntregamos({ data, proyecto, mutate }) {
     ].filter(Boolean).join('. ');
 
   return (
-    <section className="lo-que-entregamos" aria-labelledby="lo-que-entregamos-titulo" data-falta={revision.faltaDefinir || undefined}>
+    <section
+      className={`lo-que-entregamos ${enCabecera ? 'en-cabecera' : ''}`.trim()}
+      aria-labelledby={enCabecera ? undefined : 'lo-que-entregamos-titulo'}
+      aria-label={enCabecera ? 'Lo que entregamos' : undefined}
+      data-falta={revision.faltaDefinir || undefined}
+    >
       <span className="lo-que-entregamos-copia">
-        <strong id="lo-que-entregamos-titulo">Lo que entregamos</strong>
+        {/* Revisión estética 16 dic, punto 9: dentro del encabezado de
+            Entregables el título ya lo da la tarjeta; queda el resumen. */}
+        {!enCabecera && <strong id="lo-que-entregamos-titulo">Lo que entregamos</strong>}
         <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>
       </span>
       <span className="lo-que-entregamos-acciones">

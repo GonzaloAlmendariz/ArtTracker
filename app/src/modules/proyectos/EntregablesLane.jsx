@@ -82,6 +82,7 @@ function opcionesCarpeta(data, actual) {
 }
 
 export default function EntregablesLane({
+  cabeceraExtra = null,
   creacion: {
     abrir: abrirCreacionEntregable,
     cerrar: cerrarCreacionEntregable,
@@ -520,6 +521,7 @@ export default function EntregablesLane({
             )}
           </HStack>
         )}
+        {cabeceraExtra}
       </header>
 
       {/* Revisión estética 16 dic, punto 16: el formulario abría al final de

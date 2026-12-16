@@ -103,6 +103,38 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
           </tbody>
         </table>
       </div>
+      {/* Revisión estética 16 dic, punto 12: en el teléfono la matriz se lee
+          como tarjetas apiladas, una por proyecto, con las funciones escritas. */}
+      <ul className="matriz-tarjetas" aria-label="Funciones por proyecto">
+        {matriz.proyectos.map((proyecto) => {
+          const personas = matriz.filas
+            .map((fila) => ({ fila, celda: fila.celdas.get(proyecto.id) }))
+            .filter(({ celda }) => celda);
+          return (
+            <li key={proyecto.id} className="matriz-tarjeta">
+              <button type="button" className="matriz-tarjeta-cabeza" onClick={() => abrirProyecto(proyecto.id)}
+                aria-label={`Abrir funciones de ${proyecto.nombre}`}>
+                <ProyectoIdentidad proyecto={proyecto} size="compacto" secundario={proyecto.codigo ?? 'S/C'} />
+                <IconAbrir className="matriz-abrir" aria-hidden="true" />
+              </button>
+              {personas.length === 0 ? (
+                <p className="matriz-tarjeta-vacia">Nadie tiene todavía una función asignada.</p>
+              ) : (
+                <ul>
+                  {personas.map(({ fila, celda }) => (
+                    <li key={fila.responsableId} data-tipo={celda.tipo}>
+                      <strong>{fila.nombre}</strong>
+                      <span>{celda.tipo === 'historica'
+                        ? 'Histórico, sin función asignada'
+                        : celda.funciones.map((funcion) => RESPONSABILIDAD_LABEL[funcion] ?? funcion).join(', ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       <footer className="matriz-leyenda">
         {RESPONSABILIDADES_PROYECTO.map((funcion) => <span key={funcion}><b>{SIGLA[funcion]}</b> {RESPONSABILIDAD_LABEL[funcion]}</span>)}
         <span className="is-historica"><IconParticipantes aria-hidden="true" /> Histórico: participó en el proyecto, sin función asignada</span>
