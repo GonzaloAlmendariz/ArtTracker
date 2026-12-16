@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { QuietAction } from '../../components/ui.jsx';
@@ -30,6 +30,7 @@ function loPrincipal(p) {
 
 export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
+  const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const frentes = useMemo(() => frentesInternos(proyectosOperativos(data.proyectos))
@@ -119,9 +120,10 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
       </aside>
       {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
           que antes vivían en Coordinación, plegadas al pie. */}
-      <details className="panel cartera-medidas">
+      <details className="panel cartera-medidas" open={medidasAbiertas} onToggle={(e) => setMedidasAbiertas(e.currentTarget.open)}>
         <summary>Cómo trabajamos</summary>
-        <CoordinacionCartera data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} soloMedidas />
+        {/* Se arma solo al abrir: plegado no calcula ni deja texto oculto. */}
+        {medidasAbiertas && <CoordinacionCartera data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} soloMedidas />}
       </details>
     </div>
   );
