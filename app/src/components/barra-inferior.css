@@ -202,7 +202,9 @@
    Plan › Lista en una columna (nombre arriba, fecha y avisos debajo). */
 @media (max-width: 767px) {
   .app-shell .page-header-eyebrow.con-pestanas { flex-wrap: wrap; white-space: normal; }
-  .app-shell .page-header--objeto .page-header-objeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  /* El nombre del proyecto es el título (punto 7 de la revisión): entero, en
+     hasta dos renglones, en vez de cortado con «…». */
+  .app-shell .page-header--objeto .page-header-objeto { min-width: 0; overflow: visible; white-space: normal; flex: 1; }
   .app-shell .page-header-eyebrow .pestanas-destino {
     flex-basis: 100%;
     margin: var(--space-1) 0 0;
@@ -878,6 +880,15 @@
   }
   .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino.es-muchas .pestanas-destino-item,
   .app-shell .seg-switch.es-muchas button { padding-inline: var(--space-3); overflow: visible; }
+  .app-shell .pestanas-destino.es-muchas[data-mas-derecha="true"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-7)), transparent);
+  }
+  .app-shell .pestanas-destino.es-muchas[data-mas-izquierda="true"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--space-7)), transparent);
+  }
+  .app-shell .pestanas-destino.es-muchas[data-mas-izquierda="true"][data-mas-derecha="true"] {
+    mask-image: linear-gradient(to right, transparent, #000 var(--space-7), #000 calc(100% - var(--space-7)), transparent);
+  }
 
   /* La fila de modos ya no se corta a la derecha: ocupa todo el ancho. */
   .app-shell .view-bar-modes { flex: 1 1 100%; max-width: 100%; overflow: visible; }

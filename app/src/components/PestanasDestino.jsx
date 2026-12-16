@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { navigationPath } from '../app/navigation.js';
 import { corrimientoDeTira } from '../lib/tira-pestanas.js';
@@ -36,6 +36,22 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
     const items = enlaces.map((enlace) => ({ inicio: enlace.getBoundingClientRect().left - origen, ancho: enlace.offsetWidth }));
     tira.scrollLeft = corrimientoDeTira({ items, activa, anchoVisible: tira.clientWidth, actual: tira.scrollLeft });
   }, [pathname]);
+  // Revisión estética 16 dic, punto 11: la última pestaña quedaba cortada a
+  // media palabra («Fu») sin señal de que la tira sigue. Un borde que se
+  // desvanece del lado donde hay más pestañas lo dice.
+  useEffect(() => {
+    const tira = ref.current;
+    if (!tira) return undefined;
+    const marcar = () => {
+      const sobra = tira.scrollWidth - tira.clientWidth;
+      tira.dataset.masIzquierda = String(sobra > 1 && tira.scrollLeft > 1);
+      tira.dataset.masDerecha = String(sobra > 1 && tira.scrollLeft < sobra - 1);
+    };
+    marcar();
+    tira.addEventListener('scroll', marcar, { passive: true });
+    window.addEventListener('resize', marcar);
+    return () => { tira.removeEventListener('scroll', marcar); window.removeEventListener('resize', marcar); };
+  }, [pathname, pestanas.length]);
   if (!destino || pestanas.length < 2) return null;
   // En el teléfono las pestañas son un control segmentado de partes iguales
   // (dueño, 13 dic); con más de cuatro, la tira se desliza de lado.
