@@ -522,6 +522,88 @@ export default function EntregablesLane({
         )}
       </header>
 
+      {/* Revisión estética 16 dic, punto 16: el formulario abría al final de
+          la lista, lejos del botón que lo abre. Va arriba, bajo el encabezado. */}
+      {creandoEntregable && (
+        <form
+          ref={formularioCreacionRef}
+          id="form-nuevo-entregable"
+          className="insumos-create-form entregable-create-form"
+          aria-labelledby="form-nuevo-entregable-title"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            cerrarCreacionEntregable();
+          }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (razonNuevoEntregable) {
+              setAnuncio(razonNuevoEntregable);
+              return;
+            }
+            const entregable = { ...nuevoEntregable, nombre: nuevoEntregable.nombre.trim() };
+            mutate(mut.addEntregable(proyecto.id, entregable));
+            setAnuncio(`Entregable agregado: ${entregable.nombre}.`);
+            cerrarCreacionEntregable();
+          }}
+        >
+          <div className="insumos-create-copy">
+            <span className="micro-label">Nuevo</span>
+            <strong id="form-nuevo-entregable-title">Registrar entregable</strong>
+          </div>
+          <TextInput
+            label="Nombre del entregable"
+            placeholder="Informe final con hallazgos"
+            value={nuevoEntregable.nombre}
+            onChange={(nombre) => setNuevoEntregable({ ...nuevoEntregable, nombre })}
+            hasAutoFocus
+            size="sm"
+          />
+          <Selector
+            label="Actividad vinculada"
+            placeholder="Sin actividad"
+            hasClear
+            options={opcionesPadre}
+            value={valorPadre(nuevoEntregable)}
+            onChange={(valor) => setNuevoEntregable({ ...nuevoEntregable, macroId: null, microId: null, ...patchPadre(valor) })}
+          />
+          <AppDateField
+            className="entrega-date-field"
+            label={nuevoEntregable.microId ? 'Fecha (fin de la micro)' : nuevoEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
+            value={nuevoEntregable.fecha}
+            onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
+            plazoDe={nuevoEntregable.responsableId ?? null}
+            isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
+          />
+          <p className="entregable-link-hint">{nuevoEntregable.microId
+            ? 'Este entregable se mostrará en su micro y deberá entregarse antes de cerrarla.'
+            : nuevoEntregable.macroId
+              ? 'Este entregable se mostrará al final de la macro y deberá entregarse antes de cerrarla.'
+              : 'Sin actividad vinculada, el entregable tiene su propia fecha.'}</p>
+          <div className="insumos-create-actions">
+            <Button
+              label="Cancelar registro de entregable"
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={cerrarCreacionEntregable}
+            >
+              Cancelar
+            </Button>
+            <Button
+              label="Agregar entregable"
+              type="submit"
+              size="sm"
+              variant="secondary"
+              icon={<IconAgregar />}
+              isDisabled={!nuevoEntregable.nombre.trim() || !nuevoEntregable.fecha}
+              tooltip={razonNuevoEntregable}
+            />
+          </div>
+        </form>
+      )}
+
       {entregablesOrdenados.length > 0 ? (
         <div
           id="lista-entregables"
@@ -762,85 +844,6 @@ export default function EntregablesLane({
         />
       ) : null}
 
-      {creandoEntregable && (
-        <form
-          ref={formularioCreacionRef}
-          id="form-nuevo-entregable"
-          className="insumos-create-form entregable-create-form"
-          aria-labelledby="form-nuevo-entregable-title"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            cerrarCreacionEntregable();
-          }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (razonNuevoEntregable) {
-              setAnuncio(razonNuevoEntregable);
-              return;
-            }
-            const entregable = { ...nuevoEntregable, nombre: nuevoEntregable.nombre.trim() };
-            mutate(mut.addEntregable(proyecto.id, entregable));
-            setAnuncio(`Entregable agregado: ${entregable.nombre}.`);
-            cerrarCreacionEntregable();
-          }}
-        >
-          <div className="insumos-create-copy">
-            <span className="micro-label">Nuevo</span>
-            <strong id="form-nuevo-entregable-title">Registrar entregable</strong>
-          </div>
-          <TextInput
-            label="Nombre del entregable"
-            placeholder="Informe final con hallazgos"
-            value={nuevoEntregable.nombre}
-            onChange={(nombre) => setNuevoEntregable({ ...nuevoEntregable, nombre })}
-            hasAutoFocus
-            size="sm"
-          />
-          <Selector
-            label="Actividad vinculada"
-            placeholder="Sin actividad"
-            hasClear
-            options={opcionesPadre}
-            value={valorPadre(nuevoEntregable)}
-            onChange={(valor) => setNuevoEntregable({ ...nuevoEntregable, macroId: null, microId: null, ...patchPadre(valor) })}
-          />
-          <AppDateField
-            className="entrega-date-field"
-            label={nuevoEntregable.microId ? 'Fecha (fin de la micro)' : nuevoEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
-            value={nuevoEntregable.fecha}
-            onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
-            plazoDe={nuevoEntregable.responsableId ?? null}
-            isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
-          />
-          <p className="entregable-link-hint">{nuevoEntregable.microId
-            ? 'Este entregable se mostrará en su micro y deberá entregarse antes de cerrarla.'
-            : nuevoEntregable.macroId
-              ? 'Este entregable se mostrará al final de la macro y deberá entregarse antes de cerrarla.'
-              : 'Sin actividad vinculada, el entregable tiene su propia fecha.'}</p>
-          <div className="insumos-create-actions">
-            <Button
-              label="Cancelar registro de entregable"
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={cerrarCreacionEntregable}
-            >
-              Cancelar
-            </Button>
-            <Button
-              label="Agregar entregable"
-              type="submit"
-              size="sm"
-              variant="secondary"
-              icon={<IconAgregar />}
-              isDisabled={!nuevoEntregable.nombre.trim() || !nuevoEntregable.fecha}
-              tooltip={razonNuevoEntregable}
-            />
-          </div>
-        </form>
-      )}
 
       {ultimoEntregable && !creandoEntregable && !edicionEntregable && insumosPendientes === 0 && (
         <footer className="entregables-horizon">
