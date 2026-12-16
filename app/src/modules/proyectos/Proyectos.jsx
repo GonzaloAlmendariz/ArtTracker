@@ -1346,7 +1346,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
             <ViewRegion
               eyebrow="Lo conversado"
-              title={conversado.estado ? 'Último estado' : 'Sin estado registrado'}
+              // Revisión estética 16 dic, punto 10: «Sin estado registrado» como
+              // título grande parecía contenido. El título es siempre el mismo
+              // y el vacío se dice en tono apagado dentro de la tarjeta.
+              title="Último estado"
               meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
               className="ficha-resumen-card ficha-conversado"
             >
@@ -1416,7 +1419,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {conversado.estado ? (
                 <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
               ) : (
-                <p>«Estado:» en una nota de reunión o de la bitácora aparece aquí</p>
+                <p className="ficha-vacio">Todavía no hay. Escribe «Estado:» en una nota de reunión o de la bitácora y aparece aquí.</p>
               )}
               {conversado.compromisosAbiertos.length > 0 ? (
                 <div className="ficha-conversado-compromisos">
