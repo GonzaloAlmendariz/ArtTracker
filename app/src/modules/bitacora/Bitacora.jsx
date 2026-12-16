@@ -173,6 +173,9 @@ export default function Bitacora({
       const delDia = delProyecto.filter((e) => e.fecha === fecha);
       return {
         etiqueta: fmtCorto(fecha),
+        // Bajo cada columna va solo el número del día: «3 dic» no cabía y se
+        // cortaba en «3 …». La fecha completa sigue en el globo.
+        corta: String(Number(fecha.slice(8, 10))),
         esHoy: fecha === hoy,
         partes: Object.keys(COLOR_TIPO).map((t) => ({
           nombre: TIPO_LABEL[t],

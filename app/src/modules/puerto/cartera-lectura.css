@@ -29,7 +29,7 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 .cartera-principal { font-size: var(--text-caption); color: var(--text-soft); }
 .cartera-etapa { font-size: var(--text-note); }
 .cartera-avance { display: grid; gap: var(--space-1); }
-.cartera-barra { position: relative; display: block; height: var(--space-1); border-radius: var(--radius-pill); background: var(--surface-subtle); }
+.cartera-barra { position: relative; display: block; height: var(--space-1); border-radius: var(--radius-pill); background: var(--border); }
 .cartera-barra-real { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--primary); }
 .cartera-barra-esperado { position: absolute; top: calc(-1 * var(--space-1)); bottom: calc(-1 * var(--space-1)); width: 2px; margin-left: -1px; border-radius: var(--radius-pill); background: var(--warn-fg); }
 .cartera-avance-texto, .cartera-cierre small { font-size: var(--text-caption); color: var(--text-soft); }

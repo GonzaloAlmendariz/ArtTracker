@@ -1004,3 +1004,13 @@
   .cal-toolbar .cal-nav { flex-wrap: nowrap; min-width: 0; }
   .cal-toolbar .cal-periodo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Teléfono (dic 2026): Agenda | Día y Filtros comparten una fila; antes cada
+   uno ocupaba la suya y la agenda empezaba a media pantalla. */
+@media (max-width: 767px) {
+  .app-shell .cal-toolbar { flex-wrap: wrap; column-gap: var(--space-2); }
+  .app-shell .cal-toolbar .view-bar-modes { flex: 1 1 0; min-width: 0; }
+  .app-shell .cal-toolbar .view-bar-filters { flex: none; }
+  .app-shell .cal-toolbar .view-bar-spacer { display: none; }
+  .app-shell .cal-toolbar .view-bar-end { flex: 1 1 100%; }
+}

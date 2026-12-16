@@ -27,13 +27,13 @@
 /* Tabla compartida (AppDataTable): columnas fijas para que la elipsis de
    rol y grupo funcione; la persona toma el ancho restante. */
 .equipo-gestion-table { table-layout: fixed; }
-.equipo-col-persona { width: 24%; }
+.equipo-col-persona { width: 18%; }
 .equipo-col-rol { width: 13%; }
 .equipo-col-grupo { width: 17%; }
 .equipo-col-metrica { width: calc(var(--grid-module) + var(--space-9)); } /* cabe el título y la flecha de orden (U24) */
 .equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-9) + var(--space-2)); }
 /* Proyectos: sus chips van en línea (antes, ancho de métrica y uno por fila). */
-.equipo-col-proyectos { width: 18%; }
+.equipo-col-proyectos { width: 24%; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4)); }
 /* La persona es la cabecera de fila: conserva la voz de celda, no la del
    encabezado de columna (micro en mayúsculas). */
@@ -420,12 +420,12 @@
 
 /* Proyectos donde trabaja cada integrante: chip del proyecto + código. */
 .equipo-gestion-proyectos-cell { min-width: 0; }
-/* Apilados en tres lugares fijos: todas las filas miden lo mismo. */
+/* En línea y partiéndose si no caben (dic 2026): apilados en tres lugares
+   fijos, cada integrante ocupaba más de 100 px de alto aunque tuviera uno. */
 .equipo-gestion-proyectos {
   margin: 0; padding: 0; list-style: none;
   --chip-proyecto-alto: var(--h-control);
-  min-height: calc(var(--chip-proyecto-alto) * 3 + var(--space-1) * 2);
-  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-1);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1);
 }
 .equipo-gestion-proyectos li {
   height: var(--chip-proyecto-alto);
@@ -441,7 +441,7 @@
   white-space: nowrap;
 }
 .equipo-gestion-proyectos li.equipo-gestion-mas { padding: var(--space-1) var(--space-2); color: var(--text-faint); }
-.equipo-gestion-sin { min-height: calc(var(--h-control) * 3 + var(--space-1) * 2); display: flex; align-items: center; color: var(--text-faint); font-size: var(--text-caption); }
+.equipo-gestion-sin { min-height: var(--h-control); display: flex; align-items: center; color: var(--text-faint); font-size: var(--text-caption); }
 .equipo-verhechas label, .equipo-verhechas label * { text-transform: none; letter-spacing: 0; font-size: var(--text-caption); color: var(--text-soft); }
 
 /* M12: el cambio de estado se confirma con movimiento, solo en el botón que se

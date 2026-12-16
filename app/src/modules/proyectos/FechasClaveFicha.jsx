@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
-import { EmptyState, PeopleGroup, ViewRegion } from '../../components/ui.jsx';
+import { EmptyState, ViewRegion } from '../../components/ui.jsx';
 import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
 
 const ICONO_TIPO = {
@@ -88,19 +88,18 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
                   <span className="ficha-fechas-icono" aria-hidden="true"><Icono /></span>
                   <span className="ficha-fechas-detalle">
                     <strong>{item.titulo}</strong>
+                    {/* Fecha, plazo y responsable en una sola línea (dic 2026): el
+                        avatar en su propia línea alargaba cada fila sin decir más. */}
                     <span className="ficha-fechas-meta">
                       <span className="tnum ficha-fechas-fecha">{fmtCorto(item.fecha)}</span>
                       <b className="ficha-fechas-plazo tnum">{textoPlazo(item)}</b>
+                      {/* La aprobación no tiene responsable: es un hecho registrado. */}
+                      {item.tipo !== 'aprobacion' && (personas.length > 0 ? (
+                        <span className="ficha-fechas-resp">{personas.map((persona) => persona.nombre).join(', ')}</span>
+                      ) : (
+                        <span className="ficha-fechas-resp ficha-fechas-sin">Sin responsable</span>
+                      ))}
                     </span>
-                    {/* La aprobación no tiene responsable: es un hecho registrado. */}
-                    {item.tipo !== 'aprobacion' && (personas.length > 0 ? (
-                      <span className="ficha-fechas-resp">
-                        <PeopleGroup people={personas} limit={3} className="ficha-fechas-personas" />
-                        <span className="ficha-fechas-nombres">{personas.map((persona) => persona.nombre).join(', ')}</span>
-                      </span>
-                    ) : (
-                      <span className="ficha-fechas-resp ficha-fechas-sin">Sin responsable</span>
-                    ))}
                   </span>
                 </button>
               </li>

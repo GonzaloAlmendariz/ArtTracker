@@ -88,3 +88,9 @@
 .anotador-flotante-head .icon-btn,
 .anotador-ventana-head .icon-btn,
 .icon-btn.anotador-abrir { padding: 0; }
+/* Teléfono (dic 2026): el panel aparte cubre la misma pantalla, así que el
+   botón solo era un icono sin nombre en su propia fila. */
+@media (max-width: 767px) {
+  .app-shell .anotador-abrir { display: none; }
+  .app-shell .view-region-actions:has(.anotador-abrir):not(:has(button:not(.anotador-abrir))) { display: none; }
+}
