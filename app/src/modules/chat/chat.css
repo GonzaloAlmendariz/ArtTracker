@@ -669,13 +669,17 @@ button.chat-pieza:hover { background: var(--primary-soft); }
    botones del teléfono (barra-inferior.css), que partía la línea. */
 .app-shell .app-main button.chat-pieza { display: inline; min-height: 0; }
 
+/* Los emojis escritos en mensajes y en la lista también: Apple en Apple; en
+   los demás sistemas, la letra de emojis de la app (emoji-letra.css). */
+.chat-conv, .chat-lista, .chat-emojis { font-family: var(--font-ui), "Apple Color Emoji", "ArtTracker Emoji"; }
+
 /* Reacciones: el emoji y cuántos, bajo el mensaje; la tuya con tono primario.
    Los emojis usan la letra del sistema (en Apple, los de Apple). */
 .chat-reacciones,
 .chat-emojis,
 .chat-reaccion-emoji,
 .chat-emoji {
-  --emoji-letra: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+  --emoji-letra: "Apple Color Emoji", "ArtTracker Emoji", sans-serif;
 }
 .chat-reacciones {
   display: flex;
