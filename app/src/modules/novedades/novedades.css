@@ -7,7 +7,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
-  max-width: 48rem;
 }
 .novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); max-width: none; }
 .novedades-lista { display: grid; gap: var(--space-5); min-width: 0; }
@@ -108,4 +107,16 @@
   /* «Nueva» sigue a la derecha del título: abajo sumaba una línea por aviso
      (dic 2026). */
   .novedad { gap: var(--space-2); padding-inline: var(--space-2); }
+}
+
+/* Sin novedades: una caja a todo el ancho, con el mensaje al centro (sin
+   huecos a la derecha, regla del dueño). */
+.novedades-vacio {
+  display: grid;
+  place-items: center;
+  min-height: 14rem;
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }

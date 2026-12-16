@@ -120,7 +120,9 @@ export default function Novedades({ navegar }) {
       <div className="novedades" data-con-correo={estado.correo.configurado ? '' : undefined}>
         <section className="novedades-lista" aria-label="Novedades" aria-busy={estado.cargando || undefined}>
           {!estado.cargando && !grupos.length && (
-            <EmptyState Icon={IconNovedades} variant="compact" title="No hay novedades" description="Aquí aparece lo que cambie en tu trabajo: lo que te asignan, lo que vuelve con observaciones y lo que llega a Drive." />
+            <div className="novedades-vacio">
+              <EmptyState Icon={IconNovedades} variant="compact" title="No hay novedades" description="Aquí aparece lo que cambie en tu trabajo: lo que te asignan, lo que vuelve con observaciones y lo que llega a Drive." />
+            </div>
           )}
           {grupos.map((g) => (
             <section key={g.dia} className="novedades-dia" aria-label={g.titulo}>

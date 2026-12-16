@@ -384,6 +384,23 @@
 .chat-respondiendo strong { color: var(--text); font-size: 11px; font-weight: 600; }
 .chat-respondiendo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-nota { margin: 0; padding: 0 var(--space-3) var(--space-2); color: var(--text-soft); font-size: 11px; }
+.chat-simbolos { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; }
+.chat-simbolos li { display: inline-flex; align-items: center; gap: 6px; }
+.chat-simbolos kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1;
+}
 
 /* — Página — */
 .chat-pagina {
@@ -1028,3 +1045,33 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 .chat-emojis-rapidas .chat-emoji .emoji-dibujo { width: 30px; height: 30px; }
 .chat-emojis-grupos .emoji-dibujo { width: 20px; height: 20px; margin: 0; vertical-align: middle; }
 .chat-reaccion-emoji .emoji-dibujo { width: 16px; height: 16px; margin: 0; vertical-align: -3px; }
+
+/* Espejo de emojis sobre el cuadro para escribir (EspejoEmojis.jsx). */
+.chat-campo { position: relative; min-width: 0; }
+.chat-campo-espejo {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  margin: 0;
+  border-style: solid;
+  border-color: transparent;
+  color: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  pointer-events: none;
+  user-select: none;
+}
+.chat-campo-emoji { position: relative; }
+.chat-campo-emoji img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.2em;
+  height: 1.2em;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: var(--campo-fondo, var(--surface));
+  box-shadow: 0 0 0 2px var(--campo-fondo, var(--surface));
+}
+.chat-campo-emoji.sin-dibujo img { display: none; }
