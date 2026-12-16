@@ -100,7 +100,8 @@ nombren a alguien se traducen a roles o ajustes.
 - **Sugerencia:** Prosecnur, como integración opcional; la app queda abierta a
   otras fuentes.
 - **Frena:** versión 2. No frena ninguna tanda de la versión 1.
-- **Estado:** abierta.
+- **Estado:** decidida el 16 dic 2026: ninguna fuente. Las dos apps funcionan
+  por separado y el avance de campo se sigue anotando a mano (ver «Decididas»).
 
 ### C7. Privacidad de los mensajes directos del chat
 
@@ -151,6 +152,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 | Decisión | Fecha | Sus palabras |
 | --- | --- | --- |
+| C6. El avance de campo no se lee de otra herramienta: ArtTracker y Prosecnur funcionan por separado (Prosecnur es un archivo local) y el avance se sigue anotando a mano. La tanda 13 de la versión 2 queda cerrada sin integración | 16 dic 2026 | «creo que es mejor que ambas aplicaciones funcionen por separado. O sea, no me parece una mala idea per se, que tengan cierta conexión, pero me preocupa cómo podría hacerse eso, ya que Prosegnor es un archivo, para empezar, local» |
 | C9. Sin correo de resumen diario: cada persona ve sus pendientes y novedades al entrar a la app (Hoy › Novedades, con el número sin leer en el riel). El envío queda en el código, apagado y sin nada en pantalla | 15 dic 2026 | «basta con que la persona se registre y entre a su cuenta de esta app y ahí va a ver todo lo pendiente, ¿no? O sea, no hace falta que se lo enviemos a su correo electrónico» |
 | L1. Esc en un formulario corto con algo escrito pregunta «¿Descartar lo escrito?» antes de cerrar (tanda 6) | 15 dic 2026 | «1. a» |
 | L2. Fecha y hora con selector propio en todas partes, adaptado al tamaño de la pantalla (tanda 6) | 15 dic 2026 | «2. si, en todas aprtes y adaptado a las dimensiones de la pantalla» |

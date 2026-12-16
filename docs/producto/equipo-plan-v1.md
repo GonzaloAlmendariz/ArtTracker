@@ -186,7 +186,7 @@ Ninguna frena las tandas 1 a 4. La de Drive tiene que estar lista antes de la ta
 - [ ] Crear un proyecto en Google Cloud para «Entrar con Google». Lo haces tú una vez y te da el identificador de la app. Al pedir solo correo y nombre, Google no exige verificación.
 - [ ] Quiénes prueban primero. Sugiero dos personas del equipo durante dos semanas, antes de invitar a todos.
 - [ ] Si los pedidos de más plazo llegan a tu bandeja de propuestas (sugiero que sí) o solo como comentario.
-- [ ] Cuál es la primera integración de avance de campo en la versión 2. Sugiero Prosecnur, que ya lee Kobo, para no pedir la clave de Kobo de cada estudio. La app queda abierta a otras fuentes. No frena ninguna tanda de la versión 1.
+- [x] Decidido el 16 de diciembre: el avance de campo no se lee de otra herramienta. ArtTracker y Prosecnur funcionan por separado (Prosecnur es un archivo local) y el avance se sigue anotando a mano.
 - [x] Decidido el 15 de diciembre: los entregables al cliente llevan dos fechas, la comprometida con el cliente y la de trabajo. Lo interno sigue con una sola.
 
 Ya decidido: el servidor es la única fuente de los datos, también para la app de escritorio, y tu Mac guarda una copia para consultar sin internet y respaldos descargables. También decidido: la app de Mac no se firma con Apple, así que no se actualiza sola; avisa cuando hay una versión nueva y la descargas a mano. Las dos cosas entran en la tanda 0.
@@ -317,4 +317,4 @@ Si a las dos semanas no entran por su cuenta, conviene ajustar antes de sumar m�
 - Historial de versiones con lo que cambió en cada una.
 - Gráficos del camino de cada entregable y del ritmo semanal de cada persona y, para ti, la carga del equipo en gráfico.
 - La pregunta semanal por proyecto, en el día y la hora que configures, con las respuestas en el Estado semanal.
-- El avance de campo leído por una integración opcional, por día y por cuota. La primera, Prosecnur.
+- ~~El avance de campo leído por una integración opcional~~: descartado el 16 de diciembre; las dos apps funcionan por separado y el avance se anota a mano.
