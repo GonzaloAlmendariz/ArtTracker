@@ -67,6 +67,7 @@ import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { avanceDeActividad, avanceParaBarra } from '../../lib/avance.js';
+import { esFrente } from '../../lib/frentes.js';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
@@ -585,7 +586,8 @@ export default function Gantt({
         // El nombre dice qué hay dentro, con las mismas palabras que el plan
         // de trabajo («Macros sin fase», «Micros sin macro»).
         // Hacia el equipo (tanda 7), sin «macro» ni «micro».
-        const nombreSueltas = vistaDelEquipo ? 'Actividades sueltas'
+        const nombreSueltas = esFrente(p) && !microsSueltas.length ? 'Iniciativas'
+          : vistaDelEquipo ? 'Actividades sueltas'
           : macrosSueltas.length && microsSueltas.length ? 'Sin fase o sin macro'
             : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
         filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length, agrupador: true });

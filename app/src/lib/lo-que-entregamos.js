@@ -17,6 +17,7 @@
 // Un entregable sin macro ni micro sale como «Sin actividad que lo produzca»
 // y se une a una o se crea la macro que lo produce. Se mantiene la regla: una
 // macro con micros no recibe entregables. Lógica pura: (data) => data.
+import { esFrente } from './frentes.js';
 import { diasLaborables, fmtCorto, macroTieneMicros, rangoMicro, uid } from './domain.js';
 import { leerEspacio } from './espacio.js';
 import { proyectoAprobado, proyectoFinalizado } from './project-lifecycle.js';
@@ -262,7 +263,8 @@ export function revisarLista(d, proyecto) {
   const porDefinir = entregables.filter((e) => e.porDefinir);
   const alCliente = entregables.filter((e) => paraQuienDe(e) === 'cliente');
   const aprobado = Boolean(proyecto) && proyectoAprobado(proyecto) && !proyectoFinalizado(proyecto);
-  const faltaDefinir = aprobado && (entregables.length === 0 || porDefinir.length > 0);
+  // Un frente interno no promete entregables a nadie: no falta definirlos.
+  const faltaDefinir = aprobado && !esFrente(proyecto) && (entregables.length === 0 || porDefinir.length > 0);
   const motivo = !faltaDefinir ? ''
     : entregables.length === 0 ? 'Todavía no hay entregables anotados.'
       : porDefinir.length === 1 ? '1 entregable sigue con fecha por definir.'

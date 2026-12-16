@@ -38,6 +38,30 @@ Proyecto
              └─ Entregable (si produce algo)
 ```
 
+### Frentes internos (16 dic 2026)
+
+El trabajo del área que no sigue la lógica de un proyecto con cliente
+(capacitaciones, herramientas propias, procesos, gestión del área) vive en un
+**frente interno**: un proyecto con `naturaleza: 'frente'` (`app/src/lib/frentes.js`).
+
+- Nace sin cliente, fecha final ni etapa del estudio, ya en marcha y con
+  cronograma flexible. No tiene Etapa del estudio, Funciones, Presupuesto ni
+  Cierre, y no pide «lo que entregamos».
+- Sus macros son **iniciativas** y pueden ir sin fase; sus micros son las
+  sesiones o pasos. Al terminar una iniciativa se anota **Qué dejó**
+  (`macro.queDejo`).
+- Se lista aparte («Trabajo interno») en la C, el panel del teléfono y Todos
+  los proyectos, y va al final del cronograma general. No entra en la salud,
+  el Estado semanal ni los indicadores de la cartera; sí en Hoy, el
+  calendario, la carga y el reporte del día (un encabezado con el nombre del
+  frente lleva ahí sus líneas).
+
+```
+Frente interno
+ └─ Iniciativa (macro, con o sin fase)
+     └─ Sesión o paso (micro)
+```
+
 ## 2. Lo que la app hace hoy y lo que falta
 
 | Pieza | Hoy | Falta |

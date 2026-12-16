@@ -57,6 +57,7 @@ import Gantt from '../proyectos/Gantt.jsx';
 import CarteraLectura from './CarteraLectura.jsx';
 import './puerto.css';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { proyectosConCliente } from '../../lib/frentes.js';
 
 const SECCIONES_CARTERA = new Set([
   'hoy',
@@ -155,7 +156,7 @@ export default function Puerto({
   const tituloSeccion = TITULO_SECCION[seccion];
 
   const stats = useMemo(() => {
-    const activos = proyectosOperativos(data.proyectos);
+    const activos = proyectosConCliente(proyectosOperativos(data.proyectos));
     const idsActivos = new Set(activos.map((proyecto) => proyecto.id));
     const enCurso = [...data.macros, ...data.micros]
       .filter((a) => idsActivos.has(a.proyectoId) && actividadEnCurso(a, hoy)).length;
@@ -285,7 +286,7 @@ const FORMATO_MONEDA = new Intl.NumberFormat('es-PE', { notation: 'compact', max
 
 function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
   const proyectos = useMemo(
-    () => proyectosOperativos(data.proyectos).sort((a, b) => {
+    () => proyectosConCliente(proyectosOperativos(data.proyectos)).sort((a, b) => {
         const orden = { ejecucion: 0, planificacion: 1, iniciado: 2 };
         return (orden[a.estado] ?? 9) - (orden[b.estado] ?? 9) || (a.deadline < b.deadline ? -1 : 1);
       }),
@@ -562,7 +563,7 @@ function compararUrgencia(a, b, hoy) {
 function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
   const [colDestino, setColDestino] = useState(null);
   const hoy = hoyISO();
-  const vivos = proyectosOperativos(data.proyectos);
+  const vivos = proyectosConCliente(proyectosOperativos(data.proyectos));
   const ordenar = (items) => [...items].sort((a, b) => compararUrgencia(a, b, hoy));
   const sinClasificar = ordenar(vivos.filter((p) => !p.etapaEstudio));
   const columnas = [

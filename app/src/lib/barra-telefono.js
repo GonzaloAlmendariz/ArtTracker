@@ -5,6 +5,7 @@
 // que lleva lo que no tiene otro camino. Contrato puro, sin React.
 import { proyectoOperativo } from './project-lifecycle.js';
 import { avisoDeGrupo } from './chat.js';
+import { esFrente } from './frentes.js';
 
 // Más de cinco no caben a 390 px con nombre legible.
 export const MAXIMO_PESTANAS = 5;
@@ -40,14 +41,18 @@ export function proyectosDelPanel(objeto = {}) {
   const fijados = idsFijados.map((id) => todos.find((p) => p.id === id));
   const recientes = (objeto.recientes ?? []).map((r) => (typeof r === 'string' ? r : r?.id));
   const orden = (p) => { const i = recientes.indexOf(p.id); return i < 0 ? recientes.length : i; };
-  const resto = todos.filter((p) => proyectoOperativo(p) && !idsFijados.includes(p.id))
+  const resto = todos.filter((p) => proyectoOperativo(p) && !idsFijados.includes(p.id) && !esFrente(p))
     .sort((a, b) => orden(a) - orden(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
   let activos = resto.slice(0, Math.max(0, TOPE_PROYECTOS - fijados.length));
   const abierto = objeto.proyecto;
-  if (abierto && !idsFijados.includes(abierto.id) && !activos.some((p) => p.id === abierto.id)) {
+  if (abierto && !esFrente(abierto) && !idsFijados.includes(abierto.id) && !activos.some((p) => p.id === abierto.id)) {
     activos = [abierto, ...activos].slice(0, Math.max(1, TOPE_PROYECTOS - fijados.length));
   }
-  return { fijados, activos };
+  // Frentes internos (16 dic 2026): pocos y de todo el año, van aparte y
+  // completos, por nombre, después de los proyectos con cliente.
+  const frentes = todos.filter((p) => esFrente(p) && proyectoOperativo(p) && !idsFijados.includes(p.id))
+    .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  return { fijados, activos, frentes };
 }
 
 // Herramientas del panel: lo del menú «Más» del riel que sirve para
@@ -90,13 +95,14 @@ export function plazoDeProyecto(deadline, hoy) {
 
 export function detalleDeProyecto(proyecto, hoy) {
   if (!proyecto) return null;
+  if (esFrente(proyecto)) return 'Trabajo interno';
   const partes = [proyecto.codigo, plazoDeProyecto(proyecto.deadline, hoy)].filter(Boolean);
   return partes.length ? partes.join(' · ') : null;
 }
 
 // Cifras de la cabeza del panel: proyectos en curso y esperas abiertas.
 export function cifrasDelPanel({ proyectos = [], esperas = 0 } = {}) {
-  const activos = proyectos.filter(proyectoOperativo).length;
+  const activos = proyectos.filter((p) => proyectoOperativo(p) && !esFrente(p)).length;
   return [
     { id: 'activos', valor: activos, texto: activos === 1 ? 'proyecto activo' : 'proyectos activos' },
     { id: 'esperas', valor: esperas, texto: esperas === 1 ? 'espera abierta' : 'esperas abiertas' },

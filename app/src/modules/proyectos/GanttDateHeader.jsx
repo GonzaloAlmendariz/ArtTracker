@@ -54,7 +54,7 @@ export default function GanttDateHeader({
               <strong className="tnum">{parseISO(dia).getDate()}</strong>
             </div>
           ))}
-          {alcance === 'proyecto' && proyecto && (
+          {alcance === 'proyecto' && proyecto?.deadline && (
             <>
               <div
                 className={`gantt-deadline ${proyecto.deadline < hoy ? 'is-vencido' : ''}`}

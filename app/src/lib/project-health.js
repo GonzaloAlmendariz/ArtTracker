@@ -6,6 +6,7 @@ import { analizarPlanCapacidad } from './capacity-planning.js';
 import { planRecuperacion } from './health-actions.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { proyectosOperativos } from './project-lifecycle.js';
+import { proyectosConCliente } from './frentes.js';
 import { entregableVencido } from './revision.js';
 
 const ESTADOS = [
@@ -214,7 +215,9 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
 }
 
 export function evaluarSaludCartera(data, hoy = hoyISO()) {
-  const proyectos = proyectosOperativos(data.proyectos ?? []);
+  // Los frentes internos no tienen cliente ni fecha final: no entran en la
+  // salud de la cartera, pero sí en la capacidad (contextoCapacidad usa todo).
+  const proyectos = proyectosConCliente(proyectosOperativos(data.proyectos ?? []));
   const planCapacidad = contextoCapacidad(data, hoy);
   const proyectosEvaluados = proyectos.map((proyecto) => evaluarSaludProyecto(data, proyecto.id, hoy, { planCapacidad }))
     .sort((a, b) => a.puntaje - b.puntaje || a.proyectoId.localeCompare(b.proyectoId));
