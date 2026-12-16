@@ -104,8 +104,8 @@ export default function RielC({
   const conProyectos = Boolean(m?.conProyectos) && Boolean(objeto);
   const esProyectos = conProyectos && Boolean(objeto?.proyecto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
-  const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [] };
-  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos].map((p) => p.id).join(',')}`;
+  const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [], frentes: [] };
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes].map((p) => p.id).join(',')}`;
 
   const dibujar = useCallback((ahora) => {
     const host = hostRef.current;
@@ -472,6 +472,8 @@ export default function RielC({
                 {listaProyectos.fijados.map((p) => filaProyecto(p))}
                 {listaProyectos.activos.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Activos</li>}
                 {listaProyectos.activos.map((p) => filaProyecto(p))}
+                {listaProyectos.frentes.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Trabajo interno</li>}
+                {listaProyectos.frentes.map((p) => filaProyecto(p))}
                 <li className="riel-c-separador" aria-hidden="true" />
                 {m.secciones.filter((s) => !s.deProyecto).map((s) => filaSeccion(s))}
                 {objeto.onNuevo && (

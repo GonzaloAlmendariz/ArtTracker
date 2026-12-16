@@ -1,6 +1,7 @@
 import { diffDays } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { resumirPresupuestoProyecto } from './project-budget.js';
+import { proyectosConCliente } from './frentes.js';
 
 export const INDICADORES_PULSO = [
   [1, 'comercial', 'N.º de oportunidades identificadas'],
@@ -51,7 +52,9 @@ function medicion(valor, formato, cobertura, universo, fuente) {
 }
 
 export function calcularIndicadores(data) {
-  const proyectos = Array.isArray(data.proyectos) ? data.proyectos : [];
+  // Indicadores de la cartera con clientes: un frente interno no tiene
+  // fecha final, presupuesto ni cierre que medir.
+  const proyectos = proyectosConCliente(Array.isArray(data.proyectos) ? data.proyectos : []);
   const cerrados = proyectos.filter(proyectoFinalizado);
   const oportunidades = Array.isArray(data.oportunidades) ? data.oportunidades : null;
   const presentadas = oportunidades?.filter((o) => o.presentada || ['presentada', 'ganada', 'no_ganada'].includes(o.estado)) ?? [];

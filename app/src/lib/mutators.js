@@ -43,6 +43,7 @@ import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos
 import { partirMotivo } from './motivo-cambio.js';
 import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
 import { normalizarArchivo, normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
+import { camposDeFrente, NATURALEZA_FRENTE } from './frentes.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
@@ -101,7 +102,7 @@ const CAMPOS_FICHA_PROYECTO = new Set([
   'nombre', 'codigo', 'cliente', 'deadline', 'confianzaFin', 'tipoCronograma', 'categoriaId',
   'icono', 'color', 'propuestaTipo', 'propuesta', 'tipoProyecto',
   'gestionProyecto', 'driveUrl', 'cronogramaUrl', 'avanceManual',
-  'fechaAprobacion', 'aprobacionReferencia',
+  'fechaAprobacion', 'aprobacionReferencia', 'naturaleza',
 ]);
 
 export const actualizarFichaProyecto = (id, patch) => (d) => {
@@ -111,6 +112,7 @@ export const actualizarFichaProyecto = (id, patch) => (d) => {
   if (!claves.length || claves.some((clave) => !CAMPOS_FICHA_PROYECTO.has(clave))) return d;
   if (Object.hasOwn(patch, 'fechaAprobacion') && patch.fechaAprobacion !== '' && !fechaIsoValida(patch.fechaAprobacion)) return d;
   if (Object.hasOwn(patch, 'tipoCronograma') && !['estricto', 'flexible'].includes(patch.tipoCronograma)) return d;
+  if (Object.hasOwn(patch, 'naturaleza') && ![NATURALEZA_FRENTE, null].includes(patch.naturaleza)) return d;
   if (Object.hasOwn(patch, 'aprobacionReferencia') && (typeof patch.aprobacionReferencia !== 'string' || patch.aprobacionReferencia.length > 80)) return d;
   const siguiente = { ...actual, ...patch };
   let patchSeguro = patch;
@@ -386,7 +388,7 @@ export const aplicarCierreProyecto = ({ proyectoId, proyectoCerrado }) => (d) =>
 // creación lo muestra marcado desde el inicio.
 export const colorSugeridoProyecto = (d) => colorLibreProyecto(d.proyectos);
 
-export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color }) => (d) => {
+export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color, naturaleza }) => (d) => {
   const identidad = validarIdentidadProyecto(d, { nombre, codigo });
   if (!identidad.valido) return d;
   const colorElegido = PALETA_ASIGNABLE.some((c) => c.hex === color)
@@ -418,6 +420,8 @@ export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color })
     etapas: [], insumos: [], entregables: [], riesgos: [],
     controles: [], controlHistorial: [], desempeno: {},
     presupuesto: normalizarPresupuestoProyecto(),
+    // Frente interno: sin cliente ni fecha final, ya en marcha.
+    ...(naturaleza === NATURALEZA_FRENTE ? camposDeFrente() : {}),
   };
   return { ...d, proyectos: [...d.proyectos, p], _nuevoProyectoId: p.id };
 };

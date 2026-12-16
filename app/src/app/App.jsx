@@ -39,6 +39,7 @@ import {
   navigationPath,
 } from './navigation.js';
 import { registrarReciente } from '../lib/selector-objeto.js';
+import { seccionAplica } from '../lib/frentes.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../lib/esperas.js';
@@ -530,6 +531,9 @@ function Shell({ tema, onCambiarTema }) {
     ?? (data?.proyectos.some((proyecto) => proyecto.id === contextoNavegacion.proyectoId)
       ? contextoNavegacion.proyectoId
       : null);
+  // Un frente interno no tiene etapa del estudio, presupuesto ni cierre.
+  const proyectoContexto = data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null;
+  const aplicaAlContexto = (s) => !s.deProyecto || seccionAplica(proyectoContexto, s.sectionId);
 
   useEffect(() => {
     if (pathnameCanonico === location.pathname) return;
@@ -618,9 +622,9 @@ function Shell({ tema, onCambiarTema }) {
   // donde no hay C, son la forma de pasar de Resumen a Plan o Entregables.
   const pestanasActuales = useMemo(() => (grupoActual
     ? seccionesDeGrupo(grupoActual, ajustes)
-      .filter((s) => !s.soloPestana && Boolean(s.deProyecto) === Boolean(destinoActual?.deProyecto))
+      .filter((s) => !s.soloPestana && Boolean(s.deProyecto) === Boolean(destinoActual?.deProyecto) && aplicaAlContexto(s))
       .map((s) => ({ ...s, etiqueta: s.titulo }))
-    : pestanasDeDestino(destinoActual, ajustes)), [grupoActual, destinoActual, ajustes]);
+    : pestanasDeDestino(destinoActual, ajustes)), [grupoActual, destinoActual, ajustes, proyectoContexto]); // eslint-disable-line react-hooks/exhaustive-deps
   // Modos junto al título: Plan › Lista | Gantt.
   const modosElemento = useMemo(() => (destinoActual?.id === 'plan'
     ? <PestanasDestino destino={destinoActual} pestanas={pestanasDeDestino(destinoActual, ajustes)} proyectoId={proyectoActivoId} comoModo />
@@ -631,7 +635,7 @@ function Shell({ tema, onCambiarTema }) {
   // Grupos del riel en C: cada uno abre su última sección visitada (o la
   // primera); los del proyecto necesitan un proyecto elegido.
   const gruposRiel = useMemo(() => gruposVisibles(ajustes).map((g) => {
-    const secciones = seccionesDeGrupo(g, ajustes).map((s) => ({
+    const secciones = seccionesDeGrupo(g, ajustes).filter(aplicaAlContexto).map((s) => ({
       id: s.clave,
       titulo: s.titulo,
       Icon: ICONO_SECCION[s.clave],
@@ -661,7 +665,7 @@ function Shell({ tema, onCambiarTema }) {
       path: recordada?.to ?? null,
       cargar: CARGADOR_MODULO[recordada?.moduleId],
     };
-  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
+  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId, proyectoContexto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abrirPaleta = useCallback(() => {
     const activeElement = document.activeElement;

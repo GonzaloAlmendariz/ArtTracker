@@ -1,4 +1,5 @@
 import { estadoCicloProyecto, proyectoAprobado, proyectoFinalizado, proyectoOperativo } from './project-lifecycle.js';
+import { esFrente } from './frentes.js';
 
 const ORDEN_ESTADO = { ejecucion: 0, planificacion: 1, iniciado: 2 };
 
@@ -20,8 +21,9 @@ export function proyectosCronogramaVisibles(proyectos, {
     .filter((proyecto) => incluirPlanificados
       ? proyectoOperativo(proyecto)
       : estadoCicloProyecto(proyecto?.estado).id === 'ejecucion' && !proyectoFinalizado(proyecto))
-    .sort((a, b) =>
-      (ORDEN_ESTADO[estadoCicloProyecto(a.estado).id] ?? 9) - (ORDEN_ESTADO[estadoCicloProyecto(b.estado).id] ?? 9)
+    // Los frentes internos van al final, después de los proyectos con cliente.
+    .sort((a, b) => Number(esFrente(a)) - Number(esFrente(b))
+      || (ORDEN_ESTADO[estadoCicloProyecto(a.estado).id] ?? 9) - (ORDEN_ESTADO[estadoCicloProyecto(b.estado).id] ?? 9)
       || String(a.deadline ?? '9999-12-31').localeCompare(String(b.deadline ?? '9999-12-31'))
       || String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'));
 }

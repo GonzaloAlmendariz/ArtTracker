@@ -36,7 +36,7 @@ export default function BarraSuperior({
   }, [abierto]);
 
   const cerrarY = (accion) => () => { setAbierto(false); accion?.(); };
-  const { fijados, activos } = objeto ? proyectosDelPanel(objeto) : { fijados: [], activos: [] };
+  const { fijados, activos, frentes } = objeto ? proyectosDelPanel(objeto) : { fijados: [], activos: [], frentes: [] };
   const herramientas = herramientasDelPanel({ conPersonas: Boolean(onPersonas) });
   const accionDe = { personas: onPersonas };
   const abiertoId = objeto?.proyecto?.id ?? null;
@@ -100,12 +100,14 @@ export default function BarraSuperior({
               </dl>
             </header>
             <nav className="panel-lateral-lista" aria-label="Más de ArtTracker">
-              {(fijados.length > 0 || activos.length > 0) && (
+              {(fijados.length > 0 || activos.length > 0 || frentes.length > 0) && (
                 <section className="panel-lateral-grupo" aria-label="Proyectos">
                   {fijados.length > 0 && <h3>Fijados</h3>}
                   {fijados.map(filaProyecto)}
                   {activos.length > 0 && <h3>{fijados.length > 0 ? 'Activos' : 'Proyectos'}</h3>}
                   {activos.map(filaProyecto)}
+                  {frentes.length > 0 && <h3>Trabajo interno</h3>}
+                  {frentes.map(filaProyecto)}
                   {/* La lista tiene tope: al final, el camino a todos. */}
                   <button type="button" className="panel-lateral-fila" onClick={cerrarY(() => navigate('/panorama/vista-general'))}>
                     <span className="panel-lateral-icono"><IconProyectos aria-hidden="true" /></span>
