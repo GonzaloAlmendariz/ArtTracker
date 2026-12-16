@@ -19,6 +19,7 @@ import Avatar, { Iniciales } from './Avatar.jsx';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
+import Emoji from './Emoji.jsx';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
@@ -300,7 +301,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
             aria-label={`${r.emoji} ${r.quienes.length}: ${quienes}. ${propia ? 'Quitar la tuya' : 'Sumar la tuya'}`}
             onClick={() => onAlternar(r.emoji)}
           >
-            <span className="chat-reaccion-emoji" aria-hidden="true">{r.emoji}</span>
+            <span className="chat-reaccion-emoji" aria-hidden="true"><Emoji e={r.emoji} /></span>
             <span className="tnum" aria-hidden="true">{r.quienes.length}</span>
           </button>
         );

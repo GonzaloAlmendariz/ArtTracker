@@ -1,10 +1,10 @@
 // La biblioteca de emojis del chat: los de uso reciente, un buscador en
-// castellano y todos los emojis por grupos. Se dibujan con la letra del
-// sistema, así que en Mac, iPhone y iPad salen los de Apple. La lista se
+// castellano y todos los emojis por grupos, con el dibujo Fluent 3D. La lista se
 // carga aparte (solo al abrir el selector) para no pesar en el arranque.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { REACCIONES_RAPIDAS } from '../../lib/chat-reacciones.js';
+import Emoji from './Emoji.jsx';
 
 const CLAVE_RECIENTES = 'arttracker.chat.emojisRecientes';
 const MAX_RECIENTES = 24;
@@ -75,7 +75,7 @@ export function PanelEmojis({ onElegir, rapidas = false, marcadas = [] }) {
       {rapidas && (
         <div className="chat-emojis-rapidas" role="group" aria-label="Reacciones rápidas">
           {REACCIONES_RAPIDAS.map((e) => (
-            <button key={e} type="button" className="chat-emoji" aria-pressed={marcadasSet.has(e)} onClick={() => elegir(e)}>{e}</button>
+            <button key={e} type="button" className="chat-emoji" aria-label={e} aria-pressed={marcadasSet.has(e)} onClick={() => elegir(e)}><Emoji e={e} /></button>
           ))}
         </div>
       )}
@@ -99,7 +99,7 @@ export function PanelEmojis({ onElegir, rapidas = false, marcadas = [] }) {
               aria-label={g.nombre}
               onClick={() => { setGrupo(g.id); rejillaRef.current?.scrollTo?.({ top: 0 }); }}
             >
-              {g.id === 'recientes' ? '🕘' : g.emojis[0]?.[0]}
+              <Emoji e={g.id === 'recientes' ? '🕘' : g.emojis[0]?.[0]} />
             </button>
           ))}
         </div>
@@ -107,7 +107,7 @@ export function PanelEmojis({ onElegir, rapidas = false, marcadas = [] }) {
       <p className="chat-emojis-titulo">{encontrados ? (encontrados.length ? 'Resultados' : 'Ningún emoji con ese nombre') : actual?.nombre ?? 'Cargando…'}</p>
       <div ref={rejillaRef} className="chat-emojis-rejilla">
         {mostrados.map(([e, texto]) => (
-          <button key={e} type="button" className="chat-emoji" title={texto.split(' ').slice(0, 4).join(' ') || e} aria-pressed={marcadasSet.has(e)} onClick={() => elegir(e)}>{e}</button>
+          <button key={e} type="button" className="chat-emoji" title={texto.split(' ').slice(0, 4).join(' ') || e} aria-label={e} aria-pressed={marcadasSet.has(e)} onClick={() => elegir(e)}><Emoji e={e} /></button>
         ))}
       </div>
     </div>
