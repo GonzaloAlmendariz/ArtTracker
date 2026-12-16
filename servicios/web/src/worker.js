@@ -44,7 +44,7 @@ import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
-import { rutaChat } from './chat.js';
+import { avisarEnElChat, rutaChat } from './chat.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -156,6 +156,7 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false } 
       escribir: async (pedido) => {
         const r = await base.escribir(pedido);
         await avisarCambio(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
+        await avisarEnElChat(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
         return r;
       },
     };
@@ -275,6 +276,8 @@ async function cambiosDeSesion(request, env, usuario) {
       await registrarCambios(env, usuario, datos, cambios, descartados);
       // eslint-disable-next-line no-await-in-loop
       await avisarCambio(env, vigente, datos, usuario);
+      // eslint-disable-next-line no-await-in-loop
+      await avisarEnElChat(env, vigente, datos, usuario);
       return responder(r.etag);
     }
     if (r.estado !== 412) return error(r.error, r.estado);
@@ -373,7 +376,12 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
       if (!resultado.ok) return error(resultado.error, resultado.estado);
       await registrarGuardado(env, usuario, texto, crear);
       if (previo && sinComillas(previo.etag) === sinComillas(etag)) {
-        try { await avisarCambio(env, JSON.parse(previo.texto), JSON.parse(texto), usuario); } catch (e) { console.error(e); }
+        try {
+          const antes = JSON.parse(previo.texto);
+          const despues = JSON.parse(texto);
+          await avisarCambio(env, antes, despues, usuario);
+          await avisarEnElChat(env, antes, despues, usuario);
+        } catch (e) { console.error(e); }
       }
       return json({ ok: true }, 200, { etag: resultado.etag });
     }

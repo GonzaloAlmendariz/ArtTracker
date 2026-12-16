@@ -145,6 +145,8 @@ export {
   SendHorizontal as IconEnviar,
   Maximize2 as IconAmpliar,
   Reply as IconResponder,
+  SmilePlus as IconReaccionar,
+  Smile as IconEmoji,
   NotebookPen as IconObservacion,
   Dices as IconAlAzar,
   SquarePen as IconNuevoMensaje,

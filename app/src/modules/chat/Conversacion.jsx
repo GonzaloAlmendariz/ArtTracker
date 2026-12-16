@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlerta, IconCerrar, IconEnviar, IconObservacion, IconResponder } from '../../lib/icons.js';
+import { IconAlerta, IconCerrar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
@@ -17,6 +17,9 @@ import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observ
 import TextoMensaje from './TextoMensaje.jsx';
 import Avatar, { Iniciales } from './Avatar.jsx';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
+import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
+import SelectorEmoji from './SelectorEmoji.jsx';
+import Emoji from './Emoji.jsx';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
@@ -27,7 +30,7 @@ export { Iniciales };
 
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, enviando, aviso } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   const { data } = useStore();
   const [texto, setTexto] = useState('');
@@ -91,6 +94,17 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
       if (campo) { campo.focus(); campo.setSelectionRange(r.cursor, r.cursor); }
     });
   };
+  // Un emoji del selector entra donde está el cursor.
+  const ponerEmoji = (emoji) => {
+    const nuevo = `${texto.slice(0, cursor)}${emoji}${texto.slice(cursor)}`;
+    const fin = cursor + emoji.length;
+    setTexto(nuevo);
+    setCursor(fin);
+    requestAnimationFrame(() => {
+      const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+      if (campo) { campo.focus(); campo.setSelectionRange(fin, fin); }
+    });
+  };
   const seguirCursor = (evento) => {
     campoRef.current = evento.target;
     setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
@@ -129,8 +143,23 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           const autor = nombreDeAutor(primero, estado);
           const dia = diaDeMensaje(primero.en);
           const nuevoDia = i === 0 || diaDeMensaje(grupos[i - 1].mensajes[0].en) !== dia;
+          const marcaDia = nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>;
+          if (grupo.aviso) {
+            return [
+              marcaDia,
+              <li key={primero.id} className="chat-aviso" data-mensaje-id={primero.id}>
+                <IconHistorial size={14} aria-hidden="true" />
+                <TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} />
+                <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
+                {primero.reacciones?.length > 0 && <Reacciones reacciones={primero.reacciones} estado={estado} onAlternar={(e) => reaccionar(primero.id, e)} />}
+                <SelectorEmoji etiqueta="Reaccionar" rapidas marcadas={misReacciones(primero, estado)} onElegir={(e) => reaccionar(primero.id, e)} alignment="center" className="chat-aviso-reaccionar">
+                  <IconReaccionar size={13} aria-hidden="true" />
+                </SelectorEmoji>
+              </li>,
+            ];
+          }
           return [
-            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
+            marcaDia,
             <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
               {!propio && tipo !== 'directo' && <Avatar nombre={autor} clave={claveDeAvatar({ autorId: primero.autorId })} tamano="chica" />}
               <div className="chat-globos">
@@ -149,8 +178,20 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     )}
                     {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}
                     {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
+                    {!m.borradoEn && m.reacciones?.length > 0 && (
+                      <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={(e) => reaccionar(m.id, e)} />
+                    )}
                     {!m.borradoEn && (
                       <span className="chat-globo-acciones">
+                        <SelectorEmoji
+                          etiqueta="Reaccionar"
+                          rapidas
+                          marcadas={misReacciones(m, estado)}
+                          onElegir={(e) => reaccionar(m.id, e)}
+                          alignment={propio ? 'end' : 'start'}
+                        >
+                          <IconReaccionar size={13} aria-hidden="true" />
+                        </SelectorEmoji>
                         <button type="button" onClick={() => responderA(m)} aria-label="Responder" title="Responder"><IconResponder size={13} aria-hidden="true" /></button>
                         {!observacionPosible(m, { canal }).error && (
                           <button type="button" onClick={() => guardarObservacion(m.id)} aria-label="Guardar como observación del proyecto" title="Guardar como observación del proyecto"><IconObservacion size={13} aria-hidden="true" /></button>
@@ -217,6 +258,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />
+        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} className="chat-accion chat-poner-emoji" alignment="end">
+          <IconEmoji size={16} aria-hidden="true" />
+        </SelectorEmoji>
         <button
           type="button"
           className="chat-accion chat-marcar-urgente"
@@ -230,5 +274,38 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
       </div>
     </div>
+  );
+}
+
+const misReacciones = (m, estado) => {
+  const mia = estado?.yo?.claveVisible;
+  return mia ? (m.reacciones ?? []).filter((r) => r.quienes.includes(mia)).map((r) => r.emoji) : [];
+};
+
+// Las reacciones bajo un mensaje: el emoji y cuántos; la tuya resaltada.
+// Tocar una pone o quita la tuya; al pasar encima dice quiénes.
+function Reacciones({ reacciones, estado, onAlternar }) {
+  const mia = estado?.yo?.claveVisible;
+  return (
+    <span className="chat-reacciones" role="group" aria-label="Reacciones">
+      {reacciones.map((r) => {
+        const quienes = nombresDeReaccion(r, estado);
+        const propia = Boolean(mia) && r.quienes.includes(mia);
+        return (
+          <button
+            key={r.emoji}
+            type="button"
+            className="chat-reaccion"
+            aria-pressed={propia}
+            title={quienes}
+            aria-label={`${r.emoji} ${r.quienes.length}: ${quienes}. ${propia ? 'Quitar la tuya' : 'Sumar la tuya'}`}
+            onClick={() => onAlternar(r.emoji)}
+          >
+            <span className="chat-reaccion-emoji" aria-hidden="true"><Emoji e={r.emoji} /></span>
+            <span className="tnum" aria-hidden="true">{r.quienes.length}</span>
+          </button>
+        );
+      })}
+    </span>
   );
 }

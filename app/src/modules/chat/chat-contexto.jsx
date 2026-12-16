@@ -7,6 +7,7 @@ import {
   abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos, totalUrgentes,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
+import { alternarReaccion } from '../../lib/chat-reacciones.js';
 
 const CADA_MS = 5000;
 const ChatContexto = createContext(null);
@@ -153,6 +154,23 @@ export function useConversacion(canal, { visible = true } = {}) {
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
+  // La reacción se ve al instante; si el servidor no la acepta, vuelve atrás.
+  const reaccionar = async (mensajeId, emoji) => {
+    if (!chat?.reaccionar) return false;
+    const mia = ctx?.estado?.yo?.claveVisible;
+    const previo = mensajes.lista.find((m) => m.id === mensajeId);
+    if (previo && mia) {
+      setMensajes((p) => ({ ...p, lista: mezclarMensajes(p.lista, [alternarReaccion(previo, emoji, mia)]) }));
+    }
+    const r = await chat.reaccionar(mensajeId, emoji);
+    if (!r.ok) {
+      setAviso(r.error);
+      if (previo) setMensajes((p) => ({ ...p, lista: mezclarMensajes(p.lista, [previo]) }));
+      return false;
+    }
+    setMensajes((p) => (p.canal === canal ? { ...p, lista: mezclarMensajes(p.lista, [r.mensaje]) } : p));
+    return true;
+  };
   const borrar = async (id) => {
     const r = await chat.borrar(id);
     if (!r.ok) { setAviso(r.error); return; }
@@ -169,6 +187,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, enviando, aviso, setAviso,
   };
 }

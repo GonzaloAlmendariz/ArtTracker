@@ -51,6 +51,7 @@ export function vistaPrevia(canal, estado = {}) {
   if (!ultimo) return canal?.tipo === 'directo' ? 'Escribe el primer mensaje' : 'Sin mensajes todavía';
   if (ultimo.borradoEn) return 'Mensaje borrado';
   const texto = textoLegible(ultimo.texto).replace(/\s+/g, ' ').trim();
+  if (ultimo.aviso) return texto;
   const yo = estado.yo;
   const propio = Boolean(yo) && (ultimo.autorId ? ultimo.autorId === yo.personaId : !yo.personaId && ultimo.autorNombre === yo.nombre);
   if (propio) return `Tú: ${texto}`;
@@ -74,6 +75,8 @@ export function canalesRecientes(canales) {
 export function agruparMensajes(mensajes, { minutos = 5 } = {}) {
   const grupos = [];
   for (const m of lista(mensajes)) {
+    // Un aviso del trabajo va solo, como línea del canal.
+    if (m.aviso) { grupos.push({ clave: `aviso:${m.id}`, autorId: m.autorId ?? null, aviso: true, mensajes: [m] }); continue; }
     const clave = m.autorId ?? `n:${m.autorNombre ?? ''}`;
     const previo = grupos.at(-1);
     const seguido = previo && previo.clave === clave

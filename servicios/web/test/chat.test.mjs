@@ -43,6 +43,17 @@ test('el núcleo guarda, lista, cuenta no leídos y borra dejando el lugar', () 
   assert.ok(borrado.borradoEn);
 });
 
+test('un aviso del trabajo no da por leído lo anterior de su autor', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:b', id: 'b' }, texto: 'Urgente: revisar la base', urgente: true });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:a', id: 'a' }, texto: 'Ana agregó un avance', aviso: true });
+  const r = chat.resumen({ lector: 'p:a', canales: ['p:x'] }).canales['p:x'];
+  assert.equal(r.noLeidos, 1);
+  assert.equal(r.urgentes, 1);
+});
+
 test('responder cita el original (o dice que se borró) y urgente cuenta aparte', () => {
   let t = 1_000;
   let n = 0;
@@ -303,4 +314,54 @@ test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibu
   assert.equal(visto.miAvatar, null);
   await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: null } });
   assert.equal((await (await pedir(env, '/api/chat')).json()).avatares.r1, undefined);
+});
+
+test('avisos del trabajo: una nota nueva en la bitácora se avisa en el canal del proyecto', async () => {
+  const env = await preparar();
+  const etag = (await pedir(env, '/api/datos')).headers.get('etag');
+  const cambiados = {
+    ...datos(true),
+    bitacora: [{ id: 'b1', proyectoId: 'p1', tipo: 'observacion', texto: 'Dos encuestadores saltaron la pregunta 12', autorId: 'r2', fecha: '2026-12-16' }],
+  };
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: cambiados, cabeceras: { 'if-match': etag } });
+  assert.equal(r.status, 200);
+  const { mensajes } = await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json();
+  assert.equal(mensajes.length, 1);
+  assert.equal(mensajes[0].aviso, true);
+  assert.equal(mensajes[0].texto, 'Luis agregó una observación a la bitácora: @[Dos encuestadores saltaron la pregunta 12](nota:p1/b1)');
+  // Quien guardó no lo tiene como no leído; el equipo sí.
+  const deAna = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(deAna.canales.find((c) => c.id === 'p:p1').noLeidos, 1);
+  // Apagados en los ajustes, no se publican.
+  const etag2 = r.headers.get('etag');
+  const apagado = { ...cambiados, ajustes: { ...cambiados.ajustes, chat: { avisos: false } }, bitacora: [...cambiados.bitacora, { id: 'b2', proyectoId: 'p1', tipo: 'avance', texto: 'Otra', fecha: '2026-12-16' }] };
+  assert.equal((await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: apagado, cabeceras: { 'if-match': etag2 } })).status, 200);
+  assert.equal((await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json()).mensajes.length, 1);
+});
+
+test('reacciones: cada quien pone o quita su emoji; no en directos ajenos; sin mostrar el correo de coordinación', async () => {
+  const env = await preparar(true);
+  const { mensaje } = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Terminamos el campo' } })).json();
+  const reaccionar = (correo, emoji, id = mensaje.id) => pedir(env, '/api/chat/reaccion', { correo, metodo: 'POST', cuerpo: { mensajeId: id, emoji } });
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍')).status, 200);
+  assert.equal((await reaccionar('eva@ejemplo.org', '👍')).status, 200);
+  const r = await (await reaccionar(EDITOR, '🎉')).json();
+  assert.deepEqual(r.mensaje.reacciones.map((x) => [x.emoji, x.quienes.length]), [['👍', 2], ['🎉', 1]]);
+  assert.ok(!JSON.stringify(r.mensaje.reacciones).includes(EDITOR), 'el correo de coordinación no se ve');
+  const yo = (await (await pedir(env, '/api/chat')).json()).yo;
+  assert.deepEqual(r.mensaje.reacciones[1].quienes, [yo.claveVisible]);
+  // Tocar otra vez la quita.
+  const quitada = await (await reaccionar('luis@ejemplo.org', '👍')).json();
+  assert.deepEqual(quitada.mensaje.reacciones[0].quienes, ['p:r3']);
+  // Solo emojis.
+  assert.equal((await reaccionar('luis@ejemplo.org', 'hola')).status, 400);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍👍')).status, 400);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍🏽')).status, 200, 'con tono de piel es un solo emoji');
+  // Se ven al listar.
+  const lista = await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1', { correo: 'eva@ejemplo.org' })).json();
+  assert.equal(lista.mensajes[0].reacciones.length, 3);
+  // En un directo ajeno, no.
+  const directo = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'Privado' } })).json();
+  assert.equal((await reaccionar('eva@ejemplo.org', '👍', directo.mensaje.id)).status, 404);
+  assert.equal((await reaccionar('luis@ejemplo.org', '👍', directo.mensaje.id)).status, 200);
 });

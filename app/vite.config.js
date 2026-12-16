@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pwaNube } from './pwa/plugin.js';
+import { emojisFluent } from './pwa/emojis-fluent.js';
 
 // Versión de la app (package.json): viaja en cada guardado a la nube para que
 // el Worker rechace una copia vieja (lib/version-app.js).
@@ -24,7 +25,7 @@ const PUBLICACION = {
 export default defineConfig({
   define: { __PUBLICACION__: JSON.stringify(PUBLICACION), __VERSION_APP__: JSON.stringify(VERSION_APP), __URL_DESCARGA__: JSON.stringify(URL_DESCARGA) },
   // pwaNube solo actúa en build:nube (VITE_BACKEND=nube).
-  plugins: [react(), pwaNube()],
+  plugins: [react(), pwaNube(), emojisFluent()],
   base: './',
   server: {
     port: 5199,
