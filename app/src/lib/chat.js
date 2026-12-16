@@ -136,3 +136,15 @@ export function cuandoEnLista(iso, hoy) {
   if (hoy && dia === ayerDe(hoy)) return 'Ayer';
   return DIA_CORTO.format(new Date(`${dia}T12:00:00Z`));
 }
+
+// Aviso de un grupo del riel o de la barra del teléfono: lo urgente del equipo
+// en el grupo que lo lleva (conAviso) y, en el del chat, los mensajes sin
+// leer. null si no hay nada que avisar.
+export function avisoDeGrupo(grupo, { urgentes = null, noLeidosChat = 0 } = {}) {
+  if (!grupo) return null;
+  if (grupo.conAviso && urgentes?.total > 0) return { ...urgentes, que: 'para atender hoy' };
+  if (grupo.id === 'chat' && noLeidosChat > 0) return { total: noLeidosChat, que: noLeidosChat === 1 ? 'mensaje sin leer' : 'mensajes sin leer' };
+  return null;
+}
+// La cifra de la insignia: más de 99 se lee «99+».
+export const cifraDeAviso = (total) => (total > 99 ? '99+' : String(total));

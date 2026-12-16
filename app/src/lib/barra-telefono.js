@@ -4,13 +4,14 @@
 // barra de Apple Music; arriba, el buscador con el botón del panel lateral,
 // que lleva lo que no tiene otro camino. Contrato puro, sin React.
 import { proyectoOperativo } from './project-lifecycle.js';
+import { avisoDeGrupo } from './chat.js';
 
 // Más de cinco no caben a 390 px con nombre legible.
 export const MAXIMO_PESTANAS = 5;
 
 // Pestañas de la barra de abajo a partir de los grupos del riel (los mismos
 // objetos que arma App: id, titulo, corto, path, conAviso).
-export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null) {
+export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null, noLeidosChat = 0) {
   return grupos
     .filter((g) => g && g.path)
     .slice(0, MAXIMO_PESTANAS)
@@ -19,7 +20,7 @@ export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null)
       titulo: g.corto ?? g.titulo,
       to: g.path,
       activo: g.id === grupoActivoId,
-      aviso: g.conAviso && aviso?.total > 0 ? aviso : null,
+      aviso: avisoDeGrupo(g, { urgentes: aviso, noLeidosChat }),
     }));
 }
 

@@ -1,6 +1,8 @@
 import { NavLink } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
 import { pestanasDeBarra } from '../lib/barra-telefono.js';
+import { cifraDeAviso } from '../lib/chat.js';
+import { useChat } from '../modules/chat/chat-contexto.jsx';
 import './barra-inferior.css';
 
 // Barra de abajo del teléfono (dueño, 13 dic 2026: «como Apple Music»).
@@ -16,7 +18,8 @@ const MUELLE = { type: 'spring', bounce: 0.28, duration: 0.5 };
 const ESTIRON = { type: 'spring', bounce: 0.45, duration: 0.6 };
 
 export default function BarraInferior({ grupos, grupoActivoId, iconos = {}, aviso }) {
-  const pestanas = pestanasDeBarra(grupos, grupoActivoId, aviso);
+  const noLeidosChat = useChat()?.noLeidos ?? 0;
+  const pestanas = pestanasDeBarra(grupos, grupoActivoId, aviso, noLeidosChat);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -50,11 +53,11 @@ function Pestana({ pestana, Icono }) {
         to={to}
         className="barra-inferior-item"
         aria-current={activo ? 'page' : undefined}
-        aria-label={aviso ? `${titulo}: ${aviso.total} para atender hoy` : undefined}
+        aria-label={aviso ? `${titulo}: ${aviso.total} ${aviso.que}` : undefined}
       >
         <span className="barra-inferior-icono">
           {Icono && <Icono aria-hidden="true" />}
-          {aviso && <b className="barra-inferior-aviso tnum" aria-hidden="true">{aviso.total}</b>}
+          {aviso && <b className="barra-inferior-aviso tnum" aria-hidden="true">{cifraDeAviso(aviso.total)}</b>}
         </span>
         <span className="barra-inferior-texto">{titulo}</span>
       </NavLink>

@@ -9,6 +9,8 @@ import RielC from './RielC.jsx';
 import './app-rail.css';
 import IsotipoVivo from './IsotipoVivo.jsx';
 import { colorPintado } from '../lib/colorProyecto.js';
+import { avisoDeGrupo, cifraDeAviso } from '../lib/chat.js';
+import { useChat } from '../modules/chat/chat-contexto.jsx';
 
 // Navegación primaria (D23, el sello de la app): un riel fijo de grupos con
 // icono, centrados, y a su lado el riel en C con las secciones del grupo
@@ -31,6 +33,8 @@ export function AppSidebar({
   // sus secciones; se navega recién al elegir una. Al cambiar de página, la C
   // vuelve al módulo donde uno está.
   const [moduloMostrado, setModuloMostrado] = useState(moduloActivo);
+  const noLeidosChat = useChat()?.noLeidos ?? 0;
+  const avisoDe = (m) => avisoDeGrupo(m, { urgentes, noLeidosChat });
   useEffect(() => { setModuloMostrado(moduloActivo); }, [moduloActivo]);
   const moduloC = modulos.find((m) => m.id === moduloMostrado) ?? null;
   const abierta = rielVisible && Boolean(moduloC);
@@ -96,7 +100,7 @@ export function AppSidebar({
                   type="button"
                   className={`rail-modulo ${m.corto ? 'con-etiqueta' : ''} ${activo ? 'is-active' : ''} ${mostrado ? 'is-mostrado' : ''}`}
                   data-module-id={m.id}
-                  aria-label={m.conAviso && urgentes?.total ? `${m.titulo}: ${urgentes.total} para atender hoy` : m.titulo}
+                  aria-label={avisoDe(m) ? `${m.titulo}: ${avisoDe(m).total} ${avisoDe(m).que}` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
                   aria-expanded={mostrado && abierta}
                   // El cursor sobre un módulo no abre nada: solo el nombre del
@@ -124,7 +128,8 @@ export function AppSidebar({
                   {colorProyecto && activo && !abierta && <i className="rail-objeto-punto" style={{ '--p-color': colorPintado(colorProyecto) }} aria-hidden="true" />}
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
-                  {m.conAviso && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
+                  {/* Y el chat, sus mensajes sin leer. */}
+                  {avisoDe(m) && <b className="rail-aviso tnum" aria-hidden="true">{cifraDeAviso(avisoDe(m).total)}</b>}
                 </button>
               </li>
             );
