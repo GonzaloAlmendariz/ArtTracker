@@ -34,6 +34,17 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
         </button>
       </div>
       <div className="gantt-track">
+        {/* Las marcas de borde van antes y debajo (z-index 1): una entrega
+            visible junto al borde queda encima y se sigue pudiendo tocar. */}
+        {[['antes', antes, rango?.inicio], ['despues', despues, rango?.fin]].map(([lado, grupo, borde]) => grupo.length > 0 && (
+          <button key={lado} type="button" className={`gantt-serie-borde is-${lado}`}
+            style={{ '--col': col(borde) }}
+            title={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo: ${grupo.map(({ micro }) => fmtCorto(micro.inicio)).join(', ')}`}
+            aria-label={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo. Abrir la ${lado === 'antes' ? 'última' : 'primera'}`}
+            onClick={(event) => onSeleccionar?.((lado === 'antes' ? grupo.at(-1) : grupo[0]).micro, event.currentTarget)}>
+            <span className="tnum">{lado === 'antes' ? `‹ ${grupo.length}` : `${grupo.length} ›`}</span>
+          </button>
+        ))}
         {visibles.map(({ micro, entregable }) => {
           const vencida = micro.estado !== 'hecha' && Boolean(hoy) && micro.fin < hoy;
           const estado = entregable
@@ -53,15 +64,6 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
             </button>
           );
         })}
-        {[['antes', antes, rango?.inicio], ['despues', despues, rango?.fin]].map(([lado, grupo, borde]) => grupo.length > 0 && (
-          <button key={lado} type="button" className={`gantt-serie-borde is-${lado}`}
-            style={{ '--col': col(borde) }}
-            title={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo: ${grupo.map(({ micro }) => fmtCorto(micro.inicio)).join(', ')}`}
-            aria-label={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo. Abrir la ${lado === 'antes' ? 'última' : 'primera'}`}
-            onClick={(event) => onSeleccionar?.((lado === 'antes' ? grupo.at(-1) : grupo[0]).micro, event.currentTarget)}>
-            <span className="tnum">{lado === 'antes' ? `‹ ${grupo.length}` : `${grupo.length} ›`}</span>
-          </button>
-        ))}
       </div>
     </div>
   );
