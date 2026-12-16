@@ -137,7 +137,7 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
     aliases: ['Carga actual', 'Personas y tareas', 'Carga'],
     legacyPaths: ['/equipo/personas'],
   }),
-  section('cobertura', 'Funciones por proyecto', '/equipo/cobertura', {
+  section('cobertura', 'Funciones', '/equipo/cobertura', {
     aliases: ['Cobertura', 'Funciones', 'Responsabilidades'],
     legacyPaths: ['/equipo/cobertura-roles', '/equipo/responsabilidades'],
   }),

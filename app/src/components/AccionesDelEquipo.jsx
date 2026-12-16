@@ -104,7 +104,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
   return (
     <section className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
-      <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Lo que puedes hacer</h4>
+      <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">

@@ -36,7 +36,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
     <div className="resumen-detalle" id={id}>
-      <Bloque titulo="Cómo va">
+      <Bloque titulo="Estado">
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
           <div><dt>Avance</dt><dd><b className="tnum">{salud.avance.real} %</b>{salud.avance.esperado !== null && <span className="tnum">se esperaba {salud.avance.esperado} %</span>}</dd></div>
@@ -50,7 +50,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
               )}
             </dd></div>
           )}
-          {/* Con alertas, «Qué necesita» ya dice qué hacer; sin ellas, esta es la guía. */}
+          {/* Con alertas, «Pendientes» ya dice qué hacer; sin ellas, esta es la guía. */}
           {necesita.items.length === 0 && (
             <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
           )}
@@ -80,7 +80,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </>
         ) : null}
       </Bloque>
-      <Bloque titulo="Qué viene en dos semanas" vacio="Nada programado en las próximas dos semanas" mas={viene.mas}>
+      <Bloque titulo="Próximas dos semanas" vacio="Nada programado en las próximas dos semanas" mas={viene.mas}>
         {viene.items.length > 0 ? (
           <ul className="resumen-lista">
             {viene.items.map((item, indice) => (
@@ -92,7 +92,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </ul>
         ) : null}
       </Bloque>
-      <Bloque titulo="Qué necesita" vacio="Nada urgente que decidir" mas={necesita.mas}>
+      <Bloque titulo="Pendientes" vacio="Nada urgente que decidir" mas={necesita.mas}>
         {necesita.items.length > 0 ? (
           <ul className="resumen-lista resumen-necesita">
             {necesita.items.map((item, indice) => (

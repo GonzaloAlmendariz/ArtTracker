@@ -1,69 +1,60 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { hoyISO } from '../../lib/domain.js';
-import { esVistaDelEquipo, pedirYo } from '../../lib/como-equipo.js';
-import { espacioDe, personaDelEspacio, queTeToca } from '../../lib/que-te-toca.js';
-import { autorDeSesion } from '../../lib/mutators.js';
-import { avanceDePersona } from '../../lib/avance.js';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
+import { GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
-import { AnilloAvance } from '../../components/graficos.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
-import { IconEnCurso, IconEntregable, IconPendiente } from '../../lib/icons.js';
-import QueTeToca from './QueTeToca.jsx';
+import { IconEnCurso, IconEntregable, IconPendiente, IconEstadoPorVencer } from '../../lib/icons.js';
 import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
 import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
+import { usePersonaSesion } from '../../lib/use-persona-sesion.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
-// La persona de la sesión (app web): /api/yo una vez; mientras llega, la que
-// ya firmó el historial, si hay.
-export function usePersonaSesion() {
-  const [persona, setPersona] = useState(() => autorDeSesion());
-  useEffect(() => {
-    let vivo = true;
-    pedirYo().then((yo) => { if (vivo && yo?.personaId) setPersona(yo.personaId); });
-    return () => { vivo = false; };
-  }, []);
-  return persona;
+export { usePersonaSesion };
+
+const TOPE = 6;
+const fechaConDia = (iso) => {
+  const texto = new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
+
+// Una frase que se lee de un vistazo: «2 con atraso y 3 para hoy».
+function fraseMiDia(dia) {
+  const a = dia.grupos.atrasado.length;
+  const h = dia.grupos.hoy.length;
+  const partes = [a && `${a} con atraso`, h && `${h} para hoy`].filter(Boolean);
+  if (partes.length) return `${partes.join(' y ')}.`.replace(/^./, (c) => c.toUpperCase());
+  return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
 }
 
-const TOPE = 8;
-
-// Tu avance (tanda 7): dos anillos con lo que ya está hecho. Lo tuyo en los
-// proyectos en marcha y lo que termina esta semana. Sin rojo: el anillo solo
-// cuenta lo hecho, nunca lo que falta.
-function TuAvance({ avance }) {
-  if (!avance) return null;
-  const { productos, semana } = avance;
-  const notaProductos = productos.total === 0 ? 'Aún no tienes productos'
-    : productos.enRevision > 0 ? `${productos.enRevision} en revisión` : `${productos.total - productos.listos} por terminar`;
-  const notaSemana = semana.total === 0 ? 'Nada tuyo termina esta semana'
-    : semana.hechas === semana.total ? 'Todo al día' : `${semana.total - semana.hechas} por hacer`;
+function FilaMiDia({ item, proyecto, navegar }) {
+  const Icono = item.tipo === 'producto' ? ICONO_FILA.producto
+    : item.tono === 'por-vencer' ? ICONO_FILA.atraso : item.tono === 'curso' ? ICONO_FILA.curso : ICONO_FILA.pendiente;
   return (
-    <section className="panel hoy-principal tu-avance" aria-labelledby="tu-espacio-avance">
-      <h2 id="tu-espacio-avance" className="hoy-grupo-titulo">Tu avance</h2>
-      <div className="tu-avance-anillos">
-        <div className="tu-avance-item">
-          <AnilloAvance tamano="marca" titulo="Tus productos" valor={productos.listos} total={productos.total} etiqueta={productos.listos === 1 ? 'listo' : 'listos'} />
-          <span className="tu-avance-texto"><strong>Tus productos listos</strong><span>{notaProductos}</span></span>
-        </div>
-        <div className="tu-avance-item">
-          <AnilloAvance tamano="marca" titulo="Esta semana" valor={semana.hechas} total={semana.total} etiqueta={semana.hechas === 1 ? 'actividad hecha' : 'actividades hechas'} tono="exito" />
-          <span className="tu-avance-texto"><strong>Actividades de esta semana</strong><span>{notaSemana}</span></span>
-        </div>
-      </div>
-    </section>
+    <li>
+      <button type="button" className="hoy-fila" onClick={() => navegar?.(item.ruta)}>
+        <Icono className="hoy-fila-icono" aria-hidden="true" />
+        <span className="hoy-fila-texto">
+          <strong>{item.nombre}</strong>
+          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} /></span>
+        </span>
+        <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{item.texto}</MarcaEstado>
+      </button>
+    </li>
   );
 }
 
-// Tu espacio (tanda 6 del plan del equipo): lo que le toca a cada persona.
-// Arriba «Qué te toca hoy»; debajo lo que está en tus manos, tu parte del
-// cronograma y los proyectos en que participas. Solo lectura: cada fila abre
-// su lugar.
+// Mi día (vistas por rol, 16 dic, E1): lo que le toca a cada persona, en una
+// sola lista. Arriba el reporte del día; debajo actividades y productos
+// juntos, cada uno una vez, por cuándo le tocan. Lo que cambió vive en
+// Novedades. Coordinación abre el de cualquier persona desde Equipo › Personas.
 export default function TuEspacio({ navegar, persona: elegida = null, onPersona }) {
   const { data, accionDelEquipo } = useStore();
   const hoy = hoyISO();
@@ -76,17 +67,14 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const personaId = personaDelEspacio(data, { elegida: puedeElegir ? elegida : null, sesion, demo: Boolean(import.meta.env?.DEV) });
   const activas = useMemo(() => (data.responsables ?? []).filter((r) => r.estado !== 'retirado'), [data.responsables]);
   const persona = activas.find((r) => r.id === personaId) ?? null;
-  // Coordinación revisa lo que el equipo envía; en la vista del equipo, nadie.
-  const coordinacion = !equipo && Boolean(personaId) && personaId === data.ajustes?.miResponsableId;
-  const lectura = useMemo(() => queTeToca(data, { personaId, hoy, coordinacion }), [data, personaId, hoy, coordinacion]);
-  const espacio = useMemo(() => (personaId ? espacioDe(data, personaId, hoy) : null), [data, personaId, hoy]);
-  const avance = useMemo(() => (personaId ? avanceDePersona(data, personaId, hoy) : null), [data, personaId, hoy]);
+  const dia = useMemo(() => miDia(data, personaId, hoy), [data, personaId, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
-  const [verTodo, setVerTodo] = useState(false);
+  const [abiertos, setAbiertos] = useState({});
   // Pregunta semanal y reporte del día (tanda 12): solo en la vista del
   // equipo, de la persona de la sesión (en la demo, la elegida).
   const conRutinas = equipo && Boolean(accionDelEquipo) && Boolean(persona);
   const [rutinas, recargarRutinas] = useRutinas(conRutinas ? personaId : null);
+  const propio = equipo || personaId === (sesion ?? data.ajustes?.miResponsableId);
 
   const elegir = puedeElegir && (
     <Selector
@@ -102,11 +90,11 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   return (
     <div className="page-frame tu-espacio-frame">
       <PageHeader
-        eyebrow="Hoy"
-        title="Tu espacio"
-        meta={espacio ? <Cifras items={[
-          { valor: espacio.productos.length, etiqueta: espacio.productos.length === 1 ? 'producto en tus manos' : 'productos en tus manos' },
-          { valor: espacio.cronograma.filter((a) => a.enCurso).length, etiqueta: 'en curso' },
+        eyebrow={equipo ? fechaConDia(hoy) : 'Equipo'}
+        title={equipo ? 'Mi día' : persona ? `Espacio de ${persona.nombre}` : 'Espacio de una persona'}
+        meta={persona ? <Cifras items={[
+          { valor: dia.productos, etiqueta: dia.productos === 1 ? 'producto a cargo' : 'productos a cargo' },
+          dia.enRevision > 0 && { valor: dia.enRevision, etiqueta: 'en revisión' },
         ]} /> : null}
         action={persona && activas.length > 1 ? elegir : null}
       />
@@ -119,98 +107,47 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
               {puedeElegir && activas.length > 0 && <div className="tu-espacio-elegir">{elegir}</div>}
             </section>
           ) : (
-            <div className="lista-lectura">
-              <div className="tu-espacio-principal">
-                {conRutinas && (
-                  <>
-                    <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />
-                    <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
-                  </>
-                )}
+            <div className="lista-lectura mi-dia">
+              {conRutinas && (
+                <>
+                  <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />
+                  <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
+                </>
+              )}
+              <section className="panel hoy-principal mi-dia-lista" aria-labelledby="mi-dia-frase">
+                <p id="mi-dia-frase" className="mi-dia-frase">{fraseMiDia(dia)}</p>
+                {GRUPOS_MI_DIA.map((g) => {
+                  const items = dia.grupos[g.id];
+                  if (!items.length) return null;
+                  const visibles = abiertos[g.id] ? items : items.slice(0, TOPE);
+                  return (
+                    <section key={g.id} className="hoy-grupo" data-grupo={`mi-dia-${g.id}`} aria-label={g.titulo}>
+                      <div className="hoy-grupo-cabeza">
+                        <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
+                      </div>
+                      <ul>
+                        {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} />)}
+                      </ul>
+                      {items.length > visibles.length && (
+                        <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setAbiertos((a) => ({ ...a, [g.id]: true }))}>
+                          Ver los {items.length}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+              </section>
+              {/* El ritmo de una persona es lectura de coordinación. */}
+              {!equipo && (
                 <section className="panel hoy-principal">
-                  <QueTeToca lectura={lectura} proyectoDe={proyectoDe} navegar={navegar} />
+                  <RitmoSemanal
+                    ritmo={ritmoSemanal(data, personaId, hoy)}
+                    quien={persona?.nombre}
+                    titulo={propio ? 'Tu ritmo semanal' : `Ritmo semanal de ${persona?.nombre ?? 'esta persona'}`}
+                    className="tu-espacio-ritmo"
+                  />
                 </section>
-
-                <TuAvance avance={avance} />
-
-                <section className="panel hoy-principal" aria-labelledby="tu-espacio-manos">
-                  <h2 id="tu-espacio-manos" className="hoy-grupo-titulo">En tus manos <span className="tnum">{espacio.productos.length}</span></h2>
-                  {espacio.productos.length === 0 ? (
-                    <p className="hoy-vacio">No tienes productos abiertos.</p>
-                  ) : (
-                    <ul className="hoy-grupo">
-                      {espacio.productos.slice(0, verTodo ? undefined : TOPE).map((x) => (
-                        <li key={x.id}>
-                          <button type="button" className="hoy-fila" onClick={() => navegar?.(x.ruta)}>
-                            <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
-                            <span className="hoy-fila-texto">
-                              <strong>{x.nombre}</strong>
-                              <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyectoDe(x.proyectoId)} mostrarCodigo={false} /></span>
-                            </span>
-                            <MarcaEstado tono={x.estado.tono} className="hoy-fila-plazo">{x.estado.texto}</MarcaEstado>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {espacio.productos.length > TOPE && !verTodo && (
-                    <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerTodo(true)}>Ver los {espacio.productos.length}</button>
-                  )}
-                </section>
-              </div>
-
-              <aside className="panel hoy-agenda" aria-labelledby="tu-espacio-cronograma">
-                <h2 id="tu-espacio-cronograma" className="hoy-grupo-titulo">Tu parte del cronograma</h2>
-                {espacio.cronograma.length === 0 ? (
-                  <p className="hoy-vacio">Nada tuyo en las próximas dos semanas.</p>
-                ) : (
-                  <ul>
-                    {espacio.cronograma.slice(0, 12).map((a) => {
-                      const Icono = a.enCurso ? IconEnCurso : IconPendiente;
-                      return (
-                        <li key={a.clave}>
-                          <button type="button" className="hoy-fila tu-espacio-actividad" onClick={() => navegar?.(a.ruta)}>
-                            <Icono className="hoy-fila-icono" aria-hidden="true" />
-                            <span className="hoy-fila-texto">
-                              <strong>{a.nombre}</strong>
-                              <span className="hoy-fila-linea">
-                                <ProyectoIdentidad proyecto={proyectoDe(a.proyectoId)} mostrarCodigo={false} />
-                                <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{a.texto}</span>
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {espacio.proyectos.length > 0 && (
-                  <>
-                    <h2 className="hoy-grupo-titulo tu-espacio-proyectos-titulo">Tus proyectos</h2>
-                    <ul>
-                      {espacio.proyectos.map((g) => (
-                        <li key={g.proyecto.id}>
-                          <button type="button" className="hoy-fila tu-espacio-actividad" onClick={() => navegar?.(`/proyectos/${encodeURIComponent(g.proyecto.id)}/plan-trabajo`)}>
-                            <span className="hoy-fila-texto">
-                              <strong><ProyectoIdentidad proyecto={g.proyecto} mostrarCodigo={false} /></strong>
-                              <span className="hoy-fila-linea tnum">
-                                <span>{g.actividades ? `${g.hechas} de ${g.actividades} ${g.actividades === 1 ? 'actividad hecha' : 'actividades hechas'}` : 'Sin actividades tuyas'}</span>
-                                {g.productosAbiertos > 0 && <span>{g.productosAbiertos} {g.productosAbiertos === 1 ? 'producto abierto' : 'productos abiertos'}</span>}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <RitmoSemanal
-                  ritmo={ritmoSemanal(data, personaId, hoy)}
-                  quien={persona?.nombre}
-                  titulo={personaId === (sesion ?? data.ajustes?.miResponsableId) ? 'Tu ritmo semanal' : `Ritmo semanal de ${persona?.nombre ?? 'esta persona'}`}
-                  className="tu-espacio-ritmo"
-                />
-              </aside>
+              )}
             </div>
           )}
         </div>

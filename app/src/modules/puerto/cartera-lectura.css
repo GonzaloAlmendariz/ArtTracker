@@ -1,11 +1,17 @@
 /* Cartera como lista de lectura: titular, tabla de 4 columnas y carril de
    fechas clave de 300 px; el alto sigue al contenido. */
 .cartera-lectura {
-  grid-template-areas: "frase frase" "tabla fechas";
+  grid-template-areas: "frase frase" "tabla fechas" "medidas medidas";
   row-gap: var(--space-3);
   padding-bottom: var(--space-5);
 }
-@media (max-width: 1099px) { .cartera-lectura { grid-template-areas: "frase" "tabla" "fechas"; } }
+@media (max-width: 1099px) { .cartera-lectura { grid-template-areas: "frase" "tabla" "fechas" "medidas"; } }
+/* Vistas por rol (16 dic, A2): medidas del área, plegadas al pie. */
+.cartera-medidas { grid-area: medidas; padding: 0; }
+.cartera-medidas > summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--text); min-height: 44px; }
+.cartera-medidas[open] > summary { border-bottom: var(--border-width) solid var(--border); }
+.cartera-medidas .coordinacion-medidas { grid-template-rows: none; padding: var(--space-3); gap: var(--space-3); }
+@media (max-width: 1099px) { .cartera-medidas .coordinacion-medidas { grid-template-columns: minmax(0, 1fr); } }
 .cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .cartera-frase p { margin: 0; }
 .cartera-frase-titular { font-size: var(--text-section); font-weight: 600; color: var(--text); }

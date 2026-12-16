@@ -42,3 +42,9 @@
 .tu-espacio-ritmo { margin-top: var(--space-3); padding: 0 var(--space-5) var(--space-4); }
 .trabajo-equipo-graficos { display: grid; gap: var(--space-5); padding: var(--space-4) var(--space-5); }
 .hoy-agenda .tu-espacio-ritmo li { border-top: 0; }
+
+/* Mi día (vistas por rol, 16 dic, E1): una sola columna, una sola lista. */
+.lista-lectura.mi-dia { grid-template-columns: minmax(0, 1fr); }
+.mi-dia-lista { padding-top: var(--space-4); }
+.mi-dia-frase { margin: 0; padding: 0 var(--space-5) var(--space-2); font-size: var(--text-section); font-weight: 600; color: var(--text); line-height: 1.4; }
+@media (max-width: 767px) { .mi-dia-frase { padding-inline: var(--space-4); } }

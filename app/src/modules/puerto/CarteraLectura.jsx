@@ -5,6 +5,7 @@ import { QuietAction } from '../../components/ui.jsx';
 import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
 import { resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
+import CoordinacionCartera from './CoordinacionCartera.jsx';
 import './cartera-lectura.css';
 import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
@@ -116,6 +117,12 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
           <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>{fechas.length - TOPE_FECHAS} más en el cronograma general</QuietAction>
         )}
       </aside>
+      {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
+          que antes vivían en Coordinación, plegadas al pie. */}
+      <details className="panel cartera-medidas">
+        <summary>Cómo trabajamos</summary>
+        <CoordinacionCartera data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} soloMedidas />
+      </details>
     </div>
   );
 }

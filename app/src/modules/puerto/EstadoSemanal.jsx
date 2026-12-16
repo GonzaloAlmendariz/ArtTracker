@@ -47,7 +47,7 @@ function FilaEstudio({ fila, onAbrir }) {
 function RespuestasEquipo({ equipo }) {
   return (
     <div className="semanal-bloque semanal-equipo">
-      <h4 className="micro-label">Cómo dice el equipo que va</h4>
+      <h4 className="micro-label">Estado según el equipo</h4>
       {equipo.respuestas.length ? (
         <ul>
           {equipo.respuestas.map((r) => (

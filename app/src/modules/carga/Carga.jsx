@@ -1,6 +1,7 @@
 // Carga — matriz semana×responsable con intensidad secuencial del primario.
 // La sobrecarga real (>5 días-persona/semana) usa el semántico danger.
 // Sirve para leer la carga paralela de hoy y planificar las semanas siguientes.
+import ModosCarga from '../../components/ModosCarga.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Button } from '@astryxdesign/core/Button';
@@ -140,7 +141,8 @@ export default function Carga({
     <div className="page-frame has-toolbar">
       <PageHeader
         eyebrow="Equipo"
-        title="Proyección de carga"
+        title="Carga"
+        modes={<ModosCarga actual="proyeccion-carga" />}
         meta={<Cifras items={modo === 'carga'
           ? [
             { valor: `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)}`, etiqueta: 'días esta semana' },

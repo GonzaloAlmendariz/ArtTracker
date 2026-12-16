@@ -57,6 +57,7 @@ const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
+const MisProyectos = lazy(() => import('../modules/equipo/MisProyectos.jsx'));
 const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
 const Novedades = lazy(() => import('../modules/novedades/Novedades.jsx'));
 const TrabajoEquipo = lazy(() => import('../modules/equipo/TrabajoEquipo.jsx'));
@@ -257,6 +258,8 @@ function PanoramaRoute() {
   // El equipo (tanda 6) empieza en su espacio: Prioridades es de coordinación.
   const { data: datosPanorama } = useStore();
   if (esPublicoEquipo(datosPanorama?.ajustes) && !SECCIONES_DEL_EQUIPO.has(`panorama:${seccion ?? 'hoy'}`)) return <Navigate to="/equipo/tu-espacio" replace />;
+  // Vistas por rol (16 dic, E2): el equipo lee sus proyectos, no la cartera.
+  if (esPublicoEquipo(datosPanorama?.ajustes) && seccion === 'vista-general') return <MisProyectos navegar={A.navigate} />;
   return (
     <Puerto
       panoramaSeccion={seccion ?? 'hoy'}

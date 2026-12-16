@@ -1,4 +1,5 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
+import ModosCarga from '../../components/ModosCarga.jsx';
 import { senalar } from '../../app/llegada.js';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -310,7 +311,7 @@ function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, o
   );
 }
 
-function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReactivar }) {
+function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReactivar, onVerEspacio }) {
   const grupoPorId = new Map((data.gruposEquipo ?? []).map((grupo) => [grupo.id, grupo]));
   // Lo que cada persona asumió en reuniones. Es responsabilidad, no capacidad:
   // no entra en la métrica de carga, que mide días-persona con esfuerzo declarado.
@@ -392,7 +393,14 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 <div className="equipo-gestion-persona">
                   <Avatar resp={persona} />
                   <div className="equipo-nombre-marca">
-                    <strong>{persona.nombre}</strong>
+                    {/* Vistas por rol (16 dic, A1): el espacio de cada persona
+                        ya no es pestaña de coordinación; se abre con su nombre. */}
+                    {!retirada && onVerEspacio ? (
+                      <button type="button" className="equipo-nombre-espacio" onClick={() => onVerEspacio(persona)}
+                        title={`Ver el espacio de ${persona.nombre}`}>
+                        <strong>{persona.nombre}</strong>
+                      </button>
+                    ) : <strong>{persona.nombre}</strong>}
                     {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
                     {/* Retiro (U28): ya no es una columna; el estado va junto al
                         nombre y el motivo para no retirar, en el botón Retirar. */}
@@ -630,7 +638,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           vive en la superficie (Distribución de estados, matriz, resumen). */}
       <PageHeader
         eyebrow="Equipo"
-        title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Funciones por proyecto' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
+        title={vista === 'carga-actual' || vista === 'disponibilidad' ? 'Carga' : vista === 'cobertura' ? 'Funciones' : 'Integrantes'}
+        modes={vista === 'carga-actual' || vista === 'disponibilidad' ? <ModosCarga actual={vista} /> : null}
         meta={<Cifras items={vista === 'carga-actual'
           ? [
             { valor: stats.total, etiqueta: stats.total === 1 ? 'integrante' : 'integrantes' },
@@ -675,7 +684,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               <SelectorFecha etiqueta="Semana" valor={semanaDisponibilidad} onCambio={(v) => v && setSemanaDisponibilidad(lunesDe(v))} />
               <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
             </div>
-            <span className="equipo-availability-note">Estas horas se usan en Carga actual y Proyección de carga</span>
+            <span className="equipo-availability-note">Estas horas se usan en Esta semana y Próximas semanas</span>
           </ViewToolbar>
         </div>
       )}
@@ -749,7 +758,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             />
             <p className="equipo-distribucion-nota">
               <span>Actividades en proyectos activos</span>
-              <span>Las semanas futuras están en Proyección de carga</span>
+              <span>Las semanas futuras están en Próximas semanas</span>
             </p>
           </ViewRegion>
         </ViewGrid>
@@ -757,7 +766,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <ViewGrid className="equipo-grid-cobertura">
           <ViewRegion
             eyebrow="Proyectos activos"
-            title="Quién cumple cada función"
+            title="Funciones por persona"
             meta="Se edita en Funciones del proyecto"
             className="equipo-region-cobertura"
             flush
@@ -782,6 +791,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         ) : (
         <ViewGrid template="cols-main-context" className="equipo-grid-integrantes">
           <DirectorioEquipo data={data} perfil={perfil} onSoyYo={elegirYo} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
+            onVerEspacio={(persona) => setEquipoSeccion?.(`tu-espacio?persona=${encodeURIComponent(persona.id)}`)}
             onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))} />
           <GestionGrupos
             data={data}
