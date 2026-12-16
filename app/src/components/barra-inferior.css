@@ -290,6 +290,13 @@
 @media (max-width: 767px) {
   .app-shell .gantt-barra-derecha { flex: 1 1 100%; max-width: 100%; }
   .app-shell .gantt-barra-derecha > * { min-width: 0; }
+  /* Hoy, ventana, escala y «⋯» en una fila si caben (dic 2026): antes eran
+     tres filas y el cronograma empezaba a media pantalla. */
+  .app-shell .gantt-barra-derecha { gap: var(--space-1); }
+  .app-shell .gantt-barra-derecha > .gantt-escala { flex: 1 1 9rem; width: auto; order: 1; }
+  /* La línea que separa grupos en la barra ancha quedaba suelta al inicio de una fila. */
+  .app-shell .gantt-barra-sep { display: none; }
+  .app-shell .gantt-barra-derecha > .gantt-escala button { padding-inline: var(--space-1); }
 }
 /* Celular y iPad: los filtros y sus chips bajan de línea en vez de salirse. */
 @media (max-width: 1023px) {
@@ -602,6 +609,9 @@
   .app-shell .equipo-tarea-estado,
   .app-shell .equipo-tarea-proy { grid-column: 2 / -1; }
   .app-shell .equipo-tarea-estado.is-callado { position: absolute; }
+  /* Abajo, el proyecto va como texto, sin caja: una caja por actividad
+     alargaba cada fila (dic 2026). */
+  .app-shell .equipo-tarea-proy { justify-self: start; min-height: 0; padding: 0; border-color: transparent; background: none; }
 }
 @media (max-width: 767px) {
   /* Equipo › Proyección: la gráfica ya se dibuja a escala (graficos.jsx);
@@ -825,6 +835,11 @@
   /* Modos en la cabecera (Resumen | Por etapa): toda la fila, sin la línea
      que los separaba de las acciones. */
   .app-shell .page-header-modes { flex: 1 1 100%; padding-right: 0; border-right: 0; }
+  /* Debajo de las pestañas de la sección, el modo va más chico y a la
+     izquierda: dos cápsulas iguales a todo el ancho se leían como dos menús
+     del mismo nivel (dic 2026). */
+  .app-shell .page-header-modes .seg-switch { flex: none; width: auto; justify-self: start; }
+  .app-shell .page-header-modes .seg-switch button { min-height: var(--h-control); padding-inline: var(--space-4); font-size: var(--text-caption); }
 }
 @media (max-width: 767px) {
   /* Cabeza del panel: el nombre y, debajo, dos cifras de un vistazo, como el

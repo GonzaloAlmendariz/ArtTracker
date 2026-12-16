@@ -105,6 +105,7 @@
 @media (max-width: 767px) {
   .novedades, .novedades[data-con-correo] { grid-template-columns: minmax(0, 1fr); }
   .novedades-correo { order: 2; }
-  .novedad { grid-template-columns: auto minmax(0, 1fr); }
-  .novedad-marca { grid-column: 2; justify-self: start; }
+  /* «Nueva» sigue a la derecha del título: abajo sumaba una línea por aviso
+     (dic 2026). */
+  .novedad { gap: var(--space-2); padding-inline: var(--space-2); }
 }

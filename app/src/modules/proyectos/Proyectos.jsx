@@ -2260,6 +2260,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <span><b>Micro</b> de 1 a 4 días dentro de una macro</span>
             <span><b>Repetir</b> crea un reporte de cada semana</span>
             <span><b>Entregable</b> lo que se revisa o se entrega</span>
+            {conEquipo && <span className="acts-glosario-esfuerzo"><EsfuerzoNivel esfuerzo={5} /> esfuerzo del 1 al 10: cuánto pesa cada día en la carga de la persona (5 es lo normal)</span>}
             <span><b>⠿</b> arrastra para ordenar o mover</span>
             <span><b>F2 o doble clic</b> edita la fila en el lugar</span>
           </p>

@@ -52,8 +52,19 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 .cartera-fechas > .btn-quiet { margin: var(--space-2) var(--space-4) 0; }
 @media (max-width: 767px) {
   .cartera-cabeza { display: none; }
-  .cartera-fila { grid-template-columns: minmax(0, 1fr) auto; padding-inline: var(--space-4); }
-  .cartera-proyecto { grid-column: 1 / -1; }
+  /* Teléfono (dic 2026): etapa y cierre en una línea y la barra de avance a
+     todo el ancho debajo; antes la barra medía un tercio y la fecha quedaba
+     sola en su propia línea. */
+  .cartera-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "proyecto proyecto" "etapa cierre" "avance avance";
+    row-gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .cartera-proyecto { grid-area: proyecto; }
+  .cartera-etapa { grid-area: etapa; }
+  .cartera-cierre { grid-area: cierre; text-align: right; }
+  .cartera-avance { grid-area: avance; }
 }
 .page-frame-body.es-workbench:has(> .cartera-lectura) { overflow-y: auto; overflow-x: clip; }
 .cartera-nombre .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
