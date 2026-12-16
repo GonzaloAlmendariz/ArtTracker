@@ -181,7 +181,10 @@
 .chat-globo:focus-within .chat-globo-menu,
 .chat-globo[data-presionando] .chat-globo-menu { opacity: 1; }
 @media (pointer: coarse) {
-  .chat-globo .chat-globo-menu { visibility: hidden; pointer-events: none; }
+  /* No se ve, pero sigue en el orden del teclado y para VoiceOver; aparece al
+     llegar con el teclado. */
+  .chat-conv .chat-globo .chat-globo-menu { opacity: 0; }
+  .chat-conv .chat-globo .chat-globo-menu:has(:focus-visible) { opacity: 1; }
   .chat-globo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform var(--mov-medio, 200ms) ease; }
   .chat-globo[data-presionando] { transform: scale(0.97); }
 }
