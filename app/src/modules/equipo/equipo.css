@@ -218,7 +218,10 @@
   background: var(--surface-2);
   color: var(--text-faint);
 }
-.equipo-work-distribution { min-width: 0; }
+.equipo-work-distribution { min-width: 0; display: grid; gap: var(--space-1); }
+.equipo-work-leyenda { color: var(--text-faint); font-size: var(--text-caption); }
+/* La línea que separa la carga es siempre neutra (revisión 16 dic, punto 5):
+   en rojo se leía como franja lateral. El estado lo dicen el número y la frase. */
 .equipo-carga {
   min-width: calc(var(--column-label) + var(--space-3));
   display: grid;
@@ -236,13 +239,7 @@
 }
 .equipo-carga strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; }
 .equipo-carga small { color: var(--text-faint); font-size: var(--text-micro); }
-.equipo-carga.is-full {
-  border-color: color-mix(in srgb, var(--warning) 52%, var(--border));
-}
 .equipo-carga.is-full small { color: var(--warning-text, var(--text-soft)); }
-.equipo-carga.is-over {
-  border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
-}
 .equipo-carga.is-over strong,
 .equipo-carga.is-over small { color: var(--danger); }
 /* Medición acotada: quien está fuera del Equipo cuantitativo declara la
