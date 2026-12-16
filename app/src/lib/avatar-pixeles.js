@@ -1,5 +1,6 @@
-// Avatares de píxeles: cada persona dibuja el suyo en una cuadrícula de 12×12
-// con una paleta fija. Se guarda como texto de 144 caracteres, uno por celda
+// Avatares de píxeles: cada persona elige el suyo de una galería de
+// personajes de 12×12 con una paleta fija (sin dibujar: decisión del dueño,
+// 16 dic, para que sea simple). Se guarda como texto de 144 caracteres, uno por celda
 // (fila por fila): «0» es transparente y «1»…«f» son los colores de PALETA.
 export const TAM_AVATAR = 12;
 export const CELDAS_AVATAR = TAM_AVATAR * TAM_AVATAR;
@@ -22,19 +23,10 @@ export const PALETA = [
   '#7d5ba6', // e morado
   '#9aa1a9', // f gris
 ];
-export const NOMBRE_COLOR = ['Borrador', 'Negro', 'Blanco', 'Piel clara', 'Piel media', 'Piel oscura', 'Castaño', 'Amarillo', 'Coral', 'Rojo', 'Verde', 'Verde claro', 'Azul', 'Celeste', 'Morado', 'Gris'];
 
 const FORMATO = new RegExp(`^[0-9a-f]{${CELDAS_AVATAR}}$`);
 export const avatarValido = (px) => typeof px === 'string' && FORMATO.test(px) && /[1-9a-f]/.test(px);
 export const avatarVacio = () => '0'.repeat(CELDAS_AVATAR);
-
-// Pinta la celda (x, y) con el color `c` (0–15).
-export function pintarCelda(px, x, y, c) {
-  if (x < 0 || y < 0 || x >= TAM_AVATAR || y >= TAM_AVATAR) return px;
-  const i = y * TAM_AVATAR + x;
-  const valor = Number(c).toString(16);
-  return px[i] === valor ? px : `${px.slice(0, i)}${valor}${px.slice(i + 1)}`;
-}
 
 // Las celdas con color, para dibujarlas: [{ x, y, color }].
 export function celdasDeAvatar(px) {
@@ -72,6 +64,13 @@ export function avatarAlAzar(azar = Math.random) {
     '.': '0',
   };
   return plantilla.join('').split('').map((letra) => colores[letra] ?? '0').join('');
+}
+
+// Una galería de `n` personajes distintos para elegir.
+export function galeriaDeAvatares(n = 12, azar = Math.random) {
+  const vistos = new Set();
+  for (let intentos = 0; vistos.size < n && intentos < n * 20; intentos += 1) vistos.add(avatarAlAzar(azar));
+  return [...vistos];
 }
 
 // De quién es un avatar: la persona; coordinación sin persona usa «coordinacion».

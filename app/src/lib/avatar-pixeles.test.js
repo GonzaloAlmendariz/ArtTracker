@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  avatarAlAzar, avatarValido, avatarVacio, celdasDeAvatar, CELDAS_AVATAR, claveDeAvatar, PALETA, pintarCelda,
+  avatarAlAzar, avatarValido, avatarVacio, celdasDeAvatar, CELDAS_AVATAR, claveDeAvatar, galeriaDeAvatares, PALETA,
 } from './avatar-pixeles.js';
 
 test('un avatar son 144 celdas de la paleta y no puede estar vacío', () => {
@@ -14,12 +14,13 @@ test('un avatar son 144 celdas de la paleta y no puede estar vacío', () => {
   assert.equal(avatarValido(null), false);
 });
 
-test('pintar cambia solo esa celda y celdasDeAvatar las devuelve con su color', () => {
-  let px = avatarVacio();
-  px = pintarCelda(px, 2, 1, 12);
-  px = pintarCelda(px, 99, 0, 3);
-  assert.equal(px[1 * 12 + 2], 'c');
-  assert.deepEqual(celdasDeAvatar(px), [{ x: 2, y: 1, color: PALETA[12] }]);
+test('celdasDeAvatar devuelve las celdas con color y la galería no repite', () => {
+  const px = `${'0'.repeat(13)}c${'0'.repeat(130)}`;
+  assert.deepEqual(celdasDeAvatar(px), [{ x: 1, y: 1, color: PALETA[12] }]);
+  const galeria = galeriaDeAvatares(12);
+  assert.equal(galeria.length, 12);
+  assert.equal(new Set(galeria).size, 12);
+  assert.ok(galeria.every(avatarValido));
 });
 
 test('el personaje al azar es válido y simétrico', () => {
