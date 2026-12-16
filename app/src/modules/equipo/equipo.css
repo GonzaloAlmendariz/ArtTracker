@@ -478,3 +478,24 @@
 
 /* La nota de la distribución en dos piezas, sin punto. */
 .equipo-distribucion-nota { display: grid; gap: 2px; }
+
+/* Directorio angosto con ratón (Gonzalo, 16 dic: «¿por qué tiene tanto
+   espacio al lado y comprimes?»): la columna de acciones guardaba 176 px
+   vacíos (sus botones solo aparecen al pasar) y los proyectos quedaban uno
+   por renglón. Con ratón, las acciones flotan sobre el borde derecho de la
+   fila al pasar y los proyectos usan todo el ancho, en línea. En pantallas
+   táctiles las acciones siguen visibles en su columna. */
+@media (hover: hover) and (pointer: fine) {
+  @container equipo-directorio (max-width: 880px) {
+    .equipo-gestion-table .equipo-col-acciones { width: 0; padding: 0; }
+    .equipo-gestion-row { position: relative; }
+    .equipo-gestion-row > td.equipo-gestion-actions-cell {
+      position: absolute; inset-block: 0; right: 0; width: auto; padding: 0 var(--space-3);
+      display: flex; align-items: center; border: 0; background: transparent; pointer-events: none;
+    }
+    .equipo-gestion-row > td.equipo-gestion-actions-cell .equipo-gestion-actions {
+      pointer-events: auto; padding: var(--space-1); border-radius: var(--radius-control);
+      background: var(--surface); box-shadow: var(--shadow-low);
+    }
+  }
+}
