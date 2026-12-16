@@ -340,6 +340,10 @@
   }
   .app-shell .app-main .icon-btn { width: var(--h-cta); height: var(--h-cta); }
   .app-shell .app-main .seg-switch button { height: var(--h-cta); }
+  /* «Lista / Gantt» junto al nombre de la sección: con 44 px la píldora
+     doblaba el alto del rótulo y empujaba el encabezado; a 36 px, como el
+     resto de los botones de la tableta. */
+  .app-shell .app-main .page-header .pestanas-destino.es-modo .pestanas-destino-item { min-height: var(--h-cta); }
   .app-shell .app-main .filter-chip { min-height: var(--h-cta); }
   .app-shell .app-main .hoy-rapido-boton { min-height: var(--h-cta); padding-inline: var(--space-4); }
 }
@@ -591,10 +595,8 @@
     column-gap: calc(var(--space-3) + var(--space-1) / 2);
   }
 
-  /* Resumen › Etapa: los selectores sin borde llevan su texto al riel de la
-     tarjeta, no 12 px adentro. */
-  .app-shell .ficha-ciclo-condicion > :first-child .astryx-button.ghost,
-  .app-shell .ficha-ciclo-condicion > .astryx-button.ghost:first-child { margin-inline-start: calc(-1 * var(--space-3)); }
+  /* Resumen › Etapa: los selectores ya llevan caja (menús con cuerpo de
+     botón, astryx-bridge.css), así que se quedan en su sitio. */
 
   /* Gantt: la pista habla de clic, arrastrar y Alt con flechas; en el
      teléfono no aplica. La ayuda completa sigue en el botón de ayuda. */

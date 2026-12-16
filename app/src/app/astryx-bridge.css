@@ -197,3 +197,43 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Menús con cuerpo de botón (dic 2026, «el ⋯ y los que parecen texto
+ * suelto»): un DropdownMenu de Astryx con variante ghost se dibujaba sin
+ * borde ni fondo, así que «Cambiar etapa», «Estado: …», «Otra reunión» o el
+ * «⋯» del encabezado se leían como texto junto a botones con caja. Dentro
+ * del área de trabajo llevan el mismo cuerpo que .btn-ghost. Quedan fuera
+ * los «⋯» de cada fila (Hoy), que acompañan a un botón y no deben repetir
+ * cajas en cada renglón, y los disparadores con forma propia (rombos del
+ * cronograma, tarjetas del Puerto). */
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-e1);
+  font-weight: var(--control-weight);
+}
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
+.app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+/* Los «⋯» de fila: sin caja, pero con el alto del botón vecino y un fondo
+ * suave al pasar, para que se lean como tocables. */
+.app-main .hoy-rapido .astryx-button.ghost[aria-haspopup="menu"]:hover,
+.app-main .hoy-rapido .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"] {
+  background: var(--surface-2);
+}
+/* Con ratón, el mismo alto que los .btn-ghost vecinos (Astryx sm mide 28 y
+ * md 36; «Editar datos» o «Fijar», 32). En pantallas táctiles manda la regla
+ * de 36 / 44 px de cada tamaño. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+    height: var(--h-control-standard);
+    min-height: 0;
+  }
+  .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-label]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):not(:has(span:not([class*="icon"]):not(:empty))) {
+    width: var(--h-control-standard);
+  }
+}

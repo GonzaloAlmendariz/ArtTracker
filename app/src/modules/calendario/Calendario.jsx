@@ -1592,8 +1592,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           )}
         /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
            el panel lateral ya no repite «Programar evento». */
-        /* En el teléfono, el «+» redondo de abajo es el único (dueño, 13 dic). */
-        action={<button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
+        /* La barra de abajo no lleva «+» (dueño, 13 dic): en el teléfono este
+           botón queda redondo, junto a Calendario | Cruces (calendario.css). */
+        action={<button ref={nuevoEventoRef} className="btn-cta cal-nuevo-evento" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" /><span className="cal-nuevo-evento-texto">Nuevo evento</span></button>}
       />
       {seccion === 'principal' ? (
       <ViewToolbar
