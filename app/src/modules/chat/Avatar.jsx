@@ -1,6 +1,6 @@
 // Cómo se ve una persona en el chat: su avatar de píxeles si dibujó uno; si
 // no, sus iniciales en un círculo.
-import { avatarValido, celdasDeAvatar, TAM_AVATAR } from '../../lib/avatar-pixeles.js';
+import { avatarValido, TAM_AVATAR, tramosDeAvatar } from '../../lib/avatar-pixeles.js';
 import { iniciales } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
 
@@ -11,7 +11,7 @@ export function Iniciales({ nombre, tamano = 'normal' }) {
 export function DibujoPixeles({ px, className = '' }) {
   return (
     <svg className={className} viewBox={`0 0 ${TAM_AVATAR} ${TAM_AVATAR}`} shapeRendering="crispEdges" aria-hidden="true">
-      {celdasDeAvatar(px).map(({ x, y, color }) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={color} />)}
+      {tramosDeAvatar(px).map(({ x, y, ancho, color }) => <rect key={`${x}-${y}`} x={x} y={y} width={ancho} height="1" fill={color} />)}
     </svg>
   );
 }

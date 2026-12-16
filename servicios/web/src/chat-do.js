@@ -199,8 +199,13 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const salida = {};
       let mios = null;
       for (const f of sql.exec('SELECT dueno, px, rasgos FROM avatares').toArray()) {
-        if (avatarValido(f.px)) salida[f.dueno] = f.px;
-        if (dueno && f.dueno === dueno && f.rasgos) { try { mios = rasgosValidos(JSON.parse(f.rasgos)); } catch { mios = null; } }
+        // Con rasgos, el dibujo se vuelve a armar: así los guardados antes de un
+        // cambio de dibujo (12×12 → 24×24, 16 dic) salen con el nuevo.
+        let rasgos = null;
+        if (f.rasgos) { try { rasgos = rasgosValidos(JSON.parse(f.rasgos)); } catch { rasgos = null; } }
+        const px = rasgos ? construirAvatar(rasgos) : f.px;
+        if (avatarValido(px)) salida[f.dueno] = px;
+        if (dueno && f.dueno === dueno) mios = rasgos;
       }
       return { avatares: salida, mios };
     },
