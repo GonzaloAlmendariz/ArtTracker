@@ -141,3 +141,13 @@
 @media (max-height: 760px) {
   .project-budget-visuales .view-region-body { gap: var(--space-1); }
 }
+/* Presupuesto sin partidas ni horas (17 dic): un aviso en vez de seis barras
+   vacías. */
+.project-budget-vacio { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-control); background: var(--contenedor-interior); }
+.project-budget-vacio strong { font-size: var(--text-note); font-weight: 600; }
+.project-budget-vacio p { margin: 0; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45; }
+/* Vacío, las regiones toman el alto de su contenido: estiradas al alto de
+   la ventana quedaban tres tarjetas con media pantalla en blanco. */
+.project-budget.is-vacio { grid-template-rows: auto auto auto; align-content: start; }
+.project-budget.is-vacio .project-budget-cuerpo,
+.project-budget.is-vacio .project-budget-tablas { grid-template-rows: auto; grid-auto-rows: auto; }

@@ -37,6 +37,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
     };
   }), [presupuesto.partidas]);
   const formatoDinero = (valor) => dinero(valor, resumen.moneda);
+  const sinDatos = presupuesto.partidas.length === 0 && presupuesto.horas.length === 0;
   const formatoHoras = (valor) => `${valor} h`;
 
   const guardar = (siguiente) => mutate(mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: siguiente }));
@@ -53,9 +54,9 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   const actualizarHoras = (id, patch) => guardar({ ...presupuesto, horas: presupuesto.horas.map((item) => item.id === id ? { ...item, ...patch } : item) });
 
   return (
-    <section className="project-budget" aria-label="Presupuesto del proyecto">
+    <section className={`project-budget ${sinDatos ? 'is-vacio' : ''}`.trim()} aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí, Panorama solo muestra los totales'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí; Todos los proyectos muestra solo los totales'}</p></span>
         <div className="project-budget-propuesta" role="group" aria-label="Propuesta económica">
           <label>Monto ofertado<input type="number" min="0" step="0.01" inputMode="decimal" disabled={lectura}
             value={propuestaPropia.montoOfertado ?? ''}
@@ -79,27 +80,36 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
         <ViewRegion
           eyebrow="Ejecución"
           title="Plan frente a ejecución"
-          meta={<span className="project-budget-legend"><b aria-hidden="true" />Ejecutado<i aria-hidden="true" />Plan</span>}
+          meta={sinDatos ? null : <span className="project-budget-legend"><b aria-hidden="true" />Ejecutado<i aria-hidden="true" />Plan</span>}
           className="project-budget-visuales"
           label="Comparaciones visuales del presupuesto"
         >
-          <div className="project-budget-bullet is-total">
-            <span><strong>Total del proyecto</strong><small className="tnum">{dinero(resumen.ejecutado, resumen.moneda)} de {dinero(resumen.asignado, resumen.moneda)}</small></span>
-            <BulletChart etiqueta="Ejecutado frente a asignado" valor={resumen.ejecutado} objetivo={resumen.asignado} formato={formatoDinero} />
-          </div>
-          <div className="project-budget-bullet-grupo" role="group" aria-label="Ejecución por categoría">
-            {categorias.map((categoria) => (
-              <div className="project-budget-bullet" key={categoria.id}>
-                <span><strong>{categoria.label}</strong><small className="tnum">{dinero(categoria.ejecutado, resumen.moneda)} de {dinero(categoria.planificado, resumen.moneda)} previstos</small></span>
-                <BulletChart etiqueta={`${categoria.label}: ejecutado frente a plan`} valor={categoria.ejecutado} objetivo={categoria.planificado} formato={formatoDinero} />
-              </div>
-            ))}
-          </div>
-          <div className="project-budget-bullet is-horas">
-            <span><strong>Horas del equipo</strong><small className="tnum" data-tone={resumen.desviacionHoras > 0 ? 'danger' : undefined}>{resumen.desviacionHoras > 0 ? '+' : ''}{resumen.desviacionHoras} h frente al plan</small></span>
-            <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
-          </div>
-          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades` : 'Registra horas para comparar lo real con lo planificado'}</p>
+          {/* Sin partidas ni horas, seis barras vacías con «S/ 0 de S/ 0»
+              no dicen nada (17 dic): una sola línea explica qué aparecerá. */}
+          {sinDatos ? (
+            <div className="project-budget-vacio">
+              <strong>Todavía no hay partidas ni horas</strong>
+              <p>{lectura ? 'Este proyecto cerró sin presupuesto registrado.' : 'Cuando agregues partidas y horas, aquí verás lo ejecutado frente a lo previsto, por categoría.'}</p>
+            </div>
+          ) : (<>
+            <div className="project-budget-bullet is-total">
+              <span><strong>Total del proyecto</strong><small className="tnum">{dinero(resumen.ejecutado, resumen.moneda)} de {dinero(resumen.asignado, resumen.moneda)}</small></span>
+              <BulletChart etiqueta="Ejecutado frente a asignado" valor={resumen.ejecutado} objetivo={resumen.asignado} formato={formatoDinero} />
+            </div>
+            <div className="project-budget-bullet-grupo" role="group" aria-label="Ejecución por categoría">
+              {categorias.map((categoria) => (
+                <div className="project-budget-bullet" key={categoria.id}>
+                  <span><strong>{categoria.label}</strong><small className="tnum">{dinero(categoria.ejecutado, resumen.moneda)} de {dinero(categoria.planificado, resumen.moneda)} previstos</small></span>
+                  <BulletChart etiqueta={`${categoria.label}: ejecutado frente a plan`} valor={categoria.ejecutado} objetivo={categoria.planificado} formato={formatoDinero} />
+                </div>
+              ))}
+            </div>
+            <div className="project-budget-bullet is-horas">
+              <span><strong>Horas del equipo</strong><small className="tnum" data-tone={resumen.desviacionHoras > 0 ? 'danger' : undefined}>{resumen.desviacionHoras > 0 ? '+' : ''}{resumen.desviacionHoras} h frente al plan</small></span>
+              <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
+            </div>
+            <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades` : 'Registra horas para comparar lo real con lo planificado'}</p>
+          </>)}
         </ViewRegion>
 
         <div className="project-budget-tablas">
