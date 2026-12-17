@@ -264,30 +264,6 @@ export const PLANTILLAS_CRONOGRAMA = Object.freeze([
     ],
   },
   {
-    id: 'cualitativo',
-    nombre: 'Estudio cualitativo',
-    detalle: 'Grupos focales o entrevistas: reclutamiento, campo, análisis e informe.',
-    fases: [
-      { nombre: 'Planificación', macros: [
-        { nombre: 'Reunión de inicio con el cliente', dias: 1, evento: true },
-        { nombre: 'Guía de indagación', dias: 5, entregable: 'Guía aprobada' },
-        { nombre: 'Reclutamiento de participantes', dias: 8 },
-      ] },
-      { nombre: 'Trabajo de campo', macros: [
-        { nombre: 'Grupos focales y entrevistas', dias: 10 },
-        { nombre: 'Transcripción', dias: 8 },
-      ] },
-      { nombre: 'Análisis', macros: [
-        { nombre: 'Análisis de contenido', dias: 8 },
-      ] },
-      { nombre: 'Informe y cierre', macros: [
-        { nombre: 'Redacción del informe', dias: 8 },
-        { nombre: 'Revisión y ajustes del informe', dias: 4, entregable: 'Informe final' },
-        { nombre: 'Presentación de resultados', dias: 1, evento: true },
-      ] },
-    ],
-  },
-  {
     id: 'fases',
     nombre: 'Solo las fases',
     detalle: 'Las cuatro fases de una encuesta, vacías, para llenarlas a tu manera.',

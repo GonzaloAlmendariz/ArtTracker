@@ -39,7 +39,7 @@ test('la barra de abajo no lleva «+» y cada pantalla conserva su botón de cre
   assert.doesNotMatch(leer('../components/barra-inferior.css'), /\.barra-inferior-nueva/);
   const cal = leer('../modules/calendario/Calendario.jsx');
   assert.doesNotMatch(cal, /barra-inferior-nueva/);
-  assert.match(cal, /action=\{<button ref=\{nuevoEventoRef\} className="btn-cta"/);
+  assert.match(cal, /action=\{<button ref=\{nuevoEventoRef\} className="btn-cta cal-nuevo-evento"/);
   assert.match(leer('../modules/bitacora/Bitacora.jsx'), /ref=\{registrarRef\} className="btn-cta" onClick/);
   assert.doesNotMatch(leer('../app/App.jsx'), /puedeEscribir/);
 });

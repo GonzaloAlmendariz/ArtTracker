@@ -34,6 +34,7 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
     'Reunión de cierre',
     'Lecciones aprendidas',
     'Versión final de cada entregable',
+    'Accesos a bases revocados',
     'Cierre administrativo',
   ]),
   // El equipo puede abrir su vista. Apagado hasta la prueba con el equipo.
