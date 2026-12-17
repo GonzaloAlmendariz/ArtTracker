@@ -1047,3 +1047,65 @@
   .app-shell .cal-toolbar .view-bar-spacer { display: none; }
   .app-shell .cal-toolbar .view-bar-end { flex: 1 1 100%; justify-content: space-between; }
 }
+
+/* Detalle del evento en una hoja (17 dic): bajo 861 px el panel de la
+   derecha no cabe y tocar un evento solo lo marcaba. Ahora el mismo panel
+   de lectura sube en una hoja (en el teléfono, a todo el ancho desde abajo;
+   astryx-bridge.css) y se cierra con ✕, Escape o tocando fuera. */
+.cal-hoja-detalle { display: grid; min-width: 0; }
+.cal-hoja-detalle .cal-inspector {
+  display: grid; max-height: none; overflow: visible;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.cal-hoja-detalle .cal-inspector .inspector-head .icon-btn { flex: none; }
+@media (max-width: 767px) {
+  /* Asa de la hoja: dice que se baja y que es una capa sobre la agenda. */
+  .cal-hoja-detalle::before {
+    content: ''; justify-self: center; width: var(--space-8); height: 4px; margin-bottom: var(--space-2);
+    border-radius: var(--radius-pill); background: var(--border-strong);
+  }
+  .cal-hoja-detalle .cal-inspector.read-inspector .inspector-title { font-size: var(--text-section); }
+  .cal-hoja-detalle .cal-inspector-actions { position: sticky; bottom: 0; padding-block: var(--space-2); background: var(--surface-raised, var(--surface)); }
+}
+
+/* Tira de la semana (teléfono, 17 dic): siete días a lo ancho sobre la
+   Agenda y el Día, con hoy marcado y un punto por evento. */
+.cal-tira-semana {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.cal-tira-dia {
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  min-width: 0; min-height: calc(var(--toque-minimo, 44px) + var(--space-3));
+  padding: var(--space-1) 0; border: 1px solid transparent; border-radius: var(--radius-control);
+  background: transparent; color: var(--text); cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.cal-tira-dia small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; line-height: 1; }
+.cal-tira-dia strong { font-size: var(--text-note); font-weight: 600; line-height: 1.2; }
+.cal-tira-puntos { display: flex; justify-content: center; gap: 3px; height: 5px; }
+.cal-tira-puntos i { width: 5px; height: 5px; border-radius: var(--radius-pill); background: var(--text-faint); }
+.cal-tira-dia.is-today strong { color: var(--primary); }
+.cal-tira-dia.is-today small { color: var(--primary); }
+.cal-tira-dia.is-chosen { border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--border)); background: var(--primary-soft); }
+.cal-tira-dia.is-chosen .cal-tira-puntos i { background: var(--primary); }
+.cal-tira-dia.is-today.is-chosen { border-color: transparent; background: var(--brand-primary); }
+.cal-tira-dia.is-today.is-chosen :is(small, strong) { color: var(--on-primary); }
+.cal-tira-dia.is-today.is-chosen .cal-tira-puntos i { background: var(--on-primary); }
+
+/* Agenda en el teléfono (17 dic): el día en una sola línea («17 jueves,
+   diciembre 2026 · Hoy») en vez de tres renglones; la hora como rango
+   («09:00 – 09:30») y los datos del evento sin sangría al bajar de línea. */
+@media (max-width: 767px) {
+  .app-shell .cal-agenda-day > header { padding: var(--space-3) var(--space-2) var(--space-1); }
+  .app-shell .cal-agenda-day time { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
+  .app-shell .cal-agenda-day time > strong { font-size: var(--text-kpi); }
+  .app-shell .cal-agenda-day time > span { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1); font-size: var(--text-caption); }
+  .app-shell .cal-agenda-day time > .cal-agenda-today { align-self: center; }
+  .app-shell .cal-agenda-time b + small::before { content: '– '; }
+  .app-shell .cal-agenda-time small { color: var(--text-soft); }
+  .app-shell .cal-agenda-copy small { display: flex; flex-wrap: wrap; column-gap: var(--space-2); line-height: 1.4; }
+  .app-shell .cal-agenda-copy small .cal-pieza + .cal-pieza { margin-left: 0; }
+}

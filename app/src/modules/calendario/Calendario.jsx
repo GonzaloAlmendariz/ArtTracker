@@ -49,7 +49,7 @@ import SelectorHora from '../../components/SelectorHora.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
-import { useEnTelefono } from '../../lib/use-en-telefono.js';
+import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -702,6 +702,35 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
   );
 }
 
+// Teléfono (17 dic): la semana del día que se mira, en una tira de siete
+// días con un punto por evento (hasta tres). Tocar un día lleva la Agenda o
+// el Día a esa fecha sin pasar por las flechas.
+const LETRA_DIA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+function TiraSemana({ dias, ancla, conteo, onElegir }) {
+  const hoy = hoyISO();
+  return (
+    <div className="cal-tira-semana" role="group" aria-label="Días de la semana">
+      {dias.map((fecha, indice) => {
+        const n = conteo.get(fecha) ?? 0;
+        const elegido = fecha === ancla;
+        return (
+          <button key={fecha} type="button"
+            className={`cal-tira-dia ${fecha === hoy ? 'is-today' : ''} ${elegido ? 'is-chosen' : ''}`.trim()}
+            aria-pressed={elegido}
+            aria-label={`${DIAS_LARGOS[indice]} ${fmtLargo(fecha)}${fecha === hoy ? ', hoy' : ''}, ${n ? `${n} ${n === 1 ? 'evento' : 'eventos'}` : 'sin eventos'}`}
+            onClick={() => onElegir(fecha)}>
+            <small aria-hidden="true">{LETRA_DIA[indice]}</small>
+            <strong className="tnum" aria-hidden="true">{parseISO(fecha).getDate()}</strong>
+            <span className="cal-tira-puntos" aria-hidden="true">
+              {Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} />)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
@@ -1033,7 +1062,10 @@ function useAltoHoraQueLlena(ref, horas, clave) {
       const eje = zona?.querySelector('.cal-week-hour-gutter');
       if (!zona || !eje) return;
       if (base.current === null) base.current = eje.offsetHeight / horas;
-      const resto = vista.offsetHeight - zona.offsetHeight;
+      // Lo que comparte el contenedor (la tira de la semana en el teléfono)
+      // también resta.
+      const hermanos = [...contenedor.children].reduce((suma, hijo) => (hijo === vista ? suma : suma + hijo.offsetHeight), 0);
+      const resto = vista.offsetHeight - zona.offsetHeight + hermanos;
       // Margen de 4px para bordes y redondeo: sin él quedaba un scroll de 2px.
       const disponible = contenedor.clientHeight - resto - 4;
       const px = Math.max(base.current, Math.floor(disponible / horas));
@@ -1086,6 +1118,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // caben a lo ancho y se leen mejor en el iPad o el computador (dueño, 13
   // dic 2026: en el iPhone se consulta y se hace lo rápido).
   const enTelefono = useEnTelefono();
+  // Bajo 861 px el panel de detalle de la derecha no cabe (calendario.css):
+  // tocar un evento lo abre en una hoja que sube desde abajo.
+  const detalleEnHoja = useConsultaMedios('(max-width: 860px)');
   const [vista, setVista] = useState(() => {
     const pedida = eventoInicial ? 'agenda' : previo?.vista ?? (enTelefono ? 'agenda' : 'mes');
     return enTelefono ? vistaEnTelefono(pedida) : pedida;
@@ -1263,6 +1298,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   ), [filtrados, rangoSemana]);
   const ejeSemana = useMemo(() => ejeHorario(bloquesSemana), [bloquesSemana]);
   const eventosDia = useMemo(() => filtrados.filter((evento) => dentroDia(evento, ancla)), [filtrados, ancla]);
+  const conteoSemana = useMemo(() => new Map(rangoSemana.map((fecha) => [fecha, filtrados.filter((evento) => dentroDia(evento, fecha)).length])), [filtrados, rangoSemana]);
+  const elegirDiaTira = (fecha) => { limpiarContexto(); setAncla(fecha); setFechaElegida(fecha); };
   // Compromisos del día elegido: alimentan el estado «día» del inspector.
   const eventosDelDiaElegido = useMemo(
     () => (fechaElegida ? ordenarEventosCalendario(filtrados.filter((evento) => dentroDia(evento, fechaElegida))) : []),
@@ -1289,6 +1326,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     return () => clearInterval(temporizador);
   }, [vista]);
   const agenda = useMemo(() => filtrados.filter((e) => e.fechaFin >= ancla && e.fechaInicio <= addDays(ancla, 60)), [filtrados, ancla]);
+  const diaEnAgenda = (evento) => (evento.fechaInicio < ancla ? ancla : evento.fechaInicio);
   const periodoVisible = useMemo(() => {
     if (vista === 'mes') {
       const inicio = inicioMes(ancla);
@@ -1573,6 +1611,28 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           </>
   );
 
+  const inspector = (
+    <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
+                        // `sourceId` es la entrada y `compromisoIndice` la casilla
+                        // dentro de su texto, contada igual que en la bitácora.
+                        const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);
+                        if (!entrada) return;
+                        mutate(mut.updEntrada(entrada.id, {
+                          texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
+                        }));
+                        const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
+                        if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
+                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                        reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
+                        verVinculado: abrirComiteVinculado,
+                        exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
+                        exportando: accionEnCurso === 'comite',
+                      }} />
+  );
+  // En la hoja solo el detalle del evento; al editar, el diálogo del editor
+  // toma su lugar y al cerrar vuelve la lectura.
+  const hojaDetalle = detalleEnHoja && seleccionado && !formulario && !reprogramacion && !cancelacion && !logistica && !eventoEliminar && !efectoAlCumplir.dialogo;
+
   return (
     <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
       <PageHeader
@@ -1746,6 +1806,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               onAbrirPropietario={abrirPropietarioConflicto}
             />
           ) : <>
+          {enTelefono && <TiraSemana dias={rangoSemana} ancla={ancla} conteo={conteoSemana} onElegir={elegirDiaTira} />}
           {vista === 'mes' && <div className="cal-month">
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>
             <div className="cal-month-grid" ref={mesGridRef} role="grid" aria-label={`Calendario de ${mesTitulo(ancla)}`}>
@@ -1908,8 +1969,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           </div>}
 
           {vista === 'agenda' && <div className="cal-agenda">
-            {agenda.length ? [...new Set(agenda.map((e) => e.fechaInicio))].map((fecha) => {
-              const delDia = agenda.filter((e) => e.fechaInicio === fecha);
+            {/* Lo que empezó antes y sigue en curso va bajo el primer día de la
+                agenda (al elegir el viernes, no aparece el jueves arriba). */}
+            {agenda.length ? [...new Set(agenda.map(diaEnAgenda))].sort().map((fecha) => {
+              const delDia = agenda.filter((e) => diaEnAgenda(e) === fecha);
               const esHoy = fecha === hoyISO();
               return <section key={fecha} className={`cal-agenda-day ${esHoy ? 'is-today' : ''}`.trim()}>
                 <header><time dateTime={fecha}><strong>{parseISO(fecha).getDate()}</strong><span>{DIAS_LARGOS[(parseISO(fecha).getDay() + 6) % 7]}<small>{mesTitulo(fecha)}</small></span>{esHoy && <em className="cal-agenda-today">Hoy</em>}</time></header>
@@ -1960,24 +2023,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
           <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
         </DialogoEditor>}
-        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
-                      // `sourceId` es la entrada y `compromisoIndice` la casilla
-                      // dentro de su texto, contada igual que en la bitácora.
-                      const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);
-                      if (!entrada) return;
-                      mutate(mut.updEntrada(entrada.id, {
-                        texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
-                      }));
-                      const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
-                      if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
-                      reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
-                      verVinculado: abrirComiteVinculado,
-                      exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
-                      exportando: accionEnCurso === 'comite',
-                    }} />
+        {!detalleEnHoja && inspector}
       </ViewGrid>
       </div>
+      {hojaDetalle && (
+        <Dialog isOpen onOpenChange={(abierto) => !abierto && cerrarInspectorLectura()} purpose="info" width="var(--dialog-width-form)" aria-label={`Detalle de ${seleccionado.titulo}`}>
+          <div className="cal-hoja-detalle">{inspector}</div>
+        </Dialog>
+      )}
       {efectoAlCumplir.dialogo}
       {eventoEliminar && (
         <ConfirmActionDialog
