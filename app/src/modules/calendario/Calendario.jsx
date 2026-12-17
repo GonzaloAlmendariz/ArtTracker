@@ -1778,14 +1778,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       />
       ) : (
         <section className="page-frame-toolbar view-toolbar cal-conflicts-scope" aria-label="Qué se revisa">
-          <IconAlerta aria-hidden="true" />
+          {/* Es el alcance de la revisión, no una alerta: lupa y tono neutro
+              (el ámbar se reserva para lo que pide atención). */}
+          <IconBuscar aria-hidden="true" />
           {/* En piezas, sin punto (dueño, 3 oct). */}
           <p className="cal-piezas"><strong>Qué se revisa</strong><span>Eventos con hora en los que una misma persona está dos veces</span><span>No revisa salas ni actividades del Cronograma</span></p>
         </section>
       )}
 
       <div className="page-frame-body es-workbench cal-body">
-      <ViewGrid className="cal-workspace">
+      <ViewGrid className={`cal-workspace ${seccion === 'conflictos' && conflictos.length === 0 ? 'es-cruces-vacio' : ''}`.trim()}>
         <ViewRegion
           className="cal-canvas-region"
           bodyClassName="cal-canvas"
