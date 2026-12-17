@@ -53,10 +53,10 @@
   .app-shell .seg-switch button:hover:not(.is-active):not(:active) { color: var(--text-soft); background: transparent; }
 
   /* 4. Área táctil de 44 px: invisible, centrada en el control. */
-  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .filter-chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato) {
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .filter-chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more) {
     position: relative;
   }
-  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato)::after,
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more)::after,
   .app-shell .filter-chip:not([aria-pressed="true"])::before {
     content: "";
     position: absolute;
@@ -95,11 +95,18 @@
  * (los pasos del entregable recortan su contenido; las observaciones van una
  * pegada a la otra) suben al alto de toque de su pantalla. */
 @media (pointer: coarse) {
-  .app-shell .entregable-paso { min-height: var(--h-cta); }
-  .app-shell .revision-panel-observaciones li > button { min-height: var(--h-cta); }
+  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name, .cal-feriado-trigger) { min-height: var(--h-cta); }
+  .app-shell .cal-export-btn { min-width: var(--h-cta); justify-content: center; }
+  /* El nombre en Personas abre el espacio de la persona (20 px de alto).
+     Recorta su texto, así que una zona ::after no serviría: crece la caja. */
+  .app-shell .equipo-nombre-espacio { min-width: var(--h-cta); min-height: var(--h-cta); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+  /* Selector de Astryx («Ver el espacio de»): el disparador medía 26 px. */
+  .app-shell .astryx-selector { min-height: var(--h-cta); }
+  .app-shell .astryx-selector > [role="combobox"] { min-height: var(--h-cta); }
 }
 @media (pointer: coarse) and (max-width: 767px) {
-  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button) { min-height: var(--toque-minimo); }
+  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
+  .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
 }
 
 /* «Ir al contenido» (accesibilidad, 17 dic 2026): primer Tab de la app.

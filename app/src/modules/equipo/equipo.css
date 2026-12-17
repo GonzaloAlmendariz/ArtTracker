@@ -435,6 +435,11 @@
 
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* En el teléfono los dos botones partían su texto en dos renglones: queda
+   la primera palabra; el nombre completo sigue en aria-label. */
+@media (max-width: 767px) {
+  .equipo-accion-resto { display: none; }
+}
 
 /* Proyectos donde trabaja cada integrante: chip del proyecto + código. */
 .equipo-gestion-proyectos-cell { min-width: 0; }
