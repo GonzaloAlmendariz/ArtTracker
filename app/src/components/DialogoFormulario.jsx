@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dialog as DialogAstryx } from '@astryxdesign/core/Dialog';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
+import { aplicarAtajoGuardar, botonPrincipal, esAtajoGuardar, textoAtajo } from '../lib/formulario-atajo.js';
 import './dialogo-formulario.css';
 
 export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
@@ -13,11 +14,31 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
   const sucio = useRef(false);
   const contenidoRef = useRef(null);
   const esFormulario = purpose === 'form';
+  // ⌘↵ / Ctrl+↵ guarda con el botón principal; si falta un dato, lo dice.
+  const [falta, setFalta] = useState('');
+  const alTeclear = (evento) => {
+    if (!esAtajoGuardar(evento)) return;
+    const r = aplicarAtajoGuardar(contenidoRef.current);
+    if (!r) return;
+    evento.preventDefault();
+    setFalta(r.resultado === 'falta' ? r.texto : '');
+  };
+  // El botón principal anuncia su atajo (lector de pantalla) y lo muestra con
+  // puntero fino (dialogo-formulario.css). Se revisa en cada render porque el
+  // pie puede cambiar de botón.
+  useEffect(() => {
+    if (!isOpen || !esFormulario) return;
+    const boton = botonPrincipal(contenidoRef.current);
+    if (!boton || boton.hasAttribute('aria-keyshortcuts')) return;
+    boton.setAttribute('aria-keyshortcuts', 'Meta+Enter Control+Enter');
+    boton.dataset.atajo = textoAtajo();
+  });
 
   useEffect(() => {
     if (!isOpen) {
       sucio.current = false;
       setConfirmando(false);
+      setFalta('');
     }
   }, [isOpen]);
 
@@ -33,8 +54,9 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
     <>
       <DialogAstryx {...props} isOpen={isOpen} purpose={purpose} onOpenChange={alCambiarApertura}>
         {esFormulario ? (
-          <div ref={contenidoRef} className="dialogo-formulario-contenido" onInputCapture={() => { sucio.current = true; }}>
+          <div ref={contenidoRef} className="dialogo-formulario-contenido" onInputCapture={() => { sucio.current = true; if (falta) setFalta(''); }} onKeyDown={alTeclear}>
             {children}
+            <p className="sr-only" role="status" aria-live="polite">{falta}</p>
           </div>
         ) : children}
       </DialogAstryx>

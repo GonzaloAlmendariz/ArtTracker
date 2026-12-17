@@ -1,0 +1,69 @@
+/* Movimiento de lo que cambia (17 dic 2026, segunda pasada de animaciones y
+ * dinamismo). Tres gestos comunes a toda la app:
+ *  1. Lo recién agregado llega: la fila nueva (micro, entregable, nota,
+ *     mensaje) entra con un leve desplazamiento y un tono de la marca que se
+ *     apaga solo (lib/use-recien-agregados.js marca la fila).
+ *  2. Un estado que cambia lo dice: la píldora de estado (components/Estado)
+ *     da un pulso corto al pasar a otro valor, no al dibujarse.
+ *  3. Un botón ocupado (aria-busy) muestra un giro pequeño.
+ * Solo transform y opacity se mueven; el tono es un fondo que vuelve al suyo
+ * (la animación no fija su valor final). Con movimiento reducido no se mueve
+ * nada: queda el tono, que también dice «esto es lo nuevo». */
+
+[data-recien-agregado] {
+  animation:
+    recien-llega var(--dur-pop) var(--ease-arrive) backwards,
+    recien-tinta calc(var(--dur-panel) * 6) var(--ease-std);
+}
+/* Filas sin curva propia (las del Plan): el tono toma la de una tarjeta.
+ * :where() no pesa, así que la curva de cada fila sigue mandando. */
+:where([data-recien-agregado]) { border-radius: var(--radius-card); }
+@keyframes recien-llega {
+  from { opacity: 0; transform: translateY(calc(var(--space-2) * -1)) scale(.985); }
+}
+@keyframes recien-tinta {
+  0%, 45% {
+    background-color: var(--brand-primary-soft);
+    box-shadow: 0 0 0 1px var(--brand-primary-border);
+  }
+}
+
+[data-estado-cambia] { animation: estado-pulso var(--dur-pop) var(--ease-arrive); }
+@keyframes estado-pulso {
+  0% { transform: scale(.9); opacity: .6; }
+  60% { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-recien-agregado] { animation: recien-tinta calc(var(--dur-panel) * 6) linear; }
+  [data-estado-cambia] { animation: none; }
+}
+
+/* Globos del chat y mensajes de un entregable: llevan su propio fondo, así
+ * que solo entran (sin el tono), desde el lado de quien escribe. */
+.chat-globo[data-recien-agregado],
+.conversacion-mensaje[data-recien-agregado] {
+  animation: recien-llega var(--dur-pop) var(--ease-arrive) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-globo[data-recien-agregado],
+  .conversacion-mensaje[data-recien-agregado] { animation: none; }
+}
+
+
+/* 3. Ocupado: un botón propio que espera al servidor (aria-busy, acciones del
+ *    equipo en la web) muestra un giro pequeño antes de su texto, como el
+ *    isLoading de los botones de Astryx, y no acepta otro toque. */
+:is(.btn-cta, .btn-ghost)[aria-busy="true"] { cursor: progress; pointer-events: none; }
+:is(.btn-cta, .btn-ghost)[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  width: var(--space-3); height: var(--space-3);
+  border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: boton-gira calc(var(--dur-panel) * 2.5) linear infinite;
+}
+@keyframes boton-gira { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn-cta, .btn-ghost)[aria-busy="true"]::before { animation-duration: calc(var(--dur-panel) * 8); }
+}

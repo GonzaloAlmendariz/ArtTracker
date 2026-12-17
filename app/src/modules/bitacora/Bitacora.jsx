@@ -14,6 +14,7 @@ import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
 import { filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
+import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { IconBitacora, IconAgregar, IconPegarReporte, IconCronograma, IconEditar, IconEliminar } from '../../lib/icons.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
@@ -66,6 +67,9 @@ export default function Bitacora({
     });
   };
   const toastBitacora = useToast();
+  // La entrada recién registrada (aquí, desde Hoy o al pegar un correo)
+  // llega con una marca y queda a la vista.
+  const recientes = useRecienAgregados(data.bitacora.map((e) => e.id));
   // Marcar un compromiso desde la tarjeta es un cambio de un clic, como en el
   // acta de Reuniones: no hace falta abrir la entrada para cerrarlo.
   const alternarTarea = (entrada, indice) => {
@@ -322,6 +326,7 @@ export default function Bitacora({
                           resp={data.responsables.find((r) => r.id === e.autorId)}
                           proyecto={p}
                           resaltada={e.id === bitacoraEntradaId}
+                          recien={recientes.has(e.id)}
                           onToggleTarea={(indice) => alternarTarea(e, indice)}
                           acciones={<div className="bitacora-item-acciones">
                             {!entradaEditable(e) ? (

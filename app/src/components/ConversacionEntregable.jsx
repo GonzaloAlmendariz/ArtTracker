@@ -8,6 +8,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { borrarMensaje, comentarEntregable, MAX_TEXTO_MENSAJE, mensajesDe } from '../lib/conversacion-entregable.js';
 import { cuandoConHora } from '../lib/revision.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { marcaRecien, useRecienAgregados } from '../lib/use-recien-agregados.js';
 import { autorDeSesion } from '../lib/mutators.js';
 import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { usePersonaDelEquipo } from './AccionesDelEquipo.jsx';
@@ -28,6 +29,8 @@ export default function ConversacionEntregable({
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_MENSAJE;
   const mensajes = mensajesDe(entregable);
+  // La respuesta que llega entra con un leve desplazamiento (movimiento.css).
+  const recientes = useRecienAgregados(mensajes.map((m) => m.id), { desplazar: false });
   // Vista del equipo (tanda 7): se escribe por el servidor con
   // «entregable.comentar», firmado con la persona de la sesión.
   const accionDelEquipo = store?.accionDelEquipo ?? null;
@@ -57,7 +60,7 @@ export default function ConversacionEntregable({
       {mensajes.length > 0 ? (
         <ol className="conversacion-lista">
           {mensajes.map((m) => (
-            <li key={m.id} className="conversacion-mensaje" data-borrado={m.borradoEn ? '' : undefined}>
+            <li key={m.id} className="conversacion-mensaje" data-borrado={m.borradoEn ? '' : undefined} {...marcaRecien(recientes, m.id)}>
               <p className="conversacion-cabeza">
                 <strong>{(m.autorId && nombreDe(m.autorId)) || 'Sin autor'}</strong>
                 {m.ronda && <span className="conversacion-chip">Versión {m.ronda}</span>}
