@@ -294,6 +294,8 @@
 .gantt-mes:first-child { border-left: none; }
 .gantt-mes span {
   position: sticky; left: calc(var(--label-w) + var(--space-2));
+  /* Del ancho de su texto: si llenara la barra no tendría dónde correrse. */
+  flex: 0 1 auto; max-width: 100%;
   padding: 0 var(--space-2);
   font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--text-soft);
@@ -1915,3 +1917,23 @@
   }
   .app-shell .gantt-row.is-serie .gantt-serie-copia small { display: none; }
 }
+
+/* Nombre de la barra a la vista al desplazar (17 dic): con el cronograma
+   abierto en hoy (teléfono e iPad) o en Días, las barras que empezaron antes
+   mostraban «de campo» o nada. El nombre se queda pegado junto a la columna
+   de nombres mientras la barra siga a la vista. «overflow: clip» recorta
+   igual que «hidden» pero no crea un desplazamiento propio, así el nombre
+   puede pegarse al del cronograma. */
+.gantt-barra.is-macro, .gantt-barra.is-micro { overflow: clip; }
+.gantt-barra.is-macro .gantt-barra-texto, .gantt-barra.is-micro .gantt-barra-texto {
+  position: sticky; left: calc(var(--label-w) + var(--space-2));
+  /* Del ancho de su texto: si llenara la barra no tendría dónde correrse. */
+  flex: 0 1 auto; max-width: 100%;
+}
+/* Celular: sin el texto de sangría suelto en los nombres de las fases
+   («Planifica-ción e…»). */
+@media (max-width: 767px) {
+  .app-shell .gantt-row.is-etapa .gantt-label-text,
+  .app-shell .gantt-fase-resumen strong { hyphens: none; }
+}
+
