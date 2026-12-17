@@ -104,10 +104,13 @@ const finMicro = (fecha, dias) => {
 // Junto al borde derecho de las fechas visibles, el nombre que sale de la
 // barra va a su izquierda, solo si ahí hay más lugar: si no, quedaría bajo la
 // columna fija de nombres (Codex, PR 156).
-function etiquetaAlIzquierda(pos, totalDias, diaW, nombre) {
+// La izquierda se mide desde el primer día a la vista al abrir (17 dic): en
+// el teléfono y el iPad el cronograma abre en hoy y lo anterior queda bajo la
+// columna de nombres, así que un nombre puesto ahí se leía «ol de calidad…».
+function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
   const necesita = String(nombre ?? '').length * 7 + 16;
   const derecha = (totalDias - pos.fin - 1) * diaW;
-  const izquierda = pos.ini * diaW;
+  const izquierda = (pos.ini - inicioVisible) * diaW;
   return derecha < necesita && izquierda > derecha;
 }
 
@@ -849,6 +852,8 @@ export default function Gantt({
   // Con trabajo abierto atrasado la ventana arranca en él (ver
   // ventanaPredeterminada): se abre al comienzo para que lo pendiente sea lo
   // primero que se ve; si no, se centra en hoy.
+  // Primer día a la vista al abrir (lo usa etiquetaAlIzquierda).
+  const [inicioVisible, setInicioVisible] = useState(0);
   const abrirEnAtrasado = !ventanaManual && Boolean(primeraAbierta) && primeraAbierta < addDays(hoy, -7);
   useEffect(() => {
     const el = scrollRef.current;
@@ -863,6 +868,7 @@ export default function Gantt({
       left: Math.round(destino / diaW) * diaW,
       behavior: 'instant',
     });
+    setInicioVisible(Math.round(destino / diaW));
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
   // M6: al cambiar de escala las barras saltaban a su nueva posición. Las
@@ -2052,7 +2058,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, f.nombre) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
+                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, f.nombre, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
