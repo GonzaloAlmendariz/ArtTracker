@@ -31,7 +31,10 @@ export default function InsumosCommand({
   ].filter(Boolean);
   void insumosRecibidos;
   return (
-    <header className="insumos-command insumos-command--linea">
+    // Sin insumos ni entregables, la franja solo decía «Sin entregables
+    // definidos» encima de dos tarjetas que ya lo dicen: se oculta (la clase
+    // --linea se queda porque el arreglo de la vista depende de ella).
+    <header className={`insumos-command insumos-command--linea${!proyecto.insumos.length && !proyecto.entregables.length ? ' is-vacio' : ''}`}>
       <p className="insumos-command-meta tnum">
         {piezas.map((pieza, indice) => <span key={indice}>{pieza}</span>)}
       </p>

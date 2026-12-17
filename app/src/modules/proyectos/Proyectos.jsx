@@ -2320,12 +2320,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               <IconAyuda aria-hidden="true" /> ¿Qué es cada cosa?
             </button>
           </span>
+          {/* Un plan vacío mostraba cuatro ceros junto a «Define la primera fase». */}
+          {(proyecto.etapas.length + macros.length + micros.length + proyecto.entregables.length) > 0 && (
           <dl className="acts-cifras cifras-en-linea" aria-label="Contenido del plan">
             {(!frente || proyecto.etapas.length > 0) && <div><dd className="tnum">{proyecto.etapas.length}</dd><dt>{proyecto.etapas.length === 1 ? 'fase' : 'fases'}</dt></div>}
             <div><dd className="tnum">{macros.length}</dd><dt>{macros.length === 1 ? 'macro' : 'macros'}</dt></div>
             <div><dd className="tnum">{micros.length}</dd><dt>{micros.length === 1 ? 'micro' : 'micros'}</dt></div>
             <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
           </dl>
+          )}
         </div>
         {/* Qué es cada pieza del plan (docs/producto/plan-trabajo-y-revision.md, §1). */}
         {verGlosario && (

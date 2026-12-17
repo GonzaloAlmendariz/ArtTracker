@@ -2041,6 +2041,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   max-height: none;
   grid-template-rows: auto auto;
 }
+.insumos-command.insumos-command--linea.is-vacio { display: none; }
 .insumos-command.insumos-command--linea {
   display: flex;
   flex-wrap: wrap;
