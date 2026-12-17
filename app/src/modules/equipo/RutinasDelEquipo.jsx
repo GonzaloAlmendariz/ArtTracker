@@ -54,6 +54,12 @@ export function useRutinas(personaId) {
 }
 
 // ── Pregunta semanal ──────────────────────────────────────────────────────
+function IconoRespuesta({ estado }) {
+  if (estado === 'bien') return <IconHecha aria-hidden="true" />;
+  if (estado === 'dudas') return <IconAyuda aria-hidden="true" />;
+  return <IconAlerta aria-hidden="true" />;
+}
+
 function RespuestaProyecto({ proyecto, enviar }) {
   const guardada = proyecto.respuesta;
   const [editando, setEditando] = useState(!guardada);
@@ -82,7 +88,7 @@ function RespuestaProyecto({ proyecto, enviar }) {
           {/* Marca y nota juntas a la izquierda; «Cambiar» al borde, no suelto bajo la nota. */}
           <div className="rutina-respondida-texto">
             <span className="rutina-marca" data-estado={guardada.estado}>
-              {guardada.estado === 'bien' ? <IconHecha aria-hidden="true" /> : guardada.estado === 'dudas' ? <IconAyuda aria-hidden="true" /> : <IconAlerta aria-hidden="true" />}{RESPUESTA_SEMANA_LABEL[guardada.estado]}
+              <IconoRespuesta estado={guardada.estado} />{RESPUESTA_SEMANA_LABEL[guardada.estado]}
             </span>
             {guardada.nota && <span className="rutina-nota">{guardada.nota}</span>}
           </div>
@@ -94,6 +100,8 @@ function RespuestaProyecto({ proyecto, enviar }) {
             {RESPUESTAS_SEMANA.map((valor) => (
               <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={estado === valor}
                 onClick={() => { setEstado(valor); setError(''); }}>
+                {/* El mismo icono que lleva la respuesta ya enviada (17 dic). */}
+                <IconoRespuesta estado={valor} />
                 {RESPUESTA_SEMANA_LABEL[valor]}
               </button>
             ))}
