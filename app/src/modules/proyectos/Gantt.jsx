@@ -1488,7 +1488,7 @@ export default function Gantt({
                   {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
                 </span>
                 <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
-                  <span><i className="gantt-ciclo-tramo" data-tipo="revision" />En tu revisión</span>
+                  <span><i className="gantt-ciclo-tramo" data-tipo="revision" />{vistaDelEquipo ? 'En revisión de coordinación' : 'En tu revisión'}</span>
                   <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En corrección</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Ronda entregada</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
