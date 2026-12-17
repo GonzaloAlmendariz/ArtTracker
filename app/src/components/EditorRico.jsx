@@ -493,6 +493,11 @@ export default function EditorRico({
   actividades = [],
   // El cursor entra solo al abrir (el reporte del día en su página, U22).
   autoFocus = false,
+  // Recibe la instancia del editor (o null al desmontar), para que quien lo
+  // usa inserte piezas propias en el cursor (p. ej. un encabezado de proyecto).
+  alListo = null,
+  // Muestra los botones de «/ @ $ #» también fuera de la captura.
+  herramientas = false,
 }) {
   // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
   // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
@@ -752,6 +757,12 @@ export default function EditorRico({
     editor.commands.setContent(textoADocumento(value), { emitUpdate: false });
   }, [editor, value]);
 
+  useEffect(() => {
+    if (!alListo || !editor) return undefined;
+    alListo(editor);
+    return () => alListo(null);
+  }, [editor, alListo]);
+
   if (!editor) return null;
 
   return (
@@ -788,7 +799,7 @@ export default function EditorRico({
               })}
             </div>
           ))}
-          {captura && (
+          {(captura || herramientas) && (
             <div className="editor-rico-herramientas" role="group" aria-label="Escritura inteligente">
               {HERRAMIENTAS_DE_ESCRITURA
                 .filter((h) => !h.requiere

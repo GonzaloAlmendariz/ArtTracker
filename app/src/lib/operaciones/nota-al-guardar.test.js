@@ -148,3 +148,15 @@ test('lo automático de la bitácora pasa a un historial aparte y vuelve', () =>
   // Un agente no puede.
   assert.equal(previsualizar(d, pedido, { ...ctx, canal: 'mcp' }).codigo, 'no_permitida');
 });
+
+test('las piezas del editor (@ persona, $ fecha) se leen por lo que dicen', () => {
+  const texto = '## MOV-26\n- [ ] @[Ana Torres](persona:r-ana) envía la base @[viernes](fecha:2026-03-06)';
+  const r = anotarAlGuardar(datos(), { texto, fecha: '2026-03-04' }, ctx);
+  const micro = r.propuestas.find((p) => p.op === 'micro.crear');
+  assert.ok(micro, JSON.stringify(r.senales));
+  assert.deepEqual([micro.args.nombre, micro.args.fecha, micro.args.responsableIds], ['Envía la base', '2026-03-06', ['r-ana']]);
+  assert.equal(micro.linea, '- [ ] Ana Torres envía la base 6/3/2026');
+  // La nota guardada conserva sus piezas.
+  const nota = r.propuestas.find((p) => p.op === 'nota.registrar');
+  assert.match(nota.args.texto, /@\[Ana Torres\]\(persona:r-ana\)/);
+});

@@ -25,6 +25,7 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { armar, avanceDeCampo, CONFORMIDAD, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
 import { propuestaDeAvance } from './campo.js';
 import { contextoCompleto } from './reloj.js';
+import { CLASES_REFERENCIA } from '../bitacora-format.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -211,6 +212,17 @@ const CASILLA_HECHA = /^\s*(?:[-*+•]\s*)?(?:\[[xX✓]\]|☑|✅)/u;
 const ROTULO = /^\s*(?:[-*•]\s*)?(?:\*\*)?\s*(decisi[oó]n(?:es)?|decidimos|se decidi[oó]|acordado|acuerdos?|acordamos|se acord[oó]|quedamos en)\b\s*(?:\*\*)?\s*[:：—-]?\s*(?:\*\*)?\s*(.*)$/iu;
 const VINETA = /^\s*(?:[-*+•]|\d+[.)])\s+/;
 
+// Las piezas del editor (`@[Ana Torres](persona:r1)`, `@[viernes](fecha:2026-12-18)`)
+// se leen como lo que dicen: el nombre, o la fecha exacta en «d/m/aaaa». La
+// nota se guarda con sus piezas; esto solo es para leerla.
+const PIEZA = new RegExp(String.raw`@\[([^\]\n]*)\]\((${CLASES_REFERENCIA.join('|')}):([^)\n]*)\)`, 'g');
+export function sinPiezas(linea) {
+  return String(linea ?? '').replace(PIEZA, (_, etiqueta, clase, valor) => {
+    const iso = clase === 'fecha' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
+    return iso ? `${Number(iso[3])}/${Number(iso[2])}/${iso[1]}` : etiqueta.trim();
+  });
+}
+
 export function leerLinea(linea) {
   if (!linea.trim() || CASILLA_HECHA.test(linea)) return null;
   const casilla = linea.match(CASILLA);
@@ -246,10 +258,10 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
     const pid = nota.proyectoId;
     for (const n of nota.lineas) {
       // Un encabezado de proyecto solo cuenta por lo que sigue al nombre.
-      const leida = leerLinea(encabezados.has(n) ? encabezados.get(n) : lineas[n]);
+      const leida = leerLinea(sinPiezas(encabezados.has(n) ? encabezados.get(n) : lineas[n]));
       if (!leida) continue;
       const enNota = nota.mapa.get(n);
-      const base = { linea: lineas[n].trim(), proyectoId: pid, origenLinea: enNota };
+      const base = { linea: sinPiezas(lineas[n]).trim(), proyectoId: pid, origenLinea: enNota };
       const f = fechaDe(leida.texto, fecha);
       const persona = personaDe(leida.texto, equipo);
       const nt = normalizar(leida.texto);
@@ -280,7 +292,7 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
 
       // Parte de campo con cifra, si el proyecto lleva su campo en la app.
       if (leida.clase !== 'tarea') {
-        const avance = propuestaDeAvance(datos, pid, avanceDeCampo(lineas[n].replace(/^\s*[-*]\s+/, '')), fecha);
+        const avance = propuestaDeAvance(datos, pid, avanceDeCampo(sinPiezas(lineas[n]).replace(/^\s*[-*]\s+/, '')), fecha);
         if (avance) { propuestas.push({ ...base, ...avance }); continue; }
       }
 
