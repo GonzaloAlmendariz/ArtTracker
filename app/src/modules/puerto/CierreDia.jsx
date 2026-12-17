@@ -451,6 +451,15 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                 label={`Cierre de ${persona.nombre}`}
                 meta={(
                   <span className="cierre-persona-meta">
+                    {/* Que mandó su reporte se lee en la cabeza, antes de bajar por sus tareas. */}
+                    {reporte && (
+                      <span className="cierre-persona-reporto tnum" data-tarde={!reporte.aTiempo || undefined}
+                        title={`${reporte.aTiempo ? 'Reportó' : 'Reportó tarde'} a las ${horaDeEnvio(reporte.enviadoEn)}`}>
+                        <IconHecha aria-hidden="true" />
+                        <span className="cierre-persona-reporto-palabra">{reporte.aTiempo ? 'Reportó' : 'Reportó tarde'} </span>
+                        {horaDeEnvio(reporte.enviadoEn)}
+                      </span>
+                    )}
                     {tareas.length > 0 && (
                       <span className="cierre-persona-avance tnum" data-completa={completa || undefined}>
                         {completa ? 'Todo revisado' : `${revisadas} de ${contar(tareas.length, 'revisada', 'revisadas')}`}

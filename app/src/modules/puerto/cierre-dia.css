@@ -357,3 +357,32 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
 .cierre-pasar-plan:hover { text-decoration: underline; text-underline-offset: 2px; }
 .cierre-pasar-plan:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .cierre-pasar-plan-opciones { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+/* «Reportó 13:57» en la cabeza de la persona: tono de fondo, icono y palabra. */
+.cierre-persona-reporto {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 1px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--success-bg); color: var(--success-fg);
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+}
+.cierre-persona-titulo { white-space: nowrap; }
+.cierre-persona-reporto svg { width: 12px; height: 12px; flex: none; }
+.cierre-persona-reporto-palabra { white-space: pre; }
+/* Tres columnas angostas (PC hasta 1680 px): solo icono y hora, el nombre no se corta. */
+@media (min-width: 1101px) and (max-width: 1680px) {
+  .cierre-persona-reporto-palabra { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.cierre-persona-reporto[data-tarde] { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* Teléfono: la banda en orden de lectura. Día arriba, cifras en 2×2 sin
+   rótulos partidos, los dos botones a lo ancho en una fila y el aviso abajo. */
+@media (max-width: 767px) {
+  .cierre-banda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); }
+  .cierre-banda-dia, .cierre-metricas, .cierre-aviso, .cierre-reportes { grid-column: 1 / -1; }
+  .cierre-metricas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) 0; }
+  .cierre-metricas > div { min-width: 0; padding-inline: var(--space-2); }
+  .cierre-metricas > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .cierre-metricas .cierre-sin-tareas { max-width: none; }
+  .cierre-banda > .btn-ghost { margin: 0; width: 100%; justify-content: center; }
+  .cierre-aviso { margin: 0; justify-self: start; }
+}
