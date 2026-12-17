@@ -22,6 +22,9 @@ import { resumenConversacion } from '../../lib/conversacion-entregable.js';
 import * as mut from '../../lib/mutators.js';
 import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
 import './revision-productos.css';
+// Con el visto bueno el producto deja la bandeja: sale animado y el foco pasa
+// al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
+import { salirYAplicar } from '../../lib/salida.js';
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -148,7 +151,7 @@ function Grupo({ id, titulo, items, vacio, ...props }) {
       <h3 className="micro-label">{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
       {items.length ? (
         <ul className="revision-lista">
-          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={() => props.onVistoBueno(item)} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onAbrir={() => props.onAbrir(item)} />)}
+          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary' })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onAbrir={() => props.onAbrir(item)} />)}
         </ul>
       ) : <p className="revision-vacio">{vacio}</p>}
     </section>
