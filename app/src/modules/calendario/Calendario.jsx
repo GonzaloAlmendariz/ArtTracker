@@ -1646,8 +1646,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       <PageHeader
         eyebrow="Calendario"
         title={seccion === 'conflictos' ? 'Cruces' : 'Calendario'}
+        /* Sin cruces no se muestran «0 cruces, 0 personas, 0 fechas»: el
+           aviso del centro ya lo dice (estados vacíos sin ceros). */
         meta={seccion === 'conflictos'
-          ? <Cifras items={[
+          ? conflictos.length > 0 && <Cifras items={[
             { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
             { valor: resumenConflictos.personas, etiqueta: resumenConflictos.personas === 1 ? 'persona' : 'personas' },
             { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
@@ -1804,7 +1806,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           label={seccion === 'conflictos' ? 'Cruces' : `Calendario, ${titulo}`}
           eyebrow={seccion === 'conflictos' ? 'Por persona y horario' : undefined}
           title={seccion === 'conflictos' ? 'Cruces detectados' : undefined}
-          meta={seccion === 'conflictos' ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'}` : undefined}
+          meta={seccion === 'conflictos' && conflictos.length > 0 ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'}` : undefined}
         >
           {seccion === 'conflictos' ? (
             <ColaConflictos
