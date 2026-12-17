@@ -107,3 +107,10 @@
   .rutina-respondida > .astryx-button { grid-row: 1; grid-column: 2; }
   .rutina-respondida-texto { grid-column: 1 / -1; }
 }
+/* Nota de cada tarea del reporte: crece con lo escrito (antes, una línea que
+   cortaba la nota larga al borde). Donde field-sizing no existe, el cuadro
+   se puede desplazar y conserva dos renglones de alto. */
+.rutina-tarea textarea {
+  min-height: calc(2lh + var(--space-2) * 2); max-height: calc(8lh + var(--space-2) * 2);
+  field-sizing: content; resize: none;
+}
