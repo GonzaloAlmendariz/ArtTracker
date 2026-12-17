@@ -811,6 +811,10 @@
 }
 .gantt-barra.is-macro.es-evento.estado-pendiente { border-color: color-mix(in srgb, var(--p-color) 72%, var(--border)); }
 .gantt-pieza.es-evento .gantt-barra-texto-fuera { left: calc(50% + var(--space-3)); margin-left: 0; }
+/* Junto al borde derecho de las fechas visibles el nombre se salía del
+   cronograma («Sintaxis…» cortado, 17 dic): ahí va a la izquierda de la barra. */
+.gantt-barra-texto-fuera.al-izquierda { left: auto; right: 100%; margin-left: 0; margin-right: var(--space-2); }
+.gantt-pieza.es-evento .gantt-barra-texto-fuera.al-izquierda { left: auto; right: calc(50% + var(--space-3)); margin-right: 0; }
 
 .gantt-project-range {
   position: absolute;

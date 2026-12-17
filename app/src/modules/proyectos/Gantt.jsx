@@ -2021,7 +2021,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className="gantt-barra-texto-fuera" aria-hidden="true">{f.nombre}</span>
+                          <span className={`gantt-barra-texto-fuera ${(modelo.dias.length - pos.fin - 1) * diaW < f.nombre.length * 7 + 16 ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}

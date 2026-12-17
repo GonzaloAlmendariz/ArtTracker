@@ -186,25 +186,27 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   <span className="micro-label">Última reunión de estatus</span>
                   <strong>{resumen.ultima ? fmtLargo(resumen.ultima.fecha) : 'Sin registrar'}</strong>
                 </span>
-                {/* Sin sesiones todavía no hay medición: 0 % afirmaría que se
-                    midió y salió cero. */}
-                <b className="tnum">
-                  {!resumen.ultima || resumen.coberturaUltima === null ? '—' : `${resumen.coberturaUltima}%`}
-                </b>
-                <span
-                  className="gestion-readout-bar"
-                  role="progressbar"
-                  aria-valuenow={resumen.coberturaUltima ?? 0}
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                >
-                  <i style={{ '--gestion-progress': (resumen.coberturaUltima ?? 0) / 100 }} />
-                </span>
+                {/* Sin sesiones todavía no hay medición: ni cifra ni barra
+                    (un «—» suelto y una barra vacía parecían un error). */}
+                {resumen.ultima && resumen.coberturaUltima !== null && (
+                  <>
+                    <b className="tnum">{`${resumen.coberturaUltima}%`}</b>
+                    <span
+                      className="gestion-readout-bar"
+                      role="progressbar"
+                      aria-valuenow={resumen.coberturaUltima}
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                    >
+                      <i style={{ '--gestion-progress': resumen.coberturaUltima / 100 }} />
+                    </span>
+                  </>
+                )}
                 <small>
                   {resumen.ultima
                     ? `${cubiertos} de ${contar(resumen.proyectosAprobados, 'proyecto aprobado', 'proyectos aprobados')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota`
                     : 'Registra la primera reunión de estatus para empezar el seguimiento'}
-                  {sinAprobar > 0 && `, ${sinAprobar} sin aprobar no ${sinAprobar === 1 ? 'cuenta' : 'cuentan'}`}
+                  {sinAprobar > 0 && `. ${sinAprobar === 1 ? 'No se cuenta 1 proyecto sin aprobar' : `No se cuentan ${sinAprobar} proyectos sin aprobar`}`}
                 </small>
               </div>
               <div className="gestion-readout-distribution reuniones-pendientes">
