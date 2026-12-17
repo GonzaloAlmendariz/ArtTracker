@@ -23,5 +23,8 @@
 .app-date-field-aviso { color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; line-height: 1.35; }
 /* En un diálogo, Inicio y Fin se reparten la fila: a 152 px, «lun 8 feb
    2027» se partía en dos renglones dentro del campo y sobraba media fila
-   (Nueva fase, 1280 px). */
-.astryx-dialog-cuerpo .form-inline > .app-date-field { flex: 1 1 0; }
+   (Nueva fase, 1280 px). En el teléfono siguen una bajo otra a todo el
+   ancho (aviso-faltante.css). */
+@media (min-width: 768px) {
+  .astryx-dialog-cuerpo .form-inline > .app-date-field { flex: 1 1 0; }
+}
