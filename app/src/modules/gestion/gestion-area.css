@@ -380,13 +380,15 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 @container reuniones-historial (max-width: 44rem) {
   .reuniones-sesion-head {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    /* La clase (título de una reunión particular, hasta 160 letras) toma a
+       lo más la mitad: el resto queda para los proyectos. */
+    grid-template-columns: auto fit-content(50%) minmax(0, 1fr) auto;
     row-gap: var(--space-2);
   }
   .reuniones-sesion-caret { grid-row: 1; }
   .reuniones-sesion-fecha { grid-column: 2 / 4; }
   .reuniones-sesion-n { grid-column: 4; }
-  .reuniones-sesion-clase { grid-column: 2; grid-row: 2; max-width: none; justify-self: start; align-self: start; }
+  .reuniones-sesion-clase { grid-column: 2; grid-row: 2; max-width: 100%; justify-self: start; align-self: start; }
   .reuniones-sesion-proyectos { grid-column: 3 / -1; grid-row: 2; }
   /* «Copiar acta» no le quita ancho a la fila: aparece al abrir la sesión,
      en su propio renglón y alineado con la fecha. */
