@@ -193,17 +193,13 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         <div className="revision-banda-dia">
           <IconCalendario aria-hidden="true" />
           <span>
-            <span className="micro-label">Por revisar</span>
+            <span className="micro-label">Hoy</span>
             <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
           </span>
         </div>
         <dl className="revision-metricas">
-          <div data-tono={bandeja.esperando.length ? 'warn' : undefined}><dt>Esperan tu revisión</dt><dd className="tnum">{bandeja.esperando.length}</dd></div>
-          <div><dt>En tu revisión</dt><dd className="tnum">{bandeja.revisando.length}</dd></div>
-          <div data-tono={bandeja.vencidas.length ? 'danger' : undefined}><dt>Corrección vencida</dt><dd className="tnum">{bandeja.vencidas.length}</dd></div>
-          <div><dt>Corrigiendo</dt><dd className="tnum">{bandeja.corrigiendo.length}</dd></div>
-          <div><dt>Próximas revisiones</dt><dd className="tnum">{bandeja.proximas.length}</dd></div>
-          {/* Indicadores internos: cómo viene el ciclo, no qué hacer hoy. */}
+          {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
+              aquí solo cómo viene el ciclo, no qué hacer hoy. */}
           <div className="revision-indicador"
             title={indicadores.conRondas
               ? `Promedio de rondas de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`
@@ -238,7 +234,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección" {...acciones} />
           </ViewRegion>
           <ViewRegion title="Próximas revisiones" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="proximas" titulo="Próximas revisiones" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />
+            <Grupo id="proximas" titulo="En los próximos 7 días" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />
           </ViewRegion>
         </ViewGrid>
       )}

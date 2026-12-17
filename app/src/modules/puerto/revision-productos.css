@@ -16,7 +16,7 @@
 .revision-banda-dia > span { min-width: 0; display: grid; gap: 1px; }
 .revision-banda-fecha { font-size: var(--text-note); }
 .revision-banda-fecha::first-letter { text-transform: uppercase; }
-.revision-metricas { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0; }
+.revision-metricas { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0 0 0 auto; }
 .revision-metricas > div {
   min-width: var(--grid-module); display: grid; align-content: center; gap: 1px;
   padding-inline: var(--space-3); border-left: 1px solid var(--border);
@@ -118,3 +118,8 @@
 .revision-devolver-producto span { color: var(--text-faint); font-size: var(--text-micro); }
 .revision-devolver-comentarios { display: grid; gap: var(--space-1); }
 
+/* En el teléfono los dos indicadores van a todo el ancho bajo la fecha. */
+@media (max-width: 767px) {
+  .revision-metricas { margin-left: 0; flex: 1 1 100%; }
+  .revision-metricas > div { flex: 1 1 0; }
+}
