@@ -22,6 +22,7 @@ export default function ListaCanales({ actual = null, onAbrir }) {
           isLabelHidden
           placeholder="Escribir a una persona…"
           hasSearch
+          searchPlaceholder="Buscar persona"
           options={sinDirecto.map((p) => ({ value: p.canal, label: p.nombre }))}
           value={null}
           onChange={(canal) => canal && onAbrir?.(canal)}

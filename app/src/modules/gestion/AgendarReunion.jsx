@@ -192,6 +192,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
             renderOption={renderOpcionTarjeta}
             startIcon={marcaElegida(opcionesProyecto, proyectoId)}
             hasSearch={opcionesProyecto.length > 8}
+            searchPlaceholder="Buscar proyecto"
             value={proyectoId ?? undefined}
             onChange={(valor) => { setProyectoId(valor); setVinculoValor(null); }}
           />
