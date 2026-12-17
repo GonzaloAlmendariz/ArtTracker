@@ -999,6 +999,13 @@
   }
   .app-shell .app-main .gantt-scroll button.gantt-deliverable-node { min-height: 0; min-width: 0; }
   .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }
+  /* 17 dic: el entregable como en el teléfono (solo el estado, alineado), y la
+     barra en una fila: «Construir» queda en su icono (nombre en el globo);
+     antes la segunda fila quedaba a la derecha con media fila vacía arriba. */
+  .app-shell .gantt-deliverable-action { margin-left: 0; padding-inline: 0; }
+  .app-shell .gantt-deliverable-label small .gantt-dato:first-child { display: none; }
+  .app-shell .gantt-construir-texto { display: none; }
+  .app-shell .gantt-barra-sep { display: none; }
 }
 
 /* Equipo › Personas en iPhone (17 dic): «Estructura del equipo» y «Agregar

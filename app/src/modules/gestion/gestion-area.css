@@ -1446,3 +1446,15 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .particular-meta { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .particular-meta > .particular-autor { grid-column: 1 / -1; }
 }
+
+/* Reuniones en el teléfono (17 dic): el mínimo táctil de 44 px volvía cada
+   código una píldora alta. Ahora la fila entera (código y nombre) es el área
+   de toque y mide 44 px; el código vuelve a su alto de control. */
+@media (max-width: 767px) {
+  .app-shell .reuniones-pendientes-lista { gap: 0 var(--space-2); }
+  .app-shell .reuniones-pendientes-lista li { position: relative; min-height: var(--toque-minimo); }
+  .app-shell .app-main .reuniones-pendientes-lista button.reuniones-chip-proyecto { position: static; min-height: var(--h-control); }
+  .app-shell .reuniones-pendientes-lista button.reuniones-chip-proyecto::after {
+    inset: 0; left: 0; top: 0; width: auto; height: auto; translate: none;
+  }
+}
