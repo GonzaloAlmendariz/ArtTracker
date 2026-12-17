@@ -1,0 +1,21 @@
+// Astryx nombra en inglés el botón que cierra un aviso («Dismiss notification»)
+// y su zona («Notifications») y no deja cambiarlos por prop. Un lector de pantalla lo leía en inglés en
+// medio de la app: aquí se renombra apenas aparece el aviso.
+import { useEffect } from 'react';
+
+const SELECTOR = '[data-toast-id] button[aria-label="Dismiss notification"]';
+// La zona que los agrupa también se anunciaba «Notifications».
+const ZONA = '[role="region"][aria-label="Notifications"]';
+
+export default function AvisosEnEspanol() {
+  useEffect(() => {
+    const renombrar = () => {
+      for (const boton of document.querySelectorAll(SELECTOR)) boton.setAttribute('aria-label', 'Cerrar aviso');
+      for (const zona of document.querySelectorAll(ZONA)) zona.setAttribute('aria-label', 'Avisos');
+    };
+    const observador = new MutationObserver(renombrar);
+    observador.observe(document.body, { childList: true, subtree: true });
+    return () => observador.disconnect();
+  }, []);
+  return null;
+}

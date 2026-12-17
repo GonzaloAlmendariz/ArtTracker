@@ -49,8 +49,12 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-compact);
-  background: var(--surface-paper);
+  /* Solo el color: con «background» se borraba la flecha de las listas
+     (Moneda y Categoría parecían campos de texto, 17 dic). */
+  background-color: var(--surface-paper);
 }
+.project-budget-summary select,
+.project-budget-tabla select { padding-right: var(--space-7); }
 .project-budget-propuesta input { width: 9.5rem; }
 /* Teléfono: la nota iba en una columna angosta junto a los campos, y la
    moneda quedaba sola a la derecha. Nota arriba a todo el ancho; debajo, el
@@ -84,7 +88,10 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  /* Partidas toma el alto de sus filas (hasta donde deje a Horas su mínimo)
+     y Horas el resto: a medias, con tres partidas y un registro de horas se
+     veían dos filas arriba y media tarjeta vacía abajo (17 dic). */
+  grid-template-rows: minmax(calc(var(--space-9) * 3), max-content) minmax(calc(var(--space-9) * 3), 1fr);
   gap: var(--view-gap);
 }
 
@@ -151,3 +158,8 @@
 .project-budget.is-vacio { grid-template-rows: auto auto auto; align-content: start; }
 .project-budget.is-vacio .project-budget-cuerpo,
 .project-budget.is-vacio .project-budget-tablas { grid-template-rows: auto; grid-auto-rows: auto; }
+/* Los montos y las horas caben en 96 px: el ancho sobrante va al concepto y
+   a la actividad, que se cortaban («Trabajo de ca…», 1180 px, 17 dic). */
+@media (min-width: 768px) {
+  .project-budget-tabla :is(th, td).col-num { width: calc(var(--space-9) * 2); }
+}

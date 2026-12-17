@@ -88,3 +88,13 @@
 @container rutina (max-width: 560px) {
   .rutina-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 }
+.rutina-enviar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-width: 0; }
+.rutina-enviar > .rutina-botones { flex-wrap: nowrap; }
+.rutina-enviar > .rutina-botones:only-child { grid-column: 1 / -1; }
+/* Reporte del día del equipo (17 dic): las respuestas de cada tarea en partes
+   iguales a lo ancho (cuatro en PC e iPad, dos por fila en el teléfono), como
+   en la pregunta de la semana; «Agregar otro trabajo» es una acción discreta y
+   no una barra gris que parecía apagada. */
+.rutina-tarea .rutina-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+.rutina-tarea .rutina-opcion { padding-inline: var(--space-2); text-align: center; }
+.rutina-agregar { justify-self: start; }

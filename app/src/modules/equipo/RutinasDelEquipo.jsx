@@ -20,7 +20,7 @@ import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida
 import { etiquetaAvance, horaDeEnvio } from '../../lib/reporte-equipo.js';
 import { horaCorta } from '../../lib/jornada.js';
 import { fmtCorto } from '../../lib/domain.js';
-import { IconHecha } from '../../lib/icons.js';
+import { IconAgregar, IconHecha } from '../../lib/icons.js';
 import './rutinas.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -95,21 +95,25 @@ function RespuestaProyecto({ proyecto, enviar }) {
               </button>
             ))}
           </div>
-          {estado && (
-            <TextInput
-              label={pideNota ? 'Qué la tiene trabada' : 'Una línea (opcional)'}
-              isLabelHidden
-              placeholder={pideNota ? 'Qué la tiene trabada, en una línea' : 'Una línea, si quieres contar algo'}
-              value={nota}
-              maxLength={MAX_NOTA_SEMANA}
-              onChange={setNota}
-            />
-          )}
+          {/* La línea y «Enviar» en una sola fila, como al responder en el
+              chat; Intro envía (17 dic). */}
           {(estado || guardada) && (
-            <div className="rutina-botones">
-              <Button label="Enviar" variant="primary" size="sm" isLoading={ocupado} isDisabled={ocupado || !estado} onClick={guardar} />
-              {guardada && <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado} onClick={() => { setEditando(false); setError(''); }} />}
-            </div>
+            <form className="rutina-enviar" onSubmit={(evento) => { evento.preventDefault(); guardar(); }}>
+              {estado && (
+                <TextInput
+                  label={pideNota ? 'Qué la tiene trabada' : 'Una línea (opcional)'}
+                  isLabelHidden
+                  placeholder={pideNota ? '¿Qué la traba?' : 'Algo que contar (opcional)'}
+                  value={nota}
+                  maxLength={MAX_NOTA_SEMANA}
+                  onChange={setNota}
+                />
+              )}
+              <div className="rutina-botones">
+                {guardada && <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado} onClick={() => { setEditando(false); setError(''); }} />}
+                <Button label="Enviar" variant="primary" size="sm" type="submit" isLoading={ocupado} isDisabled={ocupado || !estado} />
+              </div>
+            </form>
           )}
           {error && <p className="rutina-aviso" role="alert">{error}</p>}
         </div>
@@ -255,7 +259,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
               <Button label="Quitar" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, extras: f.extras.filter((y) => y.id !== x.id) }))} />
             </div>
           ))}
-          <Button label="Agregar otro trabajo" variant="secondary" size="sm"
+          <Button label="Agregar otro trabajo" variant="ghost" size="sm" className="rutina-agregar" icon={<IconAgregar aria-hidden="true" />}
             onClick={() => setForm((f) => ({ ...f, extras: [...f.extras, { id: `x${Date.now()}`, proyectoId: '', nota: '' }] }))} />
         </fieldset>
 
