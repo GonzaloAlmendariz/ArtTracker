@@ -249,6 +249,21 @@
   background: var(--surface);
   box-shadow: var(--shadow-low);
 }
+/* Secundario de Astryx (17 dic): salía como píldora gris rellena junto a
+ * los .btn-ghost de la app («Editar reporte», «Exportar», «Marcar leídas»).
+ * Mismo cuerpo que el secundario de la app, dentro y fuera de los diálogos. */
+.astryx-button.secondary:not(:disabled) {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-e1);
+  font-weight: var(--control-weight);
+}
+.astryx-button.secondary:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
 /* Los «⋯» de fila: sin caja, pero con el alto del botón vecino y un fondo
  * suave al pasar, para que se lean como tocables. */
 .app-main .hoy-rapido .astryx-button.ghost[aria-haspopup="menu"]:hover,
