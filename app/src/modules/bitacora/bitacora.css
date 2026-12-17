@@ -311,6 +311,27 @@
   }
 }
 
+/* Teléfono (17 dic): las notas empiezan antes. Los filtros por tipo y el
+   de proyecto van en una sola fila que se desliza (eran tres renglones) y el
+   gráfico de los 14 días queda para la pantalla grande. */
+@media (max-width: 767px) {
+  .app-shell .bitacora-filtros .view-bar-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+  }
+  .app-shell .bitacora-filtros .view-bar-filters::-webkit-scrollbar { display: none; }
+  .app-shell .bitacora-filtros .view-bar-filters > *,
+  .app-shell .bitacora-filtros .view-bar-filters > .filter-chips { flex: none; flex-wrap: nowrap; }
+  .app-shell .bitacora-filtros .view-bar-filters > :last-child { margin-right: var(--space-6); }
+  .app-shell .bitacora-filtros .filter-chip { white-space: nowrap; }
+  .app-shell .bitacora-frame .bitacora-pulso { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .registro-tipo,
   .bitacora-template-btn,
