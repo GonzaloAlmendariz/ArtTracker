@@ -241,7 +241,8 @@ function ReporteDialog({ reporte, enviar, onClose }) {
                       ))}
                     </div>
                     {nota && (
-                      <TextInput label={nota.rotulo} placeholder={nota.ayuda} value={form.tareas[t.clave]?.nota ?? ''} maxLength={1000}
+                      // Un cuadro que crece con lo escrito: en una línea, la nota larga se cortaba al borde.
+                      <TextArea label={nota.rotulo} placeholder={nota.ayuda} value={form.tareas[t.clave]?.nota ?? ''} maxLength={1000} rows={1}
                         onChange={(v) => ponerTarea(t.clave, { nota: v })} />
                     )}
                   </li>
