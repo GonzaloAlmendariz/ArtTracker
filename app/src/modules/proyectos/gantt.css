@@ -287,7 +287,10 @@
 .gantt-mes {
   width: calc(var(--span) * var(--day-w));
   min-width: calc(var(--span) * var(--day-w));
-  overflow: hidden;
+  /* «clip» y no «hidden»: hidden vuelve a la celda contenedor de desplazamiento
+     y el nombre fijo (sticky) quedaba debajo de la columna de nombres al abrir
+     el cronograma en hoy. */
+  overflow: clip;
   padding: var(--space-1) 0 2px;
   border-left: 1px solid var(--border);
 }
@@ -306,11 +309,18 @@
   display: flex; align-items: center; gap: var(--space-1);
   padding: 0 var(--space-2);
   border-left: 1px solid var(--border);
-  overflow: hidden; white-space: nowrap;
+  overflow: clip; white-space: nowrap;
+}
+/* Número y fechas de la semana se corren juntos hasta el borde de la columna
+   de nombres mientras la semana siga a la vista (como el nombre del mes). */
+.gantt-semana-texto {
+  position: sticky; left: calc(var(--label-w) + var(--space-2));
+  display: flex; align-items: center; gap: var(--space-1);
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
 }
 .gantt-semana:first-child { border-left: 0; }
 .gantt-semana strong { color: var(--text-soft); font-size: var(--text-micro); }
-.gantt-semana span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-size: var(--text-micro); }
+.gantt-semana-texto > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-track-dias { display: flex; }
 .gantt-dia {
   width: var(--day-w); min-width: var(--day-w);
@@ -988,7 +998,7 @@
   .gantt-label-proyecto small { font-size: var(--text-micro); }
   .gantt-mes span { font-size: var(--text-micro); }
   .gantt-semana strong { font-size: var(--text-micro); }
-  .gantt-semana span { font-size: var(--text-micro); }
+  .gantt-semana-texto > span { font-size: var(--text-micro); }
   .gantt-dia span { font-size: var(--text-micro); }
   .gantt-dia strong { font-size: var(--text-caption); }
   .gantt-row.is-etapa .gantt-label-text { font-size: var(--text-caption); }
@@ -1275,7 +1285,7 @@
 }
 .gantt-scroll.is-panorama .gantt-semana { padding-inline: var(--space-1); }
 .gantt-scroll.is-panorama .gantt-semana strong { color: var(--text-faint); font-weight: 600; opacity: .72; }
-.gantt-scroll.is-panorama .gantt-semana span { display: none; }
+.gantt-scroll.is-panorama .gantt-semana-texto > span { display: none; }
 .gantt-scroll.is-panorama .gantt-dia { align-content: center; padding-inline: 0; }
 .gantt-scroll.is-panorama .gantt-dia span { display: none; }
 .gantt-scroll.is-panorama .gantt-dia strong { font-size: var(--text-micro); font-weight: 600; }
