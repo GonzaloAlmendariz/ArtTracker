@@ -432,6 +432,14 @@
   .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; justify-content: center; min-width: var(--h-control-standard); height: var(--h-control-standard); }
   .editor-rico-herramienta kbd { font-size: var(--text-caption); }
 }
+/* Lo mismo en PC cuando el editor es angosto (17 dic, 1180 px: en
+   «Registrar reunión de estatus» el editor mide ~650 px junto a Fechas clave
+   y las cuatro teclas bajaban solas a una segunda fila). */
+.editor-rico-barra { container: editor-barra / inline-size; }
+@container editor-barra (max-width: 700px) {
+  .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; justify-content: center; min-width: var(--h-control-standard); height: var(--h-control-standard); }
+  .editor-rico-herramienta kbd { font-size: var(--text-caption); }
+}
 @media (max-width: 767px) {
   /* Teléfono (17 dic, dueño: «la UI de teléfono para notas no es la más
      cómoda»): la barra es una sola fila que se desliza, con «/ @ $ #»
