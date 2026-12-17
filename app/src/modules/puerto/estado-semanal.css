@@ -49,3 +49,7 @@
 /* Lo que respondió el equipo (tanda 12): ocupa el ancho de la tarjeta. */
 .semanal-equipo { grid-column: 1 / -1; background: var(--surface-2); }
 .semanal-equipo li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+/* El nombre del estudio baja a dos renglones en vez de cortarse con «…»
+   (17 dic, 1280 px): la columna tiene alto de sobra junto a los bloques. */
+.semanal-fila-cabeza .proyecto-identidad { max-width: 100%; }
+.semanal-fila-cabeza .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
