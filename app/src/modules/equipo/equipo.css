@@ -302,7 +302,9 @@
   display: grid; align-items: center; gap: var(--space-2);
   /* El proyecto toma hasta un tercio de la fila: a 1180 no le quita el
      nombre a la actividad. */
-  grid-template-columns: auto minmax(var(--column-label), 1fr) max-content var(--column-label) minmax(0, min(var(--column-inspector-wide), 32%));
+  /* La columna del estado mide lo que su etiqueta más larga («En curso»,
+     61 px): con 120 px quedaba un hueco vacío en casi todas las filas. */
+  grid-template-columns: auto minmax(var(--column-label), 1fr) max-content calc(var(--space-9) + var(--space-6)) minmax(0, min(var(--column-inspector-wide), 32%));
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-control);
   transition: background var(--dur-fast) var(--ease-std);
@@ -312,9 +314,10 @@
 /* Nombre de la tarea: hasta dos líneas antes de cortar (a 1180 px se perdía). */
 .equipo-tarea-nombre { font-size: var(--text-note); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
 .equipo-tarea.estado-hecha .equipo-tarea-nombre { color: var(--text-faint); text-decoration: line-through; }
-.equipo-tarea-meta { font-size: var(--text-micro); color: var(--text-faint); }
-.equipo-tarea-meta > span { display: inline-block; white-space: nowrap; }
-.equipo-tarea-meta > span + span { margin-left: var(--space-1); }
+/* En flex, el dato que baja de línea empieza al ras (con margen a la
+   izquierda quedaba sangrado) y no se suma el espacio del texto. */
+.equipo-tarea-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-3); font-size: var(--text-micro); color: var(--text-faint); }
+.equipo-tarea-meta > span { white-space: nowrap; }
 .equipo-tarea-estado {
   justify-self: start;
   padding: 2px var(--space-1);
