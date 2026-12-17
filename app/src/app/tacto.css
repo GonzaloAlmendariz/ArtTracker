@@ -145,3 +145,27 @@
 @media (hover: none), (pointer: coarse) {
   [role="menu"] [role="menuitem"]:focus:not(:focus-visible) { background-color: transparent; }
 }
+
+/* Campos sueltos dentro de las vistas (fuera de un diálogo): Controles y
+   riesgos, Desempeño, propuesta de
+   Presupuesto y el filtro de proyecto de Bitácora, Calendario y Cronograma
+   general. Medían 26–32 px con letra de 11–12 px; en el iPhone esa letra
+   hace que Safari acerque la página al tocar el campo. */
+@media (pointer: coarse) {
+  .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid, .project-budget-propuesta, .view-filter) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"])) {
+    min-height: var(--h-cta);
+  }
+  :root .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid) .sf-disparador { min-height: var(--h-cta); }
+  /* En Equipo y funciones la lista cubre la caja punteada: crece la caja. */
+  .app-main :is(.asignacion-add, .asignacion-resource-add) { height: var(--h-cta); }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .app-main :is(.asignacion-add, .asignacion-resource-add) { height: var(--toque-minimo); }
+  :root .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid) .sf-disparador { min-height: var(--toque-minimo); }
+  .app-main :is(.asignacion-add select, .asignacion-resource-add input) { font-size: 16px; }
+  .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid, .project-budget-propuesta, .view-filter) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]), textarea) {
+    min-height: var(--toque-minimo);
+    font-size: 16px;
+    font-weight: 400;
+  }
+}
