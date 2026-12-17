@@ -2308,3 +2308,20 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+/* Inspector de Entregables junto a la lista (PC e iPad acostado): con un
+   producto en revisión mide más de 2000 px y alargaba la página; al bajar
+   para responder («Enviar», «Pedir más plazo») la lista quedaba arriba y a
+   la izquierda solo había vacío. Ahora queda fijo arriba con su propio
+   desplazamiento, del alto de la vista (6.75rem = cabecera del proyecto y
+   márgenes en su versión más alta). */
+@container proyecto (min-width: 901px) {
+  .insumos-workbench:has(> .insumos-command--linea) .entregables-inspector {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: calc(100dvh - 6.75rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
