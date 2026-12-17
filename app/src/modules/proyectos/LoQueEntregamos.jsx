@@ -40,7 +40,9 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
   const resumen = entregables.length === 0
     ? 'Anota lo que el proyecto promete entregar, aunque falte la fecha. Puedes pegar la lista de la propuesta.'
     : [
-      `${plural(entregables.length, soloLectura ? 'producto' : 'entregable', soloLectura ? 'productos' : 'entregables')}, ${alCliente.length} al cliente`,
+      // En la cabecera de Entregables el total ya va junto al título (17 dic).
+      enCabecera ? `${alCliente.length} al cliente`
+        : `${plural(entregables.length, soloLectura ? 'producto' : 'entregable', soloLectura ? 'productos' : 'entregables')}, ${alCliente.length} al cliente`,
       sinActividad.length ? `${sinActividad.length} sin actividad que lo produzca` : null,
       porDefinir.length ? `${porDefinir.length} con fecha por definir` : null,
     ].filter(Boolean).join('. ');
