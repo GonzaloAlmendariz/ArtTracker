@@ -256,20 +256,20 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               </div>
             </section>
             <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
-              <span><dt>Reuniones de estatus</dt><dd className="tnum">{resumen.total}</dd></span>
-              <span><dt>Notas registradas</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
+              <span><dt>{resumen.total === 1 ? 'reunión de estatus' : 'reuniones de estatus'}</dt><dd className="tnum">{resumen.total}</dd></span>
+              <span><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
               <span data-attention={totalCompromisos > 0 ? '' : undefined}>
-                <dt>Compromisos abiertos</dt><dd className="tnum">{totalCompromisos}</dd>
+                <dt>{totalCompromisos === 1 ? 'compromiso abierto' : 'compromisos abiertos'}</dt><dd className="tnum">{totalCompromisos}</dd>
               </span>
               {vencidos.length > 0 && (
                 <span data-attention="" title={vencidos.map((item) => item.etiqueta).join('\n')}>
-                  <dt>Vencidos</dt><dd className="tnum">{vencidos.length}</dd>
+                  <dt>{vencidos.length === 1 ? 'vencido' : 'vencidos'}</dt><dd className="tnum">{vencidos.length}</dd>
                 </span>
               )}
               <span data-attention={pendientes.length > 0 ? '' : undefined}>
-                <dt>Por conversar</dt><dd className="tnum">{pendientes.length}</dd>
+                <dt>por conversar</dt><dd className="tnum">{pendientes.length}</dd>
               </span>
             </dl>
             {agendadas.length > 0 && (
@@ -390,8 +390,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   </li>
                 </ol>
                 <p className="reuniones-onboarding-pie">
-                  <span>Cada nota se guarda en la bitácora de su proyecto</span>
-                  <span>Aquí ves la reunión completa</span>
+                  <span>Cada nota se guarda en la bitácora de su proyecto.</span>
+                  <span>Aquí ves la reunión completa.</span>
                 </p>
               </div>
             ) : resumen.historial.map((sesion) => {
