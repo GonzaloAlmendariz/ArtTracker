@@ -356,3 +356,23 @@
 /* La píldora deja 2 px por lado al riel: con 12 px, «Calendario» (57 px)
    desbordaba su fondo de 56 px (captura del dueño, 12 dic). */
 .rail-modulo.con-etiqueta { width: calc(var(--sidebar-w-collapsed) - var(--space-1)); padding-inline: var(--space-1); }
+
+/* Teléfono acostado (17 dic 2026): con 390 px de alto el riel medía 585 y
+   toda la página se desplazaba con él; al abrir Hoy se veía a media lista.
+   En pantallas bajas los módulos quedan en icono (el nombre sigue en
+   aria-label y en el globo) de 36 px con 4 de aire, así caben los seis y
+   las utilidades en 390 px; si la pantalla es aún más baja, la lista se
+   desliza dentro del riel sin mover la página. */
+@media (max-height: 500px) {
+  .app-shell > .app-rail { min-height: 0; padding-block: var(--space-1); gap: var(--space-1); }
+  .app-shell > .app-rail .rail-marca { display: none; }
+  .app-shell.is-collapsed .rail-nav {
+    padding-top: 0;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+  }
+  .app-shell .rail-nav::-webkit-scrollbar { display: none; }
+  .app-shell .rail-etiqueta { display: none; }
+  .app-shell .rail-modulo.con-etiqueta { min-height: var(--h-cta); padding-block: 0; }
+  .app-shell .rail-utilidades { padding-top: var(--space-1); }
+  .app-shell .rail-utilidades .rail-utilidad { min-height: var(--h-cta); }
+}
