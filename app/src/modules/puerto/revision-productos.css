@@ -122,4 +122,18 @@
 @media (max-width: 767px) {
   .revision-metricas { margin-left: 0; flex: 1 1 100%; }
   .revision-metricas > div { flex: 1 1 0; }
+  /* La barra es plana en el teléfono: las cifras quedaban sueltas bajo la
+     fecha, con un filete a la izquierda y medio fondo gris. Van en su caja. */
+  .revision-metricas {
+    overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--radius-card);
+    background: var(--surface-paper);
+  }
+  .revision-metricas > div { padding-block: var(--space-2); }
+  .revision-metricas > div:first-child { border-left: 0; }
+  .revision-metricas > div:not(.revision-indicador) + .revision-indicador { margin-left: 0; }
+  /* Las dos respuestas no caben en una fila y quedaban escalonadas a la
+     derecha con anchos distintos: van una sobre otra, del mismo ancho. */
+  .revision-acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .revision-acciones > button { justify-content: center; }
 }
