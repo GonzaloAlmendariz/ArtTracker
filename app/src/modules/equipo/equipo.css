@@ -288,9 +288,7 @@
   display: grid; align-items: center; gap: var(--space-2);
   /* El proyecto toma hasta un tercio de la fila: a 1180 no le quita el
      nombre a la actividad. */
-  /* El estado cabe en una línea: «Pendiente, vencida» partía la píldora en dos
-     renglones dentro de 120 px. */
-  grid-template-columns: auto minmax(var(--column-label), 1fr) max-content calc(var(--column-label) + var(--space-6)) minmax(0, min(var(--column-inspector-wide), 32%));
+  grid-template-columns: auto minmax(var(--column-label), 1fr) max-content var(--column-label) minmax(0, min(var(--column-inspector-wide), 32%));
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-control);
   transition: background var(--dur-fast) var(--ease-std);
@@ -312,7 +310,6 @@
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
-  white-space: nowrap;
 }
 .equipo-tarea-estado.is-callado { padding: 0; border: 0; background: none; }
 .equipo-tarea-estado.estado-en_curso { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
@@ -435,11 +432,6 @@
 
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
-/* En el teléfono los dos botones partían su texto en dos renglones: queda
-   la primera palabra; el nombre completo sigue en aria-label. */
-@media (max-width: 767px) {
-  .equipo-accion-resto { display: none; }
-}
 
 /* Proyectos donde trabaja cada integrante: chip del proyecto + código. */
 .equipo-gestion-proyectos-cell { min-width: 0; }
