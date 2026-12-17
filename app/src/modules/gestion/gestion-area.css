@@ -45,7 +45,9 @@
   overflow: hidden; font-size: var(--text-micro); white-space: nowrap;
 }
 .gestion-readout-ring .leyenda-valor { text-align: right; }
-.gestion-readout-primary { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+/* align-content: sin reunión registrada solo hay título y nota, y las filas
+   se repartían el alto: la nota flotaba a media tarjeta. */
+.gestion-readout-primary { grid-template-columns: minmax(0, 1fr) auto; align-items: start; align-content: start; }
 .gestion-readout-primary > span:first-child,
 .gestion-readout-distribution > span:first-child { display: grid; }
 .gestion-readout-primary > span:first-child strong,
@@ -1416,7 +1418,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-punto.is-otros .agendar-punto-n { background: transparent; border: 1px dashed var(--module-border); }
 
 /* El pie de la guía de reuniones en dos piezas, sin punto y coma. */
-.reuniones-onboarding-pie { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+.reuniones-onboarding-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-1); }
 
 /* Sin panel de contexto (reporte del día, Adicionales), la nota usa todo el
    ancho: la columna vacía dejaba el campo a dos tercios (revisión 12 dic). */
