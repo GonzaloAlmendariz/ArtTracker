@@ -705,6 +705,11 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
 // Teléfono (17 dic): la semana del día que se mira, en una tira de siete
 // días con un punto por evento (hasta tres). Tocar un día lleva la Agenda o
 // el Día a esa fecha sin pasar por las flechas.
+// En la agenda el año solo se dice si no es el de hoy: «Diciembre 2026»
+// partía la cabecera del día en tres renglones en el iPad.
+const mesDeAgenda = (fecha) => (parseISO(fecha).getFullYear() === new Date().getFullYear()
+  ? mesTitulo(fecha).replace(/\s\d{4}$/, '')
+  : mesTitulo(fecha));
 const LETRA_DIA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 function TiraSemana({ dias, ancla, conteo, onElegir }) {
   const hoy = hoyISO();
@@ -1992,7 +1997,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               const delDia = agenda.filter((e) => diaEnAgenda(e) === fecha);
               const esHoy = fecha === hoyISO();
               return <section key={fecha} className={`cal-agenda-day ${esHoy ? 'is-today' : ''}`.trim()}>
-                <header><time dateTime={fecha}><strong>{parseISO(fecha).getDate()}</strong><span>{DIAS_LARGOS[(parseISO(fecha).getDay() + 6) % 7]}<small>{mesTitulo(fecha)}</small></span>{esHoy && <em className="cal-agenda-today">Hoy</em>}</time></header>
+                <header><time dateTime={fecha}><strong>{parseISO(fecha).getDate()}</strong><span>{DIAS_LARGOS[(parseISO(fecha).getDay() + 6) % 7]}<small>{mesDeAgenda(fecha)}</small></span>{esHoy && <em className="cal-agenda-today">Hoy</em>}</time></header>
                 <div>{delDia.map((e) => {
                   const p = data.proyectos.find((x) => x.id === e.proyectoId);
                   const estado = estadoVisual(e);
