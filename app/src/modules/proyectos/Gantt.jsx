@@ -186,7 +186,11 @@ export default function Gantt({
   // La cinta de compromisos es sticky al borde inferior; cuando hay scroll
   // horizontal se reserva espacio para que la barra no la tape.
   const [reservarScrollbarH, setReservarScrollbarH] = useState(false);
-  const diaW = ZOOM_DIA[zoom];
+  // Ancho de día que llena el lienzo: con pocas semanas visibles en una
+  // pantalla ancha (1366 px y más) el eje terminaba antes del borde y quedaba
+  // una franja vacía a la derecha (17 dic). Nunca baja del zoom elegido.
+  const [diaRelleno, setDiaRelleno] = useState(0);
+  const diaW = Math.max(ZOOM_DIA[zoom], diaRelleno);
   // Modo «Construir»: solo en el cronograma de un proyecto que se puede editar.
   const modeloRef = useRef(null);
   const puedeConstruir = !readOnly && alcance === 'proyecto' && Boolean(proyecto) && proyectoOperativo(proyecto);
@@ -759,6 +763,22 @@ export default function Gantt({
       window.removeEventListener('resize', medir);
     };
   }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    const dias = modelo?.dias?.length ?? 0;
+    if (!el || !dias) return undefined;
+    const medir = () => {
+      const etiqueta = el.querySelector('.gantt-label')?.getBoundingClientRect().width ?? 0;
+      const disponible = el.clientWidth - etiqueta;
+      const relleno = Math.floor(disponible / dias);
+      setDiaRelleno(relleno > ZOOM_DIA[zoom] ? relleno : 0);
+    };
+    medir();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [modelo?.dias?.length, zoom]);
 
   // Detecta si el eje de días desborda el ancho visible: solo entonces aparece
   // la barra horizontal que taparía la cinta de compromisos.
