@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, hoyISO } from '../lib/domain.js';
-import { espacioDe, personaDelEspacio } from '../lib/que-te-toca.js';
-import { usePersonaSesion } from '../lib/use-persona-sesion.js';
+import { espacioDe } from '../lib/que-te-toca.js';
+import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { QuietAction, ViewRegion } from './ui.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { IconEntregable, IconEnCurso, IconEstadoPorVencer, IconPendiente } from '../lib/icons.js';
@@ -24,9 +24,7 @@ export function funcionesDe(proyecto, personaId) {
 // abre con lo de la persona: su función, sus productos y sus actividades.
 export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   const hoy = hoyISO();
-  const sesion = usePersonaSesion();
-  const personaId = personaDelEspacio(data, { sesion, demo: Boolean(import.meta.env?.DEV) })
-    ?? (import.meta.env?.DEV ? (data.responsables ?? []).find((r) => r.estado !== 'retirado')?.id ?? null : null);
+  const personaId = usePersonaDelEquipo(data);
   const espacio = useMemo(() => (personaId ? espacioDe(data, personaId, hoy, { dias: 60 }) : null), [data, personaId, hoy]);
   if (!espacio) return null;
   const productos = espacio.productos.filter((x) => x.proyectoId === proyecto.id);
@@ -35,7 +33,7 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   return (
     <ViewRegion
       eyebrow="Tu parte"
-      title={funciones.length ? unir(funciones) : 'Sin función asignada'}
+      title={funciones.length ? unir(funciones) : 'Tus productos y actividades'}
       meta={<span className="tnum">{productos.length} {productos.length === 1 ? 'producto' : 'productos'} · {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}</span>}
       className="ficha-resumen-card ficha-tu-parte"
       flush

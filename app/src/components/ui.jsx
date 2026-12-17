@@ -86,7 +86,9 @@ export function Cifras({ items }) {
 
 // `modes`: el modo de vista de la página (un ViewSwitch) vive en la cabecera
 // cuando no hay filtros que lo acompañen; así no ocupa una barra entera.
-export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, className = '' }) {
+export function PageHeader({ eyebrow: antetitulo, objeto = null, title, meta, action, modes = null, className = '' }) {
+  // Un antetítulo igual al título («Calendario / Calendario») no dice nada.
+  const eyebrow = typeof antetitulo === 'string' && antetitulo === title ? null : antetitulo;
   // Las pestañas del grupo van en la línea del antetítulo, después de él o de
   // la identidad del proyecto. Solo se ven en el celular: en pantallas más
   // grandes las secciones están en la C del riel.
