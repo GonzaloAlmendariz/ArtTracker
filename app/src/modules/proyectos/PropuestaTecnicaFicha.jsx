@@ -25,13 +25,15 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
     <ViewRegion
       eyebrow="Alcance"
       title="Propuesta técnica y alcance"
-      meta={!editando && tipo && <span className="chip" title="Tipo de propuesta">{tipo}</span>}
       className="ficha-region-propuesta"
       bodyClassName="ficha-propuesta-body"
       actions={!esLectura && !editando && (
         <button type="button" className="btn-ghost" onClick={abrir}><IconEditar aria-hidden="true" />Editar</button>
       )}
     >
+      {/* El tipo va en el cuerpo, junto al resumen: en el encabezado, con
+          «Editar», partía el título en dos renglones (iPad, 17 dic). */}
+      {!editando && tipo && <span className="chip ficha-propuesta-tipo" title="Tipo de propuesta">{tipo}</span>}
       {!editando ? (
         proyecto.propuesta?.trim()
           ? <p className="ficha-propuesta-texto">{proyecto.propuesta}</p>
