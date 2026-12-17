@@ -18,6 +18,7 @@ import HistorialVersiones from '../../components/HistorialVersiones.jsx';
 import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
 import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
+import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import AccionesDelEquipo from '../../components/AccionesDelEquipo.jsx';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
@@ -60,12 +61,13 @@ const OPCIONES_ANTICIPACION = [0, 1, 2, 3, 5, 7, 10];
 const textoAnticipacion = (n) => (n === 0 ? 'El mismo día de la entrega' : n === 1 ? '1 día hábil antes' : `${n} días hábiles antes`);
 
 // En qué parte del ciclo está, dicho para el dueño.
-function textoCiclo(ciclo) {
+// En la vista del equipo, la revisión es de coordinación, no «tuya».
+function textoCiclo(ciclo, delEquipo = false) {
   if (!ciclo.ronda) return null;
   const ronda = `ronda ${ciclo.ronda}`;
   return {
     listo: `Listo para revisión, ${ronda}`,
-    revision: `En tu revisión, ${ronda}`,
+    revision: delEquipo ? `En revisión de coordinación, ${ronda}` : `En tu revisión, ${ronda}`,
     comentarios: `En corrección, ${ronda}${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo)}` : ''}`,
     visto_bueno: `Visto bueno en la ${ronda}`,
     entregado: `Entregado tras ${ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}`,
@@ -144,6 +146,7 @@ export default function EntregablesLane({
   // crear, editar, borrar ni cambiar estado. Lo del equipo va por
   // AccionesDelEquipo y la conversación.
   const store = useStoreOpcional();
+  const delEquipo = Boolean(store?.vistaDelEquipo) || esVistaDelEquipo(store?.data);
   const { soloLectura = false, vistaDelEquipo = false } = store ?? {};
   const palabra = vistaDelEquipo ? 'producto' : 'entregable';
   const datosCamino = revision?.data ?? store?.data ?? { proyectos: [proyecto], macros: [], micros: [] };
@@ -230,7 +233,7 @@ export default function EntregablesLane({
     const rondas = Array.isArray(entregable.rondas) ? entregable.rondas : [];
     const rondasRevision = rondas.length || transiciones.filter((paso) => paso.a === 'en_revision').length;
     const ciclo = cicloDe(entregable);
-    const cicloTexto = textoCiclo(ciclo);
+    const cicloTexto = textoCiclo(ciclo, delEquipo);
     // La revisión prevista solo informa antes de la primera ronda; luego lo dice el ciclo.
     const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
     return { temporal, estado, esSiguiente, piezasTemporales, indiceActual, rondasRevision, ciclo, cicloTexto, revisionDesde };
@@ -336,7 +339,9 @@ export default function EntregablesLane({
               <dt>Para quién</dt>
               <dd>
                 <strong>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno'}</strong>
-                <span>{claseDe(entregable) === 'cliente' ? 'Pasa antes por tu revisión' : 'Para tu revisión'}</span>
+                <span>{delEquipo
+                  ? (claseDe(entregable) === 'cliente' ? 'Pasa antes por coordinación' : 'Para coordinación')
+                  : (claseDe(entregable) === 'cliente' ? 'Pasa antes por tu revisión' : 'Para tu revisión')}</span>
               </dd>
             </div>
             <div>
@@ -366,7 +371,9 @@ export default function EntregablesLane({
                 ) : (
                   <>
                     <strong>Ninguno del equipo</strong>
-                    <span>{ciclo.fase === 'visto_bueno' ? 'Ya tiene tu visto bueno' : 'Lo tienes tú para revisarlo'}</span>
+                    <span>{ciclo.fase === 'visto_bueno'
+                      ? (delEquipo ? 'Ya tiene el visto bueno' : 'Ya tiene tu visto bueno')
+                      : (delEquipo ? 'Lo está revisando coordinación' : 'Lo tienes tú para revisarlo')}</span>
                   </>
                 )}
               </dd>

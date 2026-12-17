@@ -101,7 +101,7 @@ export default function GanttEntregableInspector({
             {/* El estado ya lo dicen el chip y el recorrido: aquí, si cumplieron. */}
             {ciclo.ronda > 0
               ? <span>{ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}, {resumenPuntualidad(entregable).toLocaleLowerCase('es')}</span>
-              : !entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}</span>}
+              : !entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy, { delEquipo })}</span>}
           </dd>
         </div>
         {(() => {

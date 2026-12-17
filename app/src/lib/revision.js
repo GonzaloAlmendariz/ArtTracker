@@ -347,11 +347,13 @@ export function diaEnFrase(fecha, hoy) {
 }
 
 // En qué va un producto, dicho en una frase corta para su tarea del cierre.
-export function textoDeProducto(entregable, hoy) {
+// En la vista del equipo, «tu revisión» sería la de quien lo hizo: ahí se dice
+// de quién es la revisión (coordinación).
+export function textoDeProducto(entregable, hoy, { delEquipo = false } = {}) {
   const ciclo = cicloDe(entregable);
   if (ciclo.fase === 'comentarios') return `Corrección para ${diaEnFrase(ciclo.plazo, hoy)}`;
-  if (ciclo.fase === 'listo') return 'Espera tu revisión';
-  if (ciclo.fase === 'revision') return 'En tu revisión';
+  if (ciclo.fase === 'listo') return delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión';
+  if (ciclo.fase === 'revision') return delEquipo ? 'En revisión de coordinación' : 'En tu revisión';
   if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
   return entregable.fecha ? `Entrega ${diaEnFrase(entregable.fecha, hoy)}` : 'Sin fecha de entrega';
 }

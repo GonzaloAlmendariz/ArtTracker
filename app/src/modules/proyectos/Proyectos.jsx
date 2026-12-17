@@ -1625,7 +1625,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     <strong>{siguienteEntregable.nombre}</strong>
                     {/* En tu revisión no corre plazo del equipo: se dice en qué va. */}
                     <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {(lecturaPlazo(siguienteEntregable, hoy).texto
-                      ?? textoDeProducto(siguienteEntregable, hoy)).toLocaleLowerCase('es')}</small>
+                      ?? textoDeProducto(siguienteEntregable, hoy, { delEquipo: vistaDelEquipo })).toLocaleLowerCase('es')}</small>
                   </p>
                 ) : (
                   <p>Todos los {palabraProducto}s se entregaron.</p>
