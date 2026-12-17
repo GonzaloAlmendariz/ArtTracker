@@ -2695,9 +2695,23 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           closeLabel="Cerrar detalle"
           className="acts-detail"
           footer={(
-            <button className="btn-cta" onClick={abrirEdicion}>
-              <IconEditar aria-hidden="true" /> Editar {inspeccion.kind === 'etapa' ? 'fase' : inspeccion.kind}
-            </button>
+            <>
+              {/* Las acciones rápidas de la fila también aquí: al dedo (iPad,
+                  teléfono) la fila no las muestra y este es su lugar. */}
+              {inspeccion.kind !== 'etapa' && (inspeccion.kind === 'micro' || !micros.some((mi) => mi.macroId === itemInspeccion.id)) && (
+                <button type="button" className="btn-ghost acts-detalle-rapida" onClick={(ev) => setPorDuplicar({ kind: inspeccion.kind, actividad: itemInspeccion, disparador: ev.currentTarget })}>
+                  <IconDuplicar aria-hidden="true" /> Duplicar
+                </button>
+              )}
+              {inspeccion.kind !== 'etapa' && onAbrirCronograma && (
+                <button type="button" className="btn-ghost acts-detalle-rapida" onClick={() => onAbrirCronograma(`${inspeccion.kind}:${itemInspeccion.id}`)}>
+                  <IconCronograma aria-hidden="true" /> Ver en el cronograma
+                </button>
+              )}
+              <button className="btn-cta" onClick={abrirEdicion}>
+                <IconEditar aria-hidden="true" /> Editar {inspeccion.kind === 'etapa' ? 'fase' : inspeccion.kind}
+              </button>
+            </>
           )}
         >
           <div className="acts-inspector">
