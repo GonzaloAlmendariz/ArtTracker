@@ -172,6 +172,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               : 'Todavía no hay reuniones registradas'}
           >
             <section className="panel gestion-readout" aria-label="Resumen de la reunión de estatus">
+              {/* Sin reuniones no hay revisión que medir: ni anillo en cero ni
+                  «Revisados 0 / No revisados 0» (17 dic). */}
+              {resumen.ultima && (
               <div className="gestion-readout-ring">
                 <AnilloDistribucion
                   titulo="Proyectos aprobados revisados en la última reunión"
@@ -183,6 +186,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 />
                 <LeyendaDistribucion label="Proyectos aprobados revisados en la última reunión" items={reparto} />
               </div>
+              )}
               <div className="gestion-readout-primary">
                 <span>
                   <span className="micro-label">Última reunión de estatus</span>
@@ -211,6 +215,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   {sinAprobar > 0 && `. ${sinAprobar === 1 ? 'No se cuenta 1 proyecto sin aprobar' : `No se cuentan ${sinAprobar} proyectos sin aprobar`}`}
                 </small>
               </div>
+              {/* «Cartera completa» antes de la primera reunión era falso (17 dic). */}
+              {(resumen.ultima || pendientes.length > 0) && (
               <div className="gestion-readout-distribution reuniones-pendientes">
                 <span>
                   <span className="micro-label">Sin nota en la última reunión</span>
@@ -254,6 +260,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   </>
                 )}
               </div>
+              )}
             </section>
             <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
               {/* Sin reuniones todavía (17 dic), «0 reuniones · 0 notas» no dice
@@ -262,17 +269,21 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               {resumen.notasTotales > 0 && <div><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></div>}
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
+              {(totalCompromisos > 0 || resumen.total > 0) && (
               <div data-attention={totalCompromisos > 0 ? '' : undefined}>
                 <dt>{totalCompromisos === 1 ? 'compromiso abierto' : 'compromisos abiertos'}</dt><dd className="tnum">{totalCompromisos}</dd>
               </div>
+              )}
               {vencidos.length > 0 && (
                 <div data-attention="" title={vencidos.map((item) => item.etiqueta).join('\n')}>
                   <dt>{vencidos.length === 1 ? 'vencido' : 'vencidos'}</dt><dd className="tnum">{vencidos.length}</dd>
                 </div>
               )}
-              <div data-attention={pendientes.length > 0 ? '' : undefined}>
+              {pendientes.length > 0 && (
+              <div data-attention="">
                 <dt>por conversar</dt><dd className="tnum">{pendientes.length}</dd>
               </div>
+              )}
             </dl>
             {agendadas.length > 0 && (
               <section className="panel reuniones-agendadas" aria-label="Reuniones agendadas">

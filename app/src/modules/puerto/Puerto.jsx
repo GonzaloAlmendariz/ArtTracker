@@ -213,11 +213,11 @@ export default function Puerto({
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         // Vistas por rol (16 dic, A4): las cifras de la cartera, una sola vez.
         meta={seccion === 'vista-general' ? <Cifras items={[
-          { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
-          moduloActivo(data.ajustes, 'equipo') && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
+          stats.activos > 0 && { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
+          moduloActivo(data.ajustes, 'equipo') && stats.sobrecargados > 0 && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
           stats.proximo
             ? { etiqueta: 'próximo hito', valor: fmtCorto(stats.proximo.deadline), etiquetaPrimero: true }
-            : { etiqueta: 'sin hitos próximos' },
+            : stats.activos > 0 && { etiqueta: 'sin hitos próximos' },
         ]} /> : null}
         action={(esLineaTiempo || seccion === 'estado-alertas') && proyectoFiltrado ? (
           <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}

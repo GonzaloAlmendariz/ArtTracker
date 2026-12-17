@@ -68,6 +68,8 @@
   box-shadow: var(--contenedor-sombra);
   column-gap: var(--space-5);
 }
+/* Sin reuniones ni compromisos la franja queda sin cifras: no se dibuja. */
+.gestion-kpi-band:empty { display: none; }
 
 /* Región dominante: tabla densa con thead sticky heredado del kit (§5). */
 .gestion-region { min-width: 0; }

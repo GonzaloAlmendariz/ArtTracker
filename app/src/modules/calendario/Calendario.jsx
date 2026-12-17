@@ -1693,8 +1693,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           : (
             <output aria-live="polite">
               <Cifras items={[
-                { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
-                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
+                // Sin eventos no se dice «0 en diciembre · 0 en total» (17 dic).
+                resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
+                resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
                 conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
               ]} />
             </output>
@@ -1760,12 +1761,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                     <button type="button" className="cal-exportar-opcion" disabled={!proximosExportables.length || accionEnCurso === 'ics'}
                       onClick={() => correrAccion('ics', exportarProximos)}>
                       <strong>Los próximos 3 meses</strong>
-                      <small>{proximosExportables.length} {proximosExportables.length === 1 ? 'evento' : 'eventos'} desde hoy, con los filtros activos</small>
+                      <small>{proximosExportables.length ? `${proximosExportables.length} ${proximosExportables.length === 1 ? 'evento' : 'eventos'} desde hoy, con los filtros activos` : 'Ningún evento desde hoy con los filtros activos'}</small>
                     </button>
                     <button type="button" className="cal-exportar-opcion" disabled={!exportables.length || accionEnCurso === 'ics'}
                       onClick={() => correrAccion('ics', exportarVista)}>
                       <strong>Lo que ves ahora</strong>
-                      <small>{exportables.length} {exportables.length === 1 ? 'evento' : 'eventos'} de {periodoLabel}</small>
+                      <small>{exportables.length ? `${exportables.length} ${exportables.length === 1 ? 'evento' : 'eventos'} de ${periodoLabel}` : `Ningún evento en ${periodoLabel}`}</small>
                     </button>
                   </section>
                   <section className="cal-exportar-externo" aria-label="Tu Google Calendar en ArtTracker">

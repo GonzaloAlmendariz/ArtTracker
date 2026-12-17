@@ -68,11 +68,14 @@ export function metaComoCifras(meta) {
 // fino (en vez de «5 activos · 0 retirados · …»). `tono: 'alerta'` marca la
 // cifra que pide atención cuando no es cero.
 export function Cifras({ items }) {
+  // Sin cifras que decir (cartera vacía), no queda una línea en blanco.
+  const visibles = items.filter(Boolean);
+  if (!visibles.length) return null;
   return (
     <span className="cifras">
       {/* Un espacio real entre cifras: separadas solo por margen, el lector de
           pantalla las leía pegadas («5 en setiembre20 en la agenda»). */}
-      {items.filter(Boolean).map((item, i) => (
+      {visibles.map((item, i) => (
         <span key={`${i}-${item.etiqueta}`} className="cifra" data-tono={item.tono && item.valor ? item.tono : undefined}>
           {i > 0 && <span className="sr-only"> </span>}
           {item.etiquetaPrimero ? <>{item.etiqueta} <strong className="tnum">{item.valor}</strong></> : (
