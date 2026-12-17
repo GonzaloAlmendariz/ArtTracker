@@ -203,8 +203,9 @@ export default function Bitacora({
       <PageHeader
         eyebrow="Notas"
         title="Bitácora"
-        meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`
-          : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
+        // En Entradas el conteo ya va en «Entradas por fecha»; repetirlo aquí lo
+        // bajaba a una segunda fila bajo los botones en 1180 px.
+        meta={seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
           <>
             {automaticas > 0 && (

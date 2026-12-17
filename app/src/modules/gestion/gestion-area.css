@@ -1431,6 +1431,15 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .app-shell .reuniones-frame .page-header-end > .btn-cta { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
 }
 
+/* Sin «Quién registra» (autor fijo) quedaban dos campos en una rejilla de tres
+   y la fecha terminaba a media fila. Título a lo ancho, fecha de ancho fijo al
+   borde derecho (17 dic, PC de 1180 a 1920). */
+@media (min-width: 901px) {
+  .particular-meta:not(:has(> .particular-autor)) {
+    grid-template-columns: minmax(var(--field-min-standard), 1fr) minmax(var(--field-min-compact), 16rem);
+  }
+}
+
 /* iPad vertical (17 dic): título y fecha en una fila; «Quién registra», si
    aparece, debajo a todo el ancho. Solo el teléfono los apila. */
 @media (min-width: 600px) and (max-width: 900px) {
