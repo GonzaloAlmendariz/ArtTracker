@@ -29,6 +29,14 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
   useEffect(() => {
     if (!isOpen || !esFormulario) return;
     const boton = botonPrincipal(contenidoRef.current);
+    // React reutiliza los botones del pie al pasar de un paso a otro («Ver qué
+    // haría» → «Cancelar» en Pegar correo): el que dejó de ser el principal
+    // pierde la marca para no mostrar el atajo dos veces.
+    for (const viejo of contenidoRef.current?.querySelectorAll('[data-atajo]') ?? []) {
+      if (viejo === boton) continue;
+      viejo.removeAttribute('aria-keyshortcuts');
+      delete viejo.dataset.atajo;
+    }
     if (!boton || boton.hasAttribute('aria-keyshortcuts')) return;
     boton.setAttribute('aria-keyshortcuts', 'Meta+Enter Control+Enter');
     boton.dataset.atajo = textoAtajo();

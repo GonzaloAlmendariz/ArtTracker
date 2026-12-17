@@ -182,6 +182,9 @@ body {
   overflow: hidden;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Casillas y radios nativos con el verde de la marca (marcados salían en el
+   azul del sistema: «Pegar correo», reuniones, importar cronograma). */
+:root { accent-color: var(--brand-primary); }
 /* Listas nativas con flecha propia: la de macOS quedaba pegada al borde. La
    flecha va a un margen del borde y el texto le deja su espacio. */
 select:not([multiple]):not([size]) {
