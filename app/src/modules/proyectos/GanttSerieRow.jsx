@@ -24,7 +24,7 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
         <i className={`gantt-status estado-${fila.estado}`} role="img" aria-label={ESTADO_LABEL[fila.estado] ?? fila.estado} title={ESTADO_LABEL[fila.estado] ?? fila.estado} />
         {/* El nombre arriba y, debajo, cada cuánto y cuántas van hechas. */}
         <button type="button" className="gantt-label-text es-clic gantt-serie-nombre"
-          title={`Ver la próxima entrega de ${fila.nombre}`}
+          title={`${fila.nombre}: ${fila.frecuencia}, ${hechas} de ${fila.entregas.length} ${fila.entregas.length === 1 ? 'hecha' : 'hechas'}. Ver la próxima entrega`}
           onClick={(event) => onSeleccionar?.(siguiente.micro, event.currentTarget)}>
           <IconRepetir aria-hidden="true" />
           <span className="gantt-serie-copia">

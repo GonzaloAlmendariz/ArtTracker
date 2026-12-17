@@ -1116,3 +1116,12 @@
   .app-shell .cal-agenda-copy small { display: flex; flex-wrap: wrap; column-gap: var(--space-2); line-height: 1.4; }
   .app-shell .cal-agenda-copy small .cal-pieza + .cal-pieza { margin-left: 0; }
 }
+
+/* Mes con días angostos (17 dic): bajo unos 150 px por día la hora se comía
+   la píldora («Ent… 09:00» en el iPad vertical, «Entreg… 09:00» en un Mac de
+   1440). Ahí la píldora lleva solo el título; la hora sigue en el globo, en
+   el detalle y en Semana y Día. */
+.cal-month-grid { container: cal-mes / inline-size; }
+@container cal-mes (max-width: 1050px) {
+  .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event time { display: none; }
+}

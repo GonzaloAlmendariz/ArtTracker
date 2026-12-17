@@ -4,8 +4,18 @@ import {
 import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function GanttDateHeader({
-  meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col,
+  meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col, diaW = 0,
 }) {
+  // Un mes o una semana con pocos días al borde del rango no tiene ancho para
+  // su nombre: se abrevia («Nov») o se omite, en vez de quedar cortado («NO»,
+  // «50»). El nombre completo sigue en el title.
+  const anchoDe = (span) => (diaW ? span * diaW : Infinity);
+  const nombreMes = (mes) => {
+    const ancho = anchoDe(mes.span);
+    if (ancho >= mes.label.length * 8 + 16) return mes.label;
+    if (ancho >= 44) return mes.label.slice(0, 3);
+    return null;
+  };
   // La semana en curso se resalta para anclar la lectura temporal sin
   // depender únicamente de la línea vertical de hoy.
   const semanaActual = lunesDe(hoy);
@@ -16,8 +26,8 @@ export default function GanttDateHeader({
         <div className="gantt-label gantt-corner"><span className="micro-label">Escala temporal</span></div>
         <div className="gantt-track gantt-track-meses">
           {meses.map((mes) => (
-            <div key={mes.key} className="gantt-mes" style={{ '--span': mes.span }}>
-              <span>{mes.label}</span>
+            <div key={mes.key} className="gantt-mes" style={{ '--span': mes.span }} title={mes.label}>
+              {nombreMes(mes) && <span>{nombreMes(mes)}</span>}
             </div>
           ))}
           <div className="gantt-head-tail is-month" aria-hidden="true"><span>Fin del rango</span></div>
@@ -33,7 +43,7 @@ export default function GanttDateHeader({
               style={{ '--span': semana.span }} title={semana.detalle}>
               {/* D16d: en una semana cortada por el borde del rango el rango de
                   fechas no cabe; se omite (queda en el title) en vez de «…». */}
-              <strong>{semana.label}</strong>{semana.span >= 5 && <span>{semana.detalle}</span>}
+              {anchoDe(semana.span) >= 52 && <strong>{semana.label}</strong>}{semana.span >= 5 && <span>{semana.detalle}</span>}
             </div>
           ))}
           <div className="gantt-head-tail" aria-hidden="true" />

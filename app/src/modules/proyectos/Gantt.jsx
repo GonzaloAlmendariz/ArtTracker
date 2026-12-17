@@ -1694,6 +1694,7 @@ export default function Gantt({
             alcance={alcance}
             proyecto={proyecto}
             col={col}
+            diaW={diaW}
           />
 
           <div ref={ganttBodyRef} className="gantt-body">
