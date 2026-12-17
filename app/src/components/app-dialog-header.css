@@ -27,3 +27,17 @@
    y 44 en el teléfono, se alinea por su propio centro con `translate` (no
    toca el área táctil ni el ritmo de la cabecera). */
 .app-dialog-header .app-dialog-close { translate: 0 calc(var(--space-2) - 50%); }
+/* «Abrir en panel aparte» junto a la X: el mismo cuadro sin cuerpo y el
+   mismo eje. Con el cuerpo del botón fantasma quedaba 7 px más abajo y con
+   caja al lado de una X sin caja. */
+.app-dialog-header .anotador-abrir.btn-ghost {
+  translate: 0 calc(var(--space-2) - 50%);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-secondary);
+}
+.app-dialog-header .anotador-abrir.btn-ghost:hover:not(:disabled) { background: var(--surface-deep); border-color: var(--border); color: var(--ink); }
+@media (pointer: fine) {
+  .app-dialog-header .anotador-abrir.btn-ghost { width: var(--space-7); height: var(--space-7); }
+}
