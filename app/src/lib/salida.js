@@ -27,11 +27,13 @@ export function vecinaEnfocable(fila, parecido = null) {
 export function salirYAplicar(fila, aplicar, { parecido = null } = {}) {
   if (!fila) { aplicar(); return; }
   if (fila.hasAttribute('data-saliendo')) return; // doble toque
-  const teniaFoco = fila.contains(globalThis.document?.activeElement) || fila.matches?.(':focus-within');
   const destino = vecinaEnfocable(fila, parecido);
   const terminar = () => {
+    // Se mira al final: si durante la salida el foco ya se fue a otro lado
+    // (Tab, un clic), no se le quita a la persona.
+    const focoEnLaFila = fila.contains?.(globalThis.document?.activeElement);
     aplicar();
-    if (teniaFoco && destino?.isConnected) destino.focus({ preventScroll: true });
+    if (focoEnLaFila && destino?.isConnected) destino.focus({ preventScroll: true });
   };
   if (reducirMovimiento()) { terminar(); return; }
   fila.setAttribute('data-saliendo', '');
