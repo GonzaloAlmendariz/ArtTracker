@@ -62,6 +62,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
 
   const proyectos = useMemo(() => (data.proyectos ?? []).filter(proyectoOperativo), [data.proyectos]);
   const ayuda = TIPOS.find((t) => t.id === tipo)?.ayuda;
+  const lineasPegadas = texto.split('\n').filter((linea) => linea.trim()).length;
 
   const revisar = () => {
     const r = anotar(data, { texto, tipo, proyectoId: proyectoId || null });
@@ -139,9 +140,18 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
                 value={texto}
                 rows={10}
                 placeholder={ayuda}
+                aria-describedby={lineasPegadas > 0 ? 'pegar-anotar-ayuda' : undefined}
                 onChange={(event) => setTexto(event.target.value)}
               />
             </label>
+            {/* La ayuda del tipo sigue a la vista después de pegar (el
+                placeholder se va con la primera letra), con cuánto se pegó. */}
+            {lineasPegadas > 0 && (
+              <p className="pegar-anotar-pie" id="pegar-anotar-ayuda">
+                <span>{ayuda}</span>
+                <span className="pegar-anotar-cuenta tnum">{lineasPegadas} {lineasPegadas === 1 ? 'línea' : 'líneas'}</span>
+              </p>
+            )}
             <label className="field">
               <span>Proyecto {tipo === 'reporte' ? '(el reporte puede traer varios)' : '(si lo dejas vacío, lo deduce)'}</span>
               <select className="input" value={proyectoId} onChange={(event) => setProyectoId(event.target.value)}>

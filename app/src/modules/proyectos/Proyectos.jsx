@@ -2878,12 +2878,12 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
         <TextInput
           label="Nombre"
           value={form.nombre}
-          placeholder={frente ? 'Herramientas del equipo' : 'Encuesta de satisfacción de usuarios'}
+          placeholder={frente ? 'Por ejemplo: Herramientas del equipo' : 'Por ejemplo: Encuesta de satisfacción de usuarios'}
           status={errorDe('nombre') ? { type: 'error', message: errorDe('nombre') } : undefined}
           onChange={(v) => { setForm({ ...form, nombre: v }); setTocados((t) => ({ ...t, nombre: true })); }}
         />
         <div className="form-inline">
-          <TextInput label="Código" value={form.codigo} placeholder={frente ? 'HERR' : 'ESU-2026'}
+          <TextInput label="Código" value={form.codigo} placeholder={frente ? 'Ej.: HERR' : 'Ej.: ESU-2026'}
             status={errorDe('codigo') ? { type: 'error', message: errorDe('codigo') } : undefined}
             onChange={(v) => { setForm({ ...form, codigo: v }); setTocados((t) => ({ ...t, codigo: true })); }} />
           {!frente && (
@@ -2892,10 +2892,14 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
                 <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
                   onChange={(v) => setForm({ ...form, cliente: v })} />
               </div>
-              <AppDateField label="Fecha final" value={form.deadline}
-                ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
-                plazoDe={null}
-                onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
+              {/* Sola en su fila, la fecha ocupa el ancho: su ayuda ya no se
+                  parte en tres renglones bajo una caja de 150 px (17 dic). */}
+              <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
+                <AppDateField label="Fecha final" value={form.deadline}
+                  ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
+                  plazoDe={null}
+                  onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
+              </div>
             </>
           )}
         </div>
