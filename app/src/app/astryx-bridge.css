@@ -126,6 +126,29 @@
 @media (prefers-reduced-motion: reduce) {
   [data-toast-id]:has([role="status"]) > div { animation: none; }
 }
+/* En el teléfono, un aviso con acción partía el texto en cinco renglones de
+   dos palabras junto a «Definir fases» y la ×: el texto va a lo ancho y las
+   acciones bajan a su propia fila, a la derecha. */
+@media (max-width: 767px) {
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> button, > div > button) {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button) > div:first-child {
+    flex: 1 1 calc(100% - var(--toque-minimo));
+  }
+  [data-toast-id] [role="status"] > [data-astryx-media] > div > div:has(> button + button) {
+    margin-left: auto;
+  }
+  /* Astryx los pone a 72 px del borde (el ancho del riel, que en el teléfono
+     no está) y a 16 px del fondo: tapaban la barra de abajo. Van sobre ella,
+     a lo ancho con el mismo margen que el contenido. */
+  [role="region"][popover]:has(> [data-toast-id]) {
+    inset-inline: var(--space-3) !important;
+    bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)) !important;
+  }
+  [role="region"][popover]:has(> [data-toast-id]) > [data-toast-id] { width: 100%; }
+}
 
 /* M14: los diálogos de Astryx ya entran con movimiento, pero su fondo
    aparecía de golpe; ahora funde. Los paneles emergentes (menús, Filtros,
