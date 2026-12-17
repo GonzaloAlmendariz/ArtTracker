@@ -256,21 +256,21 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               </div>
             </section>
             <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
-              <span><dt>{resumen.total === 1 ? 'reunión de estatus' : 'reuniones de estatus'}</dt><dd className="tnum">{resumen.total}</dd></span>
-              <span><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
+              <div><dt>{resumen.total === 1 ? 'reunión de estatus' : 'reuniones de estatus'}</dt><dd className="tnum">{resumen.total}</dd></div>
+              <div><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></div>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
-              <span data-attention={totalCompromisos > 0 ? '' : undefined}>
+              <div data-attention={totalCompromisos > 0 ? '' : undefined}>
                 <dt>{totalCompromisos === 1 ? 'compromiso abierto' : 'compromisos abiertos'}</dt><dd className="tnum">{totalCompromisos}</dd>
-              </span>
+              </div>
               {vencidos.length > 0 && (
-                <span data-attention="" title={vencidos.map((item) => item.etiqueta).join('\n')}>
+                <div data-attention="" title={vencidos.map((item) => item.etiqueta).join('\n')}>
                   <dt>{vencidos.length === 1 ? 'vencido' : 'vencidos'}</dt><dd className="tnum">{vencidos.length}</dd>
-                </span>
+                </div>
               )}
-              <span data-attention={pendientes.length > 0 ? '' : undefined}>
+              <div data-attention={pendientes.length > 0 ? '' : undefined}>
                 <dt>por conversar</dt><dd className="tnum">{pendientes.length}</dd>
-              </span>
+              </div>
             </dl>
             {agendadas.length > 0 && (
               <section className="panel reuniones-agendadas" aria-label="Reuniones agendadas">
