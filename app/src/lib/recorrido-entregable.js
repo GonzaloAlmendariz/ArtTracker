@@ -58,7 +58,7 @@ export const textoPuntualidad = ({ dias }) => (dias == null ? null
 // en manos del equipo, desde que lo devolviste hasta que lo reenvió (o hasta
 // su nueva fecha, si aún no vuelve). Marcas: cada envío, la nueva fecha de
 // cada devolución y el visto bueno.
-export function tramosDeRevision(entregable, hoy) {
+export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
   const rondas = normalizarRondas(entregable?.rondas);
   const tramos = [];
   const marcas = [];
@@ -78,8 +78,8 @@ export function tramosDeRevision(entregable, hoy) {
     tramos.push({
       tipo: 'revision', ronda: ronda.n, desde: llego, hasta: hastaRevision < llego ? llego : hastaRevision, abierto: abierta && !cerrado,
       titulo: abierta
-        ? `Ronda ${ronda.n} ${ronda.revisionDesde ? 'en tu revisión' : 'espera tu revisión'} desde el ${fmtCorto(llego)}`
-        : `Ronda ${ronda.n} en tu revisión del ${fmtCorto(llego)} al ${fmtCorto(cierre)}`,
+        ? `Ronda ${ronda.n} ${ronda.revisionDesde ? (delEquipo ? 'en revisión de coordinación' : 'en tu revisión') : (delEquipo ? 'espera la revisión de coordinación' : 'espera tu revisión')} desde el ${fmtCorto(llego)}`
+        : `Ronda ${ronda.n} en ${delEquipo ? 'revisión de coordinación' : 'tu revisión'} del ${fmtCorto(llego)} al ${fmtCorto(cierre)}`,
     });
     if (ronda.resultado === 'visto_bueno') {
       marcas.push({ tipo: 'visto_bueno', fecha: cierre, ronda: ronda.n, titulo: `Visto bueno el ${fmtCorto(cierre)}, ronda ${ronda.n}` });
@@ -113,8 +113,24 @@ const NOMBRE_ESTADO = Object.freeze({
 
 // Los hechos del entregable en orden, del más antiguo al más reciente. Las
 // transiciones que el ciclo ya explica (entrar o salir de «en revisión») no se
-// repiten: lo dicen sus rondas.
-export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null } = {}) {
+// repiten: lo dicen sus rondas. En la vista del equipo quien revisa es
+// coordinación, no quien lee: los hechos se cuentan desde su lado, y lo que
+// envió la persona de la sesión (`yo`) se dice en segunda persona.
+const VOZ = Object.freeze({
+  analista: {
+    registrado: 'Lo registraste y empezaste a revisarlo', entregaron: 'Te lo entregaron', empezo: 'Empezaste a revisarlo',
+    devolvio: 'Lo devolviste', vistoBueno: 'Le diste el visto bueno', entregado: 'Lo marcaste entregado',
+    listo: 'Espera tu revisión', revision: 'En tu revisión',
+  },
+  equipo: {
+    registrado: 'Coordinación lo recibió y empezó a revisarlo', entregaron: 'Llegó a coordinación', empezo: 'Coordinación empezó a revisarlo',
+    devolvio: 'Coordinación lo devolvió', vistoBueno: 'Coordinación le dio el visto bueno', entregado: 'Se marcó entregado',
+    listo: 'Espera la revisión de coordinación', revision: 'En revisión de coordinación',
+  },
+});
+
+export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, delEquipo = false, yo = null } = {}) {
+  const voz = VOZ[delEquipo ? 'equipo' : 'analista'];
   const rondas = normalizarRondas(entregable?.rondas);
   const hechos = [];
   rondas.forEach((ronda, i) => {
@@ -123,7 +139,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
     const puntualidad = puntualidadDeRonda(entregable, i);
     hechos.push({
       id: `envio-${ronda.n}`, tipo: 'envio', cuando: ronda.enviadoEn, ronda: ronda.n,
-      titulo: quien ? `${quien} lo envió` : recibido ? 'Lo registraste y empezaste a revisarlo' : 'Te lo entregaron',
+      titulo: delEquipo && yo && ronda.enviadoPor === yo ? 'Lo enviaste' : quien ? `${quien} lo envió` : recibido ? voz.registrado : voz.entregaron,
       sinHora: Boolean(ronda.llegoSinHora),
       puntualidad: puntualidad.dias == null ? null : { tarde: puntualidad.dias > 0, texto: textoPuntualidad(puntualidad) },
       detalle: puntualidad.plazo ? `${i === 0 ? 'Fecha pactada' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}` : null,
@@ -132,7 +148,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
     if (ronda.revisionDesde && !recibido && ronda.revisionDesde !== ronda.cerradaEn) {
       hechos.push({
         id: `revision-${ronda.n}`, tipo: 'revision', cuando: ronda.revisionDesde, ronda: ronda.n,
-        titulo: quien ? 'Empezaste a revisarlo' : 'Lo registraste y empezaste a revisarlo',
+        titulo: quien ? voz.empezo : voz.registrado,
       });
     }
     if (ronda.resultado === 'comentarios') {
@@ -140,14 +156,14 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
       const n = observaciones?.length;
       hechos.push({
         id: `devuelta-${ronda.n}`, tipo: 'devuelta', cuando: ronda.cerradaEn, ronda: ronda.n,
-        titulo: n ? `Lo devolviste con ${n === 1 ? '1 observación' : `${n} observaciones`}` : 'Lo devolviste con comentarios',
+        titulo: n ? `${voz.devolvio} con ${n === 1 ? '1 observación' : `${n} observaciones`}` : `${voz.devolvio} con comentarios`,
         detalle: ronda.plazoCorreccion ? `Nueva fecha: ${fmtCorto(ronda.plazoCorreccion)}` : null,
         observaciones: observaciones ?? null,
         comentarios: observaciones ? null : ronda.comentarios,
       });
     }
     if (ronda.resultado === 'visto_bueno') {
-      hechos.push({ id: `visto-${ronda.n}`, tipo: 'visto_bueno', cuando: ronda.cerradaEn, ronda: ronda.n, titulo: 'Le diste el visto bueno' });
+      hechos.push({ id: `visto-${ronda.n}`, tipo: 'visto_bueno', cuando: ronda.cerradaEn, ronda: ronda.n, titulo: voz.vistoBueno });
     }
   });
   lista(entregable?.cambiosFecha).forEach((cambio, i) => {
@@ -163,7 +179,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
     if (rondas.length && (paso.de === 'en_revision' || paso.a === 'en_revision')) return;
     hechos.push({
       id: `estado-${i}`, tipo: paso.a === 'entregado' ? 'entregado' : 'estado', cuando: paso.fecha,
-      titulo: paso.a === 'entregado' ? 'Lo marcaste entregado'
+      titulo: paso.a === 'entregado' ? voz.entregado
         : `Pasó de ${NOMBRE_ESTADO[paso.de] ?? paso.de} a ${NOMBRE_ESTADO[paso.a] ?? paso.a}`,
     });
   });
@@ -185,8 +201,8 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
     : null;
   const ahora = {
     elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha pactada: ${fmtCorto(entregable.fecha)}` : null },
-    listo: { titulo: 'Espera tu revisión', detalle: enTusManos },
-    revision: { titulo: 'En tu revisión', detalle: enTusManos },
+    listo: { titulo: voz.listo, detalle: enTusManos },
+    revision: { titulo: voz.revision, detalle: enTusManos },
     comentarios: { titulo: 'En corrección', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
     visto_bueno: { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
     entregado: null,

@@ -102,3 +102,17 @@ test('la llegada de una ronda que registraste se corrige después', () => {
   let otra = marcarListoParaRevision({ ...ids, enviadoPor: 'r-ren', fecha: registro })(base());
   assert.equal(fijarLlegadaRonda({ ...ids, ronda: 1, dia: '2026-10-02' })(otra), otra);
 });
+
+test('en la vista del equipo el recorrido se cuenta desde coordinación', () => {
+  const entregable = {
+    estado: 'en_curso', fecha: '2026-10-10',
+    rondas: [{ n: 1, enviadoEn: '2026-10-08T15:00:00Z', enviadoPor: 'r1', revisionDesde: '2026-10-09T14:00:00Z',
+      resultado: 'comentarios', observaciones: [{ id: 'o1', texto: 'Ajustar', estado: 'pendiente' }],
+      plazoCorreccion: '2026-10-14', cerradaEn: '2026-10-09T18:00:00Z' }],
+  };
+  const nombreDe = () => 'Carla';
+  const equipo = recorridoDeEntregable(entregable, { hoy: '2026-10-10', nombreDe, delEquipo: true, yo: 'r1' }).hechos.map((h) => h.titulo);
+  assert.deepEqual(equipo, ['Lo enviaste', 'Coordinación empezó a revisarlo', 'Coordinación lo devolvió con 1 observación']);
+  const analista = recorridoDeEntregable(entregable, { hoy: '2026-10-10', nombreDe }).hechos.map((h) => h.titulo);
+  assert.deepEqual(analista, ['Carla lo envió', 'Empezaste a revisarlo', 'Lo devolviste con 1 observación']);
+});

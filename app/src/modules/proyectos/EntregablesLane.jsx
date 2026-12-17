@@ -19,7 +19,8 @@ import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
 import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
-import AccionesDelEquipo from '../../components/AccionesDelEquipo.jsx';
+import AccionesDelEquipo, { rondaPorCorregir, usePersonaDelEquipo } from '../../components/AccionesDelEquipo.jsx';
+import { productoEsDe } from '../../lib/que-te-toca.js';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -147,6 +148,8 @@ export default function EntregablesLane({
   // AccionesDelEquipo y la conversación.
   const store = useStoreOpcional();
   const delEquipo = Boolean(store?.vistaDelEquipo) || esVistaDelEquipo(store?.data);
+  // Quién lee en la vista del equipo: lo que envió se cuenta en segunda persona.
+  const yo = usePersonaDelEquipo(store?.data);
   const { soloLectura = false, vistaDelEquipo = false } = store ?? {};
   const palabra = vistaDelEquipo ? 'producto' : 'entregable';
   const datosCamino = revision?.data ?? store?.data ?? { proyectos: [proyecto], macros: [], micros: [] };
@@ -427,7 +430,12 @@ export default function EntregablesLane({
             entregable={entregable}
             hoy={fechaReferencia}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
-            ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
+            delEquipo={delEquipo}
+            yo={yo}
+            // Las observaciones que se ven arriba (panel de revisión o, para
+            // quien tiene el producto, la lista por corregir) no se repiten.
+            ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null
+              : delEquipo && yo && productoEsDe(revision?.data ?? store?.data, entregable, yo) ? rondaPorCorregir(entregable)?.n ?? null : null}
           />
           <ConversacionEntregable
             key={`${proyecto.id}:${entregable.id}`}

@@ -152,7 +152,7 @@ export default function GanttEntregableInspector({
       <HistorialVersiones proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />
       {/* El ciclo de revisión, paso a paso: lo mismo que el carril de su fila. */}
       {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
-        <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" />
+        <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" delEquipo={delEquipo} />
       )}
       {/* La conversación, solo para leer: se escribe desde Entregables. */}
       <ConversacionEntregable proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />

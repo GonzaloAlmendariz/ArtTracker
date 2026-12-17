@@ -28,7 +28,7 @@ export default function GanttDeliverableRow({
   const vencido = Boolean(hoy) && entregableVencido(fila, hoy);
   // Con rondas, el ciclo dice en qué va («En tu revisión», «Corrección para
   // el lunes 6 oct»); sin ellas, su estado.
-  const ciclo = tramosDeRevision(fila, hoy);
+  const ciclo = tramosDeRevision(fila, hoy, { delEquipo });
   const conCiclo = ciclo.tramos.length > 0 && fila.estado !== 'entregado';
   const estado = vencido
     ? 'Fuera de fecha'
