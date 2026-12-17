@@ -61,3 +61,8 @@
   content: ''; position: absolute; left: 2px; top: calc(.675em - 2px);
   width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55;
 }
+
+/* La región mide lo que muestra (hasta el alto de la página, luego se
+   desplaza dentro): con cuatro estudios en una pantalla de 1080 px quedaba
+   media tarjeta vacía bajo la lista. */
+.view-region.semanal { align-self: start; max-height: 100%; }
