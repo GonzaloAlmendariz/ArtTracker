@@ -104,6 +104,7 @@ import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
 import { moduloActivo } from '../../lib/modulos.js';
 import DatosProyectoFicha from './DatosProyectoFicha.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
+import TuParteProyecto, { EquipoDelProyecto } from '../../components/TuParteProyecto.jsx';
 import { MarcaEstado, TONO_ENTREGABLE } from '../../components/Estado.jsx';
 import './proyectos.css';
 import IniciativasFrente from './IniciativasFrente.jsx';
@@ -487,9 +488,10 @@ export default function Proyectos({
       // cuando el proyecto ya terminó o está en pausa.
       { etiqueta: proyectoFinalizado(proyecto) ? 'Finalizado' : (ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio') },
       proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
-      proyecto.fechaAprobacion
+      // La aprobación es lectura de coordinación (vistas por rol, 16 dic, E3).
+      !vistaDelEquipo && (proyecto.fechaAprobacion
         ? { etiqueta: 'aprobado el', valor: fmtCorto(proyecto.fechaAprobacion), etiquetaPrimero: true }
-        : { etiqueta: 'sin aprobar' },
+        : { etiqueta: 'sin aprobar' }),
       { valor: `${progresoProyecto(data, proyecto.id)}%`, etiqueta: 'de avance' },
       { etiqueta: 'fecha final', valor: fmtCorto(proyecto.deadline), etiquetaPrimero: true },
     ]} />
@@ -1398,6 +1400,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
+          {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
+          {vistaDelEquipo && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
           {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
@@ -1493,17 +1497,23 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. Un frente interno
               no tiene alcance pactado con nadie. */}
-          {!esFrente(proyecto) && (
+          {/* Hacia el equipo, el alcance solo si está escrito; «Lo conversado»
+              es lectura de coordinación (vistas por rol, 16 dic, E3). */}
+          {!esFrente(proyecto) && !vistaDelEquipo && (
             <div className="ficha-fila-final">
               <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
               {regionConversado}
             </div>
           )}
+          {!esFrente(proyecto) && vistaDelEquipo && proyecto.propuesta?.trim() && (
+            <PropuestaTecnicaFicha proyecto={proyecto} esLectura mutate={mutate} />
+          )}
 
           {!esFrente(proyecto) && datosFicha}
           {/* Revisión estética 16 dic, punto 8: Equipo y funciones va bajo
               los datos; en la columna lateral dejaba un hueco grande aquí. */}
-          {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && <ViewRegion
+          {vistaDelEquipo && !esFrente(proyecto) && <EquipoDelProyecto data={data} proyecto={proyecto} />}
+          {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && !vistaDelEquipo && <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
             meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}

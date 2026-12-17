@@ -9,6 +9,10 @@ const CORTAS = Object.freeze({
   'Lecciones aprendidas': 'Lecciones',
   'Funciones por proyecto': 'Funciones',
   'Insumos y entregables': 'Entregables',
+  // Modos de Carga (vistas por rol, 16 dic).
+  'Esta semana': 'Semana',
+  'Próximas semanas': 'Próximas',
+  'Disponibilidad': 'Horarios',
 });
 
 export function etiquetaCorta(texto) {

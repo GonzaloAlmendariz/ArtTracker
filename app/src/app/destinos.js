@@ -12,7 +12,11 @@ function destino(id, titulo, secciones, opciones = {}) {
     // [clave «módulo:sección», etiqueta de la pestaña, { oculta }]. Una sección
     // oculta pertenece al destino (el menú la marca) pero no es pestaña: se
     // llega a ella desde un enlace de la vista.
-    secciones: Object.freeze(secciones.map(([clave, etiqueta, extra = {}]) => Object.freeze({ clave, etiqueta, oculta: Boolean(extra.oculta) }))),
+    // `soloEquipo`: pestaña de la vista del equipo; en la de coordinación queda
+    // oculta (su ruta sigue abierta para «Ver su espacio» desde Personas).
+    secciones: Object.freeze(secciones.map(([clave, etiqueta, extra = {}]) => Object.freeze({
+      clave, etiqueta, oculta: Boolean(extra.oculta), soloEquipo: Boolean(extra.soloEquipo),
+    }))),
     deProyecto: Boolean(opciones.deProyecto),
     modulo: opciones.modulo ?? null,
   });
@@ -22,8 +26,9 @@ export const DESTINOS = Object.freeze([
   destino('hoy', 'Hoy', [
     // «Hoy › Hoy» confundía (dueño, 12 dic): la pestaña dice qué muestra.
     ['panorama:hoy', 'Prioridades'],
-    // Tanda 6: el espacio de cada persona, con «Qué te toca hoy» arriba.
-    ['equipo:tu-espacio', 'Tu espacio'],
+    // Tanda 6: el espacio de cada persona. Vistas por rol (16 dic, A1): solo
+    // en la vista del equipo; coordinación lo abre desde Equipo › Personas.
+    ['equipo:tu-espacio', 'Tu espacio', { soloEquipo: true }],
     // Versión 2, tanda 10: la bandeja de novedades de cada persona.
     ['equipo:novedades', 'Novedades'],
     ['panorama:revisiones', 'Por revisar'],
@@ -39,7 +44,9 @@ export const DESTINOS = Object.freeze([
     ['panorama:resumen-operativo', 'Cómo van', { oculta: true }],
     ['panorama:estado-semanal', 'Estado semanal'],
     ['panorama:linea-tiempo', 'Cronograma general'],
-    ['panorama:coordinacion', 'Coordinación'],
+    // Vistas por rol (16 dic, A2): Coordinación repetía Carga y Fechas
+    // clave; sus medidas viven al pie de Todos los proyectos. La ruta queda.
+    ['panorama:coordinacion', 'Coordinación', { oculta: true }],
     ['panorama:indicadores', 'Indicadores'],
   ]),
   destino('resumen', 'Resumen', [
@@ -84,14 +91,15 @@ export const DESTINOS = Object.freeze([
   ]),
   destino('equipo', 'Equipo', [
     ['equipo:integrantes', 'Personas'],
+    // Vistas por rol (16 dic, A3): Proyección y Disponibilidad son modos de
+    // Carga; Trabajo del equipo vive al pie de Mis proyectos (vista del
+    // equipo) y la prueba se abre desde Ajustes del espacio. Las rutas quedan.
     ['equipo:carga-actual', 'Carga'],
-    ['equipo:proyeccion-carga', 'Proyección'],
-    ['equipo:disponibilidad', 'Disponibilidad'],
-    ['equipo:cobertura', 'Funciones por proyecto'],
-    // Tanda 6: los proyectos y productos de todos, para ver y comentar.
-    ['equipo:trabajo', 'Trabajo del equipo'],
-    // Tanda 7: si la prueba con el equipo funciona (solo coordinación).
-    ['equipo:prueba', 'Prueba con el equipo'],
+    ['equipo:proyeccion-carga', 'Proyección', { oculta: true }],
+    ['equipo:disponibilidad', 'Disponibilidad', { oculta: true }],
+    ['equipo:cobertura', 'Funciones'],
+    ['equipo:trabajo', 'Trabajo del equipo', { oculta: true }],
+    ['equipo:prueba', 'Prueba con el equipo', { oculta: true }],
   ], { modulo: 'equipo' }),
 ]);
 
@@ -118,6 +126,8 @@ export const SECCIONES_DEL_EQUIPO = Object.freeze(new Set([
 export const esPublicoEquipo = (ajustes) => ajustes?.publico === 'equipo';
 // Cómo se nombran esos lugares hacia el equipo (tanda 7): lenguaje llano.
 export const NOMBRE_PARA_EL_EQUIPO = Object.freeze({
+  'equipo:tu-espacio': 'Mi día',
+  'panorama:vista-general': 'Mis proyectos',
   'proyectos:cronograma': 'Cronograma',
   'proyectos:insumos-entregables': 'Productos',
 });
@@ -127,7 +137,7 @@ export function pestanasDeDestino(destinoActual, ajustes) {
   if (!destinoActual) return [];
   return destinoActual.secciones
     .filter((s) => !s.oculta)
-    .filter((s) => !esPublicoEquipo(ajustes) || SECCIONES_DEL_EQUIPO.has(s.clave))
+    .filter((s) => (esPublicoEquipo(ajustes) ? SECCIONES_DEL_EQUIPO.has(s.clave) : !s.soloEquipo))
     .map((s) => ({ ...s, ...separar(s.clave), ...(esPublicoEquipo(ajustes) && NOMBRE_PARA_EL_EQUIPO[s.clave] ? { etiqueta: NOMBRE_PARA_EL_EQUIPO[s.clave] } : {}) }))
     .filter((s) => seccionEnMenu(ajustes, s.moduleId, s.sectionId));
 }
@@ -198,6 +208,14 @@ export function seccionesDeGrupo(grupo, ajustes) {
       : { ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta, soloPestana: SOLO_PESTANA.has(s.clave) }));
 }
 
+// Vistas por rol (16 dic, E4): hacia el equipo, los lugares en primera persona.
+export const GRUPO_PARA_EL_EQUIPO = Object.freeze({
+  hoy: Object.freeze({ titulo: 'Mi día', corto: 'Mi día' }),
+  proyectos: Object.freeze({ titulo: 'Mis proyectos', corto: 'Proyectos' }),
+});
+
 export function gruposVisibles(ajustes) {
-  return GRUPOS_RIEL.filter((g) => seccionesDeGrupo(g, ajustes).length > 0);
+  return GRUPOS_RIEL
+    .filter((g) => seccionesDeGrupo(g, ajustes).length > 0)
+    .map((g) => (esPublicoEquipo(ajustes) && GRUPO_PARA_EL_EQUIPO[g.id] ? { ...g, ...GRUPO_PARA_EL_EQUIPO[g.id] } : g));
 }

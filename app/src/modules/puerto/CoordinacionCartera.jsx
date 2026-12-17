@@ -54,7 +54,7 @@ const textoPlazo = (item) => {
   return `En ${contar(item.dias, 'día', 'días')}`;
 };
 
-export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyecto, navegar }) {
+export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyecto, navegar, soloMedidas = false }) {
   const lectura = useMemo(() => ({
     equipo: trabajoEnCursoPorPersona(data, hoy),
     horizonte: compromisosHorizonte(data, hoy, 30),
@@ -83,6 +83,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
 
   if (flujo.length === 0) {
+    if (soloMedidas) return null;
     return (
       <ViewGrid className="coordinacion-vacia">
         <ViewRegion center flat label="Coordinación sin cartera activa">
@@ -118,194 +119,13 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   const soloClave = alcanceHorizonte === 'clave';
   const maxMedianaFase = Math.max(1, ...permanencia.etapas.map((etapa) => etapa.medianaDias ?? 0));
 
-  return (
-    <ViewGrid template="rows-band-main" className="coordinacion-page">
-      <div className="view-toolbar coordinacion-banda" aria-label="Resumen de coordinación">
-        <div className="coordinacion-banda-copy">
-          <IconEquipo aria-hidden="true" />
-          <span>
-            <span className="micro-label">Qué se viene y de quién</span>
-            <FiltroEnfoque
-              data={data}
-              alcance={enfoque.alcance}
-              onAlcance={enfoque.setAlcance}
-              soloAprobados={enfoque.soloAprobados}
-              onSoloAprobados={enfoque.setSoloAprobados}
-            />
-          </span>
-        </div>
-        <dl className="coordinacion-metricas">
-          <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
-          <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
-          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 días</dt><dd className="tnum">{horizonte.en7}</dd></div>
-          <div data-tono={horizonte.vencidos.length ? 'danger' : undefined} title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
-          <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
-        </dl>
-        <div className="coordinacion-corte">
-          <IconCalendario aria-hidden="true" />
-          <span><small>Datos al</small><strong className="tnum">{fmtCorto(hoy)}</strong></span>
-        </div>
-      </div>
-
-      <ViewGrid className="coordinacion-grid">
-        <ViewRegion
-          eyebrow="Equipo cuantitativo"
-          title="Quién está haciendo qué"
-          meta={`${conTrabajo} de ${equipo.personas.length} con actividades en curso`}
-          flush
-          bodyClassName="coord-personas"
-          label="Trabajo en curso por persona"
-        >
-          {equipo.personas.map(({ responsableId, actividades }) => {
-            const persona = personaDe(responsableId);
-            if (!persona) return null;
-            return (
-              <article className="coord-persona" data-vacia={actividades.length ? undefined : ''} key={responsableId}>
-                <header>
-                  <Avatar resp={persona} />
-                  <strong>{persona.nombre}</strong>
-                  <b className="tnum">{actividades.length}</b>
-                </header>
-                {actividades.length > 0 ? (
-                  <ul>
-                    {actividades.map((actividad) => {
-                      const proyecto = proyectoDe(actividad.proyectoId);
-                      return (
-                        <li key={`${actividad.kind}:${actividad.id}`}>
-                          <button
-                            type="button"
-                            onClick={() => abrirProyecto?.(actividad.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${actividad.kind}:${actividad.id}`)}`)}
-                            title={`Abrir el Plan de ${proyecto?.nombre ?? 'este proyecto'}`}
-                          >
-                            <span className="coord-actividad-nombre">{actividad.nombre}</span>
-                            <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, del {fmtCorto(actividad.inicio)} al {fmtCorto(actividad.fin)}</span>
-                            <span className={`coord-actividad-dias tnum ${actividad.vencida ? 'is-vencida' : ''}`}>{textoVentana(actividad)}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : <p className="coord-persona-vacia">Sin actividad en curso declarada</p>}
-              </article>
-            );
-          })}
-          {equipo.sinResponsable.length > 0 && (
-            <p className="coord-sin-responsable">
-              <strong>{equipo.sinResponsable.length} en curso sin responsable</strong>
-              <span>{equipo.sinResponsable.map((actividad) => actividad.nombre).join(', ')}</span>
-            </p>
-          )}
-          {equipo.fueraDeMedicion > 0 && (
-            <p className="coord-fuera-medicion">
-              <strong>Sin medición: fuera del equipo cuantitativo</strong>
-              <span>{equipo.fueraDeMedicion} {equipo.fueraDeMedicion === 1 ? 'actividad en curso pertenece' : 'actividades en curso pertenecen'} a integrantes que participan sin métricas.</span>
-            </p>
-          )}
-          <QuietAction onClick={() => navegar?.('/equipo/carga-actual')}>Abrir carga del equipo</QuietAction>
-        </ViewRegion>
-
-        <ViewRegion
-          eyebrow="Próximos 30 días"
-          title="Qué se viene"
-          meta={`${horizonte.en7} en 7 días, ${horizonte.en14} en 14 días y ${horizonte.en30} en 30 días`}
-          actions={(
-            <AppViewSwitcher
-              value={alcanceHorizonte}
-              onChange={setAlcanceHorizonte}
-              options={ALCANCES_HORIZONTE}
-              label="Qué fechas mostrar"
-              className="coord-horizonte-switch"
-            />
-          )}
-          flush
-          className="coord-horizonte-region"
-          bodyClassName="coord-horizonte"
-          label="Vencimientos por semana"
-        >
-          {horizonte.vencidos.length === 0 && horizonte.semanas.length === 0 ? (
-            <EmptyState
-              variant="compact"
-              Icon={IconDeadline}
-              title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
-              description={conEnfoque
-                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige «Todo» arriba para ver toda la cartera.`
-                : soloClave
-                ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige «Todo» para ver también macros y micros.'
-                : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}
-            />
-          ) : (
-            <>
-              {horizonte.vencidos.length > 0 && (
-                <section className="coord-semana is-vencidos">
-                  <header><h4>Fuera de fecha</h4><b className="tnum">{horizonte.vencidos.length}</b></header>
-                  <ul>{horizonte.vencidos.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
-                </section>
-              )}
-              {horizonte.semanas.map(({ semana, items }) => (
-                <section className="coord-semana" key={semana}>
-                  <header><h4>Semana del {fmtCorto(semana)}</h4><b className="tnum">{items.length}</b></header>
-                  <ul>{items.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
-                </section>
-              ))}
-            </>
-          )}
-          <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>Abrir línea de tiempo</QuietAction>
-        </ViewRegion>
-
-        <ViewRegion
-          eyebrow="Plan"
-          title="En qué van"
-          meta={`${totalPlan} ${totalPlan === 1 ? 'actividad' : 'actividades'}`}
-          bodyClassName="coord-flujo"
-          label="Flujo del plan por proyecto"
-        >
-          <LeyendaDistribucion
-            label="Estados del plan de trabajo"
-            items={[
-              { nombre: 'Hechas', color: 'var(--success)' },
-              { nombre: 'En curso', color: 'var(--signal)' },
-              { nombre: 'Pendientes', color: 'var(--dato-resto)' },
-            ]}
-          />
-          <div className="coord-flujo-lista">
-            {flujo.map((fila) => {
-              const proyecto = proyectoDe(fila.proyectoId);
-              if (!proyecto) return null;
-              return (
-                <button
-                  type="button"
-                  className="coord-flujo-fila"
-                  key={fila.proyectoId}
-                  onClick={() => abrirProyecto?.(fila.proyectoId, 'plan-trabajo')}
-                  title={`Abrir el Plan de ${proyecto.nombre}`}
-                >
-                  <span className="coord-flujo-nombre">
-                    <IconoProyecto proyecto={proyecto} size="compacto" />
-                    <span>{proyecto.nombre}</span>
-                  </span>
-                  {fila.total > 0 ? (
-                    <span className="coord-flujo-medida">
-                      <PillApilada
-                        size="compact"
-                        titulo={`Plan de ${proyecto.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso, ${fila.pendiente} pendientes`}
-                        partes={[
-                          { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
-                          { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },
-                          { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--dato-resto)' },
-                        ]}
-                      />
-                      <b className="tnum">{fila.hecha}/{fila.total}</b>
-                    </span>
-                  ) : <span className="coord-flujo-sinplan">Sin plan cargado</span>}
-                </button>
-              );
-            })}
-          </div>
-        </ViewRegion>
-
+  // Vistas por rol (16 dic, A2): las tres medidas de cómo trabaja el área
+  // también van, plegadas, al pie de Todos los proyectos.
+  const medidas = (
+    <>
         <ViewRegion
           eyebrow="Hechas y confirmadas"
-          title="A tiempo o con atraso"
+          title="Plazos cumplidos"
           meta={desempeno.confirmadas > 0
             ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} del equipo cuantitativo`
             : 'Se mide desde hoy'}
@@ -428,6 +248,196 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           )}
           <QuietAction onClick={() => navegar?.('/panorama/vista-general?enfoque=etapas')}>Ver proyectos por etapa</QuietAction>
         </ViewRegion>
+    </>
+  );
+  if (soloMedidas) return <ViewGrid className="coordinacion-grid coordinacion-medidas">{medidas}</ViewGrid>;
+
+  return (
+    <ViewGrid template="rows-band-main" className="coordinacion-page">
+      <div className="view-toolbar coordinacion-banda" aria-label="Resumen de coordinación">
+        <div className="coordinacion-banda-copy">
+          <IconEquipo aria-hidden="true" />
+          <span>
+            <span className="micro-label">Fechas y personas</span>
+            <FiltroEnfoque
+              data={data}
+              alcance={enfoque.alcance}
+              onAlcance={enfoque.setAlcance}
+              soloAprobados={enfoque.soloAprobados}
+              onSoloAprobados={enfoque.setSoloAprobados}
+            />
+          </span>
+        </div>
+        <dl className="coordinacion-metricas">
+          <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
+          <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
+          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 días</dt><dd className="tnum">{horizonte.en7}</dd></div>
+          <div data-tono={horizonte.vencidos.length ? 'danger' : undefined} title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
+          <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
+        </dl>
+        <div className="coordinacion-corte">
+          <IconCalendario aria-hidden="true" />
+          <span><small>Datos al</small><strong className="tnum">{fmtCorto(hoy)}</strong></span>
+        </div>
+      </div>
+
+      <ViewGrid className="coordinacion-grid">
+        <ViewRegion
+          eyebrow="Equipo cuantitativo"
+          title="Actividades en curso"
+          meta={`${conTrabajo} de ${equipo.personas.length} con actividades en curso`}
+          flush
+          bodyClassName="coord-personas"
+          label="Trabajo en curso por persona"
+        >
+          {equipo.personas.map(({ responsableId, actividades }) => {
+            const persona = personaDe(responsableId);
+            if (!persona) return null;
+            return (
+              <article className="coord-persona" data-vacia={actividades.length ? undefined : ''} key={responsableId}>
+                <header>
+                  <Avatar resp={persona} />
+                  <strong>{persona.nombre}</strong>
+                  <b className="tnum">{actividades.length}</b>
+                </header>
+                {actividades.length > 0 ? (
+                  <ul>
+                    {actividades.map((actividad) => {
+                      const proyecto = proyectoDe(actividad.proyectoId);
+                      return (
+                        <li key={`${actividad.kind}:${actividad.id}`}>
+                          <button
+                            type="button"
+                            onClick={() => abrirProyecto?.(actividad.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${actividad.kind}:${actividad.id}`)}`)}
+                            title={`Abrir el Plan de ${proyecto?.nombre ?? 'este proyecto'}`}
+                          >
+                            <span className="coord-actividad-nombre">{actividad.nombre}</span>
+                            <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, del {fmtCorto(actividad.inicio)} al {fmtCorto(actividad.fin)}</span>
+                            <span className={`coord-actividad-dias tnum ${actividad.vencida ? 'is-vencida' : ''}`}>{textoVentana(actividad)}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : <p className="coord-persona-vacia">Sin actividad en curso declarada</p>}
+              </article>
+            );
+          })}
+          {equipo.sinResponsable.length > 0 && (
+            <p className="coord-sin-responsable">
+              <strong>{equipo.sinResponsable.length} en curso sin responsable</strong>
+              <span>{equipo.sinResponsable.map((actividad) => actividad.nombre).join(', ')}</span>
+            </p>
+          )}
+          {equipo.fueraDeMedicion > 0 && (
+            <p className="coord-fuera-medicion">
+              <strong>Sin medición: fuera del equipo cuantitativo</strong>
+              <span>{equipo.fueraDeMedicion} {equipo.fueraDeMedicion === 1 ? 'actividad en curso pertenece' : 'actividades en curso pertenecen'} a integrantes que participan sin métricas.</span>
+            </p>
+          )}
+          <QuietAction onClick={() => navegar?.('/equipo/carga-actual')}>Abrir carga del equipo</QuietAction>
+        </ViewRegion>
+
+        <ViewRegion
+          eyebrow="Próximos 30 días"
+          title="Próximas fechas"
+          meta={`${horizonte.en7} en 7 días, ${horizonte.en14} en 14 días y ${horizonte.en30} en 30 días`}
+          actions={(
+            <AppViewSwitcher
+              value={alcanceHorizonte}
+              onChange={setAlcanceHorizonte}
+              options={ALCANCES_HORIZONTE}
+              label="Qué fechas mostrar"
+              className="coord-horizonte-switch"
+            />
+          )}
+          flush
+          className="coord-horizonte-region"
+          bodyClassName="coord-horizonte"
+          label="Vencimientos por semana"
+        >
+          {horizonte.vencidos.length === 0 && horizonte.semanas.length === 0 ? (
+            <EmptyState
+              variant="compact"
+              Icon={IconDeadline}
+              title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
+              description={conEnfoque
+                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige «Todo» arriba para ver toda la cartera.`
+                : soloClave
+                ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige «Todo» para ver también macros y micros.'
+                : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}
+            />
+          ) : (
+            <>
+              {horizonte.vencidos.length > 0 && (
+                <section className="coord-semana is-vencidos">
+                  <header><h4>Fuera de fecha</h4><b className="tnum">{horizonte.vencidos.length}</b></header>
+                  <ul>{horizonte.vencidos.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
+                </section>
+              )}
+              {horizonte.semanas.map(({ semana, items }) => (
+                <section className="coord-semana" key={semana}>
+                  <header><h4>Semana del {fmtCorto(semana)}</h4><b className="tnum">{items.length}</b></header>
+                  <ul>{items.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
+                </section>
+              ))}
+            </>
+          )}
+          <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>Abrir línea de tiempo</QuietAction>
+        </ViewRegion>
+
+        <ViewRegion
+          eyebrow="Plan"
+          title="Avance del plan"
+          meta={`${totalPlan} ${totalPlan === 1 ? 'actividad' : 'actividades'}`}
+          bodyClassName="coord-flujo"
+          label="Flujo del plan por proyecto"
+        >
+          <LeyendaDistribucion
+            label="Estados del plan de trabajo"
+            items={[
+              { nombre: 'Hechas', color: 'var(--success)' },
+              { nombre: 'En curso', color: 'var(--signal)' },
+              { nombre: 'Pendientes', color: 'var(--dato-resto)' },
+            ]}
+          />
+          <div className="coord-flujo-lista">
+            {flujo.map((fila) => {
+              const proyecto = proyectoDe(fila.proyectoId);
+              if (!proyecto) return null;
+              return (
+                <button
+                  type="button"
+                  className="coord-flujo-fila"
+                  key={fila.proyectoId}
+                  onClick={() => abrirProyecto?.(fila.proyectoId, 'plan-trabajo')}
+                  title={`Abrir el Plan de ${proyecto.nombre}`}
+                >
+                  <span className="coord-flujo-nombre">
+                    <IconoProyecto proyecto={proyecto} size="compacto" />
+                    <span>{proyecto.nombre}</span>
+                  </span>
+                  {fila.total > 0 ? (
+                    <span className="coord-flujo-medida">
+                      <PillApilada
+                        size="compact"
+                        titulo={`Plan de ${proyecto.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso, ${fila.pendiente} pendientes`}
+                        partes={[
+                          { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
+                          { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },
+                          { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--dato-resto)' },
+                        ]}
+                      />
+                      <b className="tnum">{fila.hecha}/{fila.total}</b>
+                    </span>
+                  ) : <span className="coord-flujo-sinplan">Sin plan cargado</span>}
+                </button>
+              );
+            })}
+          </div>
+        </ViewRegion>
+
+        {medidas}
       </ViewGrid>
     </ViewGrid>
   );

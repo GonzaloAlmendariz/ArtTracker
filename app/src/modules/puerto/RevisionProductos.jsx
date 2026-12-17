@@ -237,7 +237,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo" {...acciones} />
             <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección" {...acciones} />
           </ViewRegion>
-          <ViewRegion title="Lo que viene" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
+          <ViewRegion title="Próximas revisiones" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
             <Grupo id="proximas" titulo="Próximas revisiones" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />
           </ViewRegion>
         </ViewGrid>

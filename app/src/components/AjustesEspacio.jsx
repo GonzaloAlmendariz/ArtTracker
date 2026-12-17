@@ -321,6 +321,10 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
           </span>
           <PuntosParaAbrir lista={paraAbrir} />
           <PersonasEnPrueba data={data} onCambio={(ids) => guardar({ personasPrueba: ids })} />
+          {/* Vistas por rol (16 dic, A3): las medidas de la prueba ya no son
+              pestaña de Equipo; se abren desde aquí mientras dure la prueba. */}
+          <Button label="Ver las medidas de la prueba" variant="secondary" size="sm"
+            onClick={() => { onCerrar(); window.location.hash = '#/equipo/prueba'; }} />
           <Switch
             label="Abrir la app al equipo"
             value={espacio.equipoAbierto}

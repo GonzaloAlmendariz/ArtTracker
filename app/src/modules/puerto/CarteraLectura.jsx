@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { QuietAction } from '../../components/ui.jsx';
 import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
 import { resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
+import CoordinacionCartera from './CoordinacionCartera.jsx';
 import './cartera-lectura.css';
 import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
@@ -29,6 +30,7 @@ function loPrincipal(p) {
 
 export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
+  const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const frentes = useMemo(() => frentesInternos(proyectosOperativos(data.proyectos))
@@ -116,6 +118,13 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
           <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>{fechas.length - TOPE_FECHAS} más en el cronograma general</QuietAction>
         )}
       </aside>
+      {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
+          que antes vivían en Coordinación, plegadas al pie. */}
+      <details className="panel cartera-medidas" open={medidasAbiertas} onToggle={(e) => setMedidasAbiertas(e.currentTarget.open)}>
+        <summary>Cómo trabajamos</summary>
+        {/* Se arma solo al abrir: plegado no calcula ni deja texto oculto. */}
+        {medidasAbiertas && <CoordinacionCartera data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} soloMedidas />}
+      </details>
     </div>
   );
 }

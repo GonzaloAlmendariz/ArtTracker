@@ -1,0 +1,6 @@
+/* Tu parte (vistas por rol, 16 dic, E3): filas a todo el ancho de la tarjeta. */
+.ficha-tu-parte ul, .ficha-equipo-proyecto ul { list-style: none; margin: 0; padding: 0; width: 100%; align-self: stretch; }
+.ficha-tu-parte li, .ficha-equipo-proyecto li { border-top: 1px solid var(--border); }
+.ficha-tu-parte .hoy-fila { width: 100%; }
+.ficha-equipo-fila { cursor: default; grid-template-columns: minmax(0, 1fr) auto; }
+.ficha-equipo-fila:hover { background: transparent; }

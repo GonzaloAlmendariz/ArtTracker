@@ -1,0 +1,37 @@
+/* Mis proyectos (vistas por rol, 16 dic, E2): una tarjeta por proyecto en que
+   participa la persona, con lo suyo primero; al pie, plegados, los demás. */
+.mis-proyectos { display: grid; gap: var(--space-4); align-content: start; }
+.mis-proyectos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.mis-proyectos-tarjeta { padding: 0; display: grid; align-content: start; }
+.mis-proyectos-cabeza {
+  display: grid; gap: var(--space-1); text-align: start; width: 100%;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: none; border: 0; border-bottom: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0; color: var(--text); cursor: pointer; font: inherit;
+}
+.mis-proyectos-cabeza:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.mis-proyectos-cabeza strong { font-size: var(--text-body); font-weight: 600; }
+.mis-proyectos-meta { font-size: var(--text-note); color: var(--text-soft); }
+.mis-proyectos-suyo { list-style: none; margin: 0; padding: 0 0 var(--space-2); }
+.mis-proyectos-suyo .hoy-fila-texto .micro-label { display: block; color: var(--text-soft); }
+.mis-proyectos-suyo > .hoy-vacio { padding: var(--space-3) var(--space-5); }
+.mis-proyectos-otros { padding: 0 0 var(--space-2); }
+.mis-proyectos-otros > summary { cursor: pointer; padding: var(--space-3) var(--space-5); font-weight: 600; color: var(--text); min-height: 44px; display: flex; align-items: center; gap: var(--space-2); }
+.mis-proyectos-otros > summary .tnum { color: var(--text-soft); font-weight: 500; }
+.mis-proyectos-otros[open] > summary { border-bottom: var(--border-width) solid var(--border); }
+.mis-proyectos-otro { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: start; }
+.mis-proyectos-cuenta { font-size: var(--text-note); color: var(--text-soft); }
+@media (max-width: 767px) {
+  .mis-proyectos-cabeza { padding-inline: var(--space-4); }
+  .mis-proyectos-otros > summary { padding-inline: var(--space-4); }
+}
+/* Plegable: una flecha a la derecha dice que se abre (gira al abrir). */
+.mis-proyectos-otros > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }
+.mis-proyectos-otros > summary::-webkit-details-marker { display: none; }
+.mis-proyectos-otros > summary::after {
+  content: ""; margin-left: auto; width: 0.5rem; height: 0.5rem; flex: none;
+  border-right: 1.5px solid var(--text-soft); border-bottom: 1.5px solid var(--text-soft);
+  transform: translateY(-25%) rotate(45deg); transition: transform var(--dur-fast, 150ms) ease;
+}
+.mis-proyectos-otros[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .mis-proyectos-otros > summary::after { transition: none; } }

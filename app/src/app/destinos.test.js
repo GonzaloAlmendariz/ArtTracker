@@ -69,11 +69,28 @@ test('tanda 6: Tu espacio va en Hoy y Trabajo del equipo en Equipo', () => {
 test('la vista del equipo muestra solo el trabajo, sin las vistas de gestión', () => {
   const equipo = { publico: 'equipo' };
   const claves = gruposVisibles(equipo).flatMap((g) => seccionesDeGrupo(g, equipo).map((s) => s.clave));
-  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'chat', 'equipo']);
+  // Vistas por rol (16 dic, E4): tres lugares, en primera persona.
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'chat']);
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.titulo), ['Mi día', 'Mis proyectos', 'Chat']);
   for (const clave of ['panorama:hoy', 'panorama:revisiones', 'equipo:integrantes', 'equipo:carga-actual', 'gestion-area:bitacora', 'calendario:calendario']) {
     assert.equal(claves.includes(clave), false, clave);
   }
-  for (const clave of ['equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
+  for (const clave of ['equipo:tu-espacio', 'equipo:chat', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
+  // Trabajo del equipo vive al pie de Mis proyectos: sin pestaña, con ruta.
+  assert.equal(claves.includes('equipo:trabajo'), false);
+});
+
+test('vistas por rol: la vista de coordinación tiene tres pestañas en Hoy, Proyectos y Equipo', () => {
+  const coord = {};
+  const pestanas = (id) => seccionesDeGrupo(gruposVisibles(coord).find((g) => g.id === id), coord)
+    .filter((s) => !s.deProyecto).map((s) => s.titulo);
+  assert.deepEqual(pestanas('hoy'), ['Prioridades', 'Novedades', 'Por revisar']);
+  assert.deepEqual(pestanas('proyectos'), ['Todos los proyectos', 'Estado semanal', 'Cronograma general']);
+  assert.deepEqual(pestanas('equipo'), ['Personas', 'Carga', 'Funciones']);
+  // Las rutas de lo que salió del menú siguen con su lugar.
+  for (const [m, s] of [['equipo', 'tu-espacio'], ['panorama', 'coordinacion'], ['equipo', 'proyeccion-carga'], ['equipo', 'disponibilidad'], ['equipo', 'prueba']]) {
+    assert.ok(destinoDeSeccion(m, s), `${m}:${s}`);
+  }
 });
 
 test('el equipo no ve la Lista del plan y lee «Cronograma» y «Productos» (tanda 7)', () => {

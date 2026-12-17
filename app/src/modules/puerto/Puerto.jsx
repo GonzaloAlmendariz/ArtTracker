@@ -211,13 +211,14 @@ export default function Puerto({
         eyebrow={seccion === 'hoy' ? fechaConDia(hoy) : antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
-        meta={<Cifras items={[
+        // Vistas por rol (16 dic, A4): las cifras de la cartera, una sola vez.
+        meta={seccion === 'vista-general' ? <Cifras items={[
           { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
           moduloActivo(data.ajustes, 'equipo') && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
           stats.proximo
             ? { etiqueta: 'próximo hito', valor: fmtCorto(stats.proximo.deadline), etiquetaPrimero: true }
             : { etiqueta: 'sin hitos próximos' },
-        ]} />}
+        ]} /> : null}
         action={(esLineaTiempo || seccion === 'estado-alertas') && proyectoFiltrado ? (
           <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}
             title={`Ir al cronograma de ${proyectoFiltrado.nombre}`}>
@@ -479,7 +480,6 @@ function FechasClaveInicio({ data, hoy, abrirProyecto, navegar }) {
           ))}
         </>
       )}
-      <QuietAction onClick={() => navegar?.('/panorama/coordinacion')}>Abrir coordinación</QuietAction>
     </ViewRegion>
   );
 }

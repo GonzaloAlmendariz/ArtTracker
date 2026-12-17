@@ -9,7 +9,7 @@ const ICONO = { revision: IconEstadoRevision, atraso: IconEstadoPorVencer, cambi
 const TONO = { atraso: 'por-vencer' };
 const TOPE = 5;
 
-export default function QueTeToca({ lectura, proyectoDe, navegar, grupos = GRUPOS_QUE_TE_TOCA, titulo = 'Qué te toca hoy', sinCabeza = false }) {
+export default function QueTeToca({ lectura, proyectoDe, navegar, grupos = GRUPOS_QUE_TE_TOCA, titulo = 'Pendientes', sinCabeza = false }) {
   if (sinCabeza && !grupos.some((g) => lectura.grupos[g.id]?.length)) return null;
   return (
     <section className="que-te-toca" aria-labelledby={sinCabeza ? undefined : 'que-te-toca-titulo'} aria-label={sinCabeza ? titulo : undefined}>

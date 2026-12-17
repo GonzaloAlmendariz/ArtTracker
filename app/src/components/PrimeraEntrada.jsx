@@ -10,16 +10,16 @@ export const CLAVE_PRIMERA_ENTRADA = 'arttracker.primera-entrada.v1';
 
 export const PASOS_PRIMERA_ENTRADA = Object.freeze([
   {
-    titulo: 'Este es tu espacio',
-    texto: 'Arriba, lo que te toca hoy. Debajo, lo que está en tus manos y tu parte del cronograma.',
+    titulo: 'Este es tu día',
+    texto: 'Arriba, tu reporte del día. Debajo, tus actividades y productos en una sola lista: primero lo atrasado, luego lo de hoy y lo que viene.',
   },
   {
     titulo: 'Cómo enviar una versión',
-    texto: 'Abre el producto desde «En tus manos», elige el archivo de su carpeta y envíalo con una nota. Coordinación recibe el aviso.',
+    texto: 'Abre el producto desde la lista, elige el archivo de su carpeta y envíalo con una nota. Coordinación recibe el aviso.',
   },
   {
     titulo: 'Dónde ver las observaciones',
-    texto: 'Cuando una versión vuelve con observaciones, aparece arriba en «Espera tu revisión» y en el producto, punto por punto.',
+    texto: 'Cuando una versión vuelve con observaciones, aparece en «Hoy» y en Novedades; dentro del producto, punto por punto.',
   },
 ]);
 
