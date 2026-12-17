@@ -378,13 +378,13 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
           <label htmlFor="cal-fecha">Fecha</label>
           <SelectorFecha id="cal-fecha" etiqueta="Fecha" valor={form.fecha || null} onCambio={(v) => set('fecha', v ?? '')} />
         </div>
-        <div className="field">
+        <div className="field cal-campo-hora">
           <label htmlFor="cal-inicio">Inicio</label>
           <SelectorHora id="cal-inicio" etiqueta="Inicio" valor={form.horaInicio || null} permiteVaciar
             invalido={!horarioValido} describedBy={!horarioValido ? 'cal-error-horario' : undefined}
             onCambio={(v) => set('horaInicio', v ?? '')} />
         </div>
-        <div className="field">
+        <div className="field cal-campo-hora">
           <label htmlFor="cal-fin">Fin</label>
           <SelectorHora id="cal-fin" etiqueta="Fin" valor={form.horaFin || null} min={form.horaInicio || null} permiteVaciar
             invalido={!horarioValido} describedBy={!horarioValido ? 'cal-error-horario' : undefined}
@@ -515,12 +515,12 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
           <SelectorFecha id="cal-reprogramar-fecha" etiqueta="Nueva fecha" min={hoy} valor={form.fecha || null}
             onCambio={(v) => setForm((actual) => ({ ...actual, fecha: v ?? '' }))} />
         </div>
-        <div className="field">
+        <div className="field cal-campo-hora">
           <label htmlFor="cal-reprogramar-inicio">Inicio</label>
           <SelectorHora id="cal-reprogramar-inicio" etiqueta="Inicio" valor={form.horaInicio || null} permiteVaciar
             onCambio={(v) => setForm((actual) => ({ ...actual, horaInicio: v ?? '' }))} />
         </div>
-        <div className="field">
+        <div className="field cal-campo-hora">
           <label htmlFor="cal-reprogramar-fin">Fin</label>
           <SelectorHora id="cal-reprogramar-fin" etiqueta="Fin" valor={form.horaFin || null} min={form.horaInicio || null} permiteVaciar
             onCambio={(v) => setForm((actual) => ({ ...actual, horaFin: v ?? '' }))} />

@@ -1007,6 +1007,10 @@
    valores se cortaban («15 minutos ante», «Sala o direcció»). */
 @media (max-width: 767px) {
   .cal-form-grid, .cal-reschedule-form .cal-form-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Inicio y Fin sí caben lado a lado («9:00» y «10:00»): el formulario
+     del evento baja una fila menos (17 dic). */
+  .cal-form-grid:has(> .cal-campo-hora) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-form-grid:has(> .cal-campo-hora) > .field:not(.cal-campo-hora) { grid-column: 1 / -1; }
 }
 
 /* Teléfono (dueño, 13 dic 2026): Agenda y Día, los filtros juntos en un
