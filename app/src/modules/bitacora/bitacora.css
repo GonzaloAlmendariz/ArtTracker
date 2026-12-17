@@ -8,6 +8,7 @@
   overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-1); margin: calc(-1 * var(--space-1));
 }
+.bitacora-grid.is-vacia { grid-template-rows: minmax(0, 1fr); }
 .bitacora-region { min-width: 0; }
 .bitacora-pulso {
   display: grid; gap: var(--space-3);
