@@ -47,3 +47,30 @@
 .pegar-anotar-texto::placeholder { color: var(--text-faint); }
 .pegar-anotar-texto { padding: var(--space-3) var(--space-3); border-radius: var(--radius-control); }
 .escribir-nota-datos select.input { height: var(--h-control-standard); }
+/* Escribir nota con el editor con formato (17 dic): lienzo amplio, y debajo
+   a dónde irá cada parte y cuánto se lleva escrito. */
+.escribir-nota-editor { display: grid; gap: var(--space-2); min-width: 0; }
+.escribir-nota-editor .editor-rico-superficie { min-height: calc(var(--row-tall) * 6); max-height: 52vh; }
+.escribir-nota-pie {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-width: 0; font-size: var(--text-caption); color: var(--text-soft);
+}
+.escribir-nota-destinos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.escribir-nota-destino {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--surface-subtle); border: 1px solid var(--border);
+  color: var(--text); font-weight: 500; line-height: 1.4;
+}
+.escribir-nota-destino.is-falta { background: var(--warn-bg); border-color: transparent; color: var(--warn-fg); }
+.escribir-nota-cuenta { flex: none; color: var(--text-faint); }
+@media (max-width: 767px) {
+  /* En el teléfono la barra cabe en dos filas: títulos (los pone
+     «Proyecto»), cita, separador y quitar formato quedan para la pantalla
+     grande; negrita, listas y deshacer siguen. */
+  .escribir-nota-editor .editor-rico-grupo:has(> .editor-rico-btn[aria-label="Título"]),
+  .escribir-nota-editor .editor-rico-grupo:has(> .editor-rico-btn[aria-label="Cita"]),
+  .escribir-nota-editor .editor-rico-grupo:has(> .editor-rico-btn[aria-label="Quitar el formato"]) { display: none; }
+  .escribir-nota-editor .editor-rico-superficie { min-height: calc(var(--row-tall) * 4); max-height: 40vh; }
+  .escribir-nota-pie { align-items: flex-start; }
+}
