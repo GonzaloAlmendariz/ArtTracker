@@ -1515,11 +1515,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {vistaDelEquipo && !esFrente(proyecto) && <EquipoDelProyecto data={data} proyecto={proyecto} />}
           {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && !vistaDelEquipo && <ViewRegion
             eyebrow="Equipo y funciones"
-            title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
-            meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}
+            // Un proyecto recién creado decía «0 personas asignadas», una barra
+            // toda gris y las siete funciones en fila: tres veces lo mismo.
+            title={personas === 0 ? 'Sin personas asignadas' : `${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
+            meta={funcionesCubiertas.size > 0 ? <span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span> : null}
             className="ficha-resumen-card"
           >
-            <div className="ficha-resumen-medidor">
+            {funcionesCubiertas.size > 0 && <div className="ficha-resumen-medidor">
               <span className="micro-label">Funciones con responsable</span>
               <PillApilada
                 size="compact"
@@ -1528,8 +1530,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               />
               {/* Sin leyenda, una barra toda gris no decía qué medía. */}
               <LeyendaDistribucion items={partesFunciones} label="Funciones del proyecto" />
-            </div>
-            {funcionesPendientes.length > 0 ? (
+            </div>}
+            {funcionesCubiertas.size === 0 ? (
+              <p className="ficha-resumen-alerta">Ninguna función tiene responsable todavía. Empieza por quién coordina y quién ejecuta.</p>
+            ) : funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">
                 Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}
               </p>
@@ -1549,10 +1553,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {/* Un frente lee su plan en «Iniciativas»: no se repite aquí. */}
           {!esFrente(proyecto) && <ViewRegion
             eyebrow="Plan"
-            title={vistaDelEquipo
+            title={proyecto.etapas.length === 0 && macros.length + micros.length === 0 ? 'Sin plan todavía' : vistaDelEquipo
               ? `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} y ${macros.length + micros.length} ${macros.length + micros.length === 1 ? 'actividad' : 'actividades'}`
               : `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
-            meta={<span className="tnum">{actividadesAbiertas.length} abiertas</span>}
+            meta={(macros.length + micros.length) > 0 ? <span className="tnum">{actividadesAbiertas.length} abiertas</span> : null}
             className="ficha-resumen-card"
           >
             {(macros.length + micros.length) > 0 && (
@@ -1569,7 +1573,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </div>
             )}
             {proyecto.etapas.length === 0 ? (
-              <p className="ficha-resumen-alerta">Aún no hay plan de trabajo. Crea la primera fase para empezar.</p>
+              <p className="ficha-resumen-alerta">Crea la primera fase para empezar.</p>
             ) : proximoHito ? (
               <p className={`ficha-resumen-hito ${hitoVencido ? 'is-vencido' : ''}`}>
                 {/* Sin actividades por venir, el primer hito abierto ya pasó:
@@ -1587,12 +1591,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           </ViewRegion>}
           {(!esFrente(proyecto) || proyecto.entregables.length > 0) && <ViewRegion
             eyebrow={vistaDelEquipo ? 'Productos' : 'Entregables'}
-            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
-            meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
+            title={proyecto.entregables.length === 0 ? `Sin ${palabraProducto}s todavía` : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
+            meta={proyecto.insumos.length
+              ? <span className="tnum">{`${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}`}</span>
+              : proyecto.entregables.length ? <span className="tnum">Sin insumos</span> : null}
             className="ficha-resumen-card"
           >
             {proyecto.entregables.length === 0 ? (
-              <p className="ficha-resumen-alerta">{vistaDelEquipo ? 'Aún no hay productos.' : 'Aún no hay entregables. Registra el primero para seguir su avance.'}</p>
+              <p className="ficha-resumen-alerta">{vistaDelEquipo ? 'Aparecerán aquí cuando se registren.' : 'Registra el primero para seguir su avance.'}</p>
             ) : (
               <>
                 <div className="ficha-resumen-medidor">
