@@ -1269,12 +1269,11 @@
   font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: .02em;
-  opacity: .78;
   text-align: center;
   text-transform: none;
 }
 .gantt-scroll.is-panorama .gantt-semana { padding-inline: var(--space-1); }
-.gantt-scroll.is-panorama .gantt-semana strong { color: var(--text-faint); font-weight: 600; opacity: .72; }
+.gantt-scroll.is-panorama .gantt-semana strong { color: var(--text-faint); font-weight: 600; }
 .gantt-scroll.is-panorama .gantt-semana span { display: none; }
 .gantt-scroll.is-panorama .gantt-dia { align-content: center; padding-inline: 0; }
 .gantt-scroll.is-panorama .gantt-dia span { display: none; }

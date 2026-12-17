@@ -759,7 +759,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           footer={feriadoFooter}
         >
           <p className="cal-day-sub">{subtitulo}</p>
-          <div className="cal-day-list" role="list" aria-label={`Eventos del ${fmtLargo(fechaElegida)}`}>
+          <div className="cal-day-list" role="group" aria-label={`Eventos del ${fmtLargo(fechaElegida)}`}>
             {eventosDelDia.length ? eventosDelDia.map((item) => {
               const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
               return (
@@ -1826,8 +1826,15 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           {enTelefono && <TiraSemana dias={rangoSemana} ancla={ancla} conteo={conteoSemana} onElegir={elegirDiaTira} />}
           {vista === 'mes' && <div className="cal-month">
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>
-            <div className="cal-month-grid" ref={mesGridRef} role="grid" aria-label={`Calendario de ${mesTitulo(ancla)}`}>
-              {rangoMes.map((fecha, indice) => {
+            {/* La cuadrícula lleva sus semanas como filas (role row, sin caja
+                propia) para que los lectores de pantalla la recorran como
+                tabla; la capa de eventos va al lado, encima de la misma área. */}
+            <div className="cal-month-cuerpo" ref={mesGridRef}>
+            <div className="cal-month-grid" role="grid" aria-label={`Calendario de ${mesTitulo(ancla)}`}>
+              {Array.from({ length: Math.ceil(rangoMes.length / 7) }, (_, semana) => (
+              <div className="cal-month-week" role="row" key={rangoMes[semana * 7]}>
+              {rangoMes.slice(semana * 7, semana * 7 + 7).map((fecha, columna) => {
+                const indice = semana * 7 + columna;
                 const esMes = parseISO(fecha).getMonth() === parseISO(ancla).getMonth();
                 const feriado = feriadoDe(data, fecha);
                 return <div key={fecha} className={`cal-day ${fecha === hoyISO() ? 'is-today' : ''} ${esMes ? '' : 'is-outside'} ${fecha === fechaElegida ? 'is-chosen' : ''} ${feriado ? 'is-holiday' : ''}`}
@@ -1837,7 +1844,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                     if (e.key in saltos) {
                       e.preventDefault();
                       const destino = Math.max(0, Math.min(rangoMes.length - 1, indice + saltos[e.key]));
-                      e.currentTarget.parentElement?.children[destino]?.focus();
+                      e.currentTarget.closest('.cal-month-grid')?.querySelectorAll('.cal-day')[destino]?.focus();
                     } else if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       setFechaElegida(fecha);
@@ -1849,7 +1856,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   {feriado && <span className="cal-day-holiday" title={feriado.nombre || 'Feriado'}>{feriado.nombre || 'Feriado'}</span>}
                 </div>;
               })}
-              <div className="cal-month-event-layer" aria-label="Eventos del mes">
+              </div>
+              ))}
+            </div>
+              <div className="cal-month-event-layer" role="group" aria-label="Eventos del mes">
                 {layoutMes.segmentos.map((segmento) => (
                   <div
                     className="cal-month-segment cal-range-segment"

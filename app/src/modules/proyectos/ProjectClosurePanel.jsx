@@ -321,7 +321,7 @@ export default function ProjectClosurePanel({
       <aside className="documento-aside" aria-label="Requisitos para cerrar">
         <section className="panel project-closure-readiness" aria-label={`Avance del acta: ${preparacionCierre}%`}>
           <header><span><span className="micro-label">{estaFinalizado && cierre ? 'Cierre' : 'Requisitos para cerrar'}</span><strong>Avance del acta</strong></span><b className="tnum">{preparacionCierre}%</b></header>
-          <span className="project-closure-readiness-bar" role="progressbar" aria-valuenow={preparacionCierre} aria-valuemin="0" aria-valuemax="100"><i style={{ '--closure-progress': preparacionCierre / 100 }} /></span>
+          <span className="project-closure-readiness-bar" role="progressbar" aria-label="Avance del acta" aria-valuenow={preparacionCierre} aria-valuemin="0" aria-valuemax="100"><i style={{ '--closure-progress': preparacionCierre / 100 }} /></span>
           <ul>
             <li data-complete={String(borrador.resultado ?? '').trim() ? '' : undefined}><i aria-hidden="true" /><span><strong>Resultado</strong><small>Obligatorio</small></span></li>
             <li data-complete={String(borrador.aprendizajes ?? '').trim() ? '' : undefined}><i aria-hidden="true" /><span><strong>Aprendizajes</strong><small>Obligatorio</small></span></li>
