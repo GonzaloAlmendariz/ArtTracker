@@ -54,6 +54,7 @@ import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.j
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
 import TituloDeRuta from '../components/TituloDeRuta.jsx';
 import RescateDeFoco from '../components/RescateDeFoco.jsx';
+import AvisosEnEspanol from '../components/AvisosEnEspanol.jsx';
 import { IconSecEstadoSemanal } from '../lib/icons.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
@@ -820,6 +821,7 @@ function Shell({ tema, onCambiarTema }) {
         Ir al contenido
       </button>
       <RescateDeFoco />
+      <AvisosEnEspanol />
       <TituloDeRuta proyecto={destinoActual?.deProyecto ? proyectoContexto?.nombre ?? null : null} />
       <AppSidebar
         modulos={gruposRiel}
