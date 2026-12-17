@@ -153,7 +153,12 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           {/* La barra es el estado de sus actividades, no la carga: sin esta
               línea, toda gris se leía como «sobrecarga apagada». */}
           <small className="equipo-work-leyenda tnum" aria-hidden="true">
-            {conteo('hecha')} hechas · {conteo('en_curso')} en curso · {conteo('pendiente')} pendientes
+            {/* Solo las partes que hay (17 dic): «0 hechas · 0 en curso · 8 pendientes». */}
+            {[
+              conteo('hecha') > 0 && `${conteo('hecha')} ${conteo('hecha') === 1 ? 'hecha' : 'hechas'}`,
+              conteo('en_curso') > 0 && `${conteo('en_curso')} en curso`,
+              conteo('pendiente') > 0 && `${conteo('pendiente')} ${conteo('pendiente') === 1 ? 'pendiente' : 'pendientes'}`,
+            ].filter(Boolean).join(' · ') || 'Sin actividades'}
           </small>
         </div>
         {medible ? (
