@@ -43,7 +43,9 @@ export default function GanttDateHeader({
               style={{ '--span': semana.span }} title={semana.detalle}>
               {/* D16d: en una semana cortada por el borde del rango el rango de
                   fechas no cabe; se omite (queda en el title) en vez de «…». */}
-              {anchoDe(semana.span) >= 52 && <strong>{semana.label}</strong>}{semana.span >= 5 && <span>{semana.detalle}</span>}
+              <span className="gantt-semana-texto">
+                {anchoDe(semana.span) >= 52 && <strong>{semana.label}</strong>}{semana.span >= 5 && <span>{semana.detalle}</span>}
+              </span>
             </div>
           ))}
           <div className="gantt-head-tail" aria-hidden="true" />
