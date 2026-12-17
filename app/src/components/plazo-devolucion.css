@@ -4,7 +4,9 @@
 .plazo-devolucion-atajos { display: grid; gap: var(--space-1); }
 .plazo-devolucion-atajo {
   display: flex;
-  align-items: baseline;
+  /* center y no baseline: al subir a 44 px en pantallas táctiles el texto se
+     quedaba pegado arriba con el hueco debajo (17 dic). */
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-height: var(--h-control);
