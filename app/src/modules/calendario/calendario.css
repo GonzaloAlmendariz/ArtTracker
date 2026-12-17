@@ -528,6 +528,12 @@
   .cal-timed-block strong { display: none; }
   .cal-timed-fin { display: none; }
 }
+/* Media hora en una columna angosta (Semana en iPad o laptop chica): la hora
+   ya la dice el eje de la izquierda y dejaba «09:00 Entre…»; el título se
+   queda con el ancho. La hora sigue en el title y al tocar el bloque. */
+@container (max-height: 2.5rem) and (max-width: 9rem) {
+  .cal-timed-head time { display: none; }
+}
 @container (max-height: 4.5rem) { /* var() no vale en la condición: 72 px */
   .cal-timed-block small { display: none; }
   .cal-timed-block strong { --cal-timed-pie: 0px; }
