@@ -53,10 +53,10 @@
   .app-shell .seg-switch button:hover:not(.is-active):not(:active) { color: var(--text-soft); background: transparent; }
 
   /* 4. Área táctil de 44 px: invisible, centrada en el control. */
-  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .filter-chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more) {
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .filter-chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more, .cierre-tarea-titulo, .revision-fila-titulo, .cierre-pasar-plan) {
     position: relative;
   }
-  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more)::after,
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato, .cal-more, .cierre-tarea-titulo, .revision-fila-titulo, .cierre-pasar-plan)::after,
   .app-shell .filter-chip:not([aria-pressed="true"])::before {
     content: "";
     position: absolute;
@@ -97,6 +97,17 @@
 @media (pointer: coarse) {
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name, .cal-feriado-trigger) { min-height: var(--h-cta); }
   .app-shell .cal-export-btn { min-width: var(--h-cta); justify-content: center; }
+  /* Cierre del día: «Va bien», «No va bien», «Llegó la respuesta» medían 29
+     px junto a botones de 36; son la respuesta principal de cada fila. */
+  .app-shell .cierre-opcion { min-height: var(--h-cta); }
+  /* «Sugerido: persona» en Controles medía 16 px y recorta su texto (una
+     zona ::after quedaría cortada): crece por dentro con relleno y el margen
+     negativo deja el ritmo de la ficha igual. */
+  .app-shell .compuerta-responsable-sugerido {
+    --crece: calc((var(--h-cta) - 1lh) / 2);
+    padding-block: var(--crece);
+    margin-block: calc(var(--crece) * -1);
+  }
   /* El nombre en Personas abre el espacio de la persona (20 px de alto).
      Recorta su texto, así que una zona ::after no serviría: crece la caja. */
   .app-shell .equipo-nombre-espacio { min-width: var(--h-cta); min-height: var(--h-cta); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
@@ -107,6 +118,8 @@
 @media (pointer: coarse) and (max-width: 767px) {
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
+  /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */
+  .app-shell .proy-fijar { width: var(--toque-minimo); }
   .app-shell :is(.astryx-selector, .astryx-selector > [role="combobox"]) { min-height: var(--toque-minimo); }
 }
 
