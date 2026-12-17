@@ -35,7 +35,7 @@ export const MODULOS_OPCIONALES = Object.freeze([
     id: 'equipo',
     porDefecto: true,
     titulo: 'Equipo y carga',
-    descripcion: 'Carga de cada persona, disponibilidad, proyección, funciones por proyecto y coordinación del equipo.',
+    descripcion: 'Personas, carga de esta semana y las próximas, disponibilidad y funciones de cada proyecto.',
     secciones: Object.freeze([
       'panorama:coordinacion',
       'proyectos:roles',

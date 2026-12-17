@@ -306,6 +306,11 @@
   .app-shell .gantt-row.is-proyecto .icono-proyecto,
   .app-shell .gantt-row.is-entregable .gantt-deliverable-icon { display: none; }
   .app-shell .gantt-label-proyecto small .gantt-dato:not(:first-child) { display: none; }
+  /* Entregable (17 dic): «Entregable Pendiente» bajaba a dos renglones y el
+     nombre quedaba corrido a la izquierda de los demás. El rombo ya dice que
+     es un entregable: queda solo el estado, alineado con las otras filas. */
+  .app-shell .gantt-deliverable-action { margin-left: 0; padding-inline: 0; }
+  .app-shell .gantt-deliverable-label small .gantt-dato:first-child { display: none; }
   /* Vista Fases con varios proyectos: la fase conserva su nombre y conteo en
      letra chica hasta dos renglones; el conteo queda en su detalle (antes el nombre iba en letra de cuerpo, se cortaba
      en «Ejecució» y la fila medía 70 px). */
