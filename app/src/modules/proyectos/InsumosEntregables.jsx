@@ -176,7 +176,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const siguienteTemporal = siguienteEntregable
     ? (() => {
       const lectura = lecturaTemporal(siguienteEntregable, fechaReferencia);
-      return { ...lectura, texto: lectura.texto ?? textoDeProducto(siguienteEntregable, fechaReferencia) };
+      return { ...lectura, texto: lectura.texto ?? textoDeProducto(siguienteEntregable, fechaReferencia, { delEquipo: vistaDelEquipo }) };
     })()
     : null;
   const avanceEjecucion = progresoProyecto(data, proyecto.id);

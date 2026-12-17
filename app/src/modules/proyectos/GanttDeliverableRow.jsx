@@ -32,7 +32,7 @@ export default function GanttDeliverableRow({
   const conCiclo = ciclo.tramos.length > 0 && fila.estado !== 'entregado';
   const estado = vencido
     ? 'Fuera de fecha'
-    : conCiclo ? textoDeProducto(fila, hoy) : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';
+    : conCiclo ? textoDeProducto(fila, hoy, { delEquipo }) : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';
   const fecha = fmtCorto(fila.fecha);
   const alFinal = columna > Math.max(0, totalDias - 11);
 
