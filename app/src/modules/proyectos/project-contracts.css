@@ -52,6 +52,18 @@
   background: var(--surface-paper);
 }
 .project-budget-propuesta input { width: 9.5rem; }
+/* Teléfono: la nota iba en una columna angosta junto a los campos, y la
+   moneda quedaba sola a la derecha. Nota arriba a todo el ancho; debajo, el
+   monto entero y la fecha con la moneda en una fila. */
+@media (max-width: 767px) {
+  .project-budget-summary { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+  .project-budget-propuesta {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3);
+  }
+  .project-budget-propuesta > label:first-child { grid-column: 1 / -1; }
+  .project-budget-propuesta input { width: 100%; }
+  .project-budget-summary :is(input, select) { min-height: var(--toque-minimo); font-size: var(--text-body); }
+}
 
 /* Presupuesto — grilla de vista: banda KPI (auto) + fila flexible con la
    región de bullets y las dos tablas editables de igual altura (H-3). */
@@ -101,6 +113,9 @@
 
 @container proyecto (max-width: 1000px) {
   .project-budget-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* En dos columnas, la tercera cifra abre fila: sin divisor a su izquierda
+     (se veía un filete suelto contra el borde). */
+  .project-budget-kpis .mod-kpi:nth-child(2n + 1) { border-left: 0; }
   /* Una columna: el comparativo y las dos tablas ya no caben en el alto;
      cada región toma un mínimo legible y el cuerpo se desplaza (antes, en
      una ventana baja las tablas quedaban en su encabezado). */
