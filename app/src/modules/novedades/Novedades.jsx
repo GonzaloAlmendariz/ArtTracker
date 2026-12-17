@@ -35,6 +35,8 @@ const ICONO = {
   mencion: IconNovedadMencion,
   pregunta: IconNovedadPregunta,
 };
+const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
+const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
 const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 export default function Novedades({ navegar }) {
@@ -146,7 +148,10 @@ export default function Novedades({ navegar }) {
                           {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
                           <span className="novedad-pie">
                             {n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
-                            <time className="tnum" dateTime={n.en}>{cuandoConHora(n.en, hoy)}</time>
+                            {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí
+                                solo la hora (17 dic; en el teléfono el pie bajaba a
+                                dos renglones). El día completo queda en el globo. */}
+                            <time className="tnum" dateTime={n.en} title={cuandoConHora(n.en, hoy)}>{horaDe(n.en)}</time>
                           </span>
                         </span>
                         {!n.leida && <span className="novedad-marca">Nueva</span>}
