@@ -4,6 +4,7 @@
 // qué se hablaba. Los elementos señalables llevan data-destacable="tipo:id".
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { anunciar } from '../lib/anunciar.js';
 
 // Igual a la animación: calc(var(--mov-lento) * 4) = 1200 ms (antes 3,36 s;
 // la investigación de detalle pidió ≤ 1,2–1,3 s). La marca se
@@ -20,19 +21,6 @@ function buscar(destacar) {
   return candidatos.find((el) => (el.checkVisibility ? el.checkVisibility() : el.offsetParent !== null)) ?? null;
 }
 
-function anunciar(texto) {
-  let region = document.getElementById('llegada-anuncio');
-  if (!region) {
-    region = document.createElement('div');
-    region.id = 'llegada-anuncio';
-    region.className = 'sr-only';
-    region.setAttribute('role', 'status');
-    region.setAttribute('aria-live', 'polite');
-    document.body.appendChild(region);
-  }
-  region.textContent = '';
-  requestAnimationFrame(() => { region.textContent = texto; });
-}
 
 // Señales en curso: un mismo destino puede pedirse dos veces al llegar (la
 // dirección y el estado de la navegación); la segunda no la reinicia.

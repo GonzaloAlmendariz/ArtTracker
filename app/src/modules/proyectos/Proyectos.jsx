@@ -546,10 +546,10 @@ export default function Proyectos({
       {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
           el arquetipo Documento (única región de scroll = body de página). */}
       <div className={`page-frame-body proy-body ${seccionVisible === 'cierre' ? 'es-documento' : 'es-workbench'} ${seccionVisible === 'cronograma' ? 'es-cronograma' : ''}`}>
-        <section
-          className="proy-contenido"
-          aria-live={seccionVisible === 'insumos-entregables' ? undefined : 'polite'}
-        >
+        {/* Sin región viva: el cambio de pestaña ya lo anuncia TituloDeRuta, y
+            como región viva releía la vista entera (el Plan, 1249 caracteres
+            y 77 botones) con cada cambio. */}
+        <section className="proy-contenido">
           {!proyecto ? (
             <EmptyState
               variant="brand"
