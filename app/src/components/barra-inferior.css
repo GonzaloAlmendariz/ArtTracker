@@ -1059,3 +1059,10 @@
   .app-shell .cal-conflicts-scope svg { margin-top: var(--space-1); }
   .app-shell .cal-conflicts-scope .cal-piezas { display: grid; gap: var(--space-1); }
 }
+
+/* iPad acostado (17 dic): la barra del Gantt pasaba a dos filas con media
+   fila vacía arriba. «Construir» queda en su icono y sin separador. */
+@media (pointer: coarse) and (min-width: 1101px) and (max-width: 1280px) {
+  .app-shell .gantt-construir-texto { display: none; }
+  .app-shell .gantt-barra-sep { display: none; }
+}
