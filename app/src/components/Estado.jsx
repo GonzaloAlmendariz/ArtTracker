@@ -30,7 +30,7 @@ export const TONO_ENTREGABLE = Object.freeze({
 // (movimiento.css): quien la cambió ve que tomó, y quien mira la lista ve
 // qué se movió. Sin volver a montar el elemento, para no perder el foco
 // cuando la marca es un botón.
-function usePulsoAlCambiar(valor) {
+export function usePulsoAlCambiar(valor) {
   const previo = useRef(valor);
   const [pulso, setPulso] = useState(false);
   useEffect(() => {

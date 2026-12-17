@@ -31,6 +31,7 @@ import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import './cierre-dia.css';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import SelectorHora from '../../components/SelectorHora.jsx';
+import { usePulsoAlCambiar } from '../../components/Estado.jsx';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
 const tipoDe = (tarea) => (tarea.evento ? ['Evento', tarea.horario].filter(Boolean).join(' ') : TIPO_LABEL[tarea.tipo]);
@@ -111,8 +112,23 @@ function PasarAlPlan({ data, hoy, propuesta: inicial, describir, onPasar }) {
   );
 }
 
+// «2 de 4 revisadas» da un pulso al subir la cuenta y al quedar «Todo
+// revisado»: el avance de la persona se ve moverse sin buscarlo.
+function AvancePersona({ revisadas, total }) {
+  const completa = revisadas === total;
+  const pulso = usePulsoAlCambiar(revisadas);
+  return (
+    <span className="cierre-persona-avance tnum" data-completa={completa || undefined} data-estado-cambia={pulso ? '' : undefined}>
+      {completa ? 'Todo revisado' : `${revisadas} de ${contar(total, 'revisada', 'revisadas')}`}
+    </span>
+  );
+}
+
 function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, productos = [], entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir, onLlego }) {
   const estado = registro?.estado ?? null;
+  // La respuesta elegida da el mismo pulso corto que una marca de estado:
+  // quien la tocó ve que tomó (solo al cambiar, no al dibujarse).
+  const pulso = usePulsoAlCambiar(estado);
   const [recienMarcada, setRecienMarcada] = useState(false);
   const elegir = (valor) => {
     setRecienMarcada(valor === 'no' && estado !== 'no');
@@ -181,10 +197,10 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
             <IconHecha aria-hidden="true" /> Llegó la respuesta
           </button>
         )}
-        <button type="button" className="cierre-opcion" data-valor="bien" aria-pressed={estado === 'bien'} onClick={() => elegir('bien')}>
+        <button type="button" className="cierre-opcion" data-valor="bien" aria-pressed={estado === 'bien'} data-estado-cambia={pulso && estado === 'bien' ? '' : undefined} onClick={() => elegir('bien')}>
           <IconHecha aria-hidden="true" /> {tarea.espera ? 'Sigue en espera' : ESTADO_CIERRE_LABEL.bien}
         </button>
-        <button type="button" className="cierre-opcion" data-valor="no" aria-pressed={estado === 'no'} onClick={() => elegir('no')}>
+        <button type="button" className="cierre-opcion" data-valor="no" aria-pressed={estado === 'no'} data-estado-cambia={pulso && estado === 'no' ? '' : undefined} onClick={() => elegir('no')}>
           <IconAlerta aria-hidden="true" /> {ESTADO_CIERRE_LABEL.no}
         </button>
       </div>
@@ -437,7 +453,6 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
           {conTareas.map(({ responsableId, tareas, revisadas }) => {
             const persona = personaDe(responsableId);
             if (!persona) return null;
-            const completa = revisadas === tareas.length;
             const reporte = reporteHoy(responsableId);
             const contadoDe = new Map((reporte?.tareas ?? []).map((t) => [t.clave, t]));
             const informadosDe = (clave) => (reporte?.entregables ?? []).filter((e) => e.tareaClave === clave);
@@ -461,9 +476,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                       </span>
                     )}
                     {tareas.length > 0 && (
-                      <span className="cierre-persona-avance tnum" data-completa={completa || undefined}>
-                        {completa ? 'Todo revisado' : `${revisadas} de ${contar(tareas.length, 'revisada', 'revisadas')}`}
-                      </span>
+                      <AvancePersona revisadas={revisadas} total={tareas.length} />
                     )}
                   </span>
                 )}
