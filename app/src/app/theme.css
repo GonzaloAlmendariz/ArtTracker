@@ -1334,6 +1334,9 @@ svg.lucide { stroke-width: 1.5; }
   .page-header:has(> .page-header-end > .page-header-meta):has(> .page-header-end > :not(.page-header-meta, .page-header-modes)) {
     align-items: start;
   }
+  /* Con las cifras en su propia línea, la raya que separaba el modo de vista
+     de ellas quedaba colgando a la derecha (Carga en iPad, 17 dic). */
+  .page-header-end:has(> .page-header-meta) > .page-header-modes { padding-right: 0; border-right: 0; }
 }
 
 /* Módulo apagado (revisión estética 16 dic, punto 17): era un aviso pegado

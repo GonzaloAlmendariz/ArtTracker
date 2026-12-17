@@ -508,3 +508,18 @@
     }
   }
 }
+
+/* Carga en iPad vertical (17 dic): al pasar a una columna, las dos regiones
+   se repartían el alto por mitades; la lista de personas quedaba cortada con
+   su propio scroll y la distribución, con media pantalla vacía. La
+   distribución toma solo su alto y la lista el resto. */
+@container page-frame (max-width: 860px) {
+  .equipo-grid-carga { grid-template-rows: minmax(0, 1fr) auto; grid-auto-rows: auto; }
+  .equipo-grid-carga > .equipo-region-distribucion { min-height: 0; }
+  /* Anillo a la izquierda y leyenda a la derecha: la mitad del alto. */
+  .equipo-grid-carga .equipo-distribucion-body {
+    grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-6);
+  }
+  .equipo-grid-carga .equipo-distribucion-body .anillo-distribucion { grid-row: 1 / span 2; }
+  .equipo-grid-carga .equipo-distribucion-nota { grid-column: 2; }
+}
