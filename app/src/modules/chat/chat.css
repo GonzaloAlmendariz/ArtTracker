@@ -1150,3 +1150,12 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 @media (hover: hover) and (pointer: fine) {
   .chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem), 44rem); }
 }
+
+/* Teléfono acostado (17 dic): «Chat», «Chat del equipo» y «Tu avatar» se
+   apilaban en 90 px y la barra inferior tapaba la lista. Título y avatar en
+   una fila; el antetítulo repite la pestaña y se va. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .chat-frame > .page-header { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .chat-frame > .page-header .page-header-eyebrow { display: none; }
+  .chat-frame > .page-header .page-header-end { width: auto; flex: none; }
+}
