@@ -373,6 +373,30 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   flex: 1;
 }
 .reuniones-sesion-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
+/* Fila angosta (iPad vertical, teléfono): la fecha y las notas arriba; la
+   clase y los proyectos bajan a un segundo renglón, alineados con la fecha.
+   Antes los chips se apretaban a ancho cero y se encimaban con «2 notas». */
+.reuniones-historial { container: reuniones-historial / inline-size; }
+@container reuniones-historial (max-width: 44rem) {
+  .reuniones-sesion-head {
+    display: grid;
+    /* La clase (título de una reunión particular, hasta 160 letras) toma a
+       lo más la mitad: el resto queda para los proyectos. */
+    grid-template-columns: auto fit-content(50%) minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+  .reuniones-sesion-caret { grid-row: 1; }
+  .reuniones-sesion-fecha { grid-column: 2 / 4; }
+  .reuniones-sesion-n { grid-column: 4; }
+  .reuniones-sesion-clase { grid-column: 2; grid-row: 2; max-width: 100%; justify-self: start; align-self: start; }
+  .reuniones-sesion-proyectos { grid-column: 3 / -1; grid-row: 2; }
+  /* «Copiar acta» no le quita ancho a la fila: aparece al abrir la sesión,
+     en su propio renglón y alineado con la fecha. */
+  .reuniones-sesion-barra { flex-wrap: wrap; }
+  .reuniones-sesion-head { flex-basis: 100%; }
+  .reuniones-copiar { margin: 0 0 var(--space-2) calc(var(--space-4) + var(--icon-standard) + var(--space-3) - var(--space-2)); }
+  .reuniones-sesion:not(.is-abierta) .reuniones-copiar { display: none; }
+}
 .reuniones-sesion-cuerpo {
   display: grid;
   gap: var(--space-3);
@@ -1477,3 +1501,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .reunion-grupo-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: 0; padding-block: var(--space-2); }
   .reunion-grupo-toggle small { grid-column: 2; margin-left: 0; }
 }
+
+/* El historial mide lo que muestra (hasta el alto de la página, luego se
+   desplaza dentro): con una sola sesión, el iPad vertical dejaba más de
+   400 px de tarjeta en blanco bajo la fila. */
+.reuniones-frame .gestion-region:has(> .reuniones-historial) { align-self: start; max-height: 100%; }
