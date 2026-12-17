@@ -9,6 +9,7 @@
 // fuera. Sin contexto, `min` y `max` hacen de límite.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
 import { hoyISO } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { avisoDiaNoLaborable } from '../lib/jornada.js';
@@ -258,6 +259,7 @@ export default function SelectorFecha({
 }) {
   const store = useStoreOpcional();
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   const botonRef = useRef(null);
   const hoy = hoyISO();
   const feriadosDatos = store?.data?.feriados;
@@ -288,7 +290,7 @@ export default function SelectorFecha({
       label={etiqueta}
       closeButtonLabel="Cerrar calendario"
       className="sf-popover"
-      content={abierto ? (
+      content={montado ? (
         <Panel
           valor={valor} rango={rango} contexto={contexto} limite={limite} hoy={hoy}
           anchoDisponible={anchoDisponible(botonRef.current)}

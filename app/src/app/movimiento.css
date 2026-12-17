@@ -83,3 +83,32 @@
 @keyframes fila-sale {
   to { opacity: 0; transform: translateX(var(--space-4)); }
 }
+
+/* Copia del globo que se cierra, solo en Safari (lib/salida-globos.js): se
+   apaga y se encoge hacia su botón; en el teléfono la hoja baja. Con
+   [popover] y :not(:popover-open) para ganarle a la entrada de Astryx y
+   a la salida por CSS de astryx-bridge.css. */
+@keyframes globo-sale {
+  to { opacity: 0; translate: 0 calc(var(--emergente-desde, calc(var(--space-1) * -1)) / 2); scale: .97; }
+}
+@keyframes hoja-baja { to { translate: 0 100%; } }
+@keyframes fondo-se-aclara { from { opacity: 1; } to { opacity: 0; } }
+[popover].globo-saliente:not(:popover-open) {
+  opacity: 1; translate: 0 0; scale: 1;
+  transition: none;
+  pointer-events: none;
+  animation: globo-sale var(--dur-fast) var(--ease-std) forwards;
+}
+.globo-saliente-fondo {
+  position: fixed; inset: 0; z-index: 2147482999;
+  background: rgb(0 0 0 / .32);
+  pointer-events: none;
+  animation: fondo-se-aclara var(--dur-base) var(--ease-std) forwards;
+}
+@media (max-width: 767px) {
+  [popover="auto"].globo-saliente:not(:popover-open) { animation: hoja-baja var(--dur-base) var(--ease-std) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [popover].globo-saliente:not(:popover-open),
+  [popover="auto"].globo-saliente:not(:popover-open) { animation: fondo-se-aclara var(--dur-fast) linear forwards; }
+}

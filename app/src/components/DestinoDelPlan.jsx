@@ -4,6 +4,7 @@
 // macro o una micro dentro de una macro»).
 import { useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
 import { fmtCorto } from '../lib/domain.js';
 import { IconDesplegar } from '../lib/icons.js';
 import './destino-del-plan.css';
@@ -12,6 +13,7 @@ export { ajusteDeDestino } from '../lib/destino-del-plan.js';
 
 export function MenuDestino({ data, propuesta, onCambiar }) {
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
   const macros = (data.macros ?? []).filter((item) => item.proyectoId === propuesta.proyectoId);
   const etapas = proyecto?.etapas ?? [];
@@ -29,7 +31,7 @@ export function MenuDestino({ data, propuesta, onCambiar }) {
       label={`Dónde va ${propuesta.nombre}`}
       closeButtonLabel="Cerrar"
       className="acordado-destino-popover"
-      content={abierto ? (
+      content={montado ? (
         <div className="acordado-destino-menu">
           <p className="acordado-destino-cab">¿Dónde va «{propuesta.nombre}»?</p>
           {macros.length > 0 && (

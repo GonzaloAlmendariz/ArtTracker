@@ -66,3 +66,6 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-seleccion { animation: none; }
 }
+/* La salida (astryx-bridge.css) va hacia el control: arriba si el menú se
+   abrió hacia abajo, abajo si se abrió hacia arriba. */
+.menu-seleccion[data-direccion="arriba"] { --emergente-desde: var(--space-1); }

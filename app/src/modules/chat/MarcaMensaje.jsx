@@ -2,6 +2,7 @@
 // urgente, cada una con su tono. Un botón junto al cuadro abre la lista.
 import { useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import {
   IconCerrar, IconMarca, IconMarcaAdvertencia, IconMarcaConsejo, IconMarcaImportante, IconMarcaNota, IconMarcaUrgente,
 } from '../../lib/icons.js';
@@ -25,6 +26,7 @@ export function EtiquetaMarca({ marca }) {
 
 export default function MarcaMensaje({ marca, onMarca }) {
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   const actual = marcaDe(marca);
   const Icono = actual ? ICONO_MARCA[actual.id] : IconMarca;
   const elegir = (id) => { setAbierto(false); onMarca(id); };
@@ -38,7 +40,7 @@ export default function MarcaMensaje({ marca, onMarca }) {
       hasAutoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
       closeButtonLabel="Cerrar"
       className="chat-emojis-globo chat-marcas-globo"
-      content={abierto ? (
+      content={montado ? (
         <ul className="chat-marcas" role="listbox" aria-label="Marca del mensaje">
           {MARCAS.map((m) => {
             const I = ICONO_MARCA[m.id];

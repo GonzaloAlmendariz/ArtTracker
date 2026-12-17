@@ -22,6 +22,17 @@ test('index.html fija el orden de capas antes de cualquier hoja', () => {
 test('en iPhone los globos y diálogos son hojas inferiores a todo el ancho', () => {
   const puente = readFileSync(new URL('../app/astryx-bridge.css', import.meta.url), 'utf8');
   const movil = puente.slice(puente.indexOf('@media (max-width: 767px)'));
-  assert.match(movil, /\[popover="auto"\]:popover-open\s*\{[^}]*inset:\s*auto 0 0 0 !important;[^}]*width:\s*100% !important;/);
+  // Sin :popover-open (17 dic): la hoja conserva su forma mientras baja al cerrarse.
+  assert.match(movil, /\[popover="auto"\]\s*\{[^}]*inset:\s*auto 0 0 0 !important;[^}]*width:\s*100% !important;/);
   assert.match(movil, /dialog\.astryx-dialog:modal[^{]*\{[^}]*width:\s*100% !important;[^}]*margin:\s*auto 0 0 0 !important;/);
+});
+
+// 17 dic: los globos se van con una salida animada en vez de cortarse. La
+// animación de entrada de Astryx debe apagarse al cerrar (si no, vuelve a
+// correr durante la salida y el globo «reaparece»).
+test('los globos salen animados y sin repetir la entrada', () => {
+  const puente = readFileSync(new URL('../app/astryx-bridge.css', import.meta.url), 'utf8');
+  assert.match(puente, /@supports \(overlay: auto\)/);
+  assert.match(puente, /\[popover\]\s*\{[^}]*display var\(--dur-fast\) allow-discrete,[^}]*overlay var\(--dur-fast\) allow-discrete;/);
+  assert.match(puente, /\[popover\]:not\(:popover-open\)\s*\{[^}]*opacity:\s*0;[^}]*animation:\s*none;/);
 });
