@@ -197,6 +197,9 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
           </span>
         </div>
+        {/* Sin ninguna ronda todavía, «Sin rondas» y «0» solo hacían ruido junto
+            al estado vacío: las cifras aparecen con el primer producto revisado. */}
+        {(indicadores.conRondas > 0 || indicadores.sobreLaHora > 0) && (
         <dl className="revision-metricas">
           {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
               aquí solo cómo viene el ciclo, no qué hacer hoy. */}
@@ -213,6 +216,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             <dd className="tnum">{indicadores.sobreLaHora}</dd>
           </div>
         </dl>
+        )}
       </div>
 
       {vacio ? (

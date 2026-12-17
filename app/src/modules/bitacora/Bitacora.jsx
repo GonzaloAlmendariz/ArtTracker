@@ -125,6 +125,10 @@ export default function Bitacora({
     responsablesDe: (entrada) => [entrada.seguimientoResponsableId ?? entrada.autorId],
   }), [delProyecto, data, enfoque.alcance]);
 
+  // Sin ninguna entrada, el pulso de 14 días y los chips quedaban en cero:
+  // ruido alrededor del estado vacío. Vuelven con la primera nota.
+  const bitacoraVacia = data.bitacora.length === 0;
+
   const conteos = useMemo(() => {
     const c = { todos: delProyecto.length, avance: 0, dificultad: 0, observacion: 0, decision: 0, reunion: 0, reporte: 0 };
     for (const e of delProyecto) c[e.tipo] = (c[e.tipo] ?? 0) + 1;
@@ -239,7 +243,7 @@ export default function Bitacora({
             options={MODOS_BITACORA}
           />
         )}
-        filters={seccion === 'registro' ? (
+        filters={seccion === 'registro' ? (bitacoraVacia ? null : (
           <>
             <span className="filter-chips" role="group" aria-label="Filtrar por tipo">
               {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'].map((t) => (
@@ -257,7 +261,7 @@ export default function Bitacora({
             </span>
             <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
           </>
-        ) : seccion === 'lecciones' ? (
+        )) : seccion === 'lecciones' ? (
           <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
         ) : (
           <FiltroEnfoque data={data} alcance={enfoque.alcance} onAlcance={enfoque.setAlcance} />
@@ -265,7 +269,8 @@ export default function Bitacora({
       />
       {seccion === 'registro' ? (
         <div className="page-frame-body es-workbench bitacora-body">
-          <ViewGrid template="rows-band-main" className="bitacora-grid">
+          <ViewGrid template="rows-band-main" className={`bitacora-grid${bitacoraVacia ? ' is-vacia' : ''}`}>
+            {!bitacoraVacia && (
             <section className="bitacora-pulso" aria-label="Entradas de los últimos 14 días">
               <div className="bitacora-pulso-head">
                 <div className="bitacora-pulso-copy">
@@ -296,6 +301,7 @@ export default function Bitacora({
                 </aside>
               </div>
             </section>
+            )}
             <ViewRegion
               eyebrow="Bitácora del área"
               title="Entradas por fecha"

@@ -750,6 +750,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       .filter((item) => item.fechaFin >= hoyISO())
       .sort((a, b) => `${a.fechaInicio}${a.horaInicio ?? ''}`.localeCompare(`${b.fechaInicio}${b.horaInicio ?? ''}`))
       .slice(0, 6);
+    const periodoConAlgo = resumenPeriodo.compromisos > 0 || resumenPeriodo.cierres > 0;
     return (
       <DetailPanel
         className="cal-inspector is-empty"
@@ -757,13 +758,15 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         title={cap(periodoLabel)}
         footer={feriadoFooter}
       >
-        <p className="cal-pulse-intro">Selecciona un día o un evento para ver su detalle.</p>
-        <dl className="cal-pulse-metrics">
+        {/* Un periodo sin nada mostraba cuatro ceros y pedía elegir un evento
+            que no existe; el aviso de «Nada próximo» basta. */}
+        {periodoConAlgo && <p className="cal-pulse-intro">Selecciona un día o un evento para ver su detalle.</p>}
+        {periodoConAlgo && <dl className="cal-pulse-metrics">
           <div><dt>Eventos del periodo</dt><dd className="tnum">{resumenPeriodo.compromisos}</dd></div>
           <div><dt>Fechas de entrega</dt><dd className="tnum">{resumenPeriodo.cierres}</dd></div>
           <div><dt>Personas asignadas</dt><dd className="tnum">{resumenPeriodo.personas}</dd></div>
           <div className={resumenPeriodo.cruces > 0 ? 'has-alert' : ''}><dt>Cruces de horario</dt><dd className="tnum">{resumenPeriodo.cruces}</dd></div>
-        </dl>
+        </dl>}
         <section className="cal-pulse-next" aria-labelledby="cal-pulse-next-title">
           <header><span id="cal-pulse-next-title">Próximos eventos</span>{!proximos.length && <small>Sin pendientes</small>}</header>
           {proximos.length ? <div>{proximos.map((item) => {
