@@ -98,7 +98,10 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
 .hoy-fila-texto { container: hoy-texto / inline-size; }
 @container hoy-texto (max-width: 560px) {
   .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
-  .hoy-fila-linea > .proyecto-identidad { max-width: 100%; }
+  .hoy-fila-linea > .proyecto-identidad { max-width: 100%; align-items: flex-start; }
+  /* En su propio renglón el proyecto se parte en vez de cortarse: a 1180 px,
+     junto a «Vencida hace 14 días», quedaba «Encuesta de satisfacción ciudad…». */
+  .hoy-fila-linea > .proyecto-identidad .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
   .hoy-fila-punto { display: none; }
 }
 
