@@ -32,6 +32,16 @@ import {
   IconNegrita, IconRehacer, IconResaltar, IconSeparador, IconSubtitulo, IconTitulo,
 } from '../lib/icons.js';
 
+// Primer control enfocable que sigue al editor dentro de su diálogo (o del
+// documento), saltando lo que vive dentro del propio editor.
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+function siguienteEnfocable(dom) {
+  const ambito = dom.closest('dialog, [role="dialog"], form') ?? document.body;
+  const lista = [...ambito.querySelectorAll(ENFOCABLES)]
+    .filter((el) => !dom.contains(el) && el.getClientRects().length > 0);
+  return lista.find((el) => dom.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) ?? null;
+}
+
 // El límite es del texto guardado, no del documento en pantalla: los marcadores
 // (`- `, `**`) también ocupan. Se mide sobre la transacción antes de aplicarla.
 const LimiteDeTexto = Extension.create({
@@ -145,7 +155,12 @@ const AtajosDeArtTracker = Extension.create({
       // Con Tab neutralizado dentro de las listas, Escape es la salida de
       // teclado hacia el resto del formulario.
       Escape: () => {
+        // El foco pasa al siguiente control, como haría Tab. Con solo blur()
+        // quedaba en el body y quien usa teclado perdía su lugar en el diálogo.
+        const dom = this.editor.view.dom;
+        const siguiente = siguienteEnfocable(dom);
         this.editor.commands.blur();
+        siguiente?.focus();
         return true;
       },
       Backspace: () => noPegarSecciones(this.editor, true),
