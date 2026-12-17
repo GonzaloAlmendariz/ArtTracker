@@ -29,6 +29,10 @@ import './app/tacto.css';
 import './app/movimiento.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
+import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
+
+// Safari no sabe animar la salida de un globo con CSS: se hace con una copia.
+instalarSalidaDeGlobos();
 
 const THEME_STORAGE_KEY = 'arttracker:tema';
 function temaInicial() {
