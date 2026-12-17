@@ -5,9 +5,8 @@
 // celular es como un chat de teléfono: la lista ocupa la pantalla y la
 // conversación se abre encima, a pantalla completa, con «atrás» arriba.
 import { useEffect, useRef } from 'react';
-import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { PageHeader } from '../../components/ui.jsx';
-import { IconVolver } from '../../lib/icons.js';
+import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
+import { IconChat, IconVolver } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
 import Avatar, { claveDeCanal } from './Avatar.jsx';
@@ -69,7 +68,11 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
     return (
       <div className="page-frame chat-frame">
         <PageHeader eyebrow="Chat" title="Chat del equipo" />
-        <EmptyState title="El chat necesita el servidor" description="Funciona en la web y en la app conectada al servidor, en Ajustes › Servidor." />
+        {/* El aviso quedaba suelto sobre el fondo; va en su caja con icono,
+            como los demás estados vacíos. */}
+        <ViewRegion center flat label="Chat sin servidor">
+          <EmptyState Icon={IconChat} title="El chat necesita el servidor" description="Funciona en la web y en la app conectada al servidor, en Ajustes › Servidor." />
+        </ViewRegion>
       </div>
     );
   }
@@ -78,7 +81,9 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
     return (
       <div className="page-frame chat-frame">
         <PageHeader eyebrow="Chat" title="Chat del equipo" />
-        <EmptyState title="El chat no está disponible" description={estado.error} />
+        <ViewRegion center flat label="Chat no disponible">
+          <EmptyState Icon={IconChat} title="El chat no está disponible" description={estado.error} />
+        </ViewRegion>
       </div>
     );
   }
