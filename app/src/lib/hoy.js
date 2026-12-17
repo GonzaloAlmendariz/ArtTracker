@@ -125,7 +125,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
     poner(grupo, {
       clave: `espera:${item.id}`, tipo: 'espera', proyectoId: item.proyectoId,
       titulo: item.que ?? item.destraba ?? 'Respuesta pendiente',
-      detalle: item.de ? `la espera de ${item.de}` : 'sin indicar de quién',
+      detalle: item.de ? `a la espera de ${item.de}` : 'sin indicar de quién',
       fecha: item.hasta ?? null,
       aviso: item.vencida ? 'Debía llegar' : null, tono: item.vencida ? 'vencido' : 'espera',
       ruta: '/panorama/esperas',
