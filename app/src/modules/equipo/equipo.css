@@ -159,6 +159,12 @@
     .equipo-col-persona { width: 40%; }
     .equipo-col-proyectos { width: auto; }
   }
+  /* iPad acostado con Grupos al lado (directorio de 640 px): con 40 % la
+     persona se quedaba con 250 px y Proyectos con 200, un chip por renglón y
+     filas de tres. Con 34 % caben dos chips por renglón. */
+  @container equipo-directorio (max-width: 700px) {
+    .equipo-col-persona { width: 34%; }
+  }
 }
 
 /* Grupos: región lateral de igual altura con lista editable. */
