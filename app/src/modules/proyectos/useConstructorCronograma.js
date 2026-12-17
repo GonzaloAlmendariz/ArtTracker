@@ -14,6 +14,9 @@ import {
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 
 // Clave estable de cada fila creadora: también decide a cuál va el foco.
+
+// Lo que hay que mantener el dedo sobre los días antes de dibujar.
+const ESPERA_DIBUJO_TACTIL = 350;
 export const claveDestino = (destino) => (destino.tipo === 'fase' ? 'fase'
   : destino.tipo === 'macro' ? `macro:${destino.etapaId}` : `micro:${destino.etapaId}:${destino.macroId}`);
 
@@ -146,11 +149,44 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   }, [data.macros, data.micros, data.proyectos]);
 
   // ---------- dibujar sobre los días ----------
+  // Con el dedo, deslizar sobre los días recorre el cronograma; dibujar pide
+  // mantener el dedo un momento (como arrastrar una barra). Antes el gesto
+  // desplazaba y además dejaba un dibujo a medias que nunca terminaba.
+  const dibujoTactilRef = useRef(false);
+  useEffect(() => {
+    const bloquear = (e) => { if (dibujoTactilRef.current && e.cancelable) e.preventDefault(); };
+    window.addEventListener('touchmove', bloquear, { passive: false });
+    return () => window.removeEventListener('touchmove', bloquear);
+  }, []);
   const iniciarDibujo = (ev, destino) => {
     const dias = getDias();
     if (ev.button !== 0 || !dias?.length) return;
     if (ev.target.closest('.gantt-pieza, button, input, [role="button"]')) return;
+    if (ev.pointerType === 'touch') {
+      const inicio = { x: ev.clientX, y: ev.clientY };
+      const pistaTactil = ev.currentTarget;
+      const limpiar = () => {
+        window.clearTimeout(espera);
+        window.removeEventListener('pointermove', siSeMueve);
+        window.removeEventListener('pointerup', limpiar);
+        window.removeEventListener('pointercancel', limpiar);
+      };
+      const siSeMueve = (e) => { if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > 8) limpiar(); };
+      const espera = window.setTimeout(() => {
+        limpiar();
+        dibujoTactilRef.current = true;
+        navigator.vibrate?.(10);
+        comenzarDibujo({ clientX: inicio.x, currentTarget: pistaTactil }, destino, dias);
+      }, ESPERA_DIBUJO_TACTIL);
+      window.addEventListener('pointermove', siSeMueve);
+      window.addEventListener('pointerup', limpiar);
+      window.addEventListener('pointercancel', limpiar);
+      return;
+    }
     ev.preventDefault();
+    comenzarDibujo(ev, destino, dias);
+  };
+  const comenzarDibujo = (ev, destino, dias) => {
     const pista = ev.currentTarget;
     const rect = pista.getBoundingClientRect();
     const columna = (x) => Math.max(0, Math.min(dias.length - 1, Math.floor((x - rect.left) / diaW)));
@@ -174,7 +210,9 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const terminar = (cancelar) => (e) => {
       window.removeEventListener('pointermove', alMover);
       window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('pointercancel', alCancelar);
       window.removeEventListener('keydown', alEscape);
+      dibujoTactilRef.current = false;
       setDibujando(false);
       if (cancelar) {
         setBorrador((previo) => ({ ...previo, dibujo: null }));
@@ -186,8 +224,10 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     };
     const alSoltar = terminar(false);
     const alEscape = (e) => { if (e.key === 'Escape') terminar(true)(e); };
+    const alCancelar = terminar(true);
     window.addEventListener('pointermove', alMover);
     window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('pointercancel', alCancelar);
     window.addEventListener('keydown', alEscape);
   };
 
