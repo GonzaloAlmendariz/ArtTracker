@@ -90,6 +90,13 @@
   .ficha-cabecera { grid-template-columns: auto minmax(0, 1fr) auto; }
   .ficha-cabecera-links { grid-row: 2; grid-column: 1 / -1; }
 }
+/* Teléfono: junto a «Encuesta» y la fecha, el cliente se partía en dos
+   renglones («Sin / cliente», «Municipalidad de / Lima»). Las etiquetas bajan
+   a su propia fila y el cliente se lee de corrido. */
+@container page-frame (max-width: 560px) {
+  .ficha-cabecera-chips { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; }
+  .ficha-cabecera-links { grid-row: 3; }
+}
 /* Enlaces externos: acciones de primera clase con estado explícito. */
 .ficha-link {
   display: inline-flex;
