@@ -80,6 +80,10 @@
 @container compuertas (max-width: 480px) {
   .compuerta-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compuerta-campos > .compuerta-responsable { grid-column: 1 / -1; grid-row: 2; }
+  /* El estado iba a la derecha del título y le dejaba 120 px: «Alcance,
+     objetivos…» bajaba en cuatro renglones. Va debajo, alineado a la izquierda. */
+  .compuerta-cuerpo > header { flex-direction: column; gap: var(--space-1); }
+  .compuerta-estado { justify-items: start; grid-auto-flow: column; align-items: baseline; gap: var(--space-2); }
 }
 .compuerta-campos > label,
 .compuerta-responsable > label { align-content: start; }
