@@ -1065,6 +1065,7 @@
 @media (pointer: coarse) and (min-width: 1101px) and (max-width: 1280px) {
   .app-shell .gantt-construir-texto { display: none; }
   .app-shell .gantt-barra-sep { display: none; }
+}
 
 /* Proyectos › Presupuesto en iPhone (17 dic): las tablas de partidas y de
    horas se salían de lado («EJECUTA…», «Nueva p», «Brunc»). Cada fila pasa
