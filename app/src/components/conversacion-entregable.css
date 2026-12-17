@@ -3,16 +3,21 @@
    texto debajo. */
 .conversacion { display: grid; gap: var(--space-2); min-width: 0; }
 .conversacion > h4 { margin: 0; }
-.conversacion-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* Un solo hilo (17 dic): los mensajes van en una caja con divisiones finas,
+   no cada uno en su tarjeta; se lee como una conversación y no como fichas. */
+.conversacion-lista {
+  display: grid; margin: 0; padding: 0; list-style: none;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface);
+}
 .conversacion-mensaje {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--space-1) var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
 }
+.conversacion-mensaje + .conversacion-mensaje { border-top: 1px solid var(--border); }
 .conversacion-cabeza {
   display: flex;
   flex-wrap: wrap;
@@ -30,7 +35,29 @@
 }
 .conversacion-texto { grid-column: 1 / -1; margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .conversacion-texto.is-borrado { color: var(--text-soft); font-style: italic; }
-.conversacion-borrar { grid-column: 2; grid-row: 1; justify-self: end; }
+.conversacion-borrar { grid-column: 2; grid-row: 1; justify-self: end; color: var(--text-soft); }
+/* Con puntero fino, «Borrar» aparece al pasar sobre el mensaje o al llegar
+   con el teclado; en pantallas táctiles queda siempre a la vista. */
+@media (hover: hover) and (pointer: fine) {
+  .conversacion-borrar { opacity: 0; transition: opacity var(--mov-rapido) var(--ease-std); }
+  .conversacion-mensaje:is(:hover, :focus-within) .conversacion-borrar { opacity: 1; }
+}
 .conversacion-vacia { margin: 0; color: var(--text-soft); }
-.conversacion-escribir { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); }
+/* El cuadro para escribir es una sola caja con «Enviar» dentro, abajo a la
+   derecha, como en el chat del equipo; el foco se marca en la caja entera. */
+.conversacion-escribir {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+  background: var(--surface);
+  transition: border-color var(--mov-rapido) var(--ease-std), box-shadow var(--mov-rapido) var(--ease-std);
+}
+.conversacion-escribir:focus-within {
+  border-color: color-mix(in srgb, var(--brand-primary) 62%, var(--border-strong));
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.conversacion-escribir .astryx-textarea { border-color: transparent; background: transparent; box-shadow: none; }
+.conversacion-escribir .astryx-textarea:focus-within { border-color: transparent; box-shadow: none; outline: 0; }
+.conversacion-escribir textarea { resize: none; }
+.conversacion-escribir textarea:focus-visible { outline: 0 !important; }
 .conversacion-error { margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); }
