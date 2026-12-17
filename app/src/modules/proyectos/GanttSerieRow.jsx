@@ -6,7 +6,14 @@ import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domai
 import { IconRepetir } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
-export default function GanttSerieRow({ fila, col, hoy, seleccionadaId = null, onSeleccionar }) {
+export default function GanttSerieRow({ fila, col, hoy, rango = null, seleccionadaId = null, onSeleccionar }) {
+  // Solo se dibujan las entregas dentro del periodo visible: las de fuera
+  // caían todas en el primer o último día y se apilaban (qa:choques). Las que
+  // quedan antes o después se resumen en una marca en el borde.
+  const fuera = (iso) => Boolean(rango) && (iso < rango.inicio ? 'antes' : iso > rango.fin ? 'despues' : null);
+  const visibles = fila.entregas.filter(({ micro }) => !fuera(micro.inicio));
+  const antes = fila.entregas.filter(({ micro }) => fuera(micro.inicio) === 'antes');
+  const despues = fila.entregas.filter(({ micro }) => fuera(micro.inicio) === 'despues');
   const hechas = fila.entregas.filter(({ micro }) => micro.estado === 'hecha').length;
   const siguiente = fila.entregas.find(({ micro }) => micro.estado !== 'hecha') ?? fila.entregas.at(-1);
   return (
@@ -27,7 +34,18 @@ export default function GanttSerieRow({ fila, col, hoy, seleccionadaId = null, o
         </button>
       </div>
       <div className="gantt-track">
-        {fila.entregas.map(({ micro, entregable }) => {
+        {/* Las marcas de borde van antes y debajo (z-index 1): una entrega
+            visible junto al borde queda encima y se sigue pudiendo tocar. */}
+        {[['antes', antes, rango?.inicio], ['despues', despues, rango?.fin]].map(([lado, grupo, borde]) => grupo.length > 0 && (
+          <button key={lado} type="button" className={`gantt-serie-borde is-${lado}`}
+            style={{ '--col': col(borde) }}
+            title={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo: ${grupo.map(({ micro }) => fmtCorto(micro.inicio)).join(', ')}`}
+            aria-label={`${grupo.length} ${grupo.length === 1 ? 'entrega' : 'entregas'} ${lado === 'antes' ? 'antes' : 'después'} de este periodo. Abrir la ${lado === 'antes' ? 'última' : 'primera'}`}
+            onClick={(event) => onSeleccionar?.((lado === 'antes' ? grupo.at(-1) : grupo[0]).micro, event.currentTarget)}>
+            <span className="tnum">{lado === 'antes' ? `‹ ${grupo.length}` : `${grupo.length} ›`}</span>
+          </button>
+        ))}
+        {visibles.map(({ micro, entregable }) => {
           const vencida = micro.estado !== 'hecha' && Boolean(hoy) && micro.fin < hoy;
           const estado = entregable
             ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado)

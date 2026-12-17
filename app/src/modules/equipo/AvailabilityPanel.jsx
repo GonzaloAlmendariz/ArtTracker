@@ -71,7 +71,8 @@ export default function AvailabilityPanel({
   // «Jornada regular»: como proporcional, se cortaba a 1180 (U39). Los pesos
   // hacen que cada mínimo quepa en 768 px (1180 con el riel de secciones) y
   // que «Jornada regular» y «Detalle opcional» se lean enteros en sus campos:
-  // Capacidad solo muestra «5 días» y cede ancho hasta que su título entra.
+  // Capacidad solo muestra «5 días», pero su mínimo deja entero el título
+  // (con 88 px se leía «CAPACID…» a 1180); Horas cede esos 8 px.
   const columns = useMemo(() => [
     {
       key: 'persona',
@@ -87,7 +88,7 @@ export default function AvailabilityPanel({
     {
       key: 'horas',
       header: 'Horas',
-      width: proportional(0.85, { minWidth: 104 }),
+      width: proportional(0.85, { minWidth: 96 }),
       align: 'right',
       renderCell: (fila) => (
         <label className="availability-hours">
@@ -109,7 +110,7 @@ export default function AvailabilityPanel({
     {
       key: 'capacidad',
       header: 'Capacidad',
-      width: proportional(0.7, { minWidth: 88 }),
+      width: proportional(0.7, { minWidth: 100 }),
       align: 'right',
       renderCell: (fila) => (
         <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>

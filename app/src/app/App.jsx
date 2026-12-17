@@ -507,7 +507,11 @@ function Shell({ tema, onCambiarTema }) {
   const ventanaAngosta = useVentanaAngosta();
   // En ventanas anchas la C deja sus nombres a la vista; en angostas queda en
   // iconos y se ensancha al pasar el puntero, como siempre.
-  const cFija = rielVisible && !ventanaAngosta;
+  // Recogida (Gonzalo, 17 dic): al elegir una sección la C no desaparece,
+  // queda en sus iconos como en una ventana angosta; al pasar el puntero se
+  // ven los nombres y un clic en el grupo la vuelve a dejar abierta.
+  const [cRecogida, setCRecogida] = useState(false);
+  const cFija = rielVisible && !ventanaAngosta && !cRecogida;
   const paletaReturnFocusRef = useRef(null);
   const cambiarRielVisible = useCallback((visible) => {
     setRielVisible(visible);
@@ -813,6 +817,8 @@ function Shell({ tema, onCambiarTema }) {
         rielVisible={rielVisible}
         onRielVisible={cambiarRielVisible}
         cFija={cFija}
+        cRecogida={cRecogida}
+        onRecoger={setCRecogida}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
       />
       {/* Los <select> abren el menú de la app, no el del sistema. */}
