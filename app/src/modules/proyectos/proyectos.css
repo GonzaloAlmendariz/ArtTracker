@@ -1354,6 +1354,13 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregables-rows > li .entregable-deadline { grid-column: 2; grid-row: 1; }
 .entregables-rows > li .lista-editar { grid-column: 3; grid-row: 1; align-self: start; color: var(--text-soft); }
 .entregables-rows > li .lista-eliminar { grid-column: 4; grid-row: 1; align-self: start; }
+/* En una sola fila (PC, iPad acostado) el lápiz y el basurero se centran con
+   el nombre, la fecha y el responsable: arriba quedaban 18 px sobre la
+   inicial del responsable. Al editar, o con la fecha en su renglón (ver la
+   consulta de 720 px), siguen arriba. */
+@container proyecto (width > 720px) {
+  .entregables-rows > li:not(:has(.lista-edicion-entregable)) :is(.lista-editar, .lista-eliminar) { align-self: center; }
+}
 /* El chip de estado es el control para marcar la recepción: con su círculo
    (vacío o marcado) se lee como algo que se toca. */
 .insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
