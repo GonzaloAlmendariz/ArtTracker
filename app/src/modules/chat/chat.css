@@ -585,7 +585,7 @@
     gap: var(--space-1);
     padding: var(--space-2);
   }
-  .app-shell .app-main .chat-escribir > .chat-accion { min-width: 40px; min-height: 44px; }
+  .app-shell .app-main .chat-escribir .chat-accion { min-width: 40px; min-height: 44px; }
   .app-shell .app-main .chat-escribir button.chat-enviar,
   .chat-escribir .chat-enviar {
     width: 44px;
