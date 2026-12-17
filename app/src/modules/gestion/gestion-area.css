@@ -1421,3 +1421,12 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 /* Sin panel de contexto (reporte del día, Adicionales), la nota usa todo el
    ancho: la columna vacía dejaba el campo a dos tercios (revisión 12 dic). */
 .reunion-proyecto-nota:not(:has(> .reunion-contexto-lateral)) { grid-template-columns: minmax(0, 1fr); }
+
+/* Reuniones en el teléfono (17 dic): «Otra reunión» y «Registrar reunión de
+   estatus» en una sola fila, la principal ocupando lo que queda. */
+@media (max-width: 767px) {
+  .app-shell .reuniones-frame .page-header-end { flex-wrap: wrap; align-items: stretch; }
+  .app-shell .reuniones-frame .page-header-end > .reuniones-serie { flex-basis: 100%; }
+  .app-shell .reuniones-frame .page-header-end > .reuniones-otras { flex: none; display: flex; }
+  .app-shell .reuniones-frame .page-header-end > .btn-cta { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
+}
