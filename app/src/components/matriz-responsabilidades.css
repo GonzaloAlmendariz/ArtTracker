@@ -79,7 +79,11 @@
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
     width: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: var(--text);
   }
-  .matriz-tarjeta-cabeza .matriz-abrir { flex: none; color: var(--text-faint); }
+  /* La flecha va al lado del nombre en cada tarjeta; antes el nombre tomaba
+     todo el ancho y la flecha se salía por el borde (17 dic). */
+  .matriz-tarjeta-cabeza { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .matriz-tarjeta-cabeza > :first-child { min-width: 0; max-width: 100%; }
+  .matriz-tarjeta-cabeza .matriz-abrir { position: static; transform: none; flex: none; width: var(--icon-compact, 16px); height: var(--icon-compact, 16px); color: var(--text-faint); }
   .matriz-tarjeta > ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .matriz-tarjeta > ul > li { display: grid; gap: 1px; }
   .matriz-tarjeta > ul strong { font-size: var(--text-note); font-weight: 600; }
