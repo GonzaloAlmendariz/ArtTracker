@@ -1021,3 +1021,11 @@
     font-size: var(--text-caption); font-weight: 500; color: var(--text-soft);
   }
 }
+
+/* En el teléfono, un botón de cabecera dice lo justo («Registrar reunión»):
+   la parte larga queda para lectores de pantalla (17 dic). */
+@media (max-width: 767px) {
+  .app-shell .texto-ancho {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
