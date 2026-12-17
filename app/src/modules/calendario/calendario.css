@@ -1143,3 +1143,7 @@
 @container cal-mes (max-width: 1050px) {
   .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event time { display: none; }
 }
+
+/* Semana sin panel lateral (17 dic, iPad acostado y Mac hasta 1365 px): el
+   detalle va en una hoja y los siete días toman todo el ancho. */
+.cal-workspace.sin-panel { grid-template-columns: minmax(0, 1fr); }
