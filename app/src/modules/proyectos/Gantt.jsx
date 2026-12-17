@@ -2064,6 +2064,9 @@ export default function Gantt({
                           else barrasRef.current.delete(key);
                         }}
                       >
+                        {/* Las asas van al lado de la barra, no dentro: un botón no puede
+                            contener otros botones (lectores de pantalla las perdían). */}
+                        <div className="gantt-barra-marco">
                         <div
                           className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} ${interna ? 'es-interna' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
@@ -2093,6 +2096,7 @@ export default function Gantt({
                             data-gantt-label-key={claveEtiqueta}
                             data-gantt-label-kind={f.kind}
                             data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}</span>}
+                        </div>
                           {!readOnly && f.kind === 'macro' && !evento && (
                             <span className="gantt-asa is-izq" title="Estirar el inicio"
                               role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}
