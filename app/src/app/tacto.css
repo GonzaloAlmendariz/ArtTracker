@@ -102,7 +102,10 @@
   .app-shell .cierre-opcion { min-height: var(--h-cta); }
   /* Plan en iPad acostado: las micros de una línea dejaban la fila tocable
      en 24 px (de pie ya bajan a dos líneas). */
-  .app-shell .acts-fila-info.es-clic { min-height: var(--h-cta); }
+  .app-shell .acts-fila-info.es-clic,
+  /* Estado semanal con el teléfono acostado: cada proyecto abría desde una
+     cabeza de una línea de 23 px. */
+  .app-shell .semanal-fila-cabeza { min-height: var(--h-cta); }
   /* «Sugerido: persona» en Controles medía 16 px y recorta su texto (una
      zona ::after quedaría cortada): crece por dentro con relleno y el margen
      negativo deja el ritmo de la ficha igual. */
@@ -123,6 +126,8 @@
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
   /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */
   .app-shell .proy-fijar { width: var(--toque-minimo); }
+  /* La fila de cada micro del Plan quedaba en 43 px. */
+  .app-shell .acts-fila-info.es-clic { min-height: var(--toque-minimo); }
   .app-shell :is(.astryx-selector, .astryx-selector > [role="combobox"]) { min-height: var(--toque-minimo); }
 }
 
