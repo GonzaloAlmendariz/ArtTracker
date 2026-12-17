@@ -1269,7 +1269,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         altoFila: grid.clientHeight / 6,
         altoCabecera: px('--h-control'),
         altoCarril: px('--h-chip'),
-        altoMas: px('--h-chip'),
+        // El «+N más» mide lo que una píldora compacta (--h-badge), no un
+        // carril entero: con 24 px de sobra se perdía el segundo carril en
+        // portátiles de 768 px de alto y la celda solo decía «+N más».
+        altoMas: px('--h-badge'),
       }));
     };
     medir();
