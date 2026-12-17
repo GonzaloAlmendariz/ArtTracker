@@ -256,8 +256,10 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               </div>
             </section>
             <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
-              <div><dt>{resumen.total === 1 ? 'reunión de estatus' : 'reuniones de estatus'}</dt><dd className="tnum">{resumen.total}</dd></div>
-              <div><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></div>
+              {/* Sin reuniones todavía (17 dic), «0 reuniones · 0 notas» no dice
+                  nada: la banda deja solo lo que pide acción. */}
+              {resumen.total > 0 && <div><dt>{resumen.total === 1 ? 'reunión de estatus' : 'reuniones de estatus'}</dt><dd className="tnum">{resumen.total}</dd></div>}
+              {resumen.notasTotales > 0 && <div><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></div>}
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
               <div data-attention={totalCompromisos > 0 ? '' : undefined}>
@@ -342,7 +344,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             // que siempre; con ellas, junta ambas clases y lo dice.
             title={resumen.particulares ? 'Reuniones registradas' : 'Reuniones de estatus registradas'}
             meta={<Cifras items={[
-              { valor: resumen.total, etiqueta: `${resumen.total === 1 ? 'reunión' : 'reuniones'}${resumen.particulares ? ' de estatus' : ''}` },
+              resumen.total > 0 && { valor: resumen.total, etiqueta: `${resumen.total === 1 ? 'reunión' : 'reuniones'}${resumen.particulares ? ' de estatus' : ''}` },
               resumen.particulares && { valor: resumen.particulares, etiqueta: resumen.particulares === 1 ? 'particular' : 'particulares' },
               { etiqueta: semanaCubierta ? 'Esta semana registrada' : 'Falta la de esta semana' },
             ]} />}
