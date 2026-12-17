@@ -815,7 +815,8 @@
 /* Evento: macro de un día dibujada como hito. Rombo grande con el color del
    proyecto (el del entregable es pequeño y va en la fila de la fase); el
    nombre sale al costado y no se estira, solo se mueve. */
-.gantt-pieza.es-evento { justify-content: center; }
+.gantt-pieza.es-evento,
+.gantt-pieza.es-evento > .gantt-barra-marco { justify-content: center; }
 .gantt-barra.is-macro.es-evento {
   width: var(--space-4); height: var(--space-4); flex: none;
   padding: 0;
