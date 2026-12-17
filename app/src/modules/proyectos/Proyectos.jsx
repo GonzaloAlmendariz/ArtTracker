@@ -526,8 +526,10 @@ export default function Proyectos({
                 onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
             )}
             {/* Lo de cada tanto va en «⋯» (dic 2026): el encabezado cabe en una
-                línea también con «Poner al día». */}
-            <DropdownMenu
+                línea también con «Poner al día». Al equipo no se le ofrece:
+                su única acción, exportar a Markdown, es de quien coordina, y en
+                el teléfono ocupaba una fila entera (17 dic). */}
+            {!vistaDelEquipo && <DropdownMenu
               placement="below"
               hasChevron={false}
               button={{ label: `Más acciones de ${proyecto.nombre}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true }}
@@ -537,7 +539,7 @@ export default function Proyectos({
                 icon: <IconExportar aria-hidden="true" />,
                 onClick: () => exportarMarkdown(proyecto),
               }]}
-            />
+            />}
           </>
         ) : null}
       />
