@@ -1034,3 +1034,21 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+
+/* Calendario › Cruces en iPhone (17 dic): la barra plana del teléfono dejaba
+   «Qué se revisa» como texto suelto a 16 px con una lupa diminuta. Es una
+   nota, no una barra: conserva su caja suave y su letra chica. */
+@media (max-width: 767px) {
+  .app-shell .view-toolbar.cal-conflicts-scope {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    background: var(--contenedor-interior);
+    font-size: var(--text-caption);
+    line-height: 1.45;
+  }
+  :root[data-theme="dark"] .app-shell .view-toolbar.cal-conflicts-scope { background: var(--contenedor-interior); }
+  .app-shell .cal-conflicts-scope svg { margin-top: var(--space-1); }
+  .app-shell .cal-conflicts-scope .cal-piezas { display: grid; gap: var(--space-1); }
+}

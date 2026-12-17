@@ -130,8 +130,8 @@
 
 /* Conflictos es una tarea navegable; Mes/Semana/Agenda siguen siendo modos del
    destino principal. La cola reutiliza las ocurrencias del motor de calendario. */
-.cal-conflicts-scope { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--warn) 6%, var(--surface-2)); color: var(--text-soft); font-size: var(--text-micro); }
-.cal-conflicts-scope svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; color: var(--warn); }
+.cal-conflicts-scope { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--contenedor-interior); color: var(--text-soft); font-size: var(--text-micro); }
+.cal-conflicts-scope svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; color: var(--text-faint); }
 .cal-conflicts-list { min-height: 100%; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); }
 .cal-conflict-row { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface); box-shadow: var(--shadow-low); }
 .cal-conflict-row-head { display: grid; grid-template-columns: minmax(var(--column-context), 1fr) auto minmax(var(--column-context), 1fr); align-items: center; gap: var(--space-3); }
@@ -193,6 +193,11 @@
   .cal-conflict-row-head { grid-template-columns: minmax(0, 1fr) auto; }
   .cal-conflict-person { grid-column: 1 / -1; }
   .cal-conflict-events { grid-template-columns: 1fr; }
+  /* Sin cruces (iPad vertical, 17 dic): el aviso vacío ocupaba media
+     pantalla y el día elegido quedaba aplastado abajo. Ambos miden lo suyo. */
+  .cal-workspace.es-cruces-vacio { grid-template-rows: max-content max-content; }
+  .cal-workspace.es-cruces-vacio .cal-canvas-region .view-region-body { min-height: calc(var(--space-9) * 4); }
+  .cal-workspace.es-cruces-vacio .cal-inspector { max-height: none; }
 }
 
 /* Vista mensual */
