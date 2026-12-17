@@ -1338,6 +1338,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const eventosDia = useMemo(() => filtrados.filter((evento) => dentroDia(evento, ancla)), [filtrados, ancla]);
   const conteoSemana = useMemo(() => new Map(rangoSemana.map((fecha) => [fecha, filtrados.filter((evento) => dentroDia(evento, fecha)).length])), [filtrados, rangoSemana]);
   const elegirDiaTira = (fecha) => { limpiarContexto(); setAncla(fecha); setFechaElegida(fecha); };
+  // Sin panel del día al lado (iPad de pie, ≤860 px), tocar un día del mes no
+  // mostraba nada y los nombres se leían «Capacitaci…»: abre ese día en Día.
+  const elegirDiaMes = (fecha) => {
+    if (detalleAngosto) { limpiarContexto(); setAncla(fecha); setFechaElegida(fecha); setVista('dia'); return; }
+    setFechaElegida(fecha); setSeleccionId(null);
+  };
   // Compromisos del día elegido: alimentan el estado «día» del inspector.
   const eventosDelDiaElegido = useMemo(
     () => (fechaElegida ? ordenarEventosCalendario(filtrados.filter((evento) => dentroDia(evento, fechaElegida))) : []),
@@ -1872,11 +1878,11 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       e.currentTarget.closest('.cal-month-grid')?.querySelectorAll('.cal-day')[destino]?.focus();
                     } else if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setFechaElegida(fecha);
-                      setSeleccionId(null);
+                      elegirDiaMes(fecha);
                     }
                   }}
-                  onClick={() => { setFechaElegida(fecha); setSeleccionId(null); }} onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
+                  title={detalleAngosto ? `Ver el ${fmtLargo(fecha)}` : undefined}
+                  onClick={() => elegirDiaMes(fecha)} onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
                   <time dateTime={fecha}>{parseISO(fecha).getDate()}</time>
                   {feriado && <span className="cal-day-holiday" title={feriado.nombre || 'Feriado'}>{feriado.nombre || 'Feriado'}</span>}
                 </div>;
