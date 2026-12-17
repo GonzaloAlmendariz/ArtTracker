@@ -195,6 +195,9 @@
 }
 .bitacora-dia-linea { flex: 1; height: 1px; background: var(--border-strong); }
 .bitacora-lista { display: grid; gap: 0; }
+/* La lista va agrupada por día y el encabezado del grupo ya dice la fecha:
+   cada entrada no la repite bajo el autor (sí la conserva si no tiene autor). */
+.bitacora-lista .log-entry-quien-texto:has(> strong) > time { display: none; }
 /* Cada entrada es una fila de la hoja (identidad 1.3: sin cajas dentro de
    cajas): sin relleno, separada por un filete. El borde transparente deja
    marcar la entrada señalada (a la que se llega desde otra vista) sin mover
