@@ -1139,3 +1139,14 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   }
   .chat-escribir .chat-enviar:disabled { background: var(--surface-2); color: var(--text-soft); }
 }
+/* iPad acostado (1000–1100 px): con 17rem los nombres de los canales quedaban
+   en «Encuesta de s…»; hay sitio para una lista algo más ancha. */
+@media (min-width: 1000px) and (max-width: 1100px) {
+  .chat-pagina { grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr); }
+}
+/* PC ancho (1920): un globo de 85 % medía 770 px y la frase se leía en una
+   sola línea larguísima. Tope de lectura cómoda para cada grupo. */
+.chat-pagina .chat-grupo-msj { max-width: min(85%, 44rem); }
+@media (hover: hover) and (pointer: fine) {
+  .chat-pagina .chat-grupo-msj { max-width: min(85%, calc(100% - 10.5rem), 44rem); }
+}
