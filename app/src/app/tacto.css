@@ -1,0 +1,103 @@
+/* Tacto: cómo responden los controles en iPad e iPhone (17 dic 2026, «segunda
+ * pasada de sofisticación de botones, animaciones y dinamismo en las tres
+ * dimensiones»).
+ *
+ * Antes, la respuesta al presionar (theme.css, «Feedback de presión») era solo
+ * para el mouse: con el dedo, un botón no hacía nada visible hasta que la
+ * acción terminaba, iOS pintaba su destello gris y el hover quedaba pegado
+ * después del toque. Aquí:
+ *  1. Sin el destello gris de iOS: cada control dibuja su propia respuesta.
+ *  2. Al presionar con el dedo, el control se hunde y se tiñe, al instante;
+ *     al soltar vuelve con la curva de salida. Se cancela si el dedo arrastra
+ *     (el navegador quita :active al desplazar).
+ *  3. Sin hover pegado: en pantallas sin puntero fino, el hover no cambia el
+ *     dibujo (lo que se tocó no queda «encendido»).
+ *  4. Área táctil de 44 px en los controles compactos, sin mover el diseño:
+ *     un ::after invisible agranda la zona que recibe el toque.
+ * Sin layer, como astryx-bridge.css: tiene la última palabra sobre theme.css.
+ * Movimiento reducido: no se hunde nada, solo cambia el tono. */
+
+:root {
+  --toque-minimo: calc(var(--h-cta) + var(--space-2));
+  --tinta-presion: color-mix(in srgb, var(--brand-primary) 10%, transparent);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .app-shell, [popover], dialog { -webkit-tap-highlight-color: transparent; }
+
+  /* 2. Presión con el dedo. La transición de entrada es casi nula para que
+   *    el dedo vea respuesta inmediata; la de salida usa la de cada control. */
+  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn):active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(var(--press-control));
+    transition-duration: 0s;
+  }
+  /* Filas y tarjetas que se tocan enteras: se hunden menos (más grandes). */
+  .app-shell :is(.hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item):active:not(:disabled) {
+    transform: scale(var(--press-fila));
+    background-color: var(--tinta-presion);
+    transition-duration: 0s;
+  }
+  .app-shell :is(.btn-ghost, .icon-btn, .btn-quiet, .filter-chip, button.chip, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn):active:not(:disabled):not([aria-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--brand-primary) 9%, var(--surface));
+  }
+  .app-shell .icon-btn:active:not(:disabled):not([aria-disabled="true"]) { color: var(--brand-primary); }
+  .app-shell .btn-cta:active:not(:disabled) { background: color-mix(in srgb, var(--brand-primary) 80%, var(--ink)); box-shadow: none; }
+  .app-shell .seg-switch button:active:not(.is-active) { color: var(--text); }
+
+  /* 3. Sin hover pegado tras el toque: vuelve al dibujo de reposo. */
+  .app-shell .btn-ghost:hover:not(:active) { border-color: var(--border-strong); box-shadow: var(--shadow-e1); }
+  .app-shell .icon-btn:hover:not(:active):not(:disabled):not([aria-disabled="true"]) { color: var(--text-soft); background: transparent; }
+  .app-shell .btn-quiet:hover:not(:active):not(:disabled) { background: transparent; }
+  .app-shell .btn-quiet:hover:not(:disabled) svg { transform: none; }
+  .app-shell .filter-chip:hover:not(:active):not([aria-pressed="true"]) { border-color: var(--border); color: var(--text-soft); }
+  .app-shell .seg-switch button:hover:not(.is-active):not(:active) { color: var(--text-soft); background: transparent; }
+
+  /* 4. Área táctil de 44 px: invisible, centrada en el control. */
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .filter-chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato) {
+    position: relative;
+  }
+  .app-shell :is(.icon-btn, .acts-drag, .acts-colapso, .acts-vincular-mini, .acts-serie-fecha, .columna-ordenable, .equipo-perfil-btn, .equipo-mi-equipo, .reunion-toggle, .bitacora-tarea-toggle, button.chip, .sf-disparador, .ficha-identidad-btn, .activity-completion-trigger, button.estado, .acts-etapa-title, .insumo-meta-dato)::after,
+  .app-shell .filter-chip:not([aria-pressed="true"])::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: max(100%, var(--toque-minimo));
+    height: max(100%, var(--toque-minimo));
+    translate: -50% -50%;
+  }
+  /* El chip activo usa ::before para su ✓: su zona crece con ::after. */
+  .app-shell .filter-chip[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: max(100%, var(--toque-minimo));
+    height: max(100%, var(--toque-minimo));
+    translate: -50% -50%;
+  }
+}
+
+@media ((hover: none), (pointer: coarse)) and (prefers-reduced-motion: reduce) {
+  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn, .hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item):active {
+    transform: none;
+  }
+}
+
+/* Botones que se encogen a solo icono: en el iPhone «+ Micro» de cada macro
+ * quedaba de 34 px de ancho, y «Saltar la guía» de 32 en iPad e iPhone. */
+@media (max-width: 767px) {
+  .app-shell .acts-mini { min-width: var(--toque-minimo); justify-content: center; }
+}
+@media (pointer: coarse) {
+  .app-shell .primera-entrada-saltar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); justify-content: center; }
+}
+
+/* iPad y teléfono: controles que no se podían agrandar con la zona invisible
+ * (los pasos del entregable recortan su contenido; las observaciones van una
+ * pegada a la otra) suben al alto de toque de su pantalla. */
+@media (pointer: coarse) {
+  .app-shell .entregable-paso { min-height: var(--h-cta); }
+  .app-shell .revision-panel-observaciones li > button { min-height: var(--h-cta); }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button) { min-height: var(--toque-minimo); }
+}

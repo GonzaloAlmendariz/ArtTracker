@@ -63,7 +63,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
           <Button label="Reporte al cliente" variant="ghost" onClick={() => setDialogo('reporte')} />
         )}
         {entregables.length > 0 && <Button label="Revisar la lista" variant="ghost" onClick={() => setDialogo('lista')} />}
-        {!lectura && <Button label="Anotar entregables" variant={entregables.length ? 'secondary' : 'primary'} onClick={() => setDialogo('anotar')} />}
+        {!lectura && <Button label="Anotar entregables" variant={entregables.length ? 'ghost' : 'primary'} onClick={() => setDialogo('anotar')} />}
       </span>
       {dialogo === 'anotar' && <DialogoAnotar data={data} proyecto={proyecto} mutate={mutate} onCerrar={() => setDialogo(null)} />}
       {dialogo === 'reporte' && <ReporteCliente data={data} proyecto={proyecto} onCerrar={() => setDialogo(null)} />}

@@ -374,7 +374,7 @@ export default function RielC({
             to={to}
             end
             className={({ isActive }) => `riel-c-item ${isActive || tambien ? 'active' : ''}`}
-            onClick={() => onElegido?.()}
+            onClick={() => { setPuntero(false); setFoco(false); onElegido?.(); }}
             aria-label={aviso
               ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
               : conteo ? `${s.titulo} · ${conteo.texto}` : undefined}

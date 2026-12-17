@@ -41,11 +41,14 @@ const ESCENARIOS = [
     ruta: '/gestion-area/bitacora?modo=diario',
     toca: ['/gestion-area/bitacora', '/gestion-area/decisiones'],
     async *pasos(pagina) {
-      // «Escribir nota» (dic 2026): texto libre, sin chips en vivo; lo decidido
-      // se escribe como «Decisión: …» y la nota se guarda tal cual.
+      // «Escribir nota» (17 dic 2026): el editor con formato; lo decidido se
+      // escribe como «Decisión: …» y la nota se guarda tal cual.
       await pagina.getByRole('button', { name: /Escribir nota/ }).first().click({ timeout: 5000 });
       const dialogo = pagina.locator('dialog[open]').last();
-      await dialogo.locator('textarea').fill('Estado: piloto cerrado en dos distritos, sin incidencias mayores.\nDecisión: ampliar el piloto a tres distritos; la lleva Carla.');
+      await dialogo.locator('.ProseMirror').click();
+      await pagina.keyboard.type('Estado: piloto cerrado en dos distritos, sin incidencias mayores.');
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('Decisión: ampliar el piloto a tres distritos; la lleva Carla.');
       await dialogo.locator('select').first().selectOption({ index: 1 });
       await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
       await pagina.waitForTimeout(400);

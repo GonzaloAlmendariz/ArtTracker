@@ -22,6 +22,11 @@ import './app/nota-contenido.css';
 // Superficie de redacción compartida por Bitácora y Reunión semanal, por el
 // mismo motivo: son chunks distintos y ninguno puede ser dueño de la hoja.
 import './app/editor-rico.css';
+// Cómo responden los controles al dedo (iPad e iPhone): presión, sin hover
+// pegado y área táctil de 44 px. Sin layer, después del tema.
+import './app/tacto.css';
+// Lo recién agregado llega con una marca y el estado que cambia da un pulso.
+import './app/movimiento.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 

@@ -435,6 +435,17 @@
   .app-shell .reunion-proyecto-vacio { display: none; }
   .app-shell .reunion-toggle { min-width: 0; flex: 1; }
   .app-shell .reunion-proyecto-nombre { white-space: normal; overflow: visible; text-overflow: clip; }
+  /* Reporte del día (17 dic): el código del proyecto apretaba el nombre a
+     tres renglones. En el teléfono queda el color del proyecto en un punto
+     junto al nombre, que respira en uno o dos. */
+  .app-shell .reunion-proyecto-codigo { display: none; }
+  .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-proyecto-nombre { flex: 1; }
+  .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-proyecto-nombre::after {
+    content: ''; display: inline-block; vertical-align: middle;
+    width: var(--space-2); height: var(--space-2); margin-left: var(--space-2);
+    border-radius: 50%; background: var(--proyecto-color, var(--module-accent));
+  }
+  .app-shell .reunion-proyecto-head { padding-inline: var(--space-3); }
   .app-shell .bitacora-pulso-visual { grid-template-columns: minmax(0, 1fr); }
   .app-shell .bitacora-pulso-visual > aside { padding-left: 0; border-left: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
 }

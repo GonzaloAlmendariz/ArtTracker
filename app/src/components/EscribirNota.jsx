@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from './DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import AppDateField from './AppDateField.jsx';
@@ -12,22 +13,40 @@ import { aplicarLote } from '../lib/operaciones/index.js';
 import { conNotasGuardadas, idsDeNotasGuardadas } from '../lib/nota-guardada.js';
 import { proyectoOperativo } from '../lib/project-lifecycle.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
-import { IconSugerencia as IconChispa } from '../lib/icons.js';
+import { partirPorProyecto } from '../lib/operaciones/nota-al-guardar.js';
+import { responsablesActivos } from '../lib/team-management.js';
+import { actividadesDeProyecto } from '../lib/reuniones.js';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../lib/borrador.js';
+import { IconProyectos, IconSugerencia as IconChispa } from '../lib/icons.js';
+import EditorRico from './EditorRico.jsx';
+import AvisoBorrador from './AvisoBorrador.jsx';
+import IconoProyecto from './IconoProyecto.jsx';
 import './pegar-y-anotar.css';
 
-// Notas › «Escribir nota» (dic 2026): una sola manera de escribir. Texto
-// libre, sin elegir tipo ni sintaxis; mientras se escribe no se colorea, no
-// se autocompleta ni se convierte nada (regla del dueño, 12 dic). Al guardar,
-// la nota se guarda tal cual (partida por proyecto si sus encabezados nombran
-// varios) y, aparte, el anotador propone tareas o cambios de fecha que se
-// pueden aceptar, todas o ninguna. Ignorarlas no cuesta nada.
+const CLAVE_BORRADOR = 'arttracker:borrador-nota';
+// Una nota por proyecto admite 3000 caracteres; escrita de una vez para
+// varios proyectos puede ser más larga antes de repartirse.
+const LIMITE_TEXTO = 9000;
+
+// Notas › «Escribir nota»: una sola manera de escribir, con el mismo editor
+// que el reporte del día y las reuniones (17 dic, dueño: «escribir notas aún
+// se ve súper rústico»). Lo que se ve es lo que se guarda: viñetas, negrita,
+// títulos, compromisos con casilla; «@», «$», «#» y «/» abren su menú solo
+// si se teclean. Nada exige sintaxis (regla del 12 dic): el anotador corre
+// una vez, al guardar. La nota se guarda tal cual (partida por proyecto si
+// sus encabezados nombran varios; abajo se ve a dónde irá cada parte) y,
+// aparte, el anotador propone tareas o cambios de fecha que se pueden
+// aceptar, todas o ninguna. Lo escrito se guarda como borrador mientras tanto.
 const fechas = (t) => String(t).replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, f) => fmtCorto(f));
 
 export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial = '', restoreFocusRef }) {
   const toast = useToast();
-  const [texto, setTexto] = useState('');
-  const [fecha, setFecha] = useState(() => hoyISO());
-  const [proyectoId, setProyectoId] = useState(proyectoInicial ?? '');
+  const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
+  const [texto, setTexto] = useState(() => recuperado?.texto ?? '');
+  const [fecha, setFecha] = useState(() => recuperado?.fecha ?? hoyISO());
+  const [proyectoId, setProyectoId] = useState(() => recuperado?.proyectoId ?? proyectoInicial ?? '');
+  const editorRef = useRef(null);
+  const alListo = useCallback((instancia) => { editorRef.current = instancia; }, []);
   const [faltaProyecto, setFaltaProyecto] = useState(false);
   const [guardada, setGuardada] = useState(null);
   const [marcadas, setMarcadas] = useState(new Set());
@@ -37,6 +56,69 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
 
   const proyectos = useMemo(() => (data.proyectos ?? []).filter(proyectoOperativo), [data.proyectos]);
   const nombreProyecto = (id) => data.proyectos?.find((p) => p.id === id)?.nombre ?? '';
+  const proyectoDe = (id) => data.proyectos?.find((p) => p.id === id) ?? null;
+  const personas = useMemo(() => responsablesActivos(data), [data]);
+  // «#» busca en el plan del proyecto elegido; sin uno, en toda la cartera viva.
+  const delPlan = useMemo(() => {
+    const ids = proyectoId ? [proyectoId] : proyectos.map((p) => p.id);
+    return {
+      entregables: ids.flatMap((id) => proyectoDe(id)?.entregables ?? []),
+      actividades: ids.flatMap((id) => actividadesDeProyecto(data, id)),
+    };
+  }, [data, proyectoId, proyectos]);
+
+  // A dónde irá cada parte, mientras se escribe (no toca el texto).
+  const textoDiferido = useDeferredValue(texto);
+  const destinos = useMemo(() => {
+    if (!textoDiferido.trim()) return [];
+    return partirPorProyecto(data, textoDiferido, { proyectoId: proyectoId || null }).notas
+      .map((n) => n.proyectoId ?? null);
+  }, [data, textoDiferido, proyectoId]);
+  // Palabras de lo escrito, sin las marcas del formato guardado.
+  const palabras = useMemo(() => textoDiferido
+    .replace(/^\s*(#{1,6}|>|-\s\[[ x]\]|-|\d+\.)\s+/gm, '')
+    .replace(/\*\*|==|^---$/gm, ' ')
+    .split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p)).length, [textoDiferido]);
+
+  useEffect(() => {
+    if (guardada) return;
+    guardarBorrador(CLAVE_BORRADOR, { texto, fecha, proyectoId }, { campos: ['texto'] });
+  }, [texto, fecha, proyectoId, guardada]);
+
+  const descartarBorrador = () => {
+    const copia = { texto, fecha, proyectoId };
+    borrarBorrador(CLAVE_BORRADOR);
+    setTexto('');
+    setRecuperado(null);
+    let cerrarAviso = null;
+    cerrarAviso = toast({
+      body: 'Se descartó el borrador.', uniqueID: 'nota-borrador',
+      endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { setTexto(copia.texto); setFecha(copia.fecha); setProyectoId(copia.proyectoId); cerrarAviso?.(); }} />,
+    });
+  };
+
+  // Pone un encabezado con el nombre del proyecto después del bloque donde
+  // está el cursor (nunca dentro de una lista o una cita) y deja una línea
+  // vacía debajo para seguir escribiendo. Si ese bloque es una línea vacía,
+  // el encabezado la ocupa.
+  const ponerEncabezado = (proyecto) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const contenido = [
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: proyecto.nombre }] },
+      { type: 'paragraph' },
+    ];
+    const { $from } = editor.state.selection;
+    const bloque = $from.depth >= 1 ? $from.node(1) : null;
+    const vacio = bloque && bloque.type.name === 'paragraph' && bloque.content.size === 0;
+    const desde = $from.depth >= 1 ? $from.before(1) : 0;
+    const hasta = $from.depth >= 1 ? $from.after(1) : editor.state.doc.content.size;
+    const rango = vacio ? { from: desde, to: hasta } : hasta;
+    // Cursor en la línea vacía que queda bajo el encabezado.
+    const cursor = (vacio ? desde : hasta) + proyecto.nombre.length + 3;
+    editor.chain().focus().insertContentAt(rango, contenido).setTextSelection(cursor).scrollIntoView().run();
+    setFaltaProyecto(false);
+  };
   const ctx = { canal: 'interfaz' };
 
   const guardar = () => {
@@ -67,6 +149,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
       mensaje: notas.length === 1 ? `Nota guardada en ${nombreProyecto(notas[0].args.proyectoId)}` : `Nota guardada en ${notas.length} proyectos`,
       uniqueID: 'escribir-nota',
     });
+    borrarBorrador(CLAVE_BORRADOR);
     const sugerencias = r.propuestas.filter((p) => p.op !== 'nota.registrar' && !p.depende);
     if (!sugerencias.length && !r.senales.length) {
       onCerrar();
@@ -115,30 +198,69 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
         title={guardada ? 'Nota guardada' : 'Escribir nota'}
         subtitle={guardada
           ? 'Esto podría ir también al plan. Es opcional: si no eliges nada, la nota queda igual.'
-          : 'Escribe como quieras. Si nombras proyectos en los encabezados, la nota se reparte sola.'}
+          : 'Escribe como quieras. Con un encabezado por proyecto, la nota se reparte sola.'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo pegar-anotar">
         {!guardada ? (
           <>
-            <label className="field">
-              <span>Nota</span>
-              <textarea
-                className="input pegar-anotar-texto"
+            <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />
+            <div className="escribir-nota-editor">
+              <EditorRico
                 value={texto}
-                rows={12}
-                spellCheck
+                onChange={(valor) => { setTexto(valor); setFaltaProyecto(false); }}
+                limite={LIMITE_TEXTO}
                 autoFocus
-                aria-describedby="escribir-nota-ayuda"
-                placeholder={'Encuesta de satisfacción:\n- Carla envía la base limpia el viernes.\n- Se movió la entrega del informe al 18 dic.\n\nO una sola línea, sin encabezados.'}
-                onChange={(event) => { setTexto(event.target.value); setFaltaProyecto(false); }}
+                alListo={alListo}
+                herramientas
+                etiqueta="Nota"
+                placeholder="Escribe lo que pasó, lo acordado o lo que falta…"
+                personas={personas}
+                entregables={delPlan.entregables}
+                actividades={delPlan.actividades}
               />
-            </label>
+              <div className="escribir-nota-pie">
+                {proyectos.length > 0 && (
+                  <DropdownMenu
+                    placement="above"
+                    className="app-dropdown-menu is-above"
+                    button={{ label: 'Proyecto', icon: <IconProyectos aria-hidden="true" />, variant: 'ghost', size: 'sm', className: 'escribir-nota-proyecto' }}
+                    menuWidth="var(--popover-menu-width)"
+                    items={proyectos.map((p) => ({
+                      label: p.nombre,
+                      icon: <IconoProyecto proyecto={p} size="compacto" />,
+                      onClick: () => ponerEncabezado(p),
+                    }))}
+                  />
+                )}
+                <span className="escribir-nota-destinos" aria-live="polite">
+                  {destinos.length === 0 ? (
+                    <span className="escribir-nota-ayuda-pie">Pone un encabezado; lo que escribas debajo va a ese proyecto.</span>
+                  ) : (
+                    <>
+                      <span>{destinos.length === 1 ? 'Se guardará en' : `Se repartirá en ${destinos.length} notas:`}</span>
+                      {destinos.map((id) => {
+                        const p = id ? proyectoDe(id) : null;
+                        return p ? (
+                          <span key={id} className="escribir-nota-destino">
+                            <IconoProyecto proyecto={p} size="micro" />
+                            {p.nombre}
+                          </span>
+                        ) : (
+                          <span key="sin" className="escribir-nota-destino is-falta">Falta elegir proyecto</span>
+                        );
+                      })}
+                    </>
+                  )}
+                </span>
+                <span className="tnum escribir-nota-cuenta">{palabras === 1 ? '1 palabra' : `${palabras} palabras`}</span>
+              </div>
+            </div>
             <p id="escribir-nota-ayuda" className="escribir-nota-ayuda">
               <IconChispa aria-hidden="true" />
               <span>
-                Se guarda tal cual. Al guardar, ArtTracker lee proyectos, personas, fechas y tareas
+                Se guarda tal cual. Al guardar, ArtTracker lee personas, fechas y tareas
                 y te propone pasarlas al plan; nada cambia sin tu visto bueno.
               </span>
             </p>

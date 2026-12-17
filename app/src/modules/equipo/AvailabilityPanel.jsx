@@ -71,7 +71,9 @@ export default function AvailabilityPanel({
   // «Jornada regular»: como proporcional, se cortaba a 1180 (U39). Los pesos
   // hacen que cada mínimo quepa en 768 px (1180 con el riel de secciones) y
   // que «Jornada regular» y «Detalle opcional» se lean enteros en sus campos:
-  // Capacidad solo muestra «5 días» y cede ancho hasta que su título entra.
+  // Capacidad solo muestra «5 días», pero su mínimo deja entero el título
+  // (con 88 px se leía «CAPACID…» a 1180); Horas cede esos 8 px.
+  const hayExcepciones = filas.some((fila) => fila.tieneExcepcion);
   const columns = useMemo(() => [
     {
       key: 'persona',
@@ -87,7 +89,7 @@ export default function AvailabilityPanel({
     {
       key: 'horas',
       header: 'Horas',
-      width: proportional(0.85, { minWidth: 104 }),
+      width: proportional(0.85, { minWidth: 96 }),
       align: 'right',
       renderCell: (fila) => (
         <label className="availability-hours">
@@ -109,7 +111,7 @@ export default function AvailabilityPanel({
     {
       key: 'capacidad',
       header: 'Capacidad',
-      width: proportional(0.7, { minWidth: 88 }),
+      width: proportional(0.7, { minWidth: 100 }),
       align: 'right',
       renderCell: (fila) => (
         <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>
@@ -153,23 +155,27 @@ export default function AvailabilityPanel({
         </span>
       ),
     },
-    ...(onDisponibilidadReset ? [{
+    // La columna aparece solo si alguien tiene un cambio esta semana: vacía,
+    // su encabezado empujaba la tabla y se cortaba a 1180.
+    ...(onDisponibilidadReset && hayExcepciones ? [{
       key: 'acciones',
       header: 'Acciones',
       width: pixel(140),
       align: 'right',
-      renderCell: (fila) => (
+      // Solo quien tiene un cambio esta semana lleva el botón: antes cada fila
+      // repetía «Jornada regular» desactivado, igual que el campo de al lado.
+      renderCell: (fila) => (fila.tieneExcepcion ? (
         <Button
-          label="Jornada regular"
+          label="Restablecer"
           variant="ghost"
           size="sm"
-          isDisabled={isDisabled || !fila.tieneExcepcion}
-          tooltip={fila.tieneExcepcion ? `Restablecer la semana de ${fila.nombre}` : 'Ya usa la jornada regular'}
+          isDisabled={isDisabled}
+          tooltip={`Volver a la jornada regular la semana de ${fila.nombre}`}
           onClick={() => onDisponibilidadReset({ responsableId: fila.id, semana: lunes })}
         />
-      ),
+      ) : null),
     }] : []),
-  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset]);
+  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset, hayExcepciones]);
 
   if (!lunes) {
     return (

@@ -76,6 +76,7 @@ export default function InsumosLane({
             type="button"
             size="sm"
             variant="ghost"
+            className="con-cuerpo"
             icon={creandoInsumo ? <IconCerrar /> : <IconAgregar />}
             endContent={hayBorradorNuevoInsumo ? <Badge variant="neutral" label="Borrador" /> : undefined}
             aria-label={creandoInsumo

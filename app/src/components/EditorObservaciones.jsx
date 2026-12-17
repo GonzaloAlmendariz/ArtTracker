@@ -39,7 +39,8 @@ export default function EditorObservaciones({ value, onChange, autoFocus = false
               placeholder={indice === 0 ? 'Qué debe ajustarse' : 'Otra observación'}
               onChange={(evento) => cambiar(indice, evento.target.value)}
               onKeyDown={(evento) => {
-                if (evento.key === 'Enter' && !evento.shiftKey) { evento.preventDefault(); agregar(indice); }
+                // ⌘↵ / Ctrl+↵ es «guardar» en el diálogo (DialogoFormulario): no agrega fila.
+                if (evento.key === 'Enter' && !evento.shiftKey && !evento.metaKey && !evento.ctrlKey) { evento.preventDefault(); agregar(indice); }
                 if (evento.key === 'Backspace' && !texto && value.length > 1) { evento.preventDefault(); quitar(indice); }
               }}
             />

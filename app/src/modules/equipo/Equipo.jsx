@@ -233,7 +233,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                 return (
                   <span className={`equipo-tarea-estado estado-${t.estado} ${vencida ? 'is-vencida' : ''}`}
                     title={vencida ? `Debía terminar el ${fmtCorto(fin)}` : undefined}>
-                    {ESTADO_LABEL[t.estado]}{vencida ? ', vencida' : ''}
+                    {/* «Pendiente, vencida» partía la píldora en dos renglones:
+                        sin empezar y vencida se dice «Vencida». */}
+                    {vencida && t.estado === 'pendiente' ? 'Vencida' : `${ESTADO_LABEL[t.estado]}${vencida ? ', vencida' : ''}`}
                   </span>
                 );
               })()}
@@ -405,6 +407,9 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                     {/* Retiro (U28): ya no es una columna; el estado va junto al
                         nombre y el motivo para no retirar, en el botón Retirar. */}
                     {retirada && <em className="equipo-marca-retirado" title={`${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial`}>Retirado</em>}
+                    {/* En un directorio angosto cargo y grupo bajan bajo el
+                        nombre y sus columnas se ocultan (equipo.css). */}
+                    <small className="equipo-cargo-bajo">{ROL_LABEL[persona.rol]}, {grupoPorId.get(persona.grupoId)?.nombre ?? 'sin grupo'}</small>
                   </div>
                 </div>
               </th>
