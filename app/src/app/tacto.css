@@ -139,3 +139,9 @@
   :is(dialog, form) .astryx-text-input:not(:has(textarea)),
   :root :is(dialog, form) .app-date-field .sf-disparador { min-height: var(--h-cta); }
 }
+/* Al abrir un menú con el dedo, Astryx enfoca la primera opción y la pintaba
+   con fondo: en la hoja del teléfono «Pasar a Inicio» parecía la opción ya
+   elegida. Con dedo, ese fondo solo aparece si el foco llegó con teclado. */
+@media (hover: none), (pointer: coarse) {
+  [role="menu"] [role="menuitem"]:focus:not(:focus-visible) { background-color: transparent; }
+}
