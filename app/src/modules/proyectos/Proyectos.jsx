@@ -5,6 +5,7 @@ import { senalar } from '../../app/llegada.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore, useStoreOpcional } from '../../lib/store.jsx';
+import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { NOMBRE_PARA_EL_EQUIPO } from '../../app/destinos.js';
 import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
 import CampoProyecto from '../../components/CampoProyecto.jsx';
@@ -1683,6 +1684,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const micros = microsDe(data, proyecto.id);
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
   const macrosSinFase = macros.filter((m) => !proyecto.etapas.some((e) => e.id === m.etapaId));
+  // Lo recién creado (fase, macro o micro) llega con una marca y queda a la vista.
+  const recientes = useRecienAgregados([...proyecto.etapas.map((e) => e.id), ...macros.map((m) => m.id), ...micros.map((mi) => mi.id)]);
   // Frente interno: el plan son iniciativas (macros) sin fases obligatorias.
   const frente = esFrente(proyecto);
   const nuevaIniciativa = () => setFormMacro({
@@ -1974,6 +1977,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     'data-zona-id': id,
     'data-zona-padre': parentId,
     'data-recien-movida': recienMovida === id ? '' : undefined,
+    ...marcaRecien(recientes, id),
   });
   const resp = (id) => data.responsables.find((r) => r.id === id);
   const asignadosDe = (actividad) => responsablesDeActividad(actividad).map(resp).filter(Boolean);
@@ -2533,7 +2537,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <span className="acts-etapa-rango">{frente ? 'Cada una con sus sesiones o pasos como micros' : 'Arrástralas a una fase para ubicarlas en el plan'}</span>
           </div>
           {macrosSinFase.map((m) => (
-            <div key={m.id} className="acts-macro" data-recien-movida={recienMovida === m.id ? '' : undefined}>
+            <div key={m.id} className="acts-macro" data-recien-movida={recienMovida === m.id ? '' : undefined} {...marcaRecien(recientes, m.id)}>
               <div className={`acts-fila${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('macro', m.id)}>
                 {casillaLote('macro', m)}
                 {proyecto.etapas.length > 0 && <span {...propsArrastre('macro', m.id, null, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
@@ -2557,7 +2561,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {asignadosDe(m).length > 0 && <Quien people={asignadosDe(m)} />}
               </div>
               {micros.filter((mi) => mi.macroId === m.id).map((mi) => (
-                <div key={mi.id} className="acts-micro-grupo">
+                <div key={mi.id} className="acts-micro-grupo" {...marcaRecien(recientes, mi.id)}>
                   <div className={`acts-fila is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('micro', mi.id)}>
                     {casillaLote('micro', mi)}
                     {infoOEdicion('micro', mi, (
@@ -2590,7 +2594,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           {microsSinMacro.map((mi) => {
             const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
             return (
-            <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined}>
+            <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined} {...marcaRecien(recientes, mi.id)}>
               <div className={`acts-fila is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('micro', mi.id)}>
                 {casillaLote('micro', mi)}
                 {macros.length > 0 && <span {...propsArrastre('micro', mi.id, null, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}

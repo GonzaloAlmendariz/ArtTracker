@@ -1,3 +1,20 @@
 /* Envoltorio sin caja: solo escucha si se escribió algo; el diálogo
    conserva su maquetación. */
 .dialogo-formulario-contenido { display: contents; }
+
+/* El atajo del botón principal (⌘↵ en Mac, Ctrl ↵ en Windows), solo con
+   puntero fino: en el iPad y el teléfono no hay teclado que lo use. */
+@media (hover: hover) and (pointer: fine) {
+  .dialogo-formulario-contenido [data-atajo]:not(:disabled)::after {
+    content: attr(data-atajo);
+    /* Texto alternativo vacío: el atajo no entra en el nombre del botón (ya lo
+       dice aria-keyshortcuts). */
+    content: attr(data-atajo) / "";
+    margin-inline-start: var(--space-2);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-inner);
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    font-size: var(--text-micro); font-weight: 500; letter-spacing: .02em;
+    opacity: .9;
+  }
+}

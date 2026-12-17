@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { mapaConfigurado } from '../../lib/drive-mapa.js';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -150,6 +151,8 @@ export default function EntregablesLane({
   // Selección del inspector: por omisión, lo que espera tu revisión y, si no
   // hay nada, el próximo entregable. Llegar con uno señalado lo selecciona.
   const [elegidoId, setElegidoId] = useState(null);
+  // El entregable recién creado llega con una marca y queda a la vista.
+  const recientes = useRecienAgregados((proyecto.entregables ?? []).map((item) => item.id));
   const seleccionar = (id) => {
     setElegidoId(id);
     // En una sola columna el inspector queda bajo la lista: se lleva a la vista.
@@ -655,6 +658,7 @@ export default function EntregablesLane({
                             data-prioritario={esSiguiente || undefined}
                             data-seleccionado={seleccionado || undefined}
                             data-destacable={`entregable:${entregable.id}`}
+                            {...marcaRecien(recientes, entregable.id)}
                           >
                             {edicionEntregable?.id === entregable.id ? (
                               <form

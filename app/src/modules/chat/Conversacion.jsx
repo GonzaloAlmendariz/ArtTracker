@@ -13,6 +13,7 @@ import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegi
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
+import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
 import Avatar, { Iniciales } from './Avatar.jsx';
@@ -36,6 +37,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const { estado } = useChat();
   const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, enviando, aviso } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
+  // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
+  // el desplazamiento de la lista ya lo maneja la conversación.
+  const recientes = useRecienAgregados(lista.map((m) => m.id), { desplazar: false });
   const { data } = useStore();
   const [texto, setTexto] = useState('');
   const [piezas, setPiezas] = useState([]);
@@ -180,6 +184,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                   <Globo
                     key={m.id}
                     m={m}
+                    recien={recientes.has(m.id)}
                     propio={propio}
                     canal={canal}
                     estado={estado}
@@ -299,7 +304,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
 
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
-function Globo({ m, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onResponder, onObservacion, onBorrar }) {
+function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onResponder, onObservacion, onBorrar }) {
   const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn);
   const copiar = m.texto && globalThis.navigator?.clipboard
     ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
@@ -312,6 +317,7 @@ function Globo({ m, propio, canal, estado, respuestas, citaBorrada, menuAbierto,
       data-borrado={m.borradoEn ? '' : undefined}
       data-marca={marcaDeMensaje(m) ?? undefined}
       data-presionando={presionando || menuAbierto ? '' : undefined}
+      data-recien-agregado={recien ? '' : undefined}
       {...manejadores}
     >
       {!m.borradoEn && <EtiquetaMarca marca={marcaDeMensaje(m)} />}
