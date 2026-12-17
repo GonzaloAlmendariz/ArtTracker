@@ -486,3 +486,10 @@
   .capacity-legend-scale li { padding: 0; background: none; gap: var(--space-1); }
   .capacity-legend-scale li > span { display: flex; align-items: baseline; gap: var(--space-1); white-space: nowrap; }
 }
+/* Portátil de 1366 × 768 (17 dic): con las tarjetas por persona el mapa
+   mostraba dos filas. Hasta 800 px de alto se ocultan, como ya pasaba bajo
+   740: lo mismo se lee en cada fila del mapa y en el inspector del día. */
+@media (max-height: 800px) {
+  .capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto; }
+  .capacity-horizon-summary { display: none; }
+}
