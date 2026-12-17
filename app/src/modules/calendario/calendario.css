@@ -507,7 +507,9 @@
 }
 .cal-timed-block small { max-height: 1lh; overflow: hidden; }
 .cal-timed-titulo-corto { display: none; }
-/* Bloque de media hora o menos (unos 40 px): hora y título en una línea. */
+/* Bloque de media hora o menos (unos 40 px): hora y título en una línea;
+   el título puede cortarse con «…» y se lee entero al tocar el bloque o al
+   pasar el puntero (decidido el 17 dic, docs/producto/decisiones.md). */
 @container (max-height: 2.5rem) {
   .cal-timed-head time { flex: none; }
   .cal-timed-titulo-corto { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); font-weight: 600; }
