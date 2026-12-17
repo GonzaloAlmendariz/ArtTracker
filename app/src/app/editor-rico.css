@@ -426,6 +426,12 @@
   background: transparent;
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
+/* iPad (17 dic): las teclas «/ @ $ #» solo con su signo, a tamaño de dedo,
+   para que la barra quepa en una fila y no deje las teclas solas abajo. */
+@media (max-width: 1100px) {
+  .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; justify-content: center; min-width: var(--h-control-standard); height: var(--h-control-standard); }
+  .editor-rico-herramienta kbd { font-size: var(--text-caption); }
+}
 @media (max-width: 767px) {
   /* Teléfono (17 dic, dueño: «la UI de teléfono para notas no es la más
      cómoda»): la barra es una sola fila que se desliza, con «/ @ $ #»

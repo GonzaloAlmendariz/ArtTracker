@@ -973,6 +973,15 @@ svg.lucide { stroke-width: 1.5; }
 @media (max-width: 1099px) {
   .lista-lectura { grid-template-columns: minmax(0, 1fr); }
 }
+/* PC ancho: el carril crece con la pantalla. A 1920 la principal medía
+   1336 px y el carril seguía en 300, así que las fechas clave y la agenda
+   partían cada nombre en tres renglones. */
+@media (min-width: 1680px) {
+  :root { --lectura-carril: calc(var(--column-inspector-wide) + var(--space-9) + var(--space-4)); }
+}
+@media (min-width: 2200px) {
+  :root { --lectura-carril: calc(var(--column-inspector-wide) + var(--space-9) + var(--space-9)); }
+}
 .view-grid--rows-band-split { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
 .view-grid--rows-split { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 .view-grid--rows-main-foot { grid-template-rows: minmax(0, 1fr) auto; }

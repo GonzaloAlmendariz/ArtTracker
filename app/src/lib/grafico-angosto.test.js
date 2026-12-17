@@ -8,6 +8,10 @@ test('en escritorio el lienzo sigue en 960 unidades', () => {
   assert.equal(lienzoApiladas({ ancho: ANCHO_ANGOSTO, anchoBase: 960, altoBase: 140 }).angosto, false);
 });
 
+test('en pantallas anchas el lienzo usa el ancho real (texto sin agrandar)', () => {
+  assert.deepEqual(lienzoApiladas({ ancho: 1370.4, anchoBase: 960, altoBase: 140 }), { W: 1370, alto: 140, angosto: false });
+});
+
 test('sin medida todavía, el lienzo base', () => {
   assert.equal(lienzoApiladas({ ancho: 0, anchoBase: 960, altoBase: 140 }).W, 960);
   assert.equal(lienzoApiladas({ ancho: undefined, anchoBase: 960, altoBase: 140 }).W, 960);

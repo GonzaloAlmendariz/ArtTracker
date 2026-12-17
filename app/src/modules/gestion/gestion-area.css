@@ -1430,3 +1430,10 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .app-shell .reuniones-frame .page-header-end > .reuniones-otras { flex: none; display: flex; }
   .app-shell .reuniones-frame .page-header-end > .btn-cta { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
 }
+
+/* iPad vertical (17 dic): título y fecha en una fila; «Quién registra», si
+   aparece, debajo a todo el ancho. Solo el teléfono los apila. */
+@media (min-width: 600px) and (max-width: 900px) {
+  .particular-meta { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .particular-meta > .particular-autor { grid-column: 1 / -1; }
+}

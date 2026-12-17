@@ -539,11 +539,7 @@
     min-height: var(--h-control-compact); padding: 0 var(--space-2);
     border: 1px solid var(--border); border-radius: var(--radius-control);
     background: var(--surface); box-shadow: none;
-    /* Como botones, no como cabecera de tabla: sin mayúsculas sostenidas, en
-       una sola fila (17 dic). */
-    text-transform: none; letter-spacing: 0; font-size: var(--text-caption); font-weight: 500;
   }
-  .app-shell .equipo-gestion-table thead tr { column-gap: var(--space-1); row-gap: var(--space-1); }
   .app-shell .equipo-gestion-table tbody { display: grid; gap: var(--space-2); padding: var(--space-2); }
   .app-shell .equipo-gestion-table tbody tr {
     display: grid;
@@ -692,6 +688,20 @@
   /* Abajo, el proyecto va como texto, sin caja: una caja por actividad
      alargaba cada fila (dic 2026). */
   .app-shell .equipo-tarea-proy { justify-self: start; min-height: 0; padding: 0; border-color: transparent; background: none; }
+  /* 17 dic: «Vencida» y el proyecto iban cada uno en su renglón y la fila
+     crecía a cuatro líneas. Comparten la segunda: el estado en su propia
+     columna y el proyecto a su lado (o en su lugar si no hay estado). */
+  .app-shell .equipo-tarea { grid-template-columns: auto max-content minmax(0, 1fr) max-content; }
+  .app-shell .equipo-tarea > .equipo-tarea-info { grid-column: 2 / 4; }
+  .app-shell .equipo-tarea > .equipo-tarea-estado:not(.is-callado) { grid-column: 2; grid-row: 2; justify-self: start; }
+  .app-shell .equipo-tarea > .equipo-tarea-proy { grid-column: 3 / -1; grid-row: 2; }
+  .app-shell .equipo-tarea > .equipo-tarea-estado.is-callado + .equipo-tarea-proy { grid-column: 2 / -1; }
+  /* El proyecto conserva su área táctil de 44 px, pero se acerca a la línea
+     de fechas (no es un control) para que no parezca otra fila. */
+  .app-shell .equipo-tarea > :is(.equipo-tarea-proy, .equipo-tarea-estado:not(.is-callado)) { margin-top: calc(var(--space-2) * -1); }
+  /* Las piezas de la fecha bajan enteras y sin sangría al partirse. */
+  .app-shell .equipo-tarea-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-1); }
+  .app-shell .equipo-tarea-meta > span + span { margin-left: 0; }
 }
 @media (max-width: 767px) {
   /* Equipo › Proyección: la gráfica ya se dibuja a escala (graficos.jsx);
@@ -983,11 +993,28 @@
   .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }
 }
 
-/* En el teléfono, los botones de cabecera dicen lo justo («Agregar» en vez
-   de «Agregar integrante»): partidos en dos renglones se leían torpes. La
-   parte larga sigue para lectores de pantalla. */
+/* Equipo › Personas en iPhone (17 dic): «Estructura del equipo» y «Agregar
+   integrante» no cabían juntos y se partían en dos renglones cada uno. La
+   estructura queda como botón de icono (con su nombre para lectores de
+   pantalla) y «Agregar integrante» se lee entero. Los botones de ordenar van
+   en una sola fila que se desliza, en texto normal y no en mayúsculas. */
 @media (max-width: 767px) {
-  .app-shell .texto-ancho {
+  .app-shell .equipo-acciones-cabecera > button { white-space: nowrap; }
+  .app-shell .equipo-boton-estructura { flex: none; width: var(--equipo-boton-alto, 44px); padding: 0; justify-content: center; }
+  .app-shell .equipo-boton-estructura-texto {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .app-shell .equipo-gestion-table thead tr {
+    flex-wrap: nowrap; align-items: center; overflow-x: auto; scrollbar-width: none;
+  }
+  .app-shell .equipo-gestion-table thead tr::-webkit-scrollbar { display: none; }
+  .app-shell .equipo-gestion-table thead tr::before {
+    content: "Ordenar"; flex: none; padding-inline-end: var(--space-1);
+    color: var(--text-faint); font-size: var(--text-caption);
+  }
+  .app-shell .equipo-gestion-table thead th { flex: none; }
+  .app-shell .equipo-gestion-table thead th > button {
+    white-space: nowrap; text-transform: none; letter-spacing: 0;
+    font-size: var(--text-caption); font-weight: 500; color: var(--text-soft);
   }
 }
