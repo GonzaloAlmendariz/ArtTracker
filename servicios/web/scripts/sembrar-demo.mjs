@@ -9,6 +9,12 @@
 // Con --reiniciar la reemplaza por una demo fechada hoy (son datos de prueba:
 // lo que se haya cambiado en ella se pierde).
 import { demoDataset } from '../../../app/src/lib/demo-dataset.js';
+import { readFileSync } from 'node:fs';
+import { CABECERA_VERSION } from '../../../app/src/lib/version-app.js';
+
+// El servidor rechaza con 426 lo que no dice su versión (version.js); el
+// script se presenta con la de la app de este repositorio.
+const VERSION = JSON.parse(readFileSync(new URL('../../../app/package.json', import.meta.url), 'utf8')).version;
 
 const args = process.argv.slice(2);
 const base = String(args.find((a) => !a.startsWith('--')) ?? '').replace(/\/+$/, '');
@@ -22,7 +28,7 @@ if (!/^https:\/\/arttracker-prueba\.[a-z0-9-]+\.workers\.dev$/.test(base) && !/^
 }
 
 const pedir = (ruta, opciones = {}) => fetch(`${base}${ruta}`, { redirect: 'manual', ...opciones });
-const cabeceras = { 'content-type': 'application/json' };
+const cabeceras = { 'content-type': 'application/json', [CABECERA_VERSION]: VERSION };
 
 async function main() {
   // En localhost con `npm run local` (ACCESO_LOCAL) no hace falta enlace.

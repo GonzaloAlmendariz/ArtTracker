@@ -1116,3 +1116,26 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   box-shadow: 0 0 0 2px var(--campo-fondo, var(--surface));
 }
 .chat-campo-emoji.sin-dibujo img { display: none; }
+
+/* Ronda 17 dic (PC, iPad y teléfono). */
+/* Globos seguidos de la misma persona se agrupan como en los chats del
+   teléfono: la esquina del lado de quien habla se cierra entre uno y otro. */
+.chat-globo:has(+ .chat-globo) { border-bottom-left-radius: 6px; }
+.chat-globo + .chat-globo { border-top-left-radius: 6px; }
+.chat-grupo-msj[data-propio] .chat-globo:has(+ .chat-globo) { border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+.chat-grupo-msj[data-propio] .chat-globo + .chat-globo { border-top-left-radius: 18px; border-top-right-radius: 6px; }
+/* iPad vertical y ventanas medianas: la lista de canales ocupaba 42 % y la
+   conversación quedaba angosta (globos de 4 palabras por línea). */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .chat-pagina { grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr); gap: var(--space-3); }
+}
+/* En el iPad, «Enviar» es el mismo círculo lleno que en el teléfono: en
+   pantallas táctiles la flecha suelta era poco blanco para el dedo. */
+@media (pointer: coarse) and (min-width: 768px) {
+  .app-shell .app-main .chat-escribir button.chat-enviar,
+  .chat-escribir .chat-enviar {
+    width: 44px; min-width: 44px; height: 44px; border-radius: 50%;
+    background: var(--primary); color: var(--surface);
+  }
+  .chat-escribir .chat-enviar:disabled { background: var(--surface-2); color: var(--text-soft); }
+}
