@@ -132,3 +132,10 @@
   :is(dialog, form) .astryx-text-input:not(:has(textarea)),
   :root :is(dialog, form) .app-date-field .sf-disparador { min-height: var(--toque-minimo); }
 }
+/* iPad con dedo: los mismos campos van a la altura de sus botones (36 px);
+   el nombre de «Nueva fase» medía 32, las fechas 33 y el alta de un
+   entregable 28. */
+@media (pointer: coarse) and (min-width: 768px) {
+  :is(dialog, form) .astryx-text-input:not(:has(textarea)),
+  :root :is(dialog, form) .app-date-field .sf-disparador { min-height: var(--h-cta); }
+}
