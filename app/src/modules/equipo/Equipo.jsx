@@ -654,8 +654,9 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           : vista === 'cobertura'
             ? [
               { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
-              { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
-              { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
+              // Avisos solo cuando hay algo que avisar (17 dic): «0 participaron sin función».
+              matriz.historicas > 0 && { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
+              matriz.proyectosSinCoordinacion > 0 && { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
             ]
             : vista === 'disponibilidad'
               ? [

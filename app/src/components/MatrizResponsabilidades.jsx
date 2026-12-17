@@ -11,6 +11,13 @@ const ESTADO = {
   concentrada: 'Concentración alta', vigilada: 'Muchas funciones', distribuida: 'Funciones repartidas',
 };
 
+// «0 coordinaciones, 1 función» (17 dic): el cero no informa; solo se nombra
+// lo que hay.
+const detalleEstado = (fila) => [
+  fila.coordinaciones > 0 && `${fila.coordinaciones} ${fila.coordinaciones === 1 ? 'coordinación' : 'coordinaciones'}`,
+  `${fila.funciones} ${fila.funciones === 1 ? 'función' : 'funciones'}`,
+].filter(Boolean).join(', ');
+
 export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrarResumen = true }) {
   const overflowHintId = useId();
   const scrollRef = useRef(null);
@@ -97,7 +104,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
                     </button> : <span className="matriz-vacia" aria-hidden="true">·</span>}
                   </td>;
                 })}
-                <td><span className="matriz-estado"><i aria-hidden="true" /><strong>{ESTADO[fila.estado]}</strong><small className="tnum">{fila.coordinaciones} {fila.coordinaciones === 1 ? 'coordinación' : 'coordinaciones'}, {fila.funciones} {fila.funciones === 1 ? 'función' : 'funciones'}</small></span></td>
+                <td><span className="matriz-estado"><i aria-hidden="true" /><strong>{ESTADO[fila.estado]}</strong><small className="tnum">{detalleEstado(fila)}</small></span></td>
               </tr>
             ))}
           </tbody>
