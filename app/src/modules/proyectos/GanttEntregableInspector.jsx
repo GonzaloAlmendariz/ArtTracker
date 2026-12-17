@@ -55,8 +55,8 @@ export default function GanttEntregableInspector({
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={<>
-        <button className="btn-ghost" onClick={onVerEnLista}>Ver en Entregables</button>
-        {!readOnly && <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar entregable</button>}
+        <button className="btn-ghost" onClick={onVerEnLista}>{delEquipo ? 'Ver en Productos' : 'Ver en Entregables'}</button>
+        {!readOnly && <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />{delEquipo ? 'Editar producto' : 'Editar entregable'}</button>}
       </>}
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
@@ -75,7 +75,7 @@ export default function GanttEntregableInspector({
           <dd>
             <strong className="tnum">{rangoLegible(entregable.fecha, entregable.fecha, hoy)}</strong>
             {plazoDicho(entregable, hoy) && <span>{plazoDicho(entregable, hoy)}</span>}
-            {revisionDesde && <span>Tu revisión desde el {fmtLargo(revisionDesde)}</span>}
+            {revisionDesde && <span>{delEquipo ? 'En revisión de coordinación' : 'Tu revisión'} desde el {fmtLargo(revisionDesde)}</span>}
           </dd>
         </div>
         <div>
@@ -97,7 +97,7 @@ export default function GanttEntregableInspector({
         <div>
           <dt><IconEntregable aria-hidden="true" />Revisión</dt>
           <dd>
-            <strong>{claseDe(entregable) === 'cliente' ? 'Va al cliente' : 'Interno, para tu revisión'}</strong>
+            <strong>{claseDe(entregable) === 'cliente' ? 'Va al cliente' : (delEquipo ? 'Interno, lo revisa coordinación' : 'Interno, para tu revisión')}</strong>
             {/* El estado ya lo dicen el chip y el recorrido: aquí, si cumplieron. */}
             {ciclo.ronda > 0
               ? <span>{ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}, {resumenPuntualidad(entregable).toLocaleLowerCase('es')}</span>
