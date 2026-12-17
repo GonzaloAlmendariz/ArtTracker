@@ -18,6 +18,12 @@
 /* Filas sin curva propia (las del Plan): el tono toma la de una tarjeta.
  * :where() no pesa, así que la curva de cada fila sigue mandando. */
 :where([data-recien-agregado]) { border-radius: var(--radius-card); }
+/* Al traerla a la vista queda con aire; en el teléfono, por encima de la
+ * barra de abajo (que si no la tapaba). */
+[data-recien-agregado] { scroll-margin-block: var(--space-8); }
+@media (max-width: 767px) {
+  [data-recien-agregado] { scroll-margin-bottom: calc(var(--toque-minimo) + var(--space-9) + env(safe-area-inset-bottom)); }
+}
 @keyframes recien-llega {
   from { opacity: 0; transform: translateY(calc(var(--space-2) * -1)) scale(.985); }
 }
