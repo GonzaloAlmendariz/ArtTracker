@@ -1979,6 +1979,11 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro),
   .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; align-self: center; margin-bottom: 0; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; }
+  /* iPad vertical (17 dic): el nombre de la macro se cortaba con «…» y los
+     avisos se partían en dos renglones dentro de su píldora. El nombre
+     parte en dos líneas y cada aviso va en una. */
+  .acts-fila-copy strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro), .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) * { white-space: nowrap; }
 }
 
 /* Plan mediano (iPad vertical, Mac de 1180): con tres columnas fijas el
