@@ -1898,3 +1898,20 @@
   transition: width var(--dur-slow) var(--ease-out);
 }
 .gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-barra-avance { background: color-mix(in srgb, var(--surface-paper) 78%, transparent); }
+
+/* Serie en la columna de nombres (17 dic): en el iPad y el teléfono el
+   recorte a dos líneas convertía el botón en caja de bloque y el icono 🔁
+   quedaba solo en una línea, con el nombre debajo. El icono va al lado y el
+   recorte pasa al nombre. */
+.app-shell .gantt-row.is-serie .gantt-label-text.gantt-serie-nombre {
+  display: flex; align-items: flex-start; max-height: none; overflow: visible; -webkit-line-clamp: unset;
+}
+.app-shell .gantt-row.is-serie .gantt-serie-copia { min-width: 0; }
+@media (max-width: 1100px) {
+  /* Con la columna angosta, el nombre de la serie en dos líneas como el resto
+     y sin la línea de frecuencia (sigue en el globo y en el detalle). */
+  .app-shell .gantt-row.is-serie .gantt-serie-copia strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .app-shell .gantt-row.is-serie .gantt-serie-copia small { display: none; }
+}
