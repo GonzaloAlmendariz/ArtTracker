@@ -21,3 +21,7 @@
 .astryx-dialog-cuerpo .app-date-field .sf-disparador { min-height: var(--h-control-standard); }
 /* Plazo en un día no laborable (tanda 6): aviso en ámbar, no bloquea. */
 .app-date-field-aviso { color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; line-height: 1.35; }
+/* En un diálogo, Inicio y Fin se reparten la fila: a 152 px, «lun 8 feb
+   2027» se partía en dos renglones dentro del campo y sobraba media fila
+   (Nueva fase, 1280 px). */
+.astryx-dialog-cuerpo .form-inline > .app-date-field { flex: 1 1 0; }
