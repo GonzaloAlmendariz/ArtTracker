@@ -217,11 +217,11 @@ export default function RielC({
       lista.style.maxHeight = `${Math.max(0, maximo - minimo)}px`;
       natural = lista.scrollHeight;
     }
-    // Revisión estética 16 dic, punto 6: fija, la C es una columna de arriba
-    // abajo (no una tarjeta que cambia de alto y de lugar según el módulo).
-    const { arriba, alto } = fija
-      ? { arriba: minimo, alto: Math.max(0, maximo - minimo) }
-      : ubicarC({ centro, alto: natural, minimo, maximo });
+    // Fija o recogida, la C mide lo que su lista y queda junto a su grupo
+    // (Gonzalo, 17 dic: «las subpestañas están en un contenedor que se cierra
+    // con su alto»). Antes, fija, bajaba hasta el pie de la ventana y al
+    // recogerse se encogía también a lo alto, no solo a lo ancho.
+    const { arriba, alto } = ubicarC({ centro, alto: natural, minimo, maximo });
     return {
       arriba, alto, ancho: expandidaRef.current ? med.expandida : med.angosta,
       centro, boton: alturaBoton, botonArriba: centro - alturaBoton / 2,
@@ -479,7 +479,10 @@ export default function RielC({
                 {listaProyectos.activos.map((p) => filaProyecto(p))}
                 {listaProyectos.frentes.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Trabajo interno</li>}
                 {listaProyectos.frentes.map((p) => filaProyecto(p))}
-                <li className="riel-c-separador" aria-hidden="true" />
+                {/* Sin proyectos en la lista, la raya quedaba sola arriba. */}
+                {listaProyectos.fijados.length + listaProyectos.activos.length + listaProyectos.frentes.length > 0 && (
+                  <li className="riel-c-separador" aria-hidden="true" />
+                )}
                 {m.secciones.filter((s) => !s.deProyecto).map((s) => filaSeccion(s))}
                 {objeto.onNuevo && (
                 <li style={{ '--i': indice++ }}>
