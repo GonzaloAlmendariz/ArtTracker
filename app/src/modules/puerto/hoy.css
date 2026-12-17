@@ -44,9 +44,11 @@
 }
 .hoy-fila-fecha { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
 .hoy-grupo-mas, .hoy-vacio { margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--text-caption); color: var(--text-soft); }
-.hoy-agenda-fila { display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+/* La hora va sobre el título y no en una columna: en el carril de 300 px
+   la columna partía «Todo el / día» y le quitaba ancho a títulos largos. */
+.hoy-agenda-fila { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: var(--space-2) var(--space-4); }
 .hoy-agenda .hoy-grupo-titulo { padding-inline: var(--space-4); }
-.hoy-agenda-hora { font-size: var(--text-caption); color: var(--text-soft); }
+.hoy-agenda-hora { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
 .hoy-agenda .hoy-fila-texto small { font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-agenda > .btn-quiet { margin: var(--space-2) var(--space-4) var(--space-1); }
 /* Lote de lo atrasado: casilla a la izquierda de la fila, barra de acciones
