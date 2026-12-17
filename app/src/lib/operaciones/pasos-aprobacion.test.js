@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { migrarDatos } from '../domain.js';
 import * as mut from '../mutators.js';
 import { aplicar } from './index.js';
-import { PASOS_TIPO_POR_DEFECTO, progresoPasos, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
+import { progresoPasos, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
 import { aprobacionFinalPendiente, entregableAprobado, llevaAprobacionFinal, quienAprueba, requisitoDeActividad } from '../aprobacion-final.js';
 import { componerMotivo, leerMotivo, motivoValido, partirMotivo } from '../motivo-cambio.js';
 
@@ -55,24 +55,8 @@ test('una lista pegada se parte en pasos sin viñetas', () => {
   assert.deepEqual(pasosDesdeTextos('- uno\n2) dos\n\n[ ] tres').map((p) => p.texto), ['uno', 'dos', 'tres']);
 });
 
-test('pasos tipo: sin nada guardado valen los de partida, y al cambiar uno siguen los demás', () => {
-  let d = datos();
-  assert.equal(pasosTipoDe(d).length, PASOS_TIPO_POR_DEFECTO.length);
-  const r = aplicar(d, { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasoTipoId: 'pt-validar-base' } }, ctx);
-  assert.equal(macro(r.datos, 'm-campo').pasos.length, 4);
-  d = mut.guardarPasoTipo({ id: 'pt-piloto', nombre: 'Piloto', pasos: ['Aplicar', 'Ajustar'] })(d);
-  assert.equal(pasosTipoDe(d).length, PASOS_TIPO_POR_DEFECTO.length);
-  assert.deepEqual(pasosTipoDe(d).find((t) => t.id === 'pt-piloto').pasos, ['Aplicar', 'Ajustar']);
-  d = mut.quitarPasoTipo('pt-supervision-telefonica')(d);
-  assert.equal(pasosTipoDe(d).length, PASOS_TIPO_POR_DEFECTO.length - 1);
-  // Quitarlos todos deja el catálogo vacío: no vuelven los de partida.
-  for (const tipo of pasosTipoDe(d)) d = mut.quitarPasoTipo(tipo.id)(d);
-  assert.deepEqual(pasosTipoDe(d), []);
-});
-
 test('pasos tipo: se guardan una vez y se aplican a otra tarea', () => {
-  const vacio = { ...datos(), catalogos: { ...datos().catalogos, pasosTipo: [] } };
-  let d = mut.guardarPasoTipo({ nombre: 'Armar base de barrido', pasos: ['Descargar', 'Depurar', ''] })(vacio);
+  let d = mut.guardarPasoTipo({ nombre: 'Armar base de barrido', pasos: ['Descargar', 'Depurar', ''] })(datos());
   const [tipo] = pasosTipoDe(d);
   assert.deepEqual(tipo.pasos, ['Descargar', 'Depurar']);
   d = ida(d);
