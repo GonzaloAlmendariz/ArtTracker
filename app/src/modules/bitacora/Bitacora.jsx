@@ -246,7 +246,11 @@ export default function Bitacora({
         filters={seccion === 'registro' ? (bitacoraVacia ? null : (
           <>
             <span className="filter-chips" role="group" aria-label="Filtrar por tipo">
-              {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'].map((t) => (
+              {/* Un tipo sin entradas no filtra nada: su chip en cero solo empujaba
+                  el selector de proyecto fuera de la fila en el iPad. */}
+              {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte']
+                .filter((t) => t === 'todos' || t === filtroTipo || (conteos[t] ?? 0) > 0)
+                .map((t) => (
                 <button
                   type="button"
                   key={t}
