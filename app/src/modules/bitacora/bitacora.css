@@ -30,10 +30,11 @@
 /* Leyenda del kit (LeyendaDistribucion) en dos columnas dentro del raíl. */
 .bitacora-pulso-visual > aside .leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
 .bitacora-pulso-visual > aside .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
-/* Raíl angosto (900 px): cada ítem con su ancho natural, repartidos en
+/* Raíl angosto (900 px; y 1280 px desde el 17 dic, donde «Reporte del día»
+   se cortaba en dos columnas): cada ítem con su ancho natural, repartidos en
    líneas; en dos columnas «Observación 0» se cortaba y en una sola la banda
    crecía hasta aplastar la lista de entradas. */
-@container pulso-leyenda (max-width: 200px) {
+@container pulso-leyenda (max-width: 280px) {
   .bitacora-pulso-visual > aside .leyenda { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
   .bitacora-pulso-visual > aside .leyenda-item { overflow: visible; }
 }

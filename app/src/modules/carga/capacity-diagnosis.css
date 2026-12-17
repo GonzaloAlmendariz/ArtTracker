@@ -461,3 +461,28 @@
 /* Riel de 68 px (dic 2026): el nombre del proyecto pide su ancho y los días
    bajan de línea antes que estrujarlo en tres. */
 .capacity-project-line .proyecto-identidad { flex-basis: calc(var(--space-9) * 4); }
+
+/* PC de 1280 × 800 (17 dic): con cinco personas las tarjetas del resumen
+   bajaban a una segunda fila y el mapa por día quedaba con una sola fila
+   visible. Las tarjetas van siempre en una fila (con 120 px de mínimo cada
+   una; si no caben, la fila se desliza) y el mapa conserva al menos tres
+   filas de alto. */
+.capacity-horizon-summary {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--column-label), 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto auto; }
+@media (max-height: 740px) {
+  .capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto; }
+}
+/* En pantallas bajas la escala del mapa va en línea (nivel y qué significa,
+   sin caja): las cinco cajas de dos renglones le quitaban otra fila al mapa. */
+@media (max-height: 850px) {
+  .capacity-heatmap-legend { gap: var(--space-1); padding-top: var(--space-2); }
+  .capacity-legend-scale { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+  .capacity-legend-scale li { padding: 0; background: none; gap: var(--space-1); }
+  .capacity-legend-scale li > span { display: flex; align-items: baseline; gap: var(--space-1); white-space: nowrap; }
+}
