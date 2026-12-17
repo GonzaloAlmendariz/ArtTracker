@@ -154,7 +154,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
               isDisabled={ocupado !== null} onClick={retirar} />
           )}
           {!cerrado && (
-            <Button label="Pedir más plazo" variant="ghost" size="sm" isDisabled={ocupado !== null}
+            <Button label="Pedir más plazo" variant="ghost" size="sm" className="con-cuerpo" isDisabled={ocupado !== null}
               onClick={() => { setAbierto('plazo'); setError(''); setHecho(''); }} />
           )}
         </div>
