@@ -101,6 +101,16 @@ const finMicro = (fecha, dias) => {
   return fin;
 };
 
+// Junto al borde derecho de las fechas visibles, el nombre que sale de la
+// barra va a su izquierda, solo si ahí hay más lugar: si no, quedaría bajo la
+// columna fija de nombres (Codex, PR 156).
+function etiquetaAlIzquierda(pos, totalDias, diaW, nombre) {
+  const necesita = String(nombre ?? '').length * 7 + 16;
+  const derecha = (totalDias - pos.fin - 1) * diaW;
+  const izquierda = pos.ini * diaW;
+  return derecha < necesita && izquierda > derecha;
+}
+
 export default function Gantt({
   data, proyecto, alcance: alcanceControlado = null,
   onNuevaMacro, onNuevaMicro, onEditarMacro, onEditarMicro, onEditarEtapa, onIrAFicha,
@@ -2021,7 +2031,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${(modelo.dias.length - pos.fin - 1) * diaW < f.nombre.length * 7 + 16 ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
+                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, f.nombre) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
