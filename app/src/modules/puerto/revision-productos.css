@@ -111,6 +111,10 @@
 .revision-comentarios p { margin: 0; color: var(--text); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }
 .revision-comentarios ol { display: grid; gap: 2px; margin: 0; padding-left: var(--space-4); color: var(--text); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }
 .revision-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
+/* PC de 1180 a 1366 (17 dic): en la columna angosta «Devolver con
+   observaciones» y «Dar visto bueno» bajaban a dos filas escalonadas a la
+   derecha con anchos distintos. Al no caber, cada uno ocupa su fila entera. */
+.revision-acciones:has(> button:nth-child(2)) > button { flex: 1 0 max-content; justify-content: center; }
 
 /* Diálogo «Devolver con comentarios» */
 .revision-devolver-producto { display: grid; gap: 2px; margin: 0; }
