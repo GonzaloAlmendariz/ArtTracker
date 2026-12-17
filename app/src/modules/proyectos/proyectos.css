@@ -914,6 +914,10 @@
 .acts-result-open small,
 .acts-inspector-results small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Acción discreta en la fila de una actividad sin entregables. */
+.acts-vincular-hueco { flex: none; width: var(--size-control-compact); }
+.acts-hueco-esfuerzo { flex: none; display: inline-flex; visibility: hidden; }
+/* En el teléfono la fila se parte en dos renglones: los huecos no hacen falta. */
+@media (max-width: 767px) { .acts-vincular-hueco, .acts-hueco-esfuerzo { display: none; } }
 .acts-vincular-mini {
   flex: none;
   width: var(--size-control-compact); height: var(--size-control-compact);

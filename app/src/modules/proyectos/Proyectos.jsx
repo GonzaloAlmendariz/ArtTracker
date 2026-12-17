@@ -1680,6 +1680,13 @@ function VincularEntregableMini({ nombre, onAbrir }) {
   );
 }
 
+// Mismo ancho que el botón de arriba cuando la fila ya tiene entregable: el
+// responsable y el esfuerzo quedan en la misma columna en todas las filas
+// (17 dic; a 1920 saltaban 40 px de una fila a otra).
+function HuecoVincular() {
+  return <span className="acts-vincular-hueco" aria-hidden="true" />;
+}
+
 function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
   const [verGlosario, setVerGlosario] = useState(false);
   // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
@@ -2418,7 +2425,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 ))}
                 {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
                 {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
-                {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
+                {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
                 {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
                 <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
@@ -2443,7 +2450,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                           <span className="acts-fila-copy"><span>{nombreDeSerie(serie)}</span></span>
                           <span className="tnum">{hechas} de {serie.micros.length} hechas</span>
                         </span>
+                        {conEquipo && <span className="acts-hueco-esfuerzo" aria-hidden="true"><EsfuerzoNivel {...esfuerzoParaFila(serie.micros[0])} /></span>}
                         {asignadosDe(serie.micros[0]).length > 0 && <Quien people={asignadosDe(serie.micros[0])} />}
+                        <HuecoVincular />
                       </div>
                       <div className="acts-results is-micro acts-serie-fechas">
                         <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregas</span>
@@ -2492,7 +2501,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 ))}
                     {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
                     {asignadosDe(mi).length > 0 && <Quien people={asignadosDe(mi)} />}
-                    {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
+                    {entregablesMicro.length === 0 ? <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />}
                   </div>
                   {entregablesMicro.length > 0 ? (
                     <div className="acts-results is-micro">
@@ -2638,7 +2647,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 ))}
                 {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
                 {asignadosDe(mi).length > 0 && <Quien people={asignadosDe(mi)} />}
-                {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
+                {entregablesMicro.length === 0 ? <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />}
               </div>
               {entregablesMicro.length > 0 && (
                 <div className="acts-results is-micro">
