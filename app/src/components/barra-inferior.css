@@ -1102,3 +1102,13 @@
   .app-shell .project-budget-tabla tbody :is(input, select) { min-height: var(--toque-minimo); font-size: 16px; }
   .app-shell .project-budget-tabla tbody tr:last-child { border-bottom: 0; }
 }
+
+/* Plan › Lista en iPhone (17 dic): en cada macro, el responsable y «+ Micro»
+   bajaban a una fila propia, casi vacía. En las macros (que no llevan
+   esfuerzo ni entregas) caben al lado del nombre: la fila no se parte y el
+   nombre usa dos renglones si hace falta. */
+@media (max-width: 767px) {
+  .app-shell .acts-macro > .acts-fila { flex-wrap: nowrap; }
+  .app-shell .acts-macro > .acts-fila > .acts-fila-info { flex: 1 1 0; min-width: 0; }
+  .app-shell .acts-macro > .acts-fila .acts-quien { flex: none; }
+}
