@@ -69,7 +69,8 @@ function textoCiclo(ciclo, delEquipo = false) {
   return {
     listo: `Listo para revisión, ${ronda}`,
     revision: delEquipo ? `En revisión de coordinación, ${ronda}` : `En tu revisión, ${ronda}`,
-    comentarios: `En corrección, ${ronda}${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo)}` : ''}`,
+    // La fecha no se parte («19» / «dic 2026» quedaban en renglones distintos).
+    comentarios: `En corrección, ${ronda}${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo).replace(/ /g, '\u00a0')}` : ''}`,
     visto_bueno: `Visto bueno en la ${ronda}`,
     entregado: `Entregado tras ${ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}`,
     elaboracion: null,

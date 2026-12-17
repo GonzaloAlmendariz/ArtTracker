@@ -17,6 +17,12 @@ export default function AvisosEnEspanol() {
     const renombrar = () => {
       for (const boton of document.querySelectorAll(SELECTOR)) boton.setAttribute('aria-label', 'Cerrar aviso');
       for (const zona of document.querySelectorAll(ZONA)) zona.setAttribute('aria-label', 'Avisos');
+      // Lo mismo en los selectores con búsqueda (17 dic): sin searchPlaceholder
+      // decían «Search...» y, sin coincidencias, «No results found».
+      for (const campo of document.querySelectorAll('input[placeholder="Search..."]')) campo.setAttribute('placeholder', 'Buscar…');
+      for (const vacio of document.querySelectorAll('[popover] div:not(:has(*))')) {
+        if (vacio.textContent === 'No results found' || vacio.textContent === 'No results') vacio.textContent = 'Sin resultados';
+      }
       const presentes = new Set();
       for (const aviso of document.querySelectorAll('[data-toast-id]')) {
         const id = aviso.getAttribute('data-toast-id');
@@ -31,7 +37,7 @@ export default function AvisosEnEspanol() {
       for (const id of leidos) if (!presentes.has(id)) leidos.delete(id);
     };
     const observador = new MutationObserver(renombrar);
-    observador.observe(document.body, { childList: true, subtree: true });
+    observador.observe(document.body, { childList: true, subtree: true, characterData: true });
     return () => observador.disconnect();
   }, []);
   return null;

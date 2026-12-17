@@ -1368,6 +1368,12 @@
   box-shadow: 0 var(--space-6) var(--gantt-shadow-blur) rgb(17 45 43 / 22%), 0 2px var(--radius-control) rgb(17 45 43 / 8%);
   animation: ganttInspectorIn var(--dur-fast) var(--ease-out);
 }
+/* Con el panel abierto, el cronograma deja recorrer hasta el ancho del panel
+   más allá del último día: así una barra del final puede quedar a la vista a
+   su izquierda en vez de debajo (iPad y pantallas medianas). */
+.gantt-workspace.has-inspector .gantt {
+  margin-right: min(var(--gantt-inspector-w), calc(100% - var(--h-control)));
+}
 @keyframes ganttInspectorIn { from { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } to { opacity: 1; transform: none; } }
 /* Cabecera del inspector común, con el aire propio del panel flotante. */
 .gantt-inspector .inspector-head {
@@ -1960,3 +1966,11 @@
   .app-shell .gantt-fase-resumen strong { hyphens: none; }
 }
 
+
+/* Teléfono acostado: la página se desliza entera (barra-inferior.css) y el
+   cronograma crecía a su alto completo, así que la cabecera de fechas se iba
+   con el primer deslizamiento. Con el alto de la pantalla como tope, el
+   cronograma se desliza dentro y la cabecera de mes, semana y día queda fija. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .gantt-scroll { max-height: 100dvh; }
+}

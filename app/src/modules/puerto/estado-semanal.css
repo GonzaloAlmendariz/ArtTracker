@@ -61,6 +61,21 @@
   content: ''; position: absolute; left: 2px; top: calc(.675em - 2px);
   width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55;
 }
+/* Responder a quien tiene dudas o está trabado (17 dic): la marca, el texto y
+   el botón al borde derecho; en el teléfono el texto baja bajo la marca. */
+.semanal-equipo li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); }
+.semanal-equipo li > .semanal-responder { align-self: center; }
+@media (max-width: 559px) {
+  .semanal-equipo li { grid-template-columns: auto minmax(0, 1fr); }
+  .semanal-equipo li > .semanal-equipo-texto { grid-column: 1 / -1; grid-row: 2; }
+  .semanal-equipo li > .semanal-responder { grid-column: 2; grid-row: 1; justify-self: end; }
+}
+/* iPad vertical: cambios y trabado lado a lado bajo la cabeza; antes se
+   apilaban y la tarjeta dejaba media pantalla en blanco. */
+@media (min-width: 560px) and (max-width: 860px) {
+  .semanal-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .semanal-fila > .semanal-fila-cabeza { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; align-items: center; gap: var(--space-2); }
+}
 
 /* La región mide lo que muestra (hasta el alto de la página, luego se
    desplaza dentro): con cuatro estudios en una pantalla de 1080 px quedaba

@@ -958,6 +958,41 @@ export default function Gantt({
   };
   // Escape lo atiende el propio inspector de lectura (ReadInspector).
 
+  // Al abrir el detalle, la barra elegida queda a la vista: en iPad el panel
+  // flota sobre el cronograma y la tapaba, y en pantallas medianas podía
+  // quedar fuera por la derecha. Solo se desplaza si no se ve entera.
+  const claveSeleccion = seleccion ? `${seleccion.kind}:${seleccion.proyectoId}:${seleccion.id}` : '';
+  useEffect(() => {
+    if (!claveSeleccion) return undefined;
+    let cuadro = requestAnimationFrame(() => {
+      cuadro = requestAnimationFrame(() => {
+        const scroll = scrollRef.current;
+        if (!scroll) return;
+        const barra = scroll.querySelector(`[data-gantt-inspector-trigger="${CSS.escape(`${claveSeleccion}:bar`)}"]`);
+        if (!barra) return;
+        const caja = scroll.getBoundingClientRect();
+        const columna = scroll.querySelector('.gantt-label')?.getBoundingClientRect().right ?? caja.left;
+        // Ancho del panel sin su animación de entrada (que lo corre a la derecha).
+        const panel = scroll.closest('.gantt-workspace')?.querySelector('.gantt-inspector');
+        const bordePanel = panel?.offsetParent
+          ? panel.offsetParent.getBoundingClientRect().left + panel.offsetLeft
+          : caja.right;
+        const margen = 16;
+        const izquierda = columna + margen;
+        const derecha = Math.min(caja.right, bordePanel > columna ? bordePanel : caja.right) - margen;
+        const r = barra.getBoundingClientRect();
+        if (r.left >= izquierda && r.right <= derecha) return;
+        // Si cabe, entera; si no, su inicio junto a la columna de nombres.
+        const delta = r.width <= derecha - izquierda && r.left > izquierda
+          ? r.right - derecha
+          : r.left - izquierda;
+        const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        scroll.scrollBy({ left: delta, behavior: quieto ? 'auto' : 'smooth' });
+      });
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [claveSeleccion]);
+
   // Un solo contrato de edición, dos puntos de acceso: si el módulo anfitrión
   // aporta sus diálogos (Proyectos), se usan; si no (cronograma maestro en
   // Panorama), el Gantt abre su diálogo temporal equivalente con los mismos

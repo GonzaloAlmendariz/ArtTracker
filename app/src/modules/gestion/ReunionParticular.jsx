@@ -512,6 +512,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                       options={opcionesProyecto}
                       renderOption={renderOpcionTarjeta}
                       hasSearch={opcionesProyecto.length > 8}
+            searchPlaceholder="Buscar proyecto"
                       onChange={(hacia) => asignarSinProyecto(seccion.id, hacia)}
                     />
                   </div>

@@ -9,7 +9,9 @@ import { Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
 import { RESPUESTA_SEMANA_LABEL } from '../../lib/pregunta-semanal.js';
-import { IconCopiar, IconSecEsperas } from '../../lib/icons.js';
+import { IconCopiar, IconResponder, IconSecEsperas } from '../../lib/icons.js';
+import { useNavigate } from 'react-router-dom';
+import { useChat } from '../chat/chat-contexto.jsx';
 import './estado-semanal.css';
 
 function FilaEstudio({ fila, onAbrir }) {
@@ -43,19 +45,41 @@ function FilaEstudio({ fila, onAbrir }) {
 }
 
 // Lo que contó el equipo en la pregunta semanal (tanda 12): una línea por
-// persona, con su respuesta como marca de tono y palabra.
+// persona, con su respuesta como marca de tono y palabra. A quien tiene dudas
+// o está trabado se le responde desde aquí, por su chat directo (17 dic).
 function RespuestasEquipo({ equipo }) {
+  const chat = useChat();
+  const navigate = useNavigate();
+  const canalDe = (personaId) => chat?.estado?.personas?.find((p) => p.id === personaId)?.canal ?? null;
+  const responder = (canal) => {
+    if (chat.caben > 0) chat.abrir(canal);
+    else navigate(`/equipo/chat?canal=${encodeURIComponent(canal)}`);
+  };
   return (
     <div className="semanal-bloque semanal-equipo">
       <h4 className="micro-label">Estado según el equipo</h4>
       {equipo.respuestas.length ? (
         <ul>
-          {equipo.respuestas.map((r) => (
-            <li key={r.personaId}>
-              <span className="semanal-salud" data-tono={r.estado === 'bien' ? 'bien' : 'atento'}>{RESPUESTA_SEMANA_LABEL[r.estado]}</span>
-              <span><strong>{r.nombre}</strong>{r.nota ? `: ${r.nota}` : ''}</span>
-            </li>
-          ))}
+          {equipo.respuestas.map((r) => {
+            const canal = r.estado !== 'bien' ? canalDe(r.personaId) : null;
+            return (
+              <li key={r.personaId}>
+                <span className="semanal-salud" data-tono={r.estado === 'bien' ? 'bien' : 'atento'}>{RESPUESTA_SEMANA_LABEL[r.estado]}</span>
+                <span className="semanal-equipo-texto"><strong>{r.nombre}</strong>{r.nota ? `: ${r.nota}` : ''}</span>
+                {canal && (
+                  <Button
+                    className="con-cuerpo semanal-responder"
+                    label="Responder"
+                    aria-label={`Responder a ${r.nombre} por el chat`}
+                    variant="ghost"
+                    size="sm"
+                    icon={<IconResponder aria-hidden="true" />}
+                    onClick={() => responder(canal)}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : <p className="semanal-nada">Nadie respondió todavía</p>}
       {equipo.faltan.length > 0 && equipo.respuestas.length > 0 && <p className="semanal-nada">Sin responder: {equipo.faltan.join(', ')}</p>}
