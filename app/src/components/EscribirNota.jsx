@@ -219,10 +219,12 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                 personas={personas}
                 entregables={delPlan.entregables}
                 actividades={delPlan.actividades}
-                acciones={proyectos.length > 0 ? (
+              />
+              <div className="escribir-nota-pie">
+                {proyectos.length > 0 && (
                   <DropdownMenu
-                    placement="below"
-                    className="app-dropdown-menu is-below"
+                    placement="above"
+                    className="app-dropdown-menu is-above"
                     button={{ label: 'Proyecto', icon: <IconProyectos aria-hidden="true" />, variant: 'ghost', size: 'sm', className: 'escribir-nota-proyecto' }}
                     menuWidth="var(--popover-menu-width)"
                     items={proyectos.map((p) => ({
@@ -231,12 +233,10 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                       onClick: () => ponerEncabezado(p),
                     }))}
                   />
-                ) : null}
-              />
-              <div className="escribir-nota-pie" aria-live="polite">
-                <span className="escribir-nota-destinos">
+                )}
+                <span className="escribir-nota-destinos" aria-live="polite">
                   {destinos.length === 0 ? (
-                    <span className="escribir-nota-ayuda-pie">«Proyecto» pone un encabezado; lo que va debajo se guarda en ese proyecto.</span>
+                    <span className="escribir-nota-ayuda-pie">Pone un encabezado; lo que escribas debajo va a ese proyecto.</span>
                   ) : (
                     <>
                       <span>{destinos.length === 1 ? 'Se guardará en' : `Se repartirá en ${destinos.length} notas:`}</span>
