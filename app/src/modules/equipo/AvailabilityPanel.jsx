@@ -73,6 +73,7 @@ export default function AvailabilityPanel({
   // que «Jornada regular» y «Detalle opcional» se lean enteros en sus campos:
   // Capacidad solo muestra «5 días», pero su mínimo deja entero el título
   // (con 88 px se leía «CAPACID…» a 1180); Horas cede esos 8 px.
+  const hayExcepciones = filas.some((fila) => fila.tieneExcepcion);
   const columns = useMemo(() => [
     {
       key: 'persona',
@@ -154,23 +155,27 @@ export default function AvailabilityPanel({
         </span>
       ),
     },
-    ...(onDisponibilidadReset ? [{
+    // La columna aparece solo si alguien tiene un cambio esta semana: vacía,
+    // su encabezado empujaba la tabla y se cortaba a 1180.
+    ...(onDisponibilidadReset && hayExcepciones ? [{
       key: 'acciones',
       header: 'Acciones',
       width: pixel(140),
       align: 'right',
-      renderCell: (fila) => (
+      // Solo quien tiene un cambio esta semana lleva el botón: antes cada fila
+      // repetía «Jornada regular» desactivado, igual que el campo de al lado.
+      renderCell: (fila) => (fila.tieneExcepcion ? (
         <Button
-          label="Jornada regular"
+          label="Restablecer"
           variant="ghost"
           size="sm"
-          isDisabled={isDisabled || !fila.tieneExcepcion}
-          tooltip={fila.tieneExcepcion ? `Restablecer la semana de ${fila.nombre}` : 'Ya usa la jornada regular'}
+          isDisabled={isDisabled}
+          tooltip={`Volver a la jornada regular la semana de ${fila.nombre}`}
           onClick={() => onDisponibilidadReset({ responsableId: fila.id, semana: lunes })}
         />
-      ),
+      ) : null),
     }] : []),
-  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset]);
+  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset, hayExcepciones]);
 
   if (!lunes) {
     return (

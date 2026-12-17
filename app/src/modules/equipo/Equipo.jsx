@@ -232,7 +232,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                 return (
                   <span className={`equipo-tarea-estado estado-${t.estado} ${vencida ? 'is-vencida' : ''}`}
                     title={vencida ? `Debía terminar el ${fmtCorto(fin)}` : undefined}>
-                    {ESTADO_LABEL[t.estado]}{vencida ? ', vencida' : ''}
+                    {/* «Pendiente, vencida» partía la píldora en dos renglones:
+                        sin empezar y vencida se dice «Vencida». */}
+                    {vencida && t.estado === 'pendiente' ? 'Vencida' : `${ESTADO_LABEL[t.estado]}${vencida ? ', vencida' : ''}`}
                   </span>
                 );
               })()}
