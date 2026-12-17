@@ -1880,6 +1880,13 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .entregables-rows > li .lista-editar { grid-column: 2; }
   .entregables-rows > li .lista-eliminar { grid-column: 3; }
   .entregables-rows > li .entregable-deadline { grid-column: 1 / -1; grid-row: 2; }
+  /* En su propia fila la fecha tiene todo el ancho: fecha, plazo y revisión
+     van en línea (se parten si no caben) y el responsable a la derecha. En
+     columna, cada entregable medía cuatro renglones en el iPad vertical. */
+  .entregables-rows > li .entregable-deadline > span {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3);
+  }
+  .entregables-rows > li .entregable-deadline .entregable-responsables { margin-inline-start: auto; }
   .insumos-create-form:not(.entregable-create-form) { grid-template-columns: minmax(0, 1fr); }
   .entregable-create-form { grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .7fr); }
   .insumos-create-copy { grid-column: 1; }
