@@ -746,6 +746,17 @@
   cursor: grab;
   touch-action: none;
 }
+/* Con el dedo, deslizar sobre una barra recorre el cronograma; arrastrarla
+   pide mantenerla presionada (Gantt.jsx, ESPERA_ARRASTRE_TACTIL). Sin menú
+   de copiar ni selección de texto al mantenerla. */
+@media (pointer: coarse) {
+  .gantt-barra {
+    touch-action: pan-x pan-y;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 .gantt-barra:focus-visible { outline-offset: var(--active-rail-w); }
 .gantt-barra.is-etapa {
   height: var(--space-4);
