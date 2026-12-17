@@ -56,9 +56,16 @@
 .hoy-grupo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-right: var(--space-4); }
 .hoy-grupo-accion { flex: none; }
 .hoy-li-marcable { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-.hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--space-1); }
+.hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr) auto; padding-left: 0; }
 .hoy-li-marcable[data-marcada] { background: var(--primary-soft); }
-.hoy-marca { display: grid; place-items: center; min-width: var(--row-relaxed); min-height: var(--row-relaxed); padding-left: var(--space-3); cursor: pointer; }
+/* La casilla ocupa el mismo lugar que el icono de las otras filas (margen
+   de la fila + icono + separación): el título no se corre 4 px a la derecha
+   respecto de las esperas y lo de hoy. */
+.hoy-marca {
+  display: grid; place-items: center start; min-height: var(--row-relaxed);
+  padding-left: var(--space-5); padding-right: var(--space-3);
+  cursor: pointer;
+}
 .hoy-marca input { width: var(--icon-standard); height: var(--icon-standard); margin: 0; accent-color: var(--brand-primary); cursor: pointer; }
 .hoy-lote {
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2);

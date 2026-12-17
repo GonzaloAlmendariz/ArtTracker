@@ -603,14 +603,6 @@
   .app-shell .view-region-head-copy { flex-basis: 100%; }
   .app-shell .view-region-head-meta { margin-left: 0; text-align: left; white-space: normal; }
 
-  /* Hoy: icono y texto de las esperas en el mismo riel que la casilla y el
-     texto de las tareas (estaban 4 px corridos). */
-  .app-shell .hoy-li:not(.hoy-li-marcable) > .hoy-fila,
-  .app-shell .hoy-grupo li:not(.hoy-li-marcable) > .hoy-fila {
-    padding-left: calc(var(--space-5) + var(--space-1) / 2);
-    column-gap: calc(var(--space-3) + var(--space-1) / 2);
-  }
-
   /* Resumen › Etapa: los selectores ya llevan caja (menús con cuerpo de
      botón, astryx-bridge.css), así que se quedan en su sitio. */
 
