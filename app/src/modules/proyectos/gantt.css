@@ -815,7 +815,8 @@
 /* Evento: macro de un día dibujada como hito. Rombo grande con el color del
    proyecto (el del entregable es pequeño y va en la fila de la fase); el
    nombre sale al costado y no se estira, solo se mueve. */
-.gantt-pieza.es-evento { justify-content: center; }
+.gantt-pieza.es-evento,
+.gantt-pieza.es-evento > .gantt-barra-marco { justify-content: center; }
 .gantt-barra.is-macro.es-evento {
   width: var(--space-4); height: var(--space-4); flex: none;
   padding: 0;
@@ -888,7 +889,9 @@
   white-space: nowrap;
   pointer-events: none;
 }
-/* Asas de estiramiento */
+/* Asas de estiramiento: hermanas de la barra dentro de su marco, que
+   mide lo mismo que la barra. */
+.gantt-barra-marco { position: relative; width: 100%; min-width: 0; display: flex; align-items: center; }
 .gantt-asa {
   position: absolute;
   top: 0; bottom: 0;
@@ -907,13 +910,13 @@
   background: rgba(255,255,255,.75);
   box-shadow: 0 0 0 1px rgba(0,0,0,.06);
 }
-.gantt-barra.estado-pendiente .gantt-asa::after,
-.gantt-barra.is-micro .gantt-asa::after {
+.gantt-barra.estado-pendiente ~ .gantt-asa::after,
+.gantt-barra.is-micro ~ .gantt-asa::after {
   background: var(--p-color);
   opacity: .55;
 }
-.gantt-barra:hover .gantt-asa,
-.gantt-barra:focus-visible .gantt-asa,
+.gantt-barra-marco:hover .gantt-asa,
+.gantt-barra:focus-visible ~ .gantt-asa,
 .gantt-asa:focus-visible { opacity: 1; }
 /* Anillo de foco por dentro: las asas viven en el borde de una barra que
    recorta, los botones de zoom en un grupo pegado y el área del cronograma
