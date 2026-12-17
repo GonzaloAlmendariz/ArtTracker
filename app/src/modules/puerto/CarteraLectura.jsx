@@ -70,7 +70,7 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
                     <span className="cartera-avance-texto tnum">{real} %{esperado !== null && esperado - real >= 5 ? ` · se esperaba ${esperado} %` : ''}</span>
                   </span>
                   <span className="cartera-cierre tnum">
-                    {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias >= 0 ? `en ${dias} d` : `hace ${-dias} d`}</small></> : 'Sin fecha'}
+                    {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias >= 0 ? `en ${dias} ${dias === 1 ? 'día' : 'días'}` : `hace ${-dias} ${dias === -1 ? 'día' : 'días'}`}</small></> : 'Sin fecha'}
                   </span>
                 </button>
               </li>
