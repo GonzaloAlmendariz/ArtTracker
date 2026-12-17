@@ -1120,11 +1120,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const enTelefono = useEnTelefono();
   // Bajo 861 px el panel de detalle de la derecha no cabe (calendario.css):
   // tocar un evento lo abre en una hoja que sube desde abajo.
-  const detalleEnHoja = useConsultaMedios('(max-width: 860px)');
+  const detalleAngosto = useConsultaMedios('(max-width: 860px)');
   const [vista, setVista] = useState(() => {
     const pedida = eventoInicial ? 'agenda' : previo?.vista ?? (enTelefono ? 'agenda' : 'mes');
     return enTelefono ? vistaEnTelefono(pedida) : pedida;
   });
+  // Semana hasta 1365 px (iPad acostado, Mac de 13 a 1280): con el panel al
+  // lado cada día quedaba en unos 80 px y las píldoras decían «Ca…». La
+  // semana usa todo el ancho y el detalle sube en una hoja al tocar.
+  const semanaAncha = useConsultaMedios('(max-width: 1365px)') && vista === 'semana' && seccion === 'principal';
+  const detalleEnHoja = detalleAngosto || semanaAncha;
   useEffect(() => {
     if (enTelefono && vistaEnTelefono(vista) !== vista) setVista(vistaEnTelefono(vista));
   }, [enTelefono, vista]);
@@ -1787,7 +1792,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       )}
 
       <div className="page-frame-body es-workbench cal-body">
-      <ViewGrid className={`cal-workspace ${seccion === 'conflictos' && conflictos.length === 0 ? 'es-cruces-vacio' : ''}`.trim()}>
+      <ViewGrid className={`cal-workspace ${seccion === 'conflictos' && conflictos.length === 0 ? 'es-cruces-vacio' : ''} ${semanaAncha ? 'sin-panel' : ''}`.trim()}>
         <ViewRegion
           className="cal-canvas-region"
           bodyClassName="cal-canvas"
@@ -1871,7 +1876,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               <span className="cal-week-gutter-head" aria-hidden="true" />
               {rangoSemana.map((fecha, i) => (
                 <button key={fecha} className={`cal-week-heading ${fecha === hoyISO() ? 'is-today' : ''}`}
-                  onClick={() => { setFechaElegida(fecha); setSeleccionId(null); }}
+                  /* Sin panel al lado, tocar el día abre ese día en la vista Día. */
+                  title={semanaAncha ? `Ver el ${fmtLargo(fecha)}` : undefined}
+                  onClick={() => {
+                    if (semanaAncha) { limpiarContexto(); setAncla(fecha); setFechaElegida(fecha); setVista('dia'); return; }
+                    setFechaElegida(fecha); setSeleccionId(null);
+                  }}
                   onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
                   <span>{DIAS_LARGOS[i]}</span><strong>{parseISO(fecha).getDate()}</strong>
                 </button>
