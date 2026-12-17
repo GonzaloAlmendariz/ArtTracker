@@ -1316,6 +1316,9 @@ svg.lucide { stroke-width: 1.5; }
    hoja. */
 @media (pointer: coarse) and (max-width: 767px) {
   :root dialog :is(input.input, select) { min-height: var(--toque-minimo); }
+  /* Lo mismo en formularios de página (Reporte del día: título de 28 px junto
+     a una fecha de 44 px). */
+  :root .app-main .field > input.input { min-height: var(--toque-minimo); }
 }
 /* Siempre, no solo instalada (dueño, 12 dic: «la parte superior no se puede
    observar»): con viewport-fit=cover, Safari de iOS también dibuja la página
