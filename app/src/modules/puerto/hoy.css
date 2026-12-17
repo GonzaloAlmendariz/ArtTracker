@@ -101,3 +101,18 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
   .hoy-fila-linea > .proyecto-identidad { max-width: 100%; }
   .hoy-fila-punto { display: none; }
 }
+
+/* iPad y PC: dentro de cada grupo, la fecha y los avisos de todas las filas
+   terminan en la misma columna, tengan o no «Hecho» y ⋯ (las esperas los
+   llevaban al borde derecho, 120 px más allá que las tareas). La lista es una
+   rejilla y cada fila toma sus columnas (subgrid); una fila sin acciones deja
+   vacía la última. */
+@media (min-width: 768px) {
+  .hoy-lectura .hoy-grupo ul { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .hoy-lectura .hoy-grupo ul:has(> .hoy-li-marcable) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .hoy-lectura .hoy-grupo ul > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+  .hoy-lectura .hoy-grupo ul > li > .hoy-fila { grid-column: 1 / -2; }
+  .hoy-lectura .hoy-grupo ul > li.hoy-li-marcable > .hoy-fila { grid-column: 2 / -2; }
+  .hoy-lectura .hoy-grupo ul > li > .hoy-rapido { grid-column: -2 / -1; }
+  .hoy-lectura .hoy-grupo ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { grid-column: 1 / -1; }
+}
