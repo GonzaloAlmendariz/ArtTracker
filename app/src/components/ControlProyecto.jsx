@@ -152,7 +152,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
             cifras en línea, sin recuadros por número. */}
         <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología {metodologia}</p>
         <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
-          <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
+          <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><dd className="cifras-barra"><Progress pct={progreso} label="Controles cumplidos" /></dd></div>
           <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
           <div><dd className="tnum">{riesgosAbiertos.length}</dd><dt>{riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt></div>
           <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Suma de probabilidad × impacto de los riesgos abiertos">
@@ -245,8 +245,10 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           label="Riesgos y contingencias del proyecto"
         >
             <div className="risk-heatmap" role="grid" aria-label="Matriz de riesgo cinco por cinco; filas de probabilidad y columnas de impacto">
-              <span className="risk-heatmap-axis" aria-hidden="true" />
-              {ESCALA_RIESGO.map((impacto) => <span className="risk-heatmap-axis tnum" role="columnheader" key={`impacto-${impacto}`} title={IMPACTO_LABEL[impacto - 1]}>{impacto}</span>)}
+              <span className="risk-heatmap-row" role="row">
+                <span className="risk-heatmap-axis" aria-hidden="true" />
+                {ESCALA_RIESGO.map((impacto) => <span className="risk-heatmap-axis tnum" role="columnheader" key={`impacto-${impacto}`} title={IMPACTO_LABEL[impacto - 1]}>{impacto}</span>)}
+              </span>
               {[...ESCALA_RIESGO].reverse().map((probabilidad) => (
                 <span className="risk-heatmap-row" role="row" key={`probabilidad-${probabilidad}`}>
                   <span className="risk-heatmap-axis tnum" role="rowheader" title={PROBABILIDAD_LABEL[probabilidad - 1]}>{probabilidad}</span>

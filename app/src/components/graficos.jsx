@@ -478,7 +478,7 @@ export function FilaAvance({ etiqueta, pct, color, extremo }) {
   return (
     <div className="fila-avance">
       <span className="fila-avance-nombre">{etiqueta}</span>
-      <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin={CHART_GEOMETRY.scale.zero} aria-valuemax={CHART_GEOMETRY.scale.percentMax}>
+      <div className="progress" role="progressbar" aria-label={`Avance de ${etiqueta}`} aria-valuenow={pct} aria-valuemin={CHART_GEOMETRY.scale.zero} aria-valuemax={CHART_GEOMETRY.scale.percentMax}>
         <i style={{ width: `${pct}%`, background: color }} />
       </div>
       <span className="fila-avance-pct tnum">{extremo ?? `${pct}%`}</span>
