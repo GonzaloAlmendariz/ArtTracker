@@ -157,7 +157,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               />
             </span>
             <button ref={registrarRef} className="btn-cta" onClick={() => (enVentana.has('semanal') ? abrirEnVentana({ tipo: 'semanal' }) : flotante?.tipo === 'semanal' ? desplegar() : setRegistrando(true))}>
-              <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
+              <IconAgregar aria-hidden="true" /> Registrar reunión<span className="texto-ancho"> de estatus</span>
             </button>
           </>
         )}
@@ -176,7 +176,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 <AnilloDistribucion
                   titulo="Proyectos aprobados revisados en la última reunión"
                   centro={cubiertos}
-                  centroEtiqueta={cubiertos === 1 ? 'proyecto' : 'proyectos'}
+                  // «0 proyectos» con 4 sin revisar se leía como que no había
+                  // proyectos (17 dic): el centro dice cuántos se revisaron.
+                  centroEtiqueta={cubiertos === 1 ? 'revisado' : 'revisados'}
                   partes={reparto}
                 />
                 <LeyendaDistribucion label="Proyectos aprobados revisados en la última reunión" items={reparto} />
