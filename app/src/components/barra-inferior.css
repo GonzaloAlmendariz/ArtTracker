@@ -1112,3 +1112,22 @@
   .app-shell .acts-macro > .acts-fila > .acts-fila-info { flex: 1 1 0; min-width: 0; }
   .app-shell .acts-macro > .acts-fila .acts-quien { flex: none; }
 }
+
+/* Teléfono acostado (alto ≤500 px con dedo): las vistas de escritorio
+   dejaban el encabezado fijo y el contenido en ventanas de 80–200 px con
+   scroll propio (Plan 114, Equipo 79, Bitácora 130, Controles 197). Como en
+   el teléfono de pie, la vista se lee como documento: un solo scroll y cada
+   región a su alto natural; las columnas se conservan. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .app-shell .page-frame { height: auto; min-height: 100%; align-content: start; }
+  .app-shell .app-main > .page-frame { flex: none; }
+  .app-shell .app-main { overflow-x: hidden; overflow-y: auto; }
+  .app-shell .page-frame-body,
+  .app-shell .page-frame-body.es-workbench { overflow: visible; height: auto; }
+  .app-shell .page-frame-body :is(.view-grid, .ficha-columnas, .ficha-fila-final, .ficha-resumenes, .control-cuerpo, .control-rail) {
+    height: auto; grid-template-rows: none; grid-auto-rows: auto; overflow: visible;
+  }
+  .app-shell .page-frame-body :is(.view-grid, .ficha-columnas, .ficha-fila-final, .ficha-resumenes, .control-cuerpo, .control-rail) > * { min-height: auto; max-height: none; height: auto; }
+  .app-shell .page-frame-body .view-region { grid-template-rows: auto auto; }
+  .app-shell .page-frame-body .view-region-body { overflow-y: visible; }
+}
