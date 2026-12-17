@@ -259,6 +259,10 @@
   box-shadow: var(--shadow-e1);
   font-weight: var(--control-weight);
 }
+/* Alto fijo de Astryx (28/32 px) con relleno vertical de 8 px: el renglón
+   de 20,8 px invadía el relleno y, con el borde nuevo, qa:bordes marcaba el
+   texto a 3 px del borde. El texto ya va centrado por flex. */
+.astryx-button.secondary { padding-block: 0; }
 .astryx-button.secondary:not(:disabled):hover {
   border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
   background: var(--surface);
