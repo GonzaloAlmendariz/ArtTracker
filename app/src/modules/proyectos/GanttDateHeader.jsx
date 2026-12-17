@@ -72,7 +72,8 @@ export default function GanttDateHeader({
                 className={`gantt-deadline ${proyecto.deadline < hoy ? 'is-vencido' : ''}`}
                 style={{ '--col': col(proyecto.deadline) }}
                 title={`Fecha final del proyecto: ${fmtCorto(proyecto.deadline)}`}
-                aria-label="Fecha final del proyecto"
+                role="img"
+                aria-label={`Fecha final del proyecto: ${fmtCorto(proyecto.deadline)}`}
               />
             </>
           )}

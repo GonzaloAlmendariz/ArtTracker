@@ -7,6 +7,7 @@
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
 import { senalar } from '../../app/llegada.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -79,6 +80,8 @@ const NIVEL_INFO = {
   detalle: { etiqueta: 'Macros, micros y entregables', corta: 'Detalle', ayuda: 'Cada macro, micro y entregable en su fila' },
 };
 // Escalas con nombre, como en cualquier planificador: cuánto se ve de un vistazo.
+// Lo que hay que mantener el dedo sobre una barra antes de arrastrarla.
+const ESPERA_ARRASTRE_TACTIL = 350;
 const ESCALAS = [{ zoom: 0, label: 'Meses' }, { zoom: 2, label: 'Semanas' }, { zoom: 4, label: 'Días' }];
 
 const semanaISO = (iso) => {
@@ -130,6 +133,16 @@ export default function Gantt({
   const toast = useToast();
   const hoy = hoyISO();
   const scrollRef = useRef(null);
+  // Verdadero mientras un dedo arrastra una barra: bloquea el desplazamiento.
+  const arrastreTactilRef = useRef(false);
+  const conDedo = useConsultaMedios('(pointer: coarse)');
+  useEffect(() => {
+    // Escucha no pasiva: mientras el dedo arrastra una barra, el gesto no
+    // desplaza la página ni el cronograma.
+    const bloquear = (e) => { if (arrastreTactilRef.current && e.cancelable) e.preventDefault(); };
+    window.addEventListener('touchmove', bloquear, { passive: false });
+    return () => window.removeEventListener('touchmove', bloquear);
+  }, []);
   const ganttBodyRef = useRef(null);
   const barrasRef = useRef(new Map());
   const inspectorTriggerRef = useRef(null);
@@ -964,18 +977,49 @@ export default function Gantt({
 
   const iniciarDrag = (ev, fila, modo) => {
     if (ev.button !== 0) return;
-    ev.preventDefault();
+    // Con el dedo no se cancela el gesto: el navegador debe poder desplazar.
+    if (ev.pointerType !== 'touch') ev.preventDefault();
     ev.stopPropagation();
     const trigger = ev.currentTarget;
-    if (readOnly) {
+    if (readOnly && ev.pointerType !== 'touch') {
       // Modo lectura: la barra solo inspecciona, nunca edita ni arrastra.
       seleccionarFila(fila, trigger);
       return;
     }
     const inicioX = ev.clientX;
+    const inicioY = ev.clientY;
     let ultimo = 0;
     let movido = false;
+    // Con el dedo, deslizar sobre una barra recorre el cronograma: solo al
+    // mantenerla presionada un momento se arrastra (antes, deslizar para
+    // ver otras semanas movía las fechas sin querer).
+    const esDedo = ev.pointerType === 'touch';
+    let armado = !esDedo;
+    let temporizador = 0;
+    const soltarTodo = () => {
+      window.clearTimeout(temporizador);
+      arrastreTactilRef.current = false;
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('pointercancel', alCancelar);
+      window.removeEventListener('keydown', alEscape);
+    };
+    if (esDedo && !readOnly) {
+      temporizador = window.setTimeout(() => {
+        armado = true;
+        arrastreTactilRef.current = true;
+        navigator.vibrate?.(10);
+        setDrag({ id: fila.id, tipo: fila.kind, modo, delta: 0 });
+      }, ESPERA_ARRASTRE_TACTIL);
+    }
     const alMover = (e) => {
+      if (!armado) {
+        // El dedo se movió antes de tiempo: es un desplazamiento, no un arrastre.
+        if (Math.hypot(e.clientX - inicioX, e.clientY - inicioY) > 8) {
+          soltarTodo();
+        }
+        return;
+      }
       const delta = Math.round((e.clientX - inicioX) / diaW);
       if (Math.abs(e.clientX - inicioX) > 4) movido = true;
       if (delta !== ultimo || movido) {
@@ -984,9 +1028,7 @@ export default function Gantt({
       }
     };
     const alSoltar = (e) => {
-      window.removeEventListener('pointermove', alMover);
-      window.removeEventListener('pointerup', alSoltar);
-      window.removeEventListener('keydown', alEscape);
+      soltarTodo();
       setDrag(null);
       const delta = Math.round((e.clientX - inicioX) / diaW);
       if (!movido) {
@@ -999,14 +1041,17 @@ export default function Gantt({
     };
     const alEscape = (e) => {
       if (e.key !== 'Escape') return;
-      window.removeEventListener('pointermove', alMover);
-      window.removeEventListener('pointerup', alSoltar);
-      window.removeEventListener('keydown', alEscape);
+      soltarTodo();
       setDrag(null);
       movido = false;
     };
+    const alCancelar = () => {
+      soltarTodo();
+      setDrag(null);
+    };
     window.addEventListener('pointermove', alMover);
     window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('pointercancel', alCancelar);
     window.addEventListener('keydown', alEscape);
   };
 
@@ -1524,9 +1569,14 @@ export default function Gantt({
                 </span>
                 {/* Tres gestos, tres piezas: sin oraciones con punto (dueño, 3 oct). */}
                 <span className="gantt-toolbar-hint">
-                  <span>Clic abre el detalle</span>
-                  <span>Arrastra para mover</span>
-                  <span>Alt y flechas ajustan fechas</span>
+                  {conDedo ? (<>
+                    <span>Toca para ver el detalle</span>
+                    <span>Mantén y arrastra para mover</span>
+                  </>) : (<>
+                    <span>Clic abre el detalle</span>
+                    <span>Arrastra para mover</span>
+                    <span>Alt y flechas ajustan fechas</span>
+                  </>)}
                 </span>
               </section>
               </div>
@@ -1700,9 +1750,14 @@ export default function Gantt({
         <PistaPrimerUso id="cronograma">
           {/* Tres gestos en piezas, como la ayuda del plan (dueño, 3 oct). */}
           <span className="pista-glosario">
-            <span><b>Clic</b> en una barra abre su detalle</span>
-            <span><b>Arrastrar</b> mueve sus fechas</span>
-            <span><b>Alt y flechas</b> también las mueven</span>
+            {conDedo ? (<>
+              <span><b>Tocar</b> una barra abre su detalle</span>
+              <span><b>Mantener y arrastrar</b> mueve sus fechas</span>
+            </>) : (<>
+              <span><b>Clic</b> en una barra abre su detalle</span>
+              <span><b>Arrastrar</b> mueve sus fechas</span>
+              <span><b>Alt y flechas</b> también las mueven</span>
+            </>)}
             <span><b>Deshacer</b> aparece tras cada cambio</span>
           </span>
         </PistaPrimerUso>
@@ -2009,6 +2064,9 @@ export default function Gantt({
                           else barrasRef.current.delete(key);
                         }}
                       >
+                        {/* Las asas van al lado de la barra, no dentro: un botón no puede
+                            contener otros botones (lectores de pantalla las perdían). */}
+                        <div className="gantt-barra-marco">
                         <div
                           className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} ${interna ? 'es-interna' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
@@ -2038,6 +2096,7 @@ export default function Gantt({
                             data-gantt-label-key={claveEtiqueta}
                             data-gantt-label-kind={f.kind}
                             data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}</span>}
+                        </div>
                           {!readOnly && f.kind === 'macro' && !evento && (
                             <span className="gantt-asa is-izq" title="Estirar el inicio"
                               role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}

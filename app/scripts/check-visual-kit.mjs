@@ -467,7 +467,7 @@ for (const compactDateHeaderContract of [
   '--gantt-head-day-top: var(--space-8);',
   'position: static;',
   '.gantt-scroll.is-panorama .gantt-semana-texto > span { display: none; }',
-  '.gantt-scroll.is-panorama .gantt-semana strong { color: var(--text-faint); font-weight: 600; opacity: .72; }',
+  '.gantt-scroll.is-panorama .gantt-semana strong { color: var(--text-faint); font-weight: 600; }',
   '.gantt-scroll.is-panorama .gantt-dia strong { font-size: var(--text-micro); font-weight: 700; }',
   '.gantt-scroll.is-panorama .gantt-dia:not(.is-hoy) strong { opacity: .92; }',
   '.gantt-scroll.is-panorama .gantt-dia.is-hoy strong { min-width: var(--space-4); }',

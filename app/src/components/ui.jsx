@@ -612,9 +612,9 @@ export function Kpi({ label, value, tone = '', hero = false, detalle = null }) {
   );
 }
 
-export function Progress({ pct }) {
+export function Progress({ pct, label = 'Avance' }) {
   return (
-    <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
+    <div className="progress" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
       <i style={{ width: `${pct}%` }} />
     </div>
   );

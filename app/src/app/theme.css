@@ -671,7 +671,7 @@ label.astryx-field-label {
 .view-bar .view-filter select { width: auto; field-sizing: content; max-width: calc(var(--column-project) * 2); } /* D16d: el tope de 200 px cortaba «Encuesta de satisfacción ciudadana» */
 .view-filter.is-active select { border-color: var(--brand-primary-border); background-color: var(--brand-primary-soft); color: var(--brand-primary); }
 
-.chip-relativo { margin-left: var(--space-1); font-weight: 500; opacity: .8; }
+.chip-relativo { margin-left: var(--space-1); font-weight: 500; }
 .section-title {
   font-size: var(--text-section); font-weight: 600; line-height: 1.3; color: var(--text);
 }
@@ -1316,6 +1316,9 @@ svg.lucide { stroke-width: 1.5; }
    hoja. */
 @media (pointer: coarse) and (max-width: 767px) {
   :root dialog :is(input.input, select) { min-height: var(--toque-minimo); }
+  /* Lo mismo en formularios de página (Reporte del día: título de 28 px junto
+     a una fecha de 44 px). */
+  :root .app-main .field > input.input { min-height: var(--toque-minimo); }
 }
 /* Siempre, no solo instalada (dueño, 12 dic: «la parte superior no se puede
    observar»): con viewport-fit=cover, Safari de iOS también dibuja la página

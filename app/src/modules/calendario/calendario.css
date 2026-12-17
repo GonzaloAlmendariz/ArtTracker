@@ -217,7 +217,9 @@
   color: var(--text-faint);
   font-size: var(--text-micro); font-weight: 600; letter-spacing: .055em; text-transform: uppercase;
 }
-.cal-month-grid { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(var(--cal-month-row-min), 1fr)); }
+.cal-month-cuerpo { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; }
+.cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
+.cal-month-week { display: contents; }
 .cal-day {
   position: relative;
   min-width: 0;
@@ -229,8 +231,8 @@
   overflow: hidden;
   transition: background var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out);
 }
-.cal-day:nth-child(7n) { border-right: 0; }
-.cal-day:nth-last-child(-n+7) { border-bottom: 0; }
+.cal-month-week > .cal-day:last-child { border-right: 0; }
+.cal-month-week:last-child > .cal-day { border-bottom: 0; }
 .cal-day:hover { background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface-paper)); }
 .cal-day.is-outside { background: color-mix(in srgb, var(--surface-2) 76%, var(--surface-paper)); }
 .cal-day.is-outside > time, .cal-day.is-outside .cal-event { opacity: .46; }
@@ -268,7 +270,7 @@
 }
 .cal-month-event-layer {
   position: absolute; inset: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(var(--cal-month-row-min), 1fr));
+  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
   pointer-events: none;
 }
 .cal-month-segment {
@@ -1152,7 +1154,7 @@
    la píldora («Ent… 09:00» en el iPad vertical, «Entreg… 09:00» en un Mac de
    1440). Ahí la píldora lleva solo el título; la hora sigue en el globo, en
    el detalle y en Semana y Día. */
-.cal-month-grid { container: cal-mes / inline-size; }
+.cal-month-cuerpo { container: cal-mes / inline-size; }
 @container cal-mes (max-width: 1050px) {
   .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event time { display: none; }
 }

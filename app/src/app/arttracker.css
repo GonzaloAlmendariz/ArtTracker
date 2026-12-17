@@ -350,4 +350,5 @@
 .cifras-en-linea dt { order: 1; margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
 .cifras-en-linea :is([data-tono="warn"], [data-attention]) dd { color: var(--warn-fg); }
 .cifras-en-linea [data-tono="danger"] dd { color: var(--danger-fg); }
+.cifras-en-linea dd.cifras-barra { order: 2; align-self: center; display: flex; }
 .cifras-en-linea .progress { order: 2; align-self: center; width: calc(8 * var(--space-2)); }
