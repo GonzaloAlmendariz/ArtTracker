@@ -76,3 +76,8 @@
   .semanal-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .semanal-fila > .semanal-fila-cabeza { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; align-items: center; gap: var(--space-2); }
 }
+
+/* La región mide lo que muestra (hasta el alto de la página, luego se
+   desplaza dentro): con cuatro estudios en una pantalla de 1080 px quedaba
+   media tarjeta vacía bajo la lista. */
+.view-region.semanal { align-self: start; max-height: 100%; }

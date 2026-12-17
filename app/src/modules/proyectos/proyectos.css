@@ -1301,7 +1301,9 @@ button.insumo-meta-dato:hover { color: var(--primary); text-decoration: underlin
 button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .entregables-rows > li {
   /* Nombre, fecha, editar (lápiz) y eliminar. */
-  grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto auto;
+  /* Tope de la columna de fecha (17 dic): con 42 % a 1920 medía 520 px y el
+     responsable quedaba a 250 px de su fecha. */
+  grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), min(42%, var(--column-inspector-wide))) auto auto;
 }
 /* La lista agrupada por fase y actividad es la que se desplaza; cada grupo
    de filas crece con lo suyo. */
