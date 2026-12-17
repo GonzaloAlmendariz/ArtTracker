@@ -4,6 +4,7 @@
 // como el selector de fecha. Un toque en una hora la usa y cierra.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
 import { horaLegible, horasDeLista, leerHora } from '../lib/selector-hora.js';
 import { IconDesplegar, IconHora } from '../lib/icons.js';
 import './selector-fecha.css';
@@ -75,6 +76,7 @@ export default function SelectorHora({
   isDisabled = false, permiteVaciar = false, invalido = false, className = '', describedBy, placeholder = 'Elegir hora',
 }) {
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   const botonRef = useRef(null);
   const vacio = !valor;
   return (
@@ -87,7 +89,7 @@ export default function SelectorHora({
       label={etiqueta}
       closeButtonLabel="Cerrar"
       className="sf-popover sh-popover"
-      content={abierto ? (
+      content={montado ? (
         <Panel
           valor={valor || null} min={min} paso={paso} desde={desde} hasta={hasta} permiteVaciar={permiteVaciar}
           onUsar={(v) => {

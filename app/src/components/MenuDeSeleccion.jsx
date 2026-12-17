@@ -4,6 +4,7 @@ import { IconActual } from '../lib/icons.js';
 import {
   buscarPorTipeo, filasDeOpciones, primeraElegible, siguienteElegible, ubicarMenu, usaMenuPropio,
 } from '../lib/menu-seleccion.js';
+import { DURACION_SALIDA_GLOBO } from '../lib/use-montado-al-salir.js';
 import './menu-seleccion.css';
 import './opcion-tarjeta.css';
 
@@ -46,6 +47,9 @@ const TECLAS_ABRIR = new Set([' ', 'Enter', 'ArrowDown', 'ArrowUp']);
 export default function MenuDeSeleccion() {
   const baseId = useId();
   const [menu, setMenu] = useState(null);
+  // El menú que se está yendo: sigue dibujado mientras dura su salida animada
+  // (astryx-bridge.css, [popover]:not(:popover-open)) y luego se suelta.
+  const [saliente, setSaliente] = useState(null);
   const menuRef = useRef(null);
   menuRef.current = menu;
   const panelRef = useRef(null);
@@ -57,6 +61,7 @@ export default function MenuDeSeleccion() {
     actual.select.removeAttribute('aria-expanded');
     actual.select.removeAttribute('aria-controls');
     actual.select.removeAttribute('aria-activedescendant');
+    setSaliente(actual);
     setMenu(null);
     // Con teclado el foco vuelve al select (y se ve su anillo); con el mouse
     // no, como en el menú nativo.
@@ -67,6 +72,7 @@ export default function MenuDeSeleccion() {
     const filas = filasDeOpciones(nodosDeSelect(select));
     const elegida = filas.findIndex((f) => f.tipo === 'opcion' && f.indice === select.selectedIndex);
     const activo = elegida >= 0 && !filas[elegida].disabled ? elegida : primeraElegible(filas);
+    setSaliente(null);
     setMenu({ select, filas, activo, elegida, porTeclado });
   }, []);
 
@@ -181,16 +187,27 @@ export default function MenuDeSeleccion() {
     menu.select.setAttribute('aria-controls', idLista);
   }, [menu?.select, menu?.filas]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Al cerrarse, el panel sale de la capa superior con su animación y se
+  // desmonta cuando ya terminó.
+  useLayoutEffect(() => {
+    if (menu || !saliente) return undefined;
+    const panel = panelRef.current;
+    if (panel?.matches(':popover-open')) panel.hidePopover?.();
+    const reloj = window.setTimeout(() => setSaliente(null), DURACION_SALIDA_GLOBO);
+    return () => window.clearTimeout(reloj);
+  }, [menu, saliente]);
+
   useLayoutEffect(() => {
     if (!menu) return;
     menu.select.setAttribute('aria-activedescendant', idOpcion(menu.activo));
     document.getElementById(idOpcion(menu.activo))?.scrollIntoView({ block: 'nearest' });
   }, [menu?.activo, menu?.select]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!menu) return null;
+  const dibujado = menu ?? saliente;
+  if (!dibujado) return null;
   // Dentro de un diálogo modal, el menú vive en el diálogo: fuera de él todo
   // queda inerte y no se podría elegir.
-  const contenedor = menu.select.closest('dialog[open]') ?? document.body;
+  const contenedor = dibujado.select.closest('dialog[open]') ?? document.body;
 
   return createPortal(
     <div
@@ -198,26 +215,26 @@ export default function MenuDeSeleccion() {
       popover="manual"
       id={idLista}
       role="listbox"
-      aria-label={menu.select.getAttribute('aria-label') ?? menu.select.labels?.[0]?.textContent?.trim() ?? 'Opciones'}
+      aria-label={dibujado.select.getAttribute('aria-label') ?? dibujado.select.labels?.[0]?.textContent?.trim() ?? 'Opciones'}
       className="menu-seleccion"
       onMouseDown={(event) => event.preventDefault()}
     >
-      {menu.filas.map((fila, i) => (fila.tipo === 'grupo' ? (
+      {dibujado.filas.map((fila, i) => (fila.tipo === 'grupo' ? (
         <div key={`g-${i}`} role="presentation" className="menu-seleccion-grupo">{fila.etiqueta}</div>
       ) : (
         <div
           key={`o-${fila.indice}`}
           id={idOpcion(i)}
           role="option"
-          aria-selected={i === menu.elegida}
+          aria-selected={i === dibujado.elegida}
           aria-disabled={fila.disabled || undefined}
-          data-activo={i === menu.activo || undefined}
+          data-activo={i === dibujado.activo || undefined}
           className="menu-seleccion-opcion"
-          onPointerMove={() => { if (!fila.disabled && i !== menu.activo) mover(i); }}
+          onPointerMove={() => { if (!fila.disabled && i !== dibujado.activo) mover(i); }}
           onClick={() => elegir(fila)}
         >
           <span className="menu-seleccion-marca" aria-hidden="true">
-            {i === menu.elegida && <IconActual />}
+            {i === dibujado.elegida && <IconActual />}
           </span>
           {(fila.color || fila.nivel) && (
             <span className="menu-seleccion-color" aria-hidden="true">

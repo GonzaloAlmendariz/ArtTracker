@@ -4,6 +4,7 @@
 // manteniendo presionado el mensaje, como en las apps de mensajes.
 import { useEffect, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { IconCopiar, IconEliminar, IconMasAcciones, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { REACCIONES_RAPIDAS } from '../../lib/chat-reacciones.js';
 import { PanelEmojis } from './SelectorEmoji.jsx';
@@ -67,7 +68,9 @@ export function usePresionLarga(alPresionar, activo = true) {
 
 export default function MenuMensaje({ abierto, onAbierto, propio, marcadas = [], onReaccionar, onResponder, onObservacion, onCopiar, onBorrar }) {
   const [vista, setVista] = useState('menu');
-  useEffect(() => { if (!abierto) setVista('menu'); }, [abierto]);
+  const montado = useMontadoAlSalir(abierto);
+  // La vista vuelve al menú cuando el globo ya terminó de irse, no mientras sale.
+  useEffect(() => { if (!montado) setVista('menu'); }, [montado]);
   const marcadasSet = new Set(marcadas);
   const hacer = (fn) => () => { onAbierto(false); fn?.(); };
 
@@ -103,7 +106,7 @@ export default function MenuMensaje({ abierto, onAbierto, propio, marcadas = [],
       hasAutoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
       closeButtonLabel="Cerrar"
       className="chat-emojis-globo chat-menu-msj-globo"
-      content={abierto ? contenido : null}
+      content={montado ? contenido : null}
     >
       <button type="button" className="chat-globo-mas" aria-label="Acciones del mensaje" title="Más acciones">
         <IconMasAcciones size={14} aria-hidden="true" />

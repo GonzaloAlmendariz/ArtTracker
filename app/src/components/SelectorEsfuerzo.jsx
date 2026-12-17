@@ -7,6 +7,7 @@
 // El cambio se aplica al momento: no hay nada que confirmar.
 import { useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
 import { ESFUERZO_MAX, ESFUERZO_MIN, ESFUERZO_NORMAL, factorDeEsfuerzo } from '../lib/domain.js';
 import { IconDesplegar } from '../lib/icons.js';
 import './selector-esfuerzo.css';
@@ -88,6 +89,7 @@ export function LecturaEsfuerzo({ valor }) {
 
 export default function SelectorEsfuerzo({ valor = null, onCambio, variante = 'chip', etiqueta = 'Esfuerzo', vacio = 'Elegir', isDisabled = false }) {
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   if (variante === 'regleta') {
     return (
       <div className="se-completo">
@@ -107,7 +109,7 @@ export default function SelectorEsfuerzo({ valor = null, onCambio, variante = 'c
       label={etiqueta}
       closeButtonLabel="Cerrar esfuerzo"
       className="se-popover"
-      content={abierto ? (
+      content={montado ? (
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions
         <div className="se-globo" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setAbierto(false); } }}>
           <LecturaEsfuerzo valor={n} />

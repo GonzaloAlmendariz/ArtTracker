@@ -3,6 +3,7 @@
 // carga aparte (solo al abrir el selector) para no pesar en el arranque.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { REACCIONES_RAPIDAS } from '../../lib/chat-reacciones.js';
 import Emoji from './Emoji.jsx';
 
@@ -119,6 +120,7 @@ export function PanelEmojis({ onElegir, rapidas = false, marcadas = [] }) {
 // pueden poner varios emojis y se cierra al tocar fuera o con Escape.
 export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = [], onElegir, children, className, placement = 'above', alignment = 'start', quedaAbierto = false }) {
   const [abierto, setAbierto] = useState(false);
+  const montado = useMontadoAlSalir(abierto);
   return (
     <Popover
       isOpen={abierto}
@@ -131,7 +133,7 @@ export default function SelectorEmoji({ etiqueta, rapidas = false, marcadas = []
       hasAutoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
       closeButtonLabel="Cerrar emojis"
       className="chat-emojis-globo"
-      content={abierto ? <PanelEmojis rapidas={rapidas} marcadas={marcadas} onElegir={(e) => { if (!quedaAbierto) setAbierto(false); onElegir(e); }} /> : null}
+      content={montado ? <PanelEmojis rapidas={rapidas} marcadas={marcadas} onElegir={(e) => { if (!quedaAbierto) setAbierto(false); onElegir(e); }} /> : null}
     >
       <button type="button" className={className} aria-label={etiqueta} title={etiqueta}>{children}</button>
     </Popover>

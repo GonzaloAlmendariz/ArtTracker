@@ -164,6 +164,54 @@
   [popover]:popover-open { animation-name: fondo-funde; }
 }
 
+/* Apertura y cierre fluidos (17 dic 2026, pedido del dueño: «debería tener
+   animación fluida», en toda la app). El globo nace desde el botón que lo
+   abrió: si se abre hacia arriba sube un poco desde abajo y crece desde su
+   borde inferior; hacia abajo, al revés. La esquina de origen sigue la
+   alineación (inicio o fin). Astryx escribe la ubicación en el estilo en
+   línea (position-area), de ahí los selectores por atributo. */
+[popover][style*="self-block-start"] { --emergente-desde: var(--space-1); transform-origin: bottom left; }
+[popover][style*="self-block-end"] { --emergente-desde: calc(var(--space-1) * -1); transform-origin: top left; }
+[popover][style*="self-block-start"][style*="span-self-inline-start"] { transform-origin: bottom right; }
+[popover][style*="self-block-end"][style*="span-self-inline-start"] { transform-origin: top right; }
+@keyframes emergente-entra {
+  from { opacity: 0; translate: 0 var(--emergente-desde, calc(var(--space-1) * -1)); scale: .96; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+/* Al cerrar ya no desaparece de golpe: se encoge un poco y se apaga hacia el
+   botón, más rápido de lo que entró. `display` y `overlay` con allow-discrete
+   lo dejan visible y en la capa superior mientras dura la salida. Solo donde
+   el navegador sabe hacerlo (`overlay`: Chromium, la app de escritorio);
+   en el resto se cierra como antes. El contenido debe seguir montado durante
+   la salida: ver lib/use-montado-al-salir.js. */
+@supports (overlay: auto) {
+  @media (prefers-reduced-motion: no-preference) {
+    [popover] {
+      transition:
+        opacity var(--dur-fast) var(--ease-std),
+        translate var(--dur-fast) var(--ease-std),
+        scale var(--dur-fast) var(--ease-std),
+        display var(--dur-fast) allow-discrete,
+        overlay var(--dur-fast) allow-discrete;
+    }
+    [popover]:not(:popover-open) {
+      opacity: 0;
+      translate: 0 calc(var(--emergente-desde, calc(var(--space-1) * -1)) / 2);
+      scale: .97;
+      pointer-events: none;
+      /* Sin esto, la animación de entrada propia de Astryx (que la nuestra
+         tapa mientras está abierto) volvía a correr al cerrar. */
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [popover] {
+      transition: opacity var(--dur-fast) linear, display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+    }
+    [popover]:not(:popover-open) { opacity: 0; pointer-events: none; animation: none; }
+  }
+}
+
 /* iPhone (12 dic, captura del dueño): los globos se anclan al botón con
    «anchor positioning», que Safari en iPhone no corrige al borde: el selector
    de fecha se salía por la derecha. En pantallas angostas todo globo que se
@@ -172,7 +220,9 @@
    puntero (popover="manual") no cambian. */
 @keyframes hoja-sube { from { translate: 0 100%; } to { translate: 0 0; } }
 @media (max-width: 767px) {
-  [popover="auto"]:popover-open {
+  /* Sin :popover-open: la hoja conserva su forma también mientras baja al
+     cerrarse (cerrada del todo está en display:none). */
+  [popover="auto"] {
     position: fixed !important;
     position-area: none !important;
     position-try-fallbacks: none !important;
@@ -187,28 +237,47 @@
     border-radius: var(--radius-overlay) var(--radius-overlay) 0 0 !important;
     padding-bottom: env(safe-area-inset-bottom) !important;
     transform: none !important;
-    animation: hoja-sube var(--dur-panel, .24s) var(--ease-out);
   }
+  [popover="auto"]:popover-open { animation: hoja-sube var(--dur-panel, .24s) var(--ease-out); }
   [popover="auto"]::backdrop { background: rgb(0 0 0 / .32); }
+  /* Al cerrarse, la hoja baja y el fondo se aclara en vez de cortarse. */
+  @supports (overlay: auto) {
+    [popover="auto"] {
+      transition:
+        translate var(--dur-base) var(--ease-std),
+        display var(--dur-base) allow-discrete,
+        overlay var(--dur-base) allow-discrete;
+    }
+    [popover="auto"]:not(:popover-open) { translate: 0 100%; opacity: 1; scale: 1; }
+    [popover="auto"]::backdrop {
+      transition: background-color var(--dur-base) var(--ease-std), display var(--dur-base) allow-discrete, overlay var(--dur-base) allow-discrete;
+    }
+    [popover="auto"]:not(:popover-open)::backdrop { background-color: transparent; }
+    @starting-style { [popover="auto"]:popover-open::backdrop { background-color: transparent; } }
+  }
   /* El contenido del globo (menú, lista) llena la hoja. */
-  [popover="auto"]:popover-open > * { max-width: 100%; min-width: 0; }
-  [popover="auto"]:popover-open :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
+  [popover="auto"] > * { max-width: 100%; min-width: 0; }
+  [popover="auto"] :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
     width: 100% !important; max-width: 100% !important; max-height: none !important;
   }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   [popover="auto"]:popover-open { animation: fondo-funde var(--dur-base) var(--ease-out); }
+  @supports (overlay: auto) {
+    [popover="auto"] { transition: opacity var(--dur-fast) linear, display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete; }
+    [popover="auto"]:not(:popover-open) { translate: none; opacity: 0; }
+  }
 }
 @media (max-width: 767px) {
   /* La hoja lleva su propio fondo y aire (los menús no lo traían). */
-  [popover="auto"]:popover-open {
+  [popover="auto"] {
     background: var(--surface-raised, var(--surface)) !important;
     border: 1px solid var(--border) !important;
     border-bottom: 0 !important;
     box-shadow: 0 -8px 32px rgb(0 0 0 / .18) !important;
     padding-top: var(--space-2) !important;
   }
-  [popover="auto"]:popover-open :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
+  [popover="auto"] :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
     background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: var(--space-2);
   }
   [popover="auto"]:popover-open :is([role="menuitem"], [role="option"]) { min-height: var(--toque-minimo, 44px); }
