@@ -467,7 +467,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                         actividades={actividadesPorProyecto[proyecto.id]}
                         etiqueta={`Nota del reporte para ${proyecto.nombre}`}
                         autoFocus={recienMarcado === proyecto.id}
-                        placeholder="Lo del día en este proyecto. Escribe libre; las teclas de la derecha ayudan."
+                        placeholder="Lo del día en este proyecto. Escribe libre; / @ $ # ayudan."
                       />
                     </div>
                   </div>

@@ -427,6 +427,23 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 @media (max-width: 767px) {
-  .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; }
-  .editor-rico-herramienta kbd { font-size: var(--text-caption); }
+  /* Teléfono (17 dic, dueño: «la UI de teléfono para notas no es la más
+     cómoda»): la barra es una sola fila que se desliza, con «/ @ $ #»
+     primero y a tamaño de dedo; ya no ocupa dos o tres renglones. */
+  .editor-rico-barra {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+  }
+  .editor-rico-barra::-webkit-scrollbar { display: none; }
+  .editor-rico-barra > * { flex: none; }
+  .editor-rico-herramientas { order: -1; margin-left: 0; flex-wrap: nowrap; padding-right: var(--space-1); margin-right: var(--space-1); border-right: 1px solid var(--border); }
+  .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; justify-content: center; min-width: var(--h-control-standard); height: var(--h-control-standard); }
+  .editor-rico-herramienta kbd { font-size: var(--text-caption); min-width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1)); }
+  .editor-rico-barra > .editor-rico-extra { margin-left: var(--space-2); }
+  /* Hueco al final para que el último botón salga del desvanecido. */
+  .editor-rico-barra::after { content: ''; flex: none; width: var(--space-6); height: 1px; }
 }
