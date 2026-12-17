@@ -269,3 +269,9 @@
     width: var(--h-control-standard);
   }
 }
+
+/* Un solo tono para el texto de ejemplo de los campos. Las áreas de texto de
+   Astryx lo pintaban casi como texto escrito (en Cierre el acta parecía ya
+   llenada) y los campos nativos usaban el gris del navegador, que no cambia
+   con el tema. --text-faint pasa AA en claro y oscuro. */
+:root :is(input, textarea)::placeholder { color: var(--text-faint); opacity: 1; }
