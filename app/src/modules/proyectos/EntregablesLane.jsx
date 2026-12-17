@@ -507,6 +507,7 @@ export default function EntregablesLane({
               type="button"
               size="sm"
               variant="ghost"
+              className="con-cuerpo"
               icon={creandoEntregable ? <IconCerrar /> : <IconAgregar />}
               endContent={hayBorradorNuevoEntregable ? <Badge variant="neutral" label="Borrador" /> : undefined}
               aria-label={creandoEntregable

@@ -206,6 +206,11 @@
  * los «⋯» de cada fila (Hoy), que acompañan a un botón y no deben repetir
  * cajas en cada renglón, y los disparadores con forma propia (rombos del
  * cronograma, tarjetas del Puerto). */
+/* Lo mismo para los botones ghost con texto que conviven con botones con
+ * caja (dic 2026): «Reporte al cliente» y «Revisar la lista» junto a
+ * «Anotar entregables», «Nuevo entregable», «Anterior / Siguiente». */
+.app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
+.app-main .astryx-button.ghost.con-cuerpo,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -213,6 +218,8 @@
   box-shadow: var(--shadow-e1);
   font-weight: var(--control-weight);
 }
+.app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost:hover,
+.app-main .astryx-button.ghost.con-cuerpo:hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
   border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
@@ -229,6 +236,8 @@
  * md 36; «Editar datos» o «Fijar», 32). En pantallas táctiles manda la regla
  * de 36 / 44 px de cada tamaño. */
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
+  .app-main .astryx-button.ghost.con-cuerpo,
   .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
     height: var(--h-control-standard);
     min-height: 0;

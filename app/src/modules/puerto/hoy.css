@@ -81,3 +81,14 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
    mesa de trabajo recorta por omisión). */
 .page-frame-body.es-workbench:has(> .hoy-lectura) { overflow-y: auto; overflow-x: clip; }
 
+
+/* Columna de texto angosta (PC de 1180 o menos): el detalle quedaba como una
+   columna de 130 px junto al proyecto y se partía en tres renglones. Si el
+   texto no tiene sitio para los dos, el detalle baja entero bajo el
+   proyecto, sin el «·», como en el teléfono. */
+.hoy-fila-texto { container: hoy-texto / inline-size; }
+@container hoy-texto (max-width: 440px) {
+  .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hoy-fila-linea > .proyecto-identidad { max-width: 100%; }
+  .hoy-fila-punto { display: none; }
+}
