@@ -1162,3 +1162,11 @@
 /* Semana sin panel lateral (17 dic, iPad acostado y Mac hasta 1365 px): el
    detalle va en una hoja y los siete días toman todo el ancho. */
 .cal-workspace.sin-panel { grid-template-columns: minmax(0, 1fr); }
+
+/* Teléfono acostado: la vista se lee como documento (barra-inferior.css), así
+   que el mes no tiene por qué caber en 390 px. Con el alto de la ventana las
+   semanas medían ~93 px y casi todas decían solo «+2 más»; con este piso caben
+   dos carriles por semana y se desliza la página. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .cal-month-cuerpo { min-height: calc(6 * (var(--h-control) + 2 * var(--h-chip) + var(--h-badge) + var(--space-2))); }
+}

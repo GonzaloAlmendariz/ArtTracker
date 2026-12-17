@@ -1950,3 +1950,11 @@
   .app-shell .gantt-fase-resumen strong { hyphens: none; }
 }
 
+
+/* Teléfono acostado: la página se desliza entera (barra-inferior.css) y el
+   cronograma crecía a su alto completo, así que la cabecera de fechas se iba
+   con el primer deslizamiento. Con el alto de la pantalla como tope, el
+   cronograma se desliza dentro y la cabecera de mes, semana y día queda fija. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .gantt-scroll { max-height: 100dvh; }
+}
