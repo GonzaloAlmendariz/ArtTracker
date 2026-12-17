@@ -53,3 +53,11 @@
    (17 dic, 1280 px): la columna tiene alto de sobra junto a los bloques. */
 .semanal-fila-cabeza .proyecto-identidad { max-width: 100%; }
 .semanal-fila-cabeza .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+/* Cada pendiente con su viñeta (17 dic): sin ella, dos esperas de dos líneas
+   se leían como un solo párrafo. «y N más» sigue sin viñeta. */
+.semanal-bloque ul { gap: var(--space-1); }
+.semanal-bloque:not(.semanal-equipo) li:not(.semanal-mas) { position: relative; padding-left: var(--space-3); }
+.semanal-bloque:not(.semanal-equipo) li:not(.semanal-mas)::before {
+  content: ''; position: absolute; left: 2px; top: calc(.675em - 2px);
+  width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55;
+}
