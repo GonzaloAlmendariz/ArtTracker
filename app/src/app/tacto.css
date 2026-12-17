@@ -142,7 +142,10 @@
      título de 36 px junto a una fecha de 28, rótulos desalineados). */
   :root .app-main :has(> .field) > .app-date-field .sf-disparador,
   /* Atajos de la nueva fecha al devolver con observaciones (medían 28). */
-  :root .plazo-devolucion-atajo { min-height: var(--h-cta); }
+  :root .plazo-devolucion-atajo,
+  /* Y los selectores de fecha y hora sueltos en un campo de diálogo («Nuevo
+     evento»: fecha de 32 y horas de 28 junto a listas de 36). */
+  :root dialog .field .sf-disparador:not(.llegada-ronda .sf-disparador) { min-height: var(--h-cta); }
 }
 /* Al abrir un menú con el dedo, Astryx enfoca la primera opción y la pintaba
    con fondo: en la hoja del teléfono «Pasar a Inicio» parecía la opción ya
