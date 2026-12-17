@@ -94,7 +94,11 @@
    renglones («Sin / cliente», «Municipalidad de / Lima»). Las etiquetas bajan
    a su propia fila y el cliente se lee de corrido. */
 @container page-frame (max-width: 560px) {
-  .ficha-cabecera-chips { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; }
+  .ficha-cabecera-titulo { grid-row: 1; grid-column: 1 / -1; }
+  .ficha-cabecera-chips { grid-row: 2; grid-column: 1; justify-content: flex-start; }
+  /* 17 dic: la barra quedaba de 90 px junto al cliente. Va en la fila de
+     las etiquetas, con el ancho que sobra. */
+  .ficha-cabecera-progreso { grid-row: 2; grid-column: 2 / -1; }
   .ficha-cabecera-links { grid-row: 3; }
 }
 /* Enlaces externos: acciones de primera clase con estado explícito. */
