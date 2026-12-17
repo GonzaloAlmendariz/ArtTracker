@@ -52,6 +52,8 @@ import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../l
 import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
 import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.js';
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
+import TituloDeRuta from '../components/TituloDeRuta.jsx';
+import RescateDeFoco from '../components/RescateDeFoco.jsx';
 import { IconSecEstadoSemanal } from '../lib/icons.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
@@ -813,6 +815,12 @@ function Shell({ tema, onCambiarTema }) {
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
           riel y el contenido empiezan debajo. Arrastra la ventana. */}
       {traffic && <div className="app-titlebar" aria-hidden="true"><span>ArtTracker</span></div>}
+      {/* Primer Tab: saltar el riel y la C para llegar al contenido. */}
+      <button type="button" className="saltar-contenido" onClick={() => document.getElementById('contenido')?.focus()}>
+        Ir al contenido
+      </button>
+      <RescateDeFoco />
+      <TituloDeRuta proyecto={destinoActual?.deProyecto ? proyectoContexto?.nombre ?? null : null} />
       <AppSidebar
         modulos={gruposRiel}
         moduloActivo={grupoActual?.id ?? null}
@@ -838,7 +846,7 @@ function Shell({ tema, onCambiarTema }) {
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
       <VolverA />
-      <main className="app-main">
+      <main className="app-main" id="contenido" tabIndex={-1}>
         <BarraSuperior
           proyectos={objetoProyectos}
           esperas={esperasAbiertas}
