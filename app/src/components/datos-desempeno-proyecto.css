@@ -4,7 +4,7 @@
 .desempeno-hint { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .desempeno-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .desempeno-grid label { min-width: 0; display: grid; align-content: end; gap: 2px; color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
-.desempeno-grid input, .desempeno-grid select { width: 100%; min-width: 0; height: var(--h-subnav-item); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-kpi-label); text-transform: none; letter-spacing: 0; }
+.desempeno-grid input, .desempeno-grid select { font-weight: 400; width: 100%; min-width: 0; height: var(--h-subnav-item); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-kpi-label); text-transform: none; letter-spacing: 0; }
 /* La flecha propia de las listas necesita su margen. */
 .desempeno-grid select { padding-right: var(--space-6); }
 .desempeno-grid input:focus, .desempeno-grid select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }

@@ -216,6 +216,13 @@
     padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
   .control-rail { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* Con una sola columna cada región toma el alto de su contenido y solo se
+     desplaza el conjunto: con regiones de alto fijo y su propio scroll, el
+     dedo quedaba atrapado y «Sin riesgos registrados» se cortaba al medio. */
+  .control-cuerpo, .control-rail { grid-template-rows: none; grid-auto-rows: auto; align-content: start; }
+  .control-cuerpo .view-region { grid-template-rows: auto auto; }
+  .control-cuerpo :is(.control-rail, .view-region) { height: max-content; }
+  .control-cuerpo .view-region-body { overflow: visible; }
 }
 
 @container proyecto (min-width: 901px) and (max-width: 1100px) {
@@ -226,8 +233,10 @@
 }
 
 @container proyecto (max-width: 680px) {
-  .control-cuerpo { grid-template-rows: minmax(calc(var(--space-9) * 5), 1.3fr) minmax(calc(var(--space-9) * 4), 1fr) minmax(calc(var(--space-9) * 3), .8fr) minmax(calc(var(--space-9) * 3), .8fr); }
-  .control-rail { grid-template-columns: minmax(0, 1fr); grid-row: span 2; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .control-rail { grid-template-columns: minmax(0, 1fr); }
+  /* Teléfono: con la letra de 16 px tres listas no caben en una fila. */
+  .riesgo-nuevo > div.riesgo-nuevo-criterios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .riesgo-nuevo-criterios > label:last-child { grid-column: 1 / -1; }
 }
 
 /* El control mantiene su densidad de tablero sin sacrificar legibilidad en
