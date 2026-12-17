@@ -134,6 +134,9 @@
   box-shadow: var(--shadow-popover);
   transform: translateY(calc(-100% - var(--space-4)));
 }
+/* Escondido, sin sombra: la de popover se asomaba como una mancha gris
+   arriba a la izquierda en todas las vistas. Vuelve al recibir el foco. */
+.saltar-contenido:not(:focus-visible) { box-shadow: none; }
 .saltar-contenido:focus-visible { transform: none; }
 .app-main:focus { outline: none; }
 
