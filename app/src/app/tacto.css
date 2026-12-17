@@ -32,7 +32,7 @@
     transition-duration: 0s;
   }
   /* Filas y tarjetas que se tocan enteras: se hunden menos (más grandes). */
-  .app-shell :is(.hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item):active:not(:disabled) {
+  .app-shell :is(.hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active:not(:disabled) {
     transform: scale(var(--press-fila));
     background-color: var(--tinta-presion);
     transition-duration: 0s;
@@ -76,8 +76,8 @@
   }
 }
 
-@media ((hover: none), (pointer: coarse)) and (prefers-reduced-motion: reduce) {
-  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn, .hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item):active {
+@media (hover: none) and (prefers-reduced-motion: reduce), (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn, .hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active {
     transform: none;
   }
 }

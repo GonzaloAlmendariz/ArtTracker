@@ -4,7 +4,10 @@
 // de un ajuste de ancho (V14 de docs/loops/loop-pulido.md).
 // Con --exigir (D18 del loop de movimiento) falla si hay algún corte fuera de
 // los permitidos: las píldoras del calendario por mes (`.cal-event`), cuyo corte
-// es una decisión abierta del dueño (carriles de alto fijo).
+// es una decisión abierta del dueño (carriles de alto fijo), y el título de un
+// bloque de media hora en Semana y Día (`.cal-timed-titulo-corto`): va en una
+// línea junto a la hora (dueño, 13 dic) y se lee entero en el detalle y al
+// pasar el puntero (decidido el 17 dic, ver docs/producto/decisiones.md).
 //   npm run qa:truncados -- [--ancho 1440] [--alto 900] [--url http://localhost:5199] [--exigir]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
@@ -13,7 +16,7 @@ const ANCHO = Number(opcion(args, '--ancho', '1440'));
 const ALTO = Number(opcion(args, '--alto', '900'));
 const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 const EXIGIR = args.includes('--exigir');
-const PERMITIDOS = '.cal-event';
+const PERMITIDOS = '.cal-event, .cal-timed-titulo-corto';
 
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO } });

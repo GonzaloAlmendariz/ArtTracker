@@ -5,15 +5,20 @@ import { useEffect, useState } from 'react';
 
 export const CONSULTA_TELEFONO = '(max-width: 767px)';
 
-export function useEnTelefono() {
-  const [enTelefono, setEnTelefono] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.(CONSULTA_TELEFONO).matches) || false);
+// Cualquier consulta de medios, al día con los cambios de tamaño.
+export function useConsultaMedios(consulta) {
+  const [cumple, setCumple] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.(consulta).matches) || false);
   useEffect(() => {
-    const consulta = window.matchMedia?.(CONSULTA_TELEFONO);
-    if (!consulta) return undefined;
-    const alCambiar = () => setEnTelefono(consulta.matches);
+    const lista = window.matchMedia?.(consulta);
+    if (!lista) return undefined;
+    const alCambiar = () => setCumple(lista.matches);
     alCambiar();
-    consulta.addEventListener('change', alCambiar);
-    return () => consulta.removeEventListener('change', alCambiar);
-  }, []);
-  return enTelefono;
+    lista.addEventListener('change', alCambiar);
+    return () => lista.removeEventListener('change', alCambiar);
+  }, [consulta]);
+  return cumple;
+}
+
+export function useEnTelefono() {
+  return useConsultaMedios(CONSULTA_TELEFONO);
 }

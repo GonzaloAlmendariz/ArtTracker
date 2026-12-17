@@ -107,7 +107,8 @@ Con el servidor de desarrollo en marcha (`?demo`), además de `qa:choques`,
 de alcance en las vistas de trabajo), `npm run qa:bordes` (ningún texto toca el
 borde inferior de su fila o tarjeta), `npm run qa:suelto -- --exigir` (todo texto
 vive dentro de una caja: tarjeta, fila, barra o etiqueta), `npm run qa:truncados -- --exigir`
-(ningún texto cortado con «…» salvo las píldoras del calendario por mes; correrlo
+(ningún texto cortado con «…» salvo las píldoras del calendario por mes y el título
+de un bloque de media hora; correrlo
 también con `--ancho 1180 --alto 720`) y `npm run qa:llegada` (los enlaces a otra
 sección dejan volver y señalan el elemento; ver `docs/producto/navegacion-ir-y-volver.md`).
 `npm run qa:capas-movil`: a 390 y 430 px abre selectores, menús y diálogos y falla si alguna capa
