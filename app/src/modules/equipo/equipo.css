@@ -142,7 +142,21 @@
     .equipo-gestion-table :is(.equipo-col-rol, .equipo-gestion-rol, .equipo-col-grupo, .equipo-gestion-grupo) { display: none; }
     .equipo-gestion-persona > .equipo-nombre-marca { flex-wrap: wrap; row-gap: 0; }
     .equipo-cargo-bajo { display: block; flex-basis: 100%; color: var(--text-faint); font-size: var(--text-caption); }
-    .equipo-col-persona { width: 46%; }
+    /* 40 % y no 46 %: en el iPad vertical (táctil) las acciones crecen y
+       Proyectos quedaba en 190 px, un chip por renglón y filas triples. */
+    .equipo-col-persona { width: 40%; }
+    .equipo-col-proyectos { width: auto; }
+  }
+}
+/* iPad acostado (táctil, directorio de 880 px): las acciones al tacto
+   miden 176 px y Proyectos quedaba en 160, un chip por renglón. Al tacto el
+   cargo y el grupo bajan bajo el nombre desde 880 px, no desde 700. */
+@media (pointer: coarse) and (min-width: 768px) {
+  @container equipo-directorio (max-width: 880px) {
+    .equipo-gestion-table :is(.equipo-col-rol, .equipo-gestion-rol, .equipo-col-grupo, .equipo-gestion-grupo) { display: none; }
+    .equipo-gestion-persona > .equipo-nombre-marca { flex-wrap: wrap; row-gap: 0; }
+    .equipo-cargo-bajo { display: block; flex-basis: 100%; color: var(--text-faint); font-size: var(--text-caption); }
+    .equipo-col-persona { width: 40%; }
     .equipo-col-proyectos { width: auto; }
   }
 }
@@ -522,4 +536,12 @@
   }
   .equipo-grid-carga .equipo-distribucion-body .anillo-distribucion { grid-row: 1 / span 2; }
   .equipo-grid-carga .equipo-distribucion-nota { grid-column: 2; }
+}
+
+/* iPad vertical: con el directorio y los grupos apilados, las dos filas se
+   repartían el alto a medias y «Grupos del equipo» quedaba con media
+   pantalla en blanco debajo de un solo grupo. El directorio toma el alto de
+   sus filas (hasta 70 %, luego se desplaza dentro) y los grupos, lo suyo. */
+@container page-frame (max-width: 860px) {
+  .view-grid.equipo-grid-integrantes { grid-template-rows: fit-content(70%) minmax(0, max-content); grid-auto-rows: auto; align-content: start; }
 }
