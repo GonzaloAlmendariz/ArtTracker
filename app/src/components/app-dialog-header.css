@@ -21,3 +21,9 @@
 .app-dialog-close svg { width: var(--icon-standard); height: var(--icon-standard); }
 .app-dialog-close:focus-visible { outline: 2px solid var(--brand-primary-border); outline-offset: 2px; }
 .app-dialog-close:disabled { cursor: wait; opacity: .42; }
+/* La X se centra en el primer renglón del título. El bloque del título de
+   Astryx sube 8 px (margen negativo) y su renglón mide 32 px, así que su eje
+   queda 8 px bajo el borde de la fila; la X, que mide 32 en Mac, 36 en iPad
+   y 44 en el teléfono, se alinea por su propio centro con `translate` (no
+   toca el área táctil ni el ritmo de la cabecera). */
+.app-dialog-header .app-dialog-close { translate: 0 calc(var(--space-2) - 50%); }

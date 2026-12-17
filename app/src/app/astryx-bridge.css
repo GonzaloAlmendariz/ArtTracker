@@ -22,7 +22,9 @@
 /* Cuerpo de los Dialog de Astryx usados por ArtTracker (D6): el Dialog trae
  * header propio; el contenido y las acciones llevan el ritmo de ArtTracker. */
 .astryx-dialog-cuerpo {
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  /* A los lados, 16 px: con los 16 del marco de Astryx el contenido empieza
+     en la misma línea que el título de la cabecera (antes, 4 px más adentro). */
+  padding: var(--space-4) var(--space-4) var(--space-5);
   /* El contenedor de Astryx es una columna flex que recorta: sin min-height
      0 el cuerpo no encoge y, en una ventana baja, los botones quedan fuera
      de alcance. Encoge y hace scroll propio. */
