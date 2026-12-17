@@ -29,7 +29,7 @@ export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
   onBuscar, onAtajos, onKit, onRespaldos, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
-  onAjustes, onPersonas, cFija = false,
+  onAjustes, onPersonas, cFija = false, cRecogida = false, onRecoger,
 }) {
   const navigate = useNavigate();
   const railRef = useRef(null);
@@ -116,7 +116,13 @@ export function AppSidebar({
                     // Un módulo no navega: muestra sus secciones en la C (o, si
                     // ya las muestra, las oculta). Se navega al elegir una.
                     if (!tieneC(m)) { setModuloMostrado(m.id); if (m.path) navigate(m.path); return; }
-                    if (mostrado) { onRielVisible?.(!rielVisible); return; }
+                    if (mostrado) {
+                      // Recogida en iconos: el clic la vuelve a abrir con nombres.
+                      if (rielVisible && cRecogida) { onRecoger?.(false); return; }
+                      onRielVisible?.(!rielVisible);
+                      return;
+                    }
+                    onRecoger?.(false);
                     setModuloMostrado(m.id);
                     if (!rielVisible) onRielVisible?.(true);
                     // Núcleo simple: el grupo también abre su última sección
@@ -194,9 +200,10 @@ export function AppSidebar({
         objeto={objeto}
         urgentes={urgentes}
         onSalir={volverAlModulo}
-        // Al elegir una sección la C se retrae y deja todo el ancho; un clic en
-        // el grupo la vuelve a mostrar.
-        onElegido={() => onRielVisible?.(false)}
+        // Al elegir una sección la C se recoge en sus iconos (no desaparece):
+        // al pasar el puntero muestra los nombres y un clic en el grupo la
+        // vuelve a dejar abierta.
+        onElegido={() => onRecoger?.(true)}
         fija={cFija}
       />
     </aside>
