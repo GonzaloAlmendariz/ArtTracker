@@ -1649,7 +1649,7 @@ function BotonFijarProyecto({ proyecto, fijado, onAlternar }) {
     <button type="button" className={`btn-ghost proy-fijar ${fijado ? 'is-fijado' : ''}`.trim()} aria-pressed={fijado}
       onClick={onAlternar}
       title={fijado ? `Quitar ${proyecto.nombre} de los fijados` : `Fijar ${proyecto.nombre}: sale primero al cambiar de proyecto y en ⌘K`}>
-      <IconFijar aria-hidden="true" /> {fijado ? 'Fijado' : 'Fijar'}
+      <IconFijar aria-hidden="true" /> <span className="proy-fijar-texto">{fijado ? 'Fijado' : 'Fijar'}</span>
     </button>
   );
 }

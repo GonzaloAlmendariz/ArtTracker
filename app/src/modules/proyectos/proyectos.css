@@ -2233,3 +2233,13 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .frente-iniciativa-producto { margin: 0; color: var(--ink-secondary); font-size: var(--text-caption); }
 .frente-iniciativa-producto span { color: var(--ink); font-weight: 600; }
 .frente-iniciativas-vacio { margin: 0; color: var(--ink-secondary); }
+
+/* iPad y PC angosto (17 dic): con un nombre de proyecto largo, «⋯» bajaba
+   solo a una segunda línea. «Fijar» queda como icono (su nombre sigue para
+   lectores de pantalla y en el globo) y los botones caben en una fila. */
+@container page-frame (max-width: 1100px) {
+  .proy-fijar { width: var(--h-cta, 36px); padding-inline: 0; justify-content: center; }
+  .proy-fijar .proy-fijar-texto {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
