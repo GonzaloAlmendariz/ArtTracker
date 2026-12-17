@@ -58,6 +58,9 @@
     grid-template-areas: "lista lado";
     align-items: start;
   }
-  .lista-lectura.mi-dia > .mi-dia-lado { grid-area: lado; }
-  .lista-lectura.mi-dia > .mi-dia-lista { grid-area: lista; }
+  /* Solo con el lado presente: sin él (coordinación mirando el espacio de
+     otra persona), el área «lista» sin plantilla abría una columna de 247 px
+     y la lista se apretaba ahí mientras el ritmo tomaba el ancho. */
+  .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lado { grid-area: lado; }
+  .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lista { grid-area: lista; }
 }
