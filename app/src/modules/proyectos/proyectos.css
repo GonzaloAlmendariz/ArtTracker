@@ -1887,6 +1887,12 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .insumos-lane-header { align-items: stretch; flex-direction: column; }
   .insumos-lane-header > .astryx-button { justify-content: center; }
   .insumos-lane-header > .astryx-stack { justify-content: center; }
+  /* Teléfono: «Nuevo entregable» al lado del título y no en su propia
+     fila centrada (parecía suelto entre el título y la banda de abajo). */
+  .insumos-lane-header:has(> .lo-que-entregamos) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  }
+  .insumos-lane-header:has(> .lo-que-entregamos) > .lo-que-entregamos { grid-column: 1 / -1; }
   .insumos-lane--inputs > .astryx-empty-state {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
