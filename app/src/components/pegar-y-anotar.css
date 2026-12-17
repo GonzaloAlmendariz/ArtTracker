@@ -78,7 +78,10 @@
 .escribir-nota-ayuda svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); margin-top: 1px; color: var(--brand-primary); }
 .pegar-anotar-texto::placeholder { color: var(--text-faint); }
 .pegar-anotar-texto { padding: var(--space-3) var(--space-3); border-radius: var(--radius-control); }
-.escribir-nota-datos select.input { height: var(--h-control-standard); }
+.escribir-nota-datos select.input,
+/* Y el proyecto de «Pegar correo o notas», que medía 28 bajo un cuadro de
+   texto de 15 px (en «Escribir nota» ya medía 32). */
+.pegar-anotar .field > select.input { height: var(--h-control-standard); }
 /* Escribir nota con el editor con formato (17 dic): lienzo amplio que se
    ajusta al alto de la pantalla, y debajo «Proyecto», a dónde irá cada parte
    y cuánto se lleva escrito. */
