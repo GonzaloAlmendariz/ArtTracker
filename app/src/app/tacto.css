@@ -90,3 +90,14 @@
 @media (pointer: coarse) {
   .app-shell .primera-entrada-saltar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); justify-content: center; }
 }
+
+/* iPad y teléfono: controles que no se podían agrandar con la zona invisible
+ * (los pasos del entregable recortan su contenido; las observaciones van una
+ * pegada a la otra) suben al alto de toque de su pantalla. */
+@media (pointer: coarse) {
+  .app-shell .entregable-paso { min-height: var(--h-cta); }
+  .app-shell .revision-panel-observaciones li > button { min-height: var(--h-cta); }
+}
+@media (pointer: coarse) and (max-width: 767px) {
+  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button) { min-height: var(--toque-minimo); }
+}

@@ -73,3 +73,13 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.btn-cta, .btn-ghost)[aria-busy="true"]::before { animation-duration: calc(var(--dur-panel) * 8); }
 }
+
+/* 4. Lo que se completa sale (lib/salida.js): la fila marcada como «Hecho»
+ *    o «Entregado» se desvanece y se corre a la derecha antes de irse. */
+[data-saliendo] {
+  pointer-events: none;
+  animation: fila-sale var(--dur-base) var(--ease-std) forwards;
+}
+@keyframes fila-sale {
+  to { opacity: 0; transform: translateX(var(--space-4)); }
+}

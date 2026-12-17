@@ -5,6 +5,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
+import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
@@ -55,6 +56,8 @@ export default function Hoy({ data, hoy, navegar }) {
   const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
   const [error, setError] = useState('');
   const rapida = useCierreRapido({ data, hoy });
+  // Lo que vuelve con «Deshacer» (o entra nuevo a la lista) llega con una marca.
+  const recientes = useRecienAgregados(Object.values(r.grupos ?? {}).flat().map((item) => item.clave), { desplazar: false });
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(false);
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
@@ -158,7 +161,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', rapido && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined}>
+                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', rapido && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
