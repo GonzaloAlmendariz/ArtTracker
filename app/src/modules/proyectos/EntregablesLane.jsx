@@ -586,6 +586,7 @@ export default function EntregablesLane({
             label="Actividad vinculada"
             placeholder="Sin actividad"
             hasClear
+            size="sm"
             options={opcionesPadre}
             value={valorPadre(nuevoEntregable)}
             onChange={(valor) => setNuevoEntregable({ ...nuevoEntregable, macroId: null, microId: null, ...patchPadre(valor) })}
