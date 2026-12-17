@@ -282,7 +282,11 @@
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
   .app-main .astryx-button.ghost.con-cuerpo,
-  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu),
+  /* Y los secundarios y primarios chicos con texto («Dar visto bueno» y
+     «Devolver con observaciones» en Por revisar, «Copiar para el acta»,
+     «Nuevo grupo»): medían 28 junto a botones de 32. */
+  .app-main .astryx-button.sm:is(.secondary, .primary) {
     height: var(--h-control-standard);
     min-height: 0;
   }
