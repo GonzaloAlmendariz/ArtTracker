@@ -107,6 +107,7 @@
 @media (pointer: coarse) and (max-width: 767px) {
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
+  .app-shell :is(.astryx-selector, .astryx-selector > [role="combobox"]) { min-height: var(--toque-minimo); }
 }
 
 /* «Ir al contenido» (accesibilidad, 17 dic 2026): primer Tab de la app.
