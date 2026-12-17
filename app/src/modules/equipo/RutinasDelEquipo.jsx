@@ -220,7 +220,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
   };
 
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)" maxHeight="calc(100vh - var(--space-8))">
       <AppDialogHeader title={`Tu reporte del ${fmtCorto(reporte.fecha)}`} onClose={onClose} />
       <form className="astryx-dialog-cuerpo form-stack rutina-reporte" onSubmit={(e) => { e.preventDefault(); mandar(); }}>
         {grupos.length === 0 && <p className="rutina-ayuda">Hoy no tienes tareas en la lista. Cuenta lo que hiciste abajo.</p>}
