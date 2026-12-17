@@ -1776,7 +1776,7 @@ export default function Gantt({
             <span><kbd>Esc</kbd> borra</span>
           </>) : (<>
             <span>Escribe en una fila <b>Nueva</b></span>
-            <span>Arrastra sobre los días para dibujar</span>
+            <span>{conDedo ? 'Mantén el dedo y arrastra sobre los días para dibujar' : 'Arrastra sobre los días para dibujar'}</span>
             <span>Arrastra el punto de una barra hasta otra para unirlas</span>
             <span>Arrastra una fase para moverla entera</span>
           </>)}

@@ -52,6 +52,10 @@
 
 /* Pistas donde se puede dibujar */
 .gantt-track.es-dibujable { cursor: crosshair; }
+/* Al tacto, mantener el dedo para dibujar no abre el menú de copiar. */
+@media (pointer: coarse) {
+  .gantt-track.es-dibujable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
 .gantt-track.es-dibujable .gantt-barra { cursor: grab; }
 .gantt-row.is-creador .gantt-track.es-dibujable:hover {
   background-color: color-mix(in srgb, var(--p-color) 3%, transparent);
