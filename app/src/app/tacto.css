@@ -123,3 +123,12 @@
 }
 .saltar-contenido:focus-visible { transform: none; }
 .app-main:focus { outline: none; }
+
+/* En el teléfono, los campos de un formulario miden lo mismo que sus botones
+   (44 px). En «Nueva fase» el nombre medía 26 px y las fechas 32, y el alta de
+   un entregable dentro de la vista tenía el nombre en 26 px. Va aquí, sin
+   capa, porque las clases atómicas de Astryx ganan a theme.css. */
+@media (pointer: coarse) and (max-width: 767px) {
+  :is(dialog, form) .astryx-text-input:not(:has(textarea)),
+  :root :is(dialog, form) .app-date-field .sf-disparador { min-height: var(--toque-minimo); }
+}
