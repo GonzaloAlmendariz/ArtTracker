@@ -316,6 +316,7 @@
      anclado abajo terminaba encima de un evento cuando la fila era baja. */
   align-self: start; justify-self: end; z-index: 1;
   margin: calc(var(--h-control) + var(--month-lane) * var(--h-chip)) var(--space-1) 0 0;
+  display: inline-flex; align-items: center; height: var(--h-badge); padding-block: 0;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   pointer-events: auto;
 }
