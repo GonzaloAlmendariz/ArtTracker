@@ -74,3 +74,47 @@
   .availability-region .astryx-table-scroll-wrapper { overflow-x: auto; }
   .availability-region .astryx-base-table { min-width: calc(var(--column-inspector-max) * 2); }
 }
+
+/* Teléfono: la tabla de seis columnas se desplazaba de lado y cortaba
+   «Capacidad». Cada integrante pasa a una ficha: nombre, horas y días en la
+   primera línea; motivo y nota debajo, a lo ancho. Los campos ya llevan su
+   etiqueta accesible y su ejemplo, así que el encabezado sobra. */
+@media (max-width: 767px) {
+  .availability-region .astryx-table-scroll-wrapper { overflow: visible; }
+  .availability-region .astryx-base-table { display: block; width: 100%; min-width: 0 !important; }
+  .availability-region .astryx-table-header {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .availability-region .astryx-base-table > tbody { display: grid; gap: 0; }
+  .availability-region .astryx-base-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "persona horas dias" "motivo motivo motivo" "nota nota nota" "acciones acciones acciones";
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+  .availability-region .astryx-base-table > tbody > tr:last-child { border-bottom: 0; }
+  .availability-region .astryx-base-table > tbody > tr > td {
+    display: block; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 0; border: 0;
+  }
+  .availability-region tbody > tr > td:nth-child(1) { grid-area: persona; }
+  .availability-region tbody > tr > td:nth-child(2) { grid-area: horas; }
+  .availability-region tbody > tr > td:nth-child(3) { grid-area: dias; }
+  .availability-region tbody > tr > td:nth-child(4) { grid-area: motivo; }
+  .availability-region tbody > tr > td:nth-child(5) { grid-area: nota; }
+  .availability-region tbody > tr > td:nth-child(6) { grid-area: acciones; text-align: left !important; }
+  .availability-region tbody > tr > td:nth-child(6):empty { display: none; }
+  .availability-region .availability-text-field :is(input, .astryx-input, [class*="astryx-text-input"]) { font-size: 16px; min-height: var(--h-cta); }
+  .availability-hours input { font-size: 16px; height: var(--h-cta); }
+}
+
+/* iPad vertical (17 dic): con la tabla y el resumen apilados, las dos filas
+   se repartían el alto a medias y la tabla de cinco personas dejaba media
+   tarjeta en blanco. La tabla toma el alto de sus filas (hasta 60 %, luego
+   se desplaza dentro) y el resumen, el alto de lo que muestra. */
+@container page-frame (max-width: 860px) {
+  .view-grid.equipo-grid-disponibilidad { grid-template-rows: fit-content(60%) minmax(0, max-content); grid-auto-rows: auto; align-content: start; }
+}

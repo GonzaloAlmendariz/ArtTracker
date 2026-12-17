@@ -671,9 +671,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         action={vista === 'integrantes' ? (
           <span className="equipo-acciones-cabecera">
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
-            <button type="button" className="btn-ghost" onClick={() => setEstructuraAbierta(true)}
+            <button type="button" className="btn-ghost equipo-boton-estructura" onClick={() => setEstructuraAbierta(true)}
+              aria-label="Estructura del equipo"
               title="Quién responde a quién: arrastra personas y grupos para armar la estructura">
-              <IconOrganigrama aria-hidden="true" /> Estructura del equipo
+              <IconOrganigrama aria-hidden="true" /> <span className="equipo-boton-estructura-texto">Estructura del equipo</span>
             </button>
             <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
               <IconAgregar aria-hidden="true" /> Agregar integrante
