@@ -43,6 +43,9 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
     return { segmentos: [], ocultos: [], carriles: 0 };
   }
   const conflictoIds = idsEnConflicto(conflictos);
+  // maxCarriles puede ser un número o una función (semana) → número: en el
+  // mes cada semana puede medir distinto y caber más o menos carriles.
+  const maxDe = typeof maxCarriles === 'function' ? maxCarriles : () => maxCarriles;
   const porSemana = new Map();
   for (const segmento of layout.segmentos) {
     if (!porSemana.has(segmento.semana)) porSemana.set(segmento.semana, []);
@@ -72,6 +75,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       || String(a.evento?.titulo ?? '').localeCompare(String(b.evento?.titulo ?? ''), 'es')
     );
 
+    const maxSemana = maxDe(semana);
     for (const segmento of candidatos) {
       const preferido = carrilAnterior.get(segmento.evento.id);
       let carril = Number.isInteger(preferido) && libre(preferido, segmento.columnaInicio, segmento.columnaFin) ? preferido : -1;
@@ -84,7 +88,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril);
       else carrilAnterior.delete(segmento.evento.id);
 
-      if (carril < maxCarriles) segmentos.push({ ...segmento, carril });
+      if (carril < maxSemana) segmentos.push({ ...segmento, carril });
       else {
         for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) {
           const fecha = dias[semana * 7 + columna - 1];
@@ -92,7 +96,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
         }
       }
     }
-    totalCarriles = Math.max(totalCarriles, Math.min(ocupado.length, maxCarriles));
+    totalCarriles = Math.max(totalCarriles, Math.min(ocupado.length, maxSemana));
   }
 
   return {

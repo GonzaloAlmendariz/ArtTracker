@@ -63,3 +63,20 @@ test('el mes muestra solo los carriles que caben junto al «+N más»', () => {
   // Sin medida todavía (primer render), el máximo de siempre.
   assert.equal(carrilesQueCaben({ ...medidas, altoFila: undefined }), 3);
 });
+
+test('altosDeSemanasMes da más alto a las semanas con eventos cuando con filas iguales cabe un solo carril', async () => {
+  const { altosDeSemanasMes } = await import('./calendar-month-layout.js');
+  const medidas = { altoTotal: 488, altoCabecera: 28, altoCarril: 24, altoMas: 20, altoMinimo: 34 };
+  const { pesos, carriles } = altosDeSemanasMes({ demanda: [1, 0, 3, 4, 3, 2], ...medidas });
+  assert.ok(Math.abs(pesos.reduce((a, b) => a + b, 0) - 488) < 1);
+  assert.ok(pesos[1] < pesos[3]);
+  assert.ok(carriles[3] >= 2);
+  assert.ok(pesos.every((alto) => alto >= 34));
+});
+
+test('altosDeSemanasMes deja filas iguales cuando ya caben dos carriles', async () => {
+  const { altosDeSemanasMes } = await import('./calendar-month-layout.js');
+  const { pesos, carriles } = altosDeSemanasMes({ demanda: [1, 0, 3, 4, 3, 2], altoTotal: 578, altoCabecera: 28, altoCarril: 24, altoMas: 20 });
+  assert.deepEqual(pesos, [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(carriles, [2, 2, 2, 2, 2, 2]);
+});

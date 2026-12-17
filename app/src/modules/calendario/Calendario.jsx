@@ -17,7 +17,7 @@ import { generarCalendarioICS, nombreArchivoCalendario } from '../../lib/calenda
 import { direccionOculta, esDireccionGoogleCalendar, leerIcs } from '../../lib/ics-lectura.js';
 import { leerComiteCalendario } from '../../lib/calendar-committee.js';
 import { calcularConflictosCalendario, calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
-import { carrilesQueCaben, construirLayoutMes } from '../../lib/calendar-month-layout.js';
+import { altosDeSemanasMes, construirLayoutMes } from '../../lib/calendar-month-layout.js';
 import {
   ordenarEventosCalendario, priorizarLayoutCalendario, resumirPeriodoCalendario,
 } from '../../lib/calendar-period-summary.js';
@@ -1268,34 +1268,56 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // ventana baja caben menos, y el «+N más» necesita su propio espacio debajo
   // del último evento en vez de montarse encima.
   const mesGridRef = useRef(null);
-  const [carrilesMes, setCarrilesMes] = useState(3);
+  const [medidasMes, setMedidasMes] = useState(null);
   useEffect(() => {
     const grid = mesGridRef.current;
     if (!grid || typeof ResizeObserver === 'undefined') return undefined;
     const medir = () => {
       const estilo = getComputedStyle(grid);
       const px = (nombre) => parseFloat(estilo.getPropertyValue(nombre));
-      setCarrilesMes(carrilesQueCaben({
-        altoFila: grid.clientHeight / 6,
-        altoCabecera: px('--h-control'),
-        altoCarril: px('--h-chip'),
-        // El «+N más» mide lo que una píldora compacta (--h-badge), no un
-        // carril entero: con 24 px de sobra se perdía el segundo carril en
-        // portátiles de 768 px de alto y la celda solo decía «+N más».
-        altoMas: px('--h-badge'),
-      }));
+      setMedidasMes((previas) => {
+        const nuevas = {
+          altoTotal: grid.clientHeight,
+          altoCabecera: px('--h-control'),
+          altoCarril: px('--h-chip'),
+          // El «+N más» mide lo que una píldora compacta (--h-badge), no un
+          // carril entero: con 24 px de sobra se perdía el segundo carril en
+          // portátiles de 768 px de alto y la celda solo decía «+N más».
+          altoMas: px('--h-badge'),
+          altoMinimo: px('--grid-module') + 2,
+        };
+        return previas && Object.keys(nuevas).every((k) => previas[k] === nuevas[k]) ? previas : nuevas;
+      });
     };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(grid);
     return () => observador.disconnect();
   }, [vista]);
+  const layoutMesBase = useMemo(
+    () => construirLayoutMes(filtrados, rangoMes, { maxCarriles: 99 }),
+    [filtrados, rangoMes]
+  );
+  // Carriles que pide cada semana si no hubiera tope (para repartir el alto).
+  const altosMes = useMemo(() => {
+    const semanas = Math.ceil(rangoMes.length / 7);
+    const completo = priorizarLayoutCalendario(layoutMesBase, rangoMes, conflictos, { maxCarriles: 99 });
+    const demanda = Array.from({ length: semanas }, () => 0);
+    for (const segmento of completo.segmentos) {
+      demanda[segmento.semana] = Math.max(demanda[segmento.semana], segmento.carril + 1);
+    }
+    if (!medidasMes || !(medidasMes.altoTotal > 0)) {
+      return { pesos: demanda.map(() => 1), carriles: demanda.map(() => 3) };
+    }
+    return altosDeSemanasMes({ demanda, ...medidasMes });
+  }, [layoutMesBase, rangoMes, conflictos, medidasMes]);
   const layoutMes = useMemo(() => priorizarLayoutCalendario(
-    construirLayoutMes(filtrados, rangoMes, { maxCarriles: 99 }),
+    layoutMesBase,
     rangoMes,
     conflictos,
-    { maxCarriles: carrilesMes }
-  ), [filtrados, rangoMes, conflictos, carrilesMes]);
+    { maxCarriles: (semana) => altosMes.carriles[semana] ?? 3 }
+  ), [layoutMesBase, rangoMes, conflictos, altosMes]);
+  const filasMes = altosMes.pesos.map((peso) => `minmax(0, ${peso}fr)`).join(' ');
   // Semana/Día separan dos lecturas temporales: el carril de todo-el-día
   // (hitos y rangos del plan, sin hora en el dominio) y el eje de horas
   // (compromisos con franja horaria real).
@@ -1829,7 +1851,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             {/* La cuadrícula lleva sus semanas como filas (role row, sin caja
                 propia) para que los lectores de pantalla la recorran como
                 tabla; la capa de eventos va al lado, encima de la misma área. */}
-            <div className="cal-month-cuerpo" ref={mesGridRef}>
+            <div className="cal-month-cuerpo" ref={mesGridRef} style={{ '--cal-month-filas': filasMes }}>
             <div className="cal-month-grid" role="grid" aria-label={`Calendario de ${mesTitulo(ancla)}`}>
               {Array.from({ length: Math.ceil(rangoMes.length / 7) }, (_, semana) => (
               <div className="cal-month-week" role="row" key={rangoMes[semana * 7]}>
@@ -1881,7 +1903,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 {layoutMes.ocultos.map((item) => <button
                   className="cal-more cal-month-more"
                   key={item.fecha}
-                  style={{ gridColumn: item.columna, gridRow: item.semana + 1, '--month-lane': carrilesMes }}
+                  style={{ gridColumn: item.columna, gridRow: item.semana + 1, '--month-lane': altosMes.carriles[item.semana] ?? 3 }}
                   onClick={(e) => {
                     e.stopPropagation(); setAncla(item.fecha); setFechaElegida(item.fecha); setVista('agenda');
                   }}

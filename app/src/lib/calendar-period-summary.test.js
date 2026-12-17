@@ -100,3 +100,19 @@ test('un evento de menor prioridad usa el hueco libre de un carril ocupado más 
   assert.deepEqual(layout.segmentos.map((s) => [s.evento.id, s.carril]), [['compromiso', 0], ['micro-lunes', 0]]);
   assert.equal(layout.ocultos.length, 0);
 });
+
+test('priorizarLayoutCalendario acepta un tope de carriles por semana', () => {
+  const dias = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+  const evento = (id, fecha) => ({ id, titulo: id, inicio: fecha, fin: fecha });
+  const base = {
+    segmentos: [
+      { evento: evento('a', dias[0]), semana: 0, columnaInicio: 1, columnaFin: 1, dias: 1 },
+      { evento: evento('b', dias[0]), semana: 0, columnaInicio: 1, columnaFin: 1, dias: 1 },
+      { evento: evento('c', dias[7]), semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1 },
+      { evento: evento('d', dias[7]), semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1 },
+    ],
+  };
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: (semana) => (semana === 0 ? 1 : 2) });
+  assert.equal(layout.segmentos.filter((s) => s.semana === 0).length, 1);
+  assert.equal(layout.segmentos.filter((s) => s.semana === 1).length, 2);
+});

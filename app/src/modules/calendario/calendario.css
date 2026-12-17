@@ -218,7 +218,7 @@
   font-size: var(--text-micro); font-weight: 600; letter-spacing: .055em; text-transform: uppercase;
 }
 .cal-month-cuerpo { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; }
-.cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(var(--cal-month-row-min), 1fr)); }
+.cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
 .cal-month-week { display: contents; }
 .cal-day {
   position: relative;
@@ -270,7 +270,7 @@
 }
 .cal-month-event-layer {
   position: absolute; inset: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(var(--cal-month-row-min), 1fr));
+  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
   pointer-events: none;
 }
 .cal-month-segment {
