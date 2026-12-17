@@ -80,3 +80,10 @@ test('altosDeSemanasMes deja filas iguales cuando ya caben dos carriles', async 
   assert.deepEqual(pesos, [1, 1, 1, 1, 1, 1]);
   assert.deepEqual(carriles, [2, 2, 2, 2, 2, 2]);
 });
+
+test('altosDeSemanasMes no deja una semana con eventos más baja que su cabecera y un carril', async () => {
+  const { altosDeSemanasMes } = await import('./calendar-month-layout.js');
+  const { pesos } = altosDeSemanasMes({ demanda: [1, 3, 3, 3, 3, 3], altoTotal: 460, altoCabecera: 28, altoCarril: 24, altoMas: 20, altoMinimo: Number.NaN });
+  assert.ok(pesos[0] >= 52);
+  assert.ok(Math.abs(pesos.reduce((a, b) => a + b, 0) - 460) < 1);
+});

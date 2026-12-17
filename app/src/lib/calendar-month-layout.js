@@ -112,13 +112,16 @@ export function altosDeSemanasMes({ demanda, altoTotal, altoCabecera, altoCarril
   }
   const pesos = demanda.map((d) => 2 + Math.min(Math.max(d, 0), maximo));
   const suma = pesos.reduce((a, b) => a + b, 0);
-  // Una fila nunca baja de su mínimo; lo que falte se descuenta del resto.
+  // Una fila nunca baja de su mínimo (el del tema y, si tiene eventos, la
+  // cabecera más un carril); lo que falte se descuenta del resto.
+  const minimoBase = Number.isFinite(altoMinimo) ? altoMinimo : 0;
+  const minimos = demanda.map((d) => Math.max(minimoBase, d > 0 ? altoCabecera + altoCarril : 0));
   let altos = pesos.map((peso) => (altoTotal * peso) / suma);
-  const bajos = altos.map((alto) => alto < altoMinimo);
+  const bajos = altos.map((alto, i) => alto < minimos[i]);
   if (bajos.some(Boolean)) {
-    const reservado = bajos.filter(Boolean).length * altoMinimo;
+    const reservado = minimos.reduce((a, minimo, i) => (bajos[i] ? a + minimo : a), 0);
     const sumaResto = pesos.reduce((a, peso, i) => (bajos[i] ? a : a + peso), 0);
-    altos = pesos.map((peso, i) => (bajos[i] ? altoMinimo : ((altoTotal - reservado) * peso) / sumaResto));
+    altos = pesos.map((peso, i) => (bajos[i] ? minimos[i] : ((altoTotal - reservado) * peso) / sumaResto));
   }
   const carriles = altos.map((alto, i) => {
     const caben = carrilesQueCaben({ altoFila: alto, altoCabecera, altoCarril, altoMas, maximo });

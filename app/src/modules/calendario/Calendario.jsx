@@ -1284,7 +1284,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           // carril entero: con 24 px de sobra se perdía el segundo carril en
           // portátiles de 768 px de alto y la celda solo decía «+N más».
           altoMas: px('--h-badge'),
-          altoMinimo: px('--grid-module') + 2,
+          // Piso de una semana encogida: su número de día y un respiro del
+          // alto de una píldora (no el --cal-month-row-min de filas iguales,
+          // que a 720 px dejaba todas las semanas casi del mismo alto).
+          altoMinimo: px('--h-control') + px('--h-badge'),
         };
         return previas && Object.keys(nuevas).every((k) => previas[k] === nuevas[k]) ? previas : nuevas;
       });
