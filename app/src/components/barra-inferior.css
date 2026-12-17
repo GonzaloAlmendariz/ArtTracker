@@ -539,7 +539,11 @@
     min-height: var(--h-control-compact); padding: 0 var(--space-2);
     border: 1px solid var(--border); border-radius: var(--radius-control);
     background: var(--surface); box-shadow: none;
+    /* Como botones, no como cabecera de tabla: sin mayúsculas sostenidas, en
+       una sola fila (17 dic). */
+    text-transform: none; letter-spacing: 0; font-size: var(--text-caption); font-weight: 500;
   }
+  .app-shell .equipo-gestion-table thead tr { column-gap: var(--space-1); row-gap: var(--space-1); }
   .app-shell .equipo-gestion-table tbody { display: grid; gap: var(--space-2); padding: var(--space-2); }
   .app-shell .equipo-gestion-table tbody tr {
     display: grid;
@@ -977,4 +981,13 @@
   }
   .app-shell .app-main .gantt-scroll button.gantt-deliverable-node { min-height: 0; min-width: 0; }
   .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }
+}
+
+/* En el teléfono, los botones de cabecera dicen lo justo («Agregar» en vez
+   de «Agregar integrante»): partidos en dos renglones se leían torpes. La
+   parte larga sigue para lectores de pantalla. */
+@media (max-width: 767px) {
+  .app-shell .texto-ancho {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
 }

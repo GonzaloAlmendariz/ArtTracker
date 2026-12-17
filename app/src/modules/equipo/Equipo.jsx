@@ -643,7 +643,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           vive en la superficie (Distribución de estados, matriz, resumen). */}
       <PageHeader
         eyebrow="Equipo"
-        title={vista === 'carga-actual' || vista === 'disponibilidad' ? 'Carga' : vista === 'cobertura' ? 'Funciones' : 'Integrantes'}
+        title={vista === 'carga-actual' || vista === 'disponibilidad' ? 'Carga' : vista === 'cobertura' ? 'Funciones' : 'Personas'}
         modes={vista === 'carga-actual' || vista === 'disponibilidad' ? <ModosCarga actual={vista} /> : null}
         meta={<Cifras items={vista === 'carga-actual'
           ? [
@@ -664,19 +664,20 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               ]
               : [
                 { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
-                { valor: stats.retirados, etiqueta: stats.retirados === 1 ? 'retirado' : 'retirados' },
-                { valor: gestion.grupos, etiqueta: gestion.grupos === 1 ? 'grupo' : 'grupos' },
-                { valor: gestion.sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
+                // Lo que vale cero no se dice (vistas por rol, 17 dic).
+                stats.retirados > 0 && { valor: stats.retirados, etiqueta: stats.retirados === 1 ? 'retirado' : 'retirados' },
+                gestion.grupos > 0 && { valor: gestion.grupos, etiqueta: gestion.grupos === 1 ? 'grupo' : 'grupos' },
+                gestion.sinGrupo > 0 && { valor: gestion.sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
               ]} />}
         action={vista === 'integrantes' ? (
           <span className="equipo-acciones-cabecera">
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
             <button type="button" className="btn-ghost" onClick={() => setEstructuraAbierta(true)}
               title="Quién responde a quién: arrastra personas y grupos para armar la estructura">
-              <IconOrganigrama aria-hidden="true" /> Estructura del equipo
+              <IconOrganigrama aria-hidden="true" /> Estructura<span className="texto-ancho"> del equipo</span>
             </button>
             <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
-              <IconAgregar aria-hidden="true" /> Agregar integrante
+              <IconAgregar aria-hidden="true" /> Agregar<span className="texto-ancho"> integrante</span>
             </button>
           </span>
         ) : null}

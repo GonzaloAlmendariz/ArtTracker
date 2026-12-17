@@ -1032,3 +1032,13 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+
+/* iPad vertical (17 dic): los tres filtros quedaban apilados en una columna
+   angosta entre la vista y la navegación. Primera fila: vista y filtros;
+   segunda: hoy, flechas y periodo, y exportar a la derecha. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .app-shell .cal-toolbar { flex-wrap: wrap; row-gap: var(--space-2); }
+  .app-shell .cal-toolbar .view-bar-filters { flex: 1 1 auto; flex-wrap: nowrap; }
+  .app-shell .cal-toolbar .view-bar-spacer { display: none; }
+  .app-shell .cal-toolbar .view-bar-end { flex: 1 1 100%; justify-content: space-between; }
+}
