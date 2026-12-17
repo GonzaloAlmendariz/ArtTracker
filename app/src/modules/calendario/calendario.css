@@ -189,7 +189,11 @@
     overflow-y: auto; overscroll-behavior: contain;
     padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
-  .cal-inspector { max-height: var(--column-inspector-roomy); }
+  /* El conjunto ya se desplaza: el panel del día mide lo que dice. Con tope
+     de 280 px la lista del día quedaba en 97 px con su propio scroll y el
+     segundo evento cortado (iPad vertical, 17 dic). */
+  .cal-inspector { max-height: none; }
+  .cal-inspector :is(.cal-day-list, .inspector-body) { overflow: visible; flex: none; }
   .cal-conflict-row-head { grid-template-columns: minmax(0, 1fr) auto; }
   .cal-conflict-person { grid-column: 1 / -1; }
   .cal-conflict-events { grid-template-columns: 1fr; }
