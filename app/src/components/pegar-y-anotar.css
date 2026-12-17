@@ -115,3 +115,7 @@
   /* La explicación larga queda para la pantalla grande. */
   .pegar-anotar .escribir-nota-ayuda { display: none; }
 }
+/* PC ancho: el lienzo medía ~1000 px y cada renglón pasaba de 130 letras.
+   El texto queda en la misma medida de lectura que la Bitácora donde termina. */
+/* Con relleno a la derecha y no con max-width: todo el lienzo sigue tomando el clic. */
+.escribir-nota-editor .ProseMirror { padding-inline-end: max(var(--space-3), calc(100% - 54rem)); }
