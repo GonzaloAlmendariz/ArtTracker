@@ -8,6 +8,7 @@ import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
+import { salirYAplicar } from '../lib/salida.js';
 import { IconMas } from '../lib/icons.js';
 import './cierre-rapido.css';
 
@@ -22,7 +23,8 @@ export function useCierreRapido({ data, hoy }) {
   const [enFila, setEnFila] = useState(null); // { clave, modo: 'otro_dia' | 'mover', fecha }
   const [errorFila, setErrorFila] = useState(null);
 
-  const cerrar = (item, { accion = 'hecha', fecha = null, dia = null } = {}) => {
+  // `desde`: el botón tocado; su fila sale animada y el foco pasa a la vecina.
+  const cerrar = (item, { accion = 'hecha', fecha = null, dia = null, desde = null } = {}) => {
     // La conformidad del cliente (dic 2026) se anota con su día; lo demás
     // cierra la fila y, si fue otro día, se fecha después.
     const esConformidad = item.tipo === 'conformidad';
@@ -37,7 +39,7 @@ export function useCierreRapido({ data, hoy }) {
     setErrorFila(null);
     setEnFila(null);
     const entregable = item.lote?.tipo === 'entregable';
-    aplicarConDeshacer({
+    salirYAplicar(desde?.closest?.('li') ?? null, () => aplicarConDeshacer({
       toast,
       mutate,
       colecciones: COLECCIONES_OPERACION,
@@ -54,7 +56,7 @@ export function useCierreRapido({ data, hoy }) {
           ? `«${item.titulo}» ya no aplica`
           : `«${item.titulo}» ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
       uniqueID: `rapido-${item.clave}`,
-    });
+    }), { parecido: '.hoy-rapido-boton' });
   };
 
   return { cerrar, enFila, setEnFila, errorFila, soloLectura };
@@ -65,7 +67,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
   if (item?.tipo === 'conformidad') {
     return (
       <span className="hoy-rapido">
-        <button type="button" className="btn-ghost hoy-rapido-boton" onClick={() => ctl.cerrar(item)}
+        <button type="button" className="btn-ghost hoy-rapido-boton" onClick={(evento) => ctl.cerrar(item, { desde: evento.currentTarget })}
           aria-label={`Conformidad recibida: ${item.titulo}`}>
           Conformidad recibida
         </button>
@@ -81,7 +83,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
   if (!item?.lote) return null;
   return (
     <span className="hoy-rapido">
-      <button type="button" className="btn-ghost hoy-rapido-boton" onClick={() => ctl.cerrar(item)}
+      <button type="button" className="btn-ghost hoy-rapido-boton" onClick={(evento) => ctl.cerrar(item, { desde: evento.currentTarget })}
         aria-label={`${textoRapido(item)}: ${item.titulo}`}>
         {textoRapido(item)}
       </button>
