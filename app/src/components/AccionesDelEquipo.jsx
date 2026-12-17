@@ -51,6 +51,9 @@ export function rondaPorCorregir(entregable) {
   return ultima?.resultado === 'comentarios' && lista(ultima.observaciones).length ? ultima : null;
 }
 
+// Cuántas ya corrigió (o confirmó coordinación), para la cuenta de arriba.
+const corregidas = (ronda) => lista(ronda?.observaciones).filter((o) => o.atendidaEn || o.estado === 'resuelta').length;
+
 export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const store = useStoreOpcional();
   const personaId = usePersonaDelEquipo(data, { entregable });
@@ -108,7 +111,10 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
-          <p className="acciones-equipo-ayuda">Marca lo que ya corregiste de la versión {porCorregir.n}.</p>
+          <p className="acciones-equipo-ayuda acciones-equipo-cuenta">
+            <span>Marca lo que ya corregiste de la versión {porCorregir.n}.</span>
+            <strong className="tnum">{corregidas(porCorregir)} de {porCorregir.observaciones.length}</strong>
+          </p>
           <ul>
             {porCorregir.observaciones.map((o) => {
               const confirmada = o.estado === 'resuelta';
@@ -125,8 +131,10 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
                     onClick={() => marcar(o)}
                   >
                     <Icono aria-hidden="true" />
-                    <span>{o.texto}</span>
-                    <small>{confirmada ? 'Confirmada' : atendida ? 'Corregida' : 'Por corregir'}</small>
+                    <span>
+                      {o.texto}
+                      <small>{confirmada ? 'Confirmada por coordinación' : atendida ? 'Corregida' : 'Por corregir'}</small>
+                    </span>
                   </button>
                 </li>
               );

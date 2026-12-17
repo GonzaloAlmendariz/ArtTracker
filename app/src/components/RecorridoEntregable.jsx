@@ -20,9 +20,9 @@ const ICONO = {
 };
 
 export default function RecorridoEntregable({
-  entregable, hoy, nombreDe, compacto = false, ocultarObservacionesDe = null, className = '',
+  entregable, hoy, nombreDe, compacto = false, ocultarObservacionesDe = null, className = '', delEquipo = false, yo = null,
 }) {
-  const { hechos, ahora } = recorridoDeEntregable(entregable, { hoy, nombreDe });
+  const { hechos, ahora } = recorridoDeEntregable(entregable, { hoy, nombreDe, delEquipo, yo });
   return (
     <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Recorrido de ${entregable.nombre}`}>
       <h4 className="micro-label">Recorrido</h4>
