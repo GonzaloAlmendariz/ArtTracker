@@ -5,7 +5,7 @@ import { addDays, diffDays, esFinDeSemana, rangoMicro, MAX_DIAS_MICRO } from './
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import {
-  addEntregable, addEtapa, addMacro, addMicro, agregarPasos, fijarCarpetaActividad, fijarCarpetaEntregable, fijarEsperaAprobacion,
+  addEntregable, addEtapa, addMacro, addMicro, fijarCarpetaActividad, fijarCarpetaEntregable, fijarEsperaAprobacion,
   updMacro, updMicro, updSub,
 } from './mutators.js';
 
@@ -234,84 +234,31 @@ export const moverAContinuacion = ({ origen, destino }) => (d) => {
 // la pone en paralelo con la macro anterior (mismas fechas y misma
 // predecesora). `evento`: un día que habilita lo siguiente.
 export const PLANTILLAS_CRONOGRAMA = Object.freeze([
-  // Las macros pueden traer `pasos`: la lista que quien la hace va marcando
-  // (lib/pasos.js). El último dice cuándo se da por terminada.
   {
     id: 'encuesta',
     nombre: 'Estudio por encuesta',
-    detalle: 'Cuatro fases, de la base del cliente al informe, con los pasos de cada macro y tres entregables.',
+    detalle: 'Cuatro fases con sus macros, dependencias y tres entregables.',
     fases: [
       { nombre: 'Planificación e insumos', macros: [
-        { nombre: 'Reunión de inicio con el cliente', dias: 1, evento: true, pasos: [
-          'Objetivos, público y plazos acordados',
-          'Responsable de cada etapa definido',
-          'Fecha de entrega de la base del cliente acordada',
-        ] },
-        { nombre: 'Solicitud y validación de la base', dias: 5, pasos: [
-          'Base pedida al cliente con la lista de variables necesarias',
-          'Casos y variables revisados',
-          'Observaciones enviadas al cliente',
-          'Base validada por el cliente',
-        ] },
-        { nombre: 'Diseño muestral', dias: 3, pasos: [
-          'Marco muestral revisado',
-          'Tamaño y distribución de la muestra calculados',
-          'Diseño muestral aprobado',
-        ] },
-        { nombre: 'Diseño del instrumento', dias: 8, pasos: [
-          'Primera versión del cuestionario',
-          'Observaciones del cliente incorporadas',
-        ] },
-        { nombre: 'Revisión del instrumento con el cliente', dias: 5, entregable: 'Instrumento aprobado', pasos: [
-          'Revisado con la pauta del instrumento',
-          'Aprobado por el cliente',
-        ] },
-        { nombre: 'Programación del cuestionario', dias: 4, pasos: [
-          'Cuestionario programado',
-          'Probado con datos de ensayo',
-          'Saltos y filtros verificados',
-        ] },
+        { nombre: 'Reunión de inicio con el cliente', dias: 1, evento: true },
+        { nombre: 'Diseño del instrumento', dias: 8 },
+        { nombre: 'Revisión del instrumento con el cliente', dias: 5, entregable: 'Instrumento aprobado' },
+        { nombre: 'Programación del cuestionario', dias: 4 },
       ] },
       { nombre: 'Trabajo de campo', macros: [
-        { nombre: 'Capacitación de encuestadores', dias: 1, evento: true, pasos: [
-          'Manual del encuestador entregado',
-          'Protocolo de datos personales explicado',
-        ] },
-        { nombre: 'Piloto', dias: 3, pasos: [
-          'Piloto hecho',
-          'Retroalimentación del piloto anotada',
-          'Ajustes al cuestionario hechos',
-        ] },
-        { nombre: 'Trabajo de campo', dias: 20, pasos: [
-          'Avance diario contra la meta',
-          'Incidencias anotadas',
-          'Meta de casos cumplida',
-        ] },
-        { nombre: 'Supervisión de campo', junto: true, pasos: [
-          'Muestra de entrevistas supervisada',
-          'Casos observados repuestos o anulados',
-        ] },
-        { nombre: 'Cierre del campo', dias: 2, pasos: [
-          'Base descargada y guardada en la carpeta del estudio',
-          'Avance final contra la meta',
-          'Informe de campo',
-        ] },
+        { nombre: 'Capacitación de encuestadores', dias: 1, evento: true },
+        { nombre: 'Piloto', dias: 3 },
+        { nombre: 'Trabajo de campo', dias: 20 },
+        { nombre: 'Supervisión de campo', junto: true },
       ] },
       { nombre: 'Procesamiento', macros: [
-        { nombre: 'Limpieza y validación de la base', dias: 5, entregable: 'Base de datos final', pasos: [
-          'Duplicados y casos fuera de cuota revisados',
-          'Valores perdidos codificados',
-          'Libro de códigos',
-        ] },
+        { nombre: 'Limpieza y validación de la base', dias: 5, entregable: 'Base de datos final' },
         { nombre: 'Codificación de preguntas abiertas', junto: true },
         { nombre: 'Tablas de resultados', dias: 5 },
       ] },
       { nombre: 'Informe y cierre', macros: [
         { nombre: 'Redacción del informe', dias: 10 },
-        { nombre: 'Revisión y ajustes del informe', dias: 5, entregable: 'Informe final', pasos: [
-          'Revisado con la pauta del informe',
-          'Aprobado por el cliente',
-        ] },
+        { nombre: 'Revisión y ajustes del informe', dias: 5, entregable: 'Informe final' },
         { nombre: 'Presentación de resultados', dias: 1, evento: true },
       ] },
     ],
@@ -319,43 +266,23 @@ export const PLANTILLAS_CRONOGRAMA = Object.freeze([
   {
     id: 'cualitativo',
     nombre: 'Estudio cualitativo',
-    detalle: 'Grupos focales o entrevistas: reclutamiento, campo con transcripción en paralelo, análisis e informe.',
+    detalle: 'Grupos focales o entrevistas: reclutamiento, campo, análisis e informe.',
     fases: [
       { nombre: 'Planificación', macros: [
-        { nombre: 'Reunión de inicio con el cliente', dias: 1, evento: true, pasos: [
-          'Objetivos, perfiles y plazos acordados',
-          'Responsable de cada etapa definido',
-        ] },
-        { nombre: 'Guía de indagación', dias: 5, entregable: 'Guía aprobada', pasos: [
-          'Guía organizada por objetivo',
-          'Aprobada por el cliente',
-        ] },
-        { nombre: 'Reclutamiento de participantes', dias: 8, pasos: [
-          'Filtro de reclutamiento aprobado',
-          'Participantes confirmados',
-        ] },
+        { nombre: 'Reunión de inicio con el cliente', dias: 1, evento: true },
+        { nombre: 'Guía de indagación', dias: 5, entregable: 'Guía aprobada' },
+        { nombre: 'Reclutamiento de participantes', dias: 8 },
       ] },
       { nombre: 'Trabajo de campo', macros: [
-        { nombre: 'Grupos focales y entrevistas', dias: 15, pasos: [
-          'Consentimiento de cada participante',
-          'Audio y notas guardados en la carpeta del estudio',
-        ] },
-        { nombre: 'Transcripción', junto: true, pasos: [
-          'Cada sesión transcrita',
-        ] },
+        { nombre: 'Grupos focales y entrevistas', dias: 10 },
+        { nombre: 'Transcripción', dias: 8 },
       ] },
       { nombre: 'Análisis', macros: [
-        { nombre: 'Análisis de contenido', dias: 8, pasos: [
-          'Matriz de análisis por objetivo',
-          'Hallazgos principales acordados con el equipo',
-        ] },
+        { nombre: 'Análisis de contenido', dias: 8 },
       ] },
       { nombre: 'Informe y cierre', macros: [
         { nombre: 'Redacción del informe', dias: 8 },
-        { nombre: 'Revisión y ajustes del informe', dias: 4, entregable: 'Informe final', pasos: [
-          'Revisado con la pauta del informe',
-          'Aprobado por el cliente',
-        ] },
+        { nombre: 'Revisión y ajustes del informe', dias: 4, entregable: 'Informe final' },
         { nombre: 'Presentación de resultados', dias: 1, evento: true },
       ] },
     ],
@@ -448,7 +375,6 @@ export function entregablesDeMacro(macro) {
 // `sinEntregables`: claves (entregablesDeMacro) de los que no van.
 // Las macros de una plantilla de ciclo traen además su carpeta de Drive, su
 // enlace y `esperaA`: el paso cuyo entregable debe estar aprobado antes.
-// Las que traen `pasos` nacen con esa lista para marcar.
 export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, inicio, hasta = null, responsableIds = [], sinEntregables = [] }) => (d) => {
   const plan = planDePlantilla(plantilla ?? plantillaId, inicio, { hasta });
   if (!plan) return d;
@@ -473,9 +399,6 @@ export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, in
       idPorIndice.set(macro.indice, creada.id);
       if (macro.carpeta != null || macro.enlace) {
         siguiente = fijarCarpetaActividad({ kind: 'macro', id: creada.id, carpeta: macro.carpeta ?? null, enlace: macro.enlace ?? null })(siguiente);
-      }
-      if (Array.isArray(macro.pasos) && macro.pasos.length) {
-        siguiente = agregarPasos({ kind: 'macro', id: creada.id, textos: macro.pasos })(siguiente);
       }
       if (macro.esperaA) esperas.push({ macroId: creada.id, pasoId: macro.esperaA });
       entregablesDeMacro(macro).forEach(({ clave, nombre }, i) => {

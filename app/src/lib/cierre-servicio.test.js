@@ -7,10 +7,7 @@ const base = () => ({ proyectos: [{ id: 'p1', nombre: 'Estudio' }, { id: 'p2', n
 
 test('los pasos salen de la plantilla del espacio, sin marcar', () => {
   const pasos = pasosDeCierre(base(), base().proyectos[0]);
-  assert.deepEqual(pasos.map((p) => p.texto), [
-    'Reunión de cierre', 'Lecciones aprendidas', 'Versión final de cada entregable', 'Archivos guardados en la carpeta del estudio',
-    'Conformidad del cliente', 'Accesos a bases revocados', 'Evaluación de proveedores', 'Cierre administrativo',
-  ]);
+  assert.deepEqual(pasos.map((p) => p.texto), ['Reunión de cierre', 'Lecciones aprendidas', 'Versión final de cada entregable', 'Cierre administrativo']);
   assert.ok(pasos.every((p) => !p.hecho));
 });
 

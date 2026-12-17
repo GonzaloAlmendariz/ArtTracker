@@ -13,10 +13,8 @@
 //
 // Plantilla: { id, nombre, detalle?, pasos: [Paso] }
 // Paso: { id, nombre, fase?, dias, evento?, junto?, carpeta?, enlace?,
-//         entregables?: [nombre], esperaA?: pasoId, pasos?: [texto] }
-// `pasos`: la lista para marcar con que nace la macro (lib/pasos.js).
+//         entregables?: [nombre], esperaA?: pasoId }
 import { normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
-import { MAX_PASOS, textoDePaso } from './pasos.js';
 
 const texto = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -58,7 +56,6 @@ function normalizarPaso(paso, vistos) {
   const enlace = enlaceExterno(paso?.enlace);
   const fase = texto(paso?.fase, 80);
   const entregables = lista(paso?.entregables).map((e) => texto(e, 120)).filter(Boolean).slice(0, 5);
-  const marcables = lista(paso?.pasos).map(textoDePaso).filter(Boolean).slice(0, MAX_PASOS);
   return {
     id,
     nombre,
@@ -70,7 +67,6 @@ function normalizarPaso(paso, vistos) {
     ...(enlace ? { enlace } : {}),
     ...(entregables.length ? { entregables } : {}),
     ...(typeof paso?.esperaA === 'string' && paso.esperaA ? { esperaA: paso.esperaA } : {}),
-    ...(marcables.length ? { pasos: marcables } : {}),
   };
 }
 
@@ -120,7 +116,6 @@ export function cicloComoPlantilla(ciclo) {
       ...(paso.enlace ? { enlace: paso.enlace } : {}),
       ...(paso.entregables ? { entregables: paso.entregables } : {}),
       ...(paso.esperaA ? { esperaA: paso.esperaA } : {}),
-      ...(paso.pasos ? { pasos: paso.pasos } : {}),
     });
   }
   return { id: `ciclo:${limpio.id}`, nombre: limpio.nombre, detalle: limpio.detalle ?? '', fases };
