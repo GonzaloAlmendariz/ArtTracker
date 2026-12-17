@@ -13,6 +13,8 @@ const CORTAS = Object.freeze({
   'Esta semana': 'Semana',
   'Próximas semanas': 'Próximas',
   'Disponibilidad': 'Horarios',
+  // Pestañas de Hoy en 390 px: «Cierre del día» perdía su última letra.
+  'Cierre del día': 'Cierre',
 });
 
 export function etiquetaCorta(texto) {
