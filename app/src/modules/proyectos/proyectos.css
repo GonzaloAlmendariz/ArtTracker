@@ -1488,6 +1488,10 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-paso {
   position: relative;
   min-width: 0;
+  /* En la vista del equipo el paso es un <span> (solo lectura): al subir a
+     36/44 px con el dedo el texto quedaba pegado arriba. Centrado sin perder
+     la elipsis del bloque (17 dic). */
+  align-content: center;
   flex: 1 1 auto;
   overflow: hidden;
   min-height: var(--h-chip);
