@@ -297,7 +297,11 @@ export function ReporteDelDia({ reporte, accion, personaId, alEnviar }) {
               : `${tareas ? `${tareas} ${tareas === 1 ? 'tarea' : 'tareas'} en tu lista. ` : ''}Envíalo antes de las ${horaCorta(reporte.horaLimite)}.`}
           </p>
         </span>
-        <Button label={enviado ? 'Editar reporte' : 'Llenar reporte'} variant={enviado ? 'secondary' : 'primary'} size="sm" onClick={() => setAbierto(true)} />
+        {/* Mismo cuerpo que «Escribir el reporte del día» en Hoy (17 dic): el
+            secundario de Astryx salía como píldora gris rellena. */}
+        <button type="button" className={enviado ? 'btn-ghost' : 'btn-cta'} onClick={() => setAbierto(true)}>
+          {enviado ? 'Editar reporte' : 'Llenar reporte'}
+        </button>
       </div>
       {abierto && <ReporteDialog reporte={reporte} enviar={enviar} onClose={() => setAbierto(false)} />}
     </section>
