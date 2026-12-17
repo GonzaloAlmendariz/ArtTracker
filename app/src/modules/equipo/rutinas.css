@@ -90,6 +90,13 @@
 .rutina { container: rutina / inline-size; }
 .rutina-proyecto .rutina-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rutina-proyecto .rutina-opcion { padding-inline: var(--space-2); text-align: center; }
+/* Con el icono (PR 247), «Con dudas» se partía en dos renglones en el carril
+   de PC (≈100 px por opción) y la fila crecía a 42 px. En una línea; si la
+   opción no alcanza para icono y texto, el icono se oculta. */
+.rutina-proyecto .rutina-opcion { white-space: nowrap; }
+@container rutina (max-width: 340px) {
+  .rutina-proyecto .rutina-opcion > svg { display: none; }
+}
 @container rutina (max-width: 560px) {
   .rutina-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 }
