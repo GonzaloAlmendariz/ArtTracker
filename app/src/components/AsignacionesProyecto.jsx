@@ -124,7 +124,8 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
               <span className="asignacion-rol">
                 <i aria-hidden="true" />
                 <span><strong>{RESPONSABILIDAD_LABEL[responsabilidad]}</strong><small>{DETALLE[responsabilidad]}</small></span>
-                <b className="asignacion-coverage tnum" title={`${delRol.length} asignaciones en esta función`}>{delRol.length}</b>
+                {/* Con cero lo dice «Sin responsable» debajo (17 dic): el 0 ámbar repetía el aviso. */}
+                {delRol.length > 0 && <b className="asignacion-coverage tnum" title={`${delRol.length} asignaciones en esta función`}>{delRol.length}</b>}
               </span>
               <span className="asignacion-personas">
                 {delRol.map((a, index) => {
