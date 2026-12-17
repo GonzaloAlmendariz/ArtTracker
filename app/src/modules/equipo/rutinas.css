@@ -17,7 +17,8 @@
 }
 .rutina-proyecto:first-child { border-top: 0; }
 .rutina-proyecto .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-.rutina-respondida { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.rutina-respondida { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); min-width: 0; }
+.rutina-respondida-texto { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
 .rutina-nota { font-size: var(--text-note); color: var(--text); overflow-wrap: anywhere; }
 .rutina-responder { display: grid; gap: var(--space-2); min-width: 0; }
 .rutina-botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -98,3 +99,11 @@
 .rutina-tarea .rutina-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .rutina-tarea .rutina-opcion { padding-inline: var(--space-2); text-align: center; }
 .rutina-agregar { justify-self: start; }
+/* Ya respondida y caja angosta: «Cambiar» sube a la fila del proyecto y la
+   marca con su nota quedan a lo ancho debajo, sin hueco bajo «Bien». */
+@container rutina (max-width: 560px) {
+  .rutina-proyecto:has(> .rutina-respondida) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .rutina-proyecto > .rutina-respondida { display: contents; }
+  .rutina-respondida > .astryx-button { grid-row: 1; grid-column: 2; }
+  .rutina-respondida-texto { grid-column: 1 / -1; }
+}

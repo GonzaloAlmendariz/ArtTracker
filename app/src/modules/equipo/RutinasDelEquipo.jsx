@@ -20,7 +20,7 @@ import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida
 import { etiquetaAvance, horaDeEnvio } from '../../lib/reporte-equipo.js';
 import { horaCorta } from '../../lib/jornada.js';
 import { fmtCorto } from '../../lib/domain.js';
-import { IconAgregar, IconHecha } from '../../lib/icons.js';
+import { IconAgregar, IconAlerta, IconAyuda, IconHecha } from '../../lib/icons.js';
 import './rutinas.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -79,11 +79,14 @@ function RespuestaProyecto({ proyecto, enviar }) {
       <ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />
       {!editando && guardada ? (
         <div className="rutina-respondida">
-          <span className="rutina-marca" data-estado={guardada.estado}>
-            {guardada.estado === 'bien' && <IconHecha aria-hidden="true" />}{RESPUESTA_SEMANA_LABEL[guardada.estado]}
-          </span>
-          {guardada.nota && <span className="rutina-nota">{guardada.nota}</span>}
-          <Button label="Cambiar" variant="ghost" size="sm" onClick={() => { setEditando(true); setEstado(guardada.estado); setNota(guardada.nota ?? ''); }} />
+          {/* Marca y nota juntas a la izquierda; «Cambiar» al borde, no suelto bajo la nota. */}
+          <div className="rutina-respondida-texto">
+            <span className="rutina-marca" data-estado={guardada.estado}>
+              {guardada.estado === 'bien' ? <IconHecha aria-hidden="true" /> : guardada.estado === 'dudas' ? <IconAyuda aria-hidden="true" /> : <IconAlerta aria-hidden="true" />}{RESPUESTA_SEMANA_LABEL[guardada.estado]}
+            </span>
+            {guardada.nota && <span className="rutina-nota">{guardada.nota}</span>}
+          </div>
+          <Button label="Cambiar" variant="ghost" size="sm" className="con-cuerpo" onClick={() => { setEditando(true); setEstado(guardada.estado); setNota(guardada.nota ?? ''); }} />
         </div>
       ) : (
         <div className="rutina-responder">
