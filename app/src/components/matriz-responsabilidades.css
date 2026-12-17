@@ -7,12 +7,16 @@
 .matriz-scroll { overflow-x: auto; scrollbar-gutter: stable; }
 .matriz-scroll[data-overflow] thead th:last-child,
 .matriz-scroll[data-overflow] tbody td:last-child { position: static; }
-.matriz-responsabilidades table { width: 100%; min-width: calc(var(--column-inspector-roomy) + var(--column-inspector-roomy) + var(--column-inspector-roomy) + var(--column-inspector-roomy)); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+/* Mínimo de tres columnas anchas (antes cuatro): con cinco proyectos, a 1180
+   la tabla se desbordaba y el Estado quedaba fuera de la vista. */
+.matriz-responsabilidades table { width: 100%; min-width: calc(var(--column-inspector-roomy) * 3); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .matriz-responsabilidades th,
 .matriz-responsabilidades td { height: var(--row-comfortable); padding: var(--space-1); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; }
 .matriz-responsabilidades thead th { height: var(--row-relaxed); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .matriz-responsabilidades thead th:first-child { position: sticky; left: 0; z-index: 3; width: calc(var(--column-context) - var(--space-3) - 2px); padding-left: var(--space-4); text-align: left; }
-.matriz-responsabilidades thead th:last-child { position: sticky; right: 0; z-index: 3; width: calc(var(--column-label) + var(--space-2)); border-right: 0; }
+/* Estado en un renglón («Concentración alta», «Funciones repartidas»): antes
+   se partía en dos y el punto quedaba suelto entre ellos. */
+.matriz-responsabilidades thead th:last-child { position: sticky; right: 0; z-index: 3; width: calc(var(--column-label) + var(--space-7)); border-right: 0; }
 /* Encabezado de columna = identidad de proyecto (ícono + nombre + código).
    Se anula el uppercase/tracking del th para el lockup, que se abrevia dentro
    de su columna en lugar de invadir la siguiente. */
@@ -50,9 +54,9 @@
 .matriz-asignar svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-responsabilidades tbody td:last-child { position: sticky; right: 0; z-index: 2; border-right: 0; background: var(--surface); }
 .matriz-estado { display: grid; grid-template-columns: calc(var(--space-2) - 2px) 1fr; align-items: center; gap: 1px var(--space-1); text-align: left; }
-.matriz-estado i { grid-row: 1 / 3; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }
-.matriz-estado strong { font-size: var(--text-micro); }
-.matriz-estado small { color: var(--text-faint); font-size: var(--text-micro); }
+.matriz-estado i { grid-row: 1; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }
+.matriz-estado strong { font-size: var(--text-micro); white-space: nowrap; }
+.matriz-estado small { grid-column: 2; color: var(--text-faint); font-size: var(--text-micro); }
 /* La leyenda baja a otra línea cuando no cabe: en una sola fila medía
    1025 px dentro de un panel de 760 (a 900 px) y el panel la recortaba. */
 .matriz-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; min-height: var(--h-cta); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); }
