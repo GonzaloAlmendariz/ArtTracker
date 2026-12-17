@@ -709,6 +709,9 @@
      que dejaba media pantalla vacía. */
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
   .app-shell .capacity-forecast .grafico { height: auto; }
+  /* En PC las tarjetas por persona van en una fila deslizable; en el
+     teléfono vuelven a dos columnas para leerlas todas sin deslizar. */
+  .app-shell .capacity-horizon-summary { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
 }
 
 /* Panel lateral del teléfono (dueño, 13 dic 2026): como el cajón de
