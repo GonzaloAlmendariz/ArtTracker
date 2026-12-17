@@ -1306,6 +1306,16 @@ svg.lucide { stroke-width: 1.5; }
   select,
   textarea,
   [contenteditable="true"] { font-size: max(16px, 1em); }
+  /* En los formularios, los <select> y campos con .input quedaban en 13 px
+     (.input gana a `select` por especificidad) y Safari acercaba la página al
+     tocarlos (17 dic). Dentro de un diálogo se fuerza con más peso. */
+  :root dialog :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { font-size: max(16px, 1em); }
+}
+/* En el teléfono, los campos de un formulario miden lo mismo que la fecha y la
+   hora (44 px): antes convivían cajas de 28 px con otras de 44 en la misma
+   hoja. */
+@media (pointer: coarse) and (max-width: 767px) {
+  :root dialog :is(input.input, select) { min-height: var(--toque-minimo); }
 }
 /* Siempre, no solo instalada (dueño, 12 dic: «la parte superior no se puede
    observar»): con viewport-fit=cover, Safari de iOS también dibuja la página
