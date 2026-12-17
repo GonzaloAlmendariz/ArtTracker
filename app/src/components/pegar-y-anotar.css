@@ -70,7 +70,12 @@
 .escribir-nota-destino.is-falta { background: var(--warn-bg); border-color: transparent; color: var(--warn-fg); }
 .escribir-nota-cuenta { flex: none; color: var(--text-faint); }
 @media (max-width: 767px) {
-  .escribir-nota-editor .editor-rico-superficie { min-height: clamp(calc(var(--row-tall) * 3), 28vh, calc(var(--row-tall) * 5)); max-height: 40vh; }
+  /* «Escribir nota» en el teléfono ocupa la hoja entera y el lienzo crece
+     hasta llenarla: se escribe como en Notas de iOS, no en una cajita. */
+  dialog.astryx-dialog:modal:has(.escribir-nota-editor) { height: 94dvh; }
+  /* El subtítulo lo dice el pie («Pone un encabezado…»); aquí cede su lugar. */
+  dialog.astryx-dialog:modal:has(.escribir-nota-editor) .app-dialog-header .astryx-text[data-color="secondary"] { display: none; }
+  .escribir-nota-editor .editor-rico-superficie { min-height: max(calc(var(--row-tall) * 4), calc(94dvh - 21rem)); max-height: none; }
   /* «Proyecto» y la cuenta arriba; a dónde irá, debajo y a todo el ancho. */
   .escribir-nota-pie { flex-wrap: wrap; }
   .escribir-nota-cuenta { margin-left: auto; }
