@@ -1320,6 +1320,13 @@ svg.lucide { stroke-width: 1.5; }
      a una fecha de 44 px). */
   :root .app-main .field > input.input { min-height: var(--toque-minimo); }
 }
+/* iPad con dedo: los mismos campos a la altura de sus botones y de la fecha
+   (36 px). En «Registrar reunión particular» el título medía 30 junto a una
+   fecha de 36 y los rótulos quedaban desalineados (17 dic). */
+@media (pointer: coarse) and (min-width: 768px) {
+  :root dialog :is(input.input, select),
+  :root .app-main .field > input.input { min-height: var(--h-cta); }
+}
 /* Siempre, no solo instalada (dueño, 12 dic: «la parte superior no se puede
    observar»): con viewport-fit=cover, Safari de iOS también dibuja la página
    bajo la barra de estado cuando se abre desde el navegador o como «web app»
