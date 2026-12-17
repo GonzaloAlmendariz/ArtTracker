@@ -378,7 +378,7 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
    rótulos partidos, los dos botones a lo ancho en una fila y el aviso abajo. */
 @media (max-width: 767px) {
   .cierre-banda { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); }
-  .cierre-banda-dia, .cierre-metricas, .cierre-aviso { grid-column: 1 / -1; }
+  .cierre-banda-dia, .cierre-metricas, .cierre-aviso, .cierre-reportes { grid-column: 1 / -1; }
   .cierre-metricas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) 0; }
   .cierre-metricas > div { min-width: 0; padding-inline: var(--space-2); }
   .cierre-metricas > div:nth-child(odd) { border-left: 0; padding-left: 0; }
