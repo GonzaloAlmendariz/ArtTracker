@@ -292,15 +292,17 @@ export function personaDelEspacio(data, { elegida = null, sesion = null, demo = 
 export const GRUPOS_MI_DIA = Object.freeze([
   { id: 'atrasado', titulo: 'Atrasado' },
   { id: 'hoy', titulo: 'Hoy' },
+  { id: 'curso', titulo: 'En curso' },
   { id: 'semana', titulo: 'Esta semana' },
   { id: 'despues', titulo: 'Más adelante' },
 ]);
 
+// «Hoy» es lo que vence o empieza hoy y lo devuelto para corregir; lo que
+// sigue en curso y termina después va aparte, para que «para hoy» no mienta.
 export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
-  const grupos = { atrasado: [], hoy: [], semana: [], despues: [] };
+  const grupos = { atrasado: [], hoy: [], curso: [], semana: [], despues: [] };
   if (!personaId) return { grupos, total: 0 };
   const finSemana = addDays(hoy, 6);
-  const limite = addDays(hoy, dias);
   const espacio = espacioDe(data, personaId, hoy, { dias });
   const grupoDe = (fecha, atraso) => {
     if (atraso) return 'atrasado';
@@ -312,23 +314,30 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     if (x.estado.tono === 'revision') continue;
     const fecha = x.fecha && ISO.test(x.fecha) ? x.fecha : null;
     // Lo que volvió con observaciones se corrige ya, aunque su fecha original
-    // quede lejos.
+    // quede lejos. Los productos son pocos: todos se ven, aunque su fecha esté
+    // lejos (van a «Más adelante»).
     const vuelta = x.estado.tono === 'espera';
-    if (fecha && fecha > limite && !x.estado.atraso && !vuelta) continue;
     grupos[vuelta ? 'hoy' : grupoDe(fecha, x.estado.atraso)].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: x.estado.texto, tono: x.estado.tono,
     });
   }
+  // Una actividad que se llama igual que un producto del mismo proyecto (la
+  // serie de reportes, por ejemplo) es el mismo trabajo: se ve una vez.
+  const nombreProducto = new Set(Object.values(grupos).flat().map((x) => `${x.proyectoId}|${String(x.nombre).trim().toLowerCase()}`));
   for (const a of espacio.cronograma) {
     // Lo que espera a otra persona no está en sus manos ni es atraso suyo.
     if (a.espera) continue;
-    // Lo en curso es de hoy aunque termine después; lo que empieza, va por
-    // su inicio.
-    const fecha = a.enCurso ? hoy : (a.inicio ?? a.fin);
-    grupos[grupoDe(fecha, a.atraso)].push({
+    if (nombreProducto.has(`${a.proyectoId}|${String(a.nombre).trim().toLowerCase()}`)) continue;
+    // Lo en curso que termina hoy es de hoy; si termina después, va en
+    // «En curso». Lo que empieza, va por su inicio.
+    const grupo = a.atraso ? 'atrasado'
+      : a.enCurso ? (a.fin <= hoy ? 'hoy' : 'curso')
+        : grupoDe(a.inicio ?? a.fin, false);
+    grupos[grupo].push({
       clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, proyectoId: a.proyectoId, ruta: a.ruta,
-      orden: a.atraso ? a.fin : fecha, texto: a.texto, tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
+      orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
+      tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
     });
   }
   for (const id of Object.keys(grupos)) grupos[id].sort((x, y) => String(x.orden).localeCompare(String(y.orden)));

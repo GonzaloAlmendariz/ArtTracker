@@ -13,6 +13,8 @@ import BarraSuperior from '../components/BarraSuperior.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { esPublicoEquipo, SECCIONES_DEL_EQUIPO } from './destinos.js';
+import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
+import { participaEn } from '../lib/operaciones/equipo.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -755,10 +757,19 @@ function Shell({ tema, onCambiarTema }) {
       'proyectos:insumos-entregables': enRevision ? { total: enRevision, tono: 'revision', texto: `${enRevision} en revisión` } : null,
     };
   }, [data, proyectoContextoId]);
+  // En la vista del equipo, la lista de proyectos muestra solo los suyos
+  // (vistas por rol, E2); los demás están en Mis proyectos › Otros proyectos.
+  const personaEquipo = usePersonaDelEquipo(data);
+  const delEquipo = esPublicoEquipo(data?.ajustes);
+  const proyectosDeLaLista = useMemo(() => {
+    const todos = data?.proyectos ?? [];
+    if (!delEquipo || !personaEquipo) return todos;
+    return todos.filter((p) => p.id === proyectoContextoId || participaEn(data, p, personaEquipo));
+  }, [data, delEquipo, personaEquipo, proyectoContextoId]);
   const objetoProyectos = useMemo(() => ({
     conteos: conteosProyecto,
     proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
-    proyectos: data?.proyectos ?? [],
+    proyectos: proyectosDeLaLista,
     recientes,
     fijados: data?.ajustes?.proyectosFijados ?? [],
     onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
@@ -766,7 +777,7 @@ function Shell({ tema, onCambiarTema }) {
     onNuevo: soloLectura ? null : () => navigate(`${proyectoContextoId
       ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
       : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto, soloLectura]);
+  }), [data?.proyectos, proyectosDeLaLista, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto, soloLectura]);
 
   // Exportar e importar corren de a uno: un segundo clic mientras el primero
   // trabaja no abre otro diálogo.

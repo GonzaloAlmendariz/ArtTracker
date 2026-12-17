@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from '../../lib/domain.js';
-import { misProyectos, personaDelEspacio } from '../../lib/que-te-toca.js';
+import { misProyectos } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { IconEntregable, IconEnCurso, IconEstadoPorVencer } from '../../lib/icons.js';
-import { usePersonaSesion } from '../../lib/use-persona-sesion.js';
+import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 import './mis-proyectos.css';
@@ -20,10 +20,7 @@ const rutaFicha = (id) => `/proyectos/${encodeURIComponent(id)}/ficha`;
 export default function MisProyectos({ navegar }) {
   const { data } = useStore();
   const hoy = hoyISO();
-  const sesion = usePersonaSesion();
-  const personaId = personaDelEspacio(data, { sesion, demo: Boolean(import.meta.env?.DEV) })
-    // La demo sin sesión: la primera persona con trabajo, para ver la pantalla.
-    ?? (import.meta.env?.DEV ? (data.responsables ?? []).find((r) => r.estado !== 'retirado')?.id ?? null : null);
+  const personaId = usePersonaDelEquipo(data);
   const { mios, otros } = useMemo(() => misProyectos(data, personaId, hoy), [data, personaId, hoy]);
   const otrosProductos = otros.reduce((n, g) => n + g.productos.length, 0);
 

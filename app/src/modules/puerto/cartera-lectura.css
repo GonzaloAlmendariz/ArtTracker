@@ -86,3 +86,13 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 }
 .cartera-frente:hover { background: var(--surface-deep); }
 .cartera-frente small { color: var(--text-soft); font-size: var(--text-note); }
+/* Plegable: una flecha a la derecha dice que se abre (gira al abrir). */
+.cartera-medidas > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }
+.cartera-medidas > summary::-webkit-details-marker { display: none; }
+.cartera-medidas > summary::after {
+  content: ""; margin-left: auto; width: 0.5rem; height: 0.5rem; flex: none;
+  border-right: 1.5px solid var(--text-soft); border-bottom: 1.5px solid var(--text-soft);
+  transform: translateY(-25%) rotate(45deg); transition: transform var(--dur-fast, 150ms) ease;
+}
+.cartera-medidas[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .cartera-medidas > summary::after { transition: none; } }

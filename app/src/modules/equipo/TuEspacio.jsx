@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { hoyISO } from '../../lib/domain.js';
@@ -12,7 +12,7 @@ import { IconEnCurso, IconEntregable, IconPendiente, IconEstadoPorVencer } from 
 import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
 import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
-import { usePersonaSesion } from '../../lib/use-persona-sesion.js';
+import { personaDemoRecordada, recordarPersonaDemo, usePersonaSesion } from '../../lib/use-persona-sesion.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
@@ -25,12 +25,14 @@ const fechaConDia = (iso) => {
 };
 const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
 
-// Una frase que se lee de un vistazo: «2 con atraso y 3 para hoy».
+// Una frase que se lee de un vistazo: «1 con atraso, 2 para hoy y 3 en curso».
 function fraseMiDia(dia) {
   const a = dia.grupos.atrasado.length;
   const h = dia.grupos.hoy.length;
-  const partes = [a && `${a} con atraso`, h && `${h} para hoy`].filter(Boolean);
-  if (partes.length) return `${partes.join(' y ')}.`.replace(/^./, (c) => c.toUpperCase());
+  const c = dia.grupos.curso?.length ?? 0;
+  const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
+  const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
+  if (partes.length) return h || c ? `${unir(partes)}.` : `${unir(partes)} y nada nuevo para hoy.`;
   return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
 }
 
@@ -64,7 +66,11 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   // propio espacio; mirar el de otra persona es de coordinación. (La demo
   // ?demo=equipo, solo en desarrollo, deja elegir para revisar la pantalla.)
   const puedeElegir = Boolean(onPersona) && (!equipo || (import.meta.env?.DEV && !sesion));
-  const personaId = personaDelEspacio(data, { elegida: puedeElegir ? elegida : null, sesion, demo: Boolean(import.meta.env?.DEV) });
+  const demoEquipo = equipo && puedeElegir;
+  const personaId = personaDelEspacio(data, {
+    elegida: puedeElegir ? (elegida ?? (demoEquipo ? personaDemoRecordada() : null)) : null, sesion, demo: Boolean(import.meta.env?.DEV),
+  });
+  useEffect(() => { if (demoEquipo && personaId) recordarPersonaDemo(personaId); }, [demoEquipo, personaId]);
   const activas = useMemo(() => (data.responsables ?? []).filter((r) => r.estado !== 'retirado'), [data.responsables]);
   const persona = activas.find((r) => r.id === personaId) ?? null;
   const dia = useMemo(() => miDia(data, personaId, hoy), [data, personaId, hoy]);
@@ -109,10 +115,10 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
           ) : (
             <div className="lista-lectura mi-dia">
               {conRutinas && (
-                <>
+                <div className="mi-dia-lado">
                   <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />
                   <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
-                </>
+                </div>
               )}
               <section className="panel hoy-principal mi-dia-lista" aria-labelledby="mi-dia-frase">
                 <p id="mi-dia-frase" className="mi-dia-frase">{fraseMiDia(dia)}</p>

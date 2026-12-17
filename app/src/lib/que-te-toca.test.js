@@ -147,8 +147,10 @@ test('mi día: actividades y productos en una sola lista, cada uno una vez (vist
   const r = miDia(datos(), 'ana', HOY);
   const nombres = (g) => r.grupos[g].map((x) => x.nombre);
   assert.deepEqual(nombres('atrasado'), ['Informe', 'Limpieza']);
-  // Lo que volvió con observaciones y lo en curso son de hoy.
-  assert.deepEqual(nombres('hoy').sort(), ['Campo', 'Cuestionario']);
+  // Lo que volvió con observaciones es de hoy; lo en curso que termina
+  // después va aparte.
+  assert.deepEqual(nombres('hoy'), ['Cuestionario']);
+  assert.deepEqual(nombres('curso'), ['Campo']);
   assert.deepEqual(nombres('semana'), []);
   const todos = Object.values(r.grupos).flat().map((x) => x.clave);
   assert.equal(new Set(todos).size, todos.length, 'nada se repite');
@@ -169,6 +171,20 @@ test('mi día: lo que espera a otra persona no es atraso, y lo devuelto se ve au
   const nombres = (g) => r.grupos[g].map((x) => x.nombre);
   assert.deepEqual(nombres('atrasado'), ['Informe']);
   assert.ok(nombres('hoy').includes('Cuestionario'));
+});
+
+test('mi día: un producto con fecha lejana igual se ve, en «Más adelante»', () => {
+  const d = datos();
+  d.proyectos[0].entregables.push({ id: 'e5', nombre: 'Tablas finales', fecha: '2026-11-30', estado: 'pendiente', responsableIds: ['ana'] });
+  const r = miDia(d, 'ana', HOY);
+  assert.deepEqual(r.grupos.despues.map((x) => x.nombre), ['Tablas finales']);
+});
+
+test('mi día: la actividad que se llama como un producto del proyecto se ve una vez', () => {
+  const d = datos();
+  d.macros.push({ id: 'm4', proyectoId: 'p1', nombre: 'Informe', inicio: '2026-07-15', fin: '2026-07-18', estado: 'pendiente', responsableIds: ['ana'] });
+  const r = miDia(d, 'ana', HOY);
+  assert.deepEqual(Object.values(r.grupos).flat().filter((x) => x.nombre === 'Informe').map((x) => x.tipo), ['producto']);
 });
 
 test('mis proyectos: solo donde participa, con su próximo producto y actividad (vistas por rol, E2)', () => {
