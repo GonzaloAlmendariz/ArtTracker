@@ -1460,3 +1460,20 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
     inset: 0; left: 0; top: 0; width: auto; height: auto; translate: none;
   }
 }
+
+/* Registrar reunión de estatus en el teléfono (17 dic): la hoja entera se
+   desplaza de corrido y la lista ya no es una cajita con scroll propio (se
+   veían dos proyectos y 60 px del editor). El subtítulo y la explicación de
+   la lista los dice la guía de la página; la cuenta «0 de 4» queda. */
+@media (max-width: 767px) {
+  dialog.astryx-dialog:modal:has(.reunion-form) { height: 94dvh; }
+  dialog.astryx-dialog:modal:has(.reunion-form) .app-dialog-header .astryx-text[data-color="secondary"] { display: none; }
+  .reunion-form { grid-template-rows: none; align-content: start; }
+  .reunion-proyectos { grid-template-rows: none; min-height: 0; overflow: visible; }
+  .reunion-lista { overflow: visible; }
+  .reunion-proyectos-head p { display: none; }
+  .reunion-proyecto-editor > .editor-rico { min-height: calc(var(--row-tall) * 5); }
+  /* «Sin aprobar (1)» y su aviso partían en 2×2: aviso en su renglón, bajo el nombre. */
+  .reunion-grupo-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: 0; padding-block: var(--space-2); }
+  .reunion-grupo-toggle small { grid-column: 2; margin-left: 0; }
+}
