@@ -402,6 +402,16 @@
    bajaba bajo el título y quedaba entre el título y el resumen. */
 .ficha-region-propuesta .view-region-head { flex-wrap: nowrap; align-items: flex-start; }
 .ficha-region-propuesta .view-region-head-copy { flex: 1 1 auto; min-width: 0; }
+/* El título usa todo el ancho: «Editar» se alinea con el antetítulo
+   («Alcance») y no le quita columna al título, que en media tarjeta de iPad
+   partía «Propuesta / técnica y alcance» en dos renglones. */
+.ficha-region-propuesta .view-region-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-content: center;
+}
+.ficha-region-propuesta .view-region-head-copy { display: contents; }
+.ficha-region-propuesta .view-region-head-copy .micro-label { grid-column: 1; grid-row: 1; align-self: start; }
+.ficha-region-propuesta .view-region-head-copy .section-title { grid-column: 1 / -1; grid-row: 2; }
+.ficha-region-propuesta .view-region-actions { grid-column: 2; grid-row: 1; align-self: start; margin-block: calc(-1 * var(--space-2)); }
 .ficha-propuesta-area { height: 100%; min-height: var(--row-tall); resize: none; }
 @container proyecto (max-width: 860px) {
   .ficha-columnas {
