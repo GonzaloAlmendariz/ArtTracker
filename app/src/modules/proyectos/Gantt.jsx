@@ -868,7 +868,9 @@ export default function Gantt({
       left: Math.round(destino / diaW) * diaW,
       behavior: 'instant',
     });
-    setInicioVisible(Math.round(destino / diaW));
+    // Del desplazamiento real: el navegador recorta el pedido si no hay
+    // tanto para desplazar (ventana corta), y entonces se ve desde el día 0.
+    setInicioVisible(Math.round(el.scrollLeft / diaW));
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
   // M6: al cambiar de escala las barras saltaban a su nueva posición. Las
