@@ -1959,11 +1959,13 @@
   /* Del ancho de su texto: si llenara la barra no tendría dónde correrse. */
   flex: 0 1 auto; max-width: 100%;
 }
-/* Celular: sin el texto de sangría suelto en los nombres de las fases
-   («Planifica-ción e…»). */
+/* Celular: el nombre de la fase solo se parte con guion si una palabra no
+   cabe en el renglón («Planifica-ción»; sin guion se cortaba en
+   «Planificació»), y llega a tres renglones para no terminar en «e…». */
 @media (max-width: 767px) {
   .app-shell .gantt-row.is-etapa .gantt-label-text,
-  .app-shell .gantt-fase-resumen strong { hyphens: none; }
+  .app-shell .gantt-fase-resumen strong { hyphens: auto; hyphenate-limit-chars: 10 5 4; }
+  .app-shell .gantt-fase-resumen strong { -webkit-line-clamp: 3; max-height: 3.75em; }
 }
 
 
