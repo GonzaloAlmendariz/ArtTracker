@@ -443,6 +443,7 @@
   .editor-rico-herramientas { order: -1; margin-left: 0; flex-wrap: nowrap; padding-right: var(--space-1); margin-right: var(--space-1); border-right: 1px solid var(--border); }
   .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; justify-content: center; min-width: var(--h-control-standard); height: var(--h-control-standard); }
   .editor-rico-herramienta kbd { font-size: var(--text-caption); min-width: calc(var(--space-6) + var(--space-1)); height: calc(var(--space-6) + var(--space-1)); }
-  .editor-rico-barra > .editor-rico-extra { margin-left: var(--space-2); padding-right: var(--space-6); }
-  .editor-rico-barra > .editor-rico-grupo:last-of-type { padding-right: var(--space-6); }
+  .editor-rico-barra > .editor-rico-extra { margin-left: var(--space-2); }
+  /* Hueco al final para que el último botón salga del desvanecido. */
+  .editor-rico-barra::after { content: ''; flex: none; width: var(--space-6); height: 1px; }
 }
