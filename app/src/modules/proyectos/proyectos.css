@@ -770,6 +770,15 @@
 .acts-fila:hover > :is(.acts-editar, .acts-rapida),
 :is(.acts-editar, .acts-rapida):focus-visible,
 .acts-fila:focus-within > :is(.acts-editar, .acts-rapida) { opacity: 1; }
+/* Sin puntero que pase por encima (iPad, teléfono) las acciones escondidas
+   eran tres botones invisibles de 36 px por fila: se tocaban sin verse y le
+   quitaban 130 px al nombre, que en el iPad vertical se partía en dos
+   renglones. Al dedo, el lápiz queda a la vista y las acciones rápidas
+   (duplicar, ver en el cronograma) se dejan al diálogo de la fila. */
+@media (hover: none) {
+  .acts-rapida { display: none; }
+  .acts-editar { opacity: 1; color: var(--text-faint); }
+}
 .acts-fila:has(> .acts-edicion) > :not(.acts-edicion, .acts-drag, .activity-completion-trigger, .activity-completion) { display: none; }
 .acts-edicion {
   flex: 1; min-width: 0;
