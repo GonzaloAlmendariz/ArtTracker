@@ -77,3 +77,14 @@
   .rutina-proyecto { grid-template-columns: minmax(0, 1fr); }
   .rutina-cabeza, .hoy-lectura .rutina-lista { padding-inline: var(--space-4); }
 }
+
+/* Pregunta de la semana (17 dic): en el carril de PC (≈330 px) las tres
+   respuestas quedaban apiladas una bajo otra junto a un nombre partido en dos;
+   en el teléfono, de anchos distintos. Ahora son tres partes iguales a lo
+   ancho y, si la caja es angosta, el proyecto va arriba y ellas debajo. */
+.rutina { container: rutina / inline-size; }
+.rutina-proyecto .rutina-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rutina-proyecto .rutina-opcion { padding-inline: var(--space-2); text-align: center; }
+@container rutina (max-width: 560px) {
+  .rutina-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
