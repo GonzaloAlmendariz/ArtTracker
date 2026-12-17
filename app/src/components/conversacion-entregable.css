@@ -42,7 +42,7 @@
   .conversacion-borrar { opacity: 0; transition: opacity var(--mov-rapido) var(--ease-std); }
   .conversacion-mensaje:is(:hover, :focus-within) .conversacion-borrar { opacity: 1; }
 }
-.conversacion-vacia { margin: 0; color: var(--text-soft); }
+.conversacion-vacia { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.45; }
 /* El cuadro para escribir es una sola caja con «Enviar» dentro, abajo a la
    derecha, como en el chat del equipo; el foco se marca en la caja entera. */
 .conversacion-escribir {
