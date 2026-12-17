@@ -652,13 +652,14 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         modes={vista === 'carga-actual' || vista === 'disponibilidad' ? <ModosCarga actual={vista} /> : null}
         meta={<Cifras items={vista === 'carga-actual'
           ? [
-            { valor: stats.total, etiqueta: stats.total === 1 ? 'integrante' : 'integrantes' },
-            { valor: stats.abiertas, etiqueta: stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas' },
-            { valor: stats.enCurso, etiqueta: 'en curso' },
+            // Equipo vacío (17 dic): sin «0 integrantes 0 actividades 0 en curso».
+            stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'integrante' : 'integrantes' },
+            stats.abiertas > 0 && { valor: stats.abiertas, etiqueta: stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas' },
+            stats.enCurso > 0 && { valor: stats.enCurso, etiqueta: 'en curso' },
           ]
           : vista === 'cobertura'
             ? [
-              { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
+              matriz.funciones > 0 && { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
               // Avisos solo cuando hay algo que avisar (17 dic): «0 participaron sin función».
               matriz.historicas > 0 && { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
               matriz.proyectosSinCoordinacion > 0 && { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
@@ -669,7 +670,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
               ]
               : [
-                { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
+                stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
                 // Lo que vale cero no se dice (vistas por rol, 17 dic).
                 stats.retirados > 0 && { valor: stats.retirados, etiqueta: stats.retirados === 1 ? 'retirado' : 'retirados' },
                 gestion.grupos > 0 && { valor: gestion.grupos, etiqueta: gestion.grupos === 1 ? 'grupo' : 'grupos' },

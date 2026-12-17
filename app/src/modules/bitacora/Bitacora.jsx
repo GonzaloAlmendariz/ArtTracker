@@ -309,7 +309,7 @@ export default function Bitacora({
             <ViewRegion
               eyebrow="Bitácora del área"
               title="Entradas por fecha"
-              meta={`${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`}
+              meta={nEntradas > 0 ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}` : null}
               label="Entradas de la bitácora por fecha"
               className="bitacora-region"
               center={nEntradas === 0}

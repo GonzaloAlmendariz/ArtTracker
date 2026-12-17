@@ -105,7 +105,7 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
       title={estado.titulo}
       description={estado.pregunta?.texto ? `${estado.periodo}. ${estado.pregunta.texto}.` : estado.periodo}
       meta={<Cifras items={[
-        { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
+        estado.filas.length > 0 && { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
         estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },
       ].filter(Boolean)} />}
       actions={(
