@@ -168,5 +168,7 @@
    medias y el detalle vacío («Selecciona un proyecto») ocupaba media
    pantalla. Cada uno mide lo que dice y la vista se desplaza. */
 @media (min-width: 601px) and (max-width: 1024px) {
-  .salud-layout { grid-auto-rows: max-content; align-content: start; }
+  /* El marco del workbench recorta (overflow: clip): la grilla se desplaza
+     por dentro para que lo que pase del alto siga a mano. */
+  .salud-layout { grid-auto-rows: max-content; align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }

@@ -499,7 +499,7 @@
    la gráfica mide lo que dibuja (ancho real, alto propio) y la vista se
    desplaza, como en el teléfono. */
 @media (min-width: 768px) and (max-width: 1024px) {
-  .app-shell .capacity-diagnosis-workbench { grid-auto-rows: max-content; align-content: start; }
+  .app-shell .capacity-diagnosis-workbench { grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
   .app-shell .capacity-forecast .grafico { height: auto; }
   /* Cinco tarjetas en 650 px: la píldora del nivel se cortaba en el borde
