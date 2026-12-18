@@ -1128,7 +1128,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const hoy = hoyISO();
   const actividadesAbiertas = [
     ...macros.map((m) => ({ id: m.id, nombre: m.nombre, fecha: m.fin ?? m.inicio, estado: m.estado, tipo: 'Macro' })),
-    ...micros.map((mi) => ({ id: mi.id, nombre: mi.nombre, fecha: mi.fecha, estado: mi.estado, tipo: 'Micro' })),
+    // La micro lleva el nombre de su macro: «Borrador» solo no dice de qué.
+    ...micros.map((mi) => ({ id: mi.id, nombre: mi.nombre, fecha: mi.fecha, estado: mi.estado, tipo: 'Micro', madre: macros.find((m) => m.id === mi.macroId)?.nombre ?? null })),
   ].filter((item) => item.estado !== 'hecha' && item.fecha)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const proximoHito = actividadesAbiertas.find((item) => item.fecha >= hoy) ?? actividadesAbiertas[0] ?? null;
@@ -1592,7 +1593,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     se dice «vencido», no «próximo». */}
                 <span className="micro-label">{hitoVencido ? (vistaDelEquipo ? 'Hito pendiente' : 'Hito vencido') : 'Próximo hito'}</span>
                 <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{vistaDelEquipo ? 'Actividad' : proximoHito.tipo} del {fmtCorto(proximoHito.fecha)}{hitoVencido ? (vistaDelEquipo ? `, debía terminar hace ${contar(diasHito, 'día', 'días')}` : `, venció hace ${contar(diasHito, 'día', 'días')}`) : ''}</small>
+                <small className="tnum">{proximoHito.madre ? `${proximoHito.madre}, ${fmtCorto(proximoHito.fecha)}` : `${vistaDelEquipo ? 'Actividad' : proximoHito.tipo} del ${fmtCorto(proximoHito.fecha)}`}{hitoVencido ? (vistaDelEquipo ? `, debía terminar hace ${contar(diasHito, 'día', 'días')}` : `, venció hace ${contar(diasHito, 'día', 'días')}`) : ''}</small>
               </p>
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
@@ -1624,13 +1625,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     ]}
                   />
                 </div>}
-                <div className="ficha-entregables-chips">
+                {/* Todos pendientes: «6 pendientes» bajo «6 entregables» repite la cifra. */}
+                {entregablesPor.pendiente !== proyecto.entregables.length && <div className="ficha-entregables-chips">
                   {ESTADO_ENTREGABLE.map((estado) => entregablesPor[estado] > 0 && (
                     <MarcaEstado key={estado} tono={TONO_ENTREGABLE[estado]} className="tnum">
                       {entregablesPor[estado]} {pluralEstado(ESTADO_ENTREGABLE_LABEL[estado]?.toLocaleLowerCase('es') ?? '', entregablesPor[estado])}
                     </MarcaEstado>
                   ))}
-                </div>
+                </div>}
                 {siguienteEntregable ? (
                   <p className="ficha-resumen-hito">
                     <span className="micro-label">Próximo {palabraProducto}</span>
