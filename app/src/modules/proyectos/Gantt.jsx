@@ -2110,7 +2110,7 @@ export default function Gantt({
                             contener otros botones (lectores de pantalla las perdían). */}
                         <div className="gantt-barra-marco">
                         <div
-                          className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} ${interna ? 'es-interna' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
+                          className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} ${f.kind === 'micro' && !etiquetaDentro ? 'es-corta' : ''} ${interna ? 'es-interna' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
@@ -2137,7 +2137,7 @@ export default function Gantt({
                             data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}{r && <span className="gantt-barra-persona">{r.corto}</span>}</span>}
                         </div>
                           {!readOnly && f.kind === 'macro' && !evento && (
-                            <span className="gantt-asa is-izq" title="Estirar el inicio"
+                            <span className="gantt-asa is-izq"
                               role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}
                               onKeyDown={(e) => {
                                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -2147,7 +2147,6 @@ export default function Gantt({
                               onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
                           )}
                           {!readOnly && !evento && <span className="gantt-asa is-der"
-                            title={f.kind === 'micro' ? 'Duración: de 1 a 4 días' : 'Estirar el fin'}
                             role="button" tabIndex={0}
                             aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y cuatro días' : 'un día'}`}
                             onKeyDown={(e) => {
