@@ -2068,3 +2068,44 @@
 .gantt-inspector-margen.is-critico dd > strong { color: var(--danger-fg); }
 .gantt-inspector-margen.is-ajustado dd > strong { color: var(--warn-fg); }
 .gantt-inspector-alert { white-space: nowrap; }
+
+/* Barra de controles del cronograma (18 dic, «este contenedor se puede ver
+   mucho mejor»): una sola superficie tranquila. Los grupos de vista son
+   pistas suaves sin borde propio; listas y botones van sin caja hasta que
+   se pasa el cursor o tienen un filtro activo. Así no compiten diez cajas. */
+.gantt-toolbar.gantt-barra {
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--surface);
+  box-shadow: none;
+  padding: var(--space-1) var(--space-2);
+}
+.gantt-toolbar.gantt-barra .seg-switch {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--surface-mist) 80%, var(--surface));
+  padding: 2px;
+}
+.gantt-toolbar.gantt-barra .seg-switch-pildora,
+.gantt-toolbar.gantt-barra .seg-switch button.is-active:not(.con-pildora *) {
+  box-shadow: var(--shadow-low), 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent);
+}
+.gantt-toolbar.gantt-barra .seg-switch button { font-weight: 500; }
+.gantt-toolbar.gantt-barra .seg-switch button.is-active { font-weight: 600; }
+.gantt-toolbar.gantt-barra .seg-switch button:hover:not(.is-active) { background: transparent; color: var(--text); }
+.gantt-toolbar.gantt-barra .btn-ghost:not(.is-active),
+.gantt-toolbar.gantt-barra .view-filter:not(.is-active) select,
+.gantt-toolbar.gantt-barra .gantt-owner-filter:not(.is-active) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+.gantt-toolbar.gantt-barra .gantt-owner-filter:not(.is-active) select { border-color: transparent; background-color: transparent; }
+.gantt-toolbar.gantt-barra .gantt-owner-filter:not(.is-active) select:hover { background-color: color-mix(in srgb, var(--surface-mist) 80%, var(--surface)); }
+.gantt-toolbar.gantt-barra .gantt-owner-filter.is-active select { border-color: var(--primary-border); background-color: var(--primary-soft); color: var(--primary); }
+.gantt-toolbar.gantt-barra .btn-ghost:not(.is-active):hover,
+.gantt-toolbar.gantt-barra .view-filter:not(.is-active) select:hover {
+  background-color: color-mix(in srgb, var(--surface-mist) 80%, var(--surface));
+}
+.gantt-toolbar.gantt-barra .btn-ghost:not(.is-active),
+.gantt-toolbar.gantt-barra .view-filter:not(.is-active) select,
+.gantt-toolbar.gantt-barra .gantt-owner-filter:not(.is-active) select { font-weight: 500; color: var(--text-soft); }
+.gantt-toolbar.gantt-barra .gantt-barra-sep { height: var(--space-4); background: color-mix(in srgb, var(--border) 70%, transparent); }

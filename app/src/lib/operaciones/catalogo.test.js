@@ -347,3 +347,15 @@ test('reunion.registrar por la sesión web firma con la persona, nunca con «Mi 
   assert.equal(conPersona.datos.bitacora.find((n) => n.id === conPersona.id).autorId, otra);
   assert.equal(conPersona.registro.autorId, otra);
 });
+
+test('entregable.renombrar: un agente cambia el nombre sin tocar la fecha', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => (x.entregables ?? []).length);
+  const e = p.entregables[0];
+  const r = aplicar(d, { op: 'entregable.renombrar', args: { proyectoId: p.id, entregableId: e.id, nombre: ' Tablas de frecuencias y cruces ' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nuevo = r.datos.proyectos.find((x) => x.id === p.id).entregables.find((x) => x.id === e.id);
+  assert.equal(nuevo.nombre, 'Tablas de frecuencias y cruces');
+  assert.equal(nuevo.fecha, e.fecha);
+  assert.equal(previsualizar(r.datos, { op: 'entregable.renombrar', args: { proyectoId: p.id, entregableId: e.id, nombre: 'Tablas de frecuencias y cruces' } }, ctx).codigo, 'sin_efecto');
+});

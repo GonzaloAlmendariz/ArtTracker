@@ -101,7 +101,15 @@
 .espacio-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .espacio-nota { font-size: var(--text-caption); color: var(--text-soft); }
-.espacio-nota > summary { cursor: pointer; width: fit-content; color: var(--text-soft); font-weight: 600; }
+.espacio-nota > summary { cursor: pointer; width: fit-content; color: var(--text-soft); font-weight: 600; list-style: none; }
+/* El mismo «›» que gira de los desplegables de Revisión, no el triángulo
+   del navegador (18 dic). */
+.espacio-nota > summary::-webkit-details-marker { display: none; }
+.espacio-nota > summary::before {
+  content: "›"; color: var(--text-faint); margin-right: var(--space-2);
+  display: inline-block; transition: transform var(--duracion-corta, 120ms) ease;
+}
+.espacio-nota[open] > summary::before { transform: rotate(90deg); }
 .espacio-nota > p { margin: var(--space-2) 0 0; line-height: 1.45; }
 
 .espacio-vacio { font-size: var(--text-caption); color: var(--text-faint); }
@@ -152,7 +160,7 @@
 .espacio-pie-nota { margin-right: auto; font-size: var(--text-caption); color: var(--text-faint); }
 
 @media (prefers-reduced-motion: reduce) {
-  .espacio-nav-item, .espacio-desplegable > summary::before { transition: none; }
+  .espacio-nav-item, .espacio-desplegable > summary::before, .espacio-nota > summary::before { transition: none; }
 }
 
 /* Teléfono y ventanas angostas: secciones arriba, como fila deslizable. */

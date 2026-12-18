@@ -137,6 +137,17 @@
   /* Igual con varias personas: «2 responsables» ocupaba un tercio de la fila
      y el texto de la alerta quedaba en una columna de tres palabras. */
   .atencion-card > aside .atencion-responsable small { display: none; }
+  /* 18 dic: con personas y «Abrir» a la derecha, el texto de la alerta
+     quedaba en 150 px (ocho renglones de tres palabras). Personas y «Abrir»
+     bajan a una fila propia alineada con el texto; la alerta usa el ancho. */
+  .atencion-card { grid-template-columns: minmax(0, 1fr); gap: 0; padding-right: 0; }
+  .atencion-card-hit { padding-right: var(--space-3); }
+  .atencion-card > aside {
+    justify-content: space-between;
+    margin-top: calc(var(--space-2) * -1);
+    padding: 0 var(--space-2) var(--space-2) calc(var(--space-3) + var(--space-7) + 2px + var(--space-2));
+  }
+  .atencion-card > aside:not(:has(.icon-btn, button)) { justify-content: flex-start; }
 }
 
 /* Sin alertas el vacío va al centro de la región, como el del detalle: la

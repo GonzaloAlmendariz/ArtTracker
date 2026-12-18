@@ -153,11 +153,16 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
         <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología {metodologia}</p>
         <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
           <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><dd className="cifras-barra"><Progress pct={progreso} label="Controles cumplidos" /></dd></div>
-          <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
-          <div><dd className="tnum">{riesgosAbiertos.length}</dd><dt>{riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt></div>
-          <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Suma de probabilidad × impacto de los riesgos abiertos">
-            <dd className="tnum">{exposicion}</dd><dt>{exposicion === 1 ? 'punto de riesgo' : 'puntos de riesgo'}</dt>
-          </div>
+          {/* Sin bloqueos ni riesgos, «0 controles bloqueados · 0 riesgos
+              abiertos · 0 puntos de riesgo» era una fila de ceros (18 dic):
+              cada cifra sale cuando hay algo que contar. */}
+          {bloqueadas > 0 && <div data-tono="danger"><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>}
+          {riesgosAbiertos.length > 0 && <div><dd className="tnum">{riesgosAbiertos.length}</dd><dt>{riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt></div>}
+          {exposicion > 0 && (
+            <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Suma de probabilidad × impacto de los riesgos abiertos">
+              <dd className="tnum">{exposicion}</dd><dt>{exposicion === 1 ? 'punto de riesgo' : 'puntos de riesgo'}</dt>
+            </div>
+          )}
         </dl>
       </header>
 

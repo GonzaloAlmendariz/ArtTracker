@@ -133,3 +133,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
   .hoy-fila-quien { grid-row: 1; grid-column: -2 / -1; align-self: start; }
   .hoy-fila-quien:empty { display: none; }
 }
+/* Una fila con solo su texto (Trabajo del equipo › Sin productos abiertos,
+   18 dic) caía en la columna del icono y el nombre del proyecto se leía en
+   vertical, una letra por renglón. Sin icono ni plazo, el texto usa la fila. */
+.hoy-fila:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }

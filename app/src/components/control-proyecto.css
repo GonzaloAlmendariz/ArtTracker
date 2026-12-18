@@ -24,6 +24,9 @@
 }
 .control-hero-texto { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
 .control-kpis { margin-left: auto; }
+/* En el teléfono la cifra baja bajo la descripción: pegada a la derecha
+   quedaba suelta (18 dic). */
+@media (max-width: 767px) { .control-kpis { margin-left: 0; } }
 
 .compuertas-panel .view-region-body,
 .riesgos-panel .view-region-body,

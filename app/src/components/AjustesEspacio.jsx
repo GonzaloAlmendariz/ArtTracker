@@ -246,7 +246,7 @@ function SeccionEquipo({ data, espacio, guardar, onCerrar }) {
       <span className="espacio-acciones">
         {EN_LA_NUBE && <Button label="Ver como equipo" variant="secondary" size="sm" onClick={() => verComoEquipo(true)} />}
         {/* Vistas por rol (16 dic, A3): las medidas de la prueba se abren desde aquí. */}
-        <Button label="Ver las medidas de la prueba" variant="ghost" size="sm"
+        <Button label="Ver las medidas de la prueba" variant="secondary" size="sm"
           onClick={() => { onCerrar(); window.location.hash = '#/equipo/prueba'; }} />
       </span>
       <details className="espacio-nota">

@@ -64,3 +64,8 @@
   .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lado { grid-area: lado; }
   .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lista { grid-area: lista; }
 }
+
+/* Trabajo del equipo › Sin productos abiertos (18 dic): la fila no lleva
+   icono delante, así que el nombre caía en la columna del icono (0 px) y se
+   leía una letra por renglón en el iPad. El nombre toma la columna ancha. */
+.hoy-fila.trabajo-sin-productos-fila { grid-template-columns: minmax(0, 1fr); }

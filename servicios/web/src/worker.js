@@ -58,11 +58,12 @@ import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
-import { almacenR2, crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
+import { almacenR2, crearClave, leerClaves, listarClaves, modulos, revocarClave } from './modulos.js';
+import { chatDO } from './chat-do.js';
 import { listarActividad, rangoDe, registrarActividad } from './actividad.js';
 import { aplicarCambios, objetivoDeCambios, resumirCambios, validarCambios } from '../../../app/src/lib/cambios.js';
 import { personaPorId, quienEs } from '../../../app/src/lib/identidad.js';
-import { crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/servicio.js';
+import { autenticadorPorClaves, crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { ESTADO_POR_CODIGO, leerCuerpo } from '../../../app/src/lib/operaciones/http.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
 import { quitarSecretos } from '../../../app/src/lib/secretos.js';
@@ -739,6 +740,10 @@ export function crearWorker({ fetchImpl } = {}) {
       // API abierta y MCP: los usan agentes, que no pasan por el login de
       // Access (en Access, esas rutas van con política «Bypass»). Se
       // autentican con claves revocables dentro del módulo del frente C.
+      // Vaciar el chat del equipo (mensajes, reacciones y lecturas) para
+      // empezar de cero. Solo con una clave que pueda escribir y pidiéndolo
+      // con todas sus palabras, porque no se puede deshacer.
+      if (ruta === '/api/v1/chat/vaciar') return vaciarChat(request, env);
       if (esMcp || ruta.startsWith('/api/v1/') || ruta === '/api/v1') {
         const manejador = esMcp ? modulos.mcp : modulos.apiV1;
         if (!manejador) return error('Esta conexión todavía no está disponible.', 501);
@@ -803,3 +808,27 @@ export default crearWorker();
 // La clase del Durable Object tiene que exportarse desde el archivo principal.
 export { AlmacenArtTracker } from './almacen-do.js';
 export { ChatArtTracker } from './chat-do.js';
+
+const CONFIRMAR_VACIAR_CHAT = 'vaciar el chat';
+
+async function vaciarChat(request, env) {
+  const json = (cuerpo, estado = 200) => new Response(JSON.stringify(cuerpo), {
+    status: estado, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+  if (request.method !== 'POST') return json({ ok: false, error: 'metodo' }, 405);
+  const clave = await autenticadorPorClaves(() => leerClaves(bucketDe(env)))(request);
+  if (!clave) return json({ ok: false, error: 'no_autorizado' }, 401);
+  if (!(clave.alcance ?? []).includes('escribir')) return json({ ok: false, error: 'sin_permiso' }, 403);
+  let cuerpo = {};
+  try { cuerpo = await request.json(); } catch { cuerpo = {}; }
+  if (cuerpo?.confirmar !== CONFIRMAR_VACIAR_CHAT) {
+    return json({ ok: false, error: 'confirmacion', mensaje: `Envía {"confirmar":"${CONFIRMAR_VACIAR_CHAT}"}.` }, 400);
+  }
+  if (!env.CHAT) return json({ ok: false, error: 'chat_no_disponible' }, 503);
+  const r = await chatDO(env.CHAT).pedir({ op: 'vaciar' });
+  await registrarActividad(bucketDe(env), {
+    quien: { clave: clave.id, nombre: clave.nombre }, canal: 'api', accion: 'chat_vaciado', objetivo: { tipo: 'chat', id: 'chat' },
+    resumen: `Vació el chat (${r?.mensajes ?? 0} mensajes)`,
+  }).catch(() => {});
+  return json({ ok: true, mensajes: r?.mensajes ?? 0 });
+}

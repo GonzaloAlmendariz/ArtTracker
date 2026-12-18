@@ -1530,7 +1530,7 @@ export default function Gantt({
   };
 
   const filtroResponsable = (
-    <label className="gantt-owner-filter">
+    <label className={`gantt-owner-filter ${responsableFiltro !== 'todos' ? 'is-active' : ''}`.trim()}>
       <span className="sr-only">Responsable</span>
       <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
         onChange={(event) => setResponsableFiltro(event.target.value)}>
