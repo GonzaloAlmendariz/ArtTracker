@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
+import { cancelarEnGoogleCalendar } from '../../lib/google-calendar.js';
 import { useLocation } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
@@ -363,12 +365,37 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
     horarioCompleto && !horarioValido && 'que la hora de fin sea posterior al inicio',
   ];
   const conflictosPrevistos = useMemo(() => calcularConflictosParaEvento(data, form), [data, form]);
+  // Invitación por Google Calendar (y Meet), solo para eventos de un día:
+  // las series no se mandan a Google desde aquí.
+  const google = useGoogleCalendar();
+  const previo = form.id ? data.eventos.find((evento) => evento.id === form.id) ?? null : null;
+  const [invitacion, setInvitacion] = useState(() => invitacionInicial(previo));
+  const [enviando, setEnviando] = useState(false);
+  const [errorGoogle, setErrorGoogle] = useState(null);
+  const conInvitacion = !esSerie || Boolean(previo?.google?.eventoId);
+
+  const enviar = async ({ sinGoogle = false } = {}) => {
+    if (!valido || enviando) return;
+    const campos = { ...form, titulo: form.titulo.trim(), descripcion: form.descripcion.trim(), motivoCambio: pideMotivo ? form.motivoCambio : '' };
+    if (conInvitacion && !sinGoogle) {
+      setEnviando(true);
+      setErrorGoogle(null);
+      try {
+        Object.assign(campos, await sincronizarConGoogle({
+          data, campos, evento: previo, invitacion: esSerie ? { ...invitacion, invitar: false } : invitacion, conectado: Boolean(google?.conectado),
+        }));
+      } catch (e) {
+        setErrorGoogle(e.message || 'Google Calendar no respondió.');
+        setEnviando(false);
+        return;
+      }
+      setEnviando(false);
+    }
+    onGuardar(campos);
+  };
 
   return (
-    <form className="cal-form" onSubmit={(e) => {
-      e.preventDefault();
-      if (valido) onGuardar({ ...form, titulo: form.titulo.trim(), descripcion: form.descripcion.trim(), motivoCambio: pideMotivo ? form.motivoCambio : '' });
-    }}>
+    <form className="cal-form" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
 
       <div className="field">
         <label htmlFor="cal-titulo">Título</label>
@@ -463,6 +490,21 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
           <input id="cal-enlace" className="input" value={form.enlace} onChange={(e) => set('enlace', e.target.value)} placeholder="Meet, Zoom o documento" />
         </div>
       </div>
+      {conInvitacion && <InvitacionGoogle
+        data={data}
+        estado={google}
+        valor={esSerie ? { ...invitacion, invitar: false } : invitacion}
+        onCambio={setInvitacion}
+        responsableIds={form.responsableIds}
+        borrador={form}
+        googlePrevio={previo?.google ?? null}
+        idBase="cal-invitacion"
+      />}
+      {errorGoogle && <div className="cal-form-conflict" role="alert">
+        <IconAlerta aria-hidden="true" />
+        <div><strong>No se pudo enviar la invitación</strong><span>{errorGoogle}</span>
+          <button type="button" className="btn-ghost" onClick={() => enviar({ sinGoogle: true })}>Guardar sin invitación</button></div>
+      </div>}
       {conflictosPrevistos.length > 0 && <div className="cal-form-conflict" role="status">
         <IconAlerta aria-hidden="true" />
         <div><strong>{conflictosPrevistos.length === 1 ? 'Este horario tiene un cruce' : `Este horario tiene ${conflictosPrevistos.length} cruces`}</strong>
@@ -476,7 +518,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       <div className="cal-form-actions">
         <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} />
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="btn-cta" disabled={!valido} {...motivoFaltante('faltante-evento', faltantes)}>{form.id ? 'Guardar cambios' : 'Crear evento'}</button>
+        <button type="submit" className="btn-cta" disabled={!valido || enviando} {...motivoFaltante('faltante-evento', faltantes)}>{enviando ? 'Enviando a Google…' : form.id ? 'Guardar cambios' : 'Crear evento'}</button>
       </div>
     </form>
   );
@@ -1597,6 +1639,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const eliminar = (evento) => setEventoEliminar(evento);
   const confirmarEliminacion = () => {
     if (!eventoEliminar) return;
+    // Si se invitó por Google Calendar, se cancela allá y Google avisa.
+    const original = data.eventos.find((item) => item.id === eventoEliminar.sourceId);
+    if (original?.google?.eventoId) {
+      cancelarEnGoogleCalendar(original.google.eventoId)
+        .then(() => toast({ body: 'Evento quitado; Google avisó a los invitados que se canceló.', uniqueID: 'evento-google' }))
+        .catch((e) => setError(errorConPaso('El evento se quitó aquí, pero no en Google Calendar.', 'Bórralo en Google Calendar para avisar a los invitados.', e)));
+    }
     mutate(mut.delEvento(eventoEliminar.sourceId));
     setSeleccionId(null);
     setEventoEliminar(null);

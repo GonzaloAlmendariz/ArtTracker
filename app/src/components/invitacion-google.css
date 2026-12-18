@@ -1,0 +1,70 @@
+/* Invitación por Google Calendar: casillas con su explicación debajo, la
+   lista de a quién llega y, sin conexión, el botón para abrir Google. */
+.invitacion-google {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.invitacion-google legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 600;
+}
+.invitacion-casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.invitacion-casilla:hover { background: var(--surface-subtle); }
+.invitacion-casilla.is-bloqueada { cursor: default; }
+.invitacion-casilla.is-bloqueada:hover { background: none; }
+.invitacion-casilla input { margin-top: 0.2em; accent-color: var(--primary); flex: none; }
+.invitacion-casilla > span { display: grid; gap: 2px; min-width: 0; }
+.invitacion-casilla strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.invitacion-casilla strong svg { width: 1em; height: 1em; flex: none; }
+.invitacion-casilla small {
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  overflow-wrap: anywhere;
+}
+.invitacion-google .field .input { width: 100%; min-width: 0; }
+.invitacion-destinatarios {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  overflow-wrap: anywhere;
+}
+.invitacion-alerta { color: var(--danger-fg); }
+.invitacion-nota { color: var(--text-soft); }
+.invitacion-sin-conexion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.invitacion-sin-conexion p {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.invitacion-sin-conexion .btn-ghost { display: inline-flex; align-items: center; gap: var(--space-1); }
+.invitacion-sin-conexion .btn-ghost svg { width: 1em; height: 1em; }

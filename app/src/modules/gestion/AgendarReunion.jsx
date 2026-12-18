@@ -5,7 +5,7 @@
 //
 // Con `evento`, edita la reunión ya agendada (la agenda se ajusta hasta que se
 // registra).
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -23,6 +23,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
+import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
 
 let secuencia = 0;
 const nuevoPunto = (titulo = '') => ({ id: `p${Date.now().toString(36)}${(secuencia += 1)}`, titulo });
@@ -52,6 +53,16 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
   const [responsableIds, setResponsableIds] = useState(evento?.responsableIds ?? []);
   const [puntos, setPuntos] = useState(() => (previa?.agenda?.length ? previa.agenda.map((punto) => ({ ...punto })) : [nuevoPunto()]));
   const refsPuntos = useRef(new Map());
+  // Invitación por Google Calendar (y Meet): ver InvitacionGoogle.jsx.
+  const google = useGoogleCalendar();
+  const [invitacion, setInvitacion] = useState(() => invitacionInicial(evento));
+  const [enviando, setEnviando] = useState(false);
+  const [errorGoogle, setErrorGoogle] = useState(null);
+  // Una reunión nueva sale con la invitación marcada si Calendar está conectado.
+  const conectado = Boolean(google?.conectado);
+  useEffect(() => {
+    if (conectado && !evento) setInvitacion((actual) => ({ ...actual, invitar: true }));
+  }, [conectado, evento]);
 
   // El punto por enfocar se enfoca apenas existe, antes de la siguiente tecla.
   const [porEnfocar, setPorEnfocar] = useState(null);
@@ -105,22 +116,44 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
           ? 'Escribe al menos un punto de agenda'
           : `${agenda.length} ${agenda.length === 1 ? 'punto' : 'puntos'} de agenda para el ${fmtLargo(fecha)}`;
 
-  const guardar = () => {
-    if (!valido) return;
+  const guardar = async ({ sinGoogle = false } = {}) => {
+    if (!valido || enviando) return;
     const vinculo = vinculoParaGuardar(opcionesVinculo.find((opcion) => opcion.value === vinculoValor));
     const campos = camposReunionAgendada({
       titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, responsableIds, enlace, agenda, vinculo,
     });
+    // Primero Google: si no se pudo enviar la invitación, el diálogo sigue
+    // abierto con el motivo y la opción de agendar sin ella.
+    let deGoogle = {};
+    if (!sinGoogle) {
+      setEnviando(true);
+      setErrorGoogle(null);
+      try {
+        deGoogle = await sincronizarConGoogle({ data, campos, evento, invitacion, conectado: Boolean(google?.conectado) });
+      } catch (e) {
+        setErrorGoogle(e.message || 'Google Calendar no respondió.');
+        setEnviando(false);
+        return;
+      }
+      setEnviando(false);
+    }
+    Object.assign(campos, deGoogle);
+    const invitada = Boolean(deGoogle.google?.eventoId) && !evento?.google?.eventoId;
     if (evento) {
       mutate(mut.updEvento(evento.id, {
         ...campos,
         ubicacion: evento.ubicacion ?? '',
         reunionParticular: { ...campos.reunionParticular, reunionId: previa?.reunionId ?? null },
       }));
-      toast({ body: 'Se actualizó la reunión agendada.', uniqueID: 'reunion-agendada' });
+      toast({ body: invitada || (deGoogle.google && evento.google) ? 'Se actualizó la reunión y Google avisó a los invitados.' : 'Se actualizó la reunión agendada.', uniqueID: 'reunion-agendada' });
     } else {
       mutate(mut.addEvento(campos));
-      toast({ body: `Reunión agendada para el ${fmtLargo(fecha)}. Ábrela desde Reuniones cuando empiece.`, uniqueID: 'reunion-agendada' });
+      toast({
+        body: invitada
+          ? `Reunión agendada para el ${fmtLargo(fecha)}. Google envió la invitación a ${deGoogle.google.invitados.length} ${deGoogle.google.invitados.length === 1 ? 'persona' : 'personas'}.`
+          : `Reunión agendada para el ${fmtLargo(fecha)}. Ábrela desde Reuniones cuando empiece.`,
+        uniqueID: 'reunion-agendada',
+      });
     }
     onCerrar();
   };
@@ -281,15 +314,32 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
           </div>
         </fieldset>
 
+        <InvitacionGoogle
+          data={data}
+          estado={google}
+          valor={invitacion}
+          onCambio={setInvitacion}
+          responsableIds={responsableIds}
+          borrador={camposReunionAgendada({ titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, responsableIds, enlace, agenda })}
+          googlePrevio={evento?.google ?? null}
+          idBase="agendar-invitacion"
+        />
+        {errorGoogle && (
+          <div className="agendar-error-google" role="alert">
+            <span>No se pudo enviar la invitación: {errorGoogle}</span>
+            <Button label="Agendar sin invitación" variant="ghost" size="sm" onClick={() => guardar({ sinGoogle: true })} />
+          </div>
+        )}
+
         <div className="dialog-actions reunion-actions">
           <span className="reunion-resumen" id="agendar-resumen">{faltaParaAgendar}</span>
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button
-            label={evento ? 'Guardar cambios' : 'Agendar reunión'}
+            label={enviando ? 'Enviando a Google…' : evento ? 'Guardar cambios' : 'Agendar reunión'}
             variant="primary"
-            isDisabled={!valido}
+            isDisabled={!valido || enviando}
             {...(!valido ? { 'aria-describedby': 'agendar-resumen', title: faltaParaAgendar } : {})}
-            onClick={guardar}
+            onClick={() => guardar()}
           />
         </div>
       </form>

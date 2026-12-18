@@ -14,6 +14,10 @@ import './accesos-nube.css';
 //   · Google Drive: conectar la cuenta que lee nombres y carpetas (solo eso).
 //     GET /api/drive · POST /api/drive/conectar → {url} · POST /api/drive/desconectar
 //     (servicios/web/src/drive-conexion.js)
+//   · Google Calendar: conectar la cuenta desde la que se envían las
+//     invitaciones de las reuniones (con Meet). GET /api/calendario ·
+//     POST /api/calendario/conectar → {url} · POST /api/calendario/desconectar
+//     (servicios/web/src/calendario-google.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
 //     POST /api/claves/<id>/revocar (servicios/web/src/modulos.js)
@@ -428,11 +432,98 @@ function ConexionDrive() {
   );
 }
 
+// Google Calendar: la cuenta desde la que se envían las invitaciones de las
+// reuniones. Mismo gesto que Drive.
+function ConexionCalendario() {
+  const [estado, setEstado] = useState(null);
+  const [error, setError] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [porDesconectar, setPorDesconectar] = useState(false);
+
+  const cargar = useCallback(async () => {
+    try {
+      setEstado(await pedir('/api/calendario'));
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const conectar = async () => {
+    setOcupado(true);
+    try {
+      const { url } = await pedir('/api/calendario/conectar', { method: 'POST', body: '{}' });
+      window.location.assign(url);
+    } catch (e) {
+      setError(e.message);
+      setOcupado(false);
+    }
+  };
+  const quitar = async () => {
+    setOcupado(true);
+    try {
+      await pedir('/api/calendario/desconectar', { method: 'POST', body: '{}' });
+      setPorDesconectar(false);
+      await cargar();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (!estado && !error) return null;
+  let linea;
+  if (estado?.conectado) linea = `Conectado${estado.cuenta ? ` con ${estado.cuenta}` : ''}${estado.conectadaEl ? ` desde el ${fecha(estado.conectadaEl)}` : ''}.`;
+  else if (estado?.puedeConectar) linea = 'Todavía no está conectado. Sin conectar, cada reunión se puede abrir en Google Calendar ya llena.';
+  else linea = 'Para conectarlo falta configurar el cliente de Google en el servidor (ver la guía de Google).';
+
+  return (
+    <section className="accesos" aria-labelledby="accesos-calendario-titulo">
+      <h3 id="accesos-calendario-titulo" className="accesos-titulo">Google Calendar y Meet</h3>
+      <p className="accesos-intro">
+        Al agendar una reunión, la app crea el evento en este calendario con su enlace de Meet y Google envía la
+        invitación a quienes elijas. Si cambias la hora o la quitas, Google les avisa.
+      </p>
+      {error && <p className="accesos-error" role="alert">{error}</p>}
+      {estado && (
+        <div className="accesos-fila">
+          <span className="accesos-dato">
+            <strong>{estado.conectado ? 'Calendar conectado' : 'Calendar sin conectar'}</strong>
+            <small>{linea}</small>
+          </span>
+          {estado.puedeConectar && (
+            porDesconectar ? (
+              <span className="accesos-acciones">
+                <Button label="Desconectar ya" variant="destructive" size="sm" isDisabled={ocupado} onClick={quitar} />
+                <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setPorDesconectar(false)} />
+              </span>
+            ) : (
+              <span className="accesos-acciones">
+                <Button
+                  label={estado.conectado ? 'Cambiar de cuenta' : 'Conectar Google Calendar'}
+                  variant={estado.conectado ? 'ghost' : 'primary'}
+                  size="sm"
+                  isDisabled={ocupado}
+                  onClick={conectar}
+                />
+                {estado.conectado && <Button label="Desconectar" variant="ghost" size="sm" onClick={() => setPorDesconectar(true)} />}
+              </span>
+            )
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AccesosNube() {
   return (
     <>
       <SesionesGoogle />
       <ConexionDrive />
+      <ConexionCalendario />
       <SeccionAcceso tipo={ENLACES} />
       <SeccionAcceso tipo={CLAVES} />
     </>
