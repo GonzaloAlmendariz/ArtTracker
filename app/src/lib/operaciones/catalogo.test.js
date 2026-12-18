@@ -76,6 +76,16 @@ test('proyecto.ajustar: un agente cambia la fecha de cierre y la etapa, nada má
   assert.equal(previsualizar(d, { op: 'proyecto.ajustar', args: { proyectoId: p.id } }, ctx).codigo, 'invalida');
 });
 
+test('evento.anotar: un agente reescribe el detalle de un evento', () => {
+  const d = datos();
+  const creado = aplicar(d, { op: 'evento.crear', args: { titulo: 'Revisión', fecha: HOY, descripcion: 'Antes' } }, ctx);
+  assert.equal(creado.ok, true, JSON.stringify(creado.errores));
+  const r = aplicar(creado.datos, { op: 'evento.anotar', args: { id: creado.id, descripcion: 'Después' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.equal(r.datos.eventos.find((e) => e.id === creado.id).descripcion, 'Después');
+  assert.equal(previsualizar(r.datos, { op: 'evento.anotar', args: { id: creado.id, descripcion: 'Después' } }, ctx).codigo, 'sin_efecto');
+});
+
 test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
   const d = datos();
   const mi = d.micros.find((x) => x.estado !== 'hecha');

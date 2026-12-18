@@ -786,6 +786,22 @@ const definiciones = [
     resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
   },
 
+  {
+    nombre: 'evento.anotar',
+    grupo: 'agenda',
+    titulo: 'Escribir el detalle de un evento',
+    descripcion: 'Reemplaza el detalle (descripción) de un evento del calendario: qué se verá, acuerdos o enlaces. Texto vacío lo quita.',
+    esquema: objeto({ id: ID, descripcion: { type: 'string', maxLength: 2000, description: 'Detalle del evento; vacío lo quita' } }, ['id', 'descripcion']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (evento.origenComite?.tipo === 'cartera') falla('El comité de cartera se edita desde la app', 'no_permitida');
+      const descripcion = a.descripcion.trim();
+      if (descripcion === (evento.descripcion ?? '').trim()) falla('El evento ya tiene ese detalle', 'sin_efecto');
+      return mut.updEvento(a.id, { descripcion });
+    },
+    resumen: (a, d) => `Detalle de «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}»`,
+  },
+
   // ── Bandeja de propuestas ────────────────────────────────────────────────
   {
     nombre: 'propuestas.crear',
