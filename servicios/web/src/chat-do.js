@@ -143,6 +143,16 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       if (!f.borrado_en) sql.exec('UPDATE mensajes SET borrado_en = ?, texto = ? WHERE id = ?', ahora(), '', id);
       return { mensaje: mensajeDe(fila(id)) };
     },
+    // Empezar de cero: borra todos los mensajes, reacciones, lecturas y
+    // directos. Los avatares se quedan (son de cada persona, no del chat).
+    vaciar() {
+      const mensajes = sql.exec('SELECT COUNT(*) AS n FROM mensajes').toArray()[0]?.n ?? 0;
+      sql.exec('DELETE FROM reacciones');
+      sql.exec('DELETE FROM lecturas');
+      sql.exec('DELETE FROM directos');
+      sql.exec('DELETE FROM mensajes');
+      return { ok: true, mensajes };
+    },
     // Pone o quita (si ya estaba) el emoji de `clave` en el mensaje.
     reaccionar({ id = '', clave = '', emoji = '' }) {
       const f = fila(String(id));
@@ -312,6 +322,7 @@ export class ChatArtTracker {
       : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
       : op === 'avatares' ? this.nucleo.avatares(args)
       : op === 'reaccionar' ? this.nucleo.reaccionar(args)
+      : op === 'vaciar' ? this.nucleo.vaciar()
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
     if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar') && r.mensaje) {

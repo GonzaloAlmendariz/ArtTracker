@@ -470,3 +470,19 @@ test('el módulo principal del Worker solo exporta funciones y clases (workerd n
     assert.equal(typeof valor, 'function', `${nombre} no es función ni clase`);
   }
 });
+
+test('vaciar el chat pide clave que escriba y la frase de confirmación', async () => {
+  const env = entorno();
+  const pedidos = [];
+  env.CHAT = { idFromName: (n) => n, get: () => ({ fetch: async (_url, init) => { pedidos.push(JSON.parse(init.body)); return Response.json({ r: { ok: true, mensajes: 7 } }); } }) };
+  assert.equal((await pedir(env, '/api/v1/chat/vaciar', { correo: null, metodo: 'POST', cuerpo: {} })).status, 401);
+  const { clave: lectora } = await conClave(env, ['leer']);
+  assert.equal((await conAgente(env, '/api/v1/chat/vaciar', lectora, { metodo: 'POST', cuerpo: { confirmar: 'vaciar el chat' } })).status, 403);
+  const { clave } = await conClave(env, ['leer', 'escribir']);
+  assert.equal((await conAgente(env, '/api/v1/chat/vaciar', clave, { metodo: 'POST', cuerpo: { confirmar: 'sí' } })).status, 400);
+  assert.equal(pedidos.length, 0);
+  const r = await conAgente(env, '/api/v1/chat/vaciar', clave, { metodo: 'POST', cuerpo: { confirmar: 'vaciar el chat' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: true, mensajes: 7 });
+  assert.deepEqual(pedidos, [{ op: 'vaciar' }]);
+});
