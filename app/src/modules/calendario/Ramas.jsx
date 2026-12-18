@@ -7,12 +7,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, INTERLINEA_MACRO, lineas, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
+import { arbolDelProyecto, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
 import { useIrA } from '../../app/ir-a.jsx';
-import { EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
+import { Avatar, EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import { IconCerrar, IconProyecto } from '../../lib/icons.js';
 import '../../components/periodos.css';
 import './ramas.css';
@@ -76,16 +76,71 @@ function caminoHoja(x, y, lado, t = 1) {
   return `M ${x} ${y} C ${x + l * 0.2} ${y - 9 * t}, ${x + l * 0.75} ${y - 11 * t}, ${x + l} ${y - 8 * t} C ${x + l * 0.8} ${y - t}, ${x + l * 0.35} ${y + 3 * t}, ${x} ${y} Z`;
 }
 
-function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false, centrada = false, max, interlinea = 15, clase = '' }) {
-  const ancla = centrada ? 'middle' : lado > 0 ? 'start' : 'end';
-  const partes = lineas(titulo, max);
+// Primer nombre (y «+N» si son más), como en el calendario.
+const primerNombre = (texto) => String(texto ?? '').trim().split(/\s+/)[0];
+
+// Quién: avatares de las personas (dueño, 18 dic: «reutilización de avatares»).
+function Personas({ ids, nombres, personas, conNombre = true }) {
+  const lista = (ids ?? []).map((id) => personas.get(id)).filter(Boolean);
+  if (!lista.length) return null;
   return (
-    <g className={`ramas-etiqueta ${fuerte ? 'es-fuerte' : ''} ${clase}`.trim()}>
-      <text x={x} y={y} textAnchor={ancla} className="ramas-etiqueta-titulo">
-        {partes.map((linea, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : interlinea}>{linea}</tspan>)}
-      </text>
-      {detalle && <text x={x} y={y + (partes.length - 1) * interlinea + 15} textAnchor={ancla} className="ramas-etiqueta-detalle">{detalle}</text>}
-    </g>
+    <span className="ramas-personas" title={(nombres ?? lista.map((r) => r.nombre)).join(', ')}>
+      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>
+      {conNombre && <span className="ramas-personas-nombre">{primerNombre(lista[0].nombre)}{lista.length > 1 && ` +${lista.length - 1}`}</span>}
+    </span>
+  );
+}
+
+const estadoDe = (pieza) => (pieza.kind === 'entregable' ? 'es-entrega'
+  : pieza.estado === 'hecha' ? 'es-hecha' : pieza.atrasada ? 'es-atrasada' : pieza.estado === 'en_curso' ? 'es-en-curso' : 'es-pendiente');
+const ESTADO_CORTO = { 'es-hecha': 'Hecha', 'es-atrasada': 'Atrasada', 'es-en-curso': 'En curso' };
+
+// Cada macro es una tarjeta suave junto a la punta de su rama, con sus micros
+// adentro (dueño, 18 dic: «para poder distinguir cada cosa es necesario
+// contenedores, algo de color diferenciado»). El alto lo calcula lib/ramas.js
+// (altoTarjeta) con estas mismas medidas.
+function Tarjeta({ rama, personas, elegido, onElegir }) {
+  const e = rama.etiqueta;
+  const estado = estadoDe(rama);
+  return (
+    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
+      data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho }}>
+      <button type="button" className="ramas-tarjeta-cabeza" onClick={onElegir(rama)} aria-pressed={elegido?.id === rama.id}>
+        <span className="ramas-tarjeta-titulo">{rama.nombre}</span>
+        <span className="ramas-tarjeta-meta">
+          <Personas ids={rama.quienesIds} nombres={rama.quienes} personas={personas} conNombre={e.ancho >= 185} />
+          <time dateTime={rama.inicio}>{rango(rama.inicio, rama.fin)}</time>
+          {ESTADO_CORTO[estado] && <span className="ramas-tarjeta-estado">{ESTADO_CORTO[estado]}</span>}
+        </span>
+      </button>
+      {e.micros.length > 0 && (
+        <ol className="ramas-tarjeta-micros">
+          {e.micros.map((h) => {
+            const estadoMicro = estadoDe(h);
+            const entrega = h.kind === 'entregable' || h.entrega;
+            return (
+              <li key={`${h.kind}:${h.id}`}>
+                <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
+                  onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
+                  <span className="ramas-micro-quien" aria-hidden={h.quienesIds?.length ? undefined : 'true'}>
+                    {entrega && !h.quienesIds?.length ? <i className="ramas-micro-rombo" />
+                      : h.quienesIds?.length ? <Personas ids={h.quienesIds.slice(0, 1)} nombres={h.quienes} personas={personas} conNombre={false} />
+                        : <i className="ramas-micro-punto" />}
+                  </span>
+                  <span className="ramas-micro-nombre">{h.titulo}</span>
+                  <span className="ramas-micro-detalle">
+                    {entrega && h.kind !== 'entregable' && <i className="ramas-micro-rombo" />}
+                    {h.quienes?.length > 0 && e.ancho >= 185 && <span>{h.quienes.map(primerNombre).join(' y ')}</span>}
+                    <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
+                    {ESTADO_CORTO[estadoMicro] && <span className="ramas-micro-estado">{ESTADO_CORTO[estadoMicro]}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -118,7 +173,13 @@ export default function Ramas() {
   // Se recoge solo en pantallas angostas (teléfono, iPad en vertical); en una
   // grande que no alcanza, el árbol se desliza de lado con la regla fija.
   const angosto = noCabe(medio) && noCabe(compacto) && anchoVisible < 900;
-  const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20, nombresMicros }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]);
+  const recogido = useMemo(() => {
+    if (!angosto) return null;
+    const opciones = { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20, nombresMicros };
+    const primero = arbolDelProyecto(data, proyectoId, opciones);
+    // Si los nombres con sus micros no caben junto a sus puntas, los días se alargan.
+    return primero && primero.pxSugerido > pxDia ? arbolDelProyecto(data, proyectoId, { ...opciones, pxDia: Math.min(60, primero.pxSugerido) }) : primero;
+  }, [angosto, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]);
   const arbol = recogido ?? (compacto && anchoVisible < 900 && !noCabe(compacto) ? compacto : null) ?? medio ?? amplio;
   const [elegido, setElegido] = useState(null);
   useEffect(() => { setElegido(null); }, [proyectoId]);
@@ -150,6 +211,7 @@ export default function Ramas() {
     siguiente.set('proyecto', id);
     return siguiente;
   }, { replace: true });
+  const personas = useMemo(() => new Map((data.responsables ?? []).map((r) => [r.id, r])), [data.responsables]);
   const color = colorPintado(arbol?.proyecto?.color ?? '#134E4A');
   const periodos = arbol && !arbol.vacio ? periodosEnRango(data, arbol.desde, arbol.hasta) : [];
   const abrirEnCronograma = (pieza) => irA(`/proyectos/${encodeURIComponent(proyectoId)}/cronograma${pieza && ['macro', 'micro'].includes(pieza.kind) ? `?actividad=${pieza.kind}:${encodeURIComponent(pieza.id)}` : ''}`);
@@ -169,24 +231,15 @@ export default function Ramas() {
     onKeyDown: teclaElegir(pieza, macro),
   });
 
+  // Una hoja por micro en su fecha sobre la rama; su nombre va en la tarjeta
+  // de la macro. Junto a una tarjeta, las hojas son chicas para no tocarla.
   const hoja = (h, macro) => {
     const estado = h.kind === 'entregable' ? 'es-fruto' : h.estado === 'hecha' ? 'es-hecha' : h.atrasada ? 'es-atrasada' : 'es-pendiente';
-    const max = h.enLista ? arbol.caracteresMicro : arbol.caracteres;
-    const ancho = Math.max(...lineas(h.titulo, max).map((l) => l.length)) * 6.6;
-    const altoZona = lineas(h.titulo, max).length * 15 + 16;
-    const xa = h.xEtiqueta - h.lado * 5;
-    const ya = h.yEtiqueta - 4;
-    // Cada hoja cuelga de una ramita que se abre en arco hacia afuera y arriba.
-    // Recogido, las ramas van más juntas: hojas más chicas.
-    const t = arbol.angosto ? 0.6 : 1;
+    const t = arbol.angosto ? 0.6 : macro && arbol.enBandera ? 0.55 : 1;
     const xr = h.x + h.lado * 16 * t;
     const yr = h.y - 12 * t;
-    const xHoja = h.kind === 'entregable' ? h.x + h.lado * 6 : xr + h.lado * 16;
-    const yHoja = h.kind === 'entregable' ? h.y : yr - 8;
     return (
       <g key={`${h.kind}:${h.id}`} className={`ramas-hoja ${estado} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, macro)}>
-        {/* El tallo se abre en arco hacia afuera y sube hasta su nombre. */}
-        {arbol.conNombres && <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} Q ${xHoja + (xa - xHoja) * 0.12} ${ya}, ${xa} ${ya}`} />}
         {h.kind === 'entregable'
           ? <rect className="ramas-fruto" x={h.x - 5} y={h.y - 5} width="10" height="10" rx="2" transform={`rotate(45 ${h.x} ${h.y})`} />
           : (
@@ -197,50 +250,21 @@ export default function Ramas() {
           )}
         {h.entrega && <rect className={`ramas-fruto ${h.entrega.estado === 'entregado' || h.entrega.estado === 'aprobado' ? 'es-entregado' : ''}`.trim()}
           x={h.x - 4.5} y={h.y - 4.5} width="9" height="9" rx="1.5" transform={`rotate(45 ${h.x} ${h.y})`} />}
-        {!arbol.conNombres ? (
-          // Sin nombre: la hoja entera se toca (44 px) y abre su detalle.
-          <circle className="ramas-zona" cx={xr} cy={yr - 2} r="22" />
-        ) : (
-          <>
-            <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
-              width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
-            <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo} max={max} clase="es-micro"
-              detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin)].filter(Boolean).join(' · ')} />
-          </>
-        )}
+        {/* La hoja entera se toca y abre su detalle. */}
+        <circle className="ramas-zona" cx={xr} cy={yr - 2} r={14 + 8 * t} />
       </g>
     );
-  };
-
-  // Recogido: las micros de una macro, en lista bajo su nombre (más chicas y suaves).
-  const listaMicros = (r) => {
-    let cursor = r.etiqueta.y + (lineas(r.nombre, arbol.caracteres).length - 1) * 15 + 15 + 20;
-    return r.etiqueta.micros.map(({ hoja: h, lineas: partes }) => {
-      const y0 = cursor;
-      cursor += partes.length * 13 + 16;
-      return (
-        <g key={`l:${h.kind}:${h.id}`} className={`ramas-etiqueta es-micro es-lista ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, r)}>
-          <rect className="ramas-zona" x={r.etiqueta.x - 4} y={y0 - 12} width={arbol.ancho - r.etiqueta.x} height={partes.length * 13 + 14} />
-          <text x={r.etiqueta.x} y={y0} className="ramas-etiqueta-titulo">
-            {partes.map((linea, i) => <tspan key={i} x={r.etiqueta.x} dy={i === 0 ? 0 : 13}>{linea}</tspan>)}
-          </text>
-          <text x={r.etiqueta.x} y={y0 + (partes.length - 1) * 13 + 12} className="ramas-etiqueta-detalle">
-            {[h.quienes?.join(' y '), rango(h.inicio, h.fin)].filter(Boolean).join(' · ')}
-          </text>
-        </g>
-      );
-    });
   };
 
   return (
     <div className="page-frame has-toolbar ramas-page">
       <PageHeader
         eyebrow={antetituloDe('calendario', 'ramas') ?? 'Fechas'}
-        title="Ramas"
+        title="Vista de árbol"
         meta={arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
       />
       {proyectos.length > 0 && (
-        <section className="page-frame-toolbar ramas-toolbar" aria-label="Opciones de Ramas">
+        <section className="page-frame-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
           <label className="view-filter">
             <span className="sr-only">Proyecto</span>
             <select value={proyectoId ?? ''} onChange={(e) => elegirProyecto(e.target.value)} aria-label="Proyecto">
@@ -261,7 +285,7 @@ export default function Ramas() {
         <EmptyState Icon={IconProyecto} title="Todavía no hay un plan que dibujar"
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
-        <div className="ramas-marco" style={{ '--ramas-color': color }}>
+        <div className={`ramas-marco ${arbol.angosto ? 'es-recogido' : ''}`.trim()} style={{ '--ramas-color': color }}>
           <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)}>
             {/* La regla de fechas queda fija a la izquierda aunque el árbol se deslice de lado. */}
             <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
@@ -312,14 +336,6 @@ export default function Ramas() {
               {/* Hoy: la línea va detrás del árbol; su píldora, delante. */}
               {arbol.hoy && <line className="ramas-hoy-linea" x1="0" x2={arbol.ancho} y1={arbol.hoy.y} y2={arbol.hoy.y} />}
 
-              {/* Raíz: el día que empieza el proyecto. */}
-              <g className="ramas-raiz" aria-hidden="true">
-                <path d={`M ${arbol.troncoX - 13} ${arbol.raiz} C ${arbol.troncoX - 22} ${arbol.raiz + 8}, ${arbol.troncoX - 38} ${arbol.raiz + 10}, ${arbol.troncoX - 54} ${arbol.raiz + 16}`} />
-                <path d={`M ${arbol.troncoX + 13} ${arbol.raiz} C ${arbol.troncoX + 22} ${arbol.raiz + 8}, ${arbol.troncoX + 38} ${arbol.raiz + 10}, ${arbol.troncoX + 54} ${arbol.raiz + 16}`} />
-                <path d={`M ${arbol.troncoX - 4} ${arbol.raiz} C ${arbol.troncoX - 6} ${arbol.raiz + 10}, ${arbol.troncoX - 10} ${arbol.raiz + 16}, ${arbol.troncoX - 16} ${arbol.raiz + 24}`} />
-                <path d={`M ${arbol.troncoX + 5} ${arbol.raiz} C ${arbol.troncoX + 7} ${arbol.raiz + 10}, ${arbol.troncoX + 12} ${arbol.raiz + 18}, ${arbol.troncoX + 20} ${arbol.raiz + 26}`} />
-              </g>
-
               {/* Ramas: brazos que salen del tronco, más gruesos al nacer. */}
               {arbol.ramas.map((r, i) => {
                 const { d } = r;
@@ -332,10 +348,7 @@ export default function Ramas() {
                     <g {...propsPieza(r)}>
                       <path className="ramas-rama-zona" d={d} />
                       {r.etiqueta.guia && <path className="ramas-guia" d={`M ${r.etiqueta.guia.x1} ${r.etiqueta.guia.y1} C ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y1}, ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y2}, ${r.etiqueta.guia.x2} ${r.etiqueta.guia.y2}`} />}
-                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte centrada={r.etiqueta.centrada} max={arbol.caracteres} interlinea={arbol.angosto ? 15 : INTERLINEA_MACRO}
-                        titulo={r.nombre} detalle={arbol.angosto || arbol.compacto ? rango(r.inicio, r.fin) : [r.quienes.join(' y '), rango(r.inicio, r.fin)].filter(Boolean).join(' · ')} />
                     </g>
-                    {r.etiqueta.micros?.length > 0 && listaMicros(r)}
                     {r.hojas.map((h) => hoja(h, r))}
                   </g>
                 );
@@ -371,6 +384,12 @@ export default function Ramas() {
               )}
               </g>
             </svg>
+            {/* Las tarjetas de las macros, encima del árbol y en su misma escala. */}
+            <div className="ramas-tarjetas" style={{ width: arbol.ancho, height: arbol.alto, transform: `scale(${k})` }}>
+              <div style={{ transform: `translateY(${arbol.desplazamiento}px)` }}>
+                {arbol.ramas.map((r) => <Tarjeta key={r.id} rama={r} personas={personas} elegido={elegido} onElegir={(pieza, macro) => seleccionar(pieza, macro)} />)}
+              </div>
+            </div>
             </div>
           </div>
           {elegido && (
