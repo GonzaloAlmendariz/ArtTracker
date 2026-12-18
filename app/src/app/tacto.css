@@ -131,10 +131,10 @@
  *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
  *    pegados a otro y cuya zona invisible taparía al vecino. */
 @media (pointer: coarse) {
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .asignacion-resource-add button, .seguimiento-metricas button) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .seguimiento-metricas button) {
     position: relative;
   }
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .asignacion-resource-add button, .seguimiento-metricas button)::after {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .seguimiento-metricas button)::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;
@@ -143,17 +143,23 @@
     translate: -50% -50%;
   }
   /* «Subir» y «Bajar» del orden propio van uno sobre otro con 4 px entre
-     ambos: su zona crece a lo ancho, y a lo alto solo hasta la mitad del
-     hueco, para que ninguno tape al otro. */
+     ambos: su zona crece hacia la izquierda (al lado está la cabeza del
+     proyecto), y a lo alto solo hasta la mitad del hueco, para que ninguno
+     tape al otro. */
   .app-shell .resumen-orden button { position: relative; }
   .app-shell .resumen-orden button::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;
+    left: auto; right: 0;
     width: var(--toque-minimo);
     height: calc(100% + var(--space-1));
-    translate: -50% -50%;
+    translate: 0 -50%;
   }
+  /* Botones pegados a otro control (barra del editor, cerrar junto a
+     «Volver a…», «Añadir recurso» junto a su campo): una zona invisible
+     tapaba al vecino. Crecen de verdad. */
+  .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .asignacion-resource-add button) { min-width: var(--h-cta); min-height: var(--h-cta); }
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
   .app-shell :is(.seg-switch button, .gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--h-cta); }
   /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
