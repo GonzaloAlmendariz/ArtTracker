@@ -162,8 +162,12 @@
 }
 .bitacora-seguimiento-body .seguimiento-panel {
   width: min(calc(var(--column-inspector-max) + var(--column-inspector-max) + var(--column-inspector-roomy)), 100%);
-  height: 100%;
-  max-height: none;
+  /* A la altura de su contenido (H-3 enmendado): con dos compromisos el
+     panel bajaba hasta el pie de la ventana, vacío (1920 px, 18 dic). Con
+     muchos, se detiene en el alto disponible y la lista se desliza dentro. */
+  align-self: start;
+  height: auto;
+  max-height: 100%;
 }
 /* El scroll pertenece al view-region-body (H-4); el diario solo compone.
    El vacío centrado (H-5) conserva la celda completa de la región. */
