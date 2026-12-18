@@ -8,7 +8,7 @@
 // teléfono), una sección a la vista, filas con rótulo corto y su control, y las
 // listas como filas editables en vez de un párrafo «uno por línea». Lo largo
 // vive en un «?» o en un desplegable. Los datos guardados no cambian.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -66,6 +66,9 @@ function Grupo({ titulo, children }) {
 // Una fila de una lista: se guarda al salir del campo o con Intro; vacía, se quita.
 function ElementoLista({ texto, etiqueta, onGuardar, onQuitar, onSubir, onBajar }) {
   const [valor, setValor] = useState(texto);
+  // La fila conserva su clave al guardar (si cambiara, se desmontaría el botón
+  // que se está pulsando); el texto guardado llega por props y se copia aquí.
+  useEffect(() => { setValor(texto); }, [texto]);
   const confirmar = () => {
     const limpio = valor.trim();
     if (!limpio) { onQuitar(); return; }
@@ -89,17 +92,26 @@ function ElementoLista({ texto, etiqueta, onGuardar, onQuitar, onSubir, onBajar 
 // usan un tipo no lo pierden).
 function ListaEditable({ etiqueta, elementos, onCambio, ordenable = false, agregar = 'Agregar', vacia }) {
   const [nuevo, setNuevo] = useState('');
+  // Claves estables por fila, que siguen a cada elemento al quitar, mover o
+  // sumar; si la lista cambia desde fuera (otro largo), se rehacen.
+  const contador = useRef(0);
+  const nuevaClave = () => { contador.current += 1; return `f${contador.current}`; };
+  const claves = useRef([]);
+  if (claves.current.length !== elementos.length) claves.current = elementos.map(() => nuevaClave());
   const cambiar = (i, texto) => onCambio(elementos.map((e, j) => (j === i ? { ...e, texto } : e)));
-  const quitar = (i) => onCambio(elementos.filter((_, j) => j !== i));
+  const quitar = (i) => {
+    claves.current = claves.current.filter((_, j) => j !== i);
+    onCambio(elementos.filter((_, j) => j !== i));
+  };
   const mover = (i, salto) => {
-    const lista = [...elementos];
-    const [e] = lista.splice(i, 1);
-    lista.splice(i + salto, 0, e);
-    onCambio(lista);
+    const mov = (arr) => { const l = [...arr]; const [e] = l.splice(i, 1); l.splice(i + salto, 0, e); return l; };
+    claves.current = mov(claves.current);
+    onCambio(mov(elementos));
   };
   const sumar = () => {
     const texto = nuevo.trim();
     if (!texto) return;
+    claves.current = [...claves.current, nuevaClave()];
     onCambio([...elementos, { texto }]);
     setNuevo('');
   };
@@ -108,7 +120,7 @@ function ListaEditable({ etiqueta, elementos, onCambio, ordenable = false, agreg
       {elementos.length > 0 ? (
         <ol className={`espacio-lista-filas${ordenable ? ' is-ordenable' : ''}`} aria-label={etiqueta}>
           {elementos.map((e, i) => (
-            <ElementoLista key={`${e.id ?? i}-${e.texto}`} texto={e.texto} etiqueta={`${etiqueta} ${i + 1}`}
+            <ElementoLista key={e.id ?? claves.current[i]} texto={e.texto} etiqueta={`${etiqueta} ${i + 1}`}
               onGuardar={(t) => cambiar(i, t)} onQuitar={() => quitar(i)}
               onSubir={ordenable ? { puede: i > 0, hacer: () => mover(i, -1) } : null}
               onBajar={ordenable ? { puede: i < elementos.length - 1, hacer: () => mover(i, 1) } : null} />
