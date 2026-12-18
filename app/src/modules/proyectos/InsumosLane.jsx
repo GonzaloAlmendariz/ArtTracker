@@ -67,7 +67,7 @@ export default function InsumosLane({
       <header className="insumos-lane-header">
         <div>
           <span className="micro-label">Lo que necesitamos para empezar</span>
-          <h2 id="insumos-title">Insumos <span className="tnum">{proyecto.insumos.length}</span></h2>
+          <h2 id="insumos-title">Insumos {proyecto.insumos.length > 0 && <span className="tnum">{proyecto.insumos.length}</span>}</h2>
         </div>
         {proyecto.insumos.length > 0 && !soloLectura && (
           <Button

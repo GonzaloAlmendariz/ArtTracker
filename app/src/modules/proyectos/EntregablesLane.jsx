@@ -877,7 +877,9 @@ export default function EntregablesLane({
       ) : null}
 
 
-      {ultimoEntregable && !creandoEntregable && !edicionEntregable && insumosPendientes === 0 && (
+      {/* Con toda la lista a la vista, la última entrega es la última fila
+          (18 dic): el pie solo aparece cuando la lista se desplaza. */}
+      {ultimoEntregable && scrollEntregables.hayDesborde && !creandoEntregable && !edicionEntregable && insumosPendientes === 0 && (
         <footer className="entregables-horizon">
           <span className="entregables-horizon-copy">
             <IconCronograma aria-hidden="true" />
