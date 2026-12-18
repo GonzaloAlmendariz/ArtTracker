@@ -105,7 +105,10 @@ export default function RielC({
   const esProyectos = conProyectos && Boolean(objeto?.proyecto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
   const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [], frentes: [] };
-  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes].map((p) => p.id).join(',')}`;
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes].map((p) => p.id).join(',')}|${(m?.secciones ?? []).map((s) => s.id ?? s.label).join(',')}`;
+  // Las secciones van en la clave: al encender un módulo en Ajustes (Presupuesto,
+  // Riesgos, Cierre) la lista crecía y la C conservaba el alto anterior, con
+  // las últimas filas cortadas (18 dic).
 
   const dibujar = useCallback((ahora) => {
     const host = hostRef.current;

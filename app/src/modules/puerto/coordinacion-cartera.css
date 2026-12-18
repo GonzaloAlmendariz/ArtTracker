@@ -75,12 +75,19 @@
 }
 .coord-persona[data-vacia] > header b { background: var(--surface-2); color: var(--text-faint); }
 .coord-persona ul { display: grid; gap: 2px; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+/* 18 dic: nombre arriba y proyecto con fechas debajo, plazo a la derecha,
+   en todos los anchos. En tres columnas, a 1440 px el proyecto se partía
+   en 4 a 6 renglones de dos palabras. */
 .coord-persona li > button {
-  width: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-  align-items: center; gap: var(--space-2);
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "nombre dias" "meta dias";
+  align-items: center; gap: 1px var(--space-2);
   min-height: var(--h-subnav-item); padding: var(--space-1) var(--space-2);
   border: 0; border-radius: var(--radius-control); background: transparent; text-align: left;
 }
+.coord-persona li > button .coord-actividad-nombre { grid-area: nombre; }
+.coord-persona li > button .coord-actividad-meta { grid-area: meta; }
+.coord-persona li > button .coord-actividad-dias { grid-area: dias; }
 .coord-persona li > button:hover { background: var(--surface-2); }
 .coord-persona li > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 .coord-persona-vacia { margin-top: var(--space-1); padding-left: calc(var(--space-6) + var(--space-2)); color: var(--text-faint); font-size: var(--text-micro); }
