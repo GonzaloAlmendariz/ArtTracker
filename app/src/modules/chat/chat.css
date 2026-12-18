@@ -1181,3 +1181,14 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   .chat-frame > .page-header .page-header-eyebrow { display: none; }
   .chat-frame > .page-header .page-header-end { width: auto; flex: none; }
 }
+
+/* Cara de la conversación de un proyecto: su icono en su caja con el tinte
+   del proyecto, del mismo tamaño que el avatar de una persona. */
+.chat-avatar-proyecto { display: inline-grid; flex: none; }
+.chat-avatar-proyecto > .icono-proyecto { --project-mark-size: 2.5rem; --project-glyph-size: 1.25rem; --project-mark-radius: var(--radius-control); }
+.chat-avatar-proyecto[data-tamano="chica"] > .icono-proyecto { --project-mark-size: 1.75rem; --project-glyph-size: 0.9375rem; --project-mark-radius: var(--radius-inner); }
+.chat-avatar-proyecto[data-tamano="grande"] > .icono-proyecto { --project-mark-size: 3.5rem; --project-glyph-size: 1.625rem; --project-mark-radius: var(--radius-card); }
+@media (max-width: 767px) {
+  .chat-avatar-proyecto[data-tamano="normal"] > .icono-proyecto { --project-mark-size: 3rem; --project-glyph-size: 1.5rem; }
+  .chat-pagina-cabeza .chat-avatar-proyecto > .icono-proyecto { --project-mark-size: 2.25rem; --project-glyph-size: 1.125rem; }
+}

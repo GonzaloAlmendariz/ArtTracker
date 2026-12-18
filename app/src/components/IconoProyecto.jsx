@@ -6,6 +6,7 @@ import { cargarCatalogoIconos } from '../lib/iconos-proyecto.js';
 import { ICONOS_PROYECTO_BASE } from '../lib/iconos-proyecto-base.js';
 import './icono-proyecto.css';
 import { colorPintado } from '../lib/colorProyecto.js';
+import { iconoDeProyecto } from '../lib/icono-sugerido.js';
 
 const TAMANOS = new Set(['micro', 'compacto', 'estandar', 'proyecto', 'grande', 'hero']);
 // Bajo 24 px una caja con un glifo de 12 se lee como una mota: van sin caja.
@@ -14,7 +15,8 @@ export const TAMANOS_SIN_CAJA = new Set(['micro', 'compacto']);
 export default function IconoProyecto({ proyecto, size = 'grande', sinFondo = false }) {
   const tamano = TAMANOS.has(size) ? size : 'grande';
   const solo = sinFondo || TAMANOS_SIN_CAJA.has(tamano);
-  const nombre = proyecto.icono ?? null;
+  // Sin icono elegido (o con la carpeta genérica), el sugerido por su tema.
+  const nombre = iconoDeProyecto(proyecto);
   const [IconoDinamico, setIconoDinamico] = useState(null);
   const IconoBase = nombre ? ICONOS_PROYECTO_BASE[nombre] : null;
   useEffect(() => {

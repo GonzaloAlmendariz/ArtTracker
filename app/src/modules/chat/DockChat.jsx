@@ -7,7 +7,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { IconAmpliar, IconCerrar, IconChat, IconMinimizar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
-import Avatar, { claveDeCanal } from './Avatar.jsx';
+import { AvatarCanal, claveDeCanal } from './Avatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
 import './emoji-letra.css';
@@ -46,7 +46,7 @@ export default function DockChat() {
           <section key={canal} className="chat-ventana" data-plegada={plegada ? '' : undefined} aria-label={datos.nombre}>
             <header className="chat-barra">
               <button type="button" className="chat-barra-titulo" aria-expanded={!plegada} onClick={() => plegar(canal, !plegada)}>
-                <Avatar nombre={datos.nombre} clave={claveDeCanal(datos, estado)} tamano="chica" />
+                <AvatarCanal canal={datos} estado={estado} tamano="chica" />
                 <span className="chat-barra-nombre">{datos.nombre}</span>
                 {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" data-urgente={datos.urgentes ? '' : undefined} aria-label={`${datos.noLeidos} sin leer${datos.urgentes ? ', urgente' : ''}`}>{datos.noLeidos}</span>}
               </button>

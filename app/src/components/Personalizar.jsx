@@ -5,6 +5,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import SelectorIconoColor from './SelectorIconoColor.jsx';
+import { iconoDeProyecto } from '../lib/icono-sugerido.js';
 
 export default function Personalizar({ proyecto, onCambiar, onCerrar }) {
   return (
@@ -15,7 +16,7 @@ export default function Personalizar({ proyecto, onCambiar, onCerrar }) {
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo form-stack">
-        <SelectorIconoColor icono={proyecto.icono} color={proyecto.color} onCambiar={onCambiar} />
+        <SelectorIconoColor icono={iconoDeProyecto(proyecto)} color={proyecto.color} onCambiar={onCambiar} />
 
         <div className="dialog-actions">
           <Button label="Listo" variant="primary" onClick={onCerrar} />

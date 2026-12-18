@@ -245,7 +245,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               <IconDesplegar className="resumen-chev" aria-hidden="true" />
               <span className="resumen-proyecto-principal">
                 <span className="resumen-proyecto-nombre">
-                  <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
+                  <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color, nombre: proyecto.nombre }} size="estandar" />
                   <strong>{proyecto.nombre}</strong>
                   <span className="resumen-proyecto-etiquetas">
                     {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
