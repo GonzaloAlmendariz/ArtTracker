@@ -226,7 +226,11 @@ const nombreDeGrupo = (texto) => String(texto ?? '').normalize('NFD').replace(/[
 export function grupoMedidoId(data) {
   const grupos = Array.isArray(data?.gruposEquipo) ? data.gruposEquipo : [];
   if (grupos.some((grupo) => grupo?.id === GRUPO_EQUIPO_CUANTITATIVO_ID)) return GRUPO_EQUIPO_CUANTITATIVO_ID;
-  return grupos.find((grupo) => nombreDeGrupo(grupo?.nombre) === 'equipo cuantitativo')?.id ?? GRUPO_EQUIPO_CUANTITATIVO_ID;
+  // 18 dic: un espacio que llamó a su grupo «Cuantitativo» a secas, o que
+  // tiene un solo grupo, quedaba sin nadie que medir (Cierre del día y Carga
+  // vacíos con el equipo cargado). Se aceptan ambos.
+  return grupos.find((grupo) => ['equipo cuantitativo', 'cuantitativo'].includes(nombreDeGrupo(grupo?.nombre)))?.id
+    ?? (grupos.length === 1 && grupos[0]?.id ? grupos[0].id : GRUPO_EQUIPO_CUANTITATIVO_ID);
 }
 export const responsableMedible = (responsable, grupoId = GRUPO_EQUIPO_CUANTITATIVO_ID) =>
   Boolean(responsable) && responsable.estado !== 'retirado'

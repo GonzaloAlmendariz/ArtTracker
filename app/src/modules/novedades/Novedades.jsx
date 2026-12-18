@@ -21,6 +21,7 @@ import {
   IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
 } from '../../lib/icons.js';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import './novedades.css';
 
 const ICONO = {
@@ -40,7 +41,10 @@ const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.g
 const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 export default function Novedades({ navegar }) {
-  const { novedades: api } = useStore();
+  const { novedades: api, data } = useStore();
+  // El proyecto con su icono y su color (18 dic), como en Hoy; si ya no
+  // existe, su nombre en texto.
+  const proyectoDe = (n) => (n.proyectoId && (data?.proyectos ?? []).find((p) => p.id === n.proyectoId)) || null;
   const hoy = hoyISO();
   const [estado, setEstado] = useState({ cargando: true, error: null, novedades: [], noLeidas: 0, preferencias: { correoDiario: true }, correo: { configurado: false } });
   const [vistaPrevia, setVistaPrevia] = useState(null);
@@ -155,14 +159,18 @@ export default function Novedades({ navegar }) {
                           <span className="novedad-texto">{n.texto}</span>
                           {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
                           <span className="novedad-pie">
-                            {n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
+                            {proyectoDe(n)
+                              ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} sinFondo className="novedad-proyecto" />
+                              : n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
                             {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí
                                 solo la hora (17 dic; en el teléfono el pie bajaba a
                                 dos renglones). El día completo queda en el globo. */}
                             <time className="tnum" dateTime={n.en} title={cuandoConHora(n.en, hoy)}>{horaDe(n.en)}</time>
                           </span>
                         </span>
-                        {!n.leida && <span className="novedad-marca">Nueva</span>}
+                        {/* Sin leer: el tono de la fila y un punto (18 dic); la palabra
+                            «Nueva» repetida en cada fila competía con los títulos. */}
+                        {!n.leida && <span className="novedad-marca" title="Sin leer"><span className="sr-only">Nueva</span></span>}
                       </button>
                     </li>
                   );

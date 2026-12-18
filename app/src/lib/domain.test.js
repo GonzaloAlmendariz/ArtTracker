@@ -415,6 +415,10 @@ test('el equipo que se mide se reconoce por su nombre si no tiene el id fijo', (
   const conFijo = { gruposEquipo: [{ id: GRUPO_EQUIPO_CUANTITATIVO_ID, nombre: 'Equipo cuantitativo' }, { id: 'ge-propio', nombre: 'Equipo cuantitativo' }], responsables: [{ id: 'a', estado: 'activo', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID }] };
   assert.equal(grupoMedidoId(conFijo), GRUPO_EQUIPO_CUANTITATIVO_ID, 'la demo sigue igual');
   assert.equal(responsablesMedibles({ gruposEquipo: [], responsables: personas }).length, 0);
+  // «Cuantitativo» a secas, o un único grupo, también es el equipo medido (18 dic).
+  assert.equal(grupoMedidoId({ gruposEquipo: [{ id: 'ge-a', nombre: 'Cuali' }, { id: 'ge-c', nombre: 'Cuantitativo' }] }), 'ge-c');
+  assert.equal(grupoMedidoId({ gruposEquipo: [{ id: 'ge-unico', nombre: 'Analistas' }] }), 'ge-unico');
+  assert.equal(grupoMedidoId({ gruposEquipo: [{ id: 'ge-a', nombre: 'Analistas' }, { id: 'ge-b', nombre: 'Campo' }] }), GRUPO_EQUIPO_CUANTITATIVO_ID);
 });
 
 test('hoyISO da el día de Lima aunque el reloj del equipo esté en otra zona', async () => {

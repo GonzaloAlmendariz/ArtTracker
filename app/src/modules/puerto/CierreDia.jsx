@@ -399,11 +399,16 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
           </span>
         </div>
         <dl className="cierre-metricas">
+          {/* Sin ninguna tarea hoy las tres cifras eran «0/0 · 0 · 0» (18 dic):
+              solo se muestran cuando hay algo que revisar. */}
+          {resumen.total > 0 && (<>
           <div data-tono={resumen.faltan ? 'warn' : 'ok'}><dt>Por revisar</dt><dd className="tnum">{resumen.faltan}<small>/{resumen.total}</small></dd></div>
           <div data-tono={resumen.conProblema ? 'danger' : undefined}><dt>No van bien</dt><dd className="tnum">{resumen.conProblema}</dd></div>
           <div><dt>Personas pendientes</dt><dd className="tnum">{resumen.personasPendientes}</dd></div>
+          </>)}
           {sinTareas.length > 0 && (
-            <div className="cierre-sin-tareas"><dt>Sin tareas en curso hoy</dt><dd>{sinTareas.map((persona) => persona.nombre).join(', ')}</dd></div>
+            // Con avatar (el nombre, en su globo) y no una lista de nombres que se partía.
+            <div className="cierre-sin-tareas"><dt>Sin tareas en curso hoy</dt><dd aria-label={sinTareas.map((persona) => persona.nombre).join(', ')}>{sinTareas.map((persona) => <Avatar key={persona.id} resp={persona} title={persona.nombre} />)}</dd></div>
           )}
         </dl>
         <button type="button" className="btn-ghost cierre-fijas-boton" onClick={() => setDialogoReporte(true)}>

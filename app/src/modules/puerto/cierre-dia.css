@@ -389,3 +389,5 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
   .cierre-banda > .btn-ghost { margin: 0; width: 100%; justify-content: center; }
   .cierre-aviso { margin: 0; justify-self: start; }
 }
+/* Quién no tiene tareas hoy: sus avatares en fila (18 dic). */
+.cierre-metricas .cierre-sin-tareas dd { display: flex; flex-wrap: wrap; gap: 2px; }
