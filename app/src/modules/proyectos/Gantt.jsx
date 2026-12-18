@@ -54,7 +54,7 @@ import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
-import { responsablesActivos } from '../../lib/team-management.js';
+import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import './gantt.css';
@@ -417,8 +417,10 @@ export default function Gantt({
     if (!rangoNatural) return null;
     const semanaPasada = addDays(hoy, -7);
     const inicio = primeraAbierta && primeraAbierta < semanaPasada ? lunesDe(primeraAbierta) : semanaPasada;
-    const fin = `${hoy.slice(0, 4)}-12-31`;
-    if (inicio > rangoNatural.fin || fin < rangoNatural.inicio) return null;
+    // Hasta el final del plan (18 dic): cortar en el 31 de diciembre dejaba
+    // fuera las fases de enero y febrero, y parecía que el plan terminaba.
+    const fin = rangoNatural.fin;
+    if (inicio > rangoNatural.fin) return null;
     return { inicio, fin };
   }, [hoy, rangoNatural, primeraAbierta]);
   const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
@@ -431,8 +433,10 @@ export default function Gantt({
     setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
     setEditandoVentana(false);
     // Escala adaptada al contexto: un rango largo (anual) abre en panorámica
-    // para que todo el año sea legible sin desplazamiento excesivo.
-    setZoom(alcance === 'todos' || diffDays(base.inicio, base.fin) > 120 ? 0 : 2);
+    // para que todo el año sea legible sin desplazamiento excesivo. Desde que
+    // la ventana llega al final del plan (18 dic), más de ocho semanas ya abre
+    // en Meses: así se ven las fases siguientes sin desplazarse.
+    setZoom(alcance === 'todos' || diffDays(base.inicio, base.fin) > 56 ? 0 : 2);
   }, [alcance, proyecto?.id, claveAlcanceVentana]);
   useEffect(() => {
     if (!ventanaManual && rangoNatural) {
@@ -723,8 +727,9 @@ export default function Gantt({
   }, [ocultarHechas, nivel, alcance, proyecto?.id, ventanaVigente, responsableFiltro, soloFueraDeFecha]);
 
   useLayoutEffect(() => {
-    // Las dependencias se ven con «Resaltar fechas críticas» y siempre al construir.
-    if ((!mostrarRutaCritica && !construyendo) || !modelo || !ganttBodyRef.current) {
+    // Las dependencias se ven siempre, finas y en gris (18 dic: sin ellas no se
+    // entendía qué espera a qué); en rojo solo con «Resaltar fechas críticas».
+    if (!modelo || !ganttBodyRef.current) {
       setConectores([]);
       return undefined;
     }
@@ -1410,7 +1415,10 @@ export default function Gantt({
     if (items.some((item) => item.estado === 'en_curso')) return 'en_curso';
     return 'pendiente';
   };
-  const resp = (id) => data.responsables.find((r) => r.id === id);
+  const resp = (id) => {
+    const persona = data.responsables.find((r) => r.id === id);
+    return persona ? { ...persona, corto: nombreCorto(persona, data.responsables) } : null;
+  };
   const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
@@ -1816,7 +1824,7 @@ export default function Gantt({
           />
 
           <div ref={ganttBodyRef} className="gantt-body">
-            {(mostrarRutaCritica || construyendo) && conectores.length > 0 && <svg className={`gantt-dependencies ${construyendo ? 'es-editable' : ''} ${barraEnFoco && conectores.some((c) => c.origen === barraEnFoco || c.destino === barraEnFoco) ? 'has-resaltada' : ''}`.trim()} aria-hidden="true">
+            {conectores.length > 0 && <svg className={`gantt-dependencies ${construyendo ? 'es-editable' : ''} ${barraEnFoco && conectores.some((c) => c.origen === barraEnFoco || c.destino === barraEnFoco) ? 'has-resaltada' : ''}`.trim()} aria-hidden="true">
               <defs>
                 {/* Punta estilizada y punto de origen, de tamaño fijo, en el color de cada tipo de vínculo. */}
                 {[['gantt-arrow', ''], ['gantt-arrow-critical', 'is-critical'], ['gantt-arrow-resaltada', 'is-resaltada']].map(([id, clase]) => (
@@ -2017,7 +2025,6 @@ export default function Gantt({
 
               const pos = f.inicio ? posicion(f) : null;
               const span = pos ? pos.fin - pos.ini + 1 : 0;
-              const anchoPx = span * diaW;
               const claveEtiqueta = `${f.proyectoId}:${f.kind}:${f.id}`;
               // Un evento (macro de un día) es un rombo: su nombre va al costado.
               const evento = f.kind === 'macro' && esEvento(f);
@@ -2078,7 +2085,7 @@ export default function Gantt({
                     {fueraDeFecha && <IconBandera className="gantt-alerta" aria-hidden="true" />}
                     {variacionBase && <span className={`gantt-variance ${baseItem.variacionFin > 0 ? 'is-late' : 'is-early'} tnum`} title={textoVariacion}>{variacionBase}</span>}
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
-                    {r && <span className="gantt-label-resp tnum" title={r.nombre}>{r.iniciales}</span>}
+                    {r && <span className="gantt-label-resp" title={`Responsable: ${r.nombre}`}>{r.corto}</span>}
                   </div>
                   <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
                     {mostrarLineaBase && basePos && (
@@ -2124,13 +2131,10 @@ export default function Gantt({
                           }}
                         >
                           {avanceBarra !== null && <i className="gantt-barra-avance" style={{ '--avance': `${avanceBarra}%` }} aria-hidden="true" />}
-                          {!evento && (f.kind === 'macro' || anchoPx >= 60) && r && (
-                            <span className="gantt-avatar" aria-hidden="true">{r.iniciales}</span>
-                          )}
                           {etiquetaDentro && <span className="gantt-barra-texto" aria-hidden="true"
                             data-gantt-label-key={claveEtiqueta}
                             data-gantt-label-kind={f.kind}
-                            data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}</span>}
+                            data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}{r && <span className="gantt-barra-persona">{r.corto}</span>}</span>}
                         </div>
                           {!readOnly && f.kind === 'macro' && !evento && (
                             <span className="gantt-asa is-izq" title="Estirar el inicio"
@@ -2154,7 +2158,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, f.nombre, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}</span>
+                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, r ? `${f.nombre}  ${r.corto}` : f.nombre, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}{r && <span className="gantt-barra-persona">{r.corto}</span>}</span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}

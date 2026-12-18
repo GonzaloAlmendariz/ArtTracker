@@ -1976,3 +1976,21 @@
 @media (max-height: 500px) and (pointer: coarse) {
   .gantt-scroll { max-height: 100dvh; }
 }
+
+/* Responsable en el cronograma (18 dic): su nombre corto, no una sigla en un
+   círculo. Las siglas chocaban entre dos personas («GA») y el círculo se
+   montaba sobre el nombre de la barra. En la columna de nombres va como texto
+   tenue a la derecha; en la barra, detrás del nombre y en tono suave. */
+.gantt-label-resp {
+  flex-shrink: 0;
+  max-width: 6.5em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 500;
+}
+.gantt-barra-persona {
+  font-weight: 500;
+  opacity: .72;
+}
+.gantt-barra-persona::before { content: '·'; margin: 0 .45em; }
+.gantt-barra-texto-fuera .gantt-barra-persona { color: var(--text-faint); opacity: 1; }
