@@ -63,7 +63,7 @@ function CierresAnio({ data, abrirProyecto }) {
   return (
     // Sin proyectos del año, el anillo, el 0 % y los cuatro trimestres en 0 no
     // dicen nada: queda solo el vacío, que explica de dónde salen las actas.
-    <ViewGrid template={proyectos.length ? 'rows-band-main' : 'rows-main-foot'} className="gestion-grid" as="section">
+    <ViewGrid template={proyectos.length ? 'rows-band-main' : 'rows-main-foot'} className={`gestion-grid${proyectos.length ? '' : ' gestion-grid--vacio'}`} as="section">
       {proyectos.length > 0 && <section className="gestion-band" aria-label={`Actas del año registradas: ${preparacion}%`}>
         <section className="panel gestion-readout" aria-label="Resumen del año">
           <div className="gestion-readout-ring">
