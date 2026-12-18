@@ -1098,10 +1098,12 @@
 /* Plan › Lista en iPhone (17 dic): en cada macro, el responsable y «+ Micro»
    bajaban a una fila propia, casi vacía. En las macros (que no llevan
    esfuerzo ni entregas) caben al lado del nombre: la fila no se parte y el
-   nombre usa dos renglones si hace falta. */
+   nombre usa dos renglones si hace falta. La macro sin micros sí lleva
+   esfuerzo y entregas (18 dic, con los proyectos reales: «Rond / a 5 / de»
+   en una columna de 40 px): esa fila se parte como la de una micro. */
 @media (max-width: 767px) {
-  .app-shell .acts-macro > .acts-fila { flex-wrap: nowrap; }
-  .app-shell .acts-macro > .acts-fila > .acts-fila-info { flex: 1 1 0; min-width: 0; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel)) { flex-wrap: nowrap; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel)) > .acts-fila-info { flex: 1 1 0; min-width: 0; }
   .app-shell .acts-macro > .acts-fila .acts-quien { flex: none; }
 }
 

@@ -47,7 +47,10 @@ export default function Hoy({ data, hoy, navegar }) {
   const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
   const irA = (ruta) => navegar?.(ruta);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
-  const responsable = (ids = []) => data.responsables?.find((p) => p.id === ids[0])?.nombre ?? null;
+  // Lo tuyo dice «tú», no tu nombre completo (18 dic, con el equipo real).
+  const responsable = (ids = []) => (ids[0] && ids[0] === data.ajustes?.miResponsableId
+    ? 'tú'
+    : data.responsables?.find((p) => p.id === ids[0])?.nombre ?? null);
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
   const [marcadas, setMarcadas] = useState(() => new Set());

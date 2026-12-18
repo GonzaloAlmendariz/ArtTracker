@@ -10,6 +10,7 @@ import {
   esfuerzoDeActividadPersona, grupoMedidoId, responsableMedible, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
+import { macrosLargasSinEsfuerzo } from '../../lib/macros-largas.js';
 import * as mut from '../../lib/mutators.js';
 import {
   AppDataTable, Avatar, Cifras, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
@@ -114,6 +115,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   const capacidadDias = horasADias(leerDisponibilidadSemanal(data.disponibilidades, resp.id, semana)?.horasDisponibles);
   const sobrecargado = carga > capacidadDias;
   const capacidadCompleta = carga === capacidadDias;
+  // Sobre capacidad por una macro larga que cuenta jornada completa (campo que
+  // solo se sigue): se dice cuál es y cómo ajustarla, sin cambiar la regla.
+  const largas = sobrecargado ? macrosLargasSinEsfuerzo(data, resp.id, semana) : [];
   const diferenciaCarga = Math.abs(capacidadDias - carga);
   const balanceCarga = sobrecargado
     ? `${fmtDias(diferenciaCarga)} ${diferenciaCarga === 1 ? 'día' : 'días'} sobre capacidad`
@@ -186,6 +190,13 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           <Switch label="Mostrar hechas" value={verHechas} onChange={setVerHechas} />
         </span>
       </header>
+      {largas.length > 0 && (
+        <p className="equipo-carga-pista">
+          {largas.length === 1
+            ? <>«{largas[0].nombre}» cuenta como jornada completa cada día. Si solo se sigue, baja su esfuerzo en el Plan.</>
+            : <>{largas.map((m) => `«${m.nombre}»`).join(' y ').replace(/ y (?=.* y )/g, ', ')} cuentan como jornada completa cada día. Si solo se siguen, baja su esfuerzo en el Plan.</>}
+        </p>
+      )}
       <ul className="equipo-tareas">
         {tareas.map((t) => {
           const Icon = ESTADO_ICON[t.estado];
