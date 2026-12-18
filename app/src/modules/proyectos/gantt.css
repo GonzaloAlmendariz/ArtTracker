@@ -2006,9 +2006,14 @@
 .gantt-barra.is-micro.es-corta ~ .gantt-asa::after { height: 100%; }
 
 /* Ronda «más moderno sin perder legibilidad» (18 dic). */
-/* En Meses los días son angostos: solo se numera el lunes (y hoy), el resto
-   de la fila queda como retícula. El nombre del día sigue en su aria-label. */
-.gantt-scroll.is-panorama .gantt-dia:not(.is-lunes):not(.is-hoy) strong { visibility: hidden; }
+/* En Meses cada día lleva su número (Gonzalo, 18 dic): chico y tenue, para
+   que la fila no se vea apretada; el lunes, que abre la semana, va marcado. */
+.gantt-scroll.is-panorama .gantt-dia:not(.is-lunes):not(.is-hoy) strong {
+  font-weight: 400;
+  color: var(--text-faint);
+  opacity: 1;
+}
+.gantt-scroll.is-panorama .gantt-dia.is-lunes:not(.is-hoy) strong { color: var(--text); }
 /* Macro pendiente: contorno fino y relleno apenas tintado, sin el borde
    grueso que la hacía ver como una caja vacía. */
 .gantt-barra.is-macro.estado-pendiente {
