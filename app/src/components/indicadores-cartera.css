@@ -28,7 +28,7 @@
 [data-estado="parcial"] .indicador-valor small i { background: var(--warn); }
 
 /* Tarjetas de familia: mismas filas internas ⇒ hermanas de igual altura.
-   Sin la barra segmentada (repetía el anillo, 18 dic): cabecera, reparto y pie.
+   Sin la barra segmentada (repetía el anillo, 18 dic): cabecera, reparto y pie. */
 .indicadores-familias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: var(--space-2); }
 .indicador-familia { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
 .indicador-familia > header { min-width: 0; display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); }
@@ -149,7 +149,8 @@
 
 @container page-frame (max-width: 1050px) {
   .indicadores-familias { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .indicador-familia:nth-child(n + 4) { display: none; }
+  /* Los cinco grupos a la vista (antes Financiero y Eficiencia se ocultaban
+     sin aviso en el iPad): tres arriba y dos abajo. */
   .indicadores-tabla .indicador-col-fuente { display: none; }
   .indicador-col-valor { width: 22%; }
   .indicadores-preparacion { min-width: 0; }
@@ -177,5 +178,4 @@
    en una columna, con el anillo y su leyenda lado a lado. */
 @container page-frame (max-width: 560px) {
   .indicadores-familias { grid-template-columns: minmax(0, 1fr); }
-  .indicador-familia:nth-child(n + 4) { display: grid; }
 }
