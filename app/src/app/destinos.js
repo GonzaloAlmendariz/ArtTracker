@@ -92,6 +92,9 @@ export const DESTINOS = Object.freeze([
   destino('calendario', 'Fechas', [
     ['calendario:calendario', 'Calendario'],
     ['panorama:linea-tiempo', 'Cronograma'],
+    // Ramas (dueño, 18 dic): fases como tronco, macros como ramas y micros
+    // como hojas; el tiempo baja.
+    ['calendario:ramas', 'Ramas'],
     ['calendario:cruces-agenda', 'Cruces', { oculta: true }],
   ]),
   destino('equipo', 'Equipo', [

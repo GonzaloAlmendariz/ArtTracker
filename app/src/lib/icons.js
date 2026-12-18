@@ -123,6 +123,7 @@ export {
   // Distinto del ícono del módulo Calendario (CalendarDays).
   CalendarClock as IconSecCalendario,
   CalendarX2 as IconSecCruces,
+  TreeDeciduous as IconSecRamas,
   // La Bitácora ya no repite el ícono de su módulo (Gestión del área).
   BookOpenText as IconSecBitacora,
   ClipboardPen as IconSecReporte,
