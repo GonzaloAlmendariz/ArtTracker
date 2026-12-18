@@ -345,6 +345,8 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
       label: enPausa ? 'En pausa' : salud.nivelSaludLabel,
       puntaje: salud.puntaje,
       avance: salud.avance,
+      // Lo principal solo cuando no va bien: con «Bien» no hay nada que nombrar.
+      principal: !enPausa && !['estable', 'pausa'].includes(salud.nivelSalud) ? salud.principal?.label ?? null : null,
       accionSiguiente: siguientePaso(data, salud, proyecto.id),
     },
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
@@ -504,6 +506,8 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     avanceDesde: desdeTexto
       ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}`
       : null,
+    // Lo mismo sin el «Desde el …»: la vista lo dice junto al periodo.
+    movimientos: desdeTexto || null,
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };
