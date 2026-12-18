@@ -1552,3 +1552,19 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .gestion-tabla-cobertura .gestion-cell-progress { grid-template-columns: minmax(0, 1fr) var(--space-8); }
   .gestion-tabla-cobertura .gestion-cell-progress .progress { display: block; }
 }
+
+/* iPad (18 dic): seis columnas en 700 px dejaban la decisión, que es lo que
+   se viene a leer, en 100 px y siete renglones. Hasta 1024 px la columna
+   «Origen» se oculta (la flecha de la fila abre la nota de origen) y la
+   decisión toma ese ancho. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .decisiones-col-origen,
+  .decisiones-tabla .decisiones-cell-origen { display: none; }
+  .decisiones-col-proyecto { width: 24%; }
+  .decisiones-col-responsable { width: 16%; }
+  /* Los filtros quedaban apilados en tres renglones a la derecha de las
+     pestañas: bajan a una fila propia, como en Entradas. */
+  .decisiones-frame .view-bar { flex-wrap: wrap; }
+  .decisiones-frame .view-bar-filters { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-start; gap: var(--space-2); }
+  .decisiones-frame .view-bar-filters .decisiones-busqueda { flex: 1 1 auto; min-width: 0; }
+}
