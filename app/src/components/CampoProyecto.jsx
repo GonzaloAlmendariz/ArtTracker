@@ -46,6 +46,8 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
   const [segmento, setSegmento] = useState('');
   const [meta, setMeta] = useState('');
   const [unidad, setUnidad] = useState('');
+  // Valores con que se abrió el editor de meta: Escape cierra si no cambiaron.
+  const [metaAlAbrir, setMetaAlAbrir] = useState({ meta: '', unidad: '' });
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   // Vista del equipo (tanda 7): quien participa en el proyecto anota el
@@ -100,7 +102,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     return (
       <section className="panel campo-proyecto campo-proyecto--vacio" aria-label="Avance de campo">
         <p>¿Este proyecto tiene campo? Define la meta y anota el avance cuando llegue el reporte.</p>
-        <button type="button" className="btn-ghost" onClick={() => { setModo('meta'); setMeta(''); }}>Definir meta de campo</button>
+        <button type="button" className="btn-ghost" onClick={() => { setModo('meta'); setMeta(''); setMetaAlAbrir({ meta: '', unidad }); }}>Definir meta de campo</button>
       </section>
     );
   }
@@ -139,7 +141,10 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
       )}
       {!soloLectura && !delEquipo && modo !== 'avance' && modo !== 'meta' && (
         <div className="campo-acciones">
-          <button type="button" className="btn-ghost" onClick={() => { setModo('meta'); setMeta(r.meta ? String(r.meta) : ''); setUnidad(r.unidad === 'efectivas' ? '' : r.unidad); }}>
+          <button type="button" className="btn-ghost" onClick={() => {
+            const inicial = { meta: r.meta ? String(r.meta) : '', unidad: r.unidad === 'efectivas' ? '' : r.unidad };
+            setModo('meta'); setMeta(inicial.meta); setUnidad(inicial.unidad); setMetaAlAbrir(inicial);
+          }}>
             {r.meta ? 'Cambiar meta' : 'Definir meta'}
           </button>
           <button type="button" className="btn-cta" onClick={() => { setModo('avance'); setFecha(hoy); }}>Registrar avance</button>
@@ -177,7 +182,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
           className="campo-formulario"
           role="group"
           aria-label="Meta de campo"
-          onKeyDown={(event) => { if (event.key === 'Escape' && !String(meta).trim() && !unidad.trim()) { event.stopPropagation(); setModo(null); } }}
+          onKeyDown={(event) => { if (event.key === 'Escape' && String(meta).trim() === String(metaAlAbrir.meta).trim() && String(unidad ?? '').trim() === String(metaAlAbrir.unidad ?? '').trim()) { event.stopPropagation(); setModo(null); } }}
         >
           <label className="field">
             <span>Meta</span>
