@@ -39,7 +39,7 @@ export const operacionPublica = (nombre) => esPublica(CATALOGO[nombre]);
 function invadeLoPrivado(diff, retira = null) {
   for (const [coleccion, cambios] of Object.entries(diff.colecciones)) {
     if (!COLECCIONES_PUBLICAS.has(coleccion)) return `toca ${coleccion}`;
-    if (cambios.eliminados.length && !(coleccion === retira && cambios.eliminados.length === 1)) return `elimina en ${coleccion}`;
+    if (cambios.eliminados.length && !(retira ?? []).includes(coleccion)) return `elimina en ${coleccion}`;
   }
   if (diff.otros.length) return `toca ${diff.otros.join(', ')}`;
   return null;
