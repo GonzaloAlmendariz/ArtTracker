@@ -953,6 +953,32 @@ const definiciones = [
     construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id) : mut.delMicro(a.id); },
     resumen: (a, d) => `Eliminar «${nombreDe(actividad(d, a.tipo, a.id))}»`,
   },
+  // Única baja que un agente puede pedir: una macro vacía (sin micros, sin
+  // entregables, sin avance), confirmada con su nombre exacto. Lo que se pierde
+  // es nombre, fechas y responsables, y queda en el registro de actividad.
+  {
+    nombre: 'macro.retirar',
+    grupo: 'plan',
+    titulo: 'Quitar una macro vacía',
+    descripcion: 'Quita del plan una macro sin micros, sin entregables y sin avance. Pide su nombre exacto como confirmación.',
+    publica: true,
+    retira: 'macros',
+    esquema: objeto({ id: ID, nombre: TEXTO(200, 'Nombre exacto de la macro, como confirmación') }, ['id', 'nombre']),
+    construir: (a, d) => {
+      const macro = actividad(d, 'macro', a.id);
+      if (macro.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la macro se llama «${macro.nombre}»`, 'conflicto');
+      if ((d.micros ?? []).some((mi) => mi.macroId === macro.id)) falla('La macro tiene micros: quítala desde la app', 'conflicto');
+      const proyecto = (d.proyectos ?? []).find((p) => p.id === macro.proyectoId);
+      if ((proyecto?.entregables ?? []).some((e) => e.macroId === macro.id)) falla('La macro tiene entregables: quítala desde la app', 'conflicto');
+      if ((macro.estado ?? 'pendiente') !== 'pendiente') falla('La macro ya empezó: quítala desde la app', 'conflicto');
+      return mut.delMacro(macro.id);
+    },
+    resumen: (a, d) => `Quitar la macro «${nombreDe(actividad(d, 'macro', a.id))}»`,
+    detalle: (a, d) => {
+      const m = actividad(d, 'macro', a.id);
+      return [`Tenía: del ${m.inicio} al ${m.fin}, responsables ${(m.responsableIds ?? []).join(', ') || 'ninguno'}`];
+    },
+  },
   {
     nombre: 'nota.eliminar',
     grupo: 'notas',

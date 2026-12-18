@@ -36,10 +36,10 @@ export function listarOperaciones({ soloPublicas = true } = {}) {
 
 export const operacionPublica = (nombre) => esPublica(CATALOGO[nombre]);
 
-function invadeLoPrivado(diff) {
+function invadeLoPrivado(diff, retira = null) {
   for (const [coleccion, cambios] of Object.entries(diff.colecciones)) {
     if (!COLECCIONES_PUBLICAS.has(coleccion)) return `toca ${coleccion}`;
-    if (cambios.eliminados.length) return `elimina en ${coleccion}`;
+    if (cambios.eliminados.length && !(coleccion === retira && cambios.eliminados.length === 1)) return `elimina en ${coleccion}`;
   }
   if (diff.otros.length) return `toca ${diff.otros.join(', ')}`;
   return null;
@@ -72,7 +72,7 @@ function ejecutar(datos, pedido, ctxEntrada) {
     return { error: respuestaError('sin_efecto', 'Las reglas del plan no permiten este cambio (fechas fuera de su fase, proyecto cerrado, actividad con micros u otra regla)') };
   }
   if (CANALES_EXTERNOS.has(ctx.canal)) {
-    const invasion = invadeLoPrivado(diff);
+    const invasion = invadeLoPrivado(diff, def.retira ?? null);
     if (invasion) return { error: respuestaError('no_permitida', `La operación ${invasion}, fuera de lo permitido a agentes`) };
   }
   return { def, args, ctx, siguiente, diff, resumen, detalle };

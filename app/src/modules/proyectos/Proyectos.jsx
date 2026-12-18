@@ -611,6 +611,7 @@ export default function Proyectos({
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
+                  onEliminar={(kind, actividad) => setActividadEliminar({ kind, id: actividad.id, nombre: actividad.nombre })}
                   onAbrirCronograma={(actividad) => irA(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
                   onAbrirEntregables={(id) => irA(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
@@ -1687,7 +1688,7 @@ function HuecoVincular() {
   return <span className="acts-vincular-hueco" aria-hidden="true" />;
 }
 
-function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
+function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel, onEliminar }) {
   const [verGlosario, setVerGlosario] = useState(false);
   // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
   const conEquipo = moduloActivo(data.ajustes, 'equipo');
@@ -2116,6 +2117,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         title="Ver en el cronograma" onClick={() => onAbrirCronograma?.(`${kind}:${actividad.id}`)}>
         <IconCronograma aria-hidden="true" />
       </button>
+      {onEliminar && (
+        <button type="button" className="icon-btn acts-rapida acts-eliminar" aria-label={`Eliminar ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre}`}
+          title="Eliminar: pide confirmación" onClick={() => onEliminar(kind, actividad)}>
+          <IconEliminar aria-hidden="true" />
+        </button>
+      )}
     </>
   ));
   const casillaLote = (kind, actividad) => seleccionando && (
@@ -2706,6 +2713,11 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               {inspeccion.kind !== 'etapa' && onAbrirCronograma && (
                 <button type="button" className="btn-ghost acts-detalle-rapida" onClick={() => onAbrirCronograma(`${inspeccion.kind}:${itemInspeccion.id}`)}>
                   <IconCronograma aria-hidden="true" /> Ver en el cronograma
+                </button>
+              )}
+              {inspeccion.kind !== 'etapa' && onEliminar && (
+                <button type="button" className="btn-ghost acts-detalle-rapida acts-eliminar" onClick={() => { const { kind } = inspeccion; setInspeccion(null); onEliminar(kind, itemInspeccion); }}>
+                  <IconEliminar aria-hidden="true" /> Eliminar
                 </button>
               )}
               <button className="btn-cta" onClick={abrirEdicion}>
