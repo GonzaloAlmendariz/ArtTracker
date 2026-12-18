@@ -2,7 +2,7 @@
 // (llevan a su lugar en la app), $fecha, enlaces y tarjetas de Drive que
 // dicen de qué proyecto y entregable es el archivo, si la app lo sabe.
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useIrA } from '../../app/ir-a.jsx';
 import { rutaDeNota } from '../../lib/chat-avisos.js';
 import { useStore } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
@@ -27,7 +27,7 @@ export default function TextoMensaje({ texto, canal, mensaje, respuestas, onResp
 // lo marca hecho desde aquí; lo que propuso el equipo espera en la bandeja.
 function TarjetaTarea({ texto, canal }) {
   const { data, mutate, soloLectura } = useStore();
-  const navigate = useNavigate();
+  const irA = useIrA();
   const partes = partesDeMensaje(texto);
   const enlace = partes.find((p) => p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta'));
   const sinEnlace = texto.replace(/\n?@\[[^\]\n]*\]\((?:tarea|propuesta):[^)\n]*\)\s*$/, '');
@@ -56,7 +56,7 @@ function TarjetaTarea({ texto, canal }) {
           </button>
         )}
         {estado.estado === 'por_revisar' && !soloLectura && (
-          <button type="button" className="chat-tarea-boton" onClick={() => navigate('/panorama/hoy')}>Ver en la bandeja de Hoy</button>
+          <button type="button" className="chat-tarea-boton" onClick={() => irA('/panorama/hoy')}>Ver en la bandeja de Hoy</button>
         )}
       </span>
     </div>
@@ -130,16 +130,16 @@ function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
 }
 
 function TextoConPiezas({ texto, data }) {
-  const navigate = useNavigate();
+  const irA = useIrA();
   const partes = useMemo(() => partesDeMensaje(texto), [texto]);
   const drives = partes.filter((p) => p.tipo === 'drive');
 
   const ir = (parte) => {
-    if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) navigate(ruta); return; }
-    if (parte.clase === 'proyecto') navigate(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
+    if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) irA(ruta); return; }
+    if (parte.clase === 'proyecto') irA(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
     if (parte.clase === 'entregable') {
       const [proyectoId, entregableId] = parte.valor.split('/');
-      if (proyectoId && entregableId) navigate(`/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`);
+      if (proyectoId && entregableId) irA(`/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`);
     }
   };
 

@@ -36,6 +36,15 @@ test('cambiar de sección por cuenta propia vacía la pila; un filtro en el dest
   assert.equal(pilaAlLlegar(pila, '/equipo/integrantes', { esSalto: true }).length, 1);
 });
 
+test('si el destino corrige el salto a otra sección, la pila sigue con el nuevo destino', () => {
+  const pila = apilar([], { origen: '/panorama/estado-alertas', etiqueta: 'Alertas', destino: '/proyectos/p-1/roles' });
+  const corregida = pilaAlLlegar(pila, '/proyectos/p-1/ficha', { esSalto: true });
+  assert.equal(corregida.length, 1);
+  assert.equal(corregida[0].lugarDestino, lugarDeRuta('/proyectos/p-1/ficha'));
+  assert.equal(pilaAlLlegar(corregida, '/proyectos/p-1/ficha?modo=x').length, 1);
+  assert.equal(pilaAlLlegar(pila, '/proyectos/p-1/roles', { esSalto: true }), pila);
+});
+
 test('la pila guardada rota se ignora', () => {
   const almacen = (valor) => ({ getItem: () => valor });
   assert.deepEqual(leerPila(almacen('{roto')), []);

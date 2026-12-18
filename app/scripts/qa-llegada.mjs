@@ -18,7 +18,7 @@ const BASE = leerOpcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '
 
 // Orígenes con enlaces contextuales y cómo encontrarlos.
 const ORIGENES = [
-  { ruta: '/panorama/estado-alertas?modo=urgencia', enlaces: 'button[aria-label^="Abrir "]:not([aria-label^="Abrir Encuesta"])' },
+  { ruta: '/panorama/estado-alertas?modo=urgencia', enlaces: '.app-main button[aria-label^="Abrir "]:not([aria-label^="Abrir Encuesta"]):visible' },
   { ruta: '/panorama/estado-alertas?modo=urgencia&alcance=yo', enlaces: '.atencion-revisar-fila button.atencion-card-hit' },
   { ruta: '/panorama/resumen-operativo', antes: 'Abrir todos', enlaces: '.resumen-ir, .resumen-abrir' },
 ];
