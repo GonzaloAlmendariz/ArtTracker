@@ -35,6 +35,8 @@
    lista de pendientes quedaba en 200 px partiendo los nombres letra a letra,
    con un tercio vacío a la derecha (18 dic). */
 .gestion-readout--sin-anillo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Anillo y una sola lectura (Datos de indicadores): la lectura toma el resto. */
+.gestion-readout--anillo-y-lectura { grid-template-columns: auto minmax(0, 1fr); }
 .gestion-readout > div { min-width: 0; display: grid; gap: var(--space-3); padding: var(--space-4); }
 .gestion-readout > div + div { border-left: 1px solid var(--border); }
 .gestion-readout-ring {
@@ -1525,4 +1527,14 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--danger-soft);
   color: var(--danger-fg);
   font-size: var(--text-caption);
+}
+
+/* Datos de indicadores en el teléfono: la barra no cabía junto al nombre y el
+   estado quedaba cortado («Con dat»). Queda la cifra, el nombre completo y
+   el estado con su punto. */
+@media (max-width: 600px) {
+  .gestion-tabla-cobertura .gestion-cell-progress { grid-template-columns: auto; min-width: 0; }
+  .gestion-tabla-cobertura .gestion-cell-progress .progress { display: none; }
+  .gestion-tabla-cobertura .gestion-cell-main strong { overflow: visible; white-space: normal; text-overflow: clip; -webkit-line-clamp: unset; display: block; }
+  .gestion-tabla-cobertura .gestion-table-status { white-space: normal; }
 }

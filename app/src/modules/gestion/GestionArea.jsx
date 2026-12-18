@@ -184,7 +184,7 @@ function CoberturaDatos({ data }) {
   return (
     <ViewGrid template="rows-band-main" className="gestion-grid" as="section">
       <section className="gestion-band" aria-label={`Datos completos: ${preparacion}%`}>
-        <section className="panel gestion-readout" aria-label="Resumen de indicadores">
+        <section className="panel gestion-readout gestion-readout--anillo-y-lectura" aria-label="Resumen de indicadores">
           <div className="gestion-readout-ring">
             <AnilloDistribucion
               titulo="Indicadores según sus datos"
@@ -202,7 +202,7 @@ function CoberturaDatos({ data }) {
                 { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
                 { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
                 { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
-              ]}
+              ].filter((item) => item.valor > 0 || item.nombre === 'Con datos')}
             />
           </div>
           <div className="gestion-readout-primary">
@@ -211,26 +211,8 @@ function CoberturaDatos({ data }) {
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
             <small>Promedio de datos completos en {indicadores.length} indicadores</small>
           </div>
-          <div className="gestion-readout-distribution">
-            <span><span className="micro-label">Por indicador</span><strong>Datos disponibles</strong></span>
-            <PillApilada
-              size="prominent"
-              titulo="Indicadores según sus datos"
-              partes={[
-                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
-              ]}
-            />
-            <LeyendaDistribucion
-              label="Indicadores con datos, parciales y sin datos"
-              items={[
-                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
-              ]}
-            />
-          </div>
+          {/* Sin «Por indicador · Datos disponibles»: repetía, en barra, el anillo
+              y su leyenda de al lado (18 dic). */}
         </section>
         {/* Sin franja de totales: repetía, número por número, el anillo y la
             barra de arriba (R2 del loop de movimiento). */}

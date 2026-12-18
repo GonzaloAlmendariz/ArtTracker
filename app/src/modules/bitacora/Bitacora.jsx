@@ -298,8 +298,9 @@ export default function Bitacora({
                   />
                   <LeyendaDistribucion
                     label="Leyenda de entradas por tipo"
-                    items={Object.keys(COLOR_TIPO).map((tipo) => ({
-                      id: tipo, nombre: TIPO_LABEL[tipo], valor: conteos[tipo] ?? 0, color: COLOR_TIPO[tipo],
+                    // Solo los tipos que tienen entradas: «Observación 0» no dice nada.
+                    items={Object.keys(COLOR_TIPO).filter((tipo) => conteos[tipo] > 0).map((tipo) => ({
+                      id: tipo, nombre: TIPO_LABEL[tipo], valor: conteos[tipo], color: COLOR_TIPO[tipo],
                     }))}
                   />
                 </aside>

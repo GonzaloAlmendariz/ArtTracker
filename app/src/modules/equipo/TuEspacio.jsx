@@ -88,7 +88,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
         eyebrow={equipo ? fechaConDia(hoy) : 'Equipo'}
         title={equipo ? 'Mi día' : persona ? `Espacio de ${persona.nombre}` : 'Espacio de una persona'}
         meta={persona ? <Cifras items={[
-          { valor: dia.productos, etiqueta: dia.productos === 1 ? 'producto a cargo' : 'productos a cargo' },
+          dia.productos > 0 && { valor: dia.productos, etiqueta: dia.productos === 1 ? 'producto a cargo' : 'productos a cargo' },
           dia.enRevision > 0 && { valor: dia.enRevision, etiqueta: 'en revisión' },
         ]} /> : null}
         action={persona && activas.length > 1 ? elegir : null}
