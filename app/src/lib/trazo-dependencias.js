@@ -8,6 +8,7 @@
 export const RETRANQUEO = 8; // cuánto antes del final de la barra nace la flecha
 export const SALIDA = 12; // tramo horizontal desde el fin, cuando van en la misma fila
 export const ENTRADA = 14; // tramo horizontal que llega a la sucesora (incluye la punta)
+export const ENTRADA_MINIMA = 9; // tramo más corto que aún deja ver la punta
 const RESPIRO = 3; // separación entre la flecha y las barras
 
 // o = { izq, der, y, arriba, abajo, alto, bajo }: barra de origen (bordes de la
@@ -27,6 +28,13 @@ export function puntosDependencia(o, d) {
   if (llegada[0] - ENTRADA >= x) {
     // Hacia adelante: baja (o sube) desde la barra y corre por la fila de la sucesora.
     return [nace, [x, d.y], llegada];
+  }
+  // Sucesora pegada a la predecesora (una micro al día siguiente de otra): la
+  // flecha nace más atrás bajo la misma barra y entra con un tramo corto, en
+  // forma de L limpia, en vez de rodear por el borde entre filas (18 dic).
+  const xCorto = Math.max(o.izq + 2, Math.min(x, llegada[0] - ENTRADA));
+  if (d.izq >= o.der - 1 && llegada[0] - xCorto >= ENTRADA_MINIMA) {
+    return [[xCorto, nace[1]], [xCorto, d.y], llegada];
   }
   // Hacia atrás: el tramo horizontal va por el borde entre filas, junto a la sucesora.
   const yBorde = baja ? d.alto : d.bajo;

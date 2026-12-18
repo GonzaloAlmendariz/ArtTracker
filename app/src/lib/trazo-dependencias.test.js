@@ -33,3 +33,9 @@ test('el trazo redondea esquinas sin pasarse del tramo más corto', () => {
   assert.equal(d, 'M 0 0 L 8 0 Q 10 0 10 2 L 10 2 Q 10 4 12 4 L 30 4');
   assert.equal(trazoRedondeado([[0, 0], [20, 0]]), 'M 0 0 L 20 0');
 });
+
+test('sucesora pegada: L limpia que nace más atrás bajo la predecesora', () => {
+  // Dos cápsulas de un día contiguas (20 px cada una).
+  const puntos = puntosDependencia(barra(40, 60, 20), barra(62, 82, 50));
+  assert.deepEqual(puntos, [[45, 29], [45, 50], [59, 50]]);
+});

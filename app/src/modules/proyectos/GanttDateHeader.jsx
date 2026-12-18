@@ -23,7 +23,8 @@ export default function GanttDateHeader({
   return (
     <>
       <div className="gantt-head-row is-meses">
-        <div className="gantt-label gantt-corner"><span className="micro-label">Escala temporal</span></div>
+        {/* Esquinas de mes y semana sin rótulo (18 dic): la escala se lee sola. */}
+        <div className="gantt-label gantt-corner" aria-hidden="true" />
         <div className="gantt-track gantt-track-meses">
           {meses.map((mes) => (
             <div key={mes.key} className="gantt-mes" style={{ '--span': mes.span }} title={mes.label}>
@@ -35,7 +36,7 @@ export default function GanttDateHeader({
       </div>
 
       <div className="gantt-head-row is-semanas">
-        <div className="gantt-label gantt-corner"><span className="micro-label">Semanas</span></div>
+        <div className="gantt-label gantt-corner" aria-hidden="true" />
         <div className="gantt-track gantt-track-semanas">
           {semanas.map((semana) => (
             <div key={semana.key}
