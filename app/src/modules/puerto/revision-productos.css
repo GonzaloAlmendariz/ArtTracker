@@ -137,6 +137,11 @@
   .revision-metricas > div { padding-block: var(--space-2); }
   .revision-metricas > div:first-child { border-left: 0; }
   .revision-metricas > div:not(.revision-indicador) + .revision-indicador { margin-left: 0; }
+  /* Cuatro cifras en una fila de 390 px partían cada rótulo en tres líneas
+     («Sin / respuesta / a tiempo»): van en dos filas de dos. */
+  .revision-metricas:has(> div:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .revision-metricas:has(> div:nth-child(4)) > div:nth-child(odd) { border-left: 0; }
+  .revision-metricas:has(> div:nth-child(4)) > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
   /* Las dos respuestas no caben en una fila y quedaban escalonadas a la
      derecha con anchos distintos: van una sobre otra, del mismo ancho. */
   .revision-acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }

@@ -105,7 +105,6 @@ function CierresAnio({ data, abrirProyecto }) {
       <ViewRegion
         eyebrow="Actas de cierre"
         title={anio}
-        // Sin «0 proyectos» (18 dic): el vacío ya lo dice.
         meta={proyectos.length ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}` : null}
         label={`Actas de cierre ${anio}`}
         className="gestion-region"

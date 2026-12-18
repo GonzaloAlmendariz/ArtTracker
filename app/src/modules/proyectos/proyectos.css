@@ -569,7 +569,7 @@
 .form-esfuerzo-persona-fila.is-todos .form-esfuerzo-persona-nombre { font-weight: 600; }
 .form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .celda-acciones { text-align: right; }
-.celda-vacia { color: var(--text-faint); font-size: var(--text-note); padding: var(--space-2) var(--space-2); }
+.celda-vacia { color: var(--text-faint); font-size: var(--text-note); padding: var(--space-3) var(--space-4) !important; line-height: 1.45; }
 
 /* Plan de trabajo — Workbench (Contrato v1.0.0): banda de KPI estructurales
    arriba, jerarquía como región dominante con scroll propio e inspector
