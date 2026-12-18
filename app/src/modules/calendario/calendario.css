@@ -928,6 +928,11 @@
 }
 /* Acostado (poco alto) cabían una o dos por semana: 24 en carriles de 28,
    para no esconder casi todo tras «+N más». */
+/* Semana y Día al dedo: el carril de todo el día lleva píldoras de 32 px. */
+@media (pointer: coarse) and (min-width: 768px) {
+  .cal-week-allday-canvas { --cal-allday-lane: calc(var(--space-7) + var(--space-1)); }
+  .cal-week-segment .cal-event { height: var(--space-7); }
+}
 @media (pointer: coarse) and (min-width: 768px) and (max-height: 900px) {
   .cal-month-cuerpo { --h-badge: var(--space-6); --h-chip: var(--h-control); }
 }
