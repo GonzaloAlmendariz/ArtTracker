@@ -59,7 +59,12 @@ export default function GanttDeliverableRow({
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
           <span className="gantt-deliverable-label">
             <strong>{fila.nombre}</strong>
-            <small><span className="gantt-dato">{delEquipo ? 'Producto' : fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span>{' '}<span className="gantt-dato">{estado}</span></small>
+            {/* El icono ya dice que es un entregable: la línea de abajo solo
+                aparece si añade algo (sin macro, o un estado distinto de
+                pendiente), y la fila queda una línea más baja. */}
+            {(fila.esExterno || estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente')) && (
+              <small><span className="gantt-dato">{delEquipo ? 'Producto' : fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span>{estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente') && <>{' '}<span className="gantt-dato">{estado}</span></>}</small>
+            )}
           </span>
         </button>
       </span>

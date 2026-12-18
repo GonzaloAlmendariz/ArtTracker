@@ -266,7 +266,6 @@ const projectsGanttSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proy
 const projectsGanttDateHeaderSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'GanttDateHeader.jsx'), 'utf8');
 const projectsGanttInspectorSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'GanttInspector.jsx'), 'utf8');
 const activityCompletionSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'ActivityCompletionControl.jsx'), 'utf8');
-const projectsGanttLabelLayoutsSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'useGanttLabelLayouts.js'), 'utf8');
 const projectsGanttLabelPolicySource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'gantt-label-layout.js'), 'utf8');
 const projectsGanttCssSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'gantt.css'), 'utf8');
 const selectorObjetoSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'SelectorDeObjeto.jsx'), 'utf8');
@@ -427,24 +426,14 @@ for (const ganttLabelContract of [
     failures.push(`Cronograma no conserva la medición de etiquetas ${ganttLabelContract}`);
   }
 }
-for (const ganttLabelResponsiveContract of [
-  "bodyRef.current?.closest('.gantt-scroll')",
-  'new ResizeObserver',
-  'resolverLayoutEtiqueta({',
-]) {
-  if (!projectsGanttLabelLayoutsSource.includes(ganttLabelResponsiveContract)) {
-    failures.push(`Cronograma no conserva la adaptación de etiquetas ${ganttLabelResponsiveContract}`);
-  }
-}
+// 18 dic: el nombre de la actividad dejó de ir dentro de la barra (vive en la
+// columna de nombres; junto a la barra va la persona), así que ya no se mide.
 for (const ganttLabelBoundaryContract of [
-  "import useGanttLabelLayouts from './useGanttLabelLayouts.js';",
-  'const layoutsEtiqueta = useGanttLabelLayouts({',
-  "const etiquetaDentro = layoutEtiqueta !== 'fuera';",
-  "data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}",
-  'className="gantt-barra-texto-fuera" aria-hidden="true"',
+  'gantt-barra-texto-fuera',
+  '<PersonaGantt persona={r} />',
 ]) {
   if (!projectsGanttSource.includes(ganttLabelBoundaryContract)) {
-    failures.push(`Cronograma no conserva la frontera de etiquetas ${ganttLabelBoundaryContract}`);
+    failures.push(`Cronograma no conserva la etiqueta junto a la barra ${ganttLabelBoundaryContract}`);
   }
 }
 for (const dateHeaderContract of [

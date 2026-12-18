@@ -19,7 +19,7 @@ const EN_ESCRITORIO = !EN_LA_NUBE && typeof window !== 'undefined' && Boolean(wi
 // el módulo del menú y sus alertas, y no borra ni cambia sus datos.
 export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, onEspacio, soloLectura = false, accesoAbierto = false }) {
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
+    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-catalog)">
       <AppDialogHeader
         title="Ajustes"
         subtitle={EN_LA_NUBE && !soloLectura ? "Módulos que usas y accesos a la app web" : "Módulos que usas"}

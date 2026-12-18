@@ -1013,6 +1013,9 @@
   }
   .app-shell .equipo-gestion-table thead tr {
     flex-wrap: nowrap; align-items: center; overflow-x: auto; scrollbar-width: none;
+    /* El último botón se desvanece en el borde: se entiende que la fila
+       sigue al deslizar, en vez de verse cortado («Pro»). */
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
   }
   .app-shell .equipo-gestion-table thead tr::-webkit-scrollbar { display: none; }
   .app-shell .equipo-gestion-table thead tr::before {

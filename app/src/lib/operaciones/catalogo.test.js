@@ -63,6 +63,29 @@ test('actividad.asignar: un agente cambia quién hace una micro', () => {
   assert.equal(previsualizar(d, { op: 'actividad.asignar', args: { tipo: 'micro', id: mi.id, responsableIds: ['nadie'] } }, ctx).codigo, 'no_encontrado');
 });
 
+test('proyecto.ajustar: un agente cambia la fecha de cierre y la etapa, nada más', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => x.estado !== 'finalizado' && x.deadline);
+  const r = aplicar(d, { op: 'proyecto.ajustar', args: { proyectoId: p.id, deadline: '2027-02-12', etapaEstudio: 'procesamiento' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nuevo = r.datos.proyectos.find((x) => x.id === p.id);
+  assert.equal(nuevo.deadline, '2027-02-12');
+  assert.equal(nuevo.etapaEstudio, 'procesamiento');
+  assert.equal(nuevo.nombre, p.nombre);
+  assert.equal(previsualizar(r.datos, { op: 'proyecto.ajustar', args: { proyectoId: p.id, deadline: '2027-02-12' } }, ctx).codigo, 'sin_efecto');
+  assert.equal(previsualizar(d, { op: 'proyecto.ajustar', args: { proyectoId: p.id } }, ctx).codigo, 'invalida');
+});
+
+test('evento.anotar: un agente reescribe el detalle de un evento', () => {
+  const d = datos();
+  const creado = aplicar(d, { op: 'evento.crear', args: { titulo: 'Revisión', fecha: HOY, descripcion: 'Antes' } }, ctx);
+  assert.equal(creado.ok, true, JSON.stringify(creado.errores));
+  const r = aplicar(creado.datos, { op: 'evento.anotar', args: { id: creado.id, descripcion: 'Después' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.equal(r.datos.eventos.find((e) => e.id === creado.id).descripcion, 'Después');
+  assert.equal(previsualizar(r.datos, { op: 'evento.anotar', args: { id: creado.id, descripcion: 'Después' } }, ctx).codigo, 'sin_efecto');
+});
+
 test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
   const d = datos();
   const mi = d.micros.find((x) => x.estado !== 'hecha');
@@ -323,4 +346,16 @@ test('reunion.registrar por la sesión web firma con la persona, nunca con «Mi 
   const conPersona = aplicar(d, pedido, { ...ctx, canal: 'sesion', autorId: otra });
   assert.equal(conPersona.datos.bitacora.find((n) => n.id === conPersona.id).autorId, otra);
   assert.equal(conPersona.registro.autorId, otra);
+});
+
+test('entregable.renombrar: un agente cambia el nombre sin tocar la fecha', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => (x.entregables ?? []).length);
+  const e = p.entregables[0];
+  const r = aplicar(d, { op: 'entregable.renombrar', args: { proyectoId: p.id, entregableId: e.id, nombre: ' Tablas de frecuencias y cruces ' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nuevo = r.datos.proyectos.find((x) => x.id === p.id).entregables.find((x) => x.id === e.id);
+  assert.equal(nuevo.nombre, 'Tablas de frecuencias y cruces');
+  assert.equal(nuevo.fecha, e.fecha);
+  assert.equal(previsualizar(r.datos, { op: 'entregable.renombrar', args: { proyectoId: p.id, entregableId: e.id, nombre: 'Tablas de frecuencias y cruces' } }, ctx).codigo, 'sin_efecto');
 });

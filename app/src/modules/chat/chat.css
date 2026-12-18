@@ -429,7 +429,9 @@
   display: grid;
   grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
   gap: var(--space-4);
-  height: calc(100dvh - 6.5rem);
+  /* Llena la fila del marco hasta el pie (18 dic): con un alto fijo de
+     100dvh − 6,5rem quedaba una franja de 30 px en blanco abajo. */
+  height: auto;
   min-height: 24rem;
 }
 .chat-pagina > .chat-lista {
@@ -531,7 +533,9 @@
   text-align: left;
   cursor: pointer;
 }
-.chat-barra-titulo svg { width: 18px; height: 18px; color: var(--primary); }
+/* El icono del proyecto lleva su propio color y tamaño (Gonzalo, 18 dic: el
+   birrete salía en verde de marca, no en el color del proyecto). */
+.chat-barra-titulo svg:not(.icono-proyecto *) { width: 18px; height: 18px; color: var(--primary); }
 .chat-accion {
   display: inline-grid;
   place-items: center;
@@ -1184,10 +1188,12 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 
 /* Cara de la conversación de un proyecto: su icono en su caja con el tinte
    del proyecto, del mismo tamaño que el avatar de una persona. */
+/* En círculo como las demás conversaciones (Gonzalo, 18 dic): la forma dice
+   «conversación»; el icono y el color dicen de qué proyecto. */
 .chat-avatar-proyecto { display: inline-grid; flex: none; }
-.chat-avatar-proyecto > .icono-proyecto { --project-mark-size: 2.5rem; --project-glyph-size: 1.25rem; --project-mark-radius: var(--radius-control); }
-.chat-avatar-proyecto[data-tamano="chica"] > .icono-proyecto { --project-mark-size: 1.75rem; --project-glyph-size: 0.9375rem; --project-mark-radius: var(--radius-inner); }
-.chat-avatar-proyecto[data-tamano="grande"] > .icono-proyecto { --project-mark-size: 3.5rem; --project-glyph-size: 1.625rem; --project-mark-radius: var(--radius-card); }
+.chat-avatar-proyecto > .icono-proyecto { --project-mark-size: 2.5rem; --project-glyph-size: 1.25rem; --project-mark-radius: 50%; }
+.chat-avatar-proyecto[data-tamano="chica"] > .icono-proyecto { --project-mark-size: 1.75rem; --project-glyph-size: 0.9375rem; --project-mark-radius: 50%; }
+.chat-avatar-proyecto[data-tamano="grande"] > .icono-proyecto { --project-mark-size: 3.5rem; --project-glyph-size: 1.625rem; --project-mark-radius: 50%; }
 @media (max-width: 767px) {
   .chat-avatar-proyecto[data-tamano="normal"] > .icono-proyecto { --project-mark-size: 3rem; --project-glyph-size: 1.5rem; }
   .chat-pagina-cabeza .chat-avatar-proyecto > .icono-proyecto { --project-mark-size: 2.25rem; --project-glyph-size: 1.125rem; }

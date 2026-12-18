@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -314,6 +314,24 @@ const definiciones = [
     resumen: (a, d) => `Cambiar quién hace «${nombreDe(actividad(d, a.tipo, a.id))}»`,
   },
   {
+    nombre: 'proyecto.ajustar',
+    grupo: 'plan',
+    titulo: 'Cambiar la fecha de cierre o la etapa de un proyecto',
+    descripcion: 'Cambia la fecha de cierre (deadline) y/o la etapa del estudio de un proyecto en curso. No toca nada más del proyecto.',
+    camposProyecto: ['deadline', 'etapaEstudio', 'etapaEstudioRevisionPendiente', 'etapaEstudioOrigen', 'historialEtapasEstudio'],
+    esquema: objeto({ proyectoId: ID, deadline: DIA, etapaEstudio: { type: 'string', enum: [...ETAPAS_ESTUDIO], description: 'Etapa del estudio' } }, ['proyectoId']),
+    construir: (a, d, ctx) => {
+      const p = proyecto(d, a.proyectoId);
+      if (!a.deadline && !a.etapaEstudio) falla('Indica «deadline» o «etapaEstudio»', 'invalida');
+      const pasos = [];
+      if (a.deadline && a.deadline !== p.deadline) pasos.push(mut.updProyecto(p.id, { deadline: a.deadline }));
+      if (a.etapaEstudio && a.etapaEstudio !== p.etapaEstudio) pasos.push(mut.cambiarEtapaEstudio({ proyectoId: p.id, etapaEstudio: a.etapaEstudio, fecha: ctx.hoy }));
+      if (!pasos.length) falla('El proyecto ya tiene esos valores', 'sin_efecto');
+      return (datos) => pasos.reduce((r, paso) => paso(r), datos);
+    },
+    resumen: (a, d) => `Ajustar «${nombreDe(proyecto(d, a.proyectoId))}»${a.deadline ? ` (cierre ${a.deadline})` : ''}${a.etapaEstudio ? ` (etapa ${a.etapaEstudio})` : ''}`,
+  },
+  {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
@@ -482,6 +500,21 @@ const definiciones = [
       });
     },
     resumen: (a) => `Entregable «${a.nombre}»`,
+  },
+  {
+    nombre: 'entregable.renombrar',
+    grupo: 'entregables',
+    titulo: 'Cambiar el nombre de un entregable',
+    descripcion: 'Cambia el nombre de un entregable, por ejemplo para que coincida con la actividad de la que cuelga. No toca fecha, estado ni revisiones.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, nombre: TEXTO(200, 'Nombre nuevo') }, ['proyectoId', 'entregableId', 'nombre']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const nombre = a.nombre.trim();
+      if (!nombre) falla('El nombre no puede quedar vacío', 'invalida');
+      if (nombre === e.nombre) falla('El entregable ya se llama así', 'sin_efecto');
+      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { nombre });
+    },
+    resumen: (a, d) => `Renombrar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» como «${a.nombre.trim()}»`,
   },
   {
     nombre: 'entregable.cambiar_estado',
@@ -766,6 +799,22 @@ const definiciones = [
       return mut.updEvento(a.id, { fecha: a.fecha, ...(a.horaInicio ? { horaInicio: a.horaInicio, horaFin: a.horaFin } : {}) });
     },
     resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
+  },
+
+  {
+    nombre: 'evento.anotar',
+    grupo: 'agenda',
+    titulo: 'Escribir el detalle de un evento',
+    descripcion: 'Reemplaza el detalle (descripción) de un evento del calendario: qué se verá, acuerdos o enlaces. Texto vacío lo quita.',
+    esquema: objeto({ id: ID, descripcion: { type: 'string', maxLength: 2000, description: 'Detalle del evento; vacío lo quita' } }, ['id', 'descripcion']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (evento.origenComite?.tipo === 'cartera') falla('El comité de cartera se edita desde la app', 'no_permitida');
+      const descripcion = a.descripcion.trim();
+      if (descripcion === (evento.descripcion ?? '').trim()) falla('El evento ya tiene ese detalle', 'sin_efecto');
+      return mut.updEvento(a.id, { descripcion });
+    },
+    resumen: (a, d) => `Detalle de «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}»`,
   },
 
   // ── Bandeja de propuestas ────────────────────────────────────────────────

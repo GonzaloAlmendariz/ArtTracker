@@ -166,7 +166,6 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
       <PageHeader
         eyebrow="Notas"
         title="Bitácora"
-        meta={`${registro.length} ${registro.length === 1 ? 'decisión' : 'decisiones'}`}
       />
       <ViewToolbar
         as="section"
@@ -211,7 +210,11 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
         <ViewRegion
           eyebrow="Todas las reuniones y notas"
           title="Decisiones por fecha"
-          meta={visibles.length !== registro.length ? `${visibles.length} de ${registro.length}` : null}
+          // La cuenta va en la cabecera de la región, como en Entradas y
+          // Seguimiento; sin decisiones no se muestra «0 decisiones».
+          meta={registro.length === 0 ? null
+            : visibles.length !== registro.length ? `${visibles.length} de ${registro.length}`
+              : `${registro.length} ${registro.length === 1 ? 'decisión' : 'decisiones'}`}
           label="Decisiones de todos los proyectos"
           className="gestion-region decisiones-region"
           flush={visibles.length > 0}

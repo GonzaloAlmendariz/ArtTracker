@@ -19,6 +19,9 @@
   overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-1); margin: calc(-1 * var(--space-1));
 }
+/* Sin proyectos del año queda solo el vacío: una fila que llena el alto (la
+   de arriba, sin cabecera, dejaba el mensaje arriba y el resto en blanco). */
+.gestion-grid.gestion-grid--vacio { grid-template-rows: minmax(0, 1fr); }
 
 .gestion-band {
   display: grid;
@@ -1537,4 +1540,15 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .gestion-tabla-cobertura .gestion-cell-progress .progress { display: none; }
   .gestion-tabla-cobertura .gestion-cell-main strong { overflow: visible; white-space: normal; text-overflow: clip; -webkit-line-clamp: unset; display: block; }
   .gestion-tabla-cobertura .gestion-table-status { white-space: normal; }
+  /* 18 dic: tres columnas en 390 px partían el nombre en cuatro renglones
+     junto a dos columnas casi vacías. Cada indicador es una fila de lectura:
+     el nombre y su fuente a todo el ancho; debajo, la barra con su cifra y
+     el estado. Los títulos de columna sobran sin columnas. */
+  .gestion-tabla-cobertura thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gestion-tabla-cobertura tbody tr { height: auto !important; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+  .gestion-tabla-cobertura tbody tr:last-child { border-bottom: 0; }
+  .gestion-tabla-cobertura tbody td { width: auto !important; max-width: none !important; height: auto !important; padding: 0; border: 0; }
+  .gestion-tabla-cobertura tbody td:nth-child(2) { grid-column: 1 / -1; padding-bottom: var(--space-1); }
+  .gestion-tabla-cobertura .gestion-cell-progress { grid-template-columns: minmax(0, 1fr) var(--space-8); }
+  .gestion-tabla-cobertura .gestion-cell-progress .progress { display: block; }
 }

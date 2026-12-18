@@ -3,7 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { IconCalendario, IconEquipo, IconHistorial } from '../../lib/icons.js';
+import { IconEquipo } from '../../lib/icons.js';
 import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
 import {
   HORAS_SEMANA_POR_DEFECTO,
@@ -240,25 +240,11 @@ export default function AvailabilityPanel({
           <strong>{formatoDias.format(totalDias)}</strong>
           <span>días disponibles</span>
         </output>
-        <div className="availability-meta" role="list" aria-label="Contexto de la semana seleccionada">
-          <div className="meta-row" role="listitem">
-            <IconCalendario aria-hidden="true" />
-            <span className="meta-row-label">Semana</span>
-            <span className="meta-row-value is-end">{etiquetaSemana(lunes)}</span>
-          </div>
-          <div className="meta-row" role="listitem">
-            <IconEquipo aria-hidden="true" />
-            <span className="meta-row-label">Integrantes</span>
-            <span className="meta-row-value is-end tnum">{filas.length}</span>
-          </div>
-          <div className="meta-row" role="listitem">
-            <IconHistorial aria-hidden="true" />
-            <span className="meta-row-label">Cambios de horario</span>
-            <span className="meta-row-value is-end tnum">{excepciones.length}</span>
-          </div>
-        </div>
+        {/* Sin la caja de «Semana / Integrantes / Cambios de horario 0» (18 dic):
+            la semana ya está en la barra, los integrantes en la tabla y los
+            cambios se cuentan abajo, solo si los hay. */}
         <div className="availability-exceptions">
-          <span className="micro-label">Cambios registrados</span>
+          <span className="micro-label">{excepciones.length ? `${excepciones.length} ${excepciones.length === 1 ? 'cambio de horario' : 'cambios de horario'}` : 'Cambios de horario'}</span>
           {excepciones.length ? (
             <ul className="availability-exception-list">
               {excepciones.map((fila) => (

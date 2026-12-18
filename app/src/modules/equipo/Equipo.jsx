@@ -680,7 +680,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             : vista === 'disponibilidad'
               ? [
                 { valor: resumenDisponibilidad.dias, etiqueta: resumenDisponibilidad.dias === 1 ? 'día de capacidad' : 'días de capacidad' },
-                { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
+                resumenDisponibilidad.excepciones > 0 && { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
               ]
               : [
                 stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
@@ -743,7 +743,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           <ViewRegion
             eyebrow="Semana en curso"
             title="Resumen por integrante"
-            meta={`${stats.total} ${stats.total === 1 ? 'integrante activo' : 'integrantes activos'}`}
+            // Con un solo grupo su cabecera ya cuenta a las personas: no repetirlo.
+            meta={seccionesPersonas.length > 1 ? `${stats.total} ${stats.total === 1 ? 'integrante activo' : 'integrantes activos'}` : undefined}
             className="equipo-region-personas"
             flush
             label="Resumen de carga por integrante"

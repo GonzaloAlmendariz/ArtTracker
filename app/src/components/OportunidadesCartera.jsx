@@ -148,13 +148,14 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     <ViewGrid template="rows-band-main" className="oportunidades-page">
       <header className="view-toolbar oportunidades-toolbar">
         <div className="oportunidades-context"><IconOportunidades aria-hidden="true" /><span><small>Oportunidades comerciales</small><strong>{oportunidades.length ? `${oportunidades.length} ${oportunidades.length === 1 ? 'oportunidad registrada' : 'oportunidades registradas'}` : 'Sin oportunidades registradas'}</strong></span></div>
-        <div className="oportunidades-kpis">
+        {/* Sin oportunidades, las cinco cifras eran ceros y «Ninguna»: se muestran desde la primera. */}
+        {oportunidades.length > 0 && <div className="oportunidades-kpis">
           <span><small>Activas</small><strong className="tnum">{stats.activas}</strong></span>
           <span><small>Presentadas</small><strong className="tnum">{stats.presentadas}</strong></span>
           <span><small>Ganadas</small><strong className="tnum">{stats.ganadas}</strong></span>
           <span><small>Valor abierto</small><strong className="tnum">{MONEDA.format(stats.valor)}</strong></span>
           <span><small>Próxima propuesta</small><strong className="tnum">{stats.proxima ? fmtCorto(stats.proxima.fechaLimitePropuesta) : 'Ninguna'}</strong></span>
-        </div>
+        </div>}
         <button ref={nuevaOportunidadRef} className="btn-cta" onClick={abrirNueva}><IconAgregar aria-hidden="true" /> Nueva oportunidad</button>
       </header>
 

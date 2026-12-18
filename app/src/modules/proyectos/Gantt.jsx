@@ -54,11 +54,11 @@ import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-en
 import GanttInspector from './GanttInspector.jsx';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
-import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
+import PersonaGantt from './PersonaGantt.jsx';
 import './gantt.css';
 import './gantt-construir.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -138,6 +138,7 @@ export default function Gantt({
   // Verdadero mientras un dedo arrastra una barra: bloquea el desplazamiento.
   const arrastreTactilRef = useRef(false);
   const conDedo = useConsultaMedios('(pointer: coarse)');
+  const enTelefono = useConsultaMedios('(max-width: 767px)');
   useEffect(() => {
     // Escucha no pasiva: mientras el dedo arrastra una barra, el gesto no
     // desplaza la página ni el cronograma.
@@ -183,6 +184,17 @@ export default function Gantt({
     proyectosCronogramaVisibles(data.proyectos), nivelInicial
   ));
   const [seleccion, setSeleccion] = useState(null);
+  // Las asas para estirar o acortar una barra solo aparecen tras «Ajustar
+  // fechas» en su detalle (o al construir): así las barras chicas se ven
+  // limpias (Gonzalo, 18 dic). Guarda la clave «kind:id» de la barra.
+  const [ajustando, setAjustando] = useState(null);
+  // Elegir otra actividad apaga el ajuste; cerrar el detalle no (en el
+  // teléfono el detalle se cierra para dejar a la vista las asas).
+  useEffect(() => {
+    if (!seleccion) return;
+    const clave = claveActividadCronograma(seleccion.kind, seleccion.id);
+    setAjustando((actual) => (actual === clave ? actual : null));
+  }, [seleccion?.kind, seleccion?.id]);
   // Diálogo temporal propio: cuando el anfitrión no provee editores (cronograma
   // maestro en Panorama), el Gantt edita fechas/duración/precedencia con los
   // mismos mutadores que el editor del módulo Proyectos.
@@ -679,12 +691,6 @@ export default function Gantt({
   // Proyectos con un cronograma oficial: en ellos se marca lo interno.
   const conCronogramaOficial = useMemo(() => new Set((data.proyectos ?? [])
     .filter((p) => tieneCronogramaOficial(data, p.id)).map((p) => p.id)), [data]);
-
-  const layoutsEtiqueta = useGanttLabelLayouts({
-    bodyRef: ganttBodyRef,
-    diaW,
-    filas: modelo?.filas,
-  });
 
   // Una micro de una serie no tiene fila propia: se busca dentro de la serie.
   const detalleSeleccionado = seleccion && (modelo?.filas.find((fila) =>
@@ -1429,8 +1435,9 @@ export default function Gantt({
     return 'pendiente';
   };
   const resp = (id) => {
-    const persona = data.responsables.find((r) => r.id === id);
-    return persona ? { ...persona, corto: nombreCorto(persona, data.responsables) } : null;
+    const indice = data.responsables.findIndex((r) => r.id === id);
+    const persona = data.responsables[indice];
+    return persona ? { ...persona, indice, corto: nombreCorto(persona, data.responsables) } : null;
   };
   const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
@@ -1523,7 +1530,7 @@ export default function Gantt({
   };
 
   const filtroResponsable = (
-    <label className="gantt-owner-filter">
+    <label className={`gantt-owner-filter ${responsableFiltro !== 'todos' ? 'is-active' : ''}`.trim()}>
       <span className="sr-only">Responsable</span>
       <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
         onChange={(event) => setResponsableFiltro(event.target.value)}>
@@ -1936,7 +1943,7 @@ export default function Gantt({
                           title={`Línea base. ${fmtCorto(baseProyecto.inicio)} al ${fmtCorto(baseProyecto.fin)}`} />
                       )}
                       {posProyecto && <div className={`gantt-project-range ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} style={{ '--col': posProyecto.ini, '--span': spanProyecto }} title={`${f.p.nombre}. ${fmtCorto(f.inicio)} al ${fmtCorto(f.fin)}. ${f.avance}%${mostrarRutaCritica ? `. ${f.criticas} críticas` : ''}`}>
-                        <i style={{ '--avance': `${f.avance}%` }} /><span className="tnum">{f.avance}%</span>
+                        <i style={{ '--avance': `${f.avance}%` }} />{f.avance > 0 && <span className="tnum">{f.avance}%</span>}
                       </div>}
                       {recortarAPeriodo(f.p.deadline) && <div
                         className={`gantt-deadline en-fila ${f.p.deadline < hoy ? 'is-vencido' : ''}`}
@@ -2038,10 +2045,12 @@ export default function Gantt({
 
               const pos = f.inicio ? posicion(f) : null;
               const span = pos ? pos.fin - pos.ini + 1 : 0;
-              const claveEtiqueta = `${f.proyectoId}:${f.kind}:${f.id}`;
               // Un evento (macro de un día) es un rombo: su nombre va al costado.
               const evento = f.kind === 'macro' && esEvento(f);
-              const layoutEtiqueta = evento ? 'fuera' : (layoutsEtiqueta.get(claveEtiqueta) ?? 'una-linea');
+              // Desde el 18 dic el nombre de la actividad vive solo en la columna
+              // de nombres; junto a la barra va quién la hace (avatar y nombre),
+              // así nada se repite tres veces en la misma fila.
+              const layoutEtiqueta = 'fuera';
               // La barra prueba una línea, luego dos; si el texto aún desborda, sale al costado.
               const etiquetaDentro = layoutEtiqueta !== 'fuera';
               const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
@@ -2098,7 +2107,6 @@ export default function Gantt({
                     {fueraDeFecha && <IconBandera className="gantt-alerta" aria-hidden="true" />}
                     {variacionBase && <span className={`gantt-variance ${baseItem.variacionFin > 0 ? 'is-late' : 'is-early'} tnum`} title={textoVariacion}>{variacionBase}</span>}
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
-                    {r && <span className="gantt-label-resp" title={`Responsable: ${r.nombre}`}>{r.corto}</span>}
                   </div>
                   <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
                     {mostrarLineaBase && basePos && (
@@ -2108,7 +2116,7 @@ export default function Gantt({
                     )}
                     {pos && (
                       <div
-                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${enDrag ? 'is-en-drag' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
+                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
                         style={{ '--col': pos.ini, '--span': span }}
                         data-gantt-actividad={claveActividadCronograma(f.kind, f.id)}
                         onPointerEnter={() => setBarraEnFoco(claveActividadCronograma(f.kind, f.id))}
@@ -2144,12 +2152,9 @@ export default function Gantt({
                           }}
                         >
                           {avanceBarra !== null && <i className="gantt-barra-avance" style={{ '--avance': `${avanceBarra}%` }} aria-hidden="true" />}
-                          {etiquetaDentro && <span className="gantt-barra-texto" aria-hidden="true"
-                            data-gantt-label-key={claveEtiqueta}
-                            data-gantt-label-kind={f.kind}
-                            data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}{r && <span className="gantt-barra-persona">{r.corto}</span>}</span>}
+
                         </div>
-                          {!readOnly && f.kind === 'macro' && !evento && (
+                          {!readOnly && f.kind === 'macro' && !evento && (construyendo || ajustando === claveActividadCronograma(f.kind, f.id)) && (
                             <span className="gantt-asa is-izq"
                               role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}
                               onKeyDown={(e) => {
@@ -2159,7 +2164,7 @@ export default function Gantt({
                               }}
                               onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
                           )}
-                          {!readOnly && !evento && <span className="gantt-asa is-der"
+                          {!readOnly && !evento && (construyendo || ajustando === claveActividadCronograma(f.kind, f.id)) && <span className="gantt-asa is-der"
                             role="button" tabIndex={0}
                             aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y cuatro días' : 'un día'}`}
                             onKeyDown={(e) => {
@@ -2170,7 +2175,12 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, r ? `${f.nombre}  ${r.corto}` : f.nombre, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">{f.nombre}{r && <span className="gantt-barra-persona">{r.corto}</span>}</span>
+                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, enTelefono ? `${f.nombre}    ${r?.corto ?? ''}` : `    ${r?.corto ?? ''}`, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
+                            {/* En el teléfono la columna de nombres es angosta: ahí el
+                                nombre de la actividad también acompaña a la barra. */}
+                            {enTelefono && <span className="gantt-barra-titulo">{f.nombre}</span>}
+                            {r && <PersonaGantt persona={r} />}
+                          </span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
@@ -2248,7 +2258,7 @@ export default function Gantt({
                           className="app-dropdown-menu is-above"
                           button={{
                             label: `${etiqueta}. Abrir el menú para elegir cuál abrir en Entregables`,
-                            icon: <>{rombo}<span className="gantt-ribbon-badge tnum" aria-hidden="true">{items.length}</span></>,
+                            icon: <>{rombo}<span className="gantt-ribbon-badge es-veces tnum" aria-hidden="true">×{items.length}</span></>,
                             variant: 'ghost',
                             size: 'sm',
                             className: 'gantt-ribbon-mark is-grupo',
@@ -2311,6 +2321,17 @@ export default function Gantt({
             : null}
           entregables={detalleSeleccionado?.kind === 'macro' ? detalleSeleccionado.entregables ?? [] : []}
           onCerrar={cerrarInspector}
+          ajustandoFechas={Boolean(detalleSeleccionado) && ajustando === claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id)}
+          onAjustarFechas={readOnly || !detalleSeleccionado || !['macro', 'micro'].includes(detalleSeleccionado.kind) || esEvento(detalleSeleccionado)
+            ? undefined
+            : () => {
+              const clave = claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id);
+              const activar = ajustando !== clave;
+              setAjustando(activar ? clave : null);
+              // En el teléfono el detalle tapa el cronograma: se cierra para que
+              // las asas queden a la vista (hallazgo de Codex en el PR 335).
+              if (activar && enTelefono) cerrarInspector();
+            }}
           onEditar={readOnly ? undefined : () => {
             if (!detalleSeleccionado) return;
             if (detalleSeleccionado.kind === 'etapa') editarEtapa(detalleSeleccionado);
