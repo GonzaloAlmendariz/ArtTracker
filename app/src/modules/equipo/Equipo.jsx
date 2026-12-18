@@ -818,7 +818,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         ) : (
         <ViewGrid template="cols-main-context" className="equipo-grid-integrantes">
           <DirectorioEquipo data={data} perfil={perfil} onSoyYo={elegirYo} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
-            onVerEspacio={(persona) => irA(`/equipo/tu-espacio?persona=${encodeURIComponent(persona.id)}`, { nombre: persona.nombre })}
+            // Su espacio entero es el destino: no hay fila que señalar.
+            onVerEspacio={(persona) => irA(`/equipo/tu-espacio?persona=${encodeURIComponent(persona.id)}`, { destacar: false })}
             onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))} />
           <GestionGrupos
             data={data}
