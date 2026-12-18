@@ -5,6 +5,7 @@
 // su tamaño) y un alto propio; en escritorio nada cambia.
 export const ANCHO_ANGOSTO = 600;
 export const ALTO_ANGOSTO = 208;
+export const ALTO_MEDIO = 180;
 
 export function lienzoApiladas({ ancho, anchoBase, altoBase }) {
   const medido = Math.round(Number(ancho));
@@ -15,6 +16,9 @@ export function lienzoApiladas({ ancho, anchoBase, altoBase }) {
   // las fechas y las cifras un 40 % («14 dic» a 18 px). Por encima del ancho
   // base el lienzo usa el ancho real y el texto queda a su tamaño.
   if (medido > anchoBase) return { W: medido, alto: altoBase, angosto: false };
-  if (medido >= ANCHO_ANGOSTO) return { W: anchoBase, alto: altoBase, angosto: false };
+  // iPad (18 dic): entre 600 px y el ancho base, encoger las 960 unidades
+  // dejaba la gráfica en 75 px de alto con texto de 6 px. Usa el ancho real
+  // y un alto mínimo, con la cifra completa sobre cada barra.
+  if (medido >= ANCHO_ANGOSTO) return { W: medido, alto: Math.max(altoBase, ALTO_MEDIO), angosto: false };
   return { W: medido, alto: Math.max(altoBase, ALTO_ANGOSTO), angosto: true };
 }

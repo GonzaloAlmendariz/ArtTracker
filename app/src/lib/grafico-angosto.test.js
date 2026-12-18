@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lienzoApiladas, ANCHO_ANGOSTO } from './grafico-angosto.js';
 
-test('en escritorio el lienzo sigue en 960 unidades', () => {
-  assert.deepEqual(lienzoApiladas({ ancho: 900, anchoBase: 960, altoBase: 140 }), { W: 960, alto: 140, angosto: false });
+test('entre 600 px y el ancho base (iPad) el lienzo usa el ancho real con alto mínimo', () => {
+  assert.deepEqual(lienzoApiladas({ ancho: 520, anchoBase: 960, altoBase: 140 }).angosto, true);
+  assert.deepEqual(lienzoApiladas({ ancho: 700, anchoBase: 960, altoBase: 140 }), { W: 700, alto: 180, angosto: false });
+  assert.deepEqual(lienzoApiladas({ ancho: 900, anchoBase: 960, altoBase: 240 }), { W: 900, alto: 240, angosto: false });
   assert.equal(lienzoApiladas({ ancho: ANCHO_ANGOSTO, anchoBase: 960, altoBase: 140 }).angosto, false);
 });
 

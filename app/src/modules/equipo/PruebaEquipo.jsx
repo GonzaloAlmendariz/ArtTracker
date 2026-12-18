@@ -8,7 +8,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { addDays, hoyISO } from '../../lib/domain.js';
 import { fraseDeMedida, medidasDePrueba, META_DIAS_POR_SEMANA, personasEnPrueba } from '../../lib/medidas-prueba.js';
-import { Cifras, EmptyState, PageHeader } from '../../components/ui.jsx';
+import { Cifras, EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { IconEquipo } from '../../lib/icons.js';
 import { AnilloDistribucion } from '../../components/graficos.jsx';
 import '../puerto/hoy.css';
@@ -142,11 +142,15 @@ export default function PruebaEquipo() {
           {personas.length === 0 ? (
             // Sin nadie en prueba no hay «lo suyo» que revisar: un vacío que
             // dice qué es esto y cómo empezar, sin cifras en 0 ni cajas sueltas.
-            <EmptyState
-              Icon={IconEquipo}
-              title="Todavía nadie está en prueba"
-              description="Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › «Quiénes prueban primero»; la sugerencia es dos personas durante dos semanas."
-            />
+            // En su región, como las pestañas hermanas de Equipo (18 dic):
+            // suelto sobre el fondo era la única vista sin marco.
+            <ViewRegion center label="Nadie en prueba" className="prueba-equipo-vacio">
+              <EmptyState
+                Icon={IconEquipo}
+                title="Todavía nadie está en prueba"
+                description="Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › «Quiénes prueban primero»; la sugerencia es dos personas durante dos semanas."
+              />
+            </ViewRegion>
           ) : (
             <>
               {personas.map((m) => <Persona key={m.persona.id} medida={m} />)}
