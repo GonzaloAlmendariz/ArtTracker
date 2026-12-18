@@ -807,7 +807,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           <ViewRegion
             eyebrow="Proyectos activos"
             title="Funciones por persona"
-            meta="Se edita en Funciones del proyecto"
+            // Sin «Se edita en Funciones del proyecto»: el pie ya dice cómo (18 dic).
             className="equipo-region-cobertura"
             flush
             bodyClassName="equipo-cobertura-body"
