@@ -533,7 +533,9 @@
   text-align: left;
   cursor: pointer;
 }
-.chat-barra-titulo svg { width: 18px; height: 18px; color: var(--primary); }
+/* El icono del proyecto lleva su propio color y tamaño (Gonzalo, 18 dic: el
+   birrete salía en verde de marca, no en el color del proyecto). */
+.chat-barra-titulo svg:not(.icono-proyecto *) { width: 18px; height: 18px; color: var(--primary); }
 .chat-accion {
   display: inline-grid;
   place-items: center;
