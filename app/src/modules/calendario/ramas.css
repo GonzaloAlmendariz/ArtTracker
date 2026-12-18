@@ -28,7 +28,9 @@
 
 /* Tronco: silueta que se afina hacia la copa; un tono por fase, del más
    claro (primera) al más firme. */
-.ramas-tramo { fill: color-mix(in srgb, var(--ramas-color) calc(58% + var(--tramo) * 14%), var(--surface-paper)); }
+.ramas-tramo { fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
+/* Fases alternas en dos tonos bien distintos: el tronco se lee por tramos. */
+.ramas-tramo.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
 .ramas-raiz path { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--surface-paper)); stroke-width: 3; stroke-linecap: round; }
 .ramas-fase rect { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; }
 .ramas-fase text { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); font-size: 11px; font-weight: 600; }
@@ -38,6 +40,7 @@
 /* Ramas: tres trazos superpuestos, más gruesos al nacer, para que se lean
    como brazos. Crecen al entrar (salvo con movimiento reducido). */
 .ramas-rama-trazo {
+  stroke-linejoin: round;
   fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper));
   stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1 1; stroke-dashoffset: 0;
@@ -69,6 +72,7 @@
 .ramas-fruto.es-entregado { fill: var(--ok-fg, var(--text-soft)); }
 /* Los nombres se leen aunque pase debajo una línea (hoy, un mes, un tallo). */
 .ramas-etiqueta text { paint-order: stroke; stroke: var(--surface, var(--bg)); stroke-width: 4px; stroke-linejoin: round; }
+.ramas-ramita { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 80%, var(--surface-paper)); stroke-width: 1.8; stroke-linecap: round; }
 .ramas-tallo { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--border)); stroke-width: 1; }
 .ramas-zona { fill: transparent; }
 

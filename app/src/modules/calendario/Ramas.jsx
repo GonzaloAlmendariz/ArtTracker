@@ -112,16 +112,25 @@ export default function Ramas() {
     const altoZona = lineas(h.titulo).length * 15 + 16;
     const xa = h.xEtiqueta - h.lado * 5;
     const ya = h.yEtiqueta - 4;
-    const xHoja = h.x + h.lado * (h.kind === 'entregable' ? 6 : 16);
-    const yHoja = h.y - (h.kind === 'entregable' ? 0 : 8);
+    // Cada hoja cuelga de una ramita que se abre en arco hacia afuera y arriba.
+    const xr = h.x + h.lado * 16;
+    const yr = h.y - 12;
+    const xHoja = h.kind === 'entregable' ? h.x + h.lado * 6 : xr + h.lado * 16;
+    const yHoja = h.kind === 'entregable' ? h.y : yr - 8;
     return (
       <g key={`${h.kind}:${h.id}`} className={`ramas-hoja ${estado} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, macro)}>
-        <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} C ${xHoja + (xa - xHoja) * 0.5} ${yHoja}, ${xHoja + (xa - xHoja) * 0.5} ${ya}, ${xa} ${ya}`} />
+        {/* El tallo se abre en arco hacia afuera y sube hasta su nombre. */}
+        <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} Q ${xHoja + (xa - xHoja) * 0.12} ${ya}, ${xa} ${ya}`} />
         {h.kind === 'entregable'
           ? <rect className="ramas-fruto" x={h.x - 5} y={h.y - 5} width="10" height="10" rx="2" transform={`rotate(45 ${h.x} ${h.y})`} />
-          : <path className="ramas-hoja-forma" d={caminoHoja(h.x, h.y, h.lado)} />}
+          : (
+            <>
+              <path className="ramas-ramita" d={`M ${h.x} ${h.y} Q ${h.x + h.lado * 13} ${h.y - 1}, ${xr} ${yr}`} />
+              <path className="ramas-hoja-forma" d={caminoHoja(xr, yr, h.lado)} />
+            </>
+          )}
         {h.entrega && <rect className={`ramas-fruto ${h.entrega.estado === 'entregado' || h.entrega.estado === 'aprobado' ? 'es-entregado' : ''}`.trim()}
-          x={h.x - h.lado * 9 - 4} y={h.y - 4} width="8" height="8" rx="1.5" transform={`rotate(45 ${h.x - h.lado * 9} ${h.y})`} />}
+          x={h.x - 4.5} y={h.y - 4.5} width="9" height="9" rx="1.5" transform={`rotate(45 ${h.x} ${h.y})`} />}
         <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
           width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
         <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo}
@@ -196,8 +205,7 @@ export default function Ramas() {
 
               {/* Ramas: brazos que salen del tronco, más gruesos al nacer. */}
               {arbol.ramas.map((r, i) => {
-                const [p0, p1, p2, p3] = r.control;
-                const d = `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
+                const { d } = r;
                 const estado = r.estado === 'hecha' ? 'es-hecha' : r.atrasada ? 'es-atrasada' : '';
                 return (
                   <g key={r.id} className={`ramas-rama ${estado} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()} style={{ '--orden': i }}>
@@ -215,7 +223,7 @@ export default function Ramas() {
               })}
 
               {/* Tronco: un tramo por fase, más grueso abajo y del tono más claro al más firme. */}
-              {arbol.tramos.map((t) => <path key={t.id} className="ramas-tramo" d={t.silueta} style={{ '--tramo': t.indice }} />)}
+              {arbol.tramos.map((t) => <path key={t.id} className={`ramas-tramo ${t.indice % 2 ? 'es-impar' : 'es-par'}`} d={t.silueta} />)}
               {arbol.hojasDelTronco.map((h) => hoja(h, null))}
               {arbol.tramos.map((t) => {
                 const ancho = anchoTexto(t.nombre, 6.6) + 22;

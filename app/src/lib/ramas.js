@@ -11,7 +11,7 @@ export const MEDIDAS_RAMAS = Object.freeze({
   arriba: 96, // aire sobre el último día (copa: nombre de la última rama)
   abajo: 88, // aire bajo el primer día (raíz)
   primerAlcance: 120, // distancia del tronco a la punta de la rama más cercana
-  alcance: 270, // separación entre ramas paralelas de un mismo lado (cabe una columna de nombres)
+  alcance: 290, // separación entre ramas paralelas de un mismo lado (cabe una columna de nombres)
   conTronco: 250, // si el tronco lleva hojas propias, ese lado se abre más
   separacion: 28, // aire vertical mínimo entre dos ramas de una misma columna
   margenLateral: 40,
@@ -34,24 +34,6 @@ export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
 }
 // Alto de una etiqueta: sus líneas de título y una de detalle.
 export const altoEtiqueta = (titulo) => lineas(titulo).length * 15 + 16;
-
-// Punto de una curva cúbica.
-const bezier = (p, t) => {
-  const u = 1 - t;
-  return {
-    x: u * u * u * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t * t * t * p[3].x,
-    y: u * u * u * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t * t * t * p[3].y,
-  };
-};
-// Punto de la rama a la altura `y` (la rama siempre sube: y decrece con t).
-function puntoEnAltura(p, y) {
-  let lo = 0; let hi = 1;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (bezier(p, mid).y > y) lo = mid; else hi = mid;
-  }
-  return bezier(p, (lo + hi) / 2);
-}
 
 // Las ramas de un lado que conviven en el tiempo van a distinto alcance; la
 // que empieza más tarde va más adentro para que ninguna cruce a otra.
@@ -178,7 +160,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO() 
       const p = punto(y(r.inicio) + pxDia / 2);
       const alto = altoEtiqueta(titulo);
       // La línea base del título; la etiqueta ocupa de base−12 a base−12+alto.
-      const base = Math.min(p.y + 4, topeDeArriba - alto - 4 + 12, techo);
+      const base = Math.min(p.y - 18, topeDeArriba - alto - 4 + 12, techo);
       topeDeArriba = base - 12;
       const comun = { id: micro?.id ?? fruto.id, nombre: micro?.nombre ?? fruto.nombre, titulo, inicio: r.inicio, fin: r.fin, x: p.x, y: p.y, xEtiqueta, yEtiqueta: base, lado };
       if (fruto) return { ...comun, kind: 'entregable', estado: fruto.estado ?? 'pendiente' };
@@ -199,19 +181,17 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO() 
     // queda al menos a 0,7 veces su alcance por encima de donde nace.
     const ye = Math.min(r.yeFecha, r.ys - Math.abs(xe - x0) * 0.7);
     const alzada = r.ys - ye;
-    // Un brazo: sale del tronco abriéndose casi de lado y luego sube derecho.
-    const control = [
-      { x: x0, y: r.ys },
-      { x: x0 + (xe - x0) * 0.62, y: r.ys - alzada * 0.06 },
-      { x: xe, y: r.ys - alzada * 0.3 },
-      { x: xe, y: ye },
-    ];
+    // Un brazo geométrico: sale de lado, gira 90° con un codo redondo y sube
+    // vertical hasta el día que termina.
+    const codo = Math.min(28, alzada * 0.4, Math.abs(xe - x0) * 0.5);
+    const d = `M ${x0} ${r.ys} H ${xe - r.lado * codo} Q ${xe} ${r.ys} ${xe} ${r.ys - codo} V ${ye}`;
+    const control = [{ x: x0, y: r.ys }, { x: xe, y: r.ys }, { x: xe, y: r.ys - codo }, { x: xe, y: ye }];
     const etiquetaRama = lineas(m.nombre).length * 15 + 18;
     const hojas = hojasDe({
       grupo: microsPorMacro.get(m.id) ?? [],
       frutos: entregables.filter((e) => e.macroId === m.id),
-      punto: (yy) => puntoEnAltura(control, Math.min(Math.max(yy, ye + 8), r.ys - 6)),
-      xEtiqueta: xe + r.lado * 22, lado: r.lado,
+      punto: (yy) => ({ x: xe, y: Math.min(Math.max(yy, ye + 8), r.ys - codo - 4) }),
+      xEtiqueta: xe + r.lado * 48, lado: r.lado,
     });
     // El nombre de la rama corona su punta, por encima de sus hojas.
     const masAlta = Math.min(ye, ...hojas.map((h) => h.yEtiqueta - 12));
@@ -219,7 +199,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO() 
       id: m.id, kind: 'macro', nombre: m.nombre, inicio: m.inicio, fin: m.fin,
       estado: m.estado ?? 'pendiente', atrasada: m.estado !== 'hecha' && m.fin < hoy,
       quienes: quienes(m), nota: m.nota ?? '', lado: r.lado,
-      control, punta: { x: xe, y: ye }, yBase: r.ys,
+      control, d, punta: { x: xe, y: ye }, yBase: r.ys,
       hojas,
       etiqueta: { x: xe + r.lado * 4, y: masAlta - etiquetaRama + 10 },
     };
@@ -228,7 +208,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO() 
   const hojasDelTronco = hojasDe({
     grupo: microsSueltas, frutos: entregablesSueltos,
     punto: (yy) => ({ x: troncoX + ladoTronco * (grosorEn(yy) / 2), y: Math.min(Math.max(yy, copa), raiz) }),
-    xEtiqueta: troncoX + ladoTronco * 48, lado: ladoTronco,
+    xEtiqueta: troncoX + ladoTronco * 64, lado: ladoTronco,
   });
 
   const meses = [];
@@ -247,7 +227,8 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO() 
   return {
     desplazamiento: -minimo,
     proyecto, vacio: false, desde, hasta, pxDia, alto: alto - minimo, ancho, troncoX, raiz, copa,
-    tramos: tramos.map((t) => ({ ...t, silueta: silueta(t.yBase, t.yCopa) })),
+    // Entre fase y fase queda una junta de 3 px: cada tramo se lee solo.
+    tramos: tramos.map((t, i) => ({ ...t, silueta: silueta(t.yBase, i < tramos.length - 1 ? t.yCopa + 3 : t.yCopa) })),
     ramas, hojasDelTronco, meses, lunes, ladoTronco,
     hoy: hoy >= desde && hoy <= hasta ? { fecha: hoy, y: y(hoy) + pxDia / 2 } : null,
     final: proyecto.deadline ? { fecha: proyecto.deadline, y: y(proyecto.deadline) } : null,
