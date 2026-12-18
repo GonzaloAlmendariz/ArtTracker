@@ -141,7 +141,10 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                       onClick={() => quitar(a)} />}
                   </span>;
                 })}
-                {delRol.length === 0 && <span className="asignacion-vacia">Sin responsable</span>}
+                {/* Al editar, «Asignar persona…» justo debajo ya dice que falta
+                    alguien (18 dic): el aviso ámbar se repetía en cada función
+                    vacía. En lectura, sin ese control, sí se dice. */}
+                {delRol.length === 0 && lectura && <span className="asignacion-vacia">Sin responsable</span>}
               </span>
               {!lectura && <div className="asignacion-add-group">
                 <label className="asignacion-add">
