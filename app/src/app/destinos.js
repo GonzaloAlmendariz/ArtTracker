@@ -43,7 +43,8 @@ export const DESTINOS = Object.freeze([
     // sigue en su ruta, enlazada desde ahí.
     ['panorama:resumen-operativo', 'Cómo van', { oculta: true }],
     ['panorama:estado-semanal', 'Estado semanal'],
-    ['panorama:linea-tiempo', 'Cronograma general'],
+    // El cronograma de todos los proyectos vive en Fechas (dueño, 18 dic: en
+    // Proyectos se perdía).
     // Vistas por rol (16 dic, A2): Coordinación repetía Carga y Fechas
     // clave; sus medidas viven al pie de Todos los proyectos. La ruta queda.
     ['panorama:coordinacion', 'Coordinación', { oculta: true }],
@@ -85,9 +86,13 @@ export const DESTINOS = Object.freeze([
   destino('chat', 'Chat', [
     ['equipo:chat', 'Chat'],
   ]),
-  destino('calendario', 'Calendario', [
+  // Fechas (dueño, 18 dic): todo lo que se lee por fecha en un lugar. Los
+  // cruces de agenda son circunstanciales: sin pestaña, se abren desde el
+  // aviso «N cruces» del Calendario. El id y las rutas no cambian.
+  destino('calendario', 'Fechas', [
     ['calendario:calendario', 'Calendario'],
-    ['calendario:cruces-agenda', 'Cruces'],
+    ['panorama:linea-tiempo', 'Cronograma'],
+    ['calendario:cruces-agenda', 'Cruces', { oculta: true }],
   ]),
   destino('equipo', 'Equipo', [
     ['equipo:integrantes', 'Personas'],
@@ -167,7 +172,7 @@ export const GRUPOS_RIEL = Object.freeze([
   }),
   Object.freeze({ id: 'notas', titulo: 'Notas', corto: 'Notas', destinos: ['notas'] }),
   Object.freeze({ id: 'chat', titulo: 'Chat', corto: 'Chat', destinos: ['chat'] }),
-  Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Calendario', destinos: ['calendario'] }),
+  Object.freeze({ id: 'calendario', titulo: 'Fechas', corto: 'Fechas', destinos: ['calendario'] }),
   Object.freeze({ id: 'equipo', titulo: 'Equipo', corto: 'Equipo', destinos: ['equipo'] }),
 ]);
 
@@ -183,7 +188,7 @@ const NOMBRE_EN_RIEL = Object.freeze({
 });
 
 // Un nombre por lugar: el antetítulo de una página es el nombre de su grupo
-// del riel (Hoy, Proyectos, Notas, Calendario…), igual en la paleta.
+// del riel (Hoy, Proyectos, Notas, Fechas…), igual en la paleta.
 export function antetituloDe(moduleId, sectionId) {
   const destino = destinoDeSeccion(moduleId, sectionId);
   return destino ? grupoDeDestino(destino.id)?.titulo ?? null : null;

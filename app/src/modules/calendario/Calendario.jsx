@@ -50,6 +50,8 @@ import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
+import { useIrA } from '../../app/ir-a.jsx';
+import { antetituloDe } from '../../app/destinos.js';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -1119,6 +1121,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     });
   };
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
+  const irA = useIrA();
   const eventoInicial = calendarioEventoId
     ? data.eventos.find((evento) => evento.id === calendarioEventoId) ?? null
     : null;
@@ -1688,8 +1691,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   return (
     <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
       <PageHeader
-        eyebrow="Calendario"
-        title={seccion === 'conflictos' ? 'Cruces' : 'Calendario'}
+        eyebrow={antetituloDe('calendario', 'calendario') ?? 'Fechas'}
+        title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
         /* Sin cruces no se muestran «0 cruces, 0 personas, 0 fechas»: el
            aviso del centro ya lo dice (estados vacíos sin ceros). */
         meta={seccion === 'conflictos'
@@ -1699,14 +1702,22 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
           ]} />
           : (
-            <output aria-live="polite">
-              <Cifras items={[
-                // Sin eventos no se dice «0 en diciembre · 0 en total» (17 dic).
-                resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
-                resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
-                conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
-              ]} />
-            </output>
+            <>
+              <output aria-live="polite">
+                <Cifras items={[
+                  // Sin eventos no se dice «0 en diciembre · 0 en total» (17 dic).
+                  resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
+                  resumenPeriodo.totalFiltrado > 0 && { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
+                ]} />
+              </output>
+              {/* Los cruces son circunstanciales (dueño, 18 dic): sin pestaña;
+                  el aviso aparece solo si hay alguno y abre la lista. */}
+              {conflictos.length > 0 && (
+                <button type="button" className="cal-ver-cruces" onClick={() => irA('/calendario/cruces-agenda')}>
+                  <strong className="tnum">{conflictos.length}</strong> {conflictos.length === 1 ? 'cruce de agenda' : 'cruces de agenda'}
+                </button>
+              )}
+            </>
           )}
         /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
            el panel lateral ya no repite «Programar evento». */

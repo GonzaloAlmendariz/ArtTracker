@@ -1205,3 +1205,17 @@
 @media (max-height: 500px) and (pointer: coarse) {
   .cal-month-cuerpo { min-height: calc(6 * (var(--h-control) + 2 * var(--h-chip) + var(--h-badge) + var(--space-2))); }
 }
+
+/* Cruces de agenda (18 dic): sin pestaña. Si hay alguno, la cabecera lo dice
+   con tono de aviso, icono de palabra y número, y abre la lista. */
+.page-header-meta:has(.cal-ver-cruces) { display: inline-flex; align-items: center; gap: var(--space-3); }
+.cal-ver-cruces {
+  display: inline-flex; align-items: baseline; gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 0; border-radius: var(--radius-compact);
+  background: var(--warn-bg); color: var(--warn-fg);
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.cal-ver-cruces strong { font-weight: 600; }
+.cal-ver-cruces:hover { text-decoration: underline; text-underline-offset: 2px; }
+.cal-ver-cruces:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

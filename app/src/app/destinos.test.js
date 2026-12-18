@@ -44,7 +44,7 @@ test('el riel en C (variante B): cuatro grupos; Proyectos reúne las secciones d
   const secciones = seccionesDeGrupo(proyectos, nucleo);
   assert.deepEqual(secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => s.titulo), ['Resumen', 'Plan', 'Entregables']);
   assert.deepEqual(secciones.filter((s) => s.soloPestana).map((s) => s.titulo), ['Gantt']);
-  assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Estado semanal', 'Cronograma general']);
+  assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Estado semanal']);
   assert.equal(grupoDeDestino('plan').id, 'proyectos');
   assert.equal(grupoDeDestino('proyectos').id, 'proyectos');
   const todo = { modulos: { presupuesto: true, riesgos: true, indicadores: true, equipo: true, cierre: true } };
@@ -70,8 +70,9 @@ test('la vista del equipo muestra solo el trabajo, sin las vistas de gestión', 
   const equipo = { publico: 'equipo' };
   const claves = gruposVisibles(equipo).flatMap((g) => seccionesDeGrupo(g, equipo).map((s) => s.clave));
   // Vistas por rol (16 dic, E4): tres lugares, en primera persona.
-  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'chat']);
-  assert.deepEqual(gruposVisibles(equipo).map((g) => g.titulo), ['Mi día', 'Mis proyectos', 'Chat']);
+  // Fechas (18 dic): el cronograma de todos los proyectos se mudó ahí.
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'chat', 'calendario']);
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.titulo), ['Mi día', 'Mis proyectos', 'Chat', 'Fechas']);
   for (const clave of ['panorama:hoy', 'panorama:revisiones', 'equipo:integrantes', 'equipo:carga-actual', 'gestion-area:bitacora', 'calendario:calendario']) {
     assert.equal(claves.includes(clave), false, clave);
   }
@@ -85,7 +86,11 @@ test('vistas por rol: la vista de coordinación tiene tres pestañas en Hoy, Pro
   const pestanas = (id) => seccionesDeGrupo(gruposVisibles(coord).find((g) => g.id === id), coord)
     .filter((s) => !s.deProyecto).map((s) => s.titulo);
   assert.deepEqual(pestanas('hoy'), ['Prioridades', 'Novedades', 'Por revisar']);
-  assert.deepEqual(pestanas('proyectos'), ['Todos los proyectos', 'Estado semanal', 'Cronograma general']);
+  assert.deepEqual(pestanas('proyectos'), ['Todos los proyectos', 'Estado semanal']);
+  // Fechas (dueño, 18 dic): Calendario y Cronograma; los cruces sin pestaña.
+  assert.deepEqual(pestanas('calendario'), ['Calendario', 'Cronograma']);
+  assert.equal(gruposVisibles(coord).find((g) => g.id === 'calendario').titulo, 'Fechas');
+  assert.equal(destinoDeSeccion('calendario', 'cruces-agenda').id, 'calendario');
   assert.deepEqual(pestanas('equipo'), ['Personas', 'Carga', 'Funciones']);
   // Las rutas de lo que salió del menú siguen con su lugar.
   for (const [m, s] of [['equipo', 'tu-espacio'], ['panorama', 'coordinacion'], ['equipo', 'proyeccion-carga'], ['equipo', 'disponibilidad'], ['equipo', 'prueba']]) {
