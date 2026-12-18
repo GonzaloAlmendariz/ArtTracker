@@ -141,3 +141,11 @@
 @media (max-width: 900px) {
   .revision-panel { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Teléfono (18 dic): «Devolver con observaciones» y «Dar visto bueno» no
+   caben en una fila y quedaban escalonados a la derecha, de anchos
+   distintos. Van una sobre otra, del mismo ancho (como en Por revisar). */
+@media (max-width: 767px) {
+  .revision-panel-acciones { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .revision-panel-acciones > button { justify-content: center; }
+}

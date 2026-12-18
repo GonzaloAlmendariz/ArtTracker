@@ -81,3 +81,15 @@
    desplaza dentro): con cuatro estudios en una pantalla de 1080 px quedaba
    media tarjeta vacía bajo la lista. */
 .view-region.semanal { align-self: start; max-height: 100%; }
+
+/* Teléfono (18 dic): cada estudio era una caja con borde dentro de la
+   tarjeta de la semana, y dentro dos cajas más (Trabado y Estado según el
+   equipo). Los estudios pasan a secciones separadas por un filete; «Trabado»
+   conserva su tono (dice el estado) y lo del equipo va sin caja. */
+@media (max-width: 559px) {
+  .semanal-lista { gap: 0; }
+  .semanal-fila { padding: var(--space-3) 0; border: 0; border-radius: 0; background: none; }
+  .semanal-fila + .semanal-fila { border-top: 1px solid var(--border); }
+  .semanal-bloque:not([data-trabado]) { padding-inline: 0; }
+  .semanal-equipo { background: none; padding-inline: 0; }
+}
