@@ -362,6 +362,9 @@ export default function EntregablesLane({
                 </span>
               </dd>
             </div>
+            {/* El plazo de la entrega ya está bajo el título (18 dic): esta fila
+                solo aparece cuando corre otro (una corrección) o ninguno. */}
+            {(entregableCerrado(entregable) || !temporal.plazo || temporal.plazo.fecha !== entregable.fecha) && (
             <div data-vencido={temporal.vencido || undefined}>
               <dt>Plazo que corre</dt>
               <dd>
@@ -382,6 +385,10 @@ export default function EntregablesLane({
                 )}
               </dd>
             </div>
+            )}
+            {/* Sin rondas y sin fecha de revisión que anunciar, «Sin rondas aún ·
+                Empieza cuando te lo entreguen» no decía nada (18 dic). */}
+            {(rondasRevision > 0 || claseDe(entregable) === 'cliente') && (
             <div>
               <dt>Revisión</dt>
               <dd>
@@ -392,6 +399,7 @@ export default function EntregablesLane({
                   : claseDe(entregable) === 'cliente' ? `Desde el ${fmtLargo(fechaRevision(entregable))}` : 'Empieza cuando te lo entreguen'}</span>
               </dd>
             </div>
+            )}
             {entregable.avanceDe && proyecto.entregables.some((item) => item.id === entregable.avanceDe) && (
               <div>
                 <dt>Avance de</dt>
