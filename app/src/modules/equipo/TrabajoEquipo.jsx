@@ -109,7 +109,7 @@ export default function TrabajoEquipo({ navegar, persona: filtro = null, onPerso
               <ul>
                 {vacios.map((g) => (
                   <li key={g.proyecto.id}>
-                    <button type="button" className="hoy-fila" onClick={() => navegar?.(`/proyectos/${encodeURIComponent(g.proyecto.id)}/plan-trabajo`)}>
+                    <button type="button" className="hoy-fila trabajo-sin-productos-fila" onClick={() => navegar?.(`/proyectos/${encodeURIComponent(g.proyecto.id)}/plan-trabajo`)}>
                       <span className="hoy-fila-texto"><strong><ProyectoIdentidad proyecto={g.proyecto} mostrarCodigo={false} /></strong></span>
                     </button>
                   </li>
