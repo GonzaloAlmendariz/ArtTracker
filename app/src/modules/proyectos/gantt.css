@@ -2109,3 +2109,10 @@
 .gantt-toolbar.gantt-barra .view-filter:not(.is-active) select,
 .gantt-toolbar.gantt-barra .gantt-owner-filter:not(.is-active) select { font-weight: 500; color: var(--text-soft); }
 .gantt-toolbar.gantt-barra .gantt-barra-sep { height: var(--space-4); background: color-mix(in srgb, var(--border) 70%, transparent); }
+
+/* Teléfono: la esquina dice «Actividades» en una línea. */
+.gantt-head-row .gantt-corner-corto { display: none; }
+@media (max-width: 767px) {
+  .gantt-head-row .gantt-corner .gantt-corner-largo { display: none; }
+  .gantt-head-row .gantt-corner .gantt-corner-corto { display: inline; }
+}

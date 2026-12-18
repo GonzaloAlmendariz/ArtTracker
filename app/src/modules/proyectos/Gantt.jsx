@@ -2175,10 +2175,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, enTelefono ? `${f.nombre}    ${r?.corto ?? ''}` : `    ${r?.corto ?? ''}`, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
-                            {/* En el teléfono la columna de nombres es angosta: ahí el
-                                nombre de la actividad también acompaña a la barra. */}
-                            {enTelefono && <span className="gantt-barra-titulo">{f.nombre}</span>}
+                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, `    ${r?.corto ?? ''}`, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
                             {r && <PersonaGantt persona={r} />}
                           </span>
                         )}
