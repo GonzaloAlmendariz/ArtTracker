@@ -56,7 +56,9 @@
 .equipo-gestion-persona { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .equipo-gestion-persona .avatar { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; font-size: var(--text-caption); }
 .equipo-gestion-persona > div { min-width: 0; display: grid; gap: 2px; }
-.equipo-gestion-persona strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
+/* Nombre y apellido parten en dos renglones antes que cortarse con «…»
+   (18 dic, con el equipo real: «Gonzal… Tú» en la Mac de 1440). */
+.equipo-gestion-persona strong { overflow-wrap: break-word; font-size: var(--text-note); }
 .equipo-gestion-rol {
   min-width: 0;
   /* Hasta dos líneas: «Cargo por confirmar» se cortaba en una. */
@@ -234,7 +236,7 @@
 .equipo-work-person { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .equipo-work-person .avatar { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; font-size: var(--text-note); }
 .equipo-work-name { min-width: 0; display: grid; line-height: 1.3; }
-.equipo-work-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); font-weight: 600; }
+.equipo-work-name strong { overflow-wrap: break-word; font-size: var(--text-body); font-weight: 600; }
 .equipo-work-name span { color: var(--text-faint); font-size: var(--text-caption); }
 /* Badge de conteo: tareas abiertas de la persona, escaneable sin leer la lista. */
 .equipo-work-count {
@@ -408,7 +410,7 @@
 
 /* «Mi perfil» (F5): marca «Tú» / «Tu equipo» junto al nombre y la acción
    discreta «Soy yo» / «Mi equipo», que emerge con las demás acciones. */
-.equipo-nombre-marca { min-width: 0; display: flex; align-items: center; gap: var(--space-1); }
+.equipo-nombre-marca { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); }
 .equipo-nombre-marca strong { min-width: 0; }
 .equipo-marca-tu {
   flex: none;
