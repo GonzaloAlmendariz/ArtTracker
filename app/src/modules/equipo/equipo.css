@@ -571,3 +571,16 @@
 @container page-frame (max-width: 860px) {
   .view-grid.equipo-grid-integrantes { grid-template-rows: fit-content(70%) minmax(0, max-content); grid-auto-rows: auto; align-content: start; }
 }
+
+/* iPad acostado y laptop de 1180 (18 dic): la página medía más de 820 px pero
+   la fila de cada persona, junto al resumen, apenas 540; en cuatro columnas
+   «Carga semanal / 15 de 5 días / 10 días sobre capacidad» se partía en
+   cuatro renglones pegado a «Mostrar hechas». La fila decide por su propio
+   ancho: bajo 640 px pasa al arreglo en dos columnas del iPad de pie. */
+.equipo-work-row { container: fila-persona / inline-size; }
+@container fila-persona (max-width: 640px) {
+  .equipo-work-row-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .equipo-work-distribution { grid-column: 1 / -1; grid-row: 2; }
+  .equipo-carga { grid-column: 2; grid-row: 1; }
+  .equipo-verhechas { grid-row: 3; }
+}
