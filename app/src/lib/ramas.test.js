@@ -57,3 +57,14 @@ test('ramas: dos micros del mismo día quedan en hojas separadas (cada una se to
     for (let i = 1; i < alturas.length; i += 1) assert.ok(alturas[i] - alturas[i - 1] >= 18, `hojas a ${alturas.join(', ')}`);
   }
 });
+
+test('ramas: el lado de las hojas del tronco deja sitio también para su línea de detalle', () => {
+  const corta = { ...data, micros: [{ id: 's', proyectoId: 'p', nombre: 'X', fecha: '2027-01-05', dias: 2, responsableIds: ['u'] }] };
+  const arbol = arbolDelProyecto(corta, 'p', { pxDia: 10, hoy: '2026-12-18' });
+  const lado = arbol.ladoTronco;
+  const hoja = arbol.hojasDelTronco[0];
+  // «Ulises · 5 ene al 6 ene» cabe entre la etiqueta y la regla (o el borde).
+  const ancho = ('Ulises'.length + 20) * 6.2;
+  if (lado < 0) assert.ok(hoja.xEtiqueta - ancho >= arbol.regla, `${hoja.xEtiqueta} - ${ancho} < ${arbol.regla}`);
+  else assert.ok(hoja.xEtiqueta + ancho <= arbol.ancho, `${hoja.xEtiqueta} + ${ancho} > ${arbol.ancho}`);
+});

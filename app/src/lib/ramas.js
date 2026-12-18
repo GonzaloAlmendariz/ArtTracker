@@ -62,7 +62,7 @@ function asignarAlcances(ramas, separacion) {
   });
 }
 
-export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(), angosto = false, medio = false } = {}) {
+export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(), angosto = false, medio = false, visible = 0 } = {}) {
   // angosto: true o el ancho disponible en px.
   const M = angosto ? MEDIDAS_ANGOSTO : medio ? MEDIDAS_MEDIO : MEDIDAS_RAMAS;
   const proyecto = lista(data?.proyectos).find((p) => p.id === proyectoId);
@@ -149,7 +149,15 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const menosRamas = base.filter((r) => r.lado === 1).length <= base.filter((r) => r.lado === -1).length ? 1 : -1;
   const ladoTronco = cruces(1) === cruces(-1) ? menosRamas : (cruces(1) < cruces(-1) ? 1 : -1);
   const colocadas = [1, -1].flatMap((lado) => asignarAlcances(base.filter((r) => r.lado === lado), M.separacion));
-  const primerAlcance = (lado) => M.primerAlcance + (troncoConHojas && lado === ladoTronco ? M.conTronco : 0);
+  // Las hojas del tronco abren ese lado solo lo que mide su nombre más largo.
+  // Cuenta el título y la línea de detalle («Nombre · 28 dic al 29 dic · con entrega»).
+  const anchoTitulo = (t) => Math.max(...lineas(t, M.caracteres).map((l) => l.length)) * 6.8;
+  const anchoNombresTronco = Math.max(0,
+    ...microsSueltas.map((m) => Math.max(anchoTitulo(m.nombre),
+      (quienes(m).join(' y ').length + 20 + (frutoDeMicro.has(m.id) ? 14 : 0)) * 6.2)),
+    ...entregablesSueltos.map((e) => Math.max(anchoTitulo(`Entrega: ${e.nombre}`), 8 * 6.2)));
+  const conTronco = angosto ? M.conTronco : Math.min(M.conTronco, Math.max(0, anchoNombresTronco + 64 + 24 - M.primerAlcance));
+  const primerAlcance = (lado) => M.primerAlcance + (troncoConHojas && lado === ladoTronco ? conTronco : 0);
   // Recogido, los brazos se estiran para llenar el ancho que hay (iPad en vertical).
   const columnasMax = Math.max(1, ...colocadas.map((r) => r.col + 1));
   // A la izquierda va la regla de fechas (día a día); el árbol empieza después.
@@ -161,11 +169,13 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const anchoLado = (lado) => {
     const cols = colocadas.filter((r) => r.lado === lado).map((r) => r.col);
     if (cols.length) return primerAlcance(lado) + Math.max(...cols) * alcance + alcance;
-    return troncoConHojas && lado === ladoTronco ? M.conTronco + 40 : 120;
+    return troncoConHojas && lado === ladoTronco ? conTronco + M.primerAlcance + 40 : 120;
   };
   // Recogido, los dos lados miden lo mismo: el tronco queda al centro.
   const parejo = Math.max(anchoLado(-1), anchoLado(1));
-  const ladoAncho = disponible && 2 * (parejo + M.margenLateral) <= disponible ? parejo : 0;
+  // Si sobra ancho, el lado corto se estira y el tronco queda al centro.
+  const paraCentrar = disponible || (visible ? visible - regla : 0);
+  const ladoAncho = paraCentrar && 2 * (parejo + M.margenLateral) <= paraCentrar ? parejo : 0;
   const troncoX = regla + M.margenLateral + (ladoAncho || anchoLado(-1));
   const ancho = troncoX + (ladoAncho || anchoLado(1)) + M.margenLateral;
   const grosorEn = (yy) => {

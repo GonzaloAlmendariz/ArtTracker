@@ -88,11 +88,12 @@ export default function Ramas() {
   const [escala, setEscala] = useState('compacta');
   const pxDia = ESCALAS.find((e) => e.id === escala)?.pxDia ?? 7;
   const [anchoVisible, setAnchoVisible] = useState(0);
-  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy }) : null), [data, proyectoId, pxDia, hoy]);
+  const visible = Math.round(anchoVisible / 20) * 20;
+  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, visible }) : null), [data, proyectoId, pxDia, hoy, visible]);
   // Si el árbol completo no cabe ni achicado al 82 %, se prueba más junto
   // (iPad acostado, Mac de 13"); si tampoco, se recoge (teléfono, iPad en vertical).
   const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.82);
-  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true, visible }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy]); // eslint-disable-line react-hooks/exhaustive-deps
   const angosto = noCabe(medio);
   const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20 }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy]);
   const arbol = recogido ?? medio ?? amplio;
