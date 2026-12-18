@@ -248,8 +248,9 @@ export function cuerpoEventoGoogle(evento, { invitados = [], crearMeet = false, 
     attendees: invitadosLimpios(invitados).map((email) => ({ email })),
   };
   // Un enlace propio (Zoom, Teams, otro Meet) va como lugar del evento.
+  // Siempre se envía (aunque vacío): con PATCH, omitirlo dejaría el lugar viejo.
   if (/^https:\/\//i.test(enlace) && !(conMeetPrevio && /^https:\/\/meet\.google\.com\//i.test(enlace))) cuerpo.location = enlace.slice(0, 500);
-  else if (evento?.ubicacion) cuerpo.location = String(evento.ubicacion).slice(0, 500);
+  else cuerpo.location = String(evento?.ubicacion ?? '').trim().slice(0, 500);
   if (crearMeet && !conMeetPrevio) {
     cuerpo.conferenceData = { createRequest: { requestId: solicitud || crypto.randomUUID(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
   }
@@ -289,7 +290,8 @@ export async function guardarEventoGoogle(env, bucket, { evento, invitados, crea
   const lista = invitadosLimpios(invitados);
   let previo = null;
   if (googleId) previo = await pedirGoogle(`${URL_EVENTOS}/${googleId}`, { method: 'GET' }, token, fetchImpl);
-  const conMeetPrevio = Boolean(enlaceMeetDe(previo));
+  // Una conferencia pedida que aún no tiene enlace también cuenta: no se pide otra.
+  const conMeetPrevio = Boolean(enlaceMeetDe(previo) || previo?.conferenceData);
   const cuerpo = cuerpoEventoGoogle(evento, { invitados: lista, crearMeet: Boolean(crearMeet), conMeetPrevio });
   // Quitar Meet de un evento que ya lo tiene: se borra la conferencia.
   if (googleId && conMeetPrevio && !crearMeet) cuerpo.conferenceData = null;
@@ -304,6 +306,8 @@ export async function guardarEventoGoogle(env, bucket, { evento, invitados, crea
   return {
     googleId: g.id,
     enlaceMeet: crearMeet ? enlaceMeetDe(g) : null,
+    // Meet pedido aunque Google todavía no entregue el enlace (queda pendiente).
+    conMeet: Boolean(crearMeet),
     enlaceGoogle: typeof g.htmlLink === 'string' && g.htmlLink.startsWith('https://') ? g.htmlLink : null,
     invitados: lista,
   };

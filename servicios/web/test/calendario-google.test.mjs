@@ -20,7 +20,7 @@ const CLIENTE = '1234-prueba.apps.googleusercontent.com';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const idToken = (email) => `${b64({ alg: 'RS256' })}.${b64({ email })}.firma`;
 
-function googleFalso({ alcance = `openid email ${ALCANCE_CALENDARIO}`, apiApagada = false } = {}) {
+function googleFalso({ alcance = `openid email ${ALCANCE_CALENDARIO}`, apiApagada = false, meetPendiente = false } = {}) {
   const g = { canjes: [], revocados: [], pedidos: [], eventos: new Map() };
   g.fetchImpl = async (url, opciones = {}) => {
     if (url === URL_TOKEN) {
@@ -52,7 +52,10 @@ function googleFalso({ alcance = `openid email ${ALCANCE_CALENDARIO}`, apiApagad
       if (opciones.method === 'GET') return g.eventos.has(id) ? Response.json(g.eventos.get(id)) : new Response('', { status: 404 });
       const previo = id ? g.eventos.get(id) : null;
       const nuevo = { ...(previo ?? {}), ...cuerpo, id: id ?? `ev${g.eventos.size + 1}abc`, htmlLink: 'https://www.google.com/calendar/event?eid=x' };
-      if (cuerpo.conferenceData?.createRequest) nuevo.hangoutLink = 'https://meet.google.com/abc-defg-hij';
+      if (cuerpo.conferenceData?.createRequest) {
+        if (meetPendiente) nuevo.conferenceData = { createRequest: { status: { statusCode: 'pending' } } };
+        else nuevo.hangoutLink = 'https://meet.google.com/abc-defg-hij';
+      }
       if (cuerpo.conferenceData === null) delete nuevo.hangoutLink;
       g.eventos.set(nuevo.id, nuevo);
       return Response.json(nuevo);
@@ -131,6 +134,7 @@ test('crear la reunión envía invitaciones con Meet; cambiarla avisa; cancelarl
   assert.equal(r.status, 200);
   const creado = await r.json();
   assert.equal(creado.enlaceMeet, 'https://meet.google.com/abc-defg-hij');
+  assert.equal(creado.conMeet, true);
   assert.deepEqual(creado.invitados, ['ulises@ejemplo.com']);
   const alta = google.pedidos[0];
   assert.equal(alta.metodo, 'POST');
@@ -149,7 +153,7 @@ test('crear la reunión envía invitaciones con Meet; cambiarla avisa; cancelarl
   const parche = google.pedidos.find((p) => p.metodo === 'PATCH');
   assert.match(parche.consulta, /sendUpdates=all/);
   assert.equal(parche.cuerpo.conferenceData, undefined, 'no pide un Meet nuevo');
-  assert.equal(parche.cuerpo.location, undefined, 'su propio Meet no se repite como lugar');
+  assert.equal(parche.cuerpo.location, '', 'su propio Meet no se repite como lugar y el lugar viejo se borra');
 
   const baja = await pedir('/api/calendario/eventos/cancelar', { metodo: 'POST', cookie, cuerpo: { googleId: creado.googleId } });
   assert.equal(baja.status, 200);
@@ -187,6 +191,18 @@ test('cuerpoEventoGoogle: sin hora es de día completo y un enlace propio va com
   assert.deepEqual(c.end, { date: '2027-01-01' });
   assert.equal(c.location, 'https://zoom.us/j/1');
   assert.equal(c.conferenceData, undefined);
+  assert.equal(cuerpoEventoGoogle({ titulo: 'Sin lugar', fecha: '2026-12-31' }).location, '', 'vacío explícito para que PATCH borre el anterior');
   assert.throws(() => cuerpoEventoGoogle({ titulo: '', fecha: '2026-12-31' }), /título/);
   assert.deepEqual(invitadosLimpios(['a@b.co', 'A@B.co', 'x', '<a@b.co>']), ['a@b.co']);
+});
+
+test('un Meet que Google deja pendiente se recuerda y no se pide otro al editar', async () => {
+  const { pedir, cookie, google } = await preparar({}, { meetPendiente: true });
+  await conectar(pedir, cookie);
+  const creado = await (await pedir('/api/calendario/eventos', { metodo: 'POST', cookie, cuerpo: { evento: REUNION, invitados: [], crearMeet: true } })).json();
+  assert.equal(creado.enlaceMeet, null);
+  assert.equal(creado.conMeet, true);
+  await pedir('/api/calendario/eventos', { metodo: 'POST', cookie, cuerpo: { evento: REUNION, invitados: [], crearMeet: true, googleId: creado.googleId } });
+  const parche = google.pedidos.find((p) => p.metodo === 'PATCH');
+  assert.equal(parche.cuerpo.conferenceData, undefined);
 });

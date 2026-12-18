@@ -132,7 +132,7 @@ export async function enviarAGoogleCalendar(evento, { invitados = [], crearMeet 
     eventoId: r.googleId,
     enlace: r.enlaceGoogle ?? null,
     invitados: lista(r.invitados),
-    conMeet: Boolean(r.enlaceMeet),
+    conMeet: Boolean(r.conMeet ?? r.enlaceMeet),
     enviadaEl: new Date().toISOString(),
     enlaceMeet: r.enlaceMeet ?? null,
   };
