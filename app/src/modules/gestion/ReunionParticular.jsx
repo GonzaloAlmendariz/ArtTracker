@@ -415,9 +415,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         <header className="reunion-proyectos-head">
           <span className="micro-label">Proyectos activos</span>
           <span className="reporte-proyectos-acciones">
-            <span className="tnum reunion-proyectos-n" title="Proyectos con nota en este reporte">
-              {notas.length} de {proyectos.length}
-            </span>
+            {/* «0 de 5» antes de escribir era un cero de relleno (18 dic). */}
+            {notas.length > 0 && (
+              <span className="tnum reunion-proyectos-n" title="Proyectos con nota en este reporte">
+                {notas.length} de {proyectos.length}
+              </span>
+            )}
             {!pegarAbierto && (
               <Button label="Pegar un reporte" variant="ghost" size="sm" icon={<IconPegarReporte aria-hidden="true" />}
                 onClick={() => setPegarAbierto(true)} />

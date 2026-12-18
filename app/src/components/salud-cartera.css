@@ -154,10 +154,19 @@
 .salud-proyectos-scroll.view-region-body--center { align-content: center; }
 
 /* Teléfono: proyecto y puntaje arriba, la señal debajo a todo el ancho. Con
-   tres columnas mínimas la señal se salía bajo el botón de abrir. */
-@media (max-width: 600px) {
+   tres columnas mínimas la señal se salía bajo el botón de abrir. En iPad de
+   pie (18 dic) las tres columnas partían el nombre en cuatro renglones: va
+   igual que en el teléfono. */
+@media (max-width: 1024px) {
   .salud-proyecto-resumen { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding-left: var(--space-3); }
   .salud-proyecto-identidad { grid-column: 1; grid-row: 1; }
   .salud-proyecto-estado { grid-column: 2; grid-row: 1; }
   .salud-proyecto-senal { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* iPad de pie (18 dic): lista y detalle apilados se repartían el alto a
+   medias y el detalle vacío («Selecciona un proyecto») ocupaba media
+   pantalla. Cada uno mide lo que dice y la vista se desplaza. */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .salud-layout { grid-auto-rows: max-content; align-content: start; }
 }

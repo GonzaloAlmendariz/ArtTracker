@@ -403,8 +403,10 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
               solo se muestran cuando hay algo que revisar. */}
           {resumen.total > 0 && (<>
           <div data-tono={resumen.faltan ? 'warn' : 'ok'}><dt>Por revisar</dt><dd className="tnum">{resumen.faltan}<small>/{resumen.total}</small></dd></div>
-          <div data-tono={resumen.conProblema ? 'danger' : undefined}><dt>No van bien</dt><dd className="tnum">{resumen.conProblema}</dd></div>
-          <div><dt>Personas pendientes</dt><dd className="tnum">{resumen.personasPendientes}</dd></div>
+          {/* Sin problemas ni personas pendientes, «No van bien 0» y
+              «Personas pendientes 0» eran ceros de relleno (18 dic). */}
+          {resumen.conProblema > 0 && <div data-tono="danger"><dt>No van bien</dt><dd className="tnum">{resumen.conProblema}</dd></div>}
+          {resumen.personasPendientes > 0 && <div><dt>Personas pendientes</dt><dd className="tnum">{resumen.personasPendientes}</dd></div>}
           </>)}
           {sinTareas.length > 0 && (
             // Con avatar (el nombre, en su globo) y no una lista de nombres que se partía.

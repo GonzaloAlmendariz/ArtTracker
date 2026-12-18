@@ -629,6 +629,11 @@
   .app-shell .coordinacion-banda { padding: var(--space-3); gap: var(--space-2); }
   .app-shell .coordinacion-banda-copy { flex: 1 1 100%; align-items: flex-start; }
   .app-shell .coordinacion-corte { margin-left: 0; padding: var(--space-1) var(--space-2); }
+  /* 18 dic: sola en su línea, la caja verde «Datos al / 18 dic» parecía un
+     botón. Queda como nota en una línea, sin caja. */
+  .app-shell .coordinacion-corte { padding: 0; background: none; }
+  .app-shell .coordinacion-corte > span { display: flex; align-items: baseline; gap: var(--space-1); }
+  .app-shell .coordinacion-corte strong { font-weight: 600; color: var(--text-soft); }
 }
 @media (max-width: 767px) {
   /* El icono de la banda le quitaba ancho a «Solo aprobados», que se partía
@@ -645,6 +650,11 @@
   .app-shell .reunion-proyectos-head { flex-wrap: wrap; row-gap: var(--space-1); }
   .app-shell .reunion-proyectos-head .micro-label { white-space: nowrap; }
   .app-shell .reporte-proyectos-acciones { gap: var(--space-2); }
+  /* 18 dic: la lista de proyectos era una caja con borde dentro de la
+     tarjeta del reporte. En el teléfono va plana: su cabecera hace de
+     divisor y las filas llegan al borde de la tarjeta. */
+  .app-shell .reunion-proyectos:not(.anotador-flotante-cuerpo *) { border: 0; border-radius: 0; background: none; }
+  .app-shell .reunion-proyectos:not(.anotador-flotante-cuerpo *) .reunion-proyectos-head { padding-inline: 0; background: none; }
 }
 @media (max-width: 767px) {
   /* Radios por nivel (guía de diseño, dueño 12 dic): en el teléfono la barra

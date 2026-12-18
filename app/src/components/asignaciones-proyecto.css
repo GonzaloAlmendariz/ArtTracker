@@ -183,6 +183,13 @@
 @media (max-width: 720px) {
   .asignaciones-matriz { grid-template-columns: 1fr; grid-auto-rows: minmax(calc(var(--row-tall) * 2), auto); }
   .asignacion-fila:nth-child(2n+1):last-child { grid-column: auto; }
+  /* 18 dic: en el teléfono la caja punteada a todo el ancho era una caja
+     dentro de la caja de la función. Queda como acción en línea
+     («+ Asignar persona…», en el color de la función), sin marco. */
+  .asignacion-add { margin-left: calc(var(--space-1) * -1); border-color: transparent; background: none; color: var(--text-soft); }
+  .asignacion-add svg { color: var(--role-color); }
+  .asignacion-add select { padding-left: calc(var(--space-3) + var(--space-2)); font-weight: 500; }
+  .asignacion-add:has(select:focus-visible) { border-color: var(--role-color); }
 }
 
 .asignaciones-ayuda { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
