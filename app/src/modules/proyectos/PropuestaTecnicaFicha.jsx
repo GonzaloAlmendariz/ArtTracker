@@ -39,7 +39,13 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
           ? <p className="ficha-propuesta-texto">{proyecto.propuesta}</p>
           : <p className="ficha-propuesta-vacia">Sin resumen de la propuesta técnica: diseño metodológico, muestra y compromisos con el cliente</p>
       ) : (
-        <form className="ficha-propuesta-form" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
+        <form
+          className="ficha-propuesta-form"
+          onSubmit={(event) => { event.preventDefault(); guardar(); }}
+          // Escape cierra sin cambios, como Cancelar; con texto nuevo no hace
+          // nada para no perderlo (18 dic).
+          onKeyDown={(event) => { if (event.key === 'Escape' && !cambios) { event.stopPropagation(); setBorrador(null); } }}
+        >
           <select className="select ficha-tipo-select" aria-label="Tipo de propuesta técnica" value={borrador.propuestaTipo}
             onChange={(event) => setBorrador((actual) => ({ ...actual, propuestaTipo: event.target.value }))}>
             <option value="">Tipo de propuesta…</option>{PROPUESTA_TIPOS.map((item) => <option key={item} value={item}>{PROPUESTA_TIPO_LABEL[item]}</option>)}

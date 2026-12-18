@@ -146,7 +146,13 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         </div>
       )}
       {modo === 'avance' && (
-        <div className="campo-formulario" role="group" aria-label="Registrar avance de campo">
+        <div
+          className="campo-formulario"
+          role="group"
+          aria-label="Registrar avance de campo"
+          // Escape cierra como Cancelar mientras no se haya escrito nada (18 dic).
+          onKeyDown={(event) => { if (event.key === 'Escape' && !cifra.trim() && !segmento.trim()) { event.stopPropagation(); setModo(null); } }}
+        >
           <label className="field">
             <span>{comoAcumulado ? 'Total a la fecha' : 'Hechas ese día'}</span>
             <input className="input" inputMode="numeric" value={cifra} autoFocus onChange={(e) => setCifra(e.target.value)} />
@@ -167,7 +173,12 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         </div>
       )}
       {modo === 'meta' && (
-        <div className="campo-formulario" role="group" aria-label="Meta de campo">
+        <div
+          className="campo-formulario"
+          role="group"
+          aria-label="Meta de campo"
+          onKeyDown={(event) => { if (event.key === 'Escape' && !String(meta).trim() && !unidad.trim()) { event.stopPropagation(); setModo(null); } }}
+        >
           <label className="field">
             <span>Meta</span>
             <input className="input" inputMode="numeric" value={meta} autoFocus onChange={(e) => setMeta(e.target.value)} placeholder="2500" />
