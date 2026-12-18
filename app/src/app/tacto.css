@@ -121,7 +121,61 @@
   .app-shell .astryx-selector { min-height: var(--h-cta); }
   .app-shell .astryx-selector > [role="combobox"] { min-height: var(--h-cta); }
 }
+/* Ronda iPad del 18 dic: lo que la medición al dedo (iPad 1024 y 1180)
+ * encontró todavía por debajo del alto de toque de su pantalla.
+ *  - Zona invisible: controles sueltos (iconos de 24–32 px, enlaces de texto
+ *    de 17–19 px) que no tienen vecinos pegados ni recortan su contenido.
+ *  - Caja más alta: los que van en fila o recortan (pasos del proceso en
+ *    Lecciones, «Mover aquí» de la fase, el proyecto de una lección, «Guardar
+ *    registro de hoy», el orden del Resumen operativo).
+ *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
+ *    pegados a otro y cuya zona invisible taparía al vecino. */
+@media (pointer: coarse) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .seguimiento-metricas button) {
+    position: relative;
+  }
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .seguimiento-metricas button)::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: max(100%, var(--toque-minimo));
+    height: max(100%, var(--toque-minimo));
+    translate: -50% -50%;
+  }
+  /* «Subir» y «Bajar» del orden propio van uno sobre otro con 4 px entre
+     ambos: su zona crece hacia la izquierda (al lado está la cabeza del
+     proyecto), y a lo alto solo hasta la mitad del hueco, para que ninguno
+     tape al otro. */
+  .app-shell .resumen-orden button { position: relative; }
+  .app-shell .resumen-orden button::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    left: auto; right: 0;
+    width: var(--toque-minimo);
+    height: calc(100% + var(--space-1));
+    translate: 0 -50%;
+  }
+  /* Botones pegados a otro control (barra del editor, cerrar junto a
+     «Volver a…», «Añadir recurso» junto a su campo): una zona invisible
+     tapaba al vecino. Crecen de verdad. */
+  .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .asignacion-resource-add button) { min-width: var(--h-cta); min-height: var(--h-cta); }
+  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
+  .app-shell :is(.seg-switch button, .gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--h-cta); }
+  /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
+     del seguimiento (28 px). */
+  .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--h-cta); }
+  /* Casillas: la fila entera ya marca (label), pero la caja de 13 px no se
+     veía como algo que tocar. Fila de toque y casilla de 20 px; las tareas
+     del editor (16 px) igual. El buscador de Decisiones medía 20 px. */
+  .app-shell .project-closure-pasos label { min-height: var(--h-cta); }
+  .app-shell :is(.project-closure-pasos input[type="checkbox"], .editor-rico-superficie ul[data-type="taskList"] input[type="checkbox"]) { width: var(--icon-prominent); height: var(--icon-prominent); }
+  .app-shell .decisiones-busqueda { height: var(--h-cta); }
+  .app-shell .decisiones-busqueda input { align-self: stretch; }
+}
 @media (pointer: coarse) and (max-width: 767px) {
+  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
+  .app-shell :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--toque-minimo); }
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
   /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */

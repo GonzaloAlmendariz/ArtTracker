@@ -197,7 +197,8 @@
   display: inline;
   padding: 0 var(--space-1);
   border-radius: var(--radius-compact);
-  font-size: .94em;
+  /* Nunca por debajo de 12 px: en texto de 12 quedaba en 11,3 (18 dic). */
+  font-size: max(.94em, var(--text-caption));
   font-weight: 600;
   white-space: nowrap;
   box-decoration-break: clone;

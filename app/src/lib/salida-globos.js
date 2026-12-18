@@ -33,6 +33,41 @@ function borrarAlTerminar(nodo) {
   globalThis.setTimeout(borrar, ESPERA_MAXIMA);
 }
 
+// Un ancestro con `transform`, `filter`, `contain` o `container-type` (la app
+// usa consultas de contenedor en casi todas las vistas) pasa a ser la caja de
+// referencia de `position: fixed`: la copia puesta junto al globo aparecía
+// corrida 60–260 px en iPad (medido el 18 dic) y podía quedar recortada por
+// el área que se desliza. Va junto al globo solo si ningún ancestor la
+// desvía; si no, al contenedor del tema (como la copia de los diálogos). Al
+// final se mide y se corrige lo que quede de diferencia.
+function desviaFijos(nodo) {
+  const s = getComputedStyle(nodo);
+  return s.transform !== 'none' || s.filter !== 'none' || s.perspective !== 'none'
+    || (s.containerType && s.containerType !== 'normal')
+    || /paint|layout|strict|content/.test(s.contain || '')
+    || /transform|filter/.test(s.willChange || '');
+}
+
+export function destinoDeCopia(el, desvia = desviaFijos) {
+  const cuerpo = globalThis.document?.body;
+  for (let a = el.parentElement; a && a !== cuerpo && a !== globalThis.document?.documentElement; a = a.parentElement) {
+    if (desvia(a)) return el.closest('[data-astryx-theme]') ?? cuerpo;
+  }
+  return null;
+}
+
+function ubicarCopia(el, copia, rect) {
+  const destino = destinoDeCopia(el);
+  if (destino) destino.append(copia); else el.after(copia);
+  const puesta = copia.getBoundingClientRect();
+  const dx = rect.left - puesta.left;
+  const dy = rect.top - puesta.top;
+  if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+    copia.style.left = `${rect.left + dx}px`;
+    copia.style.top = `${rect.top + dy}px`;
+  }
+}
+
 function alPorCerrar(evento) {
   if (evento.newState !== 'closed') return;
   const el = evento.target;
@@ -67,7 +102,7 @@ function alPorCerrar(evento) {
   // La dirección de salida venía de position-area, que la copia ya no tiene.
   if (desde) copia.style.setProperty('--emergente-desde', desde);
   const scroll = el.scrollTop;
-  el.after(copia);
+  ubicarCopia(el, copia, rect);
   if (scroll) copia.scrollTop = scroll;
   borrarAlTerminar(copia);
 
