@@ -2,7 +2,7 @@
 // derecha, los demás a la izquierda con sus iniciales) y el cuadro para
 // escribir abajo. La usan la página del chat, las ventanas de abajo en la
 // pantalla ancha y la pantalla completa del celular.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
@@ -14,6 +14,7 @@ import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
 import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
+import { deslizar, desplazamiento, hueco } from '../../lib/deslizar-mensajes.js';
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
 import Avatar, { Iniciales } from './Avatar.jsx';
@@ -126,15 +127,37 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     campoRef.current = evento.target;
     setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
   };
-  const ultimoId = lista.at(-1)?.id ?? null;
-  // Al abrir, salta al final; con cada mensaje nuevo, se desliza hasta él.
-  const yaAbajo = useRef(false);
-  useEffect(() => { yaAbajo.current = false; }, [canal]);
-  useEffect(() => {
-    const suave = yaAbajo.current && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    finRef.current?.scrollIntoView?.({ block: 'end', behavior: suave ? 'smooth' : 'auto' });
-    if (ultimoId) yaAbajo.current = true;
-  }, [ultimoId, visible]);
+  const ultimaClave = lista.length ? claveDeMensaje(lista.at(-1)) : null;
+  // Al abrir, salta al final. Con cada mensaje nuevo la lista queda pegada al
+  // fondo y lo anterior sube con fluidez (lib/deslizar-mensajes.js), si se
+  // estaba mirando el final; el globo nuevo trae su propia entrada.
+  const ancla = useRef(null); // { canal, clave, hueco }
+  const pegadoAbajo = useRef(true);
+  useLayoutEffect(() => {
+    const ol = listaRef.current;
+    const fin = finRef.current;
+    if (!ol || !fin) return;
+    const previo = ancla.current;
+    const mismoCanal = previo?.canal === canal;
+    const huboNuevo = mismoCanal && previo.clave != null && previo.clave !== ultimaClave;
+    const estabaAbajo = pegadoAbajo.current;
+    ol.scrollTop = ol.scrollHeight;
+    if (huboNuevo && estabaAbajo && visible && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      deslizar(ol, desplazamiento(previo.hueco, hueco(ol, fin, previo.clave), ol.clientHeight));
+    }
+    pegadoAbajo.current = true;
+    ancla.current = { canal, clave: ultimaClave, hueco: hueco(ol, fin, ultimaClave) };
+  }, [ultimaClave, visible, canal]);
+  // Una reacción o una imagen que carga cambian el hueco sin mensaje nuevo:
+  // se vuelve a medir en cada dibujo para que el próximo desplazamiento sea exacto.
+  useLayoutEffect(() => {
+    if (ancla.current?.clave === ultimaClave) ancla.current.hueco = hueco(listaRef.current, finRef.current, ultimaClave);
+  });
+  // Si se sube a leer lo anterior, el próximo mensaje no anima la lista.
+  const alDesplazarLista = (e) => {
+    const ol = e.currentTarget;
+    pegadoAbajo.current = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 48;
+  };
 
   const grupos = useMemo(() => agruparMensajes(lista), [lista]);
   // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
@@ -158,7 +181,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
 
   return (
     <div className="chat-conv" data-compacta={compacta ? '' : undefined}>
-      <ol ref={listaRef} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
+      <ol ref={listaRef} onScroll={alDesplazarLista} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
         {cargado && !lista.length && (
           <li className="chat-vacio">
@@ -177,7 +200,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           if (grupo.aviso) {
             return [
               marcaDia,
-              <li key={claveDeMensaje(primero)} className="chat-aviso" data-mensaje-id={primero.id}>
+              <li key={claveDeMensaje(primero)} className="chat-aviso" data-mensaje-id={primero.id} data-clave={claveDeMensaje(primero)}>
                 <IconHistorial size={14} aria-hidden="true" />
                 <TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} />
                 <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
@@ -331,6 +354,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       className="chat-globo"
       tabIndex={-1}
       data-mensaje-id={m.id}
+      data-clave={claveDeMensaje(m)}
       data-borrado={m.borradoEn ? '' : undefined}
       data-marca={marcaDeMensaje(m) ?? undefined}
       data-presionando={presionando || menuAbierto ? '' : undefined}
