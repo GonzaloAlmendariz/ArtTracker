@@ -181,3 +181,11 @@ test('correo: «el lunes» se lee desde la fecha de envío de la cabecera', () =
   const sin = anotar({ proyectos: [] }, { texto: 'Enviamos el informe el lunes.', tipo: 'correo' }, { hoy: '2026-12-18', ahora: '2026-12-18T12:00:00.000Z' });
   assert.equal(sin.fecha, '2026-12-18');
 });
+
+test('correo: un año escrito en la cabecera se respeta (un correo viejo no pasa por reciente)', () => {
+  const viejo = 'De: Ana\nFecha: 17 de diciembre 2025\nAsunto: Avance\n\nEnviamos el informe el lunes.';
+  assert.equal(limpiarCorreo(viejo, '2026-12-18').enviado, '2025-12-17');
+  const r = anotar({ proyectos: [] }, { texto: viejo, tipo: 'correo' }, { hoy: '2026-12-18', ahora: '2026-12-18T12:00:00.000Z' });
+  assert.equal(r.fecha, '2026-12-18');
+  assert.equal(r.desdeEnvio, undefined);
+});

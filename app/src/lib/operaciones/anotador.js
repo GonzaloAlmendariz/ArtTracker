@@ -59,7 +59,9 @@ function fechaDeCabecera(lineas, hoy) {
     if (!valor) continue;
     const iso = valor.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
     const leida = iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : fechasDeTexto(valor, hoy).find((f) => f.clase === 'fecha' && f.modo === 'reemplazar' && !/^hoy$/i.test(f.dicho.trim()))?.valor;
-    if (leida) return leida;
+    // Un año escrito manda: si la lectura no lo conserva, no se usa.
+    const anio = valor.match(/\b(19|20)\d{2}\b/)?.[0];
+    if (leida && (!anio || leida.startsWith(anio))) return leida;
   }
   return null;
 }
