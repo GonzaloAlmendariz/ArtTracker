@@ -23,8 +23,40 @@ const ESCALAS = [
 ];
 const ESTADO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', hecha: 'Hecha', no_aplica: 'Ya no aplica' };
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
-const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '');
 const anchoTexto = (texto, px = 7) => Math.min(230, String(texto).length * px);
+
+// En la regla: «ENE 27» (o «ENE» en el teléfono).
+const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
+const mesLargo = (iso) => `${mesCorto(iso)} ${iso.slice(2, 4)}`;
+
+// Regla de fechas a la izquierda: cada día con su marca; el lunes dice «lun 22»;
+// con la escala amplia, todos los días llevan su número. Sábado y domingo, tono
+// tenue. Lo elegido pinta sus días en la regla.
+function Regla({ arbol, elegido }) {
+  const { regla, pxDia, dias } = arbol;
+  const todos = pxDia >= 12;
+  return (
+    <g className="ramas-regla" aria-hidden="true">
+      <rect className="ramas-regla-fondo" x="0" y={arbol.y(arbol.hasta)} width={regla} height={arbol.y(arbol.desde) - arbol.y(arbol.hasta) + pxDia} />
+      {dias.filter((d) => d.finde).map((d) => <rect key={`f${d.fecha}`} className="ramas-regla-finde" x="0" y={d.y} width={regla} height={pxDia} />)}
+      {elegido?.inicio && (
+        <rect className="ramas-regla-elegido" x="0" width={regla} rx="3"
+          y={arbol.y(elegido.fin ?? elegido.inicio)} height={arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + pxDia} />
+      )}
+      {dias.map((d) => (
+        <line key={`t${d.fecha}`} className={`ramas-regla-marca ${d.lunes ? 'es-lunes' : ''}`.trim()}
+          x1={regla - (d.lunes ? 10 : 5)} x2={regla} y1={d.y + pxDia} y2={d.y + pxDia} />
+      ))}
+      {dias.filter((d) => (todos || d.lunes) && !(arbol.angosto && d.numero === 1) && !(arbol.hoy && Math.abs(d.y + pxDia / 2 - arbol.hoy.y) < 13)).map((d) => (
+        <text key={`n${d.fecha}`} className={`ramas-regla-dia ${d.lunes ? 'es-lunes' : ''} ${d.finde ? 'es-finde' : ''}`.trim()}
+          x={regla - 13} y={d.y + pxDia / 2 + 3.5} textAnchor="end">
+          {d.lunes && !arbol.angosto ? `${d.corto} ${d.numero}` : d.numero}
+        </text>
+      ))}
+      <line className="ramas-regla-borde" x1={regla} x2={regla} y1={arbol.y(arbol.hasta)} y2={arbol.y(arbol.desde) + pxDia} />
+    </g>
+  );
+}
 
 // Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
 function caminoHoja(x, y, lado) {
@@ -32,9 +64,9 @@ function caminoHoja(x, y, lado) {
   return `M ${x} ${y} C ${x + l * 0.2} ${y - 9}, ${x + l * 0.75} ${y - 11}, ${x + l} ${y - 8} C ${x + l * 0.8} ${y - 1}, ${x + l * 0.35} ${y + 3}, ${x} ${y} Z`;
 }
 
-function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false }) {
-  const ancla = lado > 0 ? 'start' : 'end';
-  const partes = lineas(titulo);
+function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false, centrada = false, max }) {
+  const ancla = centrada ? 'middle' : lado > 0 ? 'start' : 'end';
+  const partes = lineas(titulo, max);
   return (
     <g className={`ramas-etiqueta ${fuerte ? 'es-fuerte' : ''}`.trim()}>
       <text x={x} y={y} textAnchor={ancla} className="ramas-etiqueta-titulo">
@@ -55,13 +87,20 @@ export default function Ramas() {
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
   const [escala, setEscala] = useState('compacta');
   const pxDia = ESCALAS.find((e) => e.id === escala)?.pxDia ?? 7;
-  const arbol = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy }) : null), [data, proyectoId, pxDia, hoy]);
+  const [anchoVisible, setAnchoVisible] = useState(0);
+  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy }) : null), [data, proyectoId, pxDia, hoy]);
+  // Si el árbol completo no cabe ni achicado al 82 %, se prueba más junto
+  // (iPad acostado, Mac de 13"); si tampoco, se recoge (teléfono, iPad en vertical).
+  const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.82);
+  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const angosto = noCabe(medio);
+  const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20 }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy]);
+  const arbol = recogido ?? medio ?? amplio;
   const [elegido, setElegido] = useState(null);
   useEffect(() => { setElegido(null); }, [proyectoId]);
   const lienzoRef = useRef(null);
   // Un árbol más ancho que la ventana se achica hasta un 82 % para verse
-  // entero; más allá, se desliza también de lado.
-  const [anchoVisible, setAnchoVisible] = useState(0);
+  // entero; más allá, se recoge (ver arriba).
   useLayoutEffect(() => {
     const lienzo = lienzoRef.current;
     if (!lienzo) return undefined;
@@ -70,7 +109,7 @@ export default function Ramas() {
     const observador = new ResizeObserver(medir);
     observador.observe(lienzo);
     return () => observador.disconnect();
-  }, [arbol?.vacio]);
+  }, [amplio?.vacio]);
   const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.82, Math.min(1, anchoVisible / arbol.ancho)) : 1;
 
   // Al entrar o cambiar de proyecto, la vista se abre en hoy.
@@ -108,8 +147,8 @@ export default function Ramas() {
 
   const hoja = (h, macro) => {
     const estado = h.kind === 'entregable' ? 'es-fruto' : h.estado === 'hecha' ? 'es-hecha' : h.atrasada ? 'es-atrasada' : 'es-pendiente';
-    const ancho = Math.max(...lineas(h.titulo).map((l) => l.length)) * 6.6;
-    const altoZona = lineas(h.titulo).length * 15 + 16;
+    const ancho = Math.max(...lineas(h.titulo, arbol.caracteres).map((l) => l.length)) * 6.6;
+    const altoZona = lineas(h.titulo, arbol.caracteres).length * 15 + 16;
     const xa = h.xEtiqueta - h.lado * 5;
     const ya = h.yEtiqueta - 4;
     // Cada hoja cuelga de una ramita que se abre en arco hacia afuera y arriba.
@@ -120,7 +159,7 @@ export default function Ramas() {
     return (
       <g key={`${h.kind}:${h.id}`} className={`ramas-hoja ${estado} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, macro)}>
         {/* El tallo se abre en arco hacia afuera y sube hasta su nombre. */}
-        <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} Q ${xHoja + (xa - xHoja) * 0.12} ${ya}, ${xa} ${ya}`} />
+        {!arbol.angosto && <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} Q ${xHoja + (xa - xHoja) * 0.12} ${ya}, ${xa} ${ya}`} />}
         {h.kind === 'entregable'
           ? <rect className="ramas-fruto" x={h.x - 5} y={h.y - 5} width="10" height="10" rx="2" transform={`rotate(45 ${h.x} ${h.y})`} />
           : (
@@ -131,10 +170,17 @@ export default function Ramas() {
           )}
         {h.entrega && <rect className={`ramas-fruto ${h.entrega.estado === 'entregado' || h.entrega.estado === 'aprobado' ? 'es-entregado' : ''}`.trim()}
           x={h.x - 4.5} y={h.y - 4.5} width="9" height="9" rx="1.5" transform={`rotate(45 ${h.x} ${h.y})`} />}
-        <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
-          width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
-        <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo}
-          detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin), h.entrega && 'con entrega'].filter(Boolean).join(' · ')} />
+        {arbol.angosto ? (
+          // Sin nombre: la hoja entera se toca (44 px) y abre su detalle.
+          <circle className="ramas-zona" cx={xr} cy={yr - 2} r="22" />
+        ) : (
+          <>
+            <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
+              width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
+            <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo} max={arbol.caracteres}
+              detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin), h.entrega && 'con entrega'].filter(Boolean).join(' · ')} />
+          </>
+        )}
       </g>
     );
   };
@@ -172,14 +218,20 @@ export default function Ramas() {
             <svg className="ramas-svg" width={arbol.ancho * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.ancho} ${arbol.alto}`}
               role="group" aria-label={`Plan de ${arbol.proyecto.nombre} como árbol: el tiempo sube`}>
               <g transform={`translate(0 ${arbol.desplazamiento})`}>
+              <Regla arbol={arbol} elegido={elegido} />
               {/* Semanas y meses: líneas tenues detrás de todo. */}
-              {arbol.lunes.map((l) => <line key={l.fecha} className="ramas-semana" x1="0" x2={arbol.ancho} y1={l.y} y2={l.y} />)}
+              {arbol.lunes.map((l) => <line key={l.fecha} className="ramas-semana" x1={arbol.regla} x2={arbol.ancho} y1={l.y} y2={l.y} />)}
               {arbol.meses.map((m) => (
                 <g key={m.fecha} className="ramas-mes">
                   <line x1="0" x2={arbol.ancho} y1={m.y} y2={m.y} />
-                  <text x="12" y={m.y - 6}>{mesCorto(m.fecha)}</text>
+                  <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
                 </g>
               ))}
+              {/* Lo elegido marca sus días de punta a punta. */}
+              {elegido?.inicio && (
+                <rect className="ramas-elegido-dias" x={arbol.regla} width={arbol.ancho - arbol.regla}
+                  y={arbol.y(elegido.fin ?? elegido.inicio)} height={arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + pxDia} />
+              )}
               {periodos.map((p) => {
                 const yArriba = arbol.y(p.fin > arbol.hasta ? arbol.hasta : p.fin);
                 const yAbajo = arbol.y(p.inicio < arbol.desde ? arbol.desde : p.inicio) + pxDia;
@@ -214,8 +266,9 @@ export default function Ramas() {
                     <path className="ramas-rama-trazo es-base" d={d} pathLength="1" />
                     <g {...propsPieza(r)}>
                       <path className="ramas-rama-zona" d={d} />
-                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte
-                        titulo={r.nombre} detalle={[r.quienes.join(' y '), rango(r.inicio, r.fin)].filter(Boolean).join(' · ')} />
+                      {r.etiqueta.guia && <line className="ramas-guia" x1={r.punta.x} y1={r.punta.y - 2} x2={r.etiqueta.x} y2={r.etiqueta.y - 14 + r.etiqueta.alto} />}
+                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte centrada={r.etiqueta.centrada} max={arbol.caracteres}
+                        titulo={r.nombre} detalle={arbol.angosto ? rango(r.inicio, r.fin) : [r.quienes.join(' y '), rango(r.inicio, r.fin)].filter(Boolean).join(' · ')} />
                     </g>
                     {r.hojas.map((h) => hoja(h, r))}
                   </g>
@@ -244,8 +297,8 @@ export default function Ramas() {
               )}
               {arbol.hoy && (
                 <g className="ramas-hoy">
-                  <rect x="8" y={arbol.hoy.y - 10} width="42" height="20" rx="10" />
-                  <text x="29" y={arbol.hoy.y + 4} textAnchor="middle">Hoy</text>
+                  <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
+                  <text x={arbol.regla / 2} y={arbol.hoy.y + 4} textAnchor="middle">{arbol.angosto ? 'Hoy' : `Hoy ${Number(arbol.hoy.fecha.slice(8, 10))}`}</text>
                 </g>
               )}
               </g>
