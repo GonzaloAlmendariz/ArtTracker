@@ -293,7 +293,8 @@ export default function Bitacora({
               <div className="bitacora-pulso-visual">
                 <ColumnasPorDia dias={pulso} size="compact" />
                 <aside aria-label="Entradas por tipo">
-                  <span><span className="micro-label">Entradas por tipo</span><strong>{delProyecto.length} {delProyecto.length === 1 ? 'entrada' : 'entradas'} en total</strong></span>
+                  {/* Sin «N entradas en total»: ya lo dicen el pulso, los filtros y la región (18 dic). */}
+                  <span className="micro-label">Entradas por tipo</span>
                   <PillApilada
                     size="prominent"
                     titulo="Entradas de bitácora por tipo"
@@ -323,12 +324,16 @@ export default function Bitacora({
                 <section key={g.fecha} className="bitacora-dia" aria-label={etiquetaDia(g.fecha)}>
                   <h2 className="bitacora-dia-titulo">
                     <span className="micro-label">{etiquetaDia(g.fecha)}</span>
+                    {/* Un «1» junto a un día con una sola entrada no informa
+                        (18 dic): la cuenta sale desde dos. */}
+                    {g.entradas.length > 1 && (
                     <span
                       className="bitacora-dia-n tnum"
-                      aria-label={`${g.entradas.length} ${g.entradas.length === 1 ? 'entrada' : 'entradas'}`}
+                      aria-label={`${g.entradas.length} entradas`}
                     >
                       {g.entradas.length}
                     </span>
+                    )}
                     <span className="bitacora-dia-linea" aria-hidden="true" />
                   </h2>
                   <div className="bitacora-lista">

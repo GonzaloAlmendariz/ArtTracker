@@ -51,6 +51,11 @@
     align-items: start;
   }
   .lecciones-grupo:has(.leccion-card:nth-of-type(3)) { grid-column: 1 / -1; }
+  /* Lado a lado, la etapa con una sola lección la dejaba en media columna:
+     la tarjeta toma el ancho de su etapa (con dos, mitad y mitad). */
+  .lecciones-grupo:not(:has(.leccion-card:nth-of-type(3))) .lecciones-tarjetas {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--column-inspector-max) + var(--space-8))), 1fr));
+  }
 }
 .lecciones-grupo { display: grid; gap: var(--space-2); }
 .lecciones-grupo-titulo {
