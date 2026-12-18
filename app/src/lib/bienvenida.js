@@ -2,8 +2,7 @@
 // un saludo con el avatar de la persona y lo que le toca hoy. Sale una vez
 // al día en cada equipo (no en cada recarga) y se puede apagar.
 
-export const CLAVE_BIENVENIDA_DIA = 'arttracker.bienvenida.dia';
-export const CLAVE_BIENVENIDA_APAGADA = 'arttracker.bienvenida.apagada';
+export const CLAVE_BIENVENIDA = 'arttracker.bienvenida.vista';
 
 // «Buenos días» hasta el mediodía, «Buenas tardes» hasta las siete y
 // «Buenas noches» después (y de madrugada).
@@ -15,13 +14,12 @@ export function saludoPorHora(hora) {
 
 export const primerNombre = (nombre) => String(nombre ?? '').trim().split(/\s+/)[0] ?? '';
 
-// Cuándo sale: no si se apagó ni si ya salió hoy en este equipo. Un
-// navegador automático (las pruebas de pantalla) no la ve, salvo que se
-// pida con ?bienvenida.
-export function debeMostrarBienvenida({ hoy, vistaEl = null, apagada = false, automatico = false, forzada = false }) {
+// Cuándo sale: solo si nunca salió en este equipo. Un navegador automático
+// (las pruebas de pantalla) no la ve, salvo que se pida con ?bienvenida.
+export function debeMostrarBienvenida({ vista = false, automatico = false, forzada = false } = {}) {
   if (forzada) return true;
-  if (automatico || apagada) return false;
-  return vistaEl !== hoy;
+  if (automatico) return false;
+  return !vista;
 }
 
 // La frase de lo que toca hoy, con las cuentas de Mi día.

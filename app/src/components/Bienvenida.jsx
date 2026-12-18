@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { miDia } from '../lib/que-te-toca.js';
 import {
-  CLAVE_BIENVENIDA_APAGADA, CLAVE_BIENVENIDA_DIA, debeMostrarBienvenida, fechaLarga, fraseBienvenida, primerNombre, saludoPorHora,
+  CLAVE_BIENVENIDA, debeMostrarBienvenida, fechaLarga, fraseBienvenida, primerNombre, saludoPorHora,
 } from '../lib/bienvenida.js';
 import { claveDeAvatar } from '../lib/avatar-pixeles.js';
 import { IconEditar } from '../lib/icons.js';
@@ -15,24 +15,22 @@ import './bienvenida.css';
 const leer = (clave) => { try { return globalThis.localStorage?.getItem(clave) ?? null; } catch { return null; } };
 const escribir = (clave, valor) => { try { globalThis.localStorage?.setItem(clave, valor); } catch { /* sin almacenamiento: vuelve a salir */ } };
 
-function decidir(hoy) {
+function decidir() {
   const forzada = /[?&]bienvenida\b/.test(globalThis.location?.search ?? '') || /[?&]bienvenida\b/.test(globalThis.location?.hash ?? '');
   return debeMostrarBienvenida({
-    hoy,
-    vistaEl: leer(CLAVE_BIENVENIDA_DIA),
-    apagada: leer(CLAVE_BIENVENIDA_APAGADA) === 'si',
+    vista: leer(CLAVE_BIENVENIDA) === 'si',
     automatico: Boolean(globalThis.navigator?.webdriver),
     forzada,
   });
 }
 
-// Pantalla de bienvenida (pedido del dueño, 18 dic): al entrar, el saludo
-// con el avatar de la persona, la fecha y lo que le toca hoy. Desde aquí se
-// cambia el avatar (el mismo editor del chat). «Entrar» (con el foco al abrir) o
-// Esc la cierran; sale una vez al día en cada equipo y se puede apagar.
+// Pantalla de bienvenida (pedido del dueño, 18 dic): la bienvenida al
+// programa la primera vez que la persona entra, con su avatar, la fecha y lo
+// que le toca hoy. Desde aquí crea su avatar (el mismo editor del chat).
+// «Entrar» (con el foco al abrir) o Esc la cierran y ya no vuelve a salir.
 export default function Bienvenida({ data, personaId = null }) {
   const hoy = hoyISO();
-  const [visible, setVisible] = useState(() => decidir(hoy));
+  const [visible, setVisible] = useState(decidir);
   const [saliendo, setSaliendo] = useState(false);
   const [editando, setEditando] = useState(false);
   const dialogoRef = useRef(null);
@@ -61,9 +59,8 @@ export default function Bienvenida({ data, personaId = null }) {
 
   if (!visible) return null;
 
-  const cerrar = ({ apagar = false } = {}) => {
-    escribir(CLAVE_BIENVENIDA_DIA, hoy);
-    if (apagar) escribir(CLAVE_BIENVENIDA_APAGADA, 'si');
+  const cerrar = () => {
+    escribir(CLAVE_BIENVENIDA, 'si');
     const reducido = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducido) { setVisible(false); return; }
     setSaliendo(true);
@@ -95,14 +92,11 @@ export default function Bienvenida({ data, personaId = null }) {
           <p className="bienvenida-fecha">{fechaLarga(hoy)}</p>
           <h1 id="bienvenida-titulo" className="bienvenida-titulo">{nombreCorto ? `${saludo}, ${nombreCorto}` : saludo}</h1>
           <p id="bienvenida-frase" className="bienvenida-frase">
-            {persona ? fraseBienvenida(dia) : 'Te damos la bienvenida.'}
+            Te damos la bienvenida a ArtTracker.{persona && <><br />{fraseBienvenida(dia)}</>}
           </p>
         </div>
         <div className="bienvenida-acciones">
           <button ref={entrarRef} type="button" className="btn-cta bienvenida-entrar" onClick={() => cerrar()}>Entrar</button>
-          <button type="button" className="btn-quiet bienvenida-apagar" onClick={() => cerrar({ apagar: true })}>
-            No mostrar al entrar
-          </button>
         </div>
       </div>
     </dialog>

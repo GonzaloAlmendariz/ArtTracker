@@ -10,14 +10,11 @@ test('el saludo cambia con la hora', () => {
   assert.equal(saludoPorHora(2), 'Buenas noches');
 });
 
-test('sale una vez al día, se puede apagar y las pruebas automáticas no la ven', () => {
-  const hoy = '2026-12-18';
-  assert.equal(debeMostrarBienvenida({ hoy }), true);
-  assert.equal(debeMostrarBienvenida({ hoy, vistaEl: '2026-12-17' }), true);
-  assert.equal(debeMostrarBienvenida({ hoy, vistaEl: hoy }), false);
-  assert.equal(debeMostrarBienvenida({ hoy, apagada: true }), false);
-  assert.equal(debeMostrarBienvenida({ hoy, automatico: true }), false);
-  assert.equal(debeMostrarBienvenida({ hoy, vistaEl: hoy, automatico: true, forzada: true }), true);
+test('sale solo la primera vez y las pruebas automáticas no la ven', () => {
+  assert.equal(debeMostrarBienvenida(), true);
+  assert.equal(debeMostrarBienvenida({ vista: true }), false);
+  assert.equal(debeMostrarBienvenida({ automatico: true }), false);
+  assert.equal(debeMostrarBienvenida({ vista: true, automatico: true, forzada: true }), true);
 });
 
 test('la frase del día se lee de un vistazo', () => {
