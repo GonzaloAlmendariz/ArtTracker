@@ -372,3 +372,14 @@ export function misProyectos(data, personaId, hoy) {
   const otros = trabajoDelEquipo(data, hoy, { personaId }).filter((g) => !suyos.has(g.proyecto.id));
   return { mios, otros };
 }
+
+// Una frase que se lee de un vistazo: «1 con atraso, 2 para hoy y 3 en curso».
+export function fraseMiDia(dia) {
+  const a = dia.grupos.atrasado.length;
+  const h = dia.grupos.hoy.length;
+  const c = dia.grupos.curso?.length ?? 0;
+  const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
+  const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
+  if (partes.length) return h || c ? `${unir(partes)}.` : `${unir(partes)} y nada nuevo para hoy.`;
+  return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
+}

@@ -3,7 +3,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { hoyISO } from '../../lib/domain.js';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
-import { GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
+import { fraseMiDia, GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
@@ -24,17 +24,6 @@ const fechaConDia = (iso) => {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
 const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
-
-// Una frase que se lee de un vistazo: «1 con atraso, 2 para hoy y 3 en curso».
-function fraseMiDia(dia) {
-  const a = dia.grupos.atrasado.length;
-  const h = dia.grupos.hoy.length;
-  const c = dia.grupos.curso?.length ?? 0;
-  const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
-  const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
-  if (partes.length) return h || c ? `${unir(partes)}.` : `${unir(partes)} y nada nuevo para hoy.`;
-  return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
-}
 
 function FilaMiDia({ item, proyecto, navegar }) {
   const Icono = item.tipo === 'producto' ? ICONO_FILA.producto

@@ -22,6 +22,7 @@ import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
 import DockChat from '../modules/chat/DockChat.jsx';
+import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
@@ -967,6 +968,7 @@ function Shell({ tema, onCambiarTema }) {
         </Suspense>
       )}
       <DockChat />
+      <Bienvenida data={data} personaId={personaEquipo} />
     </div>
     </ChatProvider>
   );
