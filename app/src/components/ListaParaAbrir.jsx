@@ -28,19 +28,28 @@ export function usePreparacion() {
 const ICONO = { listo: IconHecha, falta: IconEstadoVencido, por_confirmar: IconEstadoPendiente };
 const PALABRA = { listo: 'Listo', falta: 'Falta', por_confirmar: 'Por confirmar' };
 
+// Cada punto en una fila corta; lo que hay que hacer (a veces técnico) se
+// despliega al tocarlo, para que la lista no sea un párrafo (dueño, 18 dic).
 export function PuntosParaAbrir({ lista }) {
   return (
     <ul className="lista-abrir" aria-label="Antes de abrir la app al equipo">
       {lista.puntos.map((p) => {
         const Icono = ICONO[p.estado];
+        const cabeza = (
+          <>
+            <Icono className="lista-abrir-icono" aria-hidden="true" />
+            <strong className="lista-abrir-texto">{p.texto}</strong>
+            <span className="lista-abrir-estado">{PALABRA[p.estado]}</span>
+          </>
+        );
         return (
           <li key={p.id} className="lista-abrir-punto" data-estado={p.estado}>
-            <Icono className="lista-abrir-icono" aria-hidden="true" />
-            <span className="lista-abrir-texto">
-              <strong>{p.texto}</strong>
-              {p.estado !== 'listo' && <span>{p.ayuda}</span>}
-            </span>
-            <span className="lista-abrir-estado">{PALABRA[p.estado]}</span>
+            {p.estado === 'listo' || !p.ayuda ? <span className="lista-abrir-cabeza">{cabeza}</span> : (
+              <details className="lista-abrir-detalle">
+                <summary className="lista-abrir-cabeza">{cabeza}</summary>
+                <p className="lista-abrir-ayuda">{p.ayuda}</p>
+              </details>
+            )}
           </li>
         );
       })}
@@ -51,7 +60,7 @@ export function PuntosParaAbrir({ lista }) {
 export function PersonasEnPrueba({ data, onCambio }) {
   const espacio = leerEspacio(data);
   const activas = (data?.responsables ?? []).filter((r) => r.estado !== 'retirado');
-  if (!activas.length) return <span className="ajustes-espacio-detalle">Todavía no hay personas en el equipo.</span>;
+  if (!activas.length) return <span className="espacio-vacio">Todavía no hay personas en el equipo.</span>;
   return (
     <CheckboxList
       label="Quiénes prueban primero"

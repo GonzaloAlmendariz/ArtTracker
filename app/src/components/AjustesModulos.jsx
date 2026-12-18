@@ -2,6 +2,8 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
 import AppDialogHeader from './AppDialogHeader.jsx';
+import { IconAjustes } from '../lib/icons.js';
+import { leerEspacio } from '../lib/espacio.js';
 import { MODULOS_OPCIONALES, cambiarModulo, moduloActivo } from '../lib/modulos.js';
 import AccesosNube from './AccesosNube.jsx';
 import ServidorEscritorio from './ServidorEscritorio.jsx';
@@ -29,6 +31,21 @@ export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, on
             <strong>Acceso abierto</strong>
             <span>Quien tenga la dirección de la app web puede ver y editar. Es temporal: ciérralo antes de subir datos de clientes.</span>
           </div>
+        )}
+        {/* Ajustes del espacio (tanda 3; arriba desde el 18 dic: el dueño no lo
+            encontraba entre Catálogos y los accesos). Solo coordinación. */}
+        {!soloLectura && onEspacio && (
+          <section className="ajustes-espacio-entrada" aria-label="Ajustes del espacio">
+            <IconAjustes className="ajustes-espacio-entrada-icono" aria-hidden="true" />
+            <span className="ajustes-catalogos-texto">
+              <strong>Ajustes del espacio</strong>
+              <span>Acceso del equipo, organización, horario, tipos y plantillas.</span>
+              <span className="ajustes-espacio-entrada-estado" data-abierta={leerEspacio(data).equipoAbierto}>
+                {leerEspacio(data).equipoAbierto ? 'Abierta al equipo' : 'Cerrada al equipo'}
+              </span>
+            </span>
+            <Button label="Abrir" variant="primary" onClick={onEspacio} />
+          </section>
         )}
         <p className="ajustes-modulos-intro">
           Proyectos, plan, entregables, notas y calendario siempre están. Enciende solo lo que
@@ -58,16 +75,6 @@ export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, on
               <span className="ajustes-catalogos-telefono">Se editan desde el iPad o el computador.</span>
             </div>
             <Button className="ajustes-catalogos-boton" label="Editar catálogos" variant="secondary" onClick={onCatalogos} />
-          </section>
-        )}
-        {/* Ajustes del espacio (tanda 3): solo coordinación. */}
-        {!soloLectura && onEspacio && (
-          <section className="ajustes-catalogos" aria-label="Ajustes del espacio">
-            <div className="ajustes-catalogos-texto">
-              <strong>Ajustes del espacio</strong>
-              <span>El nombre de tu organización y su metodología, los tipos de cliente, los días de trabajo, el Estado semanal, cómo se exportan las observaciones, el cierre de un servicio y si el equipo ya puede entrar.</span>
-            </div>
-            <Button label="Editar el espacio" variant="secondary" onClick={onEspacio} />
           </section>
         )}
         {EN_LA_NUBE && !soloLectura && <AccesosNube />}

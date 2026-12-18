@@ -2,7 +2,12 @@
 // hace que la app hable de esta organización sin escribir su nombre en el
 // código: nombre de la organización y de su metodología, tipos de cliente,
 // plantilla de cierre de un servicio y si el equipo ya puede abrir su vista.
-// Cada tanda siguiente suma aquí sus ajustes. Los datos guardados no cambian.
+//
+// Rediseño (dueño, 18 dic): «parece más un editor de texto que un configurador
+// de espacio». Ahora es un configurador: secciones a la izquierda (arriba en el
+// teléfono), una sección a la vista, filas con rótulo corto y su control, y las
+// listas como filas editables en vez de un párrafo «uno por línea». Lo largo
+// vive en un «?» o en un desplegable. Los datos guardados no cambian.
 import { useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
@@ -22,6 +27,9 @@ import { pasosTipoDe } from '../lib/pasos.js';
 import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
 import { PLANTILLA_REPORTE_CLIENTE } from '../lib/reporte-cliente.js';
+import {
+  IconCalendario, IconCatalogos, IconDescripcion, IconEquipo, IconSecFicha, IconSecRevisiones,
+} from '../lib/icons.js';
 import './ajustes-espacio.css';
 import './jornada.css';
 
@@ -29,9 +37,123 @@ import './jornada.css';
 // (la ventana de escritorio no navega, por seguridad).
 const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
 
-const lineas = (texto) => String(texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
-
 const NOMBRE_COLUMNA = new Map(COLUMNAS_OBSERVACIONES.map((c) => [c.id, c.nombre]));
+const minuscula = (t) => t.replace(/^./, (c) => c.toLowerCase());
+
+// Una fila del configurador: rótulo corto (y una línea de ayuda, si hace
+// falta) a la izquierda; el control a la derecha, o debajo si no cabe.
+function Fila({ titulo, ayuda, children, apilada = false, interruptor = false }) {
+  return (
+    <div className={`espacio-fila${apilada ? ' is-apilada' : ''}${interruptor ? ' is-interruptor' : ''}`}>
+      <span className="espacio-fila-texto">
+        <strong>{titulo}</strong>
+        {ayuda && <span>{ayuda}</span>}
+      </span>
+      <span className="espacio-fila-control">{children}</span>
+    </div>
+  );
+}
+
+function Grupo({ titulo, children }) {
+  return (
+    <section className="espacio-grupo" aria-label={titulo}>
+      <h4 className="espacio-grupo-titulo">{titulo}</h4>
+      <div className="espacio-grupo-filas">{children}</div>
+    </section>
+  );
+}
+
+// Una fila de una lista: se guarda al salir del campo o con Intro; vacía, se quita.
+function ElementoLista({ texto, etiqueta, onGuardar, onQuitar, onSubir, onBajar }) {
+  const [valor, setValor] = useState(texto);
+  const confirmar = () => {
+    const limpio = valor.trim();
+    if (!limpio) { onQuitar(); return; }
+    if (limpio !== texto) onGuardar(limpio);
+  };
+  return (
+    <li className="espacio-lista-fila">
+      <TextInput label={etiqueta} isLabelHidden size="sm" value={valor} onChange={setValor} onBlur={confirmar}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+      <span className="espacio-lista-acciones">
+        {onSubir && <Button label={`Subir «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↑</span>} isDisabled={!onSubir.puede} onClick={onSubir.hacer} />}
+        {onBajar && <Button label={`Bajar «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↓</span>} isDisabled={!onBajar.puede} onClick={onBajar.hacer} />}
+        <Button label={`Quitar «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">×</span>} onClick={onQuitar} />
+      </span>
+    </li>
+  );
+}
+
+// Lista editable: una fila por elemento y un campo para agregar. Recibe y
+// devuelve [{ id?, texto }]: renombrar conserva el id (los proyectos que ya
+// usan un tipo no lo pierden).
+function ListaEditable({ etiqueta, elementos, onCambio, ordenable = false, agregar = 'Agregar', vacia }) {
+  const [nuevo, setNuevo] = useState('');
+  const cambiar = (i, texto) => onCambio(elementos.map((e, j) => (j === i ? { ...e, texto } : e)));
+  const quitar = (i) => onCambio(elementos.filter((_, j) => j !== i));
+  const mover = (i, salto) => {
+    const lista = [...elementos];
+    const [e] = lista.splice(i, 1);
+    lista.splice(i + salto, 0, e);
+    onCambio(lista);
+  };
+  const sumar = () => {
+    const texto = nuevo.trim();
+    if (!texto) return;
+    onCambio([...elementos, { texto }]);
+    setNuevo('');
+  };
+  return (
+    <div className="espacio-lista">
+      {elementos.length > 0 ? (
+        <ol className={`espacio-lista-filas${ordenable ? ' is-ordenable' : ''}`} aria-label={etiqueta}>
+          {elementos.map((e, i) => (
+            <ElementoLista key={`${e.id ?? i}-${e.texto}`} texto={e.texto} etiqueta={`${etiqueta} ${i + 1}`}
+              onGuardar={(t) => cambiar(i, t)} onQuitar={() => quitar(i)}
+              onSubir={ordenable ? { puede: i > 0, hacer: () => mover(i, -1) } : null}
+              onBajar={ordenable ? { puede: i < elementos.length - 1, hacer: () => mover(i, 1) } : null} />
+          ))}
+        </ol>
+      ) : vacia && <span className="espacio-vacio">{vacia}</span>}
+      <span className="espacio-lista-agregar">
+        <TextInput label={`${agregar} a ${minuscula(etiqueta)}`} isLabelHidden size="sm" placeholder={agregar}
+          value={nuevo} onChange={setNuevo}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sumar(); } }} />
+        <Button label="Agregar" variant="secondary" size="sm" isDisabled={!nuevo.trim()} onClick={sumar} />
+      </span>
+    </div>
+  );
+}
+
+const deTextos = (lista) => lista.map((texto) => ({ texto }));
+const aTextos = (lista) => lista.map((e) => e.texto);
+
+// Días como botones redondos: uno elegido (radio).
+function UnDia({ etiqueta, valor, onCambio }) {
+  return (
+    <div className="jornada-dias" role="radiogroup" aria-label={etiqueta}>
+      {ORDEN_DIAS.map((dia) => (
+        <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={valor === dia}
+          aria-pressed={valor === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]} onClick={() => onCambio(dia)}>
+          {DIAS_INICIAL[dia]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Un desplegable de la sección (una pauta, un paso tipo): cerrado muestra el
+// nombre y cuántos puntos tiene.
+function Desplegable({ titulo, resumen, children }) {
+  return (
+    <details className="espacio-desplegable">
+      <summary><strong>{titulo}</strong><span>{resumen}</span></summary>
+      <div className="espacio-desplegable-cuerpo">{children}</div>
+    </details>
+  );
+}
+
+const puntos = (n) => (n === 0 ? 'Sin puntos' : n === 1 ? '1 punto' : `${n} puntos`);
 
 // Columnas de la exportación de observaciones: cuáles van y en qué orden.
 function ColumnasObservaciones({ columnas, onCambio }) {
@@ -43,12 +165,12 @@ function ColumnasObservaciones({ columnas, onCambio }) {
     onCambio(lista);
   };
   return (
-    <div className="ajustes-espacio-columnas">
-      <ol aria-label="Columnas, en orden">
+    <div className="espacio-lista">
+      <ol className="espacio-lista-filas is-ordenable" aria-label="Columnas, en orden">
         {columnas.map((id, i) => (
-          <li key={id}>
-            <span>{NOMBRE_COLUMNA.get(id)}</span>
-            <span className="ajustes-espacio-columna-acciones">
+          <li key={id} className="espacio-lista-fila is-fija">
+            <span className="espacio-lista-nombre">{NOMBRE_COLUMNA.get(id)}</span>
+            <span className="espacio-lista-acciones">
               <Button label={`Subir ${NOMBRE_COLUMNA.get(id)}`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↑</span>}
                 isDisabled={i === 0} onClick={() => mover(i, -1)} />
               <Button label={`Bajar ${NOMBRE_COLUMNA.get(id)}`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↓</span>}
@@ -60,294 +182,262 @@ function ColumnasObservaciones({ columnas, onCambio }) {
         ))}
       </ol>
       {fuera.length > 0 && (
-        <span className="ajustes-espacio-ver">
-          <span className="ajustes-espacio-detalle">Agregar:</span>
-          {fuera.map((c) => <Button key={c.id} label={c.nombre} variant="secondary" size="sm" onClick={() => onCambio([...columnas, c.id])} />)}
+        <span className="espacio-lista-sumar">
+          {fuera.map((c) => <Button key={c.id} label={`+ ${c.nombre}`} variant="secondary" size="sm" onClick={() => onCambio([...columnas, c.id])} />)}
         </span>
       )}
     </div>
   );
 }
 
-// Un paso tipo: nombre y pasos, uno por línea. Se guarda al salir del campo;
-// quitarlo no toca las tareas que ya lo usaron (sus pasos se copiaron).
-function PasoTipo({ tipo, mutate }) {
-  const [nombre, setNombre] = useState(tipo.nombre);
-  const [pasos, setPasos] = useState(tipo.pasos.join('\n'));
-  const guardar = () => {
-    const lista = lineas(pasos);
-    if (!nombre.trim() || !lista.length) return;
-    if (nombre.trim() === tipo.nombre && lista.join('\n') === tipo.pasos.join('\n')) return;
-    mutate(guardarPasoTipo({ id: tipo.id, nombre, pasos: lista }));
-  };
+// Campo de texto que se guarda al salir.
+function CampoTexto({ label, tooltip, valor, onGuardar }) {
+  const [texto, setTexto] = useState(valor);
   return (
-    <li className="ajustes-espacio-paso-tipo">
-      <TextInput label="Nombre" value={nombre} onChange={setNombre} onBlur={guardar} />
-      <TextArea label="Pasos" description="Uno por línea." value={pasos} rows={3} onChange={setPasos} onBlur={guardar} />
-      <span className="ajustes-espacio-ver">
-        <Button label={`Quitar «${tipo.nombre}»`} variant="ghost" size="sm" onClick={() => mutate(quitarPasoTipo(tipo.id))} />
-      </span>
-    </li>
+    <TextInput label={label} isLabelHidden labelTooltip={tooltip} value={texto} onChange={setTexto}
+      onBlur={() => texto.trim() !== valor && onGuardar(texto)} />
   );
 }
 
-// La pauta de un tipo de entregable: una línea por punto; se guarda al salir.
-function EditorPauta({ tipo, puntos, onGuardar }) {
-  const [texto, setTexto] = useState(puntos.join('\n'));
+function CampoLargo({ label, tooltip, valor, filas, onGuardar }) {
+  const [texto, setTexto] = useState(valor);
   return (
-    <TextArea
-      label={tipo.nombre}
-      value={texto}
-      rows={Math.min(Math.max(puntos.length, 2), 5)}
-      onChange={setTexto}
-      onBlur={() => onGuardar(lineas(texto))}
-    />
+    <TextArea label={label} labelTooltip={tooltip} value={texto} rows={filas} onChange={setTexto}
+      onBlur={() => texto !== valor && onGuardar(texto)} />
   );
 }
 
-export default function AjustesEspacio({ data, mutate, onCerrar }) {
-  const espacio = leerEspacio(data);
-  const [organizacion, setOrganizacion] = useState(espacio.organizacion);
-  const [metodologia, setMetodologia] = useState(espacio.metodologia);
-  const [tipos, setTipos] = useState(espacio.tiposCliente.map((t) => t.nombre).join('\n'));
-  const [tiposEntregable, setTiposEntregable] = useState(espacio.tiposEntregable.map((t) => t.nombre).join('\n'));
-  const [cierre, setCierre] = useState(espacio.plantillaCierre.join('\n'));
-  const [encabezado, setEncabezado] = useState(espacio.plantillaObservaciones.encabezado);
-  const [plantillaReporte, setPlantillaReporte] = useState(espacio.reporteCliente.plantilla || PLANTILLA_REPORTE_CLIENTE);
+// ── Secciones ────────────────────────────────────────────────────────────
 
-  const pasosTipo = pasosTipoDe(data);
-  const pautas = pautasDe(data);
-  const guardar = (cambios) => mutate(actualizarEspacio(cambios));
+function SeccionEquipo({ data, espacio, guardar, onCerrar }) {
   const paraAbrir = useListaParaAbrir(data);
   // Con algo que bloquea (p. ej. la web abierta), no se enciende; sí se apaga.
   const bloqueado = paraAbrir.faltaBloqueante && !espacio.equipoAbierto;
-  const guardarTipos = () => {
-    const previos = new Map(espacio.tiposCliente.map((t) => [t.nombre, t.id]));
-    guardar({ tiposCliente: lineas(tipos).map((nombre) => ({ id: previos.get(nombre), nombre })) });
-  };
-  const guardarTiposEntregable = () => {
-    const previos = new Map(espacio.tiposEntregable.map((t) => [t.nombre, t.id]));
-    guardar({ tiposEntregable: lineas(tiposEntregable).map((nombre) => ({ id: previos.get(nombre), nombre })) });
-  };
+  const abierta = espacio.equipoAbierto;
+  return (
+    <>
+      <div className="espacio-estado" data-abierta={abierta}>
+        <IconEquipo className="espacio-estado-icono" aria-hidden="true" />
+        <span className="espacio-estado-texto">
+          <strong>{abierta ? 'El equipo ya puede entrar' : 'La app está cerrada al equipo'}</strong>
+          <span>{abierta ? 'Ven proyectos, cronograma y entregables.' : 'Hoy solo ven la consulta del cronograma.'}</span>
+        </span>
+        <Switch label="Abrir la app al equipo" isLabelHidden value={abierta} isDisabled={bloqueado}
+          disabledMessage="Falta algo de la lista de abajo" onChange={(valor) => guardar({ equipoAbierto: valor })} />
+      </div>
+      <Grupo titulo="Antes de abrir">
+        <PuntosParaAbrir lista={paraAbrir} />
+      </Grupo>
+      <div className="espacio-grupo-filas">
+        <PersonasEnPrueba data={data} onCambio={(ids) => guardar({ personasPrueba: ids })} />
+      </div>
+      <span className="espacio-acciones">
+        {EN_LA_NUBE && <Button label="Ver como equipo" variant="secondary" size="sm" onClick={() => verComoEquipo(true)} />}
+        {/* Vistas por rol (16 dic, A3): las medidas de la prueba se abren desde aquí. */}
+        <Button label="Ver las medidas de la prueba" variant="ghost" size="sm"
+          onClick={() => { onCerrar(); window.location.hash = '#/equipo/prueba'; }} />
+      </span>
+      <details className="espacio-nota">
+        <summary>Qué ve el equipo</summary>
+        <p>
+          Quien entra con rol de equipo ve el trabajo de todos: proyectos, cronograma y entregables con sus
+          observaciones. No ve la carga, el presupuesto, los riesgos, las oportunidades ni tus notas.
+          Con la app cerrada, ve la consulta del cronograma.
+        </p>
+      </details>
+    </>
+  );
+}
+
+function SeccionOrganizacion({ espacio, guardar }) {
+  return (
+    <Grupo titulo="Nombres">
+      <Fila titulo="Organización" ayuda="En «Realizado por» y en quien confirma.">
+        <CampoTexto label="Nombre de la organización" valor={espacio.organizacion} onGuardar={(organizacion) => guardar({ organizacion })} />
+      </Fila>
+      <Fila titulo="Metodología" ayuda="En los controles por etapa e indicadores.">
+        <CampoTexto label="Nombre de la metodología" valor={espacio.metodologia} onGuardar={(metodologia) => guardar({ metodologia })} />
+      </Fila>
+    </Grupo>
+  );
+}
+
+function SeccionTipos({ espacio, guardar }) {
+  const tipos = (lista) => lista.map((t) => ({ id: t.id, texto: t.nombre }));
+  const deVuelta = (lista) => lista.map((e) => ({ id: e.id, nombre: e.texto }));
+  return (
+    <>
+      <Grupo titulo="Tipos de cliente">
+        <ListaEditable etiqueta="Tipo de cliente" elementos={tipos(espacio.tiposCliente)}
+          onCambio={(l) => guardar({ tiposCliente: deVuelta(l) })} />
+      </Grupo>
+      <Grupo titulo="Tipos de entregable">
+        <ListaEditable etiqueta="Tipo de entregable" elementos={tipos(espacio.tiposEntregable)}
+          onCambio={(l) => guardar({ tiposEntregable: deVuelta(l) })} />
+      </Grupo>
+      <Grupo titulo="Pasos para cerrar un servicio">
+        <ListaEditable etiqueta="Paso de cierre" ordenable elementos={deTextos(espacio.plantillaCierre)}
+          onCambio={(l) => guardar({ plantillaCierre: aTextos(l) })} agregar="Agregar un paso" />
+      </Grupo>
+    </>
+  );
+}
+
+function SeccionRitmo({ espacio, guardar }) {
+  const { estadoSemanal, preguntaSemanal, reporteCliente } = espacio;
+  return (
+    <>
+      <Grupo titulo="Días y horario del equipo">
+        <Fila titulo="Jornada" ayuda="Cada persona puede tener la suya en Equipo." apilada>
+          <EditorJornada jornada={espacio.jornada} etiqueta="Días de trabajo del equipo" onCambio={(jornada) => guardar({ jornada })} />
+        </Fila>
+      </Grupo>
+      <Grupo titulo="Cada semana">
+        <Fila titulo="Reunión de estatus" ayuda="El Estado semanal se arma para ese momento." apilada>
+          <span className="jornada-horas">
+            <UnDia etiqueta="Día de la reunión" valor={estadoSemanal.dia} onCambio={(dia) => guardar({ estadoSemanal: { ...estadoSemanal, dia } })} />
+            <SelectorHora etiqueta="Hora de la reunión" valor={estadoSemanal.hora}
+              onCambio={(hora) => hora && guardar({ estadoSemanal: { ...estadoSemanal, hora } })} />
+          </span>
+        </Fila>
+        <Fila titulo="Pregunta semanal"
+          ayuda={preguntaSemanal.activa
+            ? `Los ${DIAS_LARGOS[preguntaSemanal.dia]} a las ${horaLegible(preguntaSemanal.hora)}, a cada persona.`
+            : 'Apagada.'} interruptor>
+          <Switch label="Preguntar cada semana" isLabelHidden value={preguntaSemanal.activa}
+            onChange={(activa) => guardar({ preguntaSemanal: { ...preguntaSemanal, activa } })} />
+        </Fila>
+        {preguntaSemanal.activa && (
+          <Fila titulo="Cuándo pregunta" ayuda="Si ese día no se trabaja, el anterior." apilada>
+            <span className="jornada-horas">
+              <UnDia etiqueta="Día de la pregunta" valor={preguntaSemanal.dia} onCambio={(dia) => guardar({ preguntaSemanal: { ...preguntaSemanal, dia } })} />
+              <SelectorHora etiqueta="Hora de la pregunta" valor={preguntaSemanal.hora}
+                onCambio={(hora) => hora && guardar({ preguntaSemanal: { ...preguntaSemanal, hora } })} />
+            </span>
+          </Fila>
+        )}
+        <Fila titulo="Reporte al cliente" ayuda="Día del borrador de avance. La app no lo envía." apilada>
+          <UnDia etiqueta="Día del reporte al cliente" valor={reporteCliente.dia}
+            onCambio={(dia) => guardar({ reporteCliente: { ...reporteCliente, dia } })} />
+        </Fila>
+      </Grupo>
+    </>
+  );
+}
+
+function SeccionRevision({ data, espacio, guardar, mutate }) {
+  const pautas = pautasDe(data);
+  const { plantillaObservaciones } = espacio;
+  return (
+    <>
+      <Grupo titulo="Pautas por tipo de entregable">
+        {espacio.tiposEntregable.map((tipo) => {
+          const lista = pautas[tipo.id] ?? [];
+          return (
+            <Desplegable key={tipo.id} titulo={tipo.nombre} resumen={puntos(lista.length)}>
+              <ListaEditable etiqueta={`Punto de ${tipo.nombre}`} ordenable elementos={deTextos(lista)}
+                onCambio={(l) => mutate(guardarPauta({ tipoId: tipo.id, puntos: aTextos(l) }))}
+                agregar="Agregar un punto" vacia="Este tipo no lleva pauta." />
+            </Desplegable>
+          );
+        })}
+      </Grupo>
+      <Grupo titulo="Exportar observaciones">
+        <CampoLargo label="Encabezado" filas={2} valor={plantillaObservaciones.encabezado}
+          tooltip="Puedes usar {proyecto}, {entregable}, {ronda}, {fecha} y {organizacion}."
+          onGuardar={(encabezado) => guardar({ plantillaObservaciones: { ...plantillaObservaciones, encabezado } })} />
+        <Fila titulo="Columnas" ayuda="En este orden, agrupadas por punto de la pauta." apilada>
+          <ColumnasObservaciones columnas={plantillaObservaciones.columnas}
+            onCambio={(columnas) => guardar({ plantillaObservaciones: { ...plantillaObservaciones, columnas } })} />
+        </Fila>
+      </Grupo>
+    </>
+  );
+}
+
+function PasoTipo({ tipo, mutate }) {
+  return (
+    <Desplegable titulo={tipo.nombre} resumen={tipo.pasos.length === 1 ? '1 paso' : `${tipo.pasos.length} pasos`}>
+      <Fila titulo="Nombre">
+        <CampoTexto label="Nombre del paso tipo" valor={tipo.nombre}
+          onGuardar={(nombre) => nombre.trim() && mutate(guardarPasoTipo({ id: tipo.id, nombre, pasos: tipo.pasos }))} />
+      </Fila>
+      <ListaEditable etiqueta={`Paso de ${tipo.nombre}`} ordenable elementos={deTextos(tipo.pasos)}
+        onCambio={(l) => l.length && mutate(guardarPasoTipo({ id: tipo.id, nombre: tipo.nombre, pasos: aTextos(l) }))}
+        agregar="Agregar un paso" />
+      <span className="espacio-acciones">
+        <Button label="Quitar este paso tipo" variant="ghost" size="sm" onClick={() => mutate(quitarPasoTipo(tipo.id))} />
+      </span>
+    </Desplegable>
+  );
+}
+
+function SeccionPlantillas({ data, espacio, guardar, mutate }) {
+  const pasosTipo = pasosTipoDe(data);
+  const { reporteCliente } = espacio;
+  return (
+    <>
+      <Grupo titulo="Correo del reporte al cliente">
+        <CampoLargo label="Plantilla" filas={7} valor={reporteCliente.plantilla || PLANTILLA_REPORTE_CLIENTE}
+          tooltip="Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
+          onGuardar={(texto) => {
+            const plantilla = texto.trim() === PLANTILLA_REPORTE_CLIENTE ? '' : texto;
+            if (plantilla !== reporteCliente.plantilla) guardar({ reporteCliente: { ...reporteCliente, plantilla } });
+          }} />
+      </Grupo>
+      <Grupo titulo="Pasos tipo">
+        {pasosTipo.length
+          ? pasosTipo.map((tipo) => <PasoTipo key={tipo.id} tipo={tipo} mutate={mutate} />)
+          : <span className="espacio-vacio">Se crean desde los pasos de una tarea, con «Guardar como pasos tipo».</span>}
+      </Grupo>
+    </>
+  );
+}
+
+const SECCIONES = [
+  { id: 'equipo', titulo: 'Equipo y acceso', Icono: IconEquipo, Cuerpo: SeccionEquipo,
+    resumen: (e) => (e.equipoAbierto ? 'Abierta al equipo' : 'Cerrada al equipo') },
+  { id: 'organizacion', titulo: 'Organización', Icono: IconSecFicha, Cuerpo: SeccionOrganizacion,
+    resumen: (e) => e.organizacion || 'Sin nombre' },
+  { id: 'tipos', titulo: 'Tipos y cierre', Icono: IconCatalogos, Cuerpo: SeccionTipos,
+    resumen: () => 'Clientes, entregables, cierre' },
+  { id: 'ritmo', titulo: 'Horario y semana', Icono: IconCalendario, Cuerpo: SeccionRitmo,
+    resumen: (e) => textoJornada(e.jornada) },
+  { id: 'revision', titulo: 'Revisión', Icono: IconSecRevisiones, Cuerpo: SeccionRevision,
+    resumen: () => 'Pautas y observaciones' },
+  { id: 'plantillas', titulo: 'Plantillas', Icono: IconDescripcion, Cuerpo: SeccionPlantillas,
+    resumen: () => 'Reporte y pasos tipo' },
+];
+
+export default function AjustesEspacio({ data, mutate, onCerrar, seccionInicial = 'equipo' }) {
+  const espacio = leerEspacio(data);
+  const [actual, setActual] = useState(seccionInicial);
+  const seccion = SECCIONES.find((s) => s.id === actual) ?? SECCIONES[0];
+  const guardar = (cambios) => mutate(actualizarEspacio(cambios));
+  const Cuerpo = seccion.Cuerpo;
 
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
-      <AppDialogHeader
-        title="Ajustes del espacio"
-        subtitle="Cómo se llama tu organización y cómo trabaja. Solo lo ve coordinación."
-        onClose={onCerrar}
-      />
-      <div className="astryx-dialog-cuerpo form-stack ajustes-espacio">
-        <section className="ajustes-espacio-bloque" aria-label="Nombres">
-          <TextInput
-            label="Nombre de la organización"
-            description="Aparece en «Realizado por» y en el equipo que confirma una actividad."
-            value={organizacion}
-            onChange={setOrganizacion}
-            onBlur={() => organizacion.trim() !== espacio.organizacion && guardar({ organizacion })}
-          />
-          <TextInput
-            label="Nombre de la metodología"
-            description="Aparece en los controles por etapa y en los indicadores."
-            value={metodologia}
-            onChange={setMetodologia}
-            onBlur={() => metodologia.trim() !== espacio.metodologia && guardar({ metodologia })}
-          />
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Proyectos">
-          <TextArea
-            label="Tipos de cliente"
-            description="Uno por línea. Cada proyecto lleva uno en Datos del proyecto."
-            value={tipos}
-            rows={3}
-            onChange={setTipos}
-            onBlur={guardarTipos}
-          />
-          <TextArea
-            label="Tipos de entregable"
-            description="Uno por línea. Cada entregable de «Lo que entregamos» lleva uno."
-            value={tiposEntregable}
-            rows={4}
-            onChange={setTiposEntregable}
-            onBlur={guardarTiposEntregable}
-          />
-          <TextArea
-            label="Pasos para dar por cerrado un servicio"
-            description="Uno por línea, en orden. Se marcan al cerrar cada proyecto."
-            value={cierre}
-            rows={4}
-            onChange={setCierre}
-            onBlur={() => guardar({ plantillaCierre: lineas(cierre) })}
-          />
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Pautas de revisión">
-          <span className="ajustes-espacio-titulo">
-            <strong>Pautas de revisión</strong>
-            <span className="ajustes-espacio-detalle">
-              Lo que se repasa al recibir una versión, según el tipo de entregable. Un punto por línea; vacía, el tipo no lleva pauta.
-            </span>
-          </span>
-          {espacio.tiposEntregable.map((tipo) => (
-            <EditorPauta key={tipo.id} tipo={tipo} puntos={pautas[tipo.id] ?? []} onGuardar={(puntos) => mutate(guardarPauta({ tipoId: tipo.id, puntos }))} />
+    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
+      <AppDialogHeader title="Ajustes del espacio" subtitle="Cómo trabaja tu organización. Solo lo ve coordinación." onClose={onCerrar} />
+      <div className="astryx-dialog-cuerpo espacio-config">
+        <nav className="espacio-nav" aria-label="Secciones de los ajustes del espacio">
+          {SECCIONES.map(({ id, titulo, Icono, resumen }) => (
+            <button key={id} type="button" className="espacio-nav-item" aria-current={id === seccion.id ? 'page' : undefined}
+              onClick={() => setActual(id)}>
+              <Icono className="espacio-nav-icono" aria-hidden="true" />
+              <span className="espacio-nav-texto">
+                <strong>{titulo}</strong>
+                <span>{resumen(espacio)}</span>
+              </span>
+            </button>
           ))}
+        </nav>
+        <section className="espacio-panel" aria-labelledby="espacio-panel-titulo" key={seccion.id}>
+          <h3 id="espacio-panel-titulo" className="espacio-panel-titulo">{seccion.titulo}</h3>
+          <Cuerpo data={data} espacio={espacio} guardar={guardar} mutate={mutate} onCerrar={onCerrar} />
         </section>
-        <section className="ajustes-espacio-bloque" aria-label="Días y horario de trabajo">
-          <span className="ajustes-espacio-titulo">
-            <strong>Días y horario de trabajo</strong>
-            <span className="ajustes-espacio-detalle">
-              Los de todo el equipo; cada persona puede tener los suyos en Estructura del equipo. Un plazo que cae
-              fuera de ellos se marca al crearlo. Hoy: {textoJornada(espacio.jornada).replace(/^./, (c) => c.toLowerCase())}.
-            </span>
-          </span>
-          <EditorJornada jornada={espacio.jornada} etiqueta="Días de trabajo del equipo" onCambio={(jornada) => guardar({ jornada })} />
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Estado semanal">
-          <span className="ajustes-espacio-titulo">
-            <strong>Estado semanal</strong>
-            <span className="ajustes-espacio-detalle">
-              El día y la hora de la reunión de estatus. El Estado semanal se arma para ese momento, con lo de la semana anterior.
-              Hoy: los {DIAS_LARGOS[espacio.estadoSemanal.dia]} a las {horaLegible(espacio.estadoSemanal.hora)}.
-            </span>
-          </span>
-          <div className="jornada-horas">
-            <div className="jornada-dias" role="radiogroup" aria-label="Día de la reunión">
-              {ORDEN_DIAS.map((dia) => (
-                <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={espacio.estadoSemanal.dia === dia}
-                  aria-pressed={espacio.estadoSemanal.dia === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]}
-                  onClick={() => guardar({ estadoSemanal: { ...espacio.estadoSemanal, dia } })}>
-                  {DIAS_INICIAL[dia]}
-                </button>
-              ))}
-            </div>
-            <SelectorHora etiqueta="Hora de la reunión" valor={espacio.estadoSemanal.hora}
-              onCambio={(hora) => hora && guardar({ estadoSemanal: { ...espacio.estadoSemanal, hora } })} />
-          </div>
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Pregunta semanal">
-          <span className="ajustes-espacio-titulo">
-            <strong>Pregunta semanal</strong>
-            <span className="ajustes-espacio-detalle">
-              La app pregunta a cada persona cómo va su parte en cada proyecto, en su espacio y en Novedades. Las respuestas
-              llegan al Estado semanal. Si ese día no se trabaja, sale el día de trabajo anterior.{espacio.preguntaSemanal.activa ? ` Hoy: los ${DIAS_LARGOS[espacio.preguntaSemanal.dia]} a las ${horaLegible(espacio.preguntaSemanal.hora)}.` : ' Hoy: apagada.'}
-            </span>
-          </span>
-          <Switch label="Preguntar cada semana" value={espacio.preguntaSemanal.activa}
-            onChange={(activa) => guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, activa } })} />
-          {espacio.preguntaSemanal.activa && (
-            <div className="jornada-horas">
-              <div className="jornada-dias" role="radiogroup" aria-label="Día de la pregunta">
-                {ORDEN_DIAS.map((dia) => (
-                  <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={espacio.preguntaSemanal.dia === dia}
-                    aria-pressed={espacio.preguntaSemanal.dia === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]}
-                    onClick={() => guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, dia } })}>
-                    {DIAS_INICIAL[dia]}
-                  </button>
-                ))}
-              </div>
-              <SelectorHora etiqueta="Hora de la pregunta" valor={espacio.preguntaSemanal.hora}
-                onCambio={(hora) => hora && guardar({ preguntaSemanal: { ...espacio.preguntaSemanal, hora } })} />
-            </div>
-          )}
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Reporte al cliente">
-          <span className="ajustes-espacio-titulo">
-            <strong>Reporte al cliente</strong>
-            <span className="ajustes-espacio-detalle">
-              El día para el que se arma el borrador del reporte de avance de cada proyecto, con la semana que termina ese día.
-              La app no lo envía: lo copias a tu correo. Hoy: los {DIAS_LARGOS[espacio.reporteCliente.dia]}.
-            </span>
-          </span>
-          <div className="jornada-dias" role="radiogroup" aria-label="Día del reporte al cliente">
-            {ORDEN_DIAS.map((dia) => (
-              <button key={dia} type="button" role="radio" className="jornada-dia" aria-checked={espacio.reporteCliente.dia === dia}
-                aria-pressed={espacio.reporteCliente.dia === dia} aria-label={DIAS_LARGOS[dia]} title={DIAS_LARGOS[dia]}
-                onClick={() => guardar({ reporteCliente: { ...espacio.reporteCliente, dia } })}>
-                {DIAS_INICIAL[dia]}
-              </button>
-            ))}
-          </div>
-          <TextArea
-            label="Plantilla"
-            description="Saludo, redacción y cierre del correo. Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
-            value={plantillaReporte}
-            rows={6}
-            onChange={setPlantillaReporte}
-            onBlur={() => {
-              const plantilla = plantillaReporte.trim() === PLANTILLA_REPORTE_CLIENTE ? '' : plantillaReporte;
-              if (plantilla !== espacio.reporteCliente.plantilla) guardar({ reporteCliente: { ...espacio.reporteCliente, plantilla } });
-            }}
-          />
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Exportar observaciones">
-          <span className="ajustes-espacio-titulo">
-            <strong>Exportar observaciones</strong>
-            <span className="ajustes-espacio-detalle">
-              Cómo salen las observaciones de una ronda al copiarlas o descargarlas: el encabezado y las columnas, en orden.
-              Van agrupadas por punto de la pauta.
-            </span>
-          </span>
-          <TextArea
-            label="Encabezado"
-            description="Puedes usar {proyecto}, {entregable}, {ronda}, {fecha} y {organizacion}."
-            value={encabezado}
-            rows={2}
-            onChange={setEncabezado}
-            onBlur={() => encabezado !== espacio.plantillaObservaciones.encabezado
-              && guardar({ plantillaObservaciones: { ...espacio.plantillaObservaciones, encabezado } })}
-          />
-          <ColumnasObservaciones
-            columnas={espacio.plantillaObservaciones.columnas}
-            onCambio={(columnas) => guardar({ plantillaObservaciones: { ...espacio.plantillaObservaciones, columnas } })}
-          />
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Pasos tipo">
-          <span className="ajustes-espacio-titulo">
-            <strong>Pasos tipo</strong>
-            <span className="ajustes-espacio-detalle">
-              Listas de pasos para reusar en una tarea. Se crean desde los pasos de una tarea con «Guardar como pasos tipo».
-            </span>
-          </span>
-          {pasosTipo.length ? (
-            <ul className="ajustes-espacio-pasos-tipo">
-              {pasosTipo.map((tipo) => <PasoTipo key={tipo.id} tipo={tipo} mutate={mutate} />)}
-            </ul>
-          ) : (
-            <span className="ajustes-espacio-detalle">Todavía no hay pasos tipo.</span>
-          )}
-        </section>
-        <section className="ajustes-espacio-bloque" aria-label="Equipo">
-          <span className="ajustes-espacio-titulo">
-            <strong>Antes de abrir la app al equipo</strong>
-          </span>
-          <PuntosParaAbrir lista={paraAbrir} />
-          <PersonasEnPrueba data={data} onCambio={(ids) => guardar({ personasPrueba: ids })} />
-          {/* Vistas por rol (16 dic, A3): las medidas de la prueba ya no son
-              pestaña de Equipo; se abren desde aquí mientras dure la prueba. */}
-          <Button label="Ver las medidas de la prueba" variant="secondary" size="sm"
-            onClick={() => { onCerrar(); window.location.hash = '#/equipo/prueba'; }} />
-          <Switch
-            label="Abrir la app al equipo"
-            value={espacio.equipoAbierto}
-            isDisabled={bloqueado}
-            disabledMessage="Falta algo de la lista de arriba"
-            onChange={(valor) => guardar({ equipoAbierto: valor })}
-          />
-          {bloqueado && (
-            <span className="ajustes-espacio-detalle">Se puede abrir cuando no falte nada de lo marcado como «Falta» arriba.</span>
-          )}
-          <span className="ajustes-espacio-detalle">
-            Quien entra con rol de equipo ve el trabajo de todos: proyectos, cronograma y entregables con sus
-            observaciones. No ve la carga, el presupuesto, los riesgos, las oportunidades ni tus notas.
-            Apagado, ve la consulta del cronograma como hasta ahora.
-          </span>
-          {EN_LA_NUBE && (
-            <span className="ajustes-espacio-ver">
-              <Button label="Ver como equipo" variant="secondary" onClick={() => verComoEquipo(true)} />
-              <span className="ajustes-espacio-detalle">Abre la app tal como la ve el equipo, en solo lectura.</span>
-            </span>
-          )}
-        </section>
-        <div className="dialog-actions">
+        <div className="dialog-actions espacio-pie">
+          <span className="espacio-pie-nota">Los cambios se guardan solos.</span>
           <Button label="Listo" variant="primary" onClick={onCerrar} />
         </div>
       </div>
