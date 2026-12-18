@@ -680,7 +680,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             : vista === 'disponibilidad'
               ? [
                 { valor: resumenDisponibilidad.dias, etiqueta: resumenDisponibilidad.dias === 1 ? 'día de capacidad' : 'días de capacidad' },
-                { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
+                resumenDisponibilidad.excepciones > 0 && { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
               ]
               : [
                 stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
