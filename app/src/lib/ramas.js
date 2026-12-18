@@ -364,6 +364,11 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       }
       if (!movio) break;
     }
+    // Lo que quede tras las vueltas se separa de arriba abajo: nunca se tapan.
+    for (let i = 1; i < filas.length; i += 1) {
+      const solape = caja(filas[i - 1].etiqueta)[1] + 8 - caja(filas[i].etiqueta)[0];
+      if (solape > 0) filas[i].etiqueta.y += solape;
+    }
     for (const r of ramas) r.etiqueta.guia = { x1: r.punta.x + 3, y1: r.punta.y, x2: r.etiqueta.x - 6, y2: r.etiqueta.y - 4 };
   }
   // Micros y entregas sin macro: hojas en el mismo tronco.

@@ -83,3 +83,11 @@ test('ramas: ningún brazo cruza la subida de otra rama de su lado (proyecto den
     }
   }
 });
+
+test('ramas: recogido, las tarjetas de macros del mismo día nunca se tapan', () => {
+  const macros = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, proyectoId: 'p', nombre: `Macro ${i}`, inicio: '2026-12-01', fin: '2026-12-02' }));
+  const micros = macros.flatMap((m) => Array.from({ length: 5 }, (_, j) => ({ id: `${m.id}-${j}`, proyectoId: 'p', macroId: m.id, nombre: `M${j}`, fecha: '2026-12-01', dias: 1 })));
+  const arbol = arbolDelProyecto({ ...data, macros, micros }, 'p', { pxDia: 60, hoy: '2026-12-18', angosto: 390, nombresMicros: true });
+  const cajas = arbol.ramas.map((r) => [r.etiqueta.y - 12, r.etiqueta.y - 12 + r.etiqueta.alto]).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < cajas.length; i += 1) assert.ok(cajas[i][0] >= cajas[i - 1][1], `tarjetas ${i - 1} y ${i} se tapan`);
+});
