@@ -96,6 +96,12 @@
   }
   .seguimiento-fila-asunto { grid-column: 1 / -1; }
 }
+/* En el teléfono no caben tres campos y la acción en una franja: el estado y
+   el responsable van juntos; la fecha y «Abrir proyecto», debajo. */
+@container seguimiento-lista (max-width: 560px) {
+  .seguimiento-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seguimiento-fila-accion { justify-content: flex-start; }
+}
 /* Compromisos: casilla, qué se quedó en hacer y para cuándo. */
 .seguimiento-grupo {
   margin: 0;

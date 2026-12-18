@@ -80,6 +80,19 @@
   .carga-plan-cifras { grid-column: 1 / 4; }
   .carga-plan-cifras > div { justify-items: start; text-align: left; }
 }
+/* Teléfono: las tres cifras ocupan su franja y el botón baja a la suya; en
+   una sola franja el botón tapaba la última cifra. */
+@container carga-plan-lista (max-width: 520px) {
+  .carga-plan-fila { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .carga-plan-cifras { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-3); }
+  .carga-plan-cifras dt { white-space: normal; }
+  .carga-plan-fila > button { grid-column: 1 / -1; justify-self: start; }
+}
+/* Encabezado en el teléfono: el conteo baja bajo el texto, alineado con él. */
+@media (max-width: 600px) {
+  .carga-plan-head { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .carga-plan-head > .carga-plan-status { grid-column: 2; justify-self: start; }
+}
 .carga-plan-empty { min-height: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius-small); color: var(--text-faint); }
 .carga-plan-empty svg { width: var(--icon-standard); height: var(--icon-standard); flex: 0 0 auto; color: var(--plan-color); }
 .carga-plan-empty p { max-width: calc(var(--column-inspector-max) + var(--column-inspector-roomy) + var(--column-project) - 2px); font-size: var(--text-micro); text-align: center; }

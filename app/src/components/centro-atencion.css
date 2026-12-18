@@ -134,7 +134,9 @@
   .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow-wrap: normal; }
   .atencion-card-meta time { margin-left: 0; }
   /* La persona queda en su avatar (el nombre completo en el globo). */
-  .atencion-card > aside .atencion-responsable:not(.is-shared) small { display: none; }
+  /* Igual con varias personas: «2 responsables» ocupaba un tercio de la fila
+     y el texto de la alerta quedaba en una columna de tres palabras. */
+  .atencion-card > aside .atencion-responsable small { display: none; }
 }
 
 /* Sin alertas el vacío va al centro de la región, como el del detalle: la

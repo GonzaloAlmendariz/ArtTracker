@@ -143,7 +143,8 @@
 .carga-equipo-fila.is-cabeza { font-size: var(--text-micro); color: var(--text-soft); }
 .carga-equipo-persona { display: flex; align-items: center; min-width: 0; padding-right: var(--space-2); overflow-wrap: anywhere; }
 .carga-equipo-persona .btn-quiet { padding: 0; text-align: left; }
-.carga-equipo-semana { text-align: center; white-space: nowrap; }
+/* «Esta semana» parte en dos líneas si la columna es angosta; antes se montaba sobre la fecha vecina. */
+.carga-equipo-semana { align-self: end; text-align: center; line-height: 1.25; text-wrap: balance; }
 .carga-equipo-celda {
   display: flex;
   flex-wrap: wrap;
