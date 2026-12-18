@@ -110,3 +110,16 @@ test('una fecha escrita entera se reconoce para ponerla sin elegir', () => {
   assert.equal(valor('5000'), null);
   assert.equal(valor(''), null);
 });
+
+test('el menú «$» entiende el número solo y frases enteras', () => {
+  const H = '2026-12-18';
+  const valores = (t) => sugerenciasDeFecha(t, H).map((s) => s.valor);
+  assert.deepEqual(valores('22'), ['2026-12-22', '2027-01-22']);
+  assert.deepEqual(valores('el 5'), ['2027-01-05', '2027-02-05']);
+  assert.deepEqual(valores('lunes 22'), ['2026-12-22']);
+  assert.deepEqual(valores('martes pasado'), ['2026-12-15']);
+  assert.deepEqual(valores('mediados de enero'), ['2027-01-15']);
+  assert.deepEqual(valores('dentro de 2 semanas'), ['2027-01-01']);
+  assert.deepEqual(valores('fin de año'), ['2026-12-31']);
+  assert.deepEqual(valores('nada que ver'), []);
+});

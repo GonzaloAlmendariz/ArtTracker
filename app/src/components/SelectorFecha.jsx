@@ -17,6 +17,7 @@ import {
   INICIALES_SEMANA, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, intersectarLimites, mesDe, mesMas,
   nombreDeMes, permitido, rangoCorto, relativo,
 } from '../lib/selector-fecha.js';
+import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { IconAnterior, IconCalendario, IconDesplegar, IconSiguiente } from '../lib/icons.js';
 import './selector-fecha.css';
 
@@ -122,6 +123,22 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
     setEnfocar(iso);
   };
 
+  // Escribir la fecha como se diría («viernes», «22», «fin de mes», «a
+  // mediados de enero»): marca el día y Enter la usa. Solo para un día.
+  const [escrito, setEscrito] = useState('');
+  const leida = useMemo(() => {
+    if (modoRango || !escrito.trim()) return null;
+    return sugerenciasDeFecha(escrito, hoy).find((s) => permitido(s.valor, lim)) ?? null;
+  }, [escrito, hoy, modoRango, lim]);
+  const escribir = (texto) => {
+    setEscrito(texto);
+    const s = texto.trim() ? sugerenciasDeFecha(texto, hoy).find((c) => permitido(c.valor, lim)) : null;
+    if (s) { setPendiente(s.valor); irAlMes(s.valor); }
+  };
+  const teclaEscrito = (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); if (leida) onUsar(leida.valor); }
+  };
+
   const ocupadas = new Map((contexto?.micros ?? []).map((m) => [m.fecha, m.nombre]));
   const otras = new Map((contexto?.otras ?? []).map((m) => [m.fecha, m.nombre]));
 
@@ -224,6 +241,25 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
         )}
       </div>
       <div className="sf-meses">
+        {!modoRango && (
+          <label className="sf-escribir">
+            <span className="sr-only">Escribir la fecha</span>
+            <input
+              type="text"
+              className="input"
+              value={escrito}
+              placeholder="Escribe «viernes», «22», «fin de mes»… y Enter"
+              autoComplete="off"
+              enterKeyHint="done"
+              aria-describedby="sf-escribir-lectura"
+              onChange={(event) => escribir(event.target.value)}
+              onKeyDown={teclaEscrito}
+            />
+            <span id="sf-escribir-lectura" className="sf-escribir-lectura tnum" aria-live="polite">
+              {escrito.trim() && !leida ? 'No la entendí: prueba «viernes», «22» o «15 ene»' : ''}
+            </span>
+          </label>
+        )}
         {mesHTML(mes, { izq: true, der: !dosMeses })}
         {dosMeses && mesHTML(mesMas(mes, 1), { izq: false, der: true })}
         <div className="sf-leyenda">

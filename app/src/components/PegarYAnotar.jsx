@@ -167,6 +167,11 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
           </>
         ) : (
           <>
+            {resultado.desdeEnvio && (
+              <p className="pegar-anotar-pie">
+                <span>«El lunes», «mañana» y otras fechas así se leyeron desde el {fmtCorto(resultado.fecha)}, el día en que se envió el correo.</span>
+              </p>
+            )}
             {resultado.propuestas.length === 0 ? (
               <p className="pegar-anotar-vacio">
                 No encontré nada que llevar al plan o a las notas. Prueba con otro tipo o elige el proyecto.

@@ -269,8 +269,15 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     <div className="resumen-operativo">
       <aside className="resumen-apertura" aria-label="Resumen de la cartera">
         <div className="resumen-apertura-texto">
-          <span className="micro-label">Para empezar</span>
-          <p className="resumen-apertura-frase">{resumen.apertura}</p>
+          <span className="micro-label resumen-apertura-etiqueta">Para empezar</span>
+          <p className="resumen-apertura-frase">
+            {resumen.aperturaCorta === resumen.apertura ? resumen.apertura : (
+              <>
+                <span className="resumen-apertura-larga">{resumen.apertura}</span>
+                <span className="resumen-apertura-corta" aria-hidden="true">{resumen.aperturaCorta}</span>
+              </>
+            )}
+          </p>
           {resumen.avanceDesde && <p className="resumen-apertura-desde">{resumen.avanceDesde}</p>}
         </div>
         <ul className="resumen-conteo" aria-label="Proyectos por salud">
