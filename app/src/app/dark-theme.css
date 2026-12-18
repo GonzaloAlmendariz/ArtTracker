@@ -252,12 +252,13 @@
     color: oklch(from var(--event-color, var(--primary)) 0.78 calc(c * 1.2) h);
   }
   /* Cronograma (solo color): barras pendientes y micros con el tinte del
-     proyecto a la vista, no un azul marino casi negro. */
-  :root[data-theme="dark"] .gantt-barra.is-macro.estado-pendiente {
+     proyecto a la vista, no un azul marino casi negro. Lo interno conserva
+     su relleno rayado (gantt.css), que lo distingue de lo pactado. */
+  :root[data-theme="dark"] .gantt-barra.is-macro.estado-pendiente:not(.es-interna) {
     background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 20%, var(--surface));
     border-color: oklch(from var(--p-color) 0.66 c h / 70%);
   }
-  :root[data-theme="dark"] .gantt-barra.is-micro {
+  :root[data-theme="dark"] .gantt-barra.is-micro:not(.es-interna) {
     background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 34%, var(--surface));
     border-color: oklch(from var(--p-color) 0.7 c h / 70%);
   }
