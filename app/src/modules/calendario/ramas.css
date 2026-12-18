@@ -38,8 +38,12 @@
 .ramas-fase.es-carril text { font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; }
 .ramas-fase .ramas-fase-barra { stroke: none; fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
 .ramas-fase .ramas-fase-barra.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
-.ramas-final circle { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 3; }
-.ramas-final text { fill: var(--text-soft); font-size: 11px; font-weight: 600; }
+.ramas-final { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 3; }
+.ramas-final-linea { stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--border)); stroke-width: 1; stroke-dasharray: 2 4; }
+.ramas-final-regla line { stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--border)); stroke-width: 1; stroke-dasharray: 2 4; }
+.ramas-final-regla rect { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 1.5; }
+.ramas-final-regla text { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); font-size: 10.5px; font-weight: 700; }
+.ramas-asta { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Ramas: tres trazos superpuestos, más gruesos al nacer, para que se lean
    como brazos. Crecen al entrar (salvo con movimiento reducido). */
@@ -99,7 +103,7 @@
 
 .ramas-personas { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .ramas-personas-avatares { display: inline-flex; }
-.ramas-personas-avatares .avatar + .avatar { margin-left: -5px; }
+.ramas-personas-avatares { gap: 2px; }
 .ramas-personas .avatar { width: 18px; height: 18px; font-size: 8.5px; font-weight: 600; letter-spacing: 0; box-shadow: 0 0 0 1.5px var(--surface-paper); }
 .ramas-personas-nombre { color: var(--text); font-weight: 600; }
 

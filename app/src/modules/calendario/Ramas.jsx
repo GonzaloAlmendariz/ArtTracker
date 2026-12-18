@@ -52,7 +52,7 @@ function Regla({ arbol, elegido }) {
         <line key={`t${d.fecha}`} className={`ramas-regla-marca ${d.lunes ? 'es-lunes' : ''}`.trim()}
           x1={regla - (d.lunes ? 10 : 5)} x2={regla} y1={d.y + pxDia} y2={d.y + pxDia} />
       ))}
-      {dias.filter((d) => (todos || d.lunes) && !(arbol.angosto && d.numero === 1) && !(arbol.hoy && Math.abs(d.y + pxDia / 2 - arbol.hoy.y) < 13)).map((d) => (
+      {dias.filter((d) => (todos || d.lunes) && !(arbol.angosto && d.numero === 1) && !(arbol.hoy && Math.abs(d.y + pxDia / 2 - arbol.hoy.y) < 13) && !(arbol.final && Math.abs(d.y + pxDia / 2 - arbol.final.y) < 13)).map((d) => (
         <text key={`n${d.fecha}`} className={`ramas-regla-dia ${d.lunes ? 'es-lunes' : ''} ${d.finde ? 'es-finde' : ''}`.trim()}
           x={regla - 13} y={d.y + pxDia / 2 + 3.5} textAnchor="end">
           {d.lunes && !arbol.angosto ? `${d.corto} ${d.numero}` : d.numero}
@@ -180,7 +180,9 @@ export default function Ramas() {
     // Si los nombres con sus micros no caben junto a sus puntas, los días se alargan.
     return primero && primero.pxSugerido > pxDia ? arbolDelProyecto(data, proyectoId, { ...opciones, pxDia: Math.min(60, primero.pxSugerido) }) : primero;
   }, [angosto, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]);
-  const arbol = recogido ?? (compacto && anchoVisible < 900 && !noCabe(compacto) ? compacto : null) ?? medio ?? amplio;
+  // Si la bandera compacta cabe entera, gana a deslizar de lado (una tarjeta cortada
+  // por el borde no se lee): vale también en pantallas grandes.
+  const arbol = recogido ?? (compacto && !noCabe(compacto) ? compacto : null) ?? medio ?? amplio;
   const [elegido, setElegido] = useState(null);
   useEffect(() => { setElegido(null); }, [proyectoId]);
   const lienzoRef = useRef(null);
@@ -276,7 +278,7 @@ export default function Ramas() {
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
             <span><i className="ramas-leyenda-rama" />Macros</span>
-            <span><svg viewBox="-1 -8 18 16"><path d={caminoHoja(0, 0, 1)} /></svg>Micros</span>
+            <span><svg viewBox="-1 -12 18 16"><path d={caminoHoja(0, 0, 1)} /></svg>Micros</span>
             <span><i className="ramas-leyenda-fruto" />Entregas</span>
           </p>
         </section>
@@ -298,6 +300,13 @@ export default function Ramas() {
                     <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
                   </g>
                 ))}
+                {arbol.final && (
+                  <g className="ramas-final-regla">
+                    <line x1="0" x2={arbol.regla} y1={arbol.final.y} y2={arbol.final.y} />
+                    <rect x="4" y={arbol.final.y - 10} width={arbol.regla - 8} height="20" rx="10" />
+                    <text x={arbol.regla / 2} y={arbol.final.y + 4} textAnchor="middle">{arbol.angosto ? 'Fin' : `Fin ${Number(arbol.final.fecha.slice(8, 10))} ${mesCorto(arbol.final.fecha).toLowerCase()}`}</text>
+                  </g>
+                )}
                 {arbol.hoy && (
                   <g className="ramas-hoy">
                     <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
@@ -334,6 +343,7 @@ export default function Ramas() {
               })}
 
               {/* Hoy: la línea va detrás del árbol; su píldora, delante. */}
+              {arbol.final && <line className="ramas-final-linea" x1={arbol.regla} x2={arbol.ancho} y1={arbol.final.y} y2={arbol.final.y} />}
               {arbol.hoy && <line className="ramas-hoy-linea" x1="0" x2={arbol.ancho} y1={arbol.hoy.y} y2={arbol.hoy.y} />}
 
               {/* Ramas: brazos que salen del tronco, más gruesos al nacer. */}
@@ -349,7 +359,10 @@ export default function Ramas() {
                       <path className="ramas-rama-zona" d={d} />
                       {r.etiqueta.guia && <path className="ramas-guia" d={`M ${r.etiqueta.guia.x1} ${r.etiqueta.guia.y1} C ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y1}, ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y2}, ${r.etiqueta.guia.x2} ${r.etiqueta.guia.y2}`} />}
                     </g>
-                    {r.hojas.map((h) => hoja(h, r))}
+                    {/* La tarjeta cuelga de la punta de su rama, como una bandera. */}
+                    {r.etiqueta.bandera && <path className="ramas-asta" d={`M ${r.punta.x} ${r.punta.y} V ${r.etiqueta.y + 2} H ${r.lado > 0 ? r.etiqueta.x : r.etiqueta.x + r.etiqueta.ancho}`} />}
+                    {/* Con las micros dentro de la tarjeta, la rama no repite hojas. */}
+                    {!(r.etiqueta.bandera && arbol.conMicros) && r.hojas.map((h) => hoja(h, r))}
                   </g>
                 );
               })}
@@ -376,12 +389,8 @@ export default function Ramas() {
                   </g>
                 );
               })}
-              {arbol.final && (
-                <g className="ramas-final">
-                  <circle cx={arbol.troncoX} cy={arbol.final.y} r="7" />
-                  <text x={arbol.angosto ? arbol.troncoX + 12 : arbol.troncoX} y={arbol.angosto ? arbol.final.y + 4 : arbol.final.y - 16} textAnchor={arbol.angosto ? 'start' : 'middle'}>Fecha final · {fmtCorto(arbol.final.fecha)}</text>
-                </g>
-              )}
+              {/* La fecha final: un aro en el tronco; su nombre va en la regla, donde nada lo cruza. */}
+              {arbol.final && <circle className="ramas-final" cx={arbol.troncoX} cy={arbol.final.y} r="6"><title>{`Fecha final, ${fmtLargo(arbol.final.fecha)}`}</title></circle>}
               </g>
             </svg>
             {/* Las tarjetas de las macros, encima del árbol y en su misma escala. */}

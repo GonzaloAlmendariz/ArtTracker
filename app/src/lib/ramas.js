@@ -278,9 +278,18 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const sobra = !disponible && visible ? ((visible - izquierda) / 2 - M.margenLateral - Math.max(primerAlcance(1), primerAlcance(-1))) / columnasMax : 0;
   // Recogido: a la izquierda del tronco, un carril con el nombre de cada fase;
   // a la derecha, las ramas y después la columna de nombres.
-  const anchoNombres = disponible ? Math.round(Math.min(240, Math.max(150, disponible * 0.55))) : 0;
-  const xNombres = disponible ? regla + disponible - M.margenLateral - anchoNombres : 0;
+  let anchoNombres = disponible ? Math.round(Math.min(240, Math.max(150, disponible * 0.55))) : 0;
+  let xNombres = disponible ? regla + disponible - M.margenLateral - anchoNombres : 0;
   const troncoRecogido = regla + 26 + M.troncoBase / 2;
+  // Con muchas ramas a la vez, los brazos (12 px cada uno como mínimo) no
+  // pueden entrar en la columna de las tarjetas: primero se angosta la
+  // columna y, si no alcanza, el lienzo se ensancha y se desliza de lado.
+  const necesario = troncoRecogido + primerAlcance(1) + columnasMax * 12 + 20;
+  if (disponible && xNombres < necesario) {
+    const recorte = Math.min(necesario - xNombres, Math.max(0, anchoNombres - 130));
+    anchoNombres -= recorte;
+    xNombres = Math.max(xNombres + recorte, necesario);
+  }
   const alcance = disponible
     ? Math.max(12, Math.min(44, (xNombres - 20 - troncoRecogido - primerAlcance(1)) / columnasMax))
     : Math.max(M.alcance, Math.min(M.alcance * 1.5, sobra));
@@ -295,7 +304,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const paraCentrar = disponible || (visible ? visible - izquierda : 0);
   const ladoAncho = paraCentrar && 2 * (parejo + M.margenLateral) <= paraCentrar ? parejo : 0;
   const troncoX = disponible ? troncoRecogido : izquierda + M.margenLateral + (ladoAncho || anchoLado(-1));
-  const ancho = disponible ? regla + disponible : troncoX + (ladoAncho || anchoLado(1)) + M.margenLateral;
+  const ancho = disponible ? Math.max(regla + disponible, xNombres + anchoNombres + M.margenLateral) : troncoX + (ladoAncho || anchoLado(1)) + M.margenLateral;
   const caracteresNombres = disponible ? Math.floor(anchoNombres / 8.4) : M.caracteres;
   const grosorEn = (yy) => {
     const t = Math.min(1, Math.max(0, (raiz - yy) / Math.max(1, raiz - copa)));
@@ -405,7 +414,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     desplazamiento: -minimo,
     // Recogido con listas de micros: los días que harían falta para que cada nombre quede junto a su punta.
     pxSugerido: angosto && nombresMicros ? Math.ceil(ramas.reduce((n, r) => n + r.etiqueta.alto + 8, 0) / Math.max(1, diffDays(desde, hasta))) : 0,
-    angosto, conNombres, enBandera, compacto: conDetalleCorto, caracteres: caracteresNombres,
+    angosto, conNombres, conMicros, enBandera, compacto: conDetalleCorto, caracteres: caracteresNombres,
     proyecto, vacio: false, desde, hasta, pxDia, alto: fondo - minimo, ancho, troncoX, raiz, copa,
     // Entre fase y fase queda una junta de 3 px: cada tramo se lee solo.
     tramos: tramos.map((t, i) => ({ ...t, silueta: silueta(t.yBase, i < tramos.length - 1 ? t.yCopa + 3 : t.yCopa) })),
