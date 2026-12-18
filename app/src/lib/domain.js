@@ -811,6 +811,12 @@ export const fmtLargo = (iso) => {
   const d = parseISO(iso);
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };
+// Fecha con año solo si no es el del día de referencia («23 dic» este año,
+// «6 ene 2027» el siguiente): repetir el año en curso en cada fila es ruido.
+export const fmtSegunAnio = (iso, hoy) => {
+  if (!hoy) return fmtLargo(iso);
+  return parseISO(iso).getFullYear() === parseISO(hoy).getFullYear() ? fmtCorto(iso) : fmtLargo(iso);
+};
 export const fmtDiaSemana = (iso) => DIAS[parseISO(iso).getDay()];
 // Fecha con hora con el mismo día y mes que fmtCorto («26 set, 02:30 p. m.»):
 // Intl escribía «26-set.» o «26 set.» según las opciones.

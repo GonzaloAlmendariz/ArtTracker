@@ -452,3 +452,10 @@ test('calendario: la micro dice de qué macro es y quién la hace; macro y micro
   assert.deepEqual(micro.quienes, ['Ulises']);
   assert.equal(eventos.find((e) => e.sourceKind === 'macro').nota, 'Con el formato nuevo');
 });
+
+test('fmtSegunAnio omite el año en curso y lo dice si es otro', async () => {
+  const { fmtSegunAnio } = await import('./domain.js');
+  assert.equal(fmtSegunAnio('2026-12-23', '2026-12-18'), '23 dic');
+  assert.equal(fmtSegunAnio('2027-01-06', '2026-12-18'), '6 ene 2027');
+  assert.equal(fmtSegunAnio('2027-01-06'), '6 ene 2027');
+});
