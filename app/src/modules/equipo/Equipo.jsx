@@ -677,12 +677,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         title={vista === 'carga-actual' || vista === 'disponibilidad' ? 'Carga' : vista === 'cobertura' ? 'Funciones' : 'Personas'}
         modes={vista === 'carga-actual' || vista === 'disponibilidad' ? <ModosCarga actual={vista} /> : null}
         meta={<Cifras items={vista === 'carga-actual'
-          ? [
-            // Equipo vacío (17 dic): sin «0 integrantes 0 actividades 0 en curso».
-            stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'integrante' : 'integrantes' },
-            stats.abiertas > 0 && { valor: stats.abiertas, etiqueta: stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas' },
-            stats.enCurso > 0 && { valor: stats.enCurso, etiqueta: 'en curso' },
-          ]
+          // Sin cifras (18 dic): integrantes, abiertas y en curso ya los dicen
+          // el grupo y la Distribución de estados, y aquí contaban con otro
+          // alcance (24 abiertas arriba, 23 en el anillo).
+          ? []
           : vista === 'cobertura'
             ? [
               matriz.funciones > 0 && { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
@@ -692,7 +690,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             ]
             : vista === 'disponibilidad'
               ? [
-                { valor: resumenDisponibilidad.dias, etiqueta: resumenDisponibilidad.dias === 1 ? 'día de capacidad' : 'días de capacidad' },
+                // Los días disponibles ya encabezan el resumen de la derecha (18 dic).
                 resumenDisponibilidad.excepciones > 0 && { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
               ]
               : [

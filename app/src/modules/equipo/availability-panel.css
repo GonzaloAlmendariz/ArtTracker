@@ -117,3 +117,17 @@
 @container page-frame (max-width: 860px) {
   .view-grid.equipo-grid-disponibilidad { grid-template-rows: fit-content(60%) minmax(0, max-content); grid-auto-rows: auto; align-content: start; }
 }
+
+/* Motivo y nota quietos (18 dic): cinco cajas con «Jornada regular» y
+   «Detalle opcional» repetían lo que dice el resumen. Con mouse, el campo y su
+   pista aparecen al pasar por la fila o al escribir; al tacto quedan visibles. */
+@media (hover: hover) and (pointer: fine) {
+  .availability-text-field .astryx-text-input:not(:hover, :focus-within) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .availability-text-field input::placeholder { color: transparent; }
+  :is(tr, [role="row"]):hover .availability-text-field input::placeholder,
+  .availability-text-field input:focus::placeholder { color: var(--text-faint); }
+}

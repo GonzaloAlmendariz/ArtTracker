@@ -4,7 +4,7 @@ import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { IconEquipo } from '../../lib/icons.js';
-import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
+import { ROL_LABEL } from '../../lib/domain.js';
 import {
   HORAS_SEMANA_POR_DEFECTO,
   horasADias,
@@ -26,12 +26,6 @@ const TABLA_ETIQUETADA = {
     }),
   },
 };
-
-// Mismo formato de fecha que el resto de la app («21 set 2026»), sin el
-// punto que agrega Intl («21 set. 2026») (V20).
-function etiquetaSemana(semana) {
-  return semana ? fmtLargo(semana) : 'fecha no válida';
-}
 
 export default function AvailabilityPanel({
   responsables = [],
@@ -204,7 +198,8 @@ export default function AvailabilityPanel({
       <ViewRegion
         eyebrow="Capacidad"
         title="Disponibilidad semanal"
-        meta={`Semana del ${etiquetaSemana(lunes)} · 8 h = 1 día`}
+        // La semana ya está en la barra de arriba (18 dic): aquí solo la equivalencia.
+        meta="8 h = 1 día"
         className="availability-region"
         flush={filas.length > 0}
         center={filas.length === 0}

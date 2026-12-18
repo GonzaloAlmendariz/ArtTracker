@@ -418,6 +418,9 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   padding-right: var(--space-3); border-right: 1px solid var(--border);
 }
 .page-header-modes:last-child { padding-right: 0; border-right: 0; }
+/* Cifras que se quedaron sin nada que decir: ni hueco ni raya colgando (18 dic). */
+.page-header-meta:empty { display: none; }
+.page-header-modes:has(+ .page-header-meta:empty:last-child) { padding-right: 0; border-right: 0; }
 .page-header-meta {
   color: var(--text-soft); font-size: var(--text-caption); font-weight: 600;
   white-space: nowrap; font-variant-numeric: tabular-nums;
