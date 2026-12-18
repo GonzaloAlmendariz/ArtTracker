@@ -189,11 +189,14 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       ...frutos.map((fruto) => ({ fruto, fecha: fruto.fecha })),
     ].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.fruto ? 1 : -1)));
     let topeDeArriba = Infinity; // borde superior de la etiqueta anterior (la de más abajo)
+    let hojaAnterior = Infinity; // altura de la hoja anterior en la rama
+    const SEPARACION_HOJAS = 18; // dos hojas del mismo día no se tapan: cada una se toca sola
     return piezas.map(({ micro, fruto }) => {
       const r = micro ? rangoMicro(micro) : { inicio: fruto.fecha, fin: fruto.fecha };
       const titulo = micro ? micro.nombre : `Entrega: ${fruto.nombre}`;
       const entrega = micro ? frutoDeMicro.get(micro.id) : null;
-      const p = punto(y(r.inicio) + pxDia / 2);
+      const p = punto(Math.min(y(r.inicio) + pxDia / 2, hojaAnterior - SEPARACION_HOJAS));
+      hojaAnterior = p.y;
       const alto = lineas(titulo, M.caracteres).length * 15 + 16;
       // La línea base del título; la etiqueta ocupa de base−12 a base−12+alto.
       const base = Math.min(p.y - 18, topeDeArriba - alto - 4 + 12, techo);

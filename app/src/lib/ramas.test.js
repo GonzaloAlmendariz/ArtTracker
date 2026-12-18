@@ -43,3 +43,17 @@ test('ramas: nombres largos en líneas; sin plan queda vacío; primero el trabaj
   assert.equal(arbolDelProyecto({ proyectos: [{ id: 'x', nombre: 'X' }] }, 'x').vacio, true);
   assert.deepEqual(proyectosConArbol(data, '2026-12-18').map((p) => p.id), ['p']);
 });
+
+test('ramas: dos micros del mismo día quedan en hojas separadas (cada una se toca sola)', () => {
+  const mismoDia = { ...data, micros: [
+    { id: 'x', proyectoId: 'p', macroId: 'm2', nombre: 'Uno', fecha: '2026-12-28', dias: 1 },
+    { id: 'y', proyectoId: 'p', macroId: 'm2', nombre: 'Dos', fecha: '2026-12-28', dias: 1 },
+    { id: 'z', proyectoId: 'p', macroId: 'm2', nombre: 'Tres', fecha: '2026-12-28', dias: 1 },
+  ] };
+  for (const angosto of [false, 390]) {
+    const arbol = arbolDelProyecto(mismoDia, 'p', { pxDia: 7, hoy: '2026-12-18', angosto });
+    const hojas = arbol.ramas.find((r) => r.id === 'm2').hojas.filter((h) => h.kind === 'micro');
+    const alturas = hojas.map((h) => h.y).sort((a, b) => a - b);
+    for (let i = 1; i < alturas.length; i += 1) assert.ok(alturas[i] - alturas[i - 1] >= 18, `hojas a ${alturas.join(', ')}`);
+  }
+});
