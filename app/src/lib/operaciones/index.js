@@ -36,8 +36,17 @@ export function listarOperaciones({ soloPublicas = true } = {}) {
 
 export const operacionPublica = (nombre) => esPublica(CATALOGO[nombre]);
 
-function invadeLoPrivado(diff, retira = null) {
+function invadeLoPrivado(diff, retira = null, camposProyecto = null) {
   for (const [coleccion, cambios] of Object.entries(diff.colecciones)) {
+    // Una operación puede declarar campos del proyecto que le toca cambiar
+    // (fecha de cierre, etapa); nada más del proyecto, ni crear ni borrar.
+    if (coleccion === 'proyectos' && camposProyecto) {
+      const permitidos = new Set(camposProyecto);
+      if (cambios.creados.length || cambios.eliminados.length) return 'crea o elimina proyectos';
+      const fuera = cambios.modificados.flatMap((m) => m.campos.map((c) => c.campo)).find((campo) => !permitidos.has(campo));
+      if (fuera) return `toca proyectos.${fuera}`;
+      continue;
+    }
     if (!COLECCIONES_PUBLICAS.has(coleccion)) return `toca ${coleccion}`;
     if (cambios.eliminados.length && !(retira ?? []).includes(coleccion)) return `elimina en ${coleccion}`;
   }
@@ -72,7 +81,7 @@ function ejecutar(datos, pedido, ctxEntrada) {
     return { error: respuestaError('sin_efecto', 'Las reglas del plan no permiten este cambio (fechas fuera de su fase, proyecto cerrado, actividad con micros u otra regla)') };
   }
   if (CANALES_EXTERNOS.has(ctx.canal)) {
-    const invasion = invadeLoPrivado(diff, def.retira ?? null);
+    const invasion = invadeLoPrivado(diff, def.retira ?? null, def.camposProyecto ?? null);
     if (invasion) return { error: respuestaError('no_permitida', `La operación ${invasion}, fuera de lo permitido a agentes`) };
   }
   return { def, args, ctx, siguiente, diff, resumen, detalle };

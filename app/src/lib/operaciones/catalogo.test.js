@@ -63,6 +63,19 @@ test('actividad.asignar: un agente cambia quién hace una micro', () => {
   assert.equal(previsualizar(d, { op: 'actividad.asignar', args: { tipo: 'micro', id: mi.id, responsableIds: ['nadie'] } }, ctx).codigo, 'no_encontrado');
 });
 
+test('proyecto.ajustar: un agente cambia la fecha de cierre y la etapa, nada más', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => x.estado !== 'finalizado' && x.deadline);
+  const r = aplicar(d, { op: 'proyecto.ajustar', args: { proyectoId: p.id, deadline: '2027-02-12', etapaEstudio: 'procesamiento' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nuevo = r.datos.proyectos.find((x) => x.id === p.id);
+  assert.equal(nuevo.deadline, '2027-02-12');
+  assert.equal(nuevo.etapaEstudio, 'procesamiento');
+  assert.equal(nuevo.nombre, p.nombre);
+  assert.equal(previsualizar(r.datos, { op: 'proyecto.ajustar', args: { proyectoId: p.id, deadline: '2027-02-12' } }, ctx).codigo, 'sin_efecto');
+  assert.equal(previsualizar(d, { op: 'proyecto.ajustar', args: { proyectoId: p.id } }, ctx).codigo, 'invalida');
+});
+
 test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
   const d = datos();
   const mi = d.micros.find((x) => x.estado !== 'hecha');
