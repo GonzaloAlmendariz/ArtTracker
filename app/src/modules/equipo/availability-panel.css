@@ -34,20 +34,19 @@
 
 /* Resumen y excepciones (lateral): dato agregado + excepciones reales. */
 .availability-summary-region .view-region-body { display: grid; align-content: start; gap: var(--space-3); }
+/* El resumen al alto de su contenido, como la distribución de Esta semana. */
+.availability-summary-region { align-self: start; }
 .availability-total {
   display: grid;
   justify-items: start;
   gap: 1px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--contenedor-interior);
+  /* La cifra sola, sin caja dentro de la región. */
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
   line-height: 1.15;
 }
 .availability-total strong { font-size: var(--text-kpi); font-weight: 600; }
 .availability-total span { color: var(--text-faint); font-size: var(--text-micro); }
-/* Átomo compartido meta-row (icono → etiqueta → valor) para el contexto
-   de la semana; ver theme.css capa 5. */
-.availability-meta { display: grid; gap: var(--space-1); }
 .availability-exceptions { display: grid; gap: var(--space-2); }
 .availability-exception-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .availability-exception-list li {

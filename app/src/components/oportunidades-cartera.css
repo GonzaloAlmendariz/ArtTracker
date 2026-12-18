@@ -67,11 +67,7 @@
   align-items: center; gap: var(--space-9); padding: var(--space-8) var(--space-9);
   background: var(--surface);
 }
-.oportunidades-empty::before {
-  content: ""; position: absolute; z-index: -1; inset: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--primary-border) 44%, transparent);
-  border-radius: var(--radius-card); pointer-events: none;
-}
+/* Sin el filete interior (18 dic): era una caja dentro de la tarjeta. */
 .oportunidades-empty-copy { min-width: 0; display: grid; align-content: center; gap: var(--space-6); }
 .oportunidades-empty-intro { max-width: calc(var(--column-inspector-max) + var(--column-inspector-roomy) + var(--column-label)); display: flex; align-items: flex-start; gap: var(--space-3); }
 .oportunidades-empty-intro > svg { width: var(--size-mark-large); height: var(--size-mark-large); flex: none; padding: var(--space-2); border: 1px solid var(--primary-border); border-radius: var(--radius-medium); background: var(--surface); color: var(--primary); }
@@ -127,7 +123,6 @@
      (688 px en 355 a 900×560): el panel se desplaza en vez de recortarlos. El
      marco interior decorativo no acompaña al desplazamiento y se omite. */
   .oportunidades-empty { grid-template-columns: 1fr; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
-  .oportunidades-empty::before { content: none; }
   .oportunidades-radar { width: min(100%, var(--column-inspector-roomy)); }
 }
 
