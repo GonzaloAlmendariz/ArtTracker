@@ -67,6 +67,14 @@
      ya tiene el cursor; el anillo recto de 2 px quedaba pegado al texto,
      una caja dentro de la cabecera. La raya bajo la cabecera lo marca. */
   dialog:has(.paleta-pie) input:focus-visible { outline: 0 !important; }
+  /* Buscadores con caja propia que ya marcan el foco con su borde (18 dic):
+     el anillo recto quedaba dentro, pegado al texto. */
+  .cal-search input:focus-visible,
+  .decisiones-busqueda input:focus-visible,
+  .atencion-busqueda input:focus-visible,
+  .indicadores-buscar input:focus-visible,
+  .selector-objeto-busqueda input:focus-visible,
+  .gantt-owner-filter input:focus-visible { outline: 0 !important; }
   .astryx-textarea:has(textarea:focus-visible) {
     border-color: var(--brand-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 24%, transparent);
