@@ -121,7 +121,36 @@
   .app-shell .astryx-selector { min-height: var(--h-cta); }
   .app-shell .astryx-selector > [role="combobox"] { min-height: var(--h-cta); }
 }
+/* Ronda iPad del 18 dic: lo que la medición al dedo (iPad 1024 y 1180)
+ * encontró todavía por debajo del alto de toque de su pantalla.
+ *  - Zona invisible: controles sueltos (iconos de 24–32 px, enlaces de texto
+ *    de 17–19 px) que no tienen vecinos pegados ni recortan su contenido.
+ *  - Caja más alta: los que van en fila o recortan (pasos del proceso en
+ *    Lecciones, «Mover aquí» de la fase, el proyecto de una lección, «Guardar
+ *    registro de hoy», el orden del Resumen operativo).
+ *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
+ *    pegados a otro y cuya zona invisible taparía al vecino. */
+@media (pointer: coarse) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .resumen-orden button, .asignacion-resource-add button, .seguimiento-metricas button) {
+    position: relative;
+  }
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .resumen-orden button, .asignacion-resource-add button, .seguimiento-metricas button)::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: max(100%, var(--toque-minimo));
+    height: max(100%, var(--toque-minimo));
+    translate: -50% -50%;
+  }
+  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
+  .app-shell :is(.seg-switch button, .gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--h-cta); }
+  /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
+     del seguimiento (28 px). */
+  .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--h-cta); }
+}
 @media (pointer: coarse) and (max-width: 767px) {
+  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
+  .app-shell :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--toque-minimo); }
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
   /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */

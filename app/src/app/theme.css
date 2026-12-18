@@ -39,6 +39,9 @@
      12 px; la jerarquía la dan el peso y el tono, no un píxel menos.
      tokens.css está congelado, así que se resuelve aquí. */
   --text-micro: var(--text-caption);
+  /* Igual con la etiqueta de cifra (11 px): seguía en las píldoras del
+     calendario por mes, Lecciones, el seguimiento y la carga (18 dic). */
+  --text-kpi-label: var(--text-caption);
   --brand-primary: var(--primary);
   --brand-primary-soft: var(--primary-soft);
   --brand-primary-border: var(--primary-border);

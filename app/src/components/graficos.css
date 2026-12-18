@@ -213,7 +213,7 @@
    minúsculas y sin espaciado cabe «indicadores» o «actividades» sin tocar
    el trazo. qa:choques lo mide con la regla «anillo». */
 .anillo-centro span {
-  font-size: calc(var(--text-kpi-label) - .5px); font-weight: 500; line-height: 1.15;
+  font-size: var(--text-kpi-label); font-weight: 500; line-height: 1.15;
   color: var(--text-soft);
 }
 
