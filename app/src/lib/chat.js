@@ -7,11 +7,78 @@ export const MAX_TEXTO_CHAT = 4000;
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
+// Envío optimista (18 dic, «cuando se envía un mensaje no hay una transición
+// elegante»): el mensaje propio aparece al instante como provisional y, al
+// llegar el del servidor, lo reemplaza sin volver a entrar (conserva la
+// `claveLocal` del provisional, que es la clave con que se dibuja).
+let contadorProvisional = 0;
+export function mensajeProvisional({ canal, texto, yo = null, marca = null, respondeA = null, ahora = new Date() }) {
+  contadorProvisional += 1;
+  const id = `local-${ahora.getTime()}-${contadorProvisional}`;
+  return {
+    id,
+    claveLocal: id,
+    provisional: true,
+    canal,
+    en: ahora.toISOString(),
+    ...(yo?.personaId ? { autorId: yo.personaId } : {}),
+    ...(yo?.nombre ? { autorNombre: yo.nombre } : {}),
+    texto,
+    ...(marca ? { marca } : {}),
+    ...(marca === 'urgente' ? { urgente: true } : {}),
+    ...(respondeA ? { respondeA } : {}),
+  };
+}
+
+// La clave estable con que se dibuja un mensaje (y con que se decide si es nuevo).
+export const claveDeMensaje = (m) => m?.claveLocal ?? m?.id;
+
+// El reloj del servidor y el de la pantalla pueden diferir unos segundos.
+const MARGEN_RELOJ = 60_000;
+const mismoAutor = (a, b) => (a.autorId || b.autorId ? a.autorId === b.autorId : a.autorNombre === b.autorNombre);
+const mismoTexto = (a, b) => String(a.texto ?? '').trim() === String(b.texto ?? '').trim();
+
+// Pone los mensajes llegados en la lista; si uno es el que estaba como
+// provisional (mismo autor y texto, o el `deId` indicado), ocupa su lugar con
+// la misma clave. Así no hay duplicado ni segunda entrada aunque el mensaje
+// llegue antes por el canal en vivo que por la respuesta del envío.
+export function conciliarMensajes(actuales, nuevos, { deId = null } = {}) {
+  let restantes = lista(actuales);
+  const llegados = [];
+  for (const m of lista(nuevos)) {
+    if (!m?.id) continue;
+    const ya = restantes.find((x) => x.id === m.id);
+    // Aunque el real ya esté (lo trajo una recarga antes que la respuesta del
+    // envío), el provisional que le corresponde se quita.
+    // Sin `deId`, solo un mensaje nuevo en la lista, del mismo autor y texto, y
+    // no anterior al provisional (un «ok» viejo no ocupa el lugar de uno nuevo).
+    const local = restantes.find((x) => x.provisional && (x.id === deId
+      || (!ya && mismoAutor(x, m) && mismoTexto(x, m) && Date.parse(m.en) >= Date.parse(x.en) - MARGEN_RELOJ)));
+    if (local) {
+      restantes = restantes.filter((x) => x !== local);
+      llegados.push({ ...m, claveLocal: local.claveLocal });
+    } else if (ya?.claveLocal) {
+      llegados.push({ ...m, claveLocal: ya.claveLocal });
+    } else {
+      llegados.push(m);
+    }
+  }
+  return mezclarMensajes(restantes, llegados);
+}
+
+// Quita un provisional (el envío falló).
+export const quitarMensaje = (actuales, id) => lista(actuales).filter((m) => m.id !== id);
+
 // Une mensajes por id (el más nuevo gana: un borrado reemplaza al original)
 // y los ordena por fecha.
 export function mezclarMensajes(actuales, nuevos) {
   const porId = new Map(lista(actuales).map((m) => [m.id, m]));
-  for (const m of lista(nuevos)) if (m?.id) porId.set(m.id, m);
+  for (const m of lista(nuevos)) {
+    if (!m?.id) continue;
+    // Conserva la clave de dibujo de un mensaje que empezó como provisional.
+    const antes = porId.get(m.id);
+    porId.set(m.id, antes?.claveLocal && !m.claveLocal ? { ...m, claveLocal: antes.claveLocal } : m);
+  }
   return [...porId.values()].sort((a, b) => a.en.localeCompare(b.en) || a.id.localeCompare(b.id));
 }
 

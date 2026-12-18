@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos, totalUrgentes,
+  abrirVentana, cerrarVentana, conciliarMensajes, mensajeProvisional, mezclarMensajes, plegarVentana, quitarMensaje, recortarVentanas, totalNoLeidos, totalUrgentes,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { alternarReaccion } from '../../lib/chat-reacciones.js';
@@ -109,7 +109,7 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (!r.ok) return;
     setMensajes((previo) => ({
       canal,
-      lista: previo.canal === canal ? mezclarMensajes(previo.lista, r.mensajes) : r.mensajes,
+      lista: previo.canal === canal ? conciliarMensajes(previo.lista, r.mensajes) : r.mensajes,
       hayMas: previo.canal === canal ? previo.hayMas || r.hayMas : r.hayMas,
     }));
   }, [chat, canal]);
@@ -119,7 +119,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   useEffect(() => ctx?.escuchar((evento) => {
     if (evento?.tipo === 'reconectado' || evento?.tipo === 'repasar') { void cargar(); return; }
     if (evento?.mensaje?.canal !== canal) return;
-    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [evento.mensaje]) } : previo));
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [evento.mensaje]) } : previo));
   }), [ctx?.escuchar, canal, cargar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ultimoId = mensajes.canal === canal ? mensajes.lista.at(-1)?.id ?? null : null;
@@ -128,14 +128,32 @@ export function useConversacion(canal, { visible = true } = {}) {
     void chat.leido(canal).then(() => ctx?.cargarEstado());
   }, [chat, canal, visible, ultimoId, mensajes.canal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const enviar = async (texto, opciones = {}) => {
+  // Un mensaje común aparece al instante como provisional (sube desde el
+  // cuadro de escribir) y el del servidor ocupa su lugar sin volver a entrar.
+  // Las «/tarea» esperan al servidor: su tarjeta la arma él. `cita` es el
+  // mensaje al que responde, para dibujar la cita mientras tanto.
+  const enviar = async (texto, opciones = {}, { cita = null, alEnviar = null } = {}) => {
     if (!chat || !canal || enviando) return false;
+    const tarea = esTarea(texto) && chat.tarea;
+    const local = tarea ? null : mensajeProvisional({
+      canal, texto, yo: ctx?.estado?.yo, marca: opciones.marca ?? (opciones.urgente ? 'urgente' : null),
+      respondeA: cita ? { id: cita.id, texto: cita.texto, ...(cita.autorId ? { autorId: cita.autorId } : {}), ...(cita.autorNombre ? { autorNombre: cita.autorNombre } : {}) } : null,
+    });
     setEnviando(true);
-    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto, opciones) : await chat.enviar(canal, texto, opciones);
+    if (local) {
+      setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [local]) } : previo));
+      alEnviar?.();
+    }
+    const r = tarea ? await chat.tarea(canal, texto, opciones) : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) {
+      setAviso(r.error);
+      if (local) setMensajes((previo) => ({ ...previo, lista: quitarMensaje(previo.lista, local.id) }));
+      return false;
+    }
     setAviso(null);
-    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [r.mensaje], { deId: local?.id }) } : previo));
+    if (!local) alEnviar?.();
     void ctx?.cargarEstado();
     return true;
   };
