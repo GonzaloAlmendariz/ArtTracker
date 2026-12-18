@@ -150,10 +150,10 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   );
 }
 
-function Grupo({ id, titulo, items, vacio, ...props }) {
+function Grupo({ id, titulo, items, vacio, sinTitulo = false, ...props }) {
   return (
     <section className="revision-grupo" aria-label={titulo} data-grupo={id}>
-      <h3 className="micro-label">{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
+      <h3 className={sinTitulo ? 'sr-only' : 'micro-label'}>{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
       {items.length ? (
         <ul className="revision-lista">
           {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary' })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onAbrir={() => props.onAbrir(item)} />)}
@@ -166,10 +166,14 @@ function Grupo({ id, titulo, items, vacio, ...props }) {
 function RegionRevision({ title, label, vacio, grupos, acciones }) {
   const conItems = grupos.filter((grupo) => grupo.items.length > 0);
   if (!conItems.length) return null;
+  // Una región de un solo grupo no repite cabecera: el grupo pasa a ser la
+  // descripción de la región y su cuenta va a la derecha del título.
+  const unico = grupos.length === 1 ? grupos[0] : null;
   return (
-    <ViewRegion title={title} label={label} flush bodyClassName="revision-region-cuerpo">
+    <ViewRegion title={title} label={label} flush bodyClassName="revision-region-cuerpo"
+      description={unico?.titulo} meta={unico ? <span className="tnum">{unico.items.length}</span> : undefined}>
       {conItems.length
-        ? conItems.map((grupo) => <Grupo key={grupo.id} {...grupo} vacio="" {...acciones} />)
+        ? conItems.map((grupo) => <Grupo key={grupo.id} {...grupo} sinTitulo={Boolean(unico)} vacio="" {...acciones} />)
         : <p className="revision-vacio">{vacio}</p>}
     </ViewRegion>
   );
