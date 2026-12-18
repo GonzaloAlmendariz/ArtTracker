@@ -261,6 +261,21 @@ const definiciones = [
     resumen: (a, d) => `Mover «${nombreDe(actividad(d, a.tipo, a.id))}»${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
+    nombre: 'actividad.renombrar',
+    grupo: 'plan',
+    titulo: 'Cambiar el nombre de una actividad',
+    descripcion: 'Cambia el nombre de una macro o micro, por ejemplo para que diga qué se entrega. No toca fechas, responsables ni avance.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, nombre: TEXTO(200, 'Nombre nuevo') }, ['tipo', 'id', 'nombre']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const nombre = a.nombre.trim();
+      if (!nombre) falla('El nombre no puede quedar vacío', 'invalida');
+      if (nombre === actual.nombre) falla('La actividad ya se llama así', 'sin_efecto');
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nombre });
+    },
+    resumen: (a, d) => `Renombrar «${nombreDe(actividad(d, a.tipo, a.id))}» como «${a.nombre.trim()}»`,
+  },
+  {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',

@@ -38,6 +38,17 @@ test('un agente no puede pedir una operación destructiva; la interfaz sí', () 
   assert.ok(!ui.datos.macros.some((x) => x.id === m.id));
 });
 
+test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
+  const d = datos();
+  const mi = d.micros.find((x) => x.estado !== 'hecha');
+  const r = aplicar(d, { op: 'actividad.renombrar', args: { tipo: 'micro', id: mi.id, nombre: '  Entrega final de las tablas ' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nueva = r.datos.micros.find((x) => x.id === mi.id);
+  assert.equal(nueva.nombre, 'Entrega final de las tablas');
+  assert.equal(nueva.fecha, mi.fecha);
+  assert.equal(previsualizar(r.datos, { op: 'actividad.renombrar', args: { tipo: 'micro', id: mi.id, nombre: 'Entrega final de las tablas' } }, ctx).codigo, 'sin_efecto');
+});
+
 test('macro.retirar: un agente quita una macro vacía confirmando su nombre', () => {
   const d = datos();
   const p = d.proyectos.find((x) => d.macros.some((m) => m.proyectoId === x.id) && x.estado !== 'finalizado') ?? d.proyectos[0];
