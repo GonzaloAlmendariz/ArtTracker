@@ -117,7 +117,7 @@
   position: fixed; inset: 0; z-index: 2147482999;
   background: rgb(0 0 0 / .32);
   pointer-events: none;
-  animation: fondo-se-aclara var(--hoja-dur) var(--ease-std) forwards;
+  animation: fondo-se-aclara var(--hoja-dur) var(--ease-sale) forwards;
 }
 @media (max-width: 767px) {
   [popover="auto"].globo-saliente:not(:popover-open) { animation: hoja-baja var(--hoja-dur) var(--ease-sale) forwards; }
@@ -125,4 +125,46 @@
 @media (prefers-reduced-motion: reduce) {
   [popover].globo-saliente:not(:popover-open),
   [popover="auto"].globo-saliente:not(:popover-open) { animation: fondo-se-aclara var(--dur-fast) linear forwards; }
+}
+
+/* Copia del diálogo que se cierra (lib/salida-dialogos.js): hace el camino
+   de su entrada al revés (Astryx entra desde el botón con --dialog-dir-x/-y,
+   escala .95, 375 ms), con la curva invertida; el fondo se aclara a la par. */
+@keyframes dialogo-sale {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate(var(--dialog-dir-x, 0px), var(--dialog-dir-y, 16px)) scale(.95); }
+}
+dialog.dialogo-saliente {
+  pointer-events: none;
+  animation: dialogo-sale var(--duration-medium-max, 375ms) var(--ease-sale, ease-in) both;
+}
+.dialogo-saliente-fondo {
+  position: fixed; inset: 0; z-index: 2147483000;
+  pointer-events: none;
+  animation: fondo-se-aclara var(--duration-medium-max, 375ms) var(--ease-sale, ease-in) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.dialogo-saliente { animation: fondo-se-aclara var(--dur-base) linear both; }
+  .dialogo-saliente-fondo { animation-duration: var(--dur-base); }
+}
+
+/* Lo que se despliega (<details>: «Ver más», secciones plegables) abre y
+   cierra con su alto, en vez de saltar. Donde el navegador no sabe animar
+   `height: auto` ni ::details-content, se abre como siempre. */
+@supports selector(::details-content) {
+  /* Solo aquí: en :root haría animar cualquier otro `auto` de la app. */
+  details { interpolate-size: allow-keywords; }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+  details[open]::details-content { height: auto; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content { transition: none; }
+  }
 }

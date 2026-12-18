@@ -30,9 +30,12 @@ import './app/movimiento.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
+import { instalarSalidaDeDialogos } from './lib/salida-dialogos.js';
 
 // Safari no sabe animar la salida de un globo con CSS: se hace con una copia.
 instalarSalidaDeGlobos();
+// Los diálogos se cierran con su entrada al revés (copia que sale).
+instalarSalidaDeDialogos();
 
 const THEME_STORAGE_KEY = 'arttracker:tema';
 function temaInicial() {

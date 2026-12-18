@@ -259,7 +259,7 @@
     }
     [popover="auto"]:not(:popover-open) { translate: 0 100%; opacity: 1; scale: 1; }
     [popover="auto"]::backdrop {
-      transition: background-color var(--hoja-dur) var(--ease-std), display var(--hoja-dur) allow-discrete, overlay var(--hoja-dur) allow-discrete;
+      transition: background-color var(--hoja-dur) var(--ease-sale), display var(--hoja-dur) allow-discrete, overlay var(--hoja-dur) allow-discrete;
     }
     [popover="auto"]:not(:popover-open)::backdrop { background-color: transparent; }
     @starting-style { [popover="auto"]:popover-open::backdrop { background-color: transparent; } }
