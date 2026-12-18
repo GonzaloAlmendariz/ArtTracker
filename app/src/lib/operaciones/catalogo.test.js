@@ -78,6 +78,26 @@ test('macro.retirar no quita macros con micros, entregables o avance', () => {
   if (conEntregable) assert.equal(previsualizar(d, { op: 'macro.retirar', args: { id: conEntregable.id, nombre: conEntregable.nombre } }, ctx).codigo, 'conflicto');
 });
 
+test('macro.retirar con conMicros se lleva micros y entregables si nada empezó', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => d.macros.some((m) => m.proyectoId === x.id) && x.estado !== 'finalizado') ?? d.proyectos[0];
+  let r = aplicar(d, { op: 'macro.crear', args: { proyectoId: p.id, nombre: 'Mudanza', inicio: HOY, fin: '2026-07-24' } }, ctx);
+  const macroId = r.id;
+  r = aplicar(r.datos, { op: 'micro.crear', args: { macroId, nombre: 'Borrador', fecha: HOY, dias: 1 } }, ctx);
+  const microId = r.id;
+  r = aplicar(r.datos, { op: 'entregable.crear', args: { proyectoId: p.id, nombre: 'Informe', microId } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const base = r.datos;
+  assert.equal(previsualizar(base, { op: 'macro.retirar', args: { id: macroId, nombre: 'Mudanza' } }, ctx).codigo, 'conflicto');
+  const fuera = aplicar(base, { op: 'macro.retirar', args: { id: macroId, nombre: 'Mudanza', conMicros: true } }, ctx);
+  assert.equal(fuera.ok, true, JSON.stringify(fuera.errores));
+  assert.ok(!fuera.datos.macros.some((m) => m.id === macroId));
+  assert.ok(!fuera.datos.micros.some((m) => m.id === microId));
+  assert.ok(!fuera.datos.proyectos.find((x) => x.id === p.id).entregables.some((e) => e.microId === microId || e.nombre === 'Informe'));
+  const conPaso = { ...base, micros: base.micros.map((m) => (m.id === microId ? { ...m, pasos: [{ id: 'pa', texto: 'x', hecho: true }] } : m)) };
+  assert.equal(previsualizar(conPaso, { op: 'macro.retirar', args: { id: macroId, nombre: 'Mudanza', conMicros: true } }, ctx).codigo, 'conflicto');
+});
+
 test('valida la entrada con mensajes claros', () => {
   const r = previsualizar(datos(), { op: 'macro.crear', args: { proyectoId: 'x', nombre: '', inicio: '2026-02-30', extra: 1 } }, ctx);
   assert.equal(r.codigo, 'invalida');

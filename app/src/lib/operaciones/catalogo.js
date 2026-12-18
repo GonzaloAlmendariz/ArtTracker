@@ -104,6 +104,14 @@ const faseDe = (p, fecha) => {
   return fases.find((e) => e.inicio <= fecha && fecha <= e.fin) ?? fases.find((e) => fecha < e.inicio) ?? fases.at(-1) ?? null;
 };
 const nombreDe = (x) => x?.nombre ?? x?.titulo ?? x?.id;
+const partesDeMacro = (d, id) => {
+  const macro = actividad(d, 'macro', id);
+  const micros = (d.micros ?? []).filter((mi) => mi.macroId === macro.id);
+  const idsMicro = new Set(micros.map((mi) => mi.id));
+  const proyecto = (d.proyectos ?? []).find((p) => p.id === macro.proyectoId);
+  const entregables = (proyecto?.entregables ?? []).filter((e) => e.macroId === macro.id || (e.microId && idsMicro.has(e.microId)));
+  return { macro, micros, entregables };
+};
 
 // ── Catálogo ───────────────────────────────────────────────────────────────
 // construir(args, datos, ctx) → producer (datos) => datos. `resumen` dice en
@@ -968,31 +976,49 @@ const definiciones = [
     construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id) : mut.delMicro(a.id); },
     resumen: (a, d) => `Eliminar «${nombreDe(actividad(d, a.tipo, a.id))}»`,
   },
-  // Única baja que un agente puede pedir: una macro vacía (sin micros, sin
-  // entregables, sin avance), confirmada con su nombre exacto. Lo que se pierde
-  // es nombre, fechas y responsables, y queda en el registro de actividad.
+  // Única baja que un agente puede pedir: una macro sin avance, confirmada con
+  // su nombre exacto. Con «conMicros» se lleva también sus micros y los
+  // entregables que cuelgan de ella, siempre que nada haya empezado: micros
+  // pendientes sin pasos hechos y entregables pendientes sin envíos. Lo que se
+  // pierde queda descrito en el registro de actividad.
   {
     nombre: 'macro.retirar',
     grupo: 'plan',
-    titulo: 'Quitar una macro vacía',
-    descripcion: 'Quita del plan una macro sin micros, sin entregables y sin avance. Pide su nombre exacto como confirmación.',
+    titulo: 'Quitar una macro sin avance',
+    descripcion: 'Quita del plan una macro que no empezó. Sin «conMicros» solo quita macros vacías; con «conMicros: true» se lleva sus micros y entregables si ninguno empezó. Pide su nombre exacto como confirmación.',
     publica: true,
-    retira: 'macros',
-    esquema: objeto({ id: ID, nombre: TEXTO(200, 'Nombre exacto de la macro, como confirmación') }, ['id', 'nombre']),
+    retira: ['macros', 'micros', 'entregables'],
+    esquema: objeto({
+      id: ID,
+      nombre: TEXTO(200, 'Nombre exacto de la macro, como confirmación'),
+      conMicros: { type: 'boolean', description: 'Quitar también sus micros y entregables, si ninguno empezó' },
+    }, ['id', 'nombre']),
     construir: (a, d) => {
-      const macro = actividad(d, 'macro', a.id);
+      const { macro, micros, entregables } = partesDeMacro(d, a.id);
       if (macro.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la macro se llama «${macro.nombre}»`, 'conflicto');
-      if ((d.micros ?? []).some((mi) => mi.macroId === macro.id)) falla('La macro tiene micros: quítala desde la app', 'conflicto');
-      const proyecto = (d.proyectos ?? []).find((p) => p.id === macro.proyectoId);
-      if ((proyecto?.entregables ?? []).some((e) => e.macroId === macro.id)) falla('La macro tiene entregables: quítala desde la app', 'conflicto');
-      if ((macro.estado ?? 'pendiente') !== 'pendiente') falla('La macro ya empezó: quítala desde la app', 'conflicto');
-      if ((macro.pasos ?? []).some((paso) => paso.hecho)) falla('La macro tiene pasos hechos: quítala desde la app', 'conflicto');
-      return mut.delMacro(macro.id);
+      if (!a.conMicros && micros.length) falla('La macro tiene micros: pide «conMicros» o quítala desde la app', 'conflicto');
+      if (!a.conMicros && entregables.length) falla('La macro tiene entregables: pide «conMicros» o quítala desde la app', 'conflicto');
+      const empezada = (x) => (x.estado ?? 'pendiente') !== 'pendiente' || (x.pasos ?? []).some((paso) => paso.hecho);
+      if (empezada(macro)) falla('La macro ya tiene avance: quítala desde la app', 'conflicto');
+      const micro = micros.find(empezada);
+      if (micro) falla(`La micro «${micro.nombre}» ya tiene avance: quítala desde la app`, 'conflicto');
+      const entregable = entregables.find((e) => (e.estado ?? 'pendiente') !== 'pendiente' || (e.rondas ?? []).length || (e.versiones ?? []).length);
+      if (entregable) falla(`El entregable «${entregable.nombre}» ya tiene avance: quítalo desde la app`, 'conflicto');
+      return (datos) => {
+        let r = datos;
+        for (const e of entregables) r = mut.delSub(macro.proyectoId, 'entregables', e.id)(r);
+        for (const mi of micros) r = mut.delMicro(mi.id)(r);
+        return mut.delMacro(macro.id)(r);
+      };
     },
     resumen: (a, d) => `Quitar la macro «${nombreDe(actividad(d, 'macro', a.id))}»`,
     detalle: (a, d) => {
-      const m = actividad(d, 'macro', a.id);
-      return [`Tenía: del ${m.inicio} al ${m.fin}, responsables ${(m.responsableIds ?? []).join(', ') || 'ninguno'}`];
+      const { macro: m, micros, entregables } = partesDeMacro(d, a.id);
+      return [
+        `Tenía: del ${m.inicio} al ${m.fin}, responsables ${(m.responsableIds ?? []).join(', ') || 'ninguno'}`,
+        ...micros.map((mi) => `Micro «${mi.nombre}» del ${mi.fecha}`),
+        ...entregables.map((e) => `Entregable «${e.nombre}»`),
+      ];
     },
   },
   {
