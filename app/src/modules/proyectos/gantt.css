@@ -2018,7 +2018,7 @@
 }
 /* Un solapamiento entre dependencias se marca en rojo solo con «Resaltar
    fechas críticas»; el resto del tiempo es un trazo punteado gris. */
-.gantt-dependencies > path.is-conflict.is-suave { stroke: color-mix(in srgb, var(--text-soft) 42%, transparent); stroke-width: 1; }
+.gantt-dependencies > path.is-conflict.is-suave:not(.is-resaltada) { stroke: color-mix(in srgb, var(--text-soft) 42%, transparent); stroke-width: 1; }
 /* Sin números en el fin de semana, su celda oscura en la cabecera se leía como
    bloques sueltos: en Meses toma el mismo tono suave que las columnas. */
 .gantt-scroll.is-panorama .gantt-dia.is-finde { background: var(--gantt-finde, transparent); }
