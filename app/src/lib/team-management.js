@@ -140,6 +140,39 @@ export function inicialesDe(nombre) {
     .join('');
 }
 
+// Iniciales que no repiten las de otra persona activa: «GA» para dos
+// personas confunde en el cronograma y en el chat. Prueba primero las dos
+// iniciales clásicas, luego nombre con dos letras («GO»), luego tres letras.
+export function inicialesUnicas(nombre, responsables = [], exceptoId = null) {
+  const base = inicialesDe(nombre);
+  const usadas = new Set(lista(responsables)
+    .filter((item) => item && item.id !== exceptoId && item.estado !== 'retirado')
+    .map((item) => String(item.iniciales ?? '').toUpperCase()));
+  if (!base || !usadas.has(base)) return base;
+  const palabras = String(nombre ?? '').trim().split(/\s+/).filter(Boolean);
+  const [primera = '', segunda = ''] = palabras;
+  const candidatas = [
+    primera.slice(0, 2),
+    `${primera[0] ?? ''}${segunda.slice(0, 2)}`,
+    `${primera.slice(0, 2)}${segunda[0] ?? ''}`,
+    primera.slice(0, 3),
+  ].map((texto) => texto.toUpperCase()).filter((texto) => texto.length >= 2);
+  return candidatas.find((texto) => !usadas.has(texto)) ?? base;
+}
+
+// Nombre corto para mostrar a una persona donde no cabe el nombre completo
+// (cronograma): el primer nombre; si otra persona activa comparte ese primer
+// nombre, se suma la inicial del apellido («Gabriel A.»).
+export function nombreCorto(responsable, responsables = []) {
+  const palabras = String(responsable?.nombre ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!palabras.length) return '';
+  const primero = palabras[0];
+  const repetido = lista(responsables).some((otro) => otro && otro.id !== responsable.id
+    && otro.estado !== 'retirado'
+    && String(otro.nombre ?? '').trim().split(/\s+/)[0]?.toLowerCase() === primero.toLowerCase());
+  return repetido && palabras[1] ? `${primero} ${palabras[1][0].toUpperCase()}.` : primero;
+}
+
 export function responsablesPorGrupo(data, filtroGrupoId) {
   const responsables = responsablesActivos(data);
   if (!filtroGrupoId || filtroGrupoId === FILTRO_EQUIPO_TODOS) return responsables;

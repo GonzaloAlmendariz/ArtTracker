@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   datosCargaPorGrupo, FILTRO_EQUIPO_SIN_GRUPO, referenciasHistoricasResponsable,
   referenciasOperativasResponsable, referenciasResponsable, responsablesActivos,
+  inicialesUnicas, nombreCorto,
 } from './team-management.js';
 import { migrarDatos, normalizarCorreo } from './domain.js';
 import {
@@ -214,4 +215,35 @@ test('migrarDatos conserva el correo normalizado y quita uno vacío', () => {
   assert.equal(migrado.responsables[1].correo, 'luis@ejemplo.pe');
   assert.equal(Object.hasOwn(migrado.responsables[2], 'correo'), false);
   assert.deepEqual(migrarDatos(structuredClone(migrado)).responsables, migrado.responsables);
+});
+
+test('iniciales distintas para dos personas con las mismas iniciales', () => {
+  const equipo = [{ id: 'r1', nombre: 'Gabriel Ancajima', iniciales: 'GA', estado: 'activo' }];
+  assert.equal(inicialesUnicas('Gonzalo Almendariz', equipo), 'GO');
+  assert.equal(inicialesUnicas('Gabriel Ancajima', equipo, 'r1'), 'GA');
+  assert.equal(inicialesUnicas('Ulises Paz', equipo), 'UP');
+  const retirado = [{ id: 'r2', nombre: 'Gino Arce', iniciales: 'GA', estado: 'retirado' }];
+  assert.equal(inicialesUnicas('Gonzalo Almendariz', retirado), 'GA');
+});
+
+test('addResponsable y updResponsable no repiten iniciales y las conservan al cambiar el rol', () => {
+  let d = migrarDatos({});
+  d = addResponsable({ nombre: 'Gabriel Ancajima' })(d);
+  d = addResponsable({ nombre: 'Gonzalo Almendariz' })(d);
+  const [gabriel, gonzalo] = d.responsables.slice(-2);
+  assert.equal(gabriel.iniciales, 'GA');
+  assert.equal(gonzalo.iniciales, 'GO');
+  d = updResponsable(gabriel.id, { rol: 'analista' })(d);
+  assert.equal(d.responsables.find((r) => r.id === gabriel.id).iniciales, 'GA');
+});
+
+test('nombre corto: primer nombre, con inicial del apellido si se repite', () => {
+  const equipo = [
+    { id: 'a', nombre: 'Gabriel Ancajima' },
+    { id: 'b', nombre: 'Gabriel Soto' },
+    { id: 'c', nombre: 'Ulises Paz' },
+  ];
+  assert.equal(nombreCorto(equipo[0], equipo), 'Gabriel A.');
+  assert.equal(nombreCorto(equipo[2], equipo), 'Ulises');
+  assert.equal(nombreCorto({ id: 'x', nombre: '' }, equipo), '');
 });

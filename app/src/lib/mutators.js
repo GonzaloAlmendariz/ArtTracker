@@ -8,7 +8,7 @@ import { calcularConflictosParaEvento } from './calendar-conflicts.js';
 import { migrarIcono } from './iconos-proyecto.js';
 import { fechaRevisionPlan, planRecuperacion } from './health-actions.js';
 import {
-  inicialesDe, referenciasOperativasResponsable, responsablesActivos,
+  inicialesUnicas, referenciasOperativasResponsable, responsablesActivos,
 } from './team-management.js';
 import { normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
@@ -2206,7 +2206,7 @@ export const addResponsable = ({ nombre, rol, grupoId, correo }) => (d) => {
     ...d,
     responsables: [...d.responsables, {
       id: uid('r'), nombre: nombreLimpio, rol: rolSeguro,
-      grupoId: grupoEquipoValido(d, grupoId), iniciales: inicialesDe(nombreLimpio),
+      grupoId: grupoEquipoValido(d, grupoId), iniciales: inicialesUnicas(nombreLimpio, d.responsables),
       ...(correoLimpio ? { correo: correoLimpio } : {}),
       estado: 'activo', retiradoEn: null,
     }],
@@ -2221,7 +2221,11 @@ export const updResponsable = (id, patch) => (d) => {
     ? actual.rol : patch.rol;
   const grupoId = patch.grupoId === undefined ? actual.grupoId ?? null : grupoEquipoValido(d, patch.grupoId);
   if (!nombre) return d;
-  const cambios = { nombre, rol, grupoId, iniciales: inicialesDe(nombre) };
+  // Si el nombre no cambió se conservan sus iniciales: así no le cambian a
+  // alguien las suyas por editar su rol.
+  const iniciales = nombre === actual.nombre && actual.iniciales
+    ? actual.iniciales : inicialesUnicas(nombre, d.responsables, id);
+  const cambios = { nombre, rol, grupoId, iniciales };
   if (patch.correo === undefined) {
     return { ...d, responsables: patchList(d.responsables, id, cambios) };
   }
