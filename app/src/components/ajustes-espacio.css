@@ -133,6 +133,22 @@
 .espacio-lista-filas.is-ordenable ~ .espacio-lista-agregar { padding-left: calc(var(--space-5) + var(--space-1)); }
 .espacio-lista-sumar { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
+/* Filas quietas (18 dic): cada elemento se lee como texto con su línea, no
+   como una pila de cajas de formulario. El borde del campo aparece al pasar
+   el mouse o al escribir; quitar se ve al acercarse a la fila. */
+.espacio-lista-filas { gap: 0; }
+.espacio-lista-fila { border-bottom: 1px solid var(--border); }
+.espacio-lista-fila:last-child { border-bottom: 0; }
+.espacio-lista-fila .astryx-text-input:not(:hover, :focus-within) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .espacio-lista-fila .espacio-lista-acciones { opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
+  .espacio-lista-fila:is(:hover, :focus-within) .espacio-lista-acciones { opacity: 1; }
+}
+
 /* Desplegable de una pauta o un paso tipo. */
 .espacio-desplegable + .espacio-desplegable { border-top: 1px solid var(--border); padding-top: var(--space-2); }
 .espacio-desplegable > summary {
