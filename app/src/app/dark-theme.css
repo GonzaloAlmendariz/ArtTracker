@@ -333,3 +333,16 @@
   --vidrio-riel-canto: rgb(255 255 255 / 0.12);
   --vidrio-riel-burbuja: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%);
 }
+
+/* Aviso (toast) en oscuro (18 dic): Astryx lo invierte y salía como una
+   tarjeta blanca abajo a la izquierda. Pasa a la superficie flotante, en el
+   esquema oscuro, como menús y globos. */
+:root[data-theme="dark"] .astryx-toast * { color-scheme: dark; }
+/* La capa de contenido del aviso fija su tinta en negro: hereda la del tema. */
+:root[data-theme="dark"] .astryx-toast > * { color: inherit; }
+:root[data-theme="dark"] .astryx-toast {
+  color-scheme: dark;
+  background: var(--surface-flotante);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), var(--shadow-popover);
+}
