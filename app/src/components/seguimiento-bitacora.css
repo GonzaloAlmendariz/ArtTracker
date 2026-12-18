@@ -1,15 +1,9 @@
-.seguimiento-panel {
-  width: var(--column-inspector-max); min-width: 0; min-height: 0;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr);
-  padding: var(--space-3);
-  overflow: hidden;
-  background: var(--surface);
-}
-.page-frame:has(.seguimiento-panel) .bitacora-header { max-width: calc(var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-roomy)); }
+/* La región es la de todas las pestañas de la Bitácora (ViewRegion): la
+   lista va de borde a borde en su cuerpo, que es el dueño del scroll. */
+.seguimiento-panel { min-width: 0; min-height: 0; }
 /* H-6: el título del panel usa el rol canónico .section-title (sin tamaños locales). */
-.seguimiento-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 /* Cifras en línea (U38): antes, tres recuadros que repetían el título. */
-.seguimiento-metricas { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0; }
+.seguimiento-metricas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--space-1) var(--space-4); }
 .seguimiento-metricas > span, .seguimiento-metricas > button { display: inline-flex; align-items: baseline; gap: var(--space-1); padding: 0; border: 0; background: none; color: var(--text-faint); font-size: var(--text-caption); }
 .seguimiento-metricas > button { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
 .seguimiento-metricas strong { color: var(--text); font-size: var(--text-note); line-height: 1.2; }
@@ -22,22 +16,19 @@
   min-height: 0;
   display: grid;
   align-content: start;
-  margin-inline: calc(var(--space-3) * -1);
-  border-top: 1px solid var(--border);
   overflow-y: auto;
   overscroll-behavior: contain;
   container: seguimiento-lista / inline-size;
 }
-.seguimiento-lista:has(> .seguimiento-vacio:only-child) { align-content: stretch; border-top: 0; }
 .seguimiento-fila {
   --seguimiento-rail: transparent;
   min-width: 0;
   display: grid;
+  /* Campos al ancho de su texto más largo («Requiere acción», «Sin
+     responsable», «vie 26 feb 2027»): a todo el ancho ya no se recortan. */
   grid-template-columns:
     minmax(0, 1fr)
-    calc(var(--column-label) + var(--space-5))
-    calc(var(--column-label) + var(--space-5))
-    calc(var(--column-label) + var(--space-3))
+    repeat(3, calc(var(--column-label) + var(--space-9)))
     auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
@@ -131,16 +122,11 @@
    franja propia: la casilla y la acción flanquean el texto. */
 .seguimiento-compromiso > .seguimiento-fila-asunto { grid-column: auto; }
 .seguimiento-cumplir { margin-top: var(--space-1); }
-.seguimiento-vacio { min-height: calc(var(--column-context) - 2px); display: grid; place-items: center; align-content: center; gap: var(--space-1); padding: var(--space-4); text-align: center; color: var(--text-faint); }
-.seguimiento-vacio > svg { width: var(--space-6); height: var(--space-6); color: var(--primary); }
-.seguimiento-vacio strong { color: var(--text-soft); font-size: var(--text-caption); }
-.seguimiento-vacio p { font-size: var(--text-kpi-label); line-height: 1.4; }
 
 @media (min-width: 1280px) and (min-height: 780px) {
   .seguimiento-metricas > span,
   .seguimiento-metricas > button { font-size: var(--text-micro); }
-  .seguimiento-vacio p { font-size: var(--text-micro); }
-}
+  }
 
 /* M13: el compromiso cumplido se marca, espera y sale con un fundido. */
 @keyframes seguimiento-sale { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }

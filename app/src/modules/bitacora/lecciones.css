@@ -1,14 +1,17 @@
 /* Lecciones aprendidas: el proceso arriba como una franja de etapas y, debajo,
    las lecciones agrupadas por etapa en tarjetas de lectura. Verde = funcionó,
    ámbar = por mejorar; el color va en el filo y en la etiqueta, no en el texto. */
-.lecciones { display: grid; gap: var(--space-4); align-content: start; min-height: 0; }
+.lecciones { display: grid; min-height: 0; height: 100%; }
+/* Una región como las otras pestañas: llena el alto; dentro, el proceso como
+   franja sin caja propia y, debajo, los grupos. */
+.lecciones-region { min-height: 0; }
+.lecciones-region-cuerpo:not(.view-region-body--center) { display: grid; gap: var(--space-4); align-content: start; }
 
 .lecciones-proceso {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   flex-wrap: wrap;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius-card);
-  background: var(--surface);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 .lecciones-proceso ol {
   display: flex; flex-wrap: wrap; gap: var(--space-1);
@@ -118,5 +121,5 @@
 .leccion-form-etapa { flex: 1 1 var(--field-min-compact); min-width: 0; }
 
 /* El cuerpo de la vista es el que se desplaza: el marco de página recorta. */
-.bitacora-lecciones-body { min-height: 0; overflow-y: auto; }
+.bitacora-lecciones-body { min-height: 0; }
 .leccion-form-tipo { justify-self: start; }

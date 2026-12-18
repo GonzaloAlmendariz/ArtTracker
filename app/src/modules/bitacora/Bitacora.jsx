@@ -209,7 +209,6 @@ export default function Bitacora({
         title="Bitácora"
         // En Entradas el conteo ya va en «Entradas por fecha»; repetirlo aquí lo
         // bajaba a una segunda fila bajo los botones en 1180 px.
-        meta={seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
           <>
             {automaticas > 0 && (
@@ -268,7 +267,11 @@ export default function Bitacora({
         )) : seccion === 'lecciones' ? (
           <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
         ) : (
-          <FiltroEnfoque data={data} alcance={enfoque.alcance} onAlcance={enfoque.setAlcance} />
+          // Mismos filtros que las demás pestañas: primero el proyecto.
+          <>
+            <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
+            <FiltroEnfoque data={data} alcance={enfoque.alcance} onAlcance={enfoque.setAlcance} />
+          </>
         )}
       />
       {seccion === 'registro' ? (
