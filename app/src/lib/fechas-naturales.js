@@ -6,6 +6,9 @@
 // argumento, para que las pruebas fijen el calendario en vez de depender del
 // día en que se ejecuten.
 import { addDays, fmtCorto, fmtLargo, hoyISO } from './domain.js';
+// Ciclo a propósito: transcripcion.js lee frases enteras («el martes pasado»,
+// «a mediados de enero») y aquí solo se usa al escribir, nunca al cargar.
+import { fechasDeTexto } from './transcripcion.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -142,6 +145,7 @@ export function fechaCompleta(consulta = '', hoy = hoyISO()) {
   return sugerenciasDeFecha(texto, hoy)[0] ?? null;
 }
 
+let leyendoFrase = false;
 export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
   const texto = normalizar(consulta);
   const encontradas = [];
@@ -177,6 +181,32 @@ export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
       // La semana siguiente también, para deshacer la ambigüedad de decir el
       // nombre del día en que uno ya está.
       sumar(addDays(proximo, 7));
+    }
+  }
+
+  // Solo el número del día («22», «el 22», «el día 5»): el próximo día con
+  // ese número y el del mes siguiente.
+  const soloDia = texto.match(/^(?:el\s+)?(?:dia\s+)?(\d{1,2})$/);
+  if (soloDia && !encontradas.length) {
+    const numero = Number(soloDia[1]);
+    const [anio, mes] = hoy.split('-').map(Number);
+    for (let salto = 0; salto < 3 && encontradas.length < 2; salto += 1) {
+      const a = anio + Math.floor((mes - 1 + salto) / 12);
+      const m = ((mes - 1 + salto) % 12) + 1;
+      const iso = `${a}-${String(m).padStart(2, '0')}-${String(numero).padStart(2, '0')}`;
+      if (numero >= 1 && new Date(a, m - 1, numero).getDate() === numero && iso >= hoy) sumar(iso);
+    }
+  }
+
+  // Una frase entera, como se diría en una nota: «lunes 22», «el martes
+  // pasado», «a mediados de enero», «dentro de 2 semanas». La misma lectura
+  // que Pegar correo y el reporte del día.
+  if (texto && !encontradas.length && !leyendoFrase) {
+    leyendoFrase = true;
+    try {
+      for (const f of fechasDeTexto(texto, hoy)) if (f.clase === 'fecha') sumar(f.valor);
+    } finally {
+      leyendoFrase = false;
     }
   }
 
