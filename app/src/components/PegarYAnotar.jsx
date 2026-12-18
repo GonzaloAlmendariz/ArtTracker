@@ -153,7 +153,8 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
               </p>
             )}
             <label className="field">
-              <span>Proyecto {tipo === 'reporte' ? '(el reporte puede traer varios)' : '(si lo dejas vacío, lo deduce)'}</span>
+              {/* Mismo rótulo que Escribir nota (18 dic); «Deducirlo del texto» ya dice qué pasa si no se elige. */}
+              <span>{tipo === 'reporte' ? 'Proyecto (el reporte puede traer varios)' : 'Proyecto, si el texto no lo dice'}</span>
               <select className="input" value={proyectoId} onChange={(event) => setProyectoId(event.target.value)}>
                 <option value="">Deducirlo del texto</option>
                 {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
