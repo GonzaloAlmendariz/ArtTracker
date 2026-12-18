@@ -36,9 +36,24 @@ export function deslizar(lista, d) {
     const r = fila.getBoundingClientRect();
     // Solo las que se ven (o entran a verse al subir): una lista larga no se anima entera.
     if (r.bottom + d < caja.top || r.top > caja.bottom) continue;
-    fila.animate(
-      [{ transform: `translateY(${d}px)` }, { transform: 'none' }],
+    // Si llega otro mensaje antes de que termine el deslizamiento anterior,
+    // se parte de donde la fila se ve ahora (lo que le faltaba más lo nuevo),
+    // para que no dé un salto al reiniciar.
+    const enCurso = desplazamientoEnCurso(fila);
+    for (const a of animaciones.get(fila) ?? []) a.cancel();
+    const animacion = fila.animate(
+      [{ transform: `translateY(${d + enCurso}px)` }, { transform: 'none' }],
       { duration: DURACION_DESLIZAR, easing: CURVA_DESLIZAR },
     );
+    animaciones.set(fila, [animacion]);
   }
+}
+
+const animaciones = new WeakMap();
+
+function desplazamientoEnCurso(fila) {
+  if (!animaciones.get(fila)?.some((a) => a.playState === 'running')) return 0;
+  const transform = getComputedStyle(fila).transform;
+  if (!transform || transform === 'none' || typeof DOMMatrixReadOnly !== 'function') return 0;
+  return new DOMMatrixReadOnly(transform).m42 || 0;
 }
