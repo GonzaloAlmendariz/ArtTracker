@@ -1378,11 +1378,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
-        <div className="ficha-cabecera-progreso">
-          {/* El porcentaje ya está en el encabezado («0% de avance»): aquí va
-              solo la barra, para leerlo de un vistazo. */}
-          <Progress pct={progresoProyecto(data, proyecto.id)} />
-        </div>
+        {/* El porcentaje ya está en el encabezado («0% de avance»): aquí va
+            solo la barra, para leerlo de un vistazo, y solo con algo hecho
+            (una barra vacía repite el 0 %). */}
+        {progresoProyecto(data, proyecto.id) > 0 && (
+          <div className="ficha-cabecera-progreso">
+            <Progress pct={progresoProyecto(data, proyecto.id)} />
+          </div>
+        )}
         {/* Enlaces externos como acciones de primera clase del expediente.
             Solo los que existen (tanda de estética, 12 dic): dos botones
             apagados «Sin enlace» eran ruido; se pegan en Datos del proyecto. */}

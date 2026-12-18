@@ -408,7 +408,8 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
           {resumen.conProblema > 0 && <div data-tono="danger"><dt>No van bien</dt><dd className="tnum">{resumen.conProblema}</dd></div>}
           {resumen.personasPendientes > 0 && <div><dt>Personas pendientes</dt><dd className="tnum">{resumen.personasPendientes}</dd></div>}
           </>)}
-          {sinTareas.length > 0 && (
+          {/* Si nadie tiene tareas, el vacío de abajo ya lo dice: no repetirlo. */}
+          {sinTareas.length > 0 && conTareas.length > 0 && (
             // Con avatar (el nombre, en su globo) y no una lista de nombres que se partía.
             <div className="cierre-sin-tareas"><dt>Sin tareas en curso hoy</dt><dd aria-label={sinTareas.map((persona) => persona.nombre).join(', ')}>{sinTareas.map((persona) => <Avatar key={persona.id} resp={persona} title={persona.nombre} />)}</dd></div>
           )}
