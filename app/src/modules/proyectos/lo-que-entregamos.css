@@ -69,3 +69,12 @@
     gap: var(--space-2);
   }
 }
+/* Sin nada que decir (sin entregas al cliente ni faltantes, 18 dic), la banda
+   solo trae sus botones: van en la misma fila que «Nuevo entregable» en vez
+   de bajar a una segunda fila con medio encabezado vacío. */
+@media (min-width: 768px) {
+  .insumos-lane-header:has(> .lo-que-entregamos.en-cabecera:not(:has(.lo-que-entregamos-copia > span))) { flex-wrap: nowrap; align-items: center; }
+  .insumos-lane-header > div:first-child { flex: 1 1 auto; }
+  .lo-que-entregamos.en-cabecera:not(:has(.lo-que-entregamos-copia > span)) { flex: 0 0 auto; }
+  .lo-que-entregamos.en-cabecera:not(:has(.lo-que-entregamos-copia > span)) > .lo-que-entregamos-copia { display: none; }
+}
