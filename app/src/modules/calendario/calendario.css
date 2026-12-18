@@ -1205,3 +1205,91 @@
 @media (max-height: 500px) and (pointer: coarse) {
   .cal-month-cuerpo { min-height: calc(6 * (var(--h-control) + 2 * var(--h-chip) + var(--h-badge) + var(--space-2))); }
 }
+
+/* Cruces de agenda (18 dic): sin pestaña. Si hay alguno, la cabecera lo dice
+   con tono de aviso, icono de palabra y número, y abre la lista. */
+.page-header-meta:has(.cal-ver-cruces) { display: inline-flex; align-items: center; gap: var(--space-3); }
+.cal-ver-cruces {
+  display: inline-flex; align-items: baseline; gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 0; border-radius: var(--radius-compact);
+  background: var(--warn-bg); color: var(--warn-fg);
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.cal-ver-cruces strong { font-weight: 600; }
+.cal-ver-cruces:hover { text-decoration: underline; text-underline-offset: 2px; }
+.cal-ver-cruces:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Periodos marcados (18 dic): tinte tenue en los días que cubren; el nombre
+   arriba a la izquierda donde empieza y al inicio de cada semana. Una fecha
+   marcada de un día lleva el mismo tinte algo más firme. */
+.cal-day.has-periodo { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), var(--surface-paper); }
+.cal-day.has-periodo.is-outside { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), color-mix(in srgb, var(--surface-2) 76%, var(--surface-paper)); }
+.cal-day.has-periodo:hover { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
+.cal-day.has-periodo:has(.es-fecha) { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
+.cal-day-periodo {
+  position: absolute; z-index: 1; top: var(--space-1); left: var(--space-2);
+  max-width: calc(100% - var(--space-8) - var(--space-2));
+  display: flex; align-items: center; height: var(--h-chip);
+  overflow: hidden; white-space: nowrap;
+  color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
+}
+.cal-week-allday-cell.has-periodo, .cal-week-hour-col.has-periodo { background-color: var(--periodo-tinte); }
+.cal-week-periodo { display: block; overflow: hidden; white-space: nowrap; color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
+
+/* Al pie del panel: los periodos del día elegido y el disparador. */
+.cal-periodo-control { display: grid; gap: var(--space-1); }
+.cal-periodo-control .cal-feriado-trigger { justify-self: center; }
+.cal-periodo-tag {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-nav-item); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--periodo-borde); border-radius: var(--radius-medium);
+  background: var(--periodo-tinte);
+}
+.cal-periodo-tag-copy { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.cal-periodo-tag-copy > i { width: var(--space-2); height: var(--space-2); flex: none; border-radius: var(--radius-pill); background: var(--periodo-fg); }
+.cal-periodo-tag-copy > span { min-width: 0; display: grid; }
+.cal-periodo-tag-copy strong { color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; overflow-wrap: anywhere; }
+.cal-periodo-tag-copy small { color: var(--text-faint); font-size: var(--text-micro); }
+.cal-periodo-form { display: grid; gap: var(--space-2); }
+.cal-periodo-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.cal-agenda-periodo { display: inline-flex; align-self: flex-start; margin-top: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
+
+/* De qué macro es una micro y quién la hace (dueño, 18 dic: «Entrega final
+   ¿de qué?»). La macro va delante, más suave; la persona al final. */
+.cal-event-macro { font-weight: 500; opacity: .78; }
+.cal-event-quien {
+  order: 3; flex: none; margin-left: auto;
+  display: inline-flex; align-items: center; gap: 4px;
+  color: color-mix(in srgb, var(--event-color) 60%, var(--text-soft)); font-weight: 500; white-space: nowrap;
+}
+.cal-event-quien .avatar { width: 16px; height: 16px; font-size: 8px; font-weight: 600; letter-spacing: 0; border-width: 1px; }
+
+/* Un día también es cápsula del color del proyecto (dueño, 18 dic: el punto
+   suelto «no convence»): misma forma que los tramos de varios días. */
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event {
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-color: color-mix(in srgb, var(--event-color) 22%, var(--border));
+  background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper));
+  color: color-mix(in srgb, var(--event-color) 70%, var(--text));
+}
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event::before { content: none; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event:hover { background: color-mix(in srgb, var(--event-color) 13%, var(--surface-paper)); }
+/* En celdas angostas el nombre de la persona cede: sigue en el globo y el detalle. */
+@container cal-mes (max-width: 1250px) {
+  .cal-month-segment[data-days="1"] .cal-event-quien > span { display: none; }
+}
+
+/* Nota opcional del evento, la macro o la micro. */
+.cal-nota { display: grid; gap: var(--space-1); justify-items: start; }
+.cal-nota > p { margin: 0; font-size: inherit; line-height: inherit; }
+.cal-nota-editor { display: grid; gap: var(--space-2); }
+.cal-nota-editor textarea { width: 100%; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
+.cal-nota-agregar {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: none;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; cursor: pointer;
+}
+.cal-nota-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.cal-nota-agregar:hover, .cal-nota-agregar:focus-visible { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }

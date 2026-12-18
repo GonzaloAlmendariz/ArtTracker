@@ -83,7 +83,7 @@ const ALIASES_SECCION = {
 
 const TITULO_SECCION = {
   hoy: 'Hoy',
-  'linea-tiempo': 'Cronograma general',
+  'linea-tiempo': 'Cronograma',
   'vista-general': 'Todos los proyectos',
   'resumen-operativo': 'Cómo van',
   coordinacion: 'Coordinación',

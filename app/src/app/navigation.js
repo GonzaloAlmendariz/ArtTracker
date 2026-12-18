@@ -56,8 +56,8 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
       '/cartera/proyectos-por-etapa',
     ],
   }),
-  section('linea-tiempo', 'Cronograma general', '/panorama/linea-tiempo', {
-    aliases: ['Línea de tiempo', 'Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
+  section('linea-tiempo', 'Cronograma', '/panorama/linea-tiempo', {
+    aliases: ['Cronograma general', 'Fechas', 'Línea de tiempo', 'Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
     legacyPaths: [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],

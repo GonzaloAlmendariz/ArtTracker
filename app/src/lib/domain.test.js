@@ -274,6 +274,7 @@ test('uno o varios entregables vinculados usan la macro como única fuente de fe
     id: 'macro:m-1', sourceId: 'm-1', sourceKind: 'macro', titulo: 'Informe final', tipo: 'actividad',
     fechaInicio: '2026-07-24', fechaFin: '2026-07-28', todoElDia: true, proyectoId: 'p-1',
     responsableIds: [], descripcion: 'Macro del cronograma · 2 entregables vinculados', color: '#123456',
+    nota: '', quienes: [], quienesIds: [],
     estado: 'pendiente', esEntregable: true, entregableId: 'd-1',
     entregableIds: ['d-1', 'd-3'], entregablesCount: 2,
   });
@@ -431,4 +432,19 @@ test('uid no repite ids aunque se pidan muchos en el mismo milisegundo', async (
   const ids = Array.from({ length: 5000 }, () => uid('m'));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.every((id) => /^m-[0-9a-z]+-[0-9a-z]+$/.test(id)));
+});
+
+test('calendario: la micro dice de qué macro es y quién la hace; macro y micro traen su nota', () => {
+  const data = {
+    proyectos: [{ id: 'p', nombre: 'P', color: '#123456', estado: 'activo', entregables: [], etapas: [] }],
+    responsables: [{ id: 'r1', nombre: 'Ulises Ramos' }],
+    macros: [{ id: 'm', proyectoId: 'p', nombre: 'Tablas de Acreditación', inicio: '2026-12-21', fin: '2026-12-30', responsableIds: ['r1'], nota: 'Con el formato nuevo' }],
+    micros: [{ id: 'u', proyectoId: 'p', macroId: 'm', nombre: 'Entrega final', fecha: '2026-12-23', dias: 1, responsableIds: ['r1'] }],
+    eventos: [], bitacora: [],
+  };
+  const eventos = derivarEventosCalendario(data);
+  const micro = eventos.find((e) => e.sourceKind === 'micro');
+  assert.equal(micro.macroNombre, 'Tablas de Acreditación');
+  assert.deepEqual(micro.quienes, ['Ulises']);
+  assert.equal(eventos.find((e) => e.sourceKind === 'macro').nota, 'Con el formato nuevo');
 });

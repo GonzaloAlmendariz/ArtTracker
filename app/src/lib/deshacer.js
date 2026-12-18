@@ -7,7 +7,7 @@ const COLECCIONES = ['bitacora', 'macros', 'micros'];
 // la bandeja de propuestas, el calendario, el equipo, el historial aparte y
 // las lecciones (una propuesta aceptada puede traer cualquiera de ellas).
 // Deshacer tras otro cambio revierte también eso.
-export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones'];
+export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones', 'periodos'];
 
 export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES) {
   if (!actual || !antes || !despues) return actual;

@@ -280,11 +280,24 @@ function conRespuestasSemana(datos, hoy) {
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
 // el camino con reunión («Lo conversado», «Desde la última reunión»).
+// Periodos marcados (18 dic): uno de baja carga que empieza en unos días y la
+// fecha de regreso, para ver el tinte en Calendario, Cronograma y Ramas.
+function conPeriodosMarcados(datos, hoy) {
+  return {
+    ...datos,
+    periodos: [
+      { id: 'periodo-demo-baja', nombre: 'Baja carga', inicio: addDays(hoy, 3), fin: addDays(hoy, 23), nota: '' },
+      { id: 'periodo-demo-vuelta', nombre: 'Volvemos', inicio: addDays(hoy, 24), fin: addDays(hoy, 24), nota: '' },
+    ],
+  };
+}
+
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
   const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
-  const datos = conRespuestasSemana(conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso, hoy);
+  const conPeriodos = conPeriodosMarcados(conCompromiso, hoy);
+  const datos = conRespuestasSemana(conReporte ? conReporteDelEquipo(conPeriodos, hoy) : conPeriodos, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;

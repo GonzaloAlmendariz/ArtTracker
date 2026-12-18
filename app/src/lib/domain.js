@@ -1169,6 +1169,10 @@ export function derivarEventosCalendario(data) {
     });
   }
 
+  // Quién hace cada tramo, por su primer nombre, para leerlo en la píldora.
+  const primerNombre = new Map(lista(data.responsables).map((r) => [r.id, String(r.nombre ?? '').trim().split(/\s+/)[0]]));
+  const quienes = (ids) => ids.map((id) => primerNombre.get(id)).filter(Boolean);
+  const nombreMacro = new Map(lista(data.macros).map((macro) => [macro.id, macro.nombre]));
   for (const macro of data.macros) {
     if (proyectosFinalizados.has(macro.proyectoId)) continue;
     const entregables = entregablesPorMacro.get(macro.id) ?? [];
@@ -1182,6 +1186,9 @@ export function derivarEventosCalendario(data) {
       sourceId: macro.id,
       sourceKind: 'macro',
       titulo: macro.nombre,
+      nota: macro.nota ?? '',
+      quienes: quienes(responsablesDeActividad(macro)),
+      quienesIds: responsablesDeActividad(macro).filter((id) => primerNombre.has(id)),
       tipo: 'actividad',
       fechaInicio: macro.inicio,
       fechaFin: macro.fin,
@@ -1213,6 +1220,12 @@ export function derivarEventosCalendario(data) {
       sourceId: micro.id,
       sourceKind: 'micro',
       titulo: micro.nombre,
+      // «Entrega final» sola no dice de qué es (dueño, 18 dic): la macro va
+      // delante en el calendario y en el detalle.
+      macroNombre: nombreMacro.get(micro.macroId) ?? '',
+      nota: micro.nota ?? '',
+      quienes: quienes(responsablesDeActividad(micro)),
+      quienesIds: responsablesDeActividad(micro).filter((id) => primerNombre.has(id)),
       tipo: 'actividad',
       fechaInicio: rango.inicio,
       fechaFin: rango.fin,
