@@ -1,6 +1,7 @@
 /* Tanda 4: pasos marcables, espera de una aprobación y aprobación final.
    El estado se dice con tono de fondo, icono y palabra, sin franjas laterales. */
 .pasos-actividad,
+.instrucciones-actividad,
 .espera-aprobacion,
 .aprobacion-final {
   margin: var(--space-1) var(--space-4) var(--space-2);
@@ -40,3 +41,7 @@
 .aprobacion-final.is-pendiente { border-color: color-mix(in srgb, var(--warn-fg) 30%, var(--border)); background: color-mix(in srgb, var(--warn-fg) 8%, var(--surface-paper)); }
 .aprobacion-final-proyecto { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .aprobacion-final-proyecto legend { margin-bottom: var(--space-1); padding: 0; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+
+/* Instrucciones: la nota de la actividad, en párrafos que respetan sus saltos. */
+.instrucciones-actividad small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.instrucciones-actividad p { margin: 0; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }

@@ -306,7 +306,10 @@ const marcasDeActividad = (limpia, original) => {
   const conPasos = Array.isArray(original?.pasos) && original.pasos.length
     ? { ...conHecha, pasos: original.pasos.map((paso) => ({ id: paso?.id, texto: paso?.texto, hecho: paso?.hecho === true })) }
     : conHecha;
-  const conMarca = marcaNoAplica(conPasos, original);
+  // Instrucciones (18 dic): la nota de la actividad dice qué se espera y dónde
+  // se entrega; el equipo la lee junto a sus pasos.
+  const conNota = typeof original?.nota === 'string' && original.nota.trim() ? { ...conPasos, nota: original.nota } : conPasos;
+  const conMarca = marcaNoAplica(conNota, original);
   return esperaActiva(original)
     ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
     : conMarca;

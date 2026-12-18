@@ -15,6 +15,29 @@ import './pasos-aprobacion.css';
 
 const nombreDe = (data, id) => (data?.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? null;
 
+// Instrucciones de una macro o micro: su nota (qué se espera, formato, dónde
+// se entrega). Una micro sin nota propia muestra la de su macro, para que el
+// borrador, la revisión y la entrega lleven las mismas indicaciones. Solo
+// lectura: la nota se escribe desde el calendario o por la API.
+export function InstruccionesActividad({ actividad, kind }) {
+  const { data } = useStore();
+  const propia = typeof actividad?.nota === 'string' ? actividad.nota.trim() : '';
+  const macro = kind === 'micro' && actividad?.macroId ? (data?.macros ?? []).find((m) => m.id === actividad.macroId) : null;
+  const deMacro = !propia && typeof macro?.nota === 'string' ? macro.nota.trim() : '';
+  const texto = propia || deMacro;
+  if (!texto) return null;
+  return (
+    <section className="instrucciones-actividad" aria-label="Instrucciones">
+      <header><small>{deMacro ? `Instrucciones de «${macro.nombre}»` : 'Instrucciones'}</small></header>
+      {texto.split(/\n{2,}/).map((parrafo, i) => (
+        <p key={i}>{parrafo.split('\n').map((linea, j, todas) => (
+          <span key={j}>{linea}{j < todas.length - 1 && <br />}</span>
+        ))}</p>
+      ))}
+    </section>
+  );
+}
+
 // Pasos de una macro o micro: se marcan aquí mismo; agregar, quitar y
 // guardar como pasos tipo se piden con un botón (separar lectura y edición).
 export function PasosActividad({ actividad, kind, readOnly = false }) {

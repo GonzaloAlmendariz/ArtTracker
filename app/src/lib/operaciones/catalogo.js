@@ -284,6 +284,20 @@ const definiciones = [
     resumen: (a, d) => `Renombrar «${nombreDe(actividad(d, a.tipo, a.id))}» como «${a.nombre.trim()}»`,
   },
   {
+    nombre: 'actividad.anotar',
+    grupo: 'plan',
+    titulo: 'Escribir las instrucciones de una actividad',
+    descripcion: 'Guarda la nota de una macro o micro: qué se espera, formato, criterio de listo y dónde se entrega. Una micro sin nota muestra la de su macro. Texto vacío la quita.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, nota: { type: 'string', maxLength: 2000, description: 'Texto de la nota; vacío la quita' } }, ['tipo', 'id', 'nota']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const nota = a.nota.trim();
+      if (nota === (actual.nota ?? '').trim()) falla('La actividad ya tiene esa nota', 'sin_efecto');
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nota });
+    },
+    resumen: (a, d) => `${a.nota.trim() ? 'Instrucciones en' : 'Quitar instrucciones de'} «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
