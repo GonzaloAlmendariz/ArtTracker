@@ -262,6 +262,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               </div>
               )}
             </section>
+            {(resumen.total > 0 || resumen.notasTotales > 0 || totalCompromisos > 0 || vencidos.length > 0) && (
             <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
               {/* Sin reuniones todavía (17 dic), «0 reuniones · 0 notas» no dice
                   nada: la banda deja solo lo que pide acción. */}
@@ -279,12 +280,10 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   <dt>{vencidos.length === 1 ? 'vencido' : 'vencidos'}</dt><dd className="tnum">{vencidos.length}</dd>
                 </div>
               )}
-              {pendientes.length > 0 && (
-              <div data-attention="">
-                <dt>por conversar</dt><dd className="tnum">{pendientes.length}</dd>
-              </div>
-              )}
+              {/* «N por conversar» ya es el título de la tarjeta de arriba, con
+                  la lista de proyectos: aquí lo repetía (18 dic). */}
             </dl>
+            )}
             {agendadas.length > 0 && (
               <section className="panel reuniones-agendadas" aria-label="Reuniones agendadas">
                 <header>
