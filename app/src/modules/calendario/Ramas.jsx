@@ -398,10 +398,11 @@ export default function Ramas() {
                 <span className="ramas-detalle-tipo">{elegido.kind === 'macro' ? 'Macro' : elegido.kind === 'micro' ? 'Micro' : 'Entregable'}</span>
                 <button type="button" className="icon-btn" onClick={() => setElegido(null)} aria-label="Cerrar detalle"><IconCerrar aria-hidden="true" /></button>
               </header>
-              <h2>{elegido.macroNombre ? `${elegido.macroNombre} · ${elegido.nombre}` : elegido.nombre}</h2>
+              {elegido.macroNombre && <p className="ramas-detalle-macro">{elegido.macroNombre}</p>}
+              <h2>{elegido.nombre}</h2>
               <dl>
                 <div><dt>Cuándo</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
-                {elegido.quienes?.length > 0 && <div><dt>Quién</dt><dd>{elegido.quienes.join(' y ')}</dd></div>}
+                {elegido.quienes?.length > 0 && <div><dt>Quién</dt><dd className="ramas-detalle-quien">{elegido.quienesIds?.length ? <Personas ids={elegido.quienesIds} nombres={elegido.quienes} personas={personas} /> : null}{elegido.quienesIds?.length > 1 || !elegido.quienesIds?.length ? <span>{elegido.quienes.join(' y ')}</span> : null}</dd></div>}
                 {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Atrasada' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
                 {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre} · {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}

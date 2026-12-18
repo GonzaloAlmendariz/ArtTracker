@@ -1535,12 +1535,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // (hitos y rangos del plan, sin hora en el dominio) y el eje de horas
   // (compromisos con franja horaria real).
   const eventosSemanaTodoDia = useMemo(() => filtrados.filter(esEventoTodoDia), [filtrados]);
-  const layoutSemana = useMemo(() => priorizarLayoutCalendario(
-    construirLayoutMes(eventosSemanaTodoDia, rangoSemana, { maxCarriles: 99 }),
-    rangoSemana,
-    conflictos,
-    { maxCarriles: 99 }
-  ), [eventosSemanaTodoDia, rangoSemana, conflictos]);
+  // En la semana todo cabe (sin tope de carriles): se ordena por tiempo, como
+  // en el mes de cada día, y lo que viene de antes o dura varios días queda
+  // arriba; lo de un solo día, debajo. Priorizar solo hace falta cuando hay
+  // que elegir qué se ve (el mes).
+  const layoutSemana = useMemo(
+    () => construirLayoutMes(eventosSemanaTodoDia, rangoSemana, { maxCarriles: 99 }),
+    [eventosSemanaTodoDia, rangoSemana]
+  );
   const bloquesSemana = useMemo(() => rangoSemana.map((fecha) =>
     apilarBloquesDia(filtrados.filter((evento) => esEventoConHora(evento) && dentroDia(evento, fecha)))
   ), [filtrados, rangoSemana]);
