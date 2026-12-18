@@ -328,6 +328,28 @@ acepte un miembro de fuera del dominio (pregunta a TI).
    token de refresco vence a los 7 días. Sin verificar, Google muestra un
    aviso al dar el permiso, pero para tu propia cuenta basta con aceptarlo.
 
+## Google Calendar y Meet (invitaciones de reuniones, 18 dic 2026)
+
+Al agendar una reunión (Reuniones › Otra reunión › Agendar reunión, o un
+evento del Calendario), la app puede crear el evento en Google Calendar con
+su enlace de Meet; Google envía la invitación a las personas elegidas (las del
+equipo con correo en Equipo y los correos escritos en «Otros invitados»).
+Cambiar fecha u hora avisa a los invitados; quitar el evento lo cancela.
+Código: `src/calendario-google.js`; en la app, `app/src/components/InvitacionGoogle.jsx`.
+
+Para activarlo (usa el mismo cliente web de Entrar con Google y Drive):
+
+1. Google Cloud › APIs y servicios › Biblioteca › **Google Calendar API** › Habilitar.
+2. Google Auth Platform › Acceso a los datos › Agregar o quitar permisos:
+   sumar `https://www.googleapis.com/auth/calendar.events`.
+3. Clientes › el cliente web › URI de redireccionamiento autorizados: sumar
+   `https://<web>/api/calendario/conectar/vuelta`.
+4. En la app: Ajustes › Accesos › Google Calendar y Meet › **Conectar Google Calendar**.
+
+Sin conectar (o en la app de escritorio), el bloque «Invitación» ofrece
+**Abrir en Google Calendar**: abre el evento ya lleno con los invitados y, al
+guardarlo allá, Google pregunta si envía las invitaciones.
+
 ## Chat del equipo
 
 El chat (versión 2) vive en otro Durable Object, `CHAT` (`src/chat-do.js`),

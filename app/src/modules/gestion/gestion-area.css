@@ -1512,3 +1512,17 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
    desplaza dentro): con una sola sesión, el iPad vertical dejaba más de
    400 px de tarjeta en blanco bajo la fila. */
 .reuniones-frame .gestion-region:has(> .reuniones-historial) { align-self: start; max-height: 100%; }
+
+/* Agendar reunión: si Google no aceptó la invitación, el motivo y la salida. */
+.agendar-error-google {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--danger-soft);
+  color: var(--danger-fg);
+  font-size: var(--text-caption);
+}

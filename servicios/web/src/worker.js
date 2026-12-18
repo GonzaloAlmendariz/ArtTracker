@@ -32,12 +32,17 @@
 //   GET  /api/enlaces            enlaces personales (sin hash)     (editores)
 //   POST /api/enlaces            crea uno (con personaId opcional); el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
+//   …    /api/calendario/*      Google Calendar y Meet: conectar, invitar, cancelar (editores; calendario-google.js)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { correoCuentaServicio, lecturaDeProyecto, modoDrive } from './drive.js';
 import {
   borrarCookieDrive, desconectar as desconectarDrive, empezarConexion, entornoDrive, estadoConexion, paginaVuelta,
   politicaVuelta, puedeConectarDrive, RUTA_VUELTA, terminarConexion,
 } from './drive-conexion.js';
+import {
+  borrarCookieCalendario, cancelarEventoGoogle, desconectarCalendario, empezarConexionCalendario, ErrorCalendario, estadoCalendario,
+  guardarEventoGoogle, paginaVueltaCalendario, puedeConectarCalendario, RUTA_VUELTA_CALENDARIO, terminarConexionCalendario,
+} from './calendario-google.js';
 import { avisarCambio, guardarNovedades, rutaNovedades } from './novedades.js';
 import { tareaProgramada } from './programado.js';
 import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
@@ -528,6 +533,44 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     return json({ ok: true, ...r });
   }
 
+  // Google Calendar y Meet (calendario-google.js): conectar la cuenta de
+  // coordinación, crear o actualizar el evento con invitados y cancelarlo.
+  if (ruta === '/api/calendario' || ruta.startsWith('/api/calendario/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    const bucket = bucketDe(env);
+    const conFetch = fetchDrive ? { fetchImpl: fetchDrive } : {};
+    if (ruta === '/api/calendario') {
+      if (metodo !== 'GET') return error('Método no permitido.', 405);
+      return json({ ok: true, ...(await estadoCalendario(env, bucket)) });
+    }
+    if (metodo !== 'POST') return error('Método no permitido.', 405);
+    if (!mismoOrigen(request)) return error('Solo la propia app puede usar Google Calendar.', 403);
+    if (!puedeConectarCalendario(env)) return error('Falta configurar el cliente de Google (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET).', 409);
+    if (ruta === '/api/calendario/conectar') {
+      const r = await empezarConexionCalendario(request, env, bucket, usuario);
+      return json({ ok: true, url: r.url }, 200, { 'set-cookie': r.cookie });
+    }
+    if (ruta === '/api/calendario/desconectar') {
+      const r = await desconectarCalendario(bucket, conFetch);
+      if (r.habia) await registrarAcceso(env, usuario, { accion: 'calendario_desconectado', objetivo: { tipo: 'calendario', id: r.cuenta ?? 'calendario' }, resumen: `Desconectó Google Calendar${r.cuenta ? ` (${r.cuenta})` : ''}` });
+      return json({ ok: true });
+    }
+    if (ruta === '/api/calendario/eventos' || ruta === '/api/calendario/eventos/cancelar') {
+      let cuerpo;
+      try { cuerpo = await request.json(); } catch { return error('El cuerpo no es JSON válido.', 400); }
+      try {
+        if (ruta === '/api/calendario/eventos/cancelar') return json(await cancelarEventoGoogle(env, bucket, cuerpo ?? {}, conFetch));
+        const r = await guardarEventoGoogle(env, bucket, cuerpo ?? {}, conFetch);
+        return json({ ok: true, ...r });
+      } catch (e) {
+        if (e instanceof ErrorCalendario) return json({ ok: false, codigo: e.codigo, error: e.message }, e.estado);
+        throw e;
+      }
+    }
+    return error('No existe esa ruta.', 404);
+  }
+
   // Sesiones abiertas con Google: verlas y cerrarlas (solo coordinación).
   if (ruta === '/api/sesiones' || ruta === '/api/sesiones/cerrar') {
     const bloqueo = soloEditor();
@@ -718,6 +761,21 @@ export function crearWorker({ fetchImpl } = {}) {
           const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': politicaVuelta });
           cabeceras.append('set-cookie', borrarCookieDrive());
           return new Response(paginaVuelta(r), { status: r.ok ? 200 : 400, headers: cabeceras });
+        }
+        // Vuelta de Google al conectar Calendar: igual que la de Drive.
+        if (ruta === RUTA_VUELTA_CALENDARIO) {
+          if (request.method !== 'GET') return error('Método no permitido.', 405);
+          if (!puedeConectarCalendario(env)) return error('Falta configurar el cliente de Google.', 404);
+          const r = await terminarConexionCalendario(request, env, bucketDe(env), fetchImpl ? { fetchImpl } : {});
+          if (r.ok) {
+            await registrarActividad(bucketDe(env), {
+              quien: { correo: r.por }, canal: 'acceso', accion: 'calendario_conectado', objetivo: { tipo: 'calendario', id: r.cuenta ?? 'calendario' },
+              resumen: `Conectó Google Calendar${r.cuenta ? ` con ${r.cuenta}` : ''}`,
+            }).catch(() => {});
+          }
+          const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': politicaVuelta });
+          cabeceras.append('set-cookie', borrarCookieCalendario());
+          return new Response(paginaVueltaCalendario(r), { status: r.ok ? 200 : 400, headers: cabeceras });
         }
         if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta === '/api/entrar-google') {
           return await sesion(request, env, ruta, { fetchImpl });

@@ -108,7 +108,7 @@ export async function empezarConexion(request, env, bucket, usuario, { ahora = D
 
 // El correo del comprobante que Google acaba de entregar por su propio canal
 // (respuesta directa del endpoint de tokens): basta con leerlo.
-function correoDelComprobante(idToken) {
+export function correoDelComprobante(idToken) {
   try {
     const carga = JSON.parse(atob(String(idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     return typeof carga.email === 'string' ? carga.email.toLowerCase() : null;
@@ -182,13 +182,14 @@ const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 
 // Página corta de la vuelta: dice qué pasó y vuelve a la app con un enlace
 // propio (así la cookie de sesión, que es SameSite=Strict, viaja de nuevo).
-export function paginaVuelta({ ok, cuenta, error }) {
-  const titulo = ok ? 'Drive conectado' : 'Drive no se conectó';
-  const texto = ok
+// Calendar (calendario-google.js) la reusa con su propio título y texto.
+export function paginaVuelta({ ok, cuenta, error, titulo: tituloPropio, texto: textoPropio }) {
+  const titulo = tituloPropio ?? (ok ? 'Drive conectado' : 'Drive no se conectó');
+  const texto = textoPropio ?? (ok
     ? `Listo: la app ya puede ver los nombres y carpetas de Drive${cuenta ? ` con la cuenta ${cuenta}` : ''}. Nunca lee el contenido de los archivos.`
-    : error;
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo} · ArtTracker</title>
+    : error);
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)} · ArtTracker</title>
 <style>body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f3f6f2;color:#1f2a24}main{max-width:26rem;padding:2rem;background:#fff;border:1px solid #d9e0da;border-radius:12px}h1{font-size:1.25rem;margin:0 0 .5rem}a{display:inline-block;margin-top:1rem;padding:.6rem 1rem;border-radius:8px;background:#2f5d46;color:#fff;text-decoration:none}</style>
-</head><body><main><h1>${titulo}</h1><p>${escapar(texto)}</p><a href="/">Volver a ArtTracker</a></main></body></html>`;
+</head><body><main><h1>${escapar(titulo)}</h1><p>${escapar(texto)}</p><a href="/">Volver a ArtTracker</a></main></body></html>`;
 }
 export const politicaVuelta = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
