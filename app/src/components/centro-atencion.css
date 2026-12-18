@@ -136,3 +136,8 @@
   /* La persona queda en su avatar (el nombre completo en el globo). */
   .atencion-card > aside .atencion-responsable:not(.is-shared) small { display: none; }
 }
+
+/* Sin alertas el vacío va al centro de la región, como el del detalle: la
+   regla general de theme.css vive en una capa y align-content: start de la
+   cola le ganaba (18 dic). */
+.atencion-cola.view-region-body--center { align-content: center; }
