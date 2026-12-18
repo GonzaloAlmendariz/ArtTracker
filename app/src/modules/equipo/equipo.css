@@ -390,8 +390,10 @@
 /* Al alto de la matriz (H-3): con cuatro personas la región llenaba la
    pantalla y la leyenda quedaba sola al pie, 400 px más abajo. Con muchas
    personas no pasa del alto de la página y la matriz hace scroll. */
-.equipo-region-cobertura { align-self: start; max-height: 100%; }
-.equipo-region-cobertura .matriz-responsabilidades { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+/* Mismo marco que Personas (18 dic): la región llega al pie de la página y la
+   matriz con su leyenda quedan arriba; si no caben, la matriz se desplaza. */
+.equipo-region-cobertura { align-self: stretch; max-height: 100%; }
+.equipo-region-cobertura .matriz-responsabilidades { min-height: 0; max-height: 100%; grid-template-rows: minmax(0, auto) auto; align-content: start; }
 .equipo-region-cobertura .matriz-scroll { overflow: auto; min-height: 0; }
 .equipo-region-cobertura .matriz-responsabilidades thead th { position: sticky; top: 0; z-index: 3; }
 .equipo-region-cobertura .matriz-responsabilidades thead th:first-child,
