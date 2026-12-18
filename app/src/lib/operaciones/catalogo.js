@@ -986,6 +986,7 @@ const definiciones = [
       const proyecto = (d.proyectos ?? []).find((p) => p.id === macro.proyectoId);
       if ((proyecto?.entregables ?? []).some((e) => e.macroId === macro.id)) falla('La macro tiene entregables: quítala desde la app', 'conflicto');
       if ((macro.estado ?? 'pendiente') !== 'pendiente') falla('La macro ya empezó: quítala desde la app', 'conflicto');
+      if ((macro.pasos ?? []).some((paso) => paso.hecho)) falla('La macro tiene pasos hechos: quítala desde la app', 'conflicto');
       return mut.delMacro(macro.id);
     },
     resumen: (a, d) => `Quitar la macro «${nombreDe(actividad(d, 'macro', a.id))}»`,

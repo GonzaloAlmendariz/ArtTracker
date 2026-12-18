@@ -71,6 +71,9 @@ test('macro.retirar no quita macros con micros, entregables o avance', () => {
   const hecha = { ...macroHoja(d), estado: 'hecha' };
   const d2 = { ...d, macros: d.macros.map((m) => (m.id === hecha.id ? hecha : m)) };
   assert.equal(previsualizar(d2, { op: 'macro.retirar', args: { id: hecha.id, nombre: hecha.nombre } }, ctx).codigo, 'conflicto');
+  const conPaso = { ...macroHoja(d), estado: 'pendiente', pasos: [{ id: 'pa-1', texto: 'Hecho', hecho: true }] };
+  const d3 = { ...d, macros: d.macros.map((m) => (m.id === conPaso.id ? conPaso : m)) };
+  assert.equal(previsualizar(d3, { op: 'macro.retirar', args: { id: conPaso.id, nombre: conPaso.nombre } }, ctx).codigo, 'conflicto');
   const conEntregable = d.macros.find((m) => d.proyectos.some((p) => (p.entregables ?? []).some((e) => e.macroId === m.id)) && !d.micros.some((mi) => mi.macroId === m.id));
   if (conEntregable) assert.equal(previsualizar(d, { op: 'macro.retirar', args: { id: conEntregable.id, nombre: conEntregable.nombre } }, ctx).codigo, 'conflicto');
 });
