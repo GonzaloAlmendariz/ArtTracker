@@ -31,6 +31,10 @@
   grid-template-columns: auto minmax(var(--column-context), .72fr) minmax(0, 1.08fr);
   overflow: hidden;
 }
+/* Sin reuniones no hay anillo: el resumen ocupaba la columna «auto» y la
+   lista de pendientes quedaba en 200 px partiendo los nombres letra a letra,
+   con un tercio vacío a la derecha (18 dic). */
+.gestion-readout--sin-anillo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .gestion-readout > div { min-width: 0; display: grid; gap: var(--space-3); padding: var(--space-4); }
 .gestion-readout > div + div { border-left: 1px solid var(--border); }
 .gestion-readout-ring {
