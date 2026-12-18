@@ -8,8 +8,8 @@
 //   <Popover isOpen={abierto} content={montado ? <Panel /> : null} />
 import { useEffect, useState } from 'react';
 
-// Un poco más que la salida más larga (hoja del teléfono, --dur-base 200ms).
-export const DURACION_SALIDA_GLOBO = 260;
+// Un poco más que la salida más larga (hoja del teléfono, --hoja-dur 300ms).
+export const DURACION_SALIDA_GLOBO = 360;
 
 export function useMontadoAlSalir(abierto, duracion = DURACION_SALIDA_GLOBO) {
   const [montado, setMontado] = useState(abierto);

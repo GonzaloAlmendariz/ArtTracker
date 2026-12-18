@@ -33,6 +33,14 @@ test('en iPhone los globos y diálogos son hojas inferiores a todo el ancho', ()
 test('los globos salen animados y sin repetir la entrada', () => {
   const puente = readFileSync(new URL('../app/astryx-bridge.css', import.meta.url), 'utf8');
   assert.match(puente, /@supports \(overlay: auto\)/);
-  assert.match(puente, /\[popover\]\s*\{[^}]*display var\(--dur-fast\) allow-discrete,[^}]*overlay var\(--dur-fast\) allow-discrete;/);
+  assert.match(puente, /\[popover\]\s*\{[^}]*display var\(--globo-dur\) allow-discrete,[^}]*overlay var\(--globo-dur\) allow-discrete;/);
   assert.match(puente, /\[popover\]:not\(:popover-open\)\s*\{[^}]*opacity:\s*0;[^}]*animation:\s*none;/);
+});
+
+// 18 dic: la salida es la entrada al revés (misma distancia, escala y duración).
+test('la salida de un globo recorre lo mismo que su entrada', () => {
+  const puente = readFileSync(new URL('../app/astryx-bridge.css', import.meta.url), 'utf8');
+  assert.match(puente, /@keyframes emergente-entra\s*\{\s*from\s*\{[^}]*translate:\s*0 var\(--emergente-desde[^}]*scale:\s*var\(--globo-escala\)/);
+  assert.match(puente, /\[popover\]:not\(:popover-open\)\s*\{[^}]*translate:\s*0 var\(--emergente-desde[^}]*scale:\s*var\(--globo-escala\)/);
+  assert.equal((puente.match(/@keyframes emergente-entra/g) ?? []).length, 1);
 });

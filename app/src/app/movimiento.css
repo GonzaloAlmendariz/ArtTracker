@@ -89,7 +89,7 @@
    [popover] y :not(:popover-open) para ganarle a la entrada de Astryx y
    a la salida por CSS de astryx-bridge.css. */
 @keyframes globo-sale {
-  to { opacity: 0; translate: 0 calc(var(--emergente-desde, calc(var(--space-1) * -1)) / 2); scale: .97; }
+  to { opacity: 0; translate: 0 var(--emergente-desde, calc(var(--space-1) * -1)); scale: var(--globo-escala); }
 }
 @keyframes hoja-baja { to { translate: 0 100%; } }
 @keyframes fondo-se-aclara { from { opacity: 1; } to { opacity: 0; } }
@@ -97,16 +97,16 @@
   opacity: 1; translate: 0 0; scale: 1;
   transition: none;
   pointer-events: none;
-  animation: globo-sale var(--dur-fast) var(--ease-std) forwards;
+  animation: globo-sale var(--globo-dur) var(--ease-sale) forwards;
 }
 .globo-saliente-fondo {
   position: fixed; inset: 0; z-index: 2147482999;
   background: rgb(0 0 0 / .32);
   pointer-events: none;
-  animation: fondo-se-aclara var(--dur-base) var(--ease-std) forwards;
+  animation: fondo-se-aclara var(--hoja-dur) var(--ease-std) forwards;
 }
 @media (max-width: 767px) {
-  [popover="auto"].globo-saliente:not(:popover-open) { animation: hoja-baja var(--dur-base) var(--ease-std) forwards; }
+  [popover="auto"].globo-saliente:not(:popover-open) { animation: hoja-baja var(--hoja-dur) var(--ease-sale) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
   [popover].globo-saliente:not(:popover-open),
