@@ -285,6 +285,13 @@
 /* Medición acotada: quien está fuera del Equipo cuantitativo declara la
    ausencia de métrica (no un cero falso) con tono neutro, sin alerta. */
 .equipo-carga.is-unmeasured { border-left-style: dashed; }
+/* Pista bajo la cabecera cuando una macro larga explica la sobrecarga. */
+.equipo-carga-pista {
+  margin: 0; padding: var(--space-2) var(--space-5);
+  border-block-end: var(--border-width) solid var(--border);
+  background: var(--surface-mist);
+  color: var(--text-soft); font-size: var(--text-caption);
+}
 .equipo-carga.is-unmeasured strong { color: var(--text-soft); }
 .equipo-carga.is-unmeasured small { color: var(--text-faint); }
 /* El indicador de esfuerzo (.esfuerzo-nivel) vive en el kit compartido
