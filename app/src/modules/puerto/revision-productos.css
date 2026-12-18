@@ -34,11 +34,22 @@
   align-content: start;
   overflow: auto;
 }
-/* Solo se dibujan las regiones con productos (18 dic): con una o dos, la
-   columna no se estira a todo el ancho (los pares etiqueta-valor quedaban a
-   un metro de distancia a 1920). */
-.revision-grid--1 { grid-template-columns: minmax(0, 46rem); }
-.revision-grid--2 { grid-template-columns: repeat(2, minmax(0, 46rem)); }
+/* Solo se dibujan las regiones con productos (18 dic). Con una, la región va
+   a todo el ancho (un hueco a la derecha se lee como un corte, dueño 12 dic)
+   y cada producto se lee en una fila: qué es, sus datos y su acción. */
+.revision-grid--1 { grid-template-columns: minmax(0, 1fr); }
+.revision-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1101px) {
+  .revision-grid--1 .revision-fila {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    align-items: start; column-gap: var(--space-5);
+  }
+  .revision-grid--1 .revision-fila > .revision-fila-cabeza { grid-column: 1; grid-row: 1; }
+  .revision-grid--1 .revision-fila > .revision-fila-titulo { grid-column: 1; grid-row: 2; }
+  .revision-grid--1 .revision-fila > .revision-datos { grid-column: 2; grid-row: 1 / span 2; }
+  .revision-grid--1 .revision-fila > .revision-acciones { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  .revision-grid--1 .revision-fila > .revision-comentarios { grid-column: 1 / -1; }
+}
 @media (max-width: 1100px) {
   .revision-grid, .revision-grid--1, .revision-grid--2 { grid-template-columns: minmax(0, 1fr); }
 }
@@ -151,6 +162,3 @@
   .revision-acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .revision-acciones > button { justify-content: center; }
 }
-/* Con una sola región, la línea de arriba toma su mismo ancho. */
-.revision-page:has(> .revision-grid--1) > .revision-banda { max-width: 46rem; }
-@media (max-width: 1100px) { .revision-page:has(> .revision-grid--1) > .revision-banda { max-width: none; } }
