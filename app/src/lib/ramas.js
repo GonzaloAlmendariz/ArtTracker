@@ -143,8 +143,9 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     ...microsSueltas.map((m) => y(rangoMicro(m).inicio)),
     ...entregablesSueltos.map((e) => y(e.fecha)),
   ];
+  // Cercanía: suma de lo que cada brazo de ese lado invade a cada hoja (0 si está a 60 px o más).
   const cruces = (lado) => base.filter((r) => r.lado === lado)
-    .reduce((n, r) => n + alturasTronco.filter((yy) => Math.abs(yy - r.ys) < 40).length, 0);
+    .reduce((n, r) => n + alturasTronco.reduce((m, yy) => m + Math.max(0, 60 - Math.abs(yy - r.ys)), 0), 0);
   const menosRamas = base.filter((r) => r.lado === 1).length <= base.filter((r) => r.lado === -1).length ? 1 : -1;
   const ladoTronco = cruces(1) === cruces(-1) ? menosRamas : (cruces(1) < cruces(-1) ? 1 : -1);
   const colocadas = [1, -1].flatMap((lado) => asignarAlcances(base.filter((r) => r.lado === lado), M.separacion));
@@ -244,7 +245,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       etiqueta: angosto
         ? (() => {
           // Centrado sobre la punta, pero sin cruzar al otro lado del tronco ni salir del lienzo.
-          const mitad = Math.max(...lineas(m.nombre, M.caracteres).map((l) => l.length), 14) * 3.6;
+          const mitad = Math.max(...lineas(m.nombre, M.caracteres).map((l) => l.length), 8) * 3.8;
           const lejos = r.lado > 0 ? Math.max(xe, troncoX + M.troncoBase / 2 + 6 + mitad) : Math.min(xe, troncoX - M.troncoBase / 2 - 6 - mitad);
           return { x: Math.min(Math.max(lejos, regla + M.margenLateral + mitad), ancho - M.margenLateral - mitad), y: masAlta - etiquetaRama + 10, centrada: true, mitad, alto: etiquetaRama };
         })()
