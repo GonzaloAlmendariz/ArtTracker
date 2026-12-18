@@ -25,7 +25,10 @@ export default function InsumosCommand({
       ? insumosPendientes ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo por recibir' : 'insumos por recibir'}` : 'Insumos recibidos'
       : null,
     proyecto.entregables.length
-      ? `${entregablesCerrados} de ${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? `${palabra} cerrado` : `${palabra}s cerrados`}`
+      // Sin ninguno cerrado, «0 de 6 cerrados» abría con un cero (18 dic).
+      ? entregablesCerrados
+        ? `${entregablesCerrados} de ${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? `${palabra} cerrado` : `${palabra}s cerrados`}`
+        : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? `${palabra} por cerrar` : `${palabra}s por cerrar`}`
       : `Sin ${palabra}s definidos`,
     proyecto.entregables.length && !entregablesPorCerrar ? 'Todos cerrados' : null,
   ].filter(Boolean);

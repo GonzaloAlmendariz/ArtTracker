@@ -20,7 +20,9 @@
 .asignaciones-resumen strong { color: var(--text); font-size: var(--text-caption); }
 .asignaciones-stack { grid-row: 1 / 3; display: flex; padding-left: var(--space-2); }
 .asignaciones-stack .avatar, .asignaciones-stack > b {
-  width: var(--size-control-compact); height: var(--size-control-compact); margin-left: calc(-1 * var(--space-2)); border: 2px solid var(--surface);
+  width: var(--size-control-compact); height: var(--size-control-compact); margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--surface);
+  /* Se montan 4 px (antes 8): el vecino tapaba la segunda inicial («GO» se leía «GC»). */
+  font-size: 11px;
 }
 .asignaciones-stack > b { display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-soft); font-size: var(--text-micro); }
 
@@ -101,14 +103,15 @@
   overscroll-behavior: contain;
 }
 .asignacion-chip {
-  max-width: var(--column-project); height: var(--h-control);
+  /* El nombre completo cabe (18 dic): a 1440 se cortaba «Gonzalo Almen…». */
+  max-width: 100%; height: var(--h-control);
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 2px var(--space-1) 2px 2px;
   border: 1px solid color-mix(in srgb, var(--role-color) 25%, var(--border));
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--role-color) 7%, var(--surface-paper));
 }
-.asignacion-chip .avatar { width: var(--space-5); height: var(--space-5); font-size: var(--text-micro); }
+.asignacion-chip .avatar { width: var(--space-5); height: var(--space-5); font-size: 10px; letter-spacing: -0.01em; }
 .asignacion-resource-mark {
   width: var(--space-5); height: var(--space-5); flex: none;
   display: grid; place-items: center; border-radius: var(--radius-pill);

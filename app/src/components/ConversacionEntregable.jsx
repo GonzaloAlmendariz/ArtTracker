@@ -75,15 +75,13 @@ export default function ConversacionEntregable({
             </li>
           ))}
         </ol>
-      ) : (
-        <p className="conversacion-vacia">{delEquipo ? 'Las dudas y respuestas sobre este producto quedan aquí, junto a sus versiones.' : 'Las dudas y respuestas sobre este entregable quedan aquí, junto a sus versiones.'}</p>
-      )}
+      ) : (!puedeEscribir && <p className="conversacion-vacia">Sin mensajes.</p>)}
       {puedeEscribir && (
         <div className="conversacion-escribir">
           <TextArea
             label="Mensaje"
             isLabelHidden
-            placeholder="Escribe un mensaje"
+            placeholder={`Una duda o respuesta sobre este ${delEquipo ? 'producto' : 'entregable'}`}
             value={texto}
             rows={2}
             onChange={setTexto}

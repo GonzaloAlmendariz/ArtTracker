@@ -11,10 +11,10 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
-import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
-import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
+import { IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
 import { textoPauta } from '../../lib/pautas-revision.js';
@@ -26,7 +26,6 @@ import './revision-productos.css';
 // al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
 import { salirYAplicar } from '../../lib/salida.js';
 
-const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 
 function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
@@ -69,7 +68,13 @@ const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
-  const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
+  // Quién lo lleva, con su avatar delante del nombre (18 dic).
+  const personas = item.responsableIds.map((id) => personaDe(id)).filter(Boolean);
+  const equipo = personas.length ? (
+    <span className="revision-personas">
+      {personas.map((p) => <span key={p.id} className="revision-persona"><Avatar resp={p} title={p.nombre} />{p.nombre}</span>)}
+    </span>
+  ) : null;
   // Los datos en pares, siempre en el mismo orden: qué toca y cuándo, luego quién.
   const datos = [];
   if (grupo === 'esperando' || grupo === 'revisando') {
@@ -160,6 +165,7 @@ function Grupo({ id, titulo, items, vacio, ...props }) {
 
 function RegionRevision({ title, label, vacio, grupos, acciones }) {
   const conItems = grupos.filter((grupo) => grupo.items.length > 0);
+  if (!conItems.length) return null;
   return (
     <ViewRegion title={title} label={label} flush bodyClassName="revision-region-cuerpo">
       {conItems.length
@@ -200,20 +206,27 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
   const vacio = !tuResponsabilidad && !delEquipo && !bandeja.proximas.length;
+  const hayMetricas = indicadores.conRondas > 0 || indicadores.sobreLaHora > 0;
+  const alDia = vacio ? null
+    : !tuResponsabilidad && !delEquipo ? 'Nada espera tu revisión y el equipo no tiene correcciones pendientes.'
+      : !tuResponsabilidad ? 'Nada espera tu revisión.'
+        : !delEquipo ? 'El equipo no tiene correcciones pendientes.' : null;
+  const regiones = [tuResponsabilidad, delEquipo, bandeja.proximas.length].filter(Boolean).length;
 
   return (
-    <ViewGrid template="rows-band-main" className="revision-page">
+    <ViewGrid template={alDia || hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
+      {/* La fecha ya la dice Hoy (18 dic): la banda solo aparece para decir que
+          un lado está al día, o con las cifras de cómo viene el ciclo. Las
+          regiones sin productos no se dibujan (eran tarjetas con una frase). */}
+      {(alDia || hayMetricas) && (
       <div className="view-toolbar revision-banda" aria-label="Resumen de la revisión de productos">
-        <div className="revision-banda-dia">
-          <IconCalendario aria-hidden="true" />
-          <span>
-            <span className="micro-label">Hoy</span>
-            <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
-          </span>
-        </div>
-        {/* Sin ninguna ronda todavía, «Sin rondas» y «0» solo hacían ruido junto
-            al estado vacío: las cifras aparecen con el primer producto revisado. */}
-        {(indicadores.conRondas > 0 || indicadores.sobreLaHora > 0) && (
+        {alDia && (
+          <p className="revision-banda-dia">
+            <IconHecha aria-hidden="true" />
+            <span>{alDia}</span>
+          </p>
+        )}
+        {hayMetricas && (
         <dl className="revision-metricas">
           {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
               aquí solo cómo viene el ciclo, no qué hacer hoy. */}
@@ -234,6 +247,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         </dl>
         )}
       </div>
+      )}
 
       {vacio ? (
         <ViewRegion center flat label="Sin productos por revisar">
@@ -244,7 +258,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           />
         </ViewRegion>
       ) : (
-        <ViewGrid className="revision-grid">
+        <ViewGrid className={`revision-grid revision-grid--${regiones}`}>
           {/* Cada región muestra solo los grupos con productos; sin ninguno, una
               sola línea (antes: dos cabeceras con «0» y su frase de vacío). */}
           <RegionRevision title="Tu responsabilidad" label="Productos bajo tu responsabilidad" vacio="Nada espera tu revisión."

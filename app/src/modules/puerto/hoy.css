@@ -120,6 +120,19 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
   .hoy-lectura .hoy-grupo ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { grid-column: 1 / -1; }
 }
 
+/* Quién lo lleva, con su avatar en una columna propia antes de la fecha (el
+   nombre, en su globo): el nombre completo en texto alargaba la línea a dos
+   renglones (18 dic). La columna existe aunque la fila no tenga a nadie, para
+   que fechas y avatares queden alineados. */
+.hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--size-control-compact) auto; }
+.hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--size-control-compact) auto; }
+.hoy-fila-quien { display: grid; place-items: center; min-width: 0; }
+@media (max-width: 767px) {
+  .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) auto; }
+  .hoy-fila-quien { grid-row: 1; grid-column: -2 / -1; align-self: start; }
+  .hoy-fila-quien:empty { display: none; }
+}
 /* Una fila con solo su texto (Trabajo del equipo › Sin productos abiertos,
    18 dic) caía en la columna del icono y el nombre del proyecto se leía en
    vertical, una letra por renglón. Sin icono ni plazo, el texto usa la fila. */

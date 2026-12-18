@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
-import { EmptyState, ViewRegion } from '../../components/ui.jsx';
+import { Avatar, EmptyState, ViewRegion } from '../../components/ui.jsx';
 import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
 
 const ICONO_TIPO = {
@@ -95,7 +95,11 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
                       <b className="ficha-fechas-plazo tnum">{textoPlazo(item)}</b>
                       {/* La aprobación no tiene responsable: es un hecho registrado. */}
                       {item.tipo !== 'aprobacion' && (personas.length > 0 ? (
-                        <span className="ficha-fechas-resp">{personas.map((persona) => persona.nombre).join(', ')}</span>
+                        // Con avatar en la misma línea (18 dic): el nombre completo
+                        // bajaba solo a un tercer renglón. El nombre, en su globo.
+                        <span className="ficha-fechas-resp ficha-fechas-avatares" aria-label={personas.map((persona) => persona.nombre).join(', ')}>
+                          {personas.map((persona) => <Avatar key={persona.id} resp={persona} title={persona.nombre} />)}
+                        </span>
                       ) : (
                         <span className="ficha-fechas-resp ficha-fechas-sin">Sin responsable</span>
                       ))}

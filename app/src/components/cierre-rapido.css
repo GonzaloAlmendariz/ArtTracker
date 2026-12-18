@@ -2,7 +2,7 @@
    fila; lo demás en «⋯». La fecha, cuando hace falta, se abre debajo. */
 .hoy-li-rapido { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .hoy-li-rapido.hoy-li-marcable { grid-template-columns: auto minmax(0, 1fr) auto; }
-.hoy-rapido { display: flex; align-items: center; gap: var(--space-1); padding-inline-end: var(--space-2); }
+.hoy-rapido { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); padding-inline-end: var(--space-2); }
 .hoy-rapido-boton { min-height: var(--size-control-compact); font-size: var(--text-caption); }
 .hoy-rapido-fecha,
 .hoy-rapido-error { grid-column: 1 / -1; }

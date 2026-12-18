@@ -807,6 +807,8 @@ p, small, li, dd { text-wrap: pretty; }
 }
 .esfuerzo-nivel i[data-activo] { background: var(--text-soft); }
 .esfuerzo-nivel b { margin-right: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+/* Sin esfuerzo declarado: el mismo medidor, tenue (pesa lo normal). */
+.esfuerzo-nivel[data-supuesto] { opacity: 0.4; }
 
 /* ---------- Barras de progreso discretas ---------- */
 .progress {

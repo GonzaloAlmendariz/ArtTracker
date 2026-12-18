@@ -10,7 +10,7 @@ import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
-import { QuietAction } from '../../components/ui.jsx';
+import { Avatar, QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import {
@@ -47,14 +47,15 @@ export default function Hoy({ data, hoy, navegar }) {
   const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
   const irA = (ruta) => navegar?.(ruta);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
-  // Lo tuyo dice «tú», no tu nombre completo (18 dic, con el equipo real).
+  // Lo tuyo dice «tú», no tu nombre completo (18 dic, con el equipo real); a
+  // otra persona se la muestra con su avatar (el nombre, en su globo).
   const responsable = (ids = []) => (ids[0] && ids[0] === data.ajustes?.miResponsableId
     ? 'tú'
-    : data.responsables?.find((p) => p.id === ids[0])?.nombre ?? null);
+    : data.responsables?.find((p) => p.id === ids[0]) ?? null);
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
   const [marcadas, setMarcadas] = useState(() => new Set());
-  const [verTodo, setVerTodo] = useState(false);
+  const [verTodo, setVerTodo] = useState(() => new Set());
   const [moviendo, setMoviendo] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
   const [error, setError] = useState('');
@@ -69,6 +70,8 @@ export default function Hoy({ data, hoy, navegar }) {
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
+  const gruposVisibles = GRUPOS_URGENCIA.filter((g) => r.grupos[g.id].length).length
+    + (campoEnRiesgo.length ? 1 : 0) + (conformidades.length ? 1 : 0);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
   const puedeLote = !soloLectura && conLote.length > 0;
   const alternar = (clave) => setMarcadas((prev) => {
@@ -124,10 +127,13 @@ export default function Hoy({ data, hoy, navegar }) {
           const items = r.grupos[g.id];
           if (!items.length) return null;
           const enLote = g.id === 'atrasado' && puedeLote;
-          const tope = g.id === 'atrasado' && verTodo ? items.length : TOPE;
+          const tope = verTodo.has(g.id) ? items.length : TOPE;
+          // Con un solo grupo, la frase de arriba ya dice su nombre y su cuenta
+          // («9 esta semana.» sobre «Esta semana 9»); el título se omite.
+          const unico = gruposVisibles === 1 && !enLote;
           return (
             <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>
-              <div className="hoy-grupo-cabeza">
+              <div className={unico ? 'hoy-grupo-cabeza sr-only' : 'hoy-grupo-cabeza'}>
                 <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
                 {enLote && (
                   <button type="button" className="btn-quiet hoy-grupo-accion" onClick={marcarTodas}>
@@ -177,9 +183,12 @@ export default function Hoy({ data, hoy, navegar }) {
                           <strong>{item.titulo}</strong>
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                            <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{item.detalle}{quien ? ` · ${quien}` : ''}</span>
+                            {(item.detalle || quien === 'tú') && (
+                              <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(' · ')}</span>
+                            )}
                           </span>
                         </span>
+                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <Avatar resp={quien} title={quien.nombre} />}</span>
                         {item.aviso
                           ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
                           : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
@@ -190,9 +199,9 @@ export default function Hoy({ data, hoy, navegar }) {
                   );
                 })}
               </ul>
-              {items.length > tope && (g.id === 'atrasado'
-                ? <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerTodo(true)}>Ver las {items.length}</button>
-                : <p className="hoy-grupo-mas">y {items.length - tope} más</p>)}
+              {items.length > tope && (
+                <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerTodo((prev) => new Set(prev).add(g.id))}>Ver las {items.length}</button>
+              )}
             </section>
           );
         })}
@@ -213,6 +222,7 @@ export default function Hoy({ data, hoy, navegar }) {
                         <span>· {c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
                       </span>
                     </span>
+                    <span className="hoy-fila-quien" aria-hidden="true" />
                     <MarcaEstado tono={c.estado === 'detenido' ? 'vencido' : 'por-vencer'} className="hoy-fila-plazo">
                       {c.estado === 'detenido' ? 'Detenido' : 'No llega a tiempo'}
                     </MarcaEstado>
@@ -239,6 +249,7 @@ export default function Hoy({ data, hoy, navegar }) {
                         <span>· {item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
                       </span>
                     </span>
+                    <span className="hoy-fila-quien" aria-hidden="true" />
                     {item.diasEsperando != null && (
                       <MarcaEstado tono="espera" className="hoy-fila-plazo">
                         {item.diasEsperando === 0 ? 'Desde hoy' : `Hace ${item.diasEsperando} ${item.diasEsperando === 1 ? 'día' : 'días'}`}

@@ -630,9 +630,9 @@ export const textoFactorEsfuerzo = (nivel) => {
   const factor = factorDeEsfuerzo(nivel);
   return `${String(Math.round(factor * 10) / 10).replace('.', ',')} ${factor === 1 ? 'día' : 'días'}`;
 };
-export function EsfuerzoNivel({ esfuerzo, mixto = false }) {
+export function EsfuerzoNivel({ esfuerzo, mixto = false, supuesto = false }) {
   const nivel = nivelDeEsfuerzo(esfuerzo) ?? 5;
-  const etiqueta = mixto ? 'Esfuerzo distinto por persona' : `Esfuerzo ${nivel} de 10`;
+  const etiqueta = mixto ? 'Esfuerzo distinto por persona' : supuesto ? `Sin esfuerzo declarado: cuenta como ${nivel} de 10` : `Esfuerzo ${nivel} de 10`;
   if (mixto) {
     return (
       <span className="esfuerzo-nivel" data-mixto="" role="img" aria-label={etiqueta}
@@ -645,6 +645,7 @@ export function EsfuerzoNivel({ esfuerzo, mixto = false }) {
     <span
       className="esfuerzo-nivel"
       data-esfuerzo={nivel}
+      data-supuesto={supuesto || undefined}
       role="img"
       aria-label={etiqueta}
       title={`${etiqueta}: cada día cuenta como ${textoFactorEsfuerzo(nivel)} de carga`}

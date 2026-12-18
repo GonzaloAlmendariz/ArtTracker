@@ -7,15 +7,11 @@
   gap: var(--space-2) var(--space-4);
   padding: var(--space-1) var(--space-3);
 }
-.revision-banda-dia { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.revision-banda-dia { min-width: 0; display: flex; align-items: center; gap: var(--space-2); margin: 0; min-height: var(--size-control-standard); color: var(--text-soft); font-size: var(--text-note); }
 .revision-banda-dia > svg {
-  width: var(--size-control-compact); height: var(--size-control-compact); flex: none;
-  padding: var(--space-1); border-radius: var(--radius-small);
-  background: var(--primary-soft); color: var(--primary);
+  width: var(--icon-standard); height: var(--icon-standard); flex: none;
+  color: var(--success-fg, var(--primary));
 }
-.revision-banda-dia > span { min-width: 0; display: grid; gap: 1px; }
-.revision-banda-fecha { font-size: var(--text-note); }
-.revision-banda-fecha::first-letter { text-transform: uppercase; }
 .revision-metricas { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0 0 0 auto; }
 .revision-metricas > div {
   min-width: var(--grid-module); display: grid; align-content: center; gap: 1px;
@@ -38,8 +34,13 @@
   align-content: start;
   overflow: auto;
 }
+/* Solo se dibujan las regiones con productos (18 dic): con una o dos, la
+   columna no se estira a todo el ancho (los pares etiqueta-valor quedaban a
+   un metro de distancia a 1920). */
+.revision-grid--1 { grid-template-columns: minmax(0, 46rem); }
+.revision-grid--2 { grid-template-columns: repeat(2, minmax(0, 46rem)); }
 @media (max-width: 1100px) {
-  .revision-grid { grid-template-columns: minmax(0, 1fr); }
+  .revision-grid, .revision-grid--1, .revision-grid--2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 .revision-grupo { display: grid; align-content: start; }
@@ -89,9 +90,8 @@
 /* Los datos en pares: la etiqueta a la izquierda, el valor a su lado. */
 .revision-datos {
   display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-3);
-  margin: 0; padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-small); background: var(--surface-2);
-  font-size: var(--text-micro); line-height: 1.35;
+  margin: 0;
+  font-size: var(--text-caption); line-height: 1.4;
 }
 .revision-datos > div { display: contents; }
 .revision-datos dt { color: var(--text-faint); font-weight: 600; }
@@ -99,6 +99,10 @@
 .revision-datos dd::first-letter { text-transform: uppercase; }
 .revision-datos [data-tono="warn"] dd { color: var(--warn-fg); }
 .revision-datos [data-tono="danger"] dd { color: var(--danger-fg); }
+/* Quién lo lleva: avatar y nombre, uno al lado del otro. */
+.revision-personas { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.revision-persona { display: inline-flex; align-items: center; gap: var(--space-1); }
+.revision-persona .avatar { width: 20px; height: 20px; font-size: 10px; }
 /* Lo que pediste corregir: un recuadro con su título, sin franja al costado. */
 .revision-comentarios {
   display: grid; gap: 2px; margin: 0; padding: var(--space-2) var(--space-3);
@@ -147,3 +151,6 @@
   .revision-acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .revision-acciones > button { justify-content: center; }
 }
+/* Con una sola región, la línea de arriba toma su mismo ancho. */
+.revision-page:has(> .revision-grid--1) > .revision-banda { max-width: 46rem; }
+@media (max-width: 1100px) { .revision-page:has(> .revision-grid--1) > .revision-banda { max-width: none; } }

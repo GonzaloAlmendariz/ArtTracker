@@ -2431,7 +2431,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>{esEvento(m) ? ['Evento de un día', horarioEventoTexto(m)].filter(Boolean).join(' ') : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>{/* Las micros ya se ven debajo; contarlas aquí repetía (18 dic). Plegada, la cuenta va a la derecha. */}{esEvento(m) ? ['Evento de un día', horarioEventoTexto(m)].filter(Boolean).join(' ') : esHoja ? 'Macro sin micros' : 'Macro'}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}{m.momento ? `, ${textoMomento(m.momento)}` : ''}</span>
                   <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
@@ -3065,5 +3065,10 @@ function VencidasOcultas({ cantidad }) {
 // lo que pesa en la carga); si no coinciden, se dice que varía por persona.
 function esfuerzoParaFila(actividad) {
   const { nivel, mixto } = esfuerzoResumenActividad(actividad);
-  return { esfuerzo: nivel ?? esfuerzoDeActividad(actividad), mixto };
+  // Sin esfuerzo declarado la actividad pesa lo normal: el medidor va tenue
+  // (18 dic), para que el «5» repetido en cada fila no compita con los que sí
+  // se declararon.
+  const supuesto = !mixto && nivelDeEsfuerzo(actividad?.esfuerzo) == null
+    && !Object.values(actividad?.esfuerzoPorResponsable ?? {}).some((v) => nivelDeEsfuerzo(v) != null);
+  return { esfuerzo: nivel ?? esfuerzoDeActividad(actividad), mixto, supuesto };
 }
