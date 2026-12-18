@@ -586,3 +586,21 @@
   .equipo-carga { grid-column: 2; grid-row: 1; }
   .equipo-verhechas { grid-row: 3; }
 }
+
+/* Teléfono (18 dic): bajo «Resumen por integrante», la banda gris del grupo
+   repetía una segunda cabecera con antetítulo, y la pista de la macro larga
+   era otra caja gris dentro de la tarjeta. El grupo queda en una línea sobre
+   la superficie y la pista, como texto bajo la cabecera de la persona. */
+@media (max-width: 767px) {
+  .equipo-work-group-head {
+    min-height: 0;
+    padding-block: var(--space-2);
+    background: var(--surface);
+  }
+  .equipo-work-group-head .micro-label { display: none; }
+  .equipo-work-group-head .section-title { font-size: var(--text-body); font-weight: 600; }
+  .equipo-carga-pista {
+    padding: 0 var(--space-4) var(--space-3);
+    background: none;
+  }
+}

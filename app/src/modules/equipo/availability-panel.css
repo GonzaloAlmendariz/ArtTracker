@@ -91,7 +91,7 @@
     grid-template-areas: "persona horas dias" "motivo motivo motivo" "nota nota nota" "acciones acciones acciones";
     align-items: center;
     column-gap: var(--space-3);
-    row-gap: var(--space-2);
+    row-gap: 0;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--border);
   }
@@ -106,8 +106,17 @@
   .availability-region tbody > tr > td:nth-child(5) { grid-area: nota; }
   .availability-region tbody > tr > td:nth-child(6) { grid-area: acciones; text-align: left !important; }
   .availability-region tbody > tr > td:nth-child(6):empty { display: none; }
+  /* Separación en cada campo y no en la grilla: las filas vacías (nota
+     escondida, sin acciones) no dejan huecos al pie de la ficha. */
+  .availability-region tbody > tr > td:nth-child(n + 4) { margin-top: var(--space-2); }
   .availability-region .availability-text-field :is(input, .astryx-input, [class*="astryx-text-input"]) { font-size: 16px; min-height: var(--h-cta); }
   .availability-hours input { font-size: 16px; height: var(--h-cta); }
+  /* La nota solo aparece cuando hace falta (18 dic): con motivo y nota vacíos,
+     cada persona llevaba dos cajas iguales y la lista de cinco ocupaba tres
+     pantallas. Al tocar el motivo, o si ya hay algo escrito, la nota vuelve. */
+  .availability-region tbody > tr:not(:focus-within):has(> td:nth-child(4) input:placeholder-shown):has(> td:nth-child(5) input:placeholder-shown) > td:nth-child(5) {
+    display: none;
+  }
 }
 
 /* iPad vertical (17 dic): con la tabla y el resumen apilados, las dos filas
