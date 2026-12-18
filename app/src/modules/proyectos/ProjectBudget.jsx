@@ -37,7 +37,8 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
     };
   }), [presupuesto.partidas]);
   const formatoDinero = (valor) => dinero(valor, resumen.moneda);
-  const sinDatos = presupuesto.partidas.length === 0 && presupuesto.horas.length === 0;
+  // Un monto asignado sin partidas también es dato: sus cifras se muestran.
+  const sinDatos = presupuesto.partidas.length === 0 && presupuesto.horas.length === 0 && !(Number(resumen.asignado) > 0);
   const formatoHoras = (valor) => `${valor} h`;
 
   const guardar = (siguiente) => mutate(mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: siguiente }));
