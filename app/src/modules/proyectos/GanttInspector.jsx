@@ -91,14 +91,19 @@ export default function GanttInspector({
 
       {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio />}
 
-      {detalle.kind === 'macro' && (
-        <section className={`gantt-inspector-results ${entregables.length ? '' : 'is-empty'}`}>
-          <header><IconEntregable aria-hidden="true" /><span><small>Resultados de la macro</small><strong>{entregables.length ? `${entregables.length} ${entregables.length === 1 ? 'entregable' : 'entregables'}` : 'Sin entregables asociados'}</strong></span></header>
-          {entregables.length ? <div>{entregables.map((entregable) => (
-            <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
-              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
-            </button>
-          ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Entregables.</p>}
+      {/* Entregables de la macro: una sección con filas, sin caja ni botones
+          en caja; sin entregables no se muestra (la frase de relleno sobraba). */}
+      {detalle.kind === 'macro' && entregables.length > 0 && (
+        <section className="detalle-seccion gantt-inspector-resultados" aria-label="Entregables de la macro">
+          <h3 className="detalle-rotulo"><IconEntregable aria-hidden="true" />Entregables de la macro<span className="detalle-rotulo-dato tnum">{entregables.length}</span></h3>
+          <ul>{entregables.map((entregable) => (
+            <li key={entregable.id}>
+              <button type="button" data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
+                <i aria-hidden="true" />
+                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso; falta para cerrar la macro' : 'Pendiente; falta para cerrar la macro'}</small></span>
+              </button>
+            </li>
+          ))}</ul>
         </section>
       )}
 
