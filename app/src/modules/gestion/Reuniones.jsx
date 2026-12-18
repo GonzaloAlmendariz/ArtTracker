@@ -171,7 +171,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               ? `Proyectos aprobados revisados en la última reunión de estatus: ${resumen.coberturaUltima ?? 0}%`
               : 'Todavía no hay reuniones registradas'}
           >
-            <section className="panel gestion-readout" aria-label="Resumen de la reunión de estatus">
+            <section className={`panel gestion-readout${resumen.ultima ? '' : ' gestion-readout--sin-anillo'}`} aria-label="Resumen de la reunión de estatus">
               {/* Sin reuniones no hay revisión que medir: ni anillo en cero ni
                   «Revisados 0 / No revisados 0» (17 dic). */}
               {resumen.ultima && (

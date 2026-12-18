@@ -518,6 +518,14 @@
   overflow: hidden;
 }
 .cal-timed-block small { max-height: 1lh; overflow: hidden; }
+/* Bloque con hora: el proyecto en una línea, sin «…». Con menos de 15rem
+   de ancho el nombre largo no cabe y se muestra el código del proyecto. */
+.cal-timed-block .cal-event-proyecto { text-overflow: clip; }
+.cal-proyecto-codigo { display: none; }
+@container (max-width: 15rem) {
+  .cal-timed-block .cal-proyecto-nombre { display: none; }
+  .cal-timed-block .cal-proyecto-codigo { display: inline; }
+}
 .cal-timed-titulo-corto { display: none; }
 /* Bloque de media hora o menos (unos 40 px): hora y título en una línea;
    el título puede cortarse con «…» y se lee entero al tocar el bloque o al

@@ -200,3 +200,29 @@
   .resumen-apertura { grid-template-columns: minmax(0, 1fr); }
   .resumen-detalle { grid-template-columns: minmax(0, 1fr); }
 }
+.resumen-apertura-corta { display: none; }
+
+/* Teléfono: «Para empezar» no puede ocupar la primera pantalla. Titular con
+   el total (las casillas dicen el reparto), casillas en una fila de fichas
+   (las vacías se omiten) y el periodo en una sola línea con su etiqueta. La
+   frase completa sigue para el lector de pantalla. */
+@media (max-width: 560px) {
+  .resumen-apertura { gap: var(--space-3); padding: var(--space-4); }
+  .resumen-apertura-etiqueta { display: none; }
+  .resumen-apertura-texto { gap: var(--space-1); }
+  .resumen-apertura-frase { font-size: var(--text-body); }
+  .resumen-apertura-larga { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .resumen-apertura-corta { display: inline; }
+  .resumen-conteo { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .resumen-conteo li { display: inline-flex; align-items: baseline; gap: var(--space-1); padding: var(--space-1) var(--space-2); }
+  .resumen-conteo li[data-vacio] { display: none; }
+  .resumen-conteo b { font-size: var(--text-body); }
+  .resumen-periodo { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); }
+  .resumen-periodo-nota { grid-column: 1 / -1; }
+  /* Cada proyecto: «Ver proyecto» baja a su propio renglón para que el
+     nombre use el ancho (se partía en sílabas) y la salud va bajo el nombre. */
+  .resumen-proyecto-fila { grid-template-columns: auto minmax(0, 1fr); }
+  .resumen-proyecto-cabeza { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "chev icono nombre" ". . salud" ". . frase"; }
+  .resumen-salud { justify-self: start; }
+  .resumen-abrir { grid-column: 2; grid-row: 2; justify-self: end; margin: 0 var(--space-3) var(--space-3) 0; }
+}

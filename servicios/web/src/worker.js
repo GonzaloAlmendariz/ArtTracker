@@ -34,6 +34,10 @@
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { correoCuentaServicio, lecturaDeProyecto, modoDrive } from './drive.js';
+import {
+  borrarCookieDrive, desconectar as desconectarDrive, empezarConexion, entornoDrive, estadoConexion, paginaVuelta,
+  politicaVuelta, puedeConectarDrive, RUTA_VUELTA, terminarConexion,
+} from './drive-conexion.js';
 import { avisarCambio, guardarNovedades, rutaNovedades } from './novedades.js';
 import { tareaProgramada } from './programado.js';
 import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
@@ -474,9 +478,27 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     const lecturaDelEquipo = !usuario.editor && metodo === 'GET' && /^\/api\/drive\/proyectos\/[^/]+$/.test(ruta);
     const bloqueo = lecturaDelEquipo ? null : soloEditor();
     if (bloqueo) return bloqueo;
+    // La conexión hecha desde la app (drive-conexion.js) completa el entorno.
+    const envD = await entornoDrive(env, bucketDe(env));
     if (ruta === '/api/drive' && metodo === 'GET') {
-      const modo = modoDrive(env);
-      return json({ ok: true, conectado: Boolean(modo), modo, ...(modo === 'cuenta_servicio' ? { correo: correoCuentaServicio(env) } : {}) });
+      const modo = modoDrive(envD);
+      return json({
+        ok: true, conectado: Boolean(modo), modo, ...(modo === 'cuenta_servicio' ? { correo: correoCuentaServicio(envD) } : {}),
+        ...(await estadoConexion(env, bucketDe(env))),
+      });
+    }
+    // «Conectar Drive» y «Desconectar» desde Ajustes (solo coordinación).
+    if (ruta === '/api/drive/conectar' || ruta === '/api/drive/desconectar') {
+      if (metodo !== 'POST') return error('Método no permitido.', 405);
+      if (!mismoOrigen(request)) return error('Solo la propia app puede conectar Drive.', 403);
+      if (!puedeConectarDrive(env)) return error('Falta configurar el cliente de Google (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET).', 409);
+      if (ruta === '/api/drive/desconectar') {
+        const r = await desconectarDrive(bucketDe(env), fetchDrive ? { fetchImpl: fetchDrive } : {});
+        if (r.habia) await registrarAcceso(env, usuario, { accion: 'drive_desconectado', objetivo: { tipo: 'drive', id: r.cuenta ?? 'drive' }, resumen: `Desconectó Drive${r.cuenta ? ` (${r.cuenta})` : ''}` });
+        return json({ ok: true });
+      }
+      const r = await empezarConexion(request, env, bucketDe(env), usuario);
+      return json({ ok: true, url: r.url }, 200, { 'set-cookie': r.cookie });
     }
     const m = ruta.match(/^\/api\/drive\/proyectos\/([^/]+)(\/actualizar)?$/);
     if (!m) return error('No existe esa ruta.', 404);
@@ -494,8 +516,8 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
         return error('Solo ves los archivos de los proyectos en que participas.', 403);
       }
     }
-    if (!modoDrive(env)) return json({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }, 409);
-    const r = await lecturaDeProyecto(bucketDe(env), env, {
+    if (!modoDrive(envD)) return json({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }, 409);
+    const r = await lecturaDeProyecto(bucketDe(env), envD, {
       proyecto, ajustes: actual.datos.ajustes, forzar, ...(fetchDrive ? { fetchImpl: fetchDrive } : {}),
       // Lo que llegó a Drive desde la última lectura va a la bandeja de novedades.
       alRenovar: async (anterior, lectura) => guardarNovedades(bucketDe(env), novedadesDeDrive(anterior, lectura, {
@@ -680,6 +702,23 @@ export function crearWorker({ fetchImpl } = {}) {
         return manejador(request, contextoModulo(env));
       }
       try {
+        // Vuelta de Google al conectar Drive: llega desde otro sitio, así que
+        // la cookie de sesión (SameSite=Strict) no viaja; la autoriza el
+        // número de un solo uso que dejó POST /api/drive/conectar.
+        if (ruta === RUTA_VUELTA) {
+          if (request.method !== 'GET') return error('Método no permitido.', 405);
+          if (!puedeConectarDrive(env)) return error('Falta configurar el cliente de Google.', 404);
+          const r = await terminarConexion(request, env, bucketDe(env), fetchImpl ? { fetchImpl } : {});
+          if (r.ok) {
+            await registrarActividad(bucketDe(env), {
+              quien: { correo: r.por }, canal: 'acceso', accion: 'drive_conectado', objetivo: { tipo: 'drive', id: r.cuenta ?? 'drive' },
+              resumen: `Conectó Drive${r.cuenta ? ` con ${r.cuenta}` : ''}`,
+            }).catch(() => {});
+          }
+          const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': politicaVuelta });
+          cabeceras.append('set-cookie', borrarCookieDrive());
+          return new Response(paginaVuelta(r), { status: r.ok ? 200 : 400, headers: cabeceras });
+        }
         if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta === '/api/entrar-google') {
           return await sesion(request, env, ruta, { fetchImpl });
         }

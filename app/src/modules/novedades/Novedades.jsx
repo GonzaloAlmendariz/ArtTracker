@@ -14,7 +14,7 @@ import { cuandoConHora } from '../../lib/revision.js';
 import { diaEnZona } from '../../lib/operaciones/reloj.js';
 import { agruparPorDia } from '../../lib/novedades.js';
 import { avisarNoLeidas } from '../../lib/novedades-sin-leer.js';
-import { EmptyState, PageHeader } from '../../components/ui.jsx';
+import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
@@ -96,7 +96,11 @@ export default function Novedades({ navegar }) {
     return (
       <div className="page-frame novedades-frame">
         <PageHeader eyebrow="Hoy" title="Novedades" />
-        <EmptyState Icon={IconNovedades} title="Las novedades necesitan el servidor" description="Funcionan en la web y en la app conectada al servidor, en Ajustes › Servidor." />
+        {/* Suelto en la página, el icono, el título y la nota se repartían el
+            alto de la ventana (18 dic); va en su caja, como el chat. */}
+        <ViewRegion center flat label="Novedades sin servidor">
+          <EmptyState Icon={IconNovedades} title="Las novedades necesitan el servidor" description="Funcionan en la web y en la app conectada al servidor, en Ajustes › Servidor." />
+        </ViewRegion>
       </div>
     );
   }
@@ -104,7 +108,11 @@ export default function Novedades({ navegar }) {
     return (
       <div className="page-frame novedades-frame">
         <PageHeader eyebrow="Hoy" title="Novedades" />
-        <EmptyState Icon={IconNovedades} title="Las novedades no están disponibles" description={estado.error} />
+        {/* Suelto en la página, el icono, el título y la nota se repartían el
+            alto de la ventana (18 dic); va en su caja, como el chat. */}
+        <ViewRegion center flat label="Novedades sin servidor">
+          <EmptyState Icon={IconNovedades} title="Las novedades no están disponibles" description={estado.error} />
+        </ViewRegion>
       </div>
     );
   }

@@ -435,8 +435,12 @@ export default function CentroAtencion({
               <EmptyState
                 variant="compact"
                 Icon={IconAlerta}
-                title="Selecciona una alerta"
-                description="Aquí verás su detalle y el botón para ir a corregirla"
+                // Sin alertas en la lista, «Selecciona una alerta» pedía algo
+                // imposible (cartera vacía, 18 dic).
+                title={filtrados.length === 0 && revisar.length === 0 ? 'Nada que detallar' : 'Selecciona una alerta'}
+                description={filtrados.length === 0 && revisar.length === 0
+                  ? 'Cuando haya una alerta, al elegirla verás aquí su detalle.'
+                  : 'Aquí verás su detalle y el botón para ir a corregirla'}
               />
             </ViewRegion>
           )}

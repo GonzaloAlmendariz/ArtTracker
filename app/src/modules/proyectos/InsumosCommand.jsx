@@ -39,7 +39,10 @@ export default function InsumosCommand({
         {piezas.map((pieza, indice) => <span key={indice}>{pieza}</span>)}
       </p>
       {siguienteEntregable && (
-        <p
+        // div y no p: el tooltip del botón se monta como div y un p no puede
+        // contenerlo (React lo avisaba en cada visita a Entregables).
+        <div
+          role="group"
           className="insumos-next insumos-next--linea"
           aria-labelledby="proximo-compromiso-label"
           data-vencido={siguienteTemporal?.vencido || undefined}
@@ -67,7 +70,7 @@ export default function InsumosCommand({
           )}
           <time className="tnum" dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>
           <span className="insumos-next-dias">{siguienteTemporal.texto}</span>
-        </p>
+        </div>
       )}
     </header>
   );

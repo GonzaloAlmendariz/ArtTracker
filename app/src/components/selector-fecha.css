@@ -79,6 +79,14 @@
   column-gap: var(--space-5); padding: var(--space-3) var(--space-3) 0 var(--space-4);
 }
 .sf-panel[data-dos] .sf-meses { grid-template-columns: auto auto; }
+/* Escribir la fecha como se diría: arriba de los meses, a lo ancho. */
+.sf-escribir { grid-column: 1 / -1; display: grid; gap: 2px; margin-bottom: var(--space-2); }
+.sf-escribir .input { min-height: var(--h-control-standard, var(--h-control)); }
+.sf-escribir-lectura {
+  justify-self: start; padding: 2px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600;
+}
+.sf-escribir-lectura:empty { display: none; }
 .sf-mes { width: calc(var(--sf-celda) * 7); display: grid; gap: var(--space-1); align-content: start; }
 .sf-mes-cab { display: flex; align-items: center; justify-content: space-between; }
 .sf-mes-cab b { font-size: var(--text-note); font-weight: 600; }
@@ -256,4 +264,9 @@
   .sf-popover.sf-popover.sf-popover :is(.sf-flecha, .sf-flecha-hueco) { width: 40px; height: 36px; min-height: 36px; }
   .sf-leyenda { margin-top: 0; padding: var(--space-2) 0; gap: var(--space-1) var(--space-3); }
   .sf-pie { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+}
+/* En el teléfono se toca: la caja de escribir no se muestra (abriría el
+   teclado y taparía la hoja). */
+@media (max-width: 767px) {
+  .sf-escribir { display: none; }
 }

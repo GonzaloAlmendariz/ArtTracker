@@ -301,7 +301,7 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
         '--block-width': `${100 / bloque.columnas}%`,
       }}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
-      title={tituloDeEvento(evento, fuente, estadoLabel)}
+      title={[tituloDeEvento(evento, fuente, estadoLabel), proyecto?.nombre].filter(Boolean).join('\n')}
       aria-label={`${evento.titulo}, ${rangoTexto(evento)}. Fuente ${fuente}. Estado ${estadoLabel}.${conflicto ? ' Tiene un cruce de horario.' : ''}`}
     >
       <span className="cal-timed-head">
@@ -313,7 +313,15 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
         <span className="cal-timed-titulo-corto" aria-hidden="true">{evento.titulo}</span>
       </span>
       <strong>{evento.titulo}</strong>
-      {proyecto && <small className="cal-event-proyecto">{proyecto.nombre}</small>}
+      {/* En una columna angosta el nombre del proyecto no cabe y se cortaba
+          con «…» (1920 px, 18 dic): ahí se ve su código; el nombre sigue en
+          el title y en el detalle. */}
+      {proyecto && (
+        <small className="cal-event-proyecto">
+          <span className={proyecto.codigo ? 'cal-proyecto-nombre' : undefined}>{proyecto.nombre}</span>
+          {proyecto.codigo && <span className="cal-proyecto-codigo tnum" aria-hidden="true">{proyecto.codigo}</span>}
+        </small>
+      )}
     </button>
   );
 }

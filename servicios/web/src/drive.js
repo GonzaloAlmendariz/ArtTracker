@@ -8,7 +8,8 @@
 //     JSON de su llave (client_email, private_key).
 //   · «dueno»: la cuenta del dueño con permiso de solo ver nombres y carpetas
 //     (drive.metadata.readonly). Secretos DRIVE_CLIENT_ID,
-//     DRIVE_CLIENT_SECRET y DRIVE_REFRESH_TOKEN.
+//     DRIVE_CLIENT_SECRET y DRIVE_REFRESH_TOKEN; o, más simple, «Conectar
+//     Drive» en Ajustes (drive-conexion.js), que arma ese mismo modo.
 // En ambos casos el permiso es drive.metadata.readonly.
 //
 // Cada proyecto guarda su lectura en drive/proyectos/<id>.json. Se vuelve a
@@ -62,7 +63,9 @@ export function _olvidarToken() { cacheToken = { clave: '', token: '', hasta: 0 
 export async function tokenDrive(env, { fetchImpl = fetch, ahora = Date.now() } = {}) {
   const modo = modoDrive(env);
   if (!modo) throw new ErrorDrive('sin_configurar', 'Drive no está conectado.');
-  const clave = modo === 'dueno' ? `dueno:${env.DRIVE_CLIENT_ID}` : `sa:${correoCuentaServicio(env)}`;
+  // La clave lleva el token de refresco: al cambiar de cuenta desde la app,
+  // cada isolate nota el cambio aunque no haya pasado por _olvidarToken().
+  const clave = modo === 'dueno' ? `dueno:${env.DRIVE_CLIENT_ID}:${env.DRIVE_REFRESH_TOKEN}` : `sa:${correoCuentaServicio(env)}`;
   if (cacheToken.clave === clave && cacheToken.hasta > ahora + 60_000) return cacheToken.token;
   let cuerpo;
   if (modo === 'cuenta_servicio') {
@@ -86,6 +89,9 @@ export async function tokenDrive(env, { fetchImpl = fetch, ahora = Date.now() } 
   const r = await fetchImpl(URL_TOKEN, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: cuerpo });
   const datos = await r.json().catch(() => ({}));
   if (!r.ok || typeof datos.access_token !== 'string') {
+    if (modo === 'dueno' && datos.error === 'invalid_grant') {
+      throw new ErrorDrive('credencial', 'El permiso de Drive venció o se retiró. Vuelve a conectarlo en Ajustes › Accesos › Google Drive.');
+    }
     throw new ErrorDrive('credencial', 'Google no aceptó el permiso de Drive. Revisa la conexión en el servidor.');
   }
   cacheToken = { clave, token: datos.access_token, hasta: ahora + (Number(datos.expires_in) || 3600) * 1000 };

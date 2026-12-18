@@ -11,6 +11,9 @@ import './accesos-nube.css';
 //   · Sesiones con Google: quién tiene la app abierta y en cuántos aparatos;
 //     cerrar todas las de una persona (si pierde el celular o deja el equipo).
 //     GET /api/sesiones · POST /api/sesiones/cerrar {correo} (servicios/web/src/google.js)
+//   · Google Drive: conectar la cuenta que lee nombres y carpetas (solo eso).
+//     GET /api/drive · POST /api/drive/conectar → {url} · POST /api/drive/desconectar
+//     (servicios/web/src/drive-conexion.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
 //     POST /api/claves/<id>/revocar (servicios/web/src/modulos.js)
@@ -334,10 +337,102 @@ function SesionesGoogle() {
   );
 }
 
+// Google Drive: con qué cuenta lee la app las carpetas de los proyectos.
+// «Conectar Drive» lleva a Google y vuelve; la app solo ve nombres, carpetas,
+// fechas y enlaces, nunca el contenido. Si el servidor no tiene el cliente de
+// Google configurado, lo dice en una línea.
+function ConexionDrive() {
+  const [estado, setEstado] = useState(null);
+  const [error, setError] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [porDesconectar, setPorDesconectar] = useState(false);
+
+  const cargar = useCallback(async () => {
+    try {
+      setEstado(await pedir('/api/drive'));
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const conectar = async () => {
+    setOcupado(true);
+    try {
+      const { url } = await pedir('/api/drive/conectar', { method: 'POST', body: '{}' });
+      window.location.assign(url);
+    } catch (e) {
+      setError(e.message);
+      setOcupado(false);
+    }
+  };
+  const quitar = async () => {
+    setOcupado(true);
+    try {
+      await pedir('/api/drive/desconectar', { method: 'POST', body: '{}' });
+      setPorDesconectar(false);
+      await cargar();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (!estado && !error) return null;
+  const desdeLaApp = Boolean(estado?.desdeLaApp);
+  let linea;
+  if (estado?.conectado && estado.modo === 'cuenta_servicio') linea = `Conectado con la cuenta de servicio ${estado.correo}. Se cambia en el servidor.`;
+  else if (estado?.conectado && desdeLaApp) linea = `Conectado${estado.cuenta ? ` con ${estado.cuenta}` : ''}${estado.conectadaEl ? ` desde el ${fecha(estado.conectadaEl)}` : ''}.`;
+  else if (estado?.conectado) linea = 'Conectado con tu cuenta, configurada en el servidor.';
+  else if (estado?.puedeConectar) linea = 'Todavía no está conectado.';
+  else linea = 'Para conectarlo falta configurar el cliente de Google en el servidor (ver la guía de Google).';
+
+  return (
+    <section className="accesos" aria-labelledby="accesos-drive-titulo">
+      <h3 id="accesos-drive-titulo" className="accesos-titulo">Google Drive</h3>
+      <p className="accesos-intro">
+        La app lee la carpeta de Drive de cada proyecto para ordenar sus archivos. Solo ve nombres, carpetas, fechas y
+        enlaces; nunca abre el contenido. Conecta la cuenta que ve las carpetas de los proyectos.
+      </p>
+      {error && <p className="accesos-error" role="alert">{error}</p>}
+      {estado && (
+        <div className="accesos-fila">
+          <span className="accesos-dato">
+            <strong>{estado.conectado ? 'Drive conectado' : 'Drive sin conectar'}</strong>
+            <small>{linea}</small>
+          </span>
+          {estado.puedeConectar && (
+            porDesconectar ? (
+              <span className="accesos-acciones">
+                <Button label="Desconectar ya" variant="destructive" size="sm" isDisabled={ocupado} onClick={quitar} />
+                <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setPorDesconectar(false)} />
+              </span>
+            ) : (
+              <span className="accesos-acciones">
+                <Button
+                  label={desdeLaApp ? 'Cambiar de cuenta' : 'Conectar Drive'}
+                  variant={desdeLaApp ? 'ghost' : 'primary'}
+                  size="sm"
+                  isDisabled={ocupado}
+                  onClick={conectar}
+                />
+                {desdeLaApp && <Button label="Desconectar" variant="ghost" size="sm" onClick={() => setPorDesconectar(true)} />}
+              </span>
+            )
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AccesosNube() {
   return (
     <>
       <SesionesGoogle />
+      <ConexionDrive />
       <SeccionAcceso tipo={ENLACES} />
       <SeccionAcceso tipo={CLAVES} />
     </>
