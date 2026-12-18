@@ -382,3 +382,17 @@ test('reacciones: cada quien pone o quita su emoji; no en directos ajenos; sin m
   assert.equal((await reaccionar('eva@ejemplo.org', '👍', directo.mensaje.id)).status, 404);
   assert.equal((await reaccionar('luis@ejemplo.org', '👍', directo.mensaje.id)).status, 200);
 });
+
+test('vaciar deja el chat sin mensajes, reacciones ni lecturas', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'Prueba' });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'Otra' });
+  chat.leido({ lector: 'p:a', canal: 'general' });
+  assert.deepEqual(chat.vaciar(), { ok: true, mensajes: 2 });
+  assert.equal(chat.listar({ canal: 'general' }).mensajes.length, 0);
+  assert.equal(chat.resumen({ lector: 'p:a', canales: ['general'] }).canales.general.noLeidos, 0);
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'De cero' });
+  assert.equal(chat.resumen({ lector: 'p:b', canales: ['general'] }).canales.general.noLeidos, 1);
+});
