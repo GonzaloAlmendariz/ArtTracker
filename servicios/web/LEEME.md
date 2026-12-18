@@ -241,8 +241,10 @@ Al pedir solo correo y nombre, Google no exige verificar la app.
 3. **Credenciales › Crear credenciales › ID de cliente de OAuth**, tipo
    **Aplicación web**. En **Orígenes de JavaScript autorizados**, la dirección
    de la web (`https://arttracker.<cuenta>.workers.dev`) y la del servidor de
-   prueba (`https://arttracker-prueba.<cuenta>.workers.dev`). No hacen falta
-   URI de redirección.
+   prueba (`https://arttracker-prueba.<cuenta>.workers.dev`). Para «Entrar con
+   Google» no hacen falta URI de redirección; para «Conectar Drive» (abajo),
+   en **URI de redireccionamiento autorizados**, las mismas dos direcciones
+   terminadas en `/api/drive/conectar/vuelta`.
 4. Copiar el **ID de cliente** (termina en `.apps.googleusercontent.com`; no es
    un secreto) y crear en GitHub › Settings › Secrets and variables › Actions ›
    **Variables**:
@@ -273,7 +275,31 @@ carpetas, fechas y enlaces, nunca el contenido de los archivos.
 Rutas (solo coordinación): `GET /api/drive` (conexión), `GET /api/drive/proyectos/<id>`
 y `POST /api/drive/proyectos/<id>/actualizar`.
 
-### Conectar Drive (una de las dos maneras; decisión C1)
+### Conectar Drive desde la app (la manera simple; decisión C1 del 18 dic 2026)
+
+Con el mismo cliente web de «Entrar con Google»:
+
+1. En el proyecto de Google Cloud: APIs y servicios › Biblioteca ›
+   **Google Drive API** › Habilitar. En la pantalla de consentimiento
+   (Acceso a los datos), agregar el permiso `.../auth/drive.metadata.readonly`.
+2. En el cliente web, agregar las URI de redirección de arriba
+   (`…/api/drive/conectar/vuelta`) y copiar su **Secreto del cliente**.
+3. GitHub › Settings › Secrets and variables › Actions › **Secrets**:
+   `GOOGLE_CLIENT_SECRET` = ese secreto. Volver a publicar.
+4. En la app: Ajustes › Accesos › Google Drive › **Conectar Drive**. Google
+   pide el permiso de ver la información de tus archivos (marca la casilla) y
+   vuelve a la app. El servidor guarda el permiso en su almacén
+   (`accesos/drive-dueno.json`, nunca sale por la API); «Desconectar» lo
+   revoca en Google. Código: `src/drive-conexion.js`.
+
+La app tiene que estar «En producción» (paso 2 de arriba): en modo de prueba
+el permiso vence a los 7 días. Sin verificar, Google muestra «Google no
+verificó esta app»: en tu propia cuenta, «Avanzado» › «Ir a ArtTracker».
+
+Si `DRIVE_MODO` está puesto, esa conexión por variables manda y el botón no
+aparece.
+
+### Conectar Drive por variables (dos maneras más)
 
 Se elige con la variable del repositorio `DRIVE_MODO`. Las credenciales van
 como **secretos** del repositorio, y Publicar los pasa al Worker.

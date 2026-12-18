@@ -106,7 +106,7 @@ const SA = { DRIVE_MODO: 'cuenta_servicio', DRIVE_CUENTA_SERVICIO: CUENTA };
 
 test('sin conexión configurada, Drive dice que no está conectado', async () => {
   const { pedir, cookie, proyectoId } = await preparar({});
-  assert.deepEqual(await (await pedir('/api/drive', { cookie })).json(), { ok: true, conectado: false, modo: null });
+  assert.deepEqual(await (await pedir('/api/drive', { cookie })).json(), { ok: true, conectado: false, modo: null, puedeConectar: false });
   const r = await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
   assert.equal(r.status, 409);
   assert.equal((await r.json()).codigo, 'sin_configurar');
@@ -117,7 +117,7 @@ test('sin conexión configurada, Drive dice que no está conectado', async () =>
 test('con cuenta de servicio: arma el mapa por número, con etiquetas, faltantes y archivos fuera del mapa', async () => {
   const { pedir, cookie, proyectoId, drive } = await preparar(SA);
   const estado = await (await pedir('/api/drive', { cookie })).json();
-  assert.deepEqual(estado, { ok: true, conectado: true, modo: 'cuenta_servicio', correo: 'lector@proyecto-falso.iam.gserviceaccount.com' });
+  assert.deepEqual(estado, { ok: true, conectado: true, modo: 'cuenta_servicio', correo: 'lector@proyecto-falso.iam.gserviceaccount.com', puedeConectar: false });
 
   const r = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
   assert.equal(r.ok, true);
@@ -172,7 +172,7 @@ test('si Drive deja de dar permiso, devuelve la última lectura con el error', a
 test('con la cuenta del dueño se usa el token de refresco; uno malo da un error claro', async () => {
   const dueno = { DRIVE_MODO: 'dueno', DRIVE_CLIENT_ID: 'cliente', DRIVE_CLIENT_SECRET: 'secreto', DRIVE_REFRESH_TOKEN: 'refresco-bueno' };
   const { pedir, cookie, proyectoId, drive } = await preparar(dueno);
-  assert.deepEqual(await (await pedir('/api/drive', { cookie })).json(), { ok: true, conectado: true, modo: 'dueno' });
+  assert.deepEqual(await (await pedir('/api/drive', { cookie })).json(), { ok: true, conectado: true, modo: 'dueno', puedeConectar: false });
   const r = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
   assert.equal(r.lectura.carpetas.length, 3);
   assert.equal(drive.llamadas.cuerpos[0].grant_type, 'refresh_token');
