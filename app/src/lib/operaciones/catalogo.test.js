@@ -50,6 +50,19 @@ test('actividad.anotar: un agente escribe y quita las instrucciones', () => {
   assert.ok(!sin.datos.macros.find((x) => x.id === m.id).nota);
 });
 
+test('actividad.asignar: un agente cambia quién hace una micro', () => {
+  const d = datos();
+  const mi = d.micros.find((x) => x.estado !== 'hecha');
+  const otra = d.responsables.find((r) => r.estado !== 'retirado' && !(mi.responsableIds ?? []).includes(r.id));
+  const r = aplicar(d, { op: 'actividad.asignar', args: { tipo: 'micro', id: mi.id, responsableIds: [otra.id] } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nueva = r.datos.micros.find((x) => x.id === mi.id);
+  assert.deepEqual(nueva.responsableIds, [otra.id]);
+  assert.equal(nueva.fecha, mi.fecha);
+  assert.equal(previsualizar(r.datos, { op: 'actividad.asignar', args: { tipo: 'micro', id: mi.id, responsableIds: [otra.id] } }, ctx).codigo, 'sin_efecto');
+  assert.equal(previsualizar(d, { op: 'actividad.asignar', args: { tipo: 'micro', id: mi.id, responsableIds: ['nadie'] } }, ctx).codigo, 'no_encontrado');
+});
+
 test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
   const d = datos();
   const mi = d.micros.find((x) => x.estado !== 'hecha');

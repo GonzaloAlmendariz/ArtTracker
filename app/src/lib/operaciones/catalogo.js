@@ -298,6 +298,22 @@ const definiciones = [
     resumen: (a, d) => `${a.nota.trim() ? 'Instrucciones en' : 'Quitar instrucciones de'} «${nombreDe(actividad(d, a.tipo, a.id))}»`,
   },
   {
+    nombre: 'actividad.asignar',
+    grupo: 'plan',
+    titulo: 'Cambiar quién hace una actividad',
+    descripcion: 'Reemplaza los responsables de una macro o micro por las personas indicadas (ids del equipo activo). No toca fechas ni avance.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, responsableIds: IDS }, ['tipo', 'id', 'responsableIds']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const ids = personasValidas(d, a.responsableIds);
+      if (!ids.length) falla('Indica al menos una persona activa del equipo', 'invalida');
+      const antes = [...(actual.responsableIds ?? [])].sort().join(',');
+      if (antes === [...ids].sort().join(',')) falla('La actividad ya tiene esos responsables', 'sin_efecto');
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] });
+    },
+    resumen: (a, d) => `Cambiar quién hace «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
