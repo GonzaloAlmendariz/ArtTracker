@@ -267,7 +267,11 @@
 }
 
 @container page-frame (max-width: 900px) {
-  .coordinacion-grid { grid-template-columns: minmax(0, 1fr); }
+  /* En una columna (iPad de pie, 18 dic) cada región quedaba en 160 px con
+     su propio desplazamiento y cortaba la lista a media fila («Semana del
+     21 dic» sin nada debajo). La columna ya se desplaza: cada región mide
+     lo que dice. */
+  .coordinacion-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; }
   .coordinacion-metricas { display: none; }
 }
 /* Vacío con su botón: sin margen de más, para que quepa sin un scroll de
