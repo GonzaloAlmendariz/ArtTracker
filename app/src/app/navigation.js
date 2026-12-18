@@ -178,8 +178,8 @@ const calendario = module('calendario', 'Calendario', '/calendario', 'calendario
     aliases: ['Mes', 'Semana', 'Día', 'Agenda', 'Compromisos'],
     legacyPaths: ['/calendario', '/calendario/principal'],
   }),
-  section('ramas', 'Ramas', '/calendario/ramas', {
-    aliases: ['Árbol del plan', 'Vista ramificada', 'Fases, macros y micros', 'Árbol'],
+  section('ramas', 'Vista de árbol', '/calendario/ramas', {
+    aliases: ['Ramas', 'Árbol del plan', 'Vista ramificada', 'Fases, macros y micros', 'Árbol'],
   }),
   section('cruces-agenda', 'Cruces', '/calendario/cruces-agenda', {
     aliases: ['Cruces de agenda', 'Conflictos', 'Solapamientos'],

@@ -33,7 +33,8 @@ test('ramas: el árbol crece hacia arriba; fases en el tronco, macros como ramas
   assert.ok((tablas.punta.x - arbol.troncoX) * tablas.lado > 0);
   // Las etiquetas de hojas seguidas no se pisan (la de después va más arriba).
   assert.ok(tablas.hojas[0].yEtiqueta - tablas.hojas[1].yEtiqueta >= 31);
-  assert.deepEqual(['m1', 'm2', 'm3'].map((id) => arbol.ramas.find((r) => r.id === id).lado), [1, -1, 1]);
+  // Tablas y Campo conviven: van a lados distintos (ninguna abre una segunda columna).
+  assert.notEqual(arbol.ramas.find((r) => r.id === 'm2').lado, arbol.ramas.find((r) => r.id === 'm3').lado);
   assert.equal(arbol.hojasDelTronco[0].nombre, 'Suelta');
   assert.equal(arbol.hoy.fecha, '2026-12-18');
 });
@@ -67,4 +68,26 @@ test('ramas: el lado de las hojas del tronco deja sitio también para su línea 
   const ancho = ('Ulises'.length + 20) * 6.2;
   if (lado < 0) assert.ok(hoja.xEtiqueta - ancho >= arbol.regla, `${hoja.xEtiqueta} - ${ancho} < ${arbol.regla}`);
   else assert.ok(hoja.xEtiqueta + ancho <= arbol.ancho, `${hoja.xEtiqueta} + ${ancho} > ${arbol.ancho}`);
+});
+
+test('ramas: ningún brazo cruza la subida de otra rama de su lado (proyecto denso)', () => {
+  const dias = ['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-08', '2026-12-10', '2026-12-12', '2026-12-15', '2026-12-17'];
+  const denso = { ...data, micros: [], macros: dias.map((inicio, i) => ({ id: `d${i}`, proyectoId: 'p', nombre: `Macro número ${i} con un nombre largo de verdad`, inicio, fin: i % 3 === 0 ? '2027-01-20' : `2026-12-${String(Number(inicio.slice(8)) + 6).padStart(2, '0')}` })) };
+  for (const opciones of [{}, { medio: true }, { nombresMicros: true }, { angosto: 390 }]) {
+    const arbol = arbolDelProyecto(denso, 'p', { pxDia: 8, hoy: '2026-12-18', ...opciones });
+    for (const a of arbol.ramas) for (const b of arbol.ramas) {
+      if (a === b || a.lado !== b.lado) continue;
+      // El brazo de «a» llega más lejos que la subida de «b» y pasa a su altura: cruce.
+      const masLejos = Math.abs(a.punta.x - arbol.troncoX) > Math.abs(b.punta.x - arbol.troncoX);
+      assert.ok(!(masLejos && a.yBase < b.yBase && a.yBase > b.punta.y), `${JSON.stringify(opciones)}: ${a.nombre} cruza ${b.nombre}`);
+    }
+  }
+});
+
+test('ramas: recogido, las tarjetas de macros del mismo día nunca se tapan', () => {
+  const macros = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, proyectoId: 'p', nombre: `Macro ${i}`, inicio: '2026-12-01', fin: '2026-12-02' }));
+  const micros = macros.flatMap((m) => Array.from({ length: 5 }, (_, j) => ({ id: `${m.id}-${j}`, proyectoId: 'p', macroId: m.id, nombre: `M${j}`, fecha: '2026-12-01', dias: 1 })));
+  const arbol = arbolDelProyecto({ ...data, macros, micros }, 'p', { pxDia: 60, hoy: '2026-12-18', angosto: 390, nombresMicros: true });
+  const cajas = arbol.ramas.map((r) => [r.etiqueta.y - 12, r.etiqueta.y - 12 + r.etiqueta.alto]).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < cajas.length; i += 1) assert.ok(cajas[i][0] >= cajas[i - 1][1], `tarjetas ${i - 1} y ${i} se tapan`);
 });

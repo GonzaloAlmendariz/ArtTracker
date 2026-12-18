@@ -1118,7 +1118,7 @@ const definiciones = [
     nombre: 'periodo.marcar',
     grupo: 'agenda',
     titulo: 'Marcar un periodo o una fecha',
-    descripcion: 'Marca un periodo (por ejemplo, «Baja carga» del 21 de diciembre al 10 de enero) o una fecha para tener presente (inicio sin fin). Se ve sombreado en el Calendario, el Cronograma y las Ramas; no cambia días laborables ni plazos. Con id, cambia uno existente.',
+    descripcion: 'Marca un periodo (por ejemplo, «Baja carga» del 21 de diciembre al 10 de enero) o una fecha para tener presente (inicio sin fin). Se ve sombreado en el Calendario, el Cronograma y la Vista de árbol; no cambia días laborables ni plazos. Con id, cambia uno existente.',
     esquema: objeto({
       id: ID,
       nombre: TEXTO(80),

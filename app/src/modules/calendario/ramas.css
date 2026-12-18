@@ -17,7 +17,9 @@
   background: var(--surface-paper); overflow: hidden;
 }
 .ramas-lienzo { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: auto; }
-.ramas-svg { display: block; margin: 0 auto; font-family: inherit; }
+.ramas-contenido { position: relative; display: flex; align-items: flex-start; margin: 0 auto; }
+.ramas-svg { display: block; flex: none; font-family: inherit; }
+.ramas-svg-regla { position: sticky; left: 0; z-index: 1; display: block; flex: none; font-family: inherit; }
 
 .ramas-semana { stroke: color-mix(in srgb, var(--border) 55%, transparent); stroke-width: 1; }
 .ramas-mes line { stroke: var(--border); stroke-width: 1; }
@@ -31,9 +33,11 @@
 .ramas-tramo { fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
 /* Fases alternas en dos tonos bien distintos: el tronco se lee por tramos. */
 .ramas-tramo.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
-.ramas-raiz path { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--surface-paper)); stroke-width: 3; stroke-linecap: round; }
 .ramas-fase rect { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; }
 .ramas-fase text { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); font-size: 11px; font-weight: 600; }
+.ramas-fase.es-carril text { font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; }
+.ramas-fase .ramas-fase-barra { stroke: none; fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
+.ramas-fase .ramas-fase-barra.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
 .ramas-final circle { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 3; }
 .ramas-final text { fill: var(--text-soft); font-size: 11px; font-weight: 600; }
 
@@ -42,39 +46,98 @@
 .ramas-rama-trazo {
   stroke-linejoin: round;
   fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper));
-  stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1 1; stroke-dashoffset: 0;
   animation: ramas-crecer 800ms var(--ease-out, cubic-bezier(.2, .7, .2, 1)) both;
   animation-delay: calc(min(var(--orden), 12) * 50ms);
 }
-.ramas-rama-trazo.es-media { stroke-width: 5; stroke-dasharray: .55 1; }
-.ramas-rama-trazo.es-base { stroke-width: 8; stroke-dasharray: .22 1; }
+.ramas-rama-hombro { fill: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); animation: ramas-aparecer 600ms ease both; animation-delay: calc(min(var(--orden), 12) * 50ms); }
+@keyframes ramas-aparecer { from { opacity: 0; } to { opacity: 1; } }
 .ramas-rama.es-hecha .ramas-rama-trazo { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
+.ramas-rama.es-hecha .ramas-rama-hombro { fill: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
 .ramas-rama.is-elegida .ramas-rama-trazo { stroke: var(--ramas-color); }
+.ramas-rama.is-elegida .ramas-rama-hombro { fill: var(--ramas-color); }
 @keyframes ramas-crecer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .ramas-rama-trazo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ramas-rama-trazo, .ramas-rama-hombro { animation: none; } }
 .ramas-rama-zona { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
 
-.ramas-etiqueta-titulo { fill: var(--text); font-size: 12px; font-weight: 600; }
-.ramas-etiqueta.es-fuerte .ramas-etiqueta-titulo { font-size: 13px; fill: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); }
-.ramas-etiqueta-detalle { fill: var(--text-faint); font-size: 11px; font-weight: 500; }
-[role="button"]:hover .ramas-etiqueta-titulo { text-decoration: underline; text-underline-offset: 2px; }
+/* Tarjetas de las macros (dueño, 18 dic: «si todo es puro texto toda la
+   información no se distingue»). Cada macro es una tarjeta suave del tono del
+   proyecto con sus micros adentro; el estado se dice con tono de fondo y
+   palabra. Las medidas en px son las de altoTarjeta (lib/ramas.js). */
+.ramas-tarjetas { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; }
+.ramas-tarjeta {
+  position: absolute; box-sizing: border-box; pointer-events: auto;
+  display: flex; flex-direction: column; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ramas-color) 24%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ramas-color) 6%, var(--surface-paper));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text); font-size: 12px; text-align: left;
+}
+.ramas-tarjeta.is-elegida { border-color: var(--ramas-color); box-shadow: 0 0 0 1px var(--ramas-color); }
+.ramas-tarjeta.es-hecha { background: var(--surface-paper); border-color: var(--border); }
+.ramas-tarjeta.es-atrasada { border-color: color-mix(in srgb, var(--warn-fg) 40%, var(--border)); }
+.ramas-tarjeta button { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ramas-tarjeta button:focus-visible { outline: 2px solid var(--ramas-color); outline-offset: 2px; border-radius: 6px; }
+.ramas-tarjeta-cabeza { display: grid !important; gap: 4px; }
+.ramas-tarjeta-titulo {
+  font-size: 14px; line-height: 18px; font-weight: 700; letter-spacing: -.005em; overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--ramas-color) 72%, var(--text));
+}
+.ramas-tarjeta.es-hecha .ramas-tarjeta-titulo { color: var(--text-soft); }
+.ramas-tarjeta-cabeza:hover .ramas-tarjeta-titulo { text-decoration: underline; text-underline-offset: 2px; }
+.ramas-tarjeta-meta { display: flex; align-items: center; gap: 6px; height: 20px; min-width: 0; color: var(--text-soft); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.ramas-tarjeta-meta time { font-variant-numeric: tabular-nums; }
+.ramas-tarjeta-estado, .ramas-micro-estado {
+  display: inline-flex; align-items: center; height: 16px; padding: 0 6px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ramas-color) 14%, var(--surface-paper)); color: color-mix(in srgb, var(--ramas-color) 75%, var(--text));
+  font-size: 10.5px; font-weight: 600;
+}
+.es-atrasada > .ramas-tarjeta-cabeza .ramas-tarjeta-estado, .ramas-micro.es-atrasada .ramas-micro-estado { background: var(--warn-bg); color: var(--warn-fg); }
+.es-hecha > .ramas-tarjeta-cabeza .ramas-tarjeta-estado, .ramas-micro.es-hecha .ramas-micro-estado { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-soft); }
+
+.ramas-personas { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.ramas-personas-avatares { display: inline-flex; }
+.ramas-personas-avatares .avatar + .avatar { margin-left: -5px; }
+.ramas-personas .avatar { width: 18px; height: 18px; font-size: 8.5px; font-weight: 600; letter-spacing: 0; box-shadow: 0 0 0 1.5px var(--surface-paper); }
+.ramas-personas-nombre { color: var(--text); font-weight: 600; }
+
+/* Micros: filas dentro de la tarjeta; quien la hace al frente, la fecha debajo. */
+.ramas-tarjeta-micros { margin: 6px -6px 0; padding: 0; list-style: none; border-top: 1px solid color-mix(in srgb, var(--ramas-color) 16%, var(--border)); padding-top: 0; }
+.ramas-tarjeta-micros li { margin: 0; }
+.ramas-micro {
+  display: grid !important; grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; align-items: start;
+  min-height: 0; padding: 4px 6px !important; border-radius: 6px;
+}
+.ramas-marco.es-recogido .ramas-micro { min-height: 44px; align-content: center; }
+.ramas-tarjeta-cabeza { min-height: 0; }
+.ramas-tarjeta-micros li:first-child .ramas-micro { margin-top: -1px; }
+.ramas-micro:hover, .ramas-micro.is-elegida { background: color-mix(in srgb, var(--ramas-color) 10%, transparent); }
+.ramas-micro-quien { grid-row: span 2; display: flex; justify-content: center; padding-top: 2px; }
+.ramas-micro-quien .avatar { width: 20px; height: 20px; font-size: 9px; }
+.ramas-micro-nombre { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.ramas-micro-detalle { display: flex; align-items: center; gap: 6px; height: 14px; margin-top: 0; color: var(--text-faint); font-size: 10.5px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ramas-micro.es-hecha .ramas-micro-nombre { color: var(--text-faint); }
+.ramas-micro.es-atrasada time { color: var(--warn-fg); }
+.ramas-micro.con-entrega { background: color-mix(in srgb, var(--warn-fg) 7%, transparent); }
+.ramas-micro.con-entrega:hover { background: color-mix(in srgb, var(--warn-fg) 12%, transparent); }
+.ramas-micro-rombo { display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 2px; border-radius: 1.5px; transform: rotate(45deg); background: var(--warn-fg); }
+.ramas-micro-quien .ramas-micro-rombo { width: 9px; height: 9px; margin-top: 4px; }
+.ramas-micro-punto { display: inline-block; width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ramas-color) 55%, var(--border)); }
+
 .ramas-svg [role="button"] { cursor: pointer; outline: none; }
-.ramas-svg [role="button"]:focus-visible .ramas-etiqueta-titulo { text-decoration: underline; text-decoration-thickness: 2px; }
+.ramas-svg [role="button"]:focus-visible .ramas-hoja-forma { stroke-width: 2.6; }
 
 /* Hojas: rellenas si están hechas, claras si faltan, ámbar si se atrasaron. */
 .ramas-hoja-forma { stroke: var(--ramas-color); stroke-width: 1.2; fill: color-mix(in srgb, var(--ramas-color) 22%, var(--surface-paper)); transition: transform var(--dur-fast, 120ms) ease; }
 .ramas-hoja.es-hecha .ramas-hoja-forma { fill: var(--ramas-color); }
 .ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
-.ramas-hoja.es-hecha .ramas-etiqueta-titulo { fill: var(--text-soft); }
 .ramas-hoja.is-elegida .ramas-hoja-forma { stroke-width: 2.4; }
 .ramas-fruto { fill: var(--warn-fg); }
 .ramas-fruto.es-entregado { fill: var(--ok-fg, var(--text-soft)); }
-/* Los nombres se leen aunque pase debajo una línea (hoy, un mes, un tallo). */
-.ramas-etiqueta text { paint-order: stroke; stroke: var(--surface-paper); stroke-width: 4px; stroke-linejoin: round; }
 .ramas-ramita { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 80%, var(--surface-paper)); stroke-width: 1.8; stroke-linecap: round; }
-.ramas-guia { stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; stroke-dasharray: 2 3; }
-.ramas-tallo { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--border)); stroke-width: 1; }
+.ramas-guia { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; stroke-dasharray: 2 3; }
 .ramas-zona { fill: transparent; }
 
 .ramas-regla-fondo { fill: var(--surface-paper); }
@@ -98,6 +161,7 @@
   display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4);
   border: 1px solid var(--border); border-radius: var(--radius-medium);
   background: var(--surface-paper); box-shadow: var(--shadow-overlay, 0 8px 24px rgb(0 0 0 / .12));
+  max-height: calc(100% - 2 * var(--space-3)); overflow-y: auto;
 }
 .ramas-detalle header { display: flex; align-items: center; justify-content: space-between; }
 .ramas-detalle-tipo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
@@ -107,7 +171,26 @@
 .ramas-detalle dt { color: var(--text-faint); font-weight: 600; }
 .ramas-detalle dd { margin: 0; color: var(--text-soft); }
 .ramas-nota { white-space: pre-line; }
+/* Al tocar una macro: sus micros en lista, por fecha; cada una abre su detalle. */
+.ramas-detalle-micros { display: grid; gap: var(--space-1); min-height: 0; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.ramas-detalle-micros h3 { margin: 0; color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.ramas-detalle-micros ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: min(22rem, 45vh); overflow-y: auto; }
+.ramas-detalle-micros button {
+  display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 var(--space-2); width: 100%;
+  padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-small); background: none;
+  color: var(--text); font: inherit; font-size: var(--text-caption); text-align: left; cursor: pointer;
+}
+.ramas-detalle-micros button:hover { background: color-mix(in srgb, var(--ramas-color) 7%, transparent); }
+.ramas-detalle-micros time { grid-row: span 2; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.ramas-detalle-micro-nombre { line-height: 1.3; }
+.ramas-detalle-micros small { grid-column: 2; color: var(--text-faint); font-size: var(--text-micro); }
 @media (max-width: 767px) {
   .ramas-leyenda { display: none; }
-  .ramas-detalle { top: auto; bottom: var(--space-3); left: var(--space-3); width: auto; }
+  /* Hoja inferior por encima de la barra de navegación; si es larga, se desliza. */
+  .ramas-detalle {
+    top: auto; bottom: calc(var(--toque-minimo) + var(--space-6) + env(safe-area-inset-bottom)); left: var(--space-3); width: auto;
+    max-height: min(70%, 32rem); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .ramas-detalle-micros ol { max-height: none; overflow: visible; }
 }
+

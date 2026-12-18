@@ -7,23 +7,28 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, lineas, proyectosConArbol } from '../../lib/ramas.js';
+import { arbolDelProyecto, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
 import { useIrA } from '../../app/ir-a.jsx';
-import { EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
+import { Avatar, EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import { IconCerrar, IconProyecto } from '../../lib/icons.js';
 import '../../components/periodos.css';
 import './ramas.css';
 
+// Una escala cómoda para leer; el árbol se desliza en vertical (dueño, 18 dic:
+// «no tiene que ajustarse al alto de la pantalla»).
 const ESCALAS = [
-  { id: 'compacta', label: 'Compacto', pxDia: 7 },
-  { id: 'amplia', label: 'Amplio', pxDia: 13 },
+  { id: 'normal', label: 'Normal', pxDia: 22 },
+  { id: 'amplia', label: 'Amplio', pxDia: 32 },
+];
+const NOMBRES = [
+  { id: 'macros', label: 'Macros' },
+  { id: 'todo', label: 'Macros y micros' },
 ];
 const ESTADO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', hecha: 'Hecha', no_aplica: 'Ya no aplica' };
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
-const anchoTexto = (texto, px = 7) => Math.min(230, String(texto).length * px);
 
 // En la regla: «ENE 27» (o «ENE» en el teléfono).
 const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
@@ -58,22 +63,84 @@ function Regla({ arbol, elegido }) {
   );
 }
 
-// Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
-function caminoHoja(x, y, lado) {
-  const l = 16 * lado;
-  return `M ${x} ${y} C ${x + l * 0.2} ${y - 9}, ${x + l * 0.75} ${y - 11}, ${x + l} ${y - 8} C ${x + l * 0.8} ${y - 1}, ${x + l * 0.35} ${y + 3}, ${x} ${y} Z`;
+// El hombro de una rama: del tronco al codo, de 7 px al grueso de la rama.
+function hombro(r, g = 3.5) {
+  const [ini, codo] = r.control;
+  const fin = codo.x - r.lado * Math.min(28, Math.abs(codo.x - ini.x) * 0.5);
+  return `M ${ini.x} ${ini.y - g} L ${fin} ${ini.y - 1.3} L ${fin} ${ini.y + 1.3} L ${ini.x} ${ini.y + g} Z`;
 }
 
-function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false, centrada = false, max }) {
-  const ancla = centrada ? 'middle' : lado > 0 ? 'start' : 'end';
-  const partes = lineas(titulo, max);
+// Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
+function caminoHoja(x, y, lado, t = 1) {
+  const l = 16 * lado * t;
+  return `M ${x} ${y} C ${x + l * 0.2} ${y - 9 * t}, ${x + l * 0.75} ${y - 11 * t}, ${x + l} ${y - 8 * t} C ${x + l * 0.8} ${y - t}, ${x + l * 0.35} ${y + 3 * t}, ${x} ${y} Z`;
+}
+
+// Primer nombre (y «+N» si son más), como en el calendario.
+const primerNombre = (texto) => String(texto ?? '').trim().split(/\s+/)[0];
+
+// Quién: avatares de las personas (dueño, 18 dic: «reutilización de avatares»).
+function Personas({ ids, nombres, personas, conNombre = true }) {
+  const lista = (ids ?? []).map((id) => personas.get(id)).filter(Boolean);
+  if (!lista.length) return null;
   return (
-    <g className={`ramas-etiqueta ${fuerte ? 'es-fuerte' : ''}`.trim()}>
-      <text x={x} y={y} textAnchor={ancla} className="ramas-etiqueta-titulo">
-        {partes.map((linea, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : 15}>{linea}</tspan>)}
-      </text>
-      {detalle && <text x={x} y={y + partes.length * 15} textAnchor={ancla} className="ramas-etiqueta-detalle">{detalle}</text>}
-    </g>
+    <span className="ramas-personas" title={(nombres ?? lista.map((r) => r.nombre)).join(', ')}>
+      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>
+      {conNombre && <span className="ramas-personas-nombre">{primerNombre(lista[0].nombre)}{lista.length > 1 && ` +${lista.length - 1}`}</span>}
+    </span>
+  );
+}
+
+const estadoDe = (pieza) => (pieza.kind === 'entregable' ? 'es-entrega'
+  : pieza.estado === 'hecha' ? 'es-hecha' : pieza.atrasada ? 'es-atrasada' : pieza.estado === 'en_curso' ? 'es-en-curso' : 'es-pendiente');
+const ESTADO_CORTO = { 'es-hecha': 'Hecha', 'es-atrasada': 'Atrasada', 'es-en-curso': 'En curso' };
+
+// Cada macro es una tarjeta suave junto a la punta de su rama, con sus micros
+// adentro (dueño, 18 dic: «para poder distinguir cada cosa es necesario
+// contenedores, algo de color diferenciado»). El alto lo calcula lib/ramas.js
+// (altoTarjeta) con estas mismas medidas.
+function Tarjeta({ rama, personas, elegido, onElegir }) {
+  const e = rama.etiqueta;
+  const estado = estadoDe(rama);
+  return (
+    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
+      data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho }}>
+      <button type="button" className="ramas-tarjeta-cabeza" onClick={onElegir(rama)} aria-pressed={elegido?.id === rama.id}>
+        <span className="ramas-tarjeta-titulo">{rama.nombre}</span>
+        <span className="ramas-tarjeta-meta">
+          <Personas ids={rama.quienesIds} nombres={rama.quienes} personas={personas} conNombre={e.ancho >= 185} />
+          <time dateTime={rama.inicio}>{rango(rama.inicio, rama.fin)}</time>
+          {ESTADO_CORTO[estado] && <span className="ramas-tarjeta-estado">{ESTADO_CORTO[estado]}</span>}
+        </span>
+      </button>
+      {e.micros.length > 0 && (
+        <ol className="ramas-tarjeta-micros">
+          {e.micros.map((h) => {
+            const estadoMicro = estadoDe(h);
+            const entrega = h.kind === 'entregable' || h.entrega;
+            return (
+              <li key={`${h.kind}:${h.id}`}>
+                <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
+                  onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
+                  <span className="ramas-micro-quien" aria-hidden={h.quienesIds?.length ? undefined : 'true'}>
+                    {entrega && !h.quienesIds?.length ? <i className="ramas-micro-rombo" />
+                      : h.quienesIds?.length ? <Personas ids={h.quienesIds.slice(0, 1)} nombres={h.quienes} personas={personas} conNombre={false} />
+                        : <i className="ramas-micro-punto" />}
+                  </span>
+                  <span className="ramas-micro-nombre">{h.titulo}</span>
+                  <span className="ramas-micro-detalle">
+                    {entrega && h.kind !== 'entregable' && <i className="ramas-micro-rombo" />}
+                    {h.quienes?.length > 0 && e.ancho >= 185 && <span>{h.quienes.map(primerNombre).join(' y ')}</span>}
+                    <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
+                    {ESTADO_CORTO[estadoMicro] && <span className="ramas-micro-estado">{ESTADO_CORTO[estadoMicro]}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -85,39 +152,56 @@ export default function Ramas() {
   const proyectos = useMemo(() => proyectosConArbol(data, hoy), [data, hoy]);
   const pedido = sp.get('proyecto');
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
-  const [escala, setEscala] = useState('compacta');
-  const pxDia = ESCALAS.find((e) => e.id === escala)?.pxDia ?? 7;
+  const [escala, setEscala] = useState('normal');
+  const [nombres, setNombres] = useState('todo');
+  const nombresMicros = nombres === 'todo';
   const [anchoVisible, setAnchoVisible] = useState(0);
   const visible = Math.round(anchoVisible / 20) * 20;
-  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, visible }) : null), [data, proyectoId, pxDia, hoy, visible]);
-  // Si el árbol completo no cabe ni achicado al 82 %, se prueba más junto
+  const [altoVisible, setAltoVisible] = useState(0);
+  // Un proyecto corto se estira hasta llenar el alto (sin espacio en blanco);
+  // uno largo usa la escala elegida y se desliza.
+  const llenar = useMemo(() => (proyectoId && altoVisible ? pxDiaParaAlto(data, proyectoId, Math.round(altoVisible / 20) * 20, { hoy, visible, nombresMicros }, { min: 1, max: 60 }) : 0),
+    [data, proyectoId, altoVisible, hoy, visible, nombresMicros]);
+  const pxDia = Math.max(ESCALAS.find((e) => e.id === escala)?.pxDia ?? 22, llenar);
+  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, visible, nombresMicros }) : null), [data, proyectoId, pxDia, hoy, visible, nombresMicros]);
+  // Si el árbol completo no cabe ni achicado al 88 %, se prueba más junto
   // (iPad acostado, Mac de 13"); si tampoco, se recoge (teléfono, iPad en vertical).
-  const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.82);
-  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true, visible }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy]); // eslint-disable-line react-hooks/exhaustive-deps
-  const angosto = noCabe(medio);
-  const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20 }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy]);
-  const arbol = recogido ?? medio ?? amplio;
+  const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.88);
+  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true, visible, nombresMicros }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Antes de recoger se prueba la bandera compacta (iPad en vertical).
+  const compacto = useMemo(() => (noCabe(medio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, compacto: true, visible, nombresMicros }) : null), [medio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Se recoge solo en pantallas angostas (teléfono, iPad en vertical); en una
+  // grande que no alcanza, el árbol se desliza de lado con la regla fija.
+  const angosto = noCabe(medio) && noCabe(compacto) && anchoVisible < 900;
+  const recogido = useMemo(() => {
+    if (!angosto) return null;
+    const opciones = { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20, nombresMicros };
+    const primero = arbolDelProyecto(data, proyectoId, opciones);
+    // Si los nombres con sus micros no caben junto a sus puntas, los días se alargan.
+    return primero && primero.pxSugerido > pxDia ? arbolDelProyecto(data, proyectoId, { ...opciones, pxDia: Math.min(60, primero.pxSugerido) }) : primero;
+  }, [angosto, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]);
+  const arbol = recogido ?? (compacto && anchoVisible < 900 && !noCabe(compacto) ? compacto : null) ?? medio ?? amplio;
   const [elegido, setElegido] = useState(null);
   useEffect(() => { setElegido(null); }, [proyectoId]);
   const lienzoRef = useRef(null);
-  // Un árbol más ancho que la ventana se achica hasta un 82 % para verse
+  // Un árbol más ancho que la ventana se achica hasta un 88 % para verse
   // entero; más allá, se recoge (ver arriba).
   useLayoutEffect(() => {
     const lienzo = lienzoRef.current;
     if (!lienzo) return undefined;
-    const medir = () => setAnchoVisible(lienzo.clientWidth);
+    const medir = () => { setAnchoVisible(lienzo.clientWidth); setAltoVisible(lienzo.clientHeight); };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(lienzo);
     return () => observador.disconnect();
   }, [amplio?.vacio]);
-  const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.82, Math.min(1, anchoVisible / arbol.ancho)) : 1;
+  const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.88, Math.min(1, anchoVisible / arbol.ancho)) : 1;
 
   // Al entrar o cambiar de proyecto, la vista se abre en hoy.
   useLayoutEffect(() => {
     const lienzo = lienzoRef.current;
     if (!lienzo || !arbol || arbol.vacio) return;
-    const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.6 : lienzo.scrollHeight;
+    const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.85 : lienzo.scrollHeight;
     lienzo.scrollTop = Math.max(0, objetivo);
     lienzo.scrollLeft = Math.max(0, arbol.troncoX * k - lienzo.clientWidth / 2);
   }, [proyectoId, arbol?.vacio, pxDia, k > 0.999]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -127,6 +211,7 @@ export default function Ramas() {
     siguiente.set('proyecto', id);
     return siguiente;
   }, { replace: true });
+  const personas = useMemo(() => new Map((data.responsables ?? []).map((r) => [r.id, r])), [data.responsables]);
   const color = colorPintado(arbol?.proyecto?.color ?? '#134E4A');
   const periodos = arbol && !arbol.vacio ? periodosEnRango(data, arbol.desde, arbol.hasta) : [];
   const abrirEnCronograma = (pieza) => irA(`/proyectos/${encodeURIComponent(proyectoId)}/cronograma${pieza && ['macro', 'micro'].includes(pieza.kind) ? `?actividad=${pieza.kind}:${encodeURIComponent(pieza.id)}` : ''}`);
@@ -146,42 +231,27 @@ export default function Ramas() {
     onKeyDown: teclaElegir(pieza, macro),
   });
 
+  // Una hoja por micro en su fecha sobre la rama; su nombre va en la tarjeta
+  // de la macro. Junto a una tarjeta, las hojas son chicas para no tocarla.
   const hoja = (h, macro) => {
     const estado = h.kind === 'entregable' ? 'es-fruto' : h.estado === 'hecha' ? 'es-hecha' : h.atrasada ? 'es-atrasada' : 'es-pendiente';
-    const ancho = Math.max(...lineas(h.titulo, arbol.caracteres).map((l) => l.length)) * 6.6;
-    const altoZona = lineas(h.titulo, arbol.caracteres).length * 15 + 16;
-    const xa = h.xEtiqueta - h.lado * 5;
-    const ya = h.yEtiqueta - 4;
-    // Cada hoja cuelga de una ramita que se abre en arco hacia afuera y arriba.
-    const xr = h.x + h.lado * 16;
-    const yr = h.y - 12;
-    const xHoja = h.kind === 'entregable' ? h.x + h.lado * 6 : xr + h.lado * 16;
-    const yHoja = h.kind === 'entregable' ? h.y : yr - 8;
+    const t = arbol.angosto ? 0.6 : macro && arbol.enBandera ? 0.55 : 1;
+    const xr = h.x + h.lado * 16 * t;
+    const yr = h.y - 12 * t;
     return (
       <g key={`${h.kind}:${h.id}`} className={`ramas-hoja ${estado} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, macro)}>
-        {/* El tallo se abre en arco hacia afuera y sube hasta su nombre. */}
-        {!arbol.angosto && <path className="ramas-tallo" d={`M ${xHoja} ${yHoja} Q ${xHoja + (xa - xHoja) * 0.12} ${ya}, ${xa} ${ya}`} />}
         {h.kind === 'entregable'
           ? <rect className="ramas-fruto" x={h.x - 5} y={h.y - 5} width="10" height="10" rx="2" transform={`rotate(45 ${h.x} ${h.y})`} />
           : (
             <>
-              <path className="ramas-ramita" d={`M ${h.x} ${h.y} Q ${h.x + h.lado * 13} ${h.y - 1}, ${xr} ${yr}`} />
-              <path className="ramas-hoja-forma" d={caminoHoja(xr, yr, h.lado)} />
+              <path className="ramas-ramita" d={`M ${h.x} ${h.y} Q ${h.x + h.lado * 13 * t} ${h.y - 1}, ${xr} ${yr}`} />
+              <path className="ramas-hoja-forma" d={caminoHoja(xr, yr, h.lado, t)} />
             </>
           )}
         {h.entrega && <rect className={`ramas-fruto ${h.entrega.estado === 'entregado' || h.entrega.estado === 'aprobado' ? 'es-entregado' : ''}`.trim()}
           x={h.x - 4.5} y={h.y - 4.5} width="9" height="9" rx="1.5" transform={`rotate(45 ${h.x} ${h.y})`} />}
-        {arbol.angosto ? (
-          // Sin nombre: la hoja entera se toca (44 px) y abre su detalle.
-          <circle className="ramas-zona" cx={xr} cy={yr - 2} r="22" />
-        ) : (
-          <>
-            <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
-              width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
-            <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo} max={arbol.caracteres}
-              detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin), h.entrega && 'con entrega'].filter(Boolean).join(' · ')} />
-          </>
-        )}
+        {/* La hoja entera se toca y abre su detalle. */}
+        <circle className="ramas-zona" cx={xr} cy={yr - 2} r={14 + 8 * t} />
       </g>
     );
   };
@@ -190,18 +260,19 @@ export default function Ramas() {
     <div className="page-frame has-toolbar ramas-page">
       <PageHeader
         eyebrow={antetituloDe('calendario', 'ramas') ?? 'Fechas'}
-        title="Ramas"
+        title="Vista de árbol"
         meta={arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
       />
       {proyectos.length > 0 && (
-        <section className="page-frame-toolbar ramas-toolbar" aria-label="Opciones de Ramas">
+        <section className="page-frame-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
           <label className="view-filter">
             <span className="sr-only">Proyecto</span>
             <select value={proyectoId ?? ''} onChange={(e) => elegirProyecto(e.target.value)} aria-label="Proyecto">
               {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
-          <ViewSwitch label="Escala del tiempo" value={escala} onChange={setEscala} options={ESCALAS.map(({ id, label }) => ({ id, label }))} />
+          <ViewSwitch label="Escala del tiempo" value={escala} onChange={setEscala} options={ESCALAS} />
+          {!arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
             <span><i className="ramas-leyenda-rama" />Macros</span>
@@ -214,18 +285,35 @@ export default function Ramas() {
         <EmptyState Icon={IconProyecto} title="Todavía no hay un plan que dibujar"
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
-        <div className="ramas-marco" style={{ '--ramas-color': color }}>
+        <div className={`ramas-marco ${arbol.angosto ? 'es-recogido' : ''}`.trim()} style={{ '--ramas-color': color }}>
           <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)}>
-            <svg className="ramas-svg" width={arbol.ancho * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.ancho} ${arbol.alto}`}
+            {/* La regla de fechas queda fija a la izquierda aunque el árbol se deslice de lado. */}
+            <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
+            <svg className="ramas-svg-regla" width={arbol.regla * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.regla} ${arbol.alto}`} aria-hidden="true">
+              <g transform={`translate(0 ${arbol.desplazamiento})`}>
+                <Regla arbol={arbol} elegido={elegido} />
+                {arbol.meses.map((m) => (
+                  <g key={m.fecha} className="ramas-mes">
+                    <line x1="0" x2={arbol.regla} y1={m.y} y2={m.y} />
+                    <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
+                  </g>
+                ))}
+                {arbol.hoy && (
+                  <g className="ramas-hoy">
+                    <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
+                    <text x={arbol.regla / 2} y={arbol.hoy.y + 4} textAnchor="middle">{arbol.angosto ? 'Hoy' : `Hoy ${Number(arbol.hoy.fecha.slice(8, 10))}`}</text>
+                  </g>
+                )}
+              </g>
+            </svg>
+            <svg className="ramas-svg" style={{ marginLeft: -arbol.regla * k }} width={arbol.ancho * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.ancho} ${arbol.alto}`}
               role="group" aria-label={`Plan de ${arbol.proyecto.nombre} como árbol: el tiempo sube`}>
               <g transform={`translate(0 ${arbol.desplazamiento})`}>
-              <Regla arbol={arbol} elegido={elegido} />
               {/* Semanas y meses: líneas tenues detrás de todo. */}
               {arbol.lunes.map((l) => <line key={l.fecha} className="ramas-semana" x1={arbol.regla} x2={arbol.ancho} y1={l.y} y2={l.y} />)}
               {arbol.meses.map((m) => (
                 <g key={m.fecha} className="ramas-mes">
-                  <line x1="0" x2={arbol.ancho} y1={m.y} y2={m.y} />
-                  <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
+                  <line x1={arbol.regla} x2={arbol.ancho} y1={m.y} y2={m.y} />
                 </g>
               ))}
               {/* Lo elegido marca sus días de punta a punta. */}
@@ -248,28 +336,18 @@ export default function Ramas() {
               {/* Hoy: la línea va detrás del árbol; su píldora, delante. */}
               {arbol.hoy && <line className="ramas-hoy-linea" x1="0" x2={arbol.ancho} y1={arbol.hoy.y} y2={arbol.hoy.y} />}
 
-              {/* Raíz: el día que empieza el proyecto. */}
-              <g className="ramas-raiz" aria-hidden="true">
-                <path d={`M ${arbol.troncoX - 13} ${arbol.raiz} C ${arbol.troncoX - 22} ${arbol.raiz + 8}, ${arbol.troncoX - 38} ${arbol.raiz + 10}, ${arbol.troncoX - 54} ${arbol.raiz + 16}`} />
-                <path d={`M ${arbol.troncoX + 13} ${arbol.raiz} C ${arbol.troncoX + 22} ${arbol.raiz + 8}, ${arbol.troncoX + 38} ${arbol.raiz + 10}, ${arbol.troncoX + 54} ${arbol.raiz + 16}`} />
-                <path d={`M ${arbol.troncoX - 4} ${arbol.raiz} C ${arbol.troncoX - 6} ${arbol.raiz + 10}, ${arbol.troncoX - 10} ${arbol.raiz + 16}, ${arbol.troncoX - 16} ${arbol.raiz + 24}`} />
-                <path d={`M ${arbol.troncoX + 5} ${arbol.raiz} C ${arbol.troncoX + 7} ${arbol.raiz + 10}, ${arbol.troncoX + 12} ${arbol.raiz + 18}, ${arbol.troncoX + 20} ${arbol.raiz + 26}`} />
-              </g>
-
               {/* Ramas: brazos que salen del tronco, más gruesos al nacer. */}
               {arbol.ramas.map((r, i) => {
                 const { d } = r;
                 const estado = r.estado === 'hecha' ? 'es-hecha' : r.atrasada ? 'es-atrasada' : '';
                 return (
                   <g key={r.id} className={`ramas-rama ${estado} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()} style={{ '--orden': i }}>
+                    {/* El brazo nace grueso en el tronco y se afina hasta el codo. */}
+                    <path className="ramas-rama-hombro" d={hombro(r, arbol.angosto ? 2.4 : 3.5)} />
                     <path className="ramas-rama-trazo" d={d} pathLength="1" />
-                    <path className="ramas-rama-trazo es-media" d={d} pathLength="1" />
-                    <path className="ramas-rama-trazo es-base" d={d} pathLength="1" />
                     <g {...propsPieza(r)}>
                       <path className="ramas-rama-zona" d={d} />
-                      {r.etiqueta.guia && <line className="ramas-guia" x1={r.punta.x} y1={r.punta.y - 2} x2={r.etiqueta.x} y2={r.etiqueta.y - 14 + r.etiqueta.alto} />}
-                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte centrada={r.etiqueta.centrada} max={arbol.caracteres}
-                        titulo={r.nombre} detalle={arbol.angosto ? rango(r.inicio, r.fin) : [r.quienes.join(' y '), rango(r.inicio, r.fin)].filter(Boolean).join(' · ')} />
+                      {r.etiqueta.guia && <path className="ramas-guia" d={`M ${r.etiqueta.guia.x1} ${r.etiqueta.guia.y1} C ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y1}, ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y2}, ${r.etiqueta.guia.x2} ${r.etiqueta.guia.y2}`} />}
                     </g>
                     {r.hojas.map((h) => hoja(h, r))}
                   </g>
@@ -279,31 +357,40 @@ export default function Ramas() {
               {/* Tronco: un tramo por fase, más grueso abajo y del tono más claro al más firme. */}
               {arbol.tramos.map((t) => <path key={t.id} className={`ramas-tramo ${t.indice % 2 ? 'es-impar' : 'es-par'}`} d={t.silueta} />)}
               {arbol.hojasDelTronco.map((h) => hoja(h, null))}
-              {arbol.tramos.map((t) => {
-                const ancho = anchoTexto(t.nombre, 6.6) + 22;
-                const yNombre = Math.max(t.yCopa + 14, t.yBase - 30);
+              {arbol.angosto ? arbol.tramos.map((t) => (
+                // Recogido: el nombre de la fase corre en vertical por su carril, junto a su tramo.
+                <g key={`n:${t.id}`} className="ramas-fase es-carril">
+                  <title>{`Fase ${t.nombre}, ${rango(t.inicio, t.fin)}`}</title>
+                  <text x={arbol.troncoX - 22} y={(t.yBase + t.yCopa) / 2} textAnchor="middle" dominantBaseline="central"
+                    transform={`rotate(-90 ${arbol.troncoX - 22} ${(t.yBase + t.yCopa) / 2})`}>{t.nombre}</text>
+                </g>
+              )) : arbol.tramos.map((t) => {
+                // Carril de fases junto a la regla: una barra del tono de su tramo y el nombre en vertical.
+                const x = arbol.regla + 7;
+                const medio = (t.yBase + t.yCopa) / 2;
                 return (
-                  <g key={`n:${t.id}`} className="ramas-fase">
+                  <g key={`n:${t.id}`} className="ramas-fase es-carril">
                     <title>{`Fase ${t.nombre}, ${rango(t.inicio, t.fin)}`}</title>
-                    <rect x={arbol.troncoX - ancho / 2} y={yNombre} width={ancho} height="20" rx="10" />
-                    <text x={arbol.troncoX} y={yNombre + 14} textAnchor="middle">{t.nombre}</text>
+                    <rect className={`ramas-fase-barra ${t.indice % 2 ? 'es-impar' : 'es-par'}`} x={x - 2} y={t.yCopa + 2} width="4" height={Math.max(4, t.yBase - t.yCopa - 4)} rx="2" />
+                    <text x={x + 11} y={medio} textAnchor="middle" dominantBaseline="central" transform={`rotate(-90 ${x + 11} ${medio})`}>{t.nombre}</text>
                   </g>
                 );
               })}
               {arbol.final && (
                 <g className="ramas-final">
                   <circle cx={arbol.troncoX} cy={arbol.final.y} r="7" />
-                  <text x={arbol.troncoX} y={arbol.final.y - 16} textAnchor="middle">Fecha final · {fmtCorto(arbol.final.fecha)}</text>
-                </g>
-              )}
-              {arbol.hoy && (
-                <g className="ramas-hoy">
-                  <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
-                  <text x={arbol.regla / 2} y={arbol.hoy.y + 4} textAnchor="middle">{arbol.angosto ? 'Hoy' : `Hoy ${Number(arbol.hoy.fecha.slice(8, 10))}`}</text>
+                  <text x={arbol.angosto ? arbol.troncoX + 12 : arbol.troncoX} y={arbol.angosto ? arbol.final.y + 4 : arbol.final.y - 16} textAnchor={arbol.angosto ? 'start' : 'middle'}>Fecha final · {fmtCorto(arbol.final.fecha)}</text>
                 </g>
               )}
               </g>
             </svg>
+            {/* Las tarjetas de las macros, encima del árbol y en su misma escala. */}
+            <div className="ramas-tarjetas" style={{ width: arbol.ancho, height: arbol.alto, transform: `scale(${k})` }}>
+              <div style={{ transform: `translateY(${arbol.desplazamiento}px)` }}>
+                {arbol.ramas.map((r) => <Tarjeta key={r.id} rama={r} personas={personas} elegido={elegido} onElegir={(pieza, macro) => seleccionar(pieza, macro)} />)}
+              </div>
+            </div>
+            </div>
           </div>
           {elegido && (
             <aside className="ramas-detalle" aria-label="Detalle">
@@ -319,6 +406,22 @@ export default function Ramas() {
                 {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre} · {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}
               </dl>
+              {elegido.kind === 'macro' && elegido.hojas?.length > 0 && (
+                <section className="ramas-detalle-micros" aria-label="Micros y entregas de esta macro">
+                  <h3>{elegido.hojas.filter((h) => h.kind === 'micro').length} micros</h3>
+                  <ol>
+                    {[...elegido.hojas].sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0)).map((h) => (
+                      <li key={`${h.kind}:${h.id}`}>
+                        <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: elegido.nombre }); }}>
+                          <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
+                          <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
+                          <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha', h.atrasada && 'atrasada'].filter(Boolean).join(' · ')}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
               <button type="button" className="btn-cta" onClick={() => abrirEnCronograma(elegido)}>Abrir en Cronograma</button>
             </aside>
           )}
