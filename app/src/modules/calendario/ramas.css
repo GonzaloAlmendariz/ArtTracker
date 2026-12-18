@@ -17,7 +17,9 @@
   background: var(--surface-paper); overflow: hidden;
 }
 .ramas-lienzo { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: auto; }
-.ramas-svg { display: block; margin: 0 auto; font-family: inherit; }
+.ramas-contenido { display: flex; align-items: flex-start; margin: 0 auto; }
+.ramas-svg { display: block; flex: none; font-family: inherit; }
+.ramas-svg-regla { position: sticky; left: 0; z-index: 1; display: block; flex: none; font-family: inherit; }
 
 .ramas-semana { stroke: color-mix(in srgb, var(--border) 55%, transparent); stroke-width: 1; }
 .ramas-mes line { stroke: var(--border); stroke-width: 1; }
@@ -34,7 +36,9 @@
 .ramas-raiz path { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--surface-paper)); stroke-width: 3; stroke-linecap: round; }
 .ramas-fase rect { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; }
 .ramas-fase text { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); font-size: 11px; font-weight: 600; }
-.ramas-fase.es-carril text { font-size: 10.5px; letter-spacing: .02em; }
+.ramas-fase.es-carril text { font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; }
+.ramas-fase .ramas-fase-barra { stroke: none; fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
+.ramas-fase .ramas-fase-barra.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
 .ramas-final circle { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 3; }
 .ramas-final text { fill: var(--text-soft); font-size: 11px; font-weight: 600; }
 
@@ -43,21 +47,30 @@
 .ramas-rama-trazo {
   stroke-linejoin: round;
   fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper));
-  stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 1 1; stroke-dashoffset: 0;
   animation: ramas-crecer 800ms var(--ease-out, cubic-bezier(.2, .7, .2, 1)) both;
   animation-delay: calc(min(var(--orden), 12) * 50ms);
 }
-.ramas-rama-trazo.es-media { stroke-width: 5; stroke-dasharray: .55 1; }
-.ramas-rama-trazo.es-base { stroke-width: 8; stroke-dasharray: .22 1; }
+.ramas-rama-hombro { fill: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); animation: ramas-aparecer 600ms ease both; animation-delay: calc(min(var(--orden), 12) * 50ms); }
+@keyframes ramas-aparecer { from { opacity: 0; } to { opacity: 1; } }
 .ramas-rama.es-hecha .ramas-rama-trazo { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
+.ramas-rama.es-hecha .ramas-rama-hombro { fill: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
 .ramas-rama.is-elegida .ramas-rama-trazo { stroke: var(--ramas-color); }
+.ramas-rama.is-elegida .ramas-rama-hombro { fill: var(--ramas-color); }
 @keyframes ramas-crecer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .ramas-rama-trazo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ramas-rama-trazo, .ramas-rama-hombro { animation: none; } }
 .ramas-rama-zona { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
 
+/* Jerarquía (dueño, 18 dic: «no se distinguen bien las macros de las micros»):
+   la macro es un título en el tono del proyecto; la micro, texto corriente y suave. */
 .ramas-etiqueta-titulo { fill: var(--text); font-size: 12px; font-weight: 600; }
-.ramas-etiqueta.es-fuerte .ramas-etiqueta-titulo { font-size: 13px; fill: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); }
+.ramas-etiqueta.es-fuerte .ramas-etiqueta-titulo { font-size: 14px; font-weight: 700; letter-spacing: -.005em; fill: color-mix(in srgb, var(--ramas-color) 78%, var(--text)); }
+.ramas-etiqueta.es-fuerte .ramas-etiqueta-detalle { font-size: 11.5px; fill: var(--text-soft); }
+.ramas-etiqueta.es-micro .ramas-etiqueta-titulo { font-size: 12px; font-weight: 450; fill: var(--text-soft); }
+.ramas-etiqueta.es-micro .ramas-etiqueta-detalle { font-size: 10.5px; }
+.ramas-etiqueta.es-lista .ramas-etiqueta-titulo { font-size: 11.5px; }
+.ramas-etiqueta.es-lista .ramas-etiqueta-detalle { font-size: 10px; }
 .ramas-etiqueta-detalle { fill: var(--text-faint); font-size: 11px; font-weight: 500; }
 [role="button"]:hover .ramas-etiqueta-titulo { text-decoration: underline; text-underline-offset: 2px; }
 .ramas-svg [role="button"] { cursor: pointer; outline: none; }
@@ -67,7 +80,7 @@
 .ramas-hoja-forma { stroke: var(--ramas-color); stroke-width: 1.2; fill: color-mix(in srgb, var(--ramas-color) 22%, var(--surface-paper)); transition: transform var(--dur-fast, 120ms) ease; }
 .ramas-hoja.es-hecha .ramas-hoja-forma { fill: var(--ramas-color); }
 .ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
-.ramas-hoja.es-hecha .ramas-etiqueta-titulo { fill: var(--text-soft); }
+.ramas-hoja.es-hecha .ramas-etiqueta-titulo { fill: var(--text-faint); }
 .ramas-hoja.is-elegida .ramas-hoja-forma { stroke-width: 2.4; }
 .ramas-fruto { fill: var(--warn-fg); }
 .ramas-fruto.es-entregado { fill: var(--ok-fg, var(--text-soft)); }

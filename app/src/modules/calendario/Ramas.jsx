@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, lineas, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
+import { arbolDelProyecto, INTERLINEA_MACRO, lineas, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
@@ -17,11 +17,11 @@ import { IconCerrar, IconProyecto } from '../../lib/icons.js';
 import '../../components/periodos.css';
 import './ramas.css';
 
-// «Ajustado» estira o encoge los días para que el proyecto llene el alto
-// de la vista; «Amplio» da a cada día al menos 16 px (se desliza).
+// Una escala cómoda para leer; el árbol se desliza en vertical (dueño, 18 dic:
+// «no tiene que ajustarse al alto de la pantalla»).
 const ESCALAS = [
-  { id: 'entera', label: 'Ajustado' },
-  { id: 'amplia', label: 'Amplio' },
+  { id: 'normal', label: 'Normal', pxDia: 22 },
+  { id: 'amplia', label: 'Amplio', pxDia: 32 },
 ];
 const NOMBRES = [
   { id: 'macros', label: 'Macros' },
@@ -29,7 +29,6 @@ const NOMBRES = [
 ];
 const ESTADO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', hecha: 'Hecha', no_aplica: 'Ya no aplica' };
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
-const anchoTexto = (texto, px = 7) => Math.min(230, String(texto).length * px);
 
 // En la regla: «ENE 27» (o «ENE» en el teléfono).
 const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
@@ -64,21 +63,28 @@ function Regla({ arbol, elegido }) {
   );
 }
 
+// El hombro de una rama: del tronco al codo, de 7 px al grueso de la rama.
+function hombro(r, g = 3.5) {
+  const [ini, codo] = r.control;
+  const fin = codo.x - r.lado * Math.min(28, Math.abs(codo.x - ini.x) * 0.5);
+  return `M ${ini.x} ${ini.y - g} L ${fin} ${ini.y - 1.3} L ${fin} ${ini.y + 1.3} L ${ini.x} ${ini.y + g} Z`;
+}
+
 // Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
 function caminoHoja(x, y, lado, t = 1) {
   const l = 16 * lado * t;
   return `M ${x} ${y} C ${x + l * 0.2} ${y - 9 * t}, ${x + l * 0.75} ${y - 11 * t}, ${x + l} ${y - 8 * t} C ${x + l * 0.8} ${y - t}, ${x + l * 0.35} ${y + 3 * t}, ${x} ${y} Z`;
 }
 
-function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false, centrada = false, max }) {
+function Etiqueta({ x, y, lado, titulo, detalle, fuerte = false, centrada = false, max, interlinea = 15, clase = '' }) {
   const ancla = centrada ? 'middle' : lado > 0 ? 'start' : 'end';
   const partes = lineas(titulo, max);
   return (
-    <g className={`ramas-etiqueta ${fuerte ? 'es-fuerte' : ''}`.trim()}>
+    <g className={`ramas-etiqueta ${fuerte ? 'es-fuerte' : ''} ${clase}`.trim()}>
       <text x={x} y={y} textAnchor={ancla} className="ramas-etiqueta-titulo">
-        {partes.map((linea, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : 15}>{linea}</tspan>)}
+        {partes.map((linea, i) => <tspan key={i} x={x} dy={i === 0 ? 0 : interlinea}>{linea}</tspan>)}
       </text>
-      {detalle && <text x={x} y={y + partes.length * 15} textAnchor={ancla} className="ramas-etiqueta-detalle">{detalle}</text>}
+      {detalle && <text x={x} y={y + (partes.length - 1) * interlinea + 15} textAnchor={ancla} className="ramas-etiqueta-detalle">{detalle}</text>}
     </g>
   );
 }
@@ -91,31 +97,33 @@ export default function Ramas() {
   const proyectos = useMemo(() => proyectosConArbol(data, hoy), [data, hoy]);
   const pedido = sp.get('proyecto');
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
-  const [escala, setEscala] = useState('entera');
-  const [nombres, setNombres] = useState('macros');
+  const [escala, setEscala] = useState('normal');
+  const [nombres, setNombres] = useState('todo');
   const nombresMicros = nombres === 'todo';
   const [anchoVisible, setAnchoVisible] = useState(0);
-  const [altoVisible, setAltoVisible] = useState(0);
   const visible = Math.round(anchoVisible / 20) * 20;
-  const alto = Math.round(altoVisible / 20) * 20;
-  const ajustado = useMemo(() => (proyectoId ? pxDiaParaAlto(data, proyectoId, alto, { hoy, visible, nombresMicros }, { min: (anchoVisible > 0 && anchoVisible < 600) || nombresMicros ? 12 : 8 }) : 7),
-    [data, proyectoId, alto, hoy, visible, nombresMicros, anchoVisible]);
-  const pxDia = escala === 'amplia' ? Math.max(ajustado, 16) : ajustado;
+  const [altoVisible, setAltoVisible] = useState(0);
+  // Un proyecto corto se estira hasta llenar el alto (sin espacio en blanco);
+  // uno largo usa la escala elegida y se desliza.
+  const llenar = useMemo(() => (proyectoId && altoVisible ? pxDiaParaAlto(data, proyectoId, Math.round(altoVisible / 20) * 20, { hoy, visible, nombresMicros }, { min: 1, max: 60 }) : 0),
+    [data, proyectoId, altoVisible, hoy, visible, nombresMicros]);
+  const pxDia = Math.max(ESCALAS.find((e) => e.id === escala)?.pxDia ?? 22, llenar);
   const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, visible, nombresMicros }) : null), [data, proyectoId, pxDia, hoy, visible, nombresMicros]);
-  // Si el árbol completo no cabe ni achicado al 82 %, se prueba más junto
+  // Si el árbol completo no cabe ni achicado al 88 %, se prueba más junto
   // (iPad acostado, Mac de 13"); si tampoco, se recoge (teléfono, iPad en vertical).
-  const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.82);
+  const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.88);
   const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true, visible, nombresMicros }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Con solo las macros nombradas, antes de recoger se prueba la bandera compacta (iPad en vertical).
-  const compacto = useMemo(() => (noCabe(medio) && !nombresMicros ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, compacto: true, visible }) : null), [medio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Con los nombres de las micros pedidos, el árbol no se recoge (los perdería): se desliza de lado.
-  const angosto = noCabe(medio) && !nombresMicros && noCabe(compacto);
-  const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20 }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy]);
-  const arbol = recogido ?? (compacto && !angosto ? compacto : null) ?? medio ?? amplio;
+  // Antes de recoger se prueba la bandera compacta (iPad en vertical).
+  const compacto = useMemo(() => (noCabe(medio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, compacto: true, visible, nombresMicros }) : null), [medio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Se recoge solo en pantallas angostas (teléfono, iPad en vertical); en una
+  // grande que no alcanza, el árbol se desliza de lado con la regla fija.
+  const angosto = noCabe(medio) && noCabe(compacto) && anchoVisible < 900;
+  const recogido = useMemo(() => (angosto ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, angosto: Math.round(anchoVisible / 20) * 20, nombresMicros }) : null), [angosto, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]);
+  const arbol = recogido ?? (compacto && anchoVisible < 900 && !noCabe(compacto) ? compacto : null) ?? medio ?? amplio;
   const [elegido, setElegido] = useState(null);
   useEffect(() => { setElegido(null); }, [proyectoId]);
   const lienzoRef = useRef(null);
-  // Un árbol más ancho que la ventana se achica hasta un 82 % para verse
+  // Un árbol más ancho que la ventana se achica hasta un 88 % para verse
   // entero; más allá, se recoge (ver arriba).
   useLayoutEffect(() => {
     const lienzo = lienzoRef.current;
@@ -126,13 +134,13 @@ export default function Ramas() {
     observador.observe(lienzo);
     return () => observador.disconnect();
   }, [amplio?.vacio]);
-  const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.82, Math.min(1, anchoVisible / arbol.ancho)) : 1;
+  const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.88, Math.min(1, anchoVisible / arbol.ancho)) : 1;
 
   // Al entrar o cambiar de proyecto, la vista se abre en hoy.
   useLayoutEffect(() => {
     const lienzo = lienzoRef.current;
     if (!lienzo || !arbol || arbol.vacio) return;
-    const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.6 : lienzo.scrollHeight;
+    const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.85 : lienzo.scrollHeight;
     lienzo.scrollTop = Math.max(0, objetivo);
     lienzo.scrollLeft = Math.max(0, arbol.troncoX * k - lienzo.clientWidth / 2);
   }, [proyectoId, arbol?.vacio, pxDia, k > 0.999]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,8 +171,9 @@ export default function Ramas() {
 
   const hoja = (h, macro) => {
     const estado = h.kind === 'entregable' ? 'es-fruto' : h.estado === 'hecha' ? 'es-hecha' : h.atrasada ? 'es-atrasada' : 'es-pendiente';
-    const ancho = Math.max(...lineas(h.titulo, arbol.caracteres).map((l) => l.length)) * 6.6;
-    const altoZona = lineas(h.titulo, arbol.caracteres).length * 15 + 16;
+    const max = h.enLista ? arbol.caracteresMicro : arbol.caracteres;
+    const ancho = Math.max(...lineas(h.titulo, max).map((l) => l.length)) * 6.6;
+    const altoZona = lineas(h.titulo, max).length * 15 + 16;
     const xa = h.xEtiqueta - h.lado * 5;
     const ya = h.yEtiqueta - 4;
     // Cada hoja cuelga de una ramita que se abre en arco hacia afuera y arriba.
@@ -195,12 +204,32 @@ export default function Ramas() {
           <>
             <rect className="ramas-zona" x={h.lado > 0 ? Math.min(h.x, h.xEtiqueta) : h.xEtiqueta - ancho} y={h.yEtiqueta - 14}
               width={ancho + Math.abs(h.xEtiqueta - h.x)} height={altoZona} />
-            <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo} max={arbol.caracteres}
-              detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin), h.entrega && 'con entrega'].filter(Boolean).join(' · ')} />
+            <Etiqueta x={h.xEtiqueta} y={h.yEtiqueta} lado={h.lado} titulo={h.titulo} max={max} clase="es-micro"
+              detalle={[h.quienes?.join(' y '), rango(h.inicio, h.fin)].filter(Boolean).join(' · ')} />
           </>
         )}
       </g>
     );
+  };
+
+  // Recogido: las micros de una macro, en lista bajo su nombre (más chicas y suaves).
+  const listaMicros = (r) => {
+    let cursor = r.etiqueta.y + (lineas(r.nombre, arbol.caracteres).length - 1) * 15 + 15 + 20;
+    return r.etiqueta.micros.map(({ hoja: h, lineas: partes }) => {
+      const y0 = cursor;
+      cursor += partes.length * 13 + 16;
+      return (
+        <g key={`l:${h.kind}:${h.id}`} className={`ramas-etiqueta es-micro es-lista ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()} {...propsPieza(h, r)}>
+          <rect className="ramas-zona" x={r.etiqueta.x - 4} y={y0 - 12} width={arbol.ancho - r.etiqueta.x} height={partes.length * 13 + 14} />
+          <text x={r.etiqueta.x} y={y0} className="ramas-etiqueta-titulo">
+            {partes.map((linea, i) => <tspan key={i} x={r.etiqueta.x} dy={i === 0 ? 0 : 13}>{linea}</tspan>)}
+          </text>
+          <text x={r.etiqueta.x} y={y0 + (partes.length - 1) * 13 + 12} className="ramas-etiqueta-detalle">
+            {[h.quienes?.join(' y '), rango(h.inicio, h.fin)].filter(Boolean).join(' · ')}
+          </text>
+        </g>
+      );
+    });
   };
 
   return (
@@ -219,7 +248,7 @@ export default function Ramas() {
             </select>
           </label>
           <ViewSwitch label="Escala del tiempo" value={escala} onChange={setEscala} options={ESCALAS} />
-          {anchoVisible >= 900 && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
+          {!arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
             <span><i className="ramas-leyenda-rama" />Macros</span>
@@ -234,16 +263,33 @@ export default function Ramas() {
       ) : (
         <div className="ramas-marco" style={{ '--ramas-color': color }}>
           <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)}>
-            <svg className="ramas-svg" width={arbol.ancho * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.ancho} ${arbol.alto}`}
+            {/* La regla de fechas queda fija a la izquierda aunque el árbol se deslice de lado. */}
+            <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
+            <svg className="ramas-svg-regla" width={arbol.regla * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.regla} ${arbol.alto}`} aria-hidden="true">
+              <g transform={`translate(0 ${arbol.desplazamiento})`}>
+                <Regla arbol={arbol} elegido={elegido} />
+                {arbol.meses.map((m) => (
+                  <g key={m.fecha} className="ramas-mes">
+                    <line x1="0" x2={arbol.regla} y1={m.y} y2={m.y} />
+                    <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
+                  </g>
+                ))}
+                {arbol.hoy && (
+                  <g className="ramas-hoy">
+                    <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
+                    <text x={arbol.regla / 2} y={arbol.hoy.y + 4} textAnchor="middle">{arbol.angosto ? 'Hoy' : `Hoy ${Number(arbol.hoy.fecha.slice(8, 10))}`}</text>
+                  </g>
+                )}
+              </g>
+            </svg>
+            <svg className="ramas-svg" style={{ marginLeft: -arbol.regla * k }} width={arbol.ancho * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.ancho} ${arbol.alto}`}
               role="group" aria-label={`Plan de ${arbol.proyecto.nombre} como árbol: el tiempo sube`}>
               <g transform={`translate(0 ${arbol.desplazamiento})`}>
-              <Regla arbol={arbol} elegido={elegido} />
               {/* Semanas y meses: líneas tenues detrás de todo. */}
               {arbol.lunes.map((l) => <line key={l.fecha} className="ramas-semana" x1={arbol.regla} x2={arbol.ancho} y1={l.y} y2={l.y} />)}
               {arbol.meses.map((m) => (
                 <g key={m.fecha} className="ramas-mes">
-                  <line x1="0" x2={arbol.ancho} y1={m.y} y2={m.y} />
-                  <text x="6" y={m.y - 5}>{arbol.angosto ? mesCorto(m.fecha) : mesLargo(m.fecha)}</text>
+                  <line x1={arbol.regla} x2={arbol.ancho} y1={m.y} y2={m.y} />
                 </g>
               ))}
               {/* Lo elegido marca sus días de punta a punta. */}
@@ -280,15 +326,16 @@ export default function Ramas() {
                 const estado = r.estado === 'hecha' ? 'es-hecha' : r.atrasada ? 'es-atrasada' : '';
                 return (
                   <g key={r.id} className={`ramas-rama ${estado} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()} style={{ '--orden': i }}>
+                    {/* El brazo nace grueso en el tronco y se afina hasta el codo. */}
+                    <path className="ramas-rama-hombro" d={hombro(r, arbol.angosto ? 2.4 : 3.5)} />
                     <path className="ramas-rama-trazo" d={d} pathLength="1" />
-                    <path className="ramas-rama-trazo es-media" d={d} pathLength="1" />
-                    <path className="ramas-rama-trazo es-base" d={d} pathLength="1" />
                     <g {...propsPieza(r)}>
                       <path className="ramas-rama-zona" d={d} />
                       {r.etiqueta.guia && <path className="ramas-guia" d={`M ${r.etiqueta.guia.x1} ${r.etiqueta.guia.y1} C ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y1}, ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y2}, ${r.etiqueta.guia.x2} ${r.etiqueta.guia.y2}`} />}
-                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte centrada={r.etiqueta.centrada} max={arbol.caracteres}
+                      <Etiqueta x={r.etiqueta.x} y={r.etiqueta.y} lado={r.lado} fuerte centrada={r.etiqueta.centrada} max={arbol.caracteres} interlinea={arbol.angosto ? 15 : INTERLINEA_MACRO}
                         titulo={r.nombre} detalle={arbol.angosto || arbol.compacto ? rango(r.inicio, r.fin) : [r.quienes.join(' y '), rango(r.inicio, r.fin)].filter(Boolean).join(' · ')} />
                     </g>
+                    {r.etiqueta.micros?.length > 0 && listaMicros(r)}
                     {r.hojas.map((h) => hoja(h, r))}
                   </g>
                 );
@@ -305,13 +352,14 @@ export default function Ramas() {
                     transform={`rotate(-90 ${arbol.troncoX - 22} ${(t.yBase + t.yCopa) / 2})`}>{t.nombre}</text>
                 </g>
               )) : arbol.tramos.map((t) => {
-                const ancho = anchoTexto(t.nombre, 6.6) + 22;
-                const yNombre = t.yNombre;
+                // Carril de fases junto a la regla: una barra del tono de su tramo y el nombre en vertical.
+                const x = arbol.regla + 7;
+                const medio = (t.yBase + t.yCopa) / 2;
                 return (
-                  <g key={`n:${t.id}`} className="ramas-fase">
+                  <g key={`n:${t.id}`} className="ramas-fase es-carril">
                     <title>{`Fase ${t.nombre}, ${rango(t.inicio, t.fin)}`}</title>
-                    <rect x={arbol.troncoX - ancho / 2} y={yNombre} width={ancho} height="20" rx="10" />
-                    <text x={arbol.troncoX} y={yNombre + 14} textAnchor="middle">{t.nombre}</text>
+                    <rect className={`ramas-fase-barra ${t.indice % 2 ? 'es-impar' : 'es-par'}`} x={x - 2} y={t.yCopa + 2} width="4" height={Math.max(4, t.yBase - t.yCopa - 4)} rx="2" />
+                    <text x={x + 11} y={medio} textAnchor="middle" dominantBaseline="central" transform={`rotate(-90 ${x + 11} ${medio})`}>{t.nombre}</text>
                   </g>
                 );
               })}
@@ -321,14 +369,9 @@ export default function Ramas() {
                   <text x={arbol.angosto ? arbol.troncoX + 12 : arbol.troncoX} y={arbol.angosto ? arbol.final.y + 4 : arbol.final.y - 16} textAnchor={arbol.angosto ? 'start' : 'middle'}>Fecha final · {fmtCorto(arbol.final.fecha)}</text>
                 </g>
               )}
-              {arbol.hoy && (
-                <g className="ramas-hoy">
-                  <rect x="4" y={arbol.hoy.y - 10} width={arbol.regla - 8} height="20" rx="10" />
-                  <text x={arbol.regla / 2} y={arbol.hoy.y + 4} textAnchor="middle">{arbol.angosto ? 'Hoy' : `Hoy ${Number(arbol.hoy.fecha.slice(8, 10))}`}</text>
-                </g>
-              )}
               </g>
             </svg>
+            </div>
           </div>
           {elegido && (
             <aside className="ramas-detalle" aria-label="Detalle">

@@ -39,9 +39,11 @@ export const MEDIDAS_MEDIO = Object.freeze({
 export const MEDIDAS_BANDERA = Object.freeze({ arriba: 56, abajo: 64, primerAlcance: 100, alcance: 240, caracteres: 26, separacion: 14 });
 // iPad en vertical: pasillos cortos, nombre en líneas breves y solo las fechas debajo.
 export const MEDIDAS_BANDERA_COMPACTA = Object.freeze({ arriba: 48, abajo: 60, primerAlcance: 56, alcance: 158, caracteres: 15, separacion: 10, margenLateral: 14 });
-export const MEDIDAS_BANDERA_MEDIO = Object.freeze({ arriba: 56, abajo: 64, primerAlcance: 84, alcance: 212, caracteres: 22, separacion: 12 });
+export const MEDIDAS_BANDERA_MEDIO = Object.freeze({ arriba: 56, abajo: 64, primerAlcance: 70, alcance: 200, caracteres: 20, separacion: 12 });
 // La bandera empieza pasado el sitio de las hojas.
 const BANDERA_X = 38;
+// El nombre de una macro va más grande que el de una micro.
+export const INTERLINEA_MACRO = 17;
 
 // Un nombre largo se parte en líneas (hasta tres) en vez de cortarse.
 export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
@@ -65,7 +67,9 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const base0 = angosto ? MEDIDAS_ANGOSTO : medio ? MEDIDAS_MEDIO : MEDIDAS_RAMAS;
   // Solo con macros nombradas, el nombre va como bandera junto a la punta: el
   // pasillo entre columnas solo tiene que alojar ese nombre.
-  const enBandera = !conNombres && !angosto;
+  // En pantallas amplias el nombre de cada macro va como bandera junto a la
+  // punta y, debajo, la lista de sus micros (más chicas y suaves).
+  const enBandera = !angosto;
   const conDetalleCorto = enBandera && compacto;
   const M = enBandera ? { ...base0, ...(compacto ? MEDIDAS_BANDERA_COMPACTA : medio ? MEDIDAS_BANDERA_MEDIO : MEDIDAS_BANDERA) } : base0;
   const proyecto = lista(data?.proyectos).find((p) => p.id === proyectoId);
@@ -171,19 +175,22 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // después va más adentro: así ningún brazo cruza la subida de otra y cada
   // nombre tiene su pasillo libre entre dos columnas. Las largas quedan por
   // fuera; las cortas, cerca del tronco.
-  const altoNombreRama = (m) => lineas(m.nombre, M.caracteres).length * 15 + 18;
+  const altoNombreRama = (m) => lineas(m.nombre, M.caracteres).length * INTERLINEA_MACRO + 18;
+  const caracteresMicro = M.caracteres + 4;
+  const altoMicro = (titulo) => lineas(titulo, caracteresMicro).length * 15 + 13;
+  const piezasDe = (m) => [
+    ...(microsPorMacro.get(m.id) ?? []).map((x) => x.nombre),
+    ...entregables.filter((e) => e.macroId === m.id).map((e) => `Entrega: ${e.nombre}`),
+  ];
+  const altoLista = (m) => (conNombres ? piezasDe(m).reduce((n, t) => n + altoMicro(t) + 4, 8) : 0);
   // Un brazo siempre sube: en bandera, lo justo para que su nombre quede al
   // lado de la subida y no por debajo del brazo.
-  const subidaMinima = (m) => (enBandera ? Math.max(48, altoNombreRama(m) + 4) : angosto ? 26 : M.primerAlcance * 0.7);
+  const subidaMinima = (m) => (enBandera ? Math.max(48, altoNombreRama(m) + 4 + (conNombres ? altoLista(m) + 36 : 0)) : angosto ? 26 : M.primerAlcance * 0.7);
   const extension = macros.map((m) => {
     const ys = y(m.inicio) + pxDia / 2;
     const yeFecha = y(m.fin) + pxDia / 2;
     const ye = Math.min(yeFecha, ys - subidaMinima(m));
-    // Con los nombres de las micros a la vista, la rama ocupa también lo que suben sus hojas.
-    const masAlta = conNombres
-      ? Math.min(ye, ...hojasDe({ grupo: microsPorMacro.get(m.id) ?? [], frutos: entregables.filter((e) => e.macroId === m.id), punto: (yy) => ({ x: 0, y: Math.min(Math.max(yy, ye + 8), ys - 8) }), xEtiqueta: 0, lado: 1 }).map((h) => h.yEtiqueta - 12))
-      : ye - 4;
-    return { macro: m, ys, ye, yeFecha, techo: enBandera || angosto ? ye - 10 : masAlta - altoNombreRama(m) - 4 };
+    return { macro: m, ys, ye, yeFecha, techo: ye - 10 };
   });
   const choca = (a, b) => a.techo - M.separacion < b.ys + 6 && b.techo - M.separacion < a.ys + 6;
   // De la que empieza más tarde a la más temprana (a igualdad, la más corta primero).
@@ -251,11 +258,16 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const columnasMax = Math.max(1, ...colocadas.map((r) => r.col + 1));
   // A la izquierda va la regla de fechas (día a día); el árbol empieza después.
   const regla = angosto ? 44 : 88;
+  // Junto a la regla, un carril con las fases (barra de su tono y su nombre
+  // en vertical): así el nombre no tapa ningún brazo. Recogido, el carril va
+  // pegado al tronco.
+  const carril = angosto ? 0 : 26;
+  const izquierda = regla + carril;
   // Recogido en una pantalla más ancha, el árbol no se estira más allá de lo cómodo de leer.
   const disponible = typeof angosto === 'number' ? Math.min(angosto, 760) - regla : 0;
   // Con ancho de sobra (un proyecto corto en una pantalla grande), los
   // pasillos se abren hasta un 50 % para que el árbol llene la vista.
-  const sobra = !disponible && visible ? ((visible - regla) / 2 - M.margenLateral - Math.max(primerAlcance(1), primerAlcance(-1))) / columnasMax : 0;
+  const sobra = !disponible && visible ? ((visible - izquierda) / 2 - M.margenLateral - Math.max(primerAlcance(1), primerAlcance(-1))) / columnasMax : 0;
   // Recogido: a la izquierda del tronco, un carril con el nombre de cada fase;
   // a la derecha, las ramas y después la columna de nombres.
   const anchoNombres = disponible ? Math.round(Math.min(190, Math.max(120, disponible * 0.44))) : 0;
@@ -272,9 +284,9 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // Recogido, los dos lados miden lo mismo: el tronco queda al centro.
   const parejo = Math.max(anchoLado(-1), anchoLado(1));
   // Si sobra ancho, el lado corto se estira y el tronco queda al centro.
-  const paraCentrar = disponible || (visible ? visible - regla : 0);
+  const paraCentrar = disponible || (visible ? visible - izquierda : 0);
   const ladoAncho = paraCentrar && 2 * (parejo + M.margenLateral) <= paraCentrar ? parejo : 0;
-  const troncoX = disponible ? troncoRecogido : regla + M.margenLateral + (ladoAncho || anchoLado(-1));
+  const troncoX = disponible ? troncoRecogido : izquierda + M.margenLateral + (ladoAncho || anchoLado(-1));
   const ancho = disponible ? regla + disponible : troncoX + (ladoAncho || anchoLado(1)) + M.margenLateral;
   const caracteresNombres = disponible ? Math.floor(anchoNombres / 7.6) : M.caracteres;
   const grosorEn = (yy) => {
@@ -295,15 +307,33 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     const codo = Math.min(28, alzada * 0.4, Math.abs(xe - x0) * 0.5);
     const d = `M ${x0} ${r.ys} H ${xe - r.lado * codo} Q ${xe} ${r.ys} ${xe} ${r.ys - codo} V ${ye}`;
     const control = [{ x: x0, y: r.ys }, { x: xe, y: r.ys }, { x: xe, y: r.ys - codo }, { x: xe, y: ye }];
-    const etiquetaRama = lineas(m.nombre, M.caracteres).length * 15 + 18;
     const hojas = hojasDe({
       grupo: microsPorMacro.get(m.id) ?? [],
       frutos: entregables.filter((e) => e.macroId === m.id),
       punto: (yy) => ({ x: xe, y: Math.min(Math.max(yy, ye + 8), r.ys - codo - 4) }),
       xEtiqueta: xe + r.lado * 48, lado: r.lado,
     });
-    // El nombre de la rama corona su punta, por encima de sus hojas.
-    const masAlta = conNombres ? Math.min(ye, ...hojas.map((h) => h.yEtiqueta - 12)) : ye - 4;
+    // Bajo la bandera, la lista de micros: cada nombre a la altura de su hoja
+    // o, si no cabe, lo más cerca posible (un tallo fino los une).
+    if (enBandera && conNombres) {
+      const orden = [...hojas].sort((a, b) => a.y - b.y);
+      let cursor = ye - 3 + altoNombreRama(m) + 8;
+      for (const h of orden) {
+        h.alto = altoMicro(h.titulo);
+        h.arriba = Math.max(h.y - 10, cursor);
+        cursor = h.arriba + h.alto + 4;
+      }
+      let limite = r.ys - codo - 2;
+      for (const h of [...orden].reverse()) {
+        if (h.arriba + h.alto > limite) h.arriba = limite - h.alto;
+        limite = h.arriba - 4;
+      }
+      for (const h of orden) {
+        h.xEtiqueta = xe + r.lado * BANDERA_X;
+        h.yEtiqueta = h.arriba + 11;
+        h.enLista = true;
+      }
+    }
     return {
       id: m.id, kind: 'macro', nombre: m.nombre, inicio: m.inicio, fin: m.fin,
       estado: m.estado ?? 'pendiente', atrasada: m.estado !== 'hecha' && m.fin < hoy,
@@ -312,10 +342,13 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       hojas,
       // En angosto el nombre se centra sobre la punta y no se sale del lienzo.
       etiqueta: angosto
-        ? { x: xNombres, y: ye + 4, alto: lineas(m.nombre, caracteresNombres).length * 15 + 16 }
-        : enBandera
-          ? { x: xe + r.lado * BANDERA_X, y: ye + 11, bandera: true }
-          : { x: xe + r.lado * 4, y: masAlta - etiquetaRama + 10 },
+        ? (() => {
+          // Recogido, bajo el nombre de la macro va la lista de sus micros (de la última a la primera, como sube el tiempo).
+          const micros = nombresMicros ? [...hojas].sort((p, q) => p.y - q.y).map((h) => ({ hoja: h, lineas: lineas(h.titulo, caracteresNombres + 3) })) : [];
+          const altoMicros = micros.reduce((n, x) => n + x.lineas.length * 13 + 16, micros.length ? 6 : 0);
+          return { x: xNombres, y: ye + 4, alto: lineas(m.nombre, caracteresNombres).length * 15 + 16 + altoMicros, micros };
+        })()
+        : { x: xe + r.lado * BANDERA_X, y: ye + 11, bandera: true },
     };
   });
   // El nombre de cada fase va en el tramo, donde ningún brazo lo atraviesa
@@ -375,13 +408,15 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   };
   // Lo que sube por encima del lienzo (nombres de ramas apiladas) amplía el aire de arriba.
   const minimo = Math.min(0, ...ramas.map((r) => r.etiqueta.y - 16), ...hojasDelTronco.map((h) => h.yEtiqueta - 16));
+  // Y lo que baja por debajo (recogido, una lista de micros larga) alarga el lienzo.
+  const fondo = Math.max(alto, ...ramas.map((r) => (r.etiqueta.alto ? r.etiqueta.y - 12 + r.etiqueta.alto + 16 : 0)));
   return {
     desplazamiento: -minimo,
-    angosto, conNombres, enBandera, compacto: conDetalleCorto, caracteres: caracteresNombres,
-    proyecto, vacio: false, desde, hasta, pxDia, alto: alto - minimo, ancho, troncoX, raiz, copa,
+    angosto, conNombres, enBandera, compacto: conDetalleCorto, caracteres: caracteresNombres, caracteresMicro: M.caracteres + 4,
+    proyecto, vacio: false, desde, hasta, pxDia, alto: fondo - minimo, ancho, troncoX, raiz, copa,
     // Entre fase y fase queda una junta de 3 px: cada tramo se lee solo.
     tramos: tramos.map((t, i) => ({ ...t, silueta: silueta(t.yBase, i < tramos.length - 1 ? t.yCopa + 3 : t.yCopa) })),
-    ramas, hojasDelTronco, meses, lunes, dias, regla, ladoTronco,
+    ramas, hojasDelTronco, meses, lunes, dias, regla, carril, ladoTronco,
     hoy: hoy >= desde && hoy <= hasta ? { fecha: hoy, y: y(hoy) + pxDia / 2 } : null,
     final: proyecto.deadline ? { fecha: proyecto.deadline, y: y(proyecto.deadline) } : null,
     y,
