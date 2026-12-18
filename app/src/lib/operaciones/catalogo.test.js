@@ -38,6 +38,18 @@ test('un agente no puede pedir una operación destructiva; la interfaz sí', () 
   assert.ok(!ui.datos.macros.some((x) => x.id === m.id));
 });
 
+test('actividad.anotar: un agente escribe y quita las instrucciones', () => {
+  const d = datos();
+  const m = macroHoja(d);
+  const r = aplicar(d, { op: 'actividad.anotar', args: { tipo: 'macro', id: m.id, nota: 'Formato: Excel.\nSe entrega en la carpeta del proyecto.' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.match(r.datos.macros.find((x) => x.id === m.id).nota, /Excel/);
+  assert.equal(previsualizar(r.datos, { op: 'actividad.anotar', args: { tipo: 'macro', id: m.id, nota: 'Formato: Excel.\nSe entrega en la carpeta del proyecto.' } }, ctx).codigo, 'sin_efecto');
+  const sin = aplicar(r.datos, { op: 'actividad.anotar', args: { tipo: 'macro', id: m.id, nota: '' } }, ctx);
+  assert.equal(sin.ok, true, JSON.stringify(sin.errores));
+  assert.ok(!sin.datos.macros.find((x) => x.id === m.id).nota);
+});
+
 test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
   const d = datos();
   const mi = d.micros.find((x) => x.estado !== 'hecha');
