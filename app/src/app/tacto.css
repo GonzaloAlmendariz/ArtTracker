@@ -131,15 +131,27 @@
  *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
  *    pegados a otro y cuya zona invisible taparía al vecino. */
 @media (pointer: coarse) {
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .resumen-orden button, .asignacion-resource-add button, .seguimiento-metricas button) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .asignacion-resource-add button, .seguimiento-metricas button) {
     position: relative;
   }
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .resumen-orden button, .asignacion-resource-add button, .seguimiento-metricas button)::after {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn, .asignacion-resource-add button, .seguimiento-metricas button)::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;
     width: max(100%, var(--toque-minimo));
     height: max(100%, var(--toque-minimo));
+    translate: -50% -50%;
+  }
+  /* «Subir» y «Bajar» del orden propio van uno sobre otro con 4 px entre
+     ambos: su zona crece a lo ancho, y a lo alto solo hasta la mitad del
+     hueco, para que ninguno tape al otro. */
+  .app-shell .resumen-orden button { position: relative; }
+  .app-shell .resumen-orden button::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: var(--toque-minimo);
+    height: calc(100% + var(--space-1));
     translate: -50% -50%;
   }
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
