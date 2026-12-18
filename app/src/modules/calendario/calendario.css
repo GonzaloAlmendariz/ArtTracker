@@ -1259,11 +1259,26 @@
 /* De qué macro es una micro y quién la hace (dueño, 18 dic: «Entrega final
    ¿de qué?»). La macro va delante, más suave; la persona al final. */
 .cal-event-macro { font-weight: 500; opacity: .78; }
-.cal-event-quien { order: 3; flex: none; margin-left: auto; color: var(--text-soft); font-weight: 500; white-space: nowrap; }
-.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event-quien { color: var(--text-faint); }
+.cal-event-quien {
+  order: 3; flex: none; margin-left: auto;
+  display: inline-flex; align-items: center; gap: 4px;
+  color: color-mix(in srgb, var(--event-color) 60%, var(--text-soft)); font-weight: 500; white-space: nowrap;
+}
+.cal-event-quien .avatar { width: 16px; height: 16px; font-size: 8px; font-weight: 600; letter-spacing: 0; border-width: 1px; }
+
+/* Un día también es cápsula del color del proyecto (dueño, 18 dic: el punto
+   suelto «no convence»): misma forma que los tramos de varios días. */
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event {
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-color: color-mix(in srgb, var(--event-color) 22%, var(--border));
+  background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper));
+  color: color-mix(in srgb, var(--event-color) 70%, var(--text));
+}
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event::before { content: none; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event:hover { background: color-mix(in srgb, var(--event-color) 13%, var(--surface-paper)); }
 /* En celdas angostas el nombre de la persona cede: sigue en el globo y el detalle. */
 @container cal-mes (max-width: 1250px) {
-  .cal-month-segment[data-days="1"] .cal-event-quien { display: none; }
+  .cal-month-segment[data-days="1"] .cal-event-quien > span { display: none; }
 }
 
 /* Nota opcional del evento, la macro o la micro. */

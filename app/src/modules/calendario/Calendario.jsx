@@ -270,6 +270,20 @@ const estadoEventoLabel = (evento) => estadoVisual(evento)?.label
   ?? (evento.sourceKind === 'entregable' ? ESTADO_ENTREGABLE_LABEL[evento.estado] : null)
   ?? (evento.estado ? `${evento.estado.charAt(0).toLocaleUpperCase('es')}${evento.estado.slice(1)}` : 'Sin estado');
 
+// Quién hace el tramo (dueño, 18 dic): su avatar y su primer nombre, no
+// «· Ulises» en texto. Con más de uno, el primero y «+N».
+function QuienEnPildora({ evento }) {
+  const { data } = useStore();
+  const persona = (data.responsables ?? []).find((r) => r.id === evento.quienesIds?.[0]);
+  const extra = (evento.quienes?.length ?? 0) - 1;
+  return (
+    <small className="cal-event-quien">
+      {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} />}
+      <span>{evento.quienes[0]}{extra > 0 && ` +${extra}`}</span>
+    </small>
+  );
+}
+
 function EventoPill({ evento, activo, compacto = false, conflicto = false, onSelect }) {
   const estado = estadoVisual(evento);
   const estadoLabel = estadoEventoLabel(evento);
@@ -291,7 +305,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
       {/* La micro primero (es lo que distingue en una celda angosta) y luego
           de qué macro es, más suave: «Entrega final · Tablas de Acreditación». */}
       <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro"> · {evento.macroNombre}</span>}</span>
-      {evento.quienes?.length > 0 && <small className="cal-event-quien">{evento.quienes.length > 2 ? `${evento.quienes[0]} y ${evento.quienes.length - 1} más` : evento.quienes.join(' y ')}</small>}
+      {evento.quienes?.length > 0 && <QuienEnPildora evento={evento} />}
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
   );

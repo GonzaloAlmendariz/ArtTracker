@@ -274,7 +274,7 @@ test('uno o varios entregables vinculados usan la macro como única fuente de fe
     id: 'macro:m-1', sourceId: 'm-1', sourceKind: 'macro', titulo: 'Informe final', tipo: 'actividad',
     fechaInicio: '2026-07-24', fechaFin: '2026-07-28', todoElDia: true, proyectoId: 'p-1',
     responsableIds: [], descripcion: 'Macro del cronograma · 2 entregables vinculados', color: '#123456',
-    nota: '', quienes: [],
+    nota: '', quienes: [], quienesIds: [],
     estado: 'pendiente', esEntregable: true, entregableId: 'd-1',
     entregableIds: ['d-1', 'd-3'], entregablesCount: 2,
   });
