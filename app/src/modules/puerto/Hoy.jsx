@@ -129,7 +129,7 @@ export default function Hoy({ data, hoy, navegar }) {
           const enLote = g.id === 'atrasado' && puedeLote;
           const tope = verTodo.has(g.id) ? items.length : TOPE;
           // Con un solo grupo, la frase de arriba ya dice su nombre y su cuenta
-          // («9 esta semana.» sobre «Esta semana 9»); el título se omite.
+          // («9 para esta semana» sobre «Esta semana 9»); el título se omite.
           const unico = gruposVisibles === 1 && !enLote;
           return (
             <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>

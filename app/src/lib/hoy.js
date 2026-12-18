@@ -179,11 +179,12 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
 
   const n = (id) => grupos[id].length;
   const partes = [];
-  if (n('atrasado')) partes.push(contar(n('atrasado'), 'cosa atrasada', 'cosas atrasadas'));
+  // Es el título de la lista: cifra y cuándo, sin «cosa» ni punto final.
+  if (n('atrasado')) partes.push(contar(n('atrasado'), 'atrasada', 'atrasadas'));
   if (n('hoy')) partes.push(contar(n('hoy'), 'para hoy', 'para hoy'));
-  if (n('semana')) partes.push(contar(n('semana'), 'esta semana', 'esta semana'));
+  if (n('semana')) partes.push(contar(n('semana'), 'para esta semana', 'para esta semana'));
   const frase = partes.length
-    ? `${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' y ' : ''}${partes.at(-1)}.`
+    ? `${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' y ' : ''}${partes.at(-1)}`
     : 'Nada atrasado ni para hoy. Buen momento para adelantar.';
 
   return { hoy, frase, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
