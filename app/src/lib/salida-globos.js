@@ -8,7 +8,7 @@
 // con una animación (movimiento.css, .globo-saliente) y se borra al terminar.
 // El globo real se cierra como siempre: foco, estado y lectores no cambian.
 
-const ESPERA_MAXIMA = 450; // por si `animationend` no llega
+const ESPERA_MAXIMA = 500; // por si `animationend` no llega
 
 export function necesitaCopia(soporta = globalThis.CSS?.supports?.bind(globalThis.CSS)) {
   return !(soporta?.('overlay', 'auto'));

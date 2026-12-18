@@ -268,7 +268,15 @@
   text-align: left;
   cursor: pointer;
 }
-.chat-menu-msj-lista button:hover { background: var(--surface-2); }
+/* Mismo prefijo que la regla de arriba: sin él el hover nunca se veía. */
+.app-shell .app-main .chat-menu-msj-lista button,
+.chat-menu-msj-lista button { transition: background-color var(--dur-fast) var(--ease-std); }
+@media (hover: hover) {
+  .app-shell .app-main .chat-menu-msj-lista button:hover,
+  .chat-menu-msj-lista button:hover { background: var(--brand-primary-soft); }
+}
+.app-shell .app-main .chat-menu-msj-lista button:focus-visible,
+.chat-menu-msj-lista button:focus-visible { background: var(--brand-primary-soft); }
 .chat-menu-msj-lista button svg { color: var(--text-soft); }
 .chat-menu-msj-lista button[data-peligro] { color: var(--danger-fg); }
 .chat-menu-msj-lista button[data-peligro] svg { color: currentColor; }
@@ -314,8 +322,22 @@
   text-align: left;
   cursor: pointer;
 }
-.chat-marcas button:hover,
-.chat-marcas [aria-selected="true"] button { background: var(--surface-2); }
+/* Hover y marca elegida (18 dic, «¿no debería haber hover?»): la regla de
+   arriba con .app-shell .app-main dejaba el fondo transparente y le ganaba
+   a :hover; además --surface-2 sobre blanco casi no se ve. Mismo prefijo y
+   el tono de hover de los menús (--brand-primary-soft). */
+.app-shell .app-main .chat-marcas button,
+.chat-marcas button {
+  transition: background-color var(--dur-fast) var(--ease-std);
+}
+.app-shell .app-main .chat-marcas [aria-selected="true"] button,
+.chat-marcas [aria-selected="true"] button { background: var(--brand-primary-soft); }
+@media (hover: hover) {
+  .app-shell .app-main .chat-marcas button:hover,
+  .chat-marcas button:hover { background: var(--brand-primary-soft); }
+}
+.app-shell .app-main .chat-marcas button:focus-visible,
+.chat-marcas button:focus-visible { background: var(--brand-primary-soft); }
 .chat-marcas-icono {
   display: inline-grid;
   place-items: center;

@@ -157,9 +157,8 @@
    Exportar) aparecían en seco: entran con un fundido y un leve desplazamiento.
    `translate` y `scale` (no `transform`) para no pisar su posicionamiento. */
 @keyframes fondo-funde { from { opacity: 0; } to { opacity: 1; } }
-@keyframes emergente-entra { from { opacity: 0; translate: 0 calc(var(--space-1) * -1); scale: .98; } to { opacity: 1; translate: 0 0; scale: 1; } }
 .astryx-dialog::backdrop { animation: fondo-funde var(--dur-panel) var(--ease-out); }
-[popover]:popover-open { animation: emergente-entra var(--dur-base) var(--ease-out); }
+[popover]:popover-open { animation: emergente-entra var(--globo-dur) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
   [popover]:popover-open { animation-name: fondo-funde; }
 }
@@ -170,12 +169,22 @@
    borde inferior; hacia abajo, al revés. La esquina de origen sigue la
    alineación (inicio o fin). Astryx escribe la ubicación en el estilo en
    línea (position-area), de ahí los selectores por atributo. */
+:root {
+  /* Entrada y salida son el mismo recorrido (18 dic, «la animación de salida
+     no va de acuerdo a la de ingreso»): misma distancia, escala, origen y
+     duración; la salida usa la curva de entrada al revés (acelera al irse
+     donde la entrada frenaba al llegar). */
+  --globo-dur: var(--dur-base);
+  --globo-escala: .96;
+  --hoja-dur: var(--dur-panel);
+  --ease-sale: cubic-bezier(.68,0,.77,0); /* --ease-out invertida */
+}
 [popover][style*="self-block-start"] { --emergente-desde: var(--space-1); transform-origin: bottom left; }
 [popover][style*="self-block-end"] { --emergente-desde: calc(var(--space-1) * -1); transform-origin: top left; }
 [popover][style*="self-block-start"][style*="span-self-inline-start"] { transform-origin: bottom right; }
 [popover][style*="self-block-end"][style*="span-self-inline-start"] { transform-origin: top right; }
 @keyframes emergente-entra {
-  from { opacity: 0; translate: 0 var(--emergente-desde, calc(var(--space-1) * -1)); scale: .96; }
+  from { opacity: 0; translate: 0 var(--emergente-desde, calc(var(--space-1) * -1)); scale: var(--globo-escala); }
   to { opacity: 1; translate: 0 0; scale: 1; }
 }
 /* Al cerrar ya no desaparece de golpe: se encoge un poco y se apaga hacia el
@@ -188,16 +197,16 @@
   @media (prefers-reduced-motion: no-preference) {
     [popover] {
       transition:
-        opacity var(--dur-fast) var(--ease-std),
-        translate var(--dur-fast) var(--ease-std),
-        scale var(--dur-fast) var(--ease-std),
-        display var(--dur-fast) allow-discrete,
-        overlay var(--dur-fast) allow-discrete;
+        opacity var(--globo-dur) var(--ease-sale),
+        translate var(--globo-dur) var(--ease-sale),
+        scale var(--globo-dur) var(--ease-sale),
+        display var(--globo-dur) allow-discrete,
+        overlay var(--globo-dur) allow-discrete;
     }
     [popover]:not(:popover-open) {
       opacity: 0;
-      translate: 0 calc(var(--emergente-desde, calc(var(--space-1) * -1)) / 2);
-      scale: .97;
+      translate: 0 var(--emergente-desde, calc(var(--space-1) * -1));
+      scale: var(--globo-escala);
       pointer-events: none;
       /* Sin esto, la animación de entrada propia de Astryx (que la nuestra
          tapa mientras está abierto) volvía a correr al cerrar. */
@@ -206,7 +215,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     [popover] {
-      transition: opacity var(--dur-fast) linear, display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete;
+      transition: opacity var(--dur-base) linear, display var(--dur-base) allow-discrete, overlay var(--dur-base) allow-discrete;
     }
     [popover]:not(:popover-open) { opacity: 0; pointer-events: none; animation: none; }
   }
@@ -238,19 +247,19 @@
     padding-bottom: env(safe-area-inset-bottom) !important;
     transform: none !important;
   }
-  [popover="auto"]:popover-open { animation: hoja-sube var(--dur-panel, .24s) var(--ease-out); }
+  [popover="auto"]:popover-open { animation: hoja-sube var(--hoja-dur) var(--ease-out); }
   [popover="auto"]::backdrop { background: rgb(0 0 0 / .32); }
   /* Al cerrarse, la hoja baja y el fondo se aclara en vez de cortarse. */
   @supports (overlay: auto) {
     [popover="auto"] {
       transition:
-        translate var(--dur-base) var(--ease-std),
-        display var(--dur-base) allow-discrete,
-        overlay var(--dur-base) allow-discrete;
+        translate var(--hoja-dur) var(--ease-sale),
+        display var(--hoja-dur) allow-discrete,
+        overlay var(--hoja-dur) allow-discrete;
     }
     [popover="auto"]:not(:popover-open) { translate: 0 100%; opacity: 1; scale: 1; }
     [popover="auto"]::backdrop {
-      transition: background-color var(--dur-base) var(--ease-std), display var(--dur-base) allow-discrete, overlay var(--dur-base) allow-discrete;
+      transition: background-color var(--hoja-dur) var(--ease-std), display var(--hoja-dur) allow-discrete, overlay var(--hoja-dur) allow-discrete;
     }
     [popover="auto"]:not(:popover-open)::backdrop { background-color: transparent; }
     @starting-style { [popover="auto"]:popover-open::backdrop { background-color: transparent; } }
@@ -264,7 +273,7 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   [popover="auto"]:popover-open { animation: fondo-funde var(--dur-base) var(--ease-out); }
   @supports (overlay: auto) {
-    [popover="auto"] { transition: opacity var(--dur-fast) linear, display var(--dur-fast) allow-discrete, overlay var(--dur-fast) allow-discrete; }
+    [popover="auto"] { transition: opacity var(--dur-base) linear, display var(--dur-base) allow-discrete, overlay var(--dur-base) allow-discrete; }
     [popover="auto"]:not(:popover-open) { translate: none; opacity: 0; }
   }
 }

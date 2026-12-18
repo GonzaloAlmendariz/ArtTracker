@@ -69,3 +69,5 @@
 /* La salida (astryx-bridge.css) va hacia el control: arriba si el menú se
    abrió hacia abajo, abajo si se abrió hacia arriba. */
 .menu-seleccion[data-direccion="arriba"] { --emergente-desde: var(--space-1); }
+/* Sale con el mismo recorrido con que entra (menu-seleccion-entra). */
+.menu-seleccion { --globo-dur: var(--dur-fast); --globo-escala: var(--press-tarjeta); }
