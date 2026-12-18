@@ -582,7 +582,7 @@
 .gantt-row.is-entregado .gantt-deliverable-icon { border-color: color-mix(in srgb, var(--success) 34%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
 .gantt-deliverable-label { min-width: 0; flex: 1; display: grid; gap: 1px; }
 .gantt-deliverable-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty; }
 .gantt-deliverable-label small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 /* Por encima de la línea de hoy (z 2): la línea discontinua no debe tachar
    el rótulo del entregable. */
@@ -2030,13 +2030,16 @@
 /* Macro pendiente: contorno fino y relleno apenas tintado, sin el borde
    grueso que la hacía ver como una caja vacía. */
 .gantt-barra.is-macro.estado-pendiente {
-  background: color-mix(in srgb, var(--p-color) 13%, var(--surface));
+  background: color-mix(in srgb, var(--p-color) 22%, var(--surface));
   border-width: 1px;
-  border-color: color-mix(in srgb, var(--p-color) 38%, var(--border));
+  border-color: color-mix(in srgb, var(--p-color) 42%, var(--border));
 }
 /* Un solapamiento entre dependencias se marca en rojo solo con «Resaltar
    fechas críticas»; el resto del tiempo es un trazo punteado gris. */
-.gantt-dependencies > path.is-conflict.is-suave:not(.is-resaltada) { stroke: color-mix(in srgb, var(--text-soft) 42%, transparent); stroke-width: 1; }
+.gantt-dependencies > path.is-conflict.is-suave:not(.is-resaltada) { stroke: color-mix(in srgb, var(--text-soft) 46%, transparent); stroke-width: 1; }
+/* Fuera de «Resaltar fechas críticas» el solape va con trazo continuo, como
+   cualquier otra flecha: los punteados por solapes de un día ensuciaban. */
+.gantt-dependencies > path.is-conflict.is-suave { stroke-dasharray: none; }
 /* Sin números en el fin de semana, su celda oscura en la cabecera se leía como
    bloques sueltos: en Meses toma el mismo tono suave que las columnas. */
 .gantt-scroll.is-panorama .gantt-dia.is-finde { background: var(--gantt-finde, transparent); }
