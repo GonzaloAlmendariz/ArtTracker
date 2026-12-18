@@ -121,7 +121,7 @@ const rangoTexto = (evento) => {
 // espacio real entre ellas para que el lector de pantalla no las pegue.
 function Piezas({ items }) {
   return items.filter(Boolean).map((texto, indice) => (
-    <Fragment key={indice}>{indice > 0 && ' '}<span className="cal-pieza">{texto}</span></Fragment>
+    <Fragment key={indice}>{indice > 0 && '\u00a0· '}<span className="cal-pieza">{texto}</span></Fragment>
   ));
 }
 // Tooltip de un evento: una línea por dato.
@@ -283,6 +283,21 @@ function QuienEnPildora({ evento }) {
       {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} />}
       <span>{evento.quienes[0]}{extra > 0 && ` +${extra}`}</span>
     </small>
+  );
+}
+
+// En la agenda: avatar y nombre de quien lo hace (como en el calendario por mes).
+function QuienEnAgenda({ evento, enPanel = false }) {
+  const { data } = useStore();
+  const ids = evento.quienesIds?.length ? evento.quienesIds : (evento.responsableIds ?? []);
+  const personas = ids.map((id) => (data.responsables ?? []).find((r) => r.id === id)).filter(Boolean);
+  if (!personas.length) return enPanel ? null : <span className="cal-agenda-avatars" />;
+  const primero = String(personas[0].nombre ?? '').trim().split(/\s+/)[0];
+  return (
+    <span className={enPanel ? 'cal-agenda-quien' : 'cal-agenda-avatars cal-agenda-quien'} title={personas.map((r) => r.nombre).join(', ')}>
+      <Avatar resp={personas[0]} />
+      <span>{primero}{personas.length > 1 && ` +${personas.length - 1}`}</span>
+    </span>
   );
 }
 
@@ -930,10 +945,11 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
               return (
                 <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': colorPintado(item.color) }} data-destacable={item.id}
                   onClick={() => onSelect(item)} aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
-                  <i aria-hidden="true" />
+                  {(() => { const Glifo = iconoFuenteEvento(item); return <i aria-hidden="true"><Glifo /></i>; })()}
                   <span>
                     <strong>{nombreDeEvento(item)}</strong>
                     <small><Piezas items={[item.horaInicio || 'Todo el día', tipoEventoLabel(item), proyecto?.nombre]} /></small>
+                    <QuienEnAgenda evento={item} enPanel />
                   </span>
                   <IconSiguiente aria-hidden="true" />
                 </button>
@@ -2269,15 +2285,15 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       ? <><b>{e.horaInicio}</b>{e.horaFin && <small>{e.horaFin}</small>}</>
                       : <small>Todo el día</small>}</span>
                     <span className="cal-agenda-glyph" aria-hidden="true"><Glifo /></span>
+                    {/* «Macro · Proyecto · hasta el 1 ene»: el tipo primero; la fuente solo si no es el plan. */}
                     <span className="cal-agenda-copy"><strong>{nombreDeEvento(e)}</strong><small><Piezas items={[
-                      p?.nombre,
-                      e.quienes?.length ? e.quienes.join(' y ') : null,
-                      fuenteEventoLabel(e),
                       tipoEventoLabel(e),
+                      p?.nombre,
+                      ['macro', 'micro', 'etapa', 'externo'].includes(e.sourceKind) ? null : fuenteEventoLabel(e),
                       e.fechaFin > fecha ? `hasta el ${fmtCorto(e.fechaFin)}` : null,
                     ]} /></small></span>
                     {estado && <span className="cal-agenda-state">{estado.label}</span>}
-                    <PeopleGroup className="cal-agenda-avatars" limit={3} empty="" people={e.responsableIds.map((id) => data.responsables.find((x) => x.id === id))} />
+                    <QuienEnAgenda evento={e} />
                     <IconSiguiente aria-hidden="true" />
                   </button>;
                 })}</div>
