@@ -2117,3 +2117,41 @@
   .gantt-head-row .gantt-corner .gantt-corner-corto { display: inline; }
 }
 
+
+/* Detalle de actividad: la cabecera con la X queda fija arriba aunque se
+   baje, y el pie también: «Editar programación» a todo el ancho y debajo
+   las dos acciones quietas, cada una en una línea. Si el chat está plegado
+   abajo a la derecha, el pie deja su alto libre para que no lo tape. */
+.gantt-inspector.inspector .inspector-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--surface) 97%, var(--surface-mist));
+}
+.gantt-inspector.inspector .inspector-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 97%, var(--surface-mist));
+}
+.gantt-inspector.inspector .inspector-actions > button {
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.gantt-inspector.inspector .inspector-actions > .btn-cta {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.gantt-inspector.inspector .inspector-actions > .btn-ghost:only-of-type { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  :root:has(.chat-dock) .gantt-inspector.inspector .inspector-actions {
+    padding-bottom: calc(3rem + var(--space-3));
+  }
+}
