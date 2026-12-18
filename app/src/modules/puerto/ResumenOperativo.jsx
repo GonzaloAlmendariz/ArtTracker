@@ -196,7 +196,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
   const filaDeProyecto = (proyecto, indice) => {
     const abierto = abiertos.has(proyecto.proyectoId);
     const { real, esperado } = proyecto.salud.avance;
-    const atrasado = esperado !== null && esperado - real >= 5;
+    // En pausa no se espera avance: no se compara con lo esperado.
+    const atrasado = !proyecto.enPausa && esperado !== null && esperado - real >= 5;
     const cierre = textoCierre(proyecto.deadline, resumen.hoy);
     const etapa = ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Sin etapa';
     return (
