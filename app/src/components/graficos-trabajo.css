@@ -148,7 +148,9 @@
 .carga-equipo-celda {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Cifra y «Sobre» comparten la línea de base: antes la palabra quedaba alzada. */
+  align-items: baseline;
+  align-content: center;
   justify-content: center;
   gap: 0 var(--space-1);
   min-height: var(--space-7);
@@ -168,6 +170,6 @@
 .carga-equipo-celda[data-nivel="sobre"],
 .ritmo-leyenda i[data-nivel="sobre"] { background: var(--warn-bg); }
 .carga-equipo-celda[data-nivel="sobre"] { color: var(--warn-fg); font-weight: 600; }
-.carga-equipo-sobre { font-size: var(--text-micro); }
+.carga-equipo-sobre { font-size: var(--text-micro); font-weight: 500; }
 :root[data-theme="dark"] .carga-equipo-celda[data-nivel="3"] { color: var(--text); }
 .ritmo-leyenda i[data-nivel="sobre"] { border: 1px solid var(--warn); }

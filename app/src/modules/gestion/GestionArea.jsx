@@ -206,10 +206,9 @@ function CoberturaDatos({ data }) {
             />
           </div>
           <div className="gestion-readout-primary">
-            <span><span className="micro-label">Datos de los indicadores</span><strong>Datos completos</strong></span>
+            <span><span className="micro-label">Promedio de los indicadores</span><strong>Datos completos</strong></span>
             <b className="tnum">{preparacion}%</b>
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
-            <small>Promedio de datos completos en {indicadores.length} indicadores</small>
           </div>
           {/* Sin «Por indicador · Datos disponibles»: repetía, en barra, el anillo
               y su leyenda de al lado (18 dic). */}
@@ -220,7 +219,7 @@ function CoberturaDatos({ data }) {
       <ViewRegion
         eyebrow="Fuente y % completo"
         title="Fuente de datos"
-        meta={`${indicadores.length} indicadores`}
+        // El anillo de arriba ya cuenta los indicadores (18 dic): no repetirlo.
         label="Fuente de datos de cada indicador"
         className="gestion-region"
         flush
