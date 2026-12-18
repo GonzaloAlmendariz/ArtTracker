@@ -270,7 +270,7 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
       <section className="capacity-activity-section">
         <header>
           <h3 className="section-title">Actividades del día</h3>
-          <span>{plural(celda?.actividades.length ?? 0, 'actividad', 'actividades')}</span>
+          {/* La cuenta ya está arriba, en Actividades (18 dic). */}
         </header>
         {(celda?.actividades.length ?? 0) > 0 ? (
           <ol className="capacity-activity-list">

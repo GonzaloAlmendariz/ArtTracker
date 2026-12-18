@@ -43,6 +43,12 @@
   fill: var(--ink-secondary);
   text-anchor: middle;
   font-variant-numeric: tabular-nums;
+  /* Halo del color de la tarjeta: «23 días» caía sobre la raya de capacidad
+     y se leía tachado (18 dic). */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 .grafico-total.es-exceso { fill: var(--danger-fg); }
 .grafico-eje {
