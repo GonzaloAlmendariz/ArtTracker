@@ -497,6 +497,9 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     hoy,
     referencia,
     apertura,
+    // En el teléfono las casillas de salud van justo debajo y ya dicen el
+    // reparto: el titular se queda con el total.
+    aperturaCorta: proyectos.length > 1 && !nivelUnico ? `Tienes ${proyectos.length} proyectos a tu cargo` : apertura,
     // Mismo punto de partida que dicen los bloques («desde la reunión del …»).
     avanceDesde: desdeTexto
       ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}`

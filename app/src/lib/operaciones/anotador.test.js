@@ -170,3 +170,14 @@ test('rondas: «termina la ronda 2 el viernes» no la cierra', () => {
   assert.ok(ops('La ronda 2 ya se cerró.').includes('actividad.marcar_hecha'));
   assert.ok(ops('Empezamos la ronda 2.').includes('actividad.cambiar_estado'));
 });
+
+test('correo: «el lunes» se lee desde la fecha de envío de la cabecera', () => {
+  const texto = 'De: Ana\nEnviado el: miércoles, 16 de diciembre de 2026 10:15\nAsunto: Avance\n\nEnviamos el informe el lunes.';
+  assert.equal(limpiarCorreo(texto, '2026-12-18').enviado, '2026-12-16');
+  const r = anotar({ proyectos: [] }, { texto, tipo: 'correo' }, { hoy: '2026-12-18', ahora: '2026-12-18T12:00:00.000Z' });
+  assert.equal(r.fecha, '2026-12-16');
+  assert.equal(r.desdeEnvio, true);
+  // Sin cabecera de fecha, se lee desde hoy.
+  const sin = anotar({ proyectos: [] }, { texto: 'Enviamos el informe el lunes.', tipo: 'correo' }, { hoy: '2026-12-18', ahora: '2026-12-18T12:00:00.000Z' });
+  assert.equal(sin.fecha, '2026-12-18');
+});

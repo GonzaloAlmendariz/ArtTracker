@@ -624,3 +624,35 @@ test('leerMarcasDeResumen: las teclas del editor escritas a mano se leen como pi
   // Una barra que no es acción ni tipo se queda.
   assert.equal(leerMarcasDeResumen('ver /otracosa @Ana'), 'ver /otracosa Ana');
 });
+
+test('«el lunes 22» es el 22 de este mes o del siguiente, no el próximo lunes 22 del año', () => {
+  const valor = (t, hoy = '2026-12-18') => fechasDeTexto(t, hoy).filter((f) => f.clase === 'fecha').map((f) => f.valor);
+  // El 22 dic 2026 es martes: manda el número y se avisa al revisar.
+  assert.deepEqual(valor('el lunes 22'), ['2026-12-22']);
+  assert.deepEqual(valor('el lunes 21'), ['2026-12-21']);
+  // El lunes 4 que sí calza en el mes siguiente.
+  assert.deepEqual(valor('el lunes 4'), ['2027-01-04']);
+  // El mismo día cuenta.
+  assert.deepEqual(valor('el viernes 18'), ['2026-12-18']);
+  // «martes» dicho un martes es el de la semana próxima.
+  assert.deepEqual(valor('el martes', '2026-12-15'), ['2026-12-22']);
+  const [linea] = lineasCandidatas('Ana envía el informe el lunes 22.', {}, { fechaReunion: '2026-12-18' });
+  assert.ok(linea.motivos.includes('El 22 de diciembre es martes, no lunes: revisa la fecha'));
+  assert.equal(linea.confianza, 'media');
+});
+
+test('un día del mes con preposición y «fin de año»', () => {
+  const valor = (t) => fechasDeTexto(t, '2026-12-18').filter((f) => f.clase === 'fecha').map((f) => f.valor);
+  assert.deepEqual(valor('la base limpia para el 5'), ['2027-01-05']);
+  assert.deepEqual(valor('hasta el 31'), ['2026-12-31']);
+  assert.deepEqual(valor('antes del 22'), ['2026-12-22']);
+  assert.deepEqual(valor('el día 3'), ['2027-01-03']);
+  assert.deepEqual(valor('a fin de año'), ['2026-12-31']);
+  // Conteos, porcentajes y horas no son fechas.
+  assert.deepEqual(valor('para el 22 de los casos'), []);
+  assert.deepEqual(valor('hasta el 30%'), []);
+  assert.deepEqual(valor('hasta el 12 horas'), []);
+  assert.deepEqual(valor('el 22'), []);
+  // Con mes dicho, manda la fecha completa.
+  assert.deepEqual(valor('para el 8 de enero'), ['2027-01-08']);
+});

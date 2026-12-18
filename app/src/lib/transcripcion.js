@@ -89,6 +89,10 @@ const diaDeSemana = (valor) => {
   const [a, m, d] = valor.split('-').map(Number);
   return new Date(a, m - 1, d).getDay();
 };
+const diaYMes = (valor) => {
+  const [a, m, d] = valor.split('-').map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+};
 const ultimoDiaDelMes = (anio, mes) => new Date(anio, mes, 0).getDate();
 
 // Un día con mes pero sin año es del año de la reunión; si así quedaría más de
@@ -113,6 +117,27 @@ function proximoDiaDeSemana(fechaReunion, indice, { semanaSiguiente = false } = 
   }
   const avance = ((indice - diaDeSemana(fechaReunion) + 7) % 7) || 7;
   return addDays(fechaReunion, avance);
+}
+
+// «el viernes 2»: el viernes 2 de este mes o del siguiente. Si ninguno de los
+// dos cae en ese día de la semana, manda el número (es lo que se escribe
+// mirando el calendario) y la pieza sigue siendo el próximo día 2; el aviso
+// «El 22 de diciembre es martes, no lunes» lo marca para revisar. Antes se
+// buscaba el primer lunes 22 en cuatro meses y «el lunes 22» escrito en
+// diciembre terminaba en febrero.
+function diaConNumero(fecha, indice, numero) {
+  if (numero < 1 || numero > 31) return null;
+  const [anio, mes] = fecha.split('-').map(Number);
+  const candidatos = [];
+  for (let salto = 0; salto < 3; salto += 1) {
+    const a = anio + Math.floor((mes - 1 + salto) / 12);
+    const mm = ((mes - 1 + salto) % 12) + 1;
+    if (fechaValida(a, mm, numero)) candidatos.push(iso(a, mm, numero));
+  }
+  // El mismo día de la reunión cuenta: «el viernes 18» dicho el viernes 18.
+  const proximos = candidatos.filter((c) => c >= fecha);
+  const cercanos = proximos.filter((c) => c <= addDays(fecha, 45));
+  return cercanos.find((c) => diaDeSemana(c) === indice) ?? proximos[0] ?? null;
 }
 
 // Cada patrón devuelve { inicio, fin, valor, clase, modo }. `modo`:
@@ -152,6 +177,32 @@ const patronesFechaDe = () => (patronesFecha ??= [
       return conAnio(fecha, mes, ultimoDiaDelMes(anio, mes));
     },
     modo: 'anotar',
+  },
+  {
+    // «Fin de año», «a fin de año»: el 31 de diciembre del año en curso.
+    patron: /\bfin(?:es)?\s+de(?:l)?\s+ano\b/g,
+    resolver: (_m, fecha) => `${fecha.slice(0, 4)}-12-31`,
+    modo: 'anotar',
+  },
+  {
+    // Un día del mes sin mes, con la preposición que lo vuelve plazo: «para
+    // el 22», «hasta el 5», «antes del 15», «el día 3». Es el próximo día con
+    // ese número (este mes o el siguiente). Sin preposición («el 22») no se
+    // lee: puede ser un conteo o un código. Solo el número se cambia por la
+    // pieza: «para el 22 dic 2026», y el número dicho sigue a la vista.
+    patron: /(?<=\b(?:(?:para|hasta|antes|despues|desde|a\s+partir)\s+(?:el|del|de\s+el)\s+(?:dia\s+)?|el\s+dia\s+))(\d{1,2})\b(?![.,]?\d|\s*(?:%|por\s*ciento|horas?|hrs?|h\b|am\b|pm\b|de\s+(?!(?:este|este\s+mes|mes)\b)))/g,
+    resolver: (m, fecha) => {
+      const numero = Number(m[1]);
+      if (numero < 1 || numero > 31) return null;
+      const [anio, mes] = fecha.split('-').map(Number);
+      for (let salto = 0; salto < 3; salto += 1) {
+        const a = anio + Math.floor((mes - 1 + salto) / 12);
+        const mm = ((mes - 1 + salto) % 12) + 1;
+        if (fechaValida(a, mm, numero) && iso(a, mm, numero) >= fecha) return iso(a, mm, numero);
+      }
+      return null;
+    },
+    modo: 'reemplazar',
   },
   {
     patron: /\bfin(?:es)?\s+de(?:l)?\s+mes\b/g,
@@ -194,14 +245,7 @@ const patronesFechaDe = () => (patronesFecha ??= [
       // «Los lunes» es una costumbre, no una fecha.
       if (/\blos\s+$/.test(texto.slice(Math.max(0, m.index - 5), m.index))) return null;
       const indice = DIAS_SEMANA.indexOf(m[1]);
-      if (m[2]) {
-        // «el viernes 2»: el primer viernes 2 desde la reunión.
-        for (let salto = 0; salto < 120; salto += 1) {
-          const candidato = addDays(fecha, salto);
-          if (diaDeSemana(candidato) === indice && Number(candidato.slice(8)) === Number(m[2])) return candidato;
-        }
-        return null;
-      }
+      if (m[2]) return diaConNumero(fecha, indice, Number(m[2]));
       return proximoDiaDeSemana(fecha, indice, { semanaSiguiente: /semana/.test(m[3] ?? '') });
     },
     modo: 'anotar',
@@ -1168,7 +1212,20 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
       const dia = dicha && DIAS_SEMANA[diaDeSemana(dicha.valor)];
       if (dia && dia !== diaQueNoCalza[1]) motivos.push(`El ${diaQueNoCalza[2]} de ${diaQueNoCalza[3]} es ${dia === 'miercoles' ? 'miércoles' : dia === 'sabado' ? 'sábado' : dia}, no ${diaQueNoCalza[1] === 'miercoles' ? 'miércoles' : diaQueNoCalza[1] === 'sabado' ? 'sábado' : diaQueNoCalza[1]}: revisa la fecha`);
     }
-    let confianza = fuerte && !diaQueNoCalza ? 'alta' : 'media';
+    // «el lunes 22» sin mes, cuando el 22 más cercano no es lunes.
+    const conNombre = (d) => (d === 'miercoles' ? 'miércoles' : d === 'sabado' ? 'sábado' : d);
+    let numeroQueNoCalza = false;
+    if (!diaQueNoCalza) {
+      for (const f of fechas) {
+        const dicho = /^(\S+)\s+(\d{1,2})$/.exec(normalizar(f.dicho.trim()));
+        if (f.clase !== 'fecha' || !dicho || !DIAS_SEMANA.includes(dicho[1])) continue;
+        const dia = DIAS_SEMANA[diaDeSemana(f.valor)];
+        if (dia === dicho[1]) continue;
+        numeroQueNoCalza = true;
+        motivos.push(`El ${diaYMes(f.valor)} es ${conNombre(dia)}, no ${conNombre(dicho[1])}: revisa la fecha`);
+      }
+    }
+    let confianza = fuerte && !diaQueNoCalza && !numeroQueNoCalza ? 'alta' : 'media';
     if (tipo === 'pendiente' && (!(personaIds.length || /responsable:equipo/.test(cuerpo)) || !(fechasIso.length || fechas.some((f) => f.clase === 'plazo')))) {
       confianza = 'media';
       if (!personaIds.length && !/responsable:equipo/.test(cuerpo)) motivos.push('Falta quién');

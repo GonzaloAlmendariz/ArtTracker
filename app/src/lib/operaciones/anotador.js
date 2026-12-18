@@ -18,8 +18,9 @@
 //    no una micro con nombre de frase.
 import { fragmentosInline, referenciaComoTexto } from '../bitacora-format.js';
 import { propuestasDeLaReunion } from '../acordado.js';
-import { lineasCandidatas, normalizar, notaDeReunionParticular, proyectoParecido } from '../transcripcion.js';
+import { fechasDeTexto, lineasCandidatas, normalizar, notaDeReunionParticular, proyectoParecido } from '../transcripcion.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { addDays } from '../domain.js';
 import { CATALOGO, esPublica } from './catalogo.js';
 import { aplicar, listarOperaciones, previsualizarLote } from './index.js';
 import { contextoCompleto } from './reloj.js';
@@ -47,8 +48,25 @@ const CABECERA = /^\s*(?:de|from|para|to|cc|cco|bcc|enviado(?: el)?|sent|fecha|d
 const FIRMA = /^\s*(?:--\s*$|saludos|cordiales saludos|atentamente|un abrazo|gracias[,!.]?\s*$|quedo atent[oa]|enviado desde mi)/i;
 const CITA_INICIO = /^\s*(?:>|el .{3,80} escribi[oó]:|on .{3,80} wrote:|-{2,}\s*(?:mensaje (?:original|reenviado)|original message|forwarded message))/i;
 
-export function limpiarCorreo(texto = '') {
+// La fecha de la cabecera («Enviado el: jueves, 17 de diciembre de 2026»,
+// «Fecha: 17/12/2026»), para leer «el lunes» o «mañana» desde el día en que
+// se escribió el correo y no desde el día en que se pega.
+const CABECERA_FECHA = /^\s*(?:enviado(?: el)?|sent|fecha|date)\s*:\s*(.+)$/i;
+function fechaDeCabecera(lineas, hoy) {
+  for (const linea of lineas) {
+    if (CITA_INICIO.test(linea)) break;
+    const valor = linea.match(CABECERA_FECHA)?.[1];
+    if (!valor) continue;
+    const iso = valor.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    const leida = iso ? `${iso[1]}-${iso[2]}-${iso[3]}` : fechasDeTexto(valor, hoy).find((f) => f.clase === 'fecha' && f.modo === 'reemplazar' && !/^hoy$/i.test(f.dicho.trim()))?.valor;
+    if (leida) return leida;
+  }
+  return null;
+}
+
+export function limpiarCorreo(texto = '', hoy = null) {
   const lineas = String(texto).replace(/\r\n?/g, '\n').split('\n');
+  const enviado = hoy ? fechaDeCabecera(lineas, hoy) : null;
   const asunto = lineas.map((l) => l.match(/^\s*(?:asunto|subject)\s*:\s*(.+)$/i)?.[1]).find(Boolean)?.replace(/^(?:\s*(?:re|rv|fw|fwd)\s*:\s*)+/i, '').trim() ?? null;
   const cuerpo = [];
   for (const linea of lineas) {
@@ -57,7 +75,7 @@ export function limpiarCorreo(texto = '') {
     if (/^\s*(?:hola|estimad[oa]s?|buen(?:os|as) (?:d[ií]as|tardes|noches))\b.{0,40},?\s*$/i.test(linea)) continue;
     cuerpo.push(linea);
   }
-  return { asunto, cuerpo: cuerpo.join('\n').trim() };
+  return { asunto, cuerpo: cuerpo.join('\n').trim(), ...(enviado ? { enviado } : {}) };
 }
 
 // ── Señales propias ───────────────────────────────────────────────────────
@@ -264,13 +282,16 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
       });
     }
   }
-  return { pedidoNota, propuestas, senales, sinProyecto };
+  // «El 22 de diciembre es martes, no lunes»: se dice junto a la nota, que es
+  // donde queda escrita la fecha leída.
+  const avisosFecha = [...new Set(candidatas.flatMap((c) => c.motivos ?? []).filter((m) => /revisa la fecha$/.test(m)))];
+  return { pedidoNota, propuestas, senales, sinProyecto, avisosFecha };
 }
 
 // Arma la lista final: la nota primero; luego cada propuesta con su vista
 // previa (sobre el estado que deja lo anterior). Lo que no pasa la validación
 // queda en «descartadas» con el motivo, sin bloquear lo demás.
-export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto = [] }, ctx) {
+export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto = [], avisosFecha = [] }, ctx) {
   const salida = [];
   const descartadas = [];
   let estado = datos;
@@ -280,7 +301,7 @@ export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto
     const r = aplicar(estado, pedido, ctx);
     if (!r.ok) { descartadas.push({ ...pedido, errores: r.errores }); continue; }
     r.creados.filter((c) => c.coleccion === 'bitacora').forEach((c) => notasCreadas.set(c.proyectoId, { id: c.id, indice }));
-    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: 'alta', razon: 'Registrar lo escrito como nota', marcada: true });
+    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: avisosFecha.length ? 'media' : 'alta', razon: avisosFecha.length ? avisosFecha.join(' · ') : 'Registrar lo escrito como nota', marcada: true });
     estado = r.datos;
     indice += 1;
   }
@@ -335,20 +356,23 @@ export function operacionesMarcadas(propuestas, ids = null) {
 export function anotar(datos, entrada = {}, ctxEntrada = {}) {
   const ctx = contextoCompleto({ canal: 'anotador', ...ctxEntrada });
   const tipo = ['reunion', 'reporte', 'correo'].includes(entrada.tipo) ? entrada.tipo : 'reunion';
-  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha ?? '') ? entrada.fecha : ctx.hoy;
+  const fechaDada = /^\d{4}-\d{2}-\d{2}$/.test(entrada.fecha ?? '') ? entrada.fecha : null;
+  let fecha = fechaDada ?? ctx.hoy;
   let texto = String(entrada.texto ?? '').slice(0, 60000);
   let proyectoId = entrada.proyectoId ?? null;
   let titulo = String(entrada.titulo ?? '').trim();
   if (tipo === 'correo') {
-    const { asunto, cuerpo } = limpiarCorreo(texto);
+    const { asunto, cuerpo, enviado } = limpiarCorreo(texto, ctx.hoy);
     texto = cuerpo;
+    // Un correo de los últimos dos meses se lee desde el día en que se envió.
+    if (!fechaDada && enviado && enviado <= ctx.hoy && enviado >= addDays(ctx.hoy, -62)) fecha = enviado;
     if (!proyectoId && asunto) proyectoId = proyectoParecido(asunto, lista(datos.proyectos).filter(proyectoOperativo))?.id ?? null;
     titulo = titulo || (asunto ? `Correo: ${asunto}`.slice(0, 160) : 'Correo');
   }
   if (!texto.trim()) return { propuestas: [], descartadas: [], senales: [], sinProyecto: [] };
   const origenTitulo = titulo || (tipo === 'reporte' ? 'el reporte del día' : 'Reunión');
   const reglas = propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitulo }, ctx);
-  return { tipo, fecha, ...armar(datos, reglas, ctx) };
+  return { tipo, fecha, ...(fecha !== (fechaDada ?? ctx.hoy) ? { desdeEnvio: true } : {}), ...armar(datos, reglas, ctx) };
 }
 
 // Con proveedor de IA (opcional). proveedor({ texto, tipo, fecha, catalogo,
