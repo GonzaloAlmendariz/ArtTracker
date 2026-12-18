@@ -159,9 +159,14 @@
   /* Botones pegados a otro control (barra del editor, cerrar junto a
      «Volver a…», «Añadir recurso» junto a su campo): una zona invisible
      tapaba al vecino. Crecen de verdad. */
-  .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar, .asignacion-resource-add button) { min-width: var(--h-cta); min-height: var(--h-cta); }
+  /* Listas sin selectores compuestos: :is() toma la especificidad del más
+     específico y un «x button» aquí le ganaba a la regla del teléfono. */
+  .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar) { min-width: var(--h-cta); min-height: var(--h-cta); }
+  .app-shell .asignacion-resource-add button { min-width: var(--h-cta); min-height: var(--h-cta); }
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
-  .app-shell :is(.seg-switch button, .gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--h-cta); }
+  .app-shell .seg-switch button { min-width: var(--h-cta); }
+  .app-shell .btn-quiet,
+  .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--h-cta); }
   /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
      del seguimiento (28 px). */
   .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--h-cta); }
@@ -172,10 +177,21 @@
   .app-shell :is(.project-closure-pasos input[type="checkbox"], .editor-rico-superficie ul[data-type="taskList"] input[type="checkbox"]) { width: var(--icon-prominent); height: var(--icon-prominent); }
   .app-shell .decisiones-busqueda { height: var(--h-cta); }
   .app-shell .decisiones-busqueda input { align-self: stretch; }
+  /* «+ Qué cambia» de cada decisión (28 px) y los botones de los avisos
+     («Deshacer», cerrar: 28 px; los avisos viven fuera de .app-shell). */
+  .app-shell :is(.decisiones-ligar select, .volver-a-ir) { min-height: var(--h-cta); }
+  [data-toast-id] button { min-height: var(--h-cta); min-width: var(--h-cta); }
 }
 @media (pointer: coarse) and (max-width: 767px) {
+  [data-toast-id] button { min-height: var(--toque-minimo); min-width: var(--toque-minimo); }
+  .app-shell :is(.volver-a-ir, .decisiones-ligar select) { min-height: var(--toque-minimo); }
+  .app-shell .volver-a-cerrar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
+  .app-shell .decisiones-busqueda { height: var(--toque-minimo); }
+  .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--toque-minimo); }
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
-  .app-shell :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir, .btn-quiet) { min-width: var(--toque-minimo); }
+  /* La barra del cronograma en el teléfono deja min-width: 0 a sus hijos. */
+  .app-shell .btn-quiet,
+  .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--toque-minimo); }
   .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
   /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */
