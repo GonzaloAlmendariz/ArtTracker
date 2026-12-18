@@ -47,9 +47,20 @@ export function apilar(pila, { origen, etiqueta, scroll = [], destino }) {
 // Al llegar a un lugar: si es el destino del último salto, la pila sigue; si
 // es otro (cambio voluntario de sección), se vacía. Filtros y modos dentro del
 // mismo lugar no cuentan como cambio.
+//
+// Un salto que el destino corrige al llegar (una sección que no aplica al
+// proyecto lo manda a otra, con el mismo estado de salto) mueve el destino del
+// último salto: si no, el primer filtro que se tocara allí vaciaría la pila.
 export function pilaAlLlegar(pila, ruta, { esSalto = false, esRetorno = false } = {}) {
   const lista = Array.isArray(pila) ? pila : [];
-  if (esSalto || esRetorno || !lista.length) return lista;
+  if (esSalto && lista.length) {
+    const ultimo = lista.at(-1);
+    const lugar = lugarDeRuta(ruta);
+    return ultimo.lugarDestino === lugar || lugarDeRuta(ultimo.origen) === lugar
+      ? lista
+      : [...lista.slice(0, -1), { ...ultimo, lugarDestino: lugar }];
+  }
+  if (esRetorno || !lista.length) return lista;
   return lista.at(-1).lugarDestino === lugarDeRuta(ruta) ? lista : [];
 }
 

@@ -46,6 +46,14 @@ Regla para enlaces nuevos:
 | Gestión › Reuniones | «Preparar la reunión» | Resumen operativo | — |
 | Gestión › Registro de decisiones | «Abrir la nota» | Bitácora `?entrada=` | entrada |
 | Equipo y Carga | actividad del día, proyecto | Plan `?actividad=` o ficha | macro o micro |
+| Equipo › Tu espacio, Trabajo del equipo, Mis proyectos | pendiente, entregable, «Ver el cronograma» | Plan, Entregables o ficha | el elemento si lo nombra |
+| Equipo › Personas | «Ver su espacio» | Tu espacio `?persona=` | — |
+| Chat | proyecto, entregable o nota citados; «Ver en la bandeja de Hoy» | su lugar | entregable o entrada |
+| Panorama › Estado semanal | responder a una persona (sin chat flotante libre) | Chat `?canal=` | — |
+
+Si el destino corrige la sección al llegar (un frente interno sin Funciones, un
+proyecto terminado), la corrige con `replace` y el mismo `state`: el salto se
+conserva y su destino pasa a ser la sección corregida (`pilaAlLlegar`).
 
 ## Verificación
 

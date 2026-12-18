@@ -1,6 +1,7 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
 import ModosCarga from '../../components/ModosCarga.jsx';
 import { senalar } from '../../app/llegada.js';
+import { useIrA } from '../../app/ir-a.jsx';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
@@ -517,6 +518,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
 
 export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion }) {
   const { data, mutate } = useStore();
+  const irA = useIrA();
   const toast = useToast();
   const [formPersona, setFormPersona] = useState(null);
   const [personaEliminar, setPersonaEliminar] = useState(null);
@@ -816,7 +818,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         ) : (
         <ViewGrid template="cols-main-context" className="equipo-grid-integrantes">
           <DirectorioEquipo data={data} perfil={perfil} onSoyYo={elegirYo} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
-            onVerEspacio={(persona) => setEquipoSeccion?.(`tu-espacio?persona=${encodeURIComponent(persona.id)}`)}
+            onVerEspacio={(persona) => irA(`/equipo/tu-espacio?persona=${encodeURIComponent(persona.id)}`, { nombre: persona.nombre })}
             onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))} />
           <GestionGrupos
             data={data}

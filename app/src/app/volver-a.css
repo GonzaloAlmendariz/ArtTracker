@@ -3,7 +3,9 @@
    bajo los diálogos. */
 .volver-a {
   position: fixed; left: 50%; bottom: var(--space-5); z-index: 40;
-  display: inline-flex; align-items: center; gap: 2px; max-width: calc(100vw - var(--space-9) * 4);
+  display: inline-flex; align-items: center; gap: 2px;
+  /* Con left: 50% el ancho libre sería media pantalla y el texto se partiría. */
+  width: max-content; max-width: calc(100vw - var(--space-9) * 4);
   padding: var(--space-1); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill);
   background: var(--surface); box-shadow: var(--shadow-popover);
   transform: translateX(-50%);
@@ -27,3 +29,13 @@
 .volver-a-cerrar svg { width: var(--icon-compact); height: var(--icon-compact); }
 .volver-a-cerrar:hover { background: var(--surface-ice); color: var(--text); }
 .volver-a button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Teléfono: la barra de abajo es una cápsula fija; la píldora flota justo
+   encima, sin tapar sus pestañas, y usa el ancho que haga falta para decir
+   «Volver a …» en una línea. */
+@media (max-width: 767px) {
+  .volver-a {
+    bottom: calc(var(--toque-minimo, 44px) + var(--space-7) + env(safe-area-inset-bottom));
+    max-width: calc(100vw - var(--space-6) * 2);
+  }
+}

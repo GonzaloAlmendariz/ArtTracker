@@ -10,7 +10,7 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
 import { RESPUESTA_SEMANA_LABEL } from '../../lib/pregunta-semanal.js';
 import { IconCopiar, IconResponder, IconSecEsperas } from '../../lib/icons.js';
-import { useNavigate } from 'react-router-dom';
+import { useIrA } from '../../app/ir-a.jsx';
 import { useChat } from '../chat/chat-contexto.jsx';
 import './estado-semanal.css';
 
@@ -49,11 +49,11 @@ function FilaEstudio({ fila, onAbrir }) {
 // o está trabado se le responde desde aquí, por su chat directo (17 dic).
 function RespuestasEquipo({ equipo }) {
   const chat = useChat();
-  const navigate = useNavigate();
+  const irA = useIrA();
   const canalDe = (personaId) => chat?.estado?.personas?.find((p) => p.id === personaId)?.canal ?? null;
   const responder = (canal) => {
     if (chat.caben > 0) chat.abrir(canal);
-    else navigate(`/equipo/chat?canal=${encodeURIComponent(canal)}`);
+    else irA(`/equipo/chat?canal=${encodeURIComponent(canal)}`);
   };
   return (
     <div className="semanal-bloque semanal-equipo">

@@ -259,12 +259,13 @@ function PanoramaRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const A = useAbrir();
+  const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
   // El equipo (tanda 6) empieza en su espacio: Prioridades es de coordinación.
   const { data: datosPanorama } = useStore();
   if (esPublicoEquipo(datosPanorama?.ajustes) && !SECCIONES_DEL_EQUIPO.has(`panorama:${seccion ?? 'hoy'}`)) return <Navigate to="/equipo/tu-espacio" replace />;
   // Vistas por rol (16 dic, E2): el equipo lee sus proyectos, no la cartera.
-  if (esPublicoEquipo(datosPanorama?.ajustes) && seccion === 'vista-general') return <MisProyectos navegar={A.navigate} />;
+  if (esPublicoEquipo(datosPanorama?.ajustes) && seccion === 'vista-general') return <MisProyectos navegar={C.navegar} />;
   return (
     <Puerto
       panoramaSeccion={seccion ?? 'hoy'}
@@ -335,10 +336,10 @@ function EquipoRoute() {
   const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
-  if (seccion === 'tu-espacio') return <TuEspacio navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   // Tanda 7: las medidas de la prueba con el equipo.
   if (seccion === 'prueba') return <PruebaEquipo />;
-  if (seccion === 'trabajo') return <TrabajoEquipo navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  if (seccion === 'trabajo') return <TrabajoEquipo navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   // Versión 2: el chat del equipo; ?canal= dice qué conversación está abierta.
   if (seccion === 'chat') return <Chat canal={sp.get('canal')} onCanal={(id) => cambiarParametro('canal', id)} />;
   // Versión 2, tanda 10: la bandeja de novedades.

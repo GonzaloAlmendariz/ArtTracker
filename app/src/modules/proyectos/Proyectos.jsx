@@ -4,6 +4,7 @@
 import { senalar } from '../../app/llegada.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useStore, useStoreOpcional } from '../../lib/store.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { NOMBRE_PARA_EL_EQUIPO } from '../../app/destinos.js';
@@ -262,8 +263,12 @@ export default function Proyectos({
     }
   };
   // Enlaces a otra sección con un lugar concreto: dejan volver y señalan.
-  // `navegar` sigue para corregir la sección con replace (no es un salto).
+  // `navegar` sigue para corregir la sección con replace (no es un salto) y
+  // pasa el estado de la llegada para no perder el «Volver a …».
   const irA = useIrA();
+  const location = useLocation();
+  const estadoRutaRef = useRef(location.state);
+  estadoRutaRef.current = location.state;
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
   const [poniendoAlDia, setPoniendoAlDia] = useState(false);
   const ponerAlDiaRef = useRef(null);
@@ -287,7 +292,7 @@ export default function Proyectos({
   // canónico para que URL, sidebar y contenido nunca describan objetos distintos.
   useEffect(() => {
     if ((!proyectoId || !proyectoEnRuta) && proyecto && navegar) {
-      navegar(`/proyectos/${proyecto.id}/${seccion}`, { replace: true });
+      navegar(`/proyectos/${proyecto.id}/${seccion}`, { replace: true, state: estadoRutaRef.current });
     }
   }, [proyectoId, proyectoEnRuta, proyecto, seccion, navegar]);
   const proyectoFormMacro = data.proyectos.find((p) => p.id === formMacro?.proyectoId) ?? proyecto;
@@ -358,7 +363,8 @@ export default function Proyectos({
 
   useEffect(() => {
     if ((estaFinalizado || vistaDelEquipo || esFrenteInterno) && proyecto && seccionVisible !== seccionActiva && navegar) {
-      navegar(`/proyectos/${proyecto.id}/${seccionVisible}`, { replace: true });
+      // Corregir la sección no es un salto nuevo: conserva de dónde se vino.
+      navegar(`/proyectos/${proyecto.id}/${seccionVisible}`, { replace: true, state: estadoRutaRef.current });
     }
   }, [estaFinalizado, vistaDelEquipo, esFrenteInterno, proyecto?.id, seccionActiva, seccionVisible, navegar]);
 
