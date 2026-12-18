@@ -2203,7 +2203,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             <div className="cal-week-hours" aria-label="Eventos con hora">
               {/* Sin nada con hora, la cuadrícula vacía se explica sola. */}
               {bloquesSemana.every((bloques) => bloques.length === 0) && (
-                <p className="cal-week-hours-vacio">Esta semana no hay reuniones con hora. Haz doble clic en un día para programar una.</p>
+                <p className="cal-week-hours-vacio">Esta semana no hay reuniones con hora. <span className="cal-pista-puntero">Haz doble clic en un día para programar una.</span><span className="cal-pista-tacto">Usa el botón de nuevo evento, arriba, para programar una.</span></p>
               )}
               <div className="cal-week-hour-gutter" aria-hidden="true">
                 {ejeSemana.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}
@@ -2240,6 +2240,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   </div>
                 </section>}
                 <div className="cal-dayview-hours" aria-label="Eventos con hora">
+                  {bloquesDia.length === 0 && (
+                    <p className="cal-week-hours-vacio">Este día no hay reuniones con hora. <span className="cal-pista-puntero">Haz doble clic en la cuadrícula para programar una.</span><span className="cal-pista-tacto">Usa el botón de nuevo evento, arriba, para programar una.</span></p>
+                  )}
                   <div className="cal-week-hour-gutter" aria-hidden="true">
                     {ejeDia.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}
                   </div>
