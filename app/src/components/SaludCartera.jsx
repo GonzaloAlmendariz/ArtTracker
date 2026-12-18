@@ -105,6 +105,9 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
   if (vista === 'salud') {
     const seleccion = cartera.proyectos.find((salud) => salud.proyectoId === detalleId) ?? null;
     const proyectoSeleccion = seleccion ? proyectoPorId.get(seleccion.proyectoId) : null;
+    // Sin proyectos activos no hay salud que medir: el anillo decía 100/100
+    // y la lista quedaba en blanco (cartera vacía, 18 dic).
+    const sinProyectos = cartera.proyectos.length === 0;
     const planActivo = seleccion?.principal && (data.bitacora ?? []).some((entrada) =>
       entrada.origenSalud?.clave === `salud:${seleccion.proyectoId}:${seleccion.principal.id}`
       && ['requiere_accion', 'en_seguimiento'].includes(entrada.seguimientoEstado));
@@ -119,10 +122,11 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             className="salud-cartera-score"
             tamano="marca"
             tono={cartera.estado === 'vigilado' ? 'aviso' : ['comprometido', 'critico'].includes(cartera.estado) ? 'atencion' : 'primario'}
-            valor={cartera.puntaje}
-            total={100}
-            de="/100"
-            ariaLabel={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
+            valor={sinProyectos ? 0 : cartera.puntaje}
+            total={sinProyectos ? 0 : 100}
+            centro={sinProyectos ? '—' : undefined}
+            de={sinProyectos ? null : '/100'}
+            ariaLabel={sinProyectos ? 'Salud de cartera sin proyectos activos' : `Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
           />
           <div className="salud-cartera-distribucion" aria-label="Distribución de salud por proyecto">
             {ESTADOS.map((estado) => (
@@ -137,6 +141,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             <span><strong className="tnum">{cartera.factoresActivos}</strong><small>factores en contra</small></span>
             <span><strong className="tnum">{cartera.planCapacidad.excesoTotal}</strong><small>días sobre la capacidad</small></span>
           </div>
+          {!sinProyectos && (
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
             <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
             <span>
@@ -145,6 +150,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             </span>
             <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro de hoy' : 'Guardar registro de hoy'}</button>
           </div>
+          )}
         </section>
 
         <ViewGrid template="cols-main-aside-wide" className="salud-layout">
@@ -152,10 +158,19 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             eyebrow="Menor puntaje primero"
             title="Salud por proyecto"
             meta={`${cartera.proyectos.length} ${cartera.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
-            flush
+            flush={!sinProyectos}
+            center={sinProyectos}
             bodyClassName="salud-proyectos-scroll"
             label="Salud por proyecto"
           >
+            {sinProyectos ? (
+              <EmptyState
+                variant="compact"
+                Icon={IconExposicion}
+                title="Sin proyectos activos"
+                description="Cuando un proyecto pase a ejecución, aquí verás su salud, del menor puntaje al mayor."
+              />
+            ) : (
             <div className="salud-proyectos" role="list">
               {cartera.proyectos.map((salud) => {
                 const proyecto = proyectoPorId.get(salud.proyectoId);
@@ -187,6 +202,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                 );
               })}
             </div>
+            )}
           </ViewRegion>
 
           {/* Seleccionar muestra el detalle en el inspector de lectura común
@@ -238,8 +254,8 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
               <EmptyState
                 variant="compact"
                 Icon={IconExposicion}
-                title="Selecciona un proyecto"
-                description="Verás qué afecta su puntaje y qué hacer."
+                title={sinProyectos ? 'Nada que detallar' : 'Selecciona un proyecto'}
+                description={sinProyectos ? 'El detalle de cada proyecto aparece aquí cuando haya proyectos activos.' : 'Verás qué afecta su puntaje y qué hacer.'}
               />
             </ViewRegion>
           )}

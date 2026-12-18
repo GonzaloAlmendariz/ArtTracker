@@ -33,6 +33,14 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small); background: var(--primary-soft);
 }
+/* Laptop de 1180 a 1279 px: el corte «Datos al» bajaba solo a una segunda
+   fila y dejaba la banda al doble de alto (18 dic). Cifras más juntas y el
+   corte sin icono caben en una. */
+@media (max-width: 1279px) {
+  .coordinacion-banda { column-gap: var(--space-3); }
+  .coordinacion-metricas > div { padding-inline: var(--space-2); }
+  .coordinacion-corte > svg { display: none; }
+}
 .coordinacion-corte > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--primary); }
 .coordinacion-corte > span { display: grid; }
 .coordinacion-corte small { color: var(--text-soft); font-size: var(--text-micro); }
@@ -104,7 +112,11 @@
 .coord-horizonte { display: grid; align-content: start; }
 /* Encabezado de «Qué se viene»: título y conmutador «Fechas clave / Todo» en
    la primera fila; los contadores (que siguen al conmutador) debajo. */
-.coord-horizonte-region .view-region-head-copy { flex-basis: 8rem; }
+/* El título no se parte («Próximas / fechas» a 1180 px, 18 dic): si no
+   cabe junto al conmutador, el conmutador baja. */
+.coord-horizonte-region .view-region-head-copy { flex: 1 0 auto; }
+.coord-horizonte-region .view-region-head-copy .section-title,
+.coord-horizonte-region .view-region-head-copy h3 { white-space: nowrap; }
 .coord-horizonte-region .view-region-actions { order: 1; }
 .coord-horizonte-region .view-region-head-meta { order: 2; flex-basis: 100%; }
 .coord-semana { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
