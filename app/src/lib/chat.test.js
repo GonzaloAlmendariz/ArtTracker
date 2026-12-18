@@ -125,3 +125,27 @@ test('una reacción o un borrado conservan la clave del mensaje que fue provisio
   assert.equal(conReaccion[0].claveLocal, 'local-1');
   assert.equal(conReaccion[0].reacciones.length, 1);
 });
+
+test('si una recarga trajo el mensaje real antes que la respuesta del envío, el provisional se quita igual', () => {
+  const yo = { personaId: 'p1', nombre: 'Ana' };
+  const local = mensajeProvisional({ canal: 'c', texto: 'hola', yo, ahora: new Date('2026-12-18T02:00:00Z') });
+  const real = { id: 'srv-9', canal: 'c', en: '2026-12-18T02:00:01.000Z', autorId: 'p1', texto: 'hola' };
+  // La recarga concilia: el provisional ya cede su lugar.
+  const recargada = conciliarMensajes([local], [real]);
+  assert.equal(recargada.length, 1);
+  // Aunque la recarga hubiera mezclado sin conciliar, la respuesta con deId lo quita.
+  const mezclada = mezclarMensajes([local], [real]);
+  assert.equal(mezclada.length, 2);
+  const final = conciliarMensajes(mezclada, [real], { deId: local.id });
+  assert.equal(final.length, 1);
+  assert.equal(claveDeMensaje(final[0]), local.id);
+});
+
+test('un mensaje viejo con el mismo texto no ocupa el lugar del provisional', () => {
+  const yo = { personaId: 'p1', nombre: 'Ana' };
+  const local = mensajeProvisional({ canal: 'c', texto: 'ok', yo, ahora: new Date('2026-12-18T02:00:00Z') });
+  const viejo = { id: 'srv-1', canal: 'c', en: '2026-12-17T10:00:00.000Z', autorId: 'p1', texto: 'ok' };
+  assert.equal(conciliarMensajes([local], [viejo]).length, 2);
+  // Y uno que ya estaba en la lista tampoco.
+  assert.equal(conciliarMensajes([viejo, local], [{ ...viejo, en: '2026-12-18T02:00:00.000Z' }]).length, 2);
+});

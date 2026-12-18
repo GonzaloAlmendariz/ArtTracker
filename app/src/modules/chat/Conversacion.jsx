@@ -44,6 +44,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const recientes = useRecienAgregados(lista.map(claveDeMensaje), { desplazar: false });
   const { data } = useStore();
   const [texto, setTexto] = useState('');
+  const textoActual = useRef('');
+  textoActual.current = texto;
   const [piezas, setPiezas] = useState([]);
   const [cursor, setCursor] = useState(0);
   const [elegida, setElegida] = useState(0);
@@ -150,7 +152,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     const antes = { texto, piezas, respondiendo, marca };
     const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); };
     const ok = await enviar(textoConPiezas(texto, piezas), opciones, { cita: respondiendo, alEnviar: limpiar });
-    if (!ok) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
+    // Solo si no se empezó a escribir otro mensaje mientras tanto: lo nuevo no se pisa.
+    if (!ok && !textoActual.current.trim()) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
   };
 
   return (
