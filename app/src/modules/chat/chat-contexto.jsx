@@ -109,7 +109,7 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (!r.ok) return;
     setMensajes((previo) => ({
       canal,
-      lista: previo.canal === canal ? mezclarMensajes(previo.lista, r.mensajes) : r.mensajes,
+      lista: previo.canal === canal ? conciliarMensajes(previo.lista, r.mensajes) : r.mensajes,
       hayMas: previo.canal === canal ? previo.hayMas || r.hayMas : r.hayMas,
     }));
   }, [chat, canal]);

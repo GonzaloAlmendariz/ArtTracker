@@ -33,6 +33,8 @@ export function mensajeProvisional({ canal, texto, yo = null, marca = null, resp
 // La clave estable con que se dibuja un mensaje (y con que se decide si es nuevo).
 export const claveDeMensaje = (m) => m?.claveLocal ?? m?.id;
 
+// El reloj del servidor y el de la pantalla pueden diferir unos segundos.
+const MARGEN_RELOJ = 60_000;
 const mismoAutor = (a, b) => (a.autorId || b.autorId ? a.autorId === b.autorId : a.autorNombre === b.autorNombre);
 const mismoTexto = (a, b) => String(a.texto ?? '').trim() === String(b.texto ?? '').trim();
 
@@ -46,7 +48,12 @@ export function conciliarMensajes(actuales, nuevos, { deId = null } = {}) {
   for (const m of lista(nuevos)) {
     if (!m?.id) continue;
     const ya = restantes.find((x) => x.id === m.id);
-    const local = !ya && restantes.find((x) => x.provisional && (x.id === deId || (mismoAutor(x, m) && mismoTexto(x, m))));
+    // Aunque el real ya esté (lo trajo una recarga antes que la respuesta del
+    // envío), el provisional que le corresponde se quita.
+    // Sin `deId`, solo un mensaje nuevo en la lista, del mismo autor y texto, y
+    // no anterior al provisional (un «ok» viejo no ocupa el lugar de uno nuevo).
+    const local = restantes.find((x) => x.provisional && (x.id === deId
+      || (!ya && mismoAutor(x, m) && mismoTexto(x, m) && Date.parse(m.en) >= Date.parse(x.en) - MARGEN_RELOJ)));
     if (local) {
       restantes = restantes.filter((x) => x !== local);
       llegados.push({ ...m, claveLocal: local.claveLocal });
