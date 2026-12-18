@@ -362,7 +362,9 @@
 .ficha-fechas-resp { min-width: 0; margin-left: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
 .ficha-fechas-resp.ficha-fechas-sin { color: var(--text-faint); }
 .ficha-fechas-avatares { display: inline-flex; margin-left: auto; }
-.ficha-fechas-avatares .avatar { width: 20px; height: 20px; font-size: 10px; border: 2px solid var(--surface); box-sizing: content-box; }
+/* 18 dic: a 20 px con letra de 10 el avatar se perdía junto a la fecha;
+   al tamaño compacto de la app se lee quién lleva cada fecha. */
+.ficha-fechas-avatares .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); border: 2px solid var(--surface); box-sizing: content-box; }
 .ficha-fechas-avatares .avatar + .avatar { margin-left: -4px; }
 .ficha-fechas-plazo {
   flex: none; padding: 1px var(--space-1); border-radius: var(--radius-pill);
