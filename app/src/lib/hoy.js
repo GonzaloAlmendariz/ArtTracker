@@ -136,7 +136,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   for (const item of entregasDeLaSemana(data, hoy)) {
     poner(grupoPorFecha(item.fecha, hoy, limite), {
       clave: `entregable:${item.id}`, tipo: 'entregable', proyectoId: item.proyecto.id,
-      titulo: item.nombre, detalle: 'entregable', fecha: item.fecha,
+      titulo: item.nombre, detalle: null, fecha: item.fecha,
       aviso: item.vencida ? `Atrasada ${-item.dias} ${-item.dias === 1 ? 'día' : 'días'}` : null,
       tono: item.vencida ? 'vencido' : null,
       lote: { tipo: 'entregable', proyectoId: item.proyecto.id, entregableId: item.entregableId },
@@ -161,7 +161,9 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       const madre = kind === 'micro' ? macros.get(a.macroId) : null;
       poner(grupo, {
         clave: `${kind}:${a.id}`, tipo: 'actividad', proyectoId: a.proyectoId,
-        titulo: a.nombre, detalle: madre ? `micro de ${madre.nombre}` : kind,
+        // El detalle es la actividad madre por su nombre; «micro de …» y «macro»
+        // sueltos eran vocabulario interno en la línea de lectura (18 dic).
+        titulo: a.nombre, detalle: madre ? madre.nombre : null,
         fecha: grupo === 'semana' ? inicio : fin,
         aviso: dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
         tono: dias ? 'vencido' : null,
