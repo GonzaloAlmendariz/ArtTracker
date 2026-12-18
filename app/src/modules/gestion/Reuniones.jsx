@@ -219,7 +219,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               {(resumen.ultima || pendientes.length > 0) && (
               <div className="gestion-readout-distribution reuniones-pendientes">
                 <span>
-                  <span className="micro-label">Sin nota en la última reunión</span>
+                  {/* Antes de la primera reunión no hay «última» (18 dic). */}
+                  <span className="micro-label">{resumen.ultima ? 'Sin nota en la última reunión' : 'Para la primera reunión'}</span>
                   <strong>{pendientes.length === 0 ? 'Cartera completa' : `${pendientes.length} por conversar`}</strong>
                 </span>
                 {pendientes.length === 0 ? (
@@ -270,8 +271,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               {resumen.notasTotales > 0 && <div><dt>{resumen.notasTotales === 1 ? 'nota registrada' : 'notas registradas'}</dt><dd className="tnum">{resumen.notasTotales}</dd></div>}
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
-              {(totalCompromisos > 0 || resumen.total > 0) && (
-              <div data-attention={totalCompromisos > 0 ? '' : undefined}>
+              {totalCompromisos > 0 && (
+              <div data-attention="">
                 <dt>{totalCompromisos === 1 ? 'compromiso abierto' : 'compromisos abiertos'}</dt><dd className="tnum">{totalCompromisos}</dd>
               </div>
               )}

@@ -276,6 +276,15 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   );
 }
 
+function metaDirectorio(responsables) {
+  const retirados = responsables.filter((r) => r.estado === 'retirado').length;
+  const activos = responsables.length - retirados;
+  const partes = [];
+  if (activos > 0) partes.push(`${activos} ${activos === 1 ? 'activo' : 'activos'}`);
+  if (retirados > 0) partes.push(`${retirados} ${retirados === 1 ? 'retirado' : 'retirados'}`);
+  return partes.length ? partes.join(' · ') : null;
+}
+
 function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
   const grupos = data.gruposEquipo ?? [];
   return (
@@ -358,7 +367,8 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
     <ViewRegion
       eyebrow="Integrantes"
       title="Directorio del equipo"
-      meta={`${data.responsables.length} ${data.responsables.length === 1 ? 'integrante' : 'integrantes'}`}
+      // La cuenta vive aquí y no en la cabecera de la página (18 dic): una sola vez.
+      meta={metaDirectorio(data.responsables)}
       className="equipo-region-directorio"
       flush
       label="Directorio del equipo"
@@ -458,7 +468,10 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
               </td>
               <td className="equipo-col-metrica">
                 <div className="equipo-gestion-metric tnum">
-                <strong>{abiertas}</strong><small>{abiertas === 1 ? 'abierta' : 'abiertas'}</small>
+                {/* Sin actividades no se dice con un 0 grande (18 dic). */}
+                {abiertas > 0
+                  ? <><strong>{abiertas}</strong><small>{abiertas === 1 ? 'abierta' : 'abiertas'}</small></>
+                  : <span className="equipo-gestion-sin">Sin abiertas</span>}
                 {/* Compromisos asumidos en reuniones: responsabilidad, no
                     capacidad. Por eso van junto a las tareas y no dentro de la
                     métrica de carga, que mide días-persona. */}
@@ -683,10 +696,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 resumenDisponibilidad.excepciones > 0 && { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
               ]
               : [
-                stats.total > 0 && { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
-                // Lo que vale cero no se dice (vistas por rol, 17 dic).
-                stats.retirados > 0 && { valor: stats.retirados, etiqueta: stats.retirados === 1 ? 'retirado' : 'retirados' },
-                gestion.grupos > 0 && { valor: gestion.grupos, etiqueta: gestion.grupos === 1 ? 'grupo' : 'grupos' },
+                // Personas y grupos ya se cuentan en la cabecera de su región
+                // (18 dic): aquí queda solo el aviso.
                 gestion.sinGrupo > 0 && { valor: gestion.sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
               ]} />}
         action={vista === 'integrantes' ? (

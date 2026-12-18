@@ -63,7 +63,9 @@
 .chat-fila[data-sin-leer] .chat-fila-nombre,
 .chat-fila[data-sin-leer] .chat-fila-ultimo { color: var(--text); font-weight: 600; }
 .chat-no-leidos[data-urgente] { background: var(--danger-fg); color: var(--surface); }
-.chat-fila-lado { display: grid; justify-items: end; gap: 4px; color: var(--text-soft); font-size: 11px; }
+/* La hora va a la altura del nombre y el contador de no leídos a la de la
+   última línea (18 dic): centrada entre ambas no se leía de ninguna. */
+.chat-fila-lado { align-self: stretch; display: grid; align-content: space-between; justify-items: end; gap: 4px; padding-block: 3px; color: var(--text-soft); font-size: 11px; }
 
 /* Conversación: globos y cuadro para escribir */
 .chat-conv { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; height: 100%; }
