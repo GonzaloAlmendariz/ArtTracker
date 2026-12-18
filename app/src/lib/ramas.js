@@ -150,8 +150,12 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const ladoTronco = cruces(1) === cruces(-1) ? menosRamas : (cruces(1) < cruces(-1) ? 1 : -1);
   const colocadas = [1, -1].flatMap((lado) => asignarAlcances(base.filter((r) => r.lado === lado), M.separacion));
   // Las hojas del tronco abren ese lado solo lo que mide su nombre más largo.
-  const nombresTronco = [...microsSueltas.map((m) => m.nombre), ...entregablesSueltos.map((e) => `Entrega: ${e.nombre}`)];
-  const anchoNombresTronco = Math.max(0, ...nombresTronco.map((t) => Math.max(...lineas(t, M.caracteres).map((l) => l.length)) * 6.8));
+  // Cuenta el título y la línea de detalle («Nombre · 28 dic al 29 dic · con entrega»).
+  const anchoTitulo = (t) => Math.max(...lineas(t, M.caracteres).map((l) => l.length)) * 6.8;
+  const anchoNombresTronco = Math.max(0,
+    ...microsSueltas.map((m) => Math.max(anchoTitulo(m.nombre),
+      (quienes(m).join(' y ').length + 20 + (frutoDeMicro.has(m.id) ? 14 : 0)) * 6.2)),
+    ...entregablesSueltos.map((e) => Math.max(anchoTitulo(`Entrega: ${e.nombre}`), 8 * 6.2)));
   const conTronco = angosto ? M.conTronco : Math.min(M.conTronco, Math.max(0, anchoNombresTronco + 64 + 24 - M.primerAlcance));
   const primerAlcance = (lado) => M.primerAlcance + (troncoConHojas && lado === ladoTronco ? conTronco : 0);
   // Recogido, los brazos se estiran para llenar el ancho que hay (iPad en vertical).
