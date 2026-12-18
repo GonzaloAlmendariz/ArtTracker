@@ -209,7 +209,8 @@ export default function LeccionesAprendidas({
               <h2 id={`leccion-etapa-${grupo.etapa}`} className="lecciones-grupo-titulo">
                 <span className="lecciones-grupo-num tnum">{grupo.numero}</span>
                 {grupo.nombre}
-                <span className="lecciones-grupo-n tnum">{grupo.lecciones.length} {grupo.lecciones.length === 1 ? 'lección' : 'lecciones'}</span>
+                {/* «1 lección» sobre una sola tarjeta no informa (18 dic). */}
+                {grupo.lecciones.length > 1 && <span className="lecciones-grupo-n tnum">{grupo.lecciones.length} lecciones</span>}
               </h2>
               <div className="lecciones-tarjetas">
                 {grupo.lecciones.map((leccion) => (
