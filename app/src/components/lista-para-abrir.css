@@ -2,16 +2,29 @@
    tono de fondo, icono y palabra; sin franjas ni brillos. */
 .lista-abrir { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .lista-abrir-punto {
-  display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr) auto; align-items: start; gap: var(--space-2);
-  padding: var(--space-2);
   border-radius: var(--radius-small);
   background: var(--surface);
   font-size: var(--text-note); line-height: 1.4;
 }
 .lista-abrir-punto[data-estado="listo"] { background: var(--success-bg); color: var(--success-fg); }
 .lista-abrir-punto[data-estado="falta"] { background: var(--warn-bg); color: var(--warn-fg); }
-.lista-abrir-icono { width: var(--icon-standard); height: var(--icon-standard); margin-top: 1px; }
-.lista-abrir-texto { display: grid; gap: var(--space-1); min-width: 0; }
-.lista-abrir-texto > strong { font-weight: 600; }
-.lista-abrir-texto > span { color: inherit; opacity: 0.9; overflow-wrap: anywhere; }
+.lista-abrir-cabeza {
+  display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding: var(--space-2);
+  list-style: none;
+}
+summary.lista-abrir-cabeza { cursor: pointer; border-radius: inherit; }
+summary.lista-abrir-cabeza::-webkit-details-marker { display: none; }
+summary.lista-abrir-cabeza:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--primary); }
+.lista-abrir-icono { width: var(--icon-standard); height: var(--icon-standard); }
+.lista-abrir-texto { min-width: 0; font-weight: 600; }
 .lista-abrir-estado { font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
+.lista-abrir-estado::after { content: " ›"; display: inline-block; margin-left: 2px; transition: transform var(--duracion-corta, 120ms) ease; }
+.lista-abrir-punto[data-estado="listo"] .lista-abrir-estado::after,
+span.lista-abrir-cabeza .lista-abrir-estado::after { content: none; }
+.lista-abrir-detalle[open] .lista-abrir-estado::after { transform: rotate(90deg); }
+.lista-abrir-ayuda {
+  margin: 0; padding: 0 var(--space-2) var(--space-2) calc(var(--icon-standard) + var(--space-4));
+  font-size: var(--text-caption); line-height: 1.45; opacity: 0.9; overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) { .lista-abrir-estado::after { transition: none; } }

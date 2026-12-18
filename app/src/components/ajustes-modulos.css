@@ -37,3 +37,23 @@
   .ajustes-catalogos-boton { display: none !important; }
   .ajustes-catalogos-telefono { display: block; }
 }
+
+/* Entrada a Ajustes del espacio (dueño, 18 dic): primera en Ajustes, con el
+   estado del acceso del equipo a la vista. */
+.ajustes-espacio-entrada {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-card);
+  background: var(--primary-soft);
+}
+.ajustes-espacio-entrada-icono {
+  width: var(--space-7); height: var(--space-7); padding: var(--space-1);
+  border-radius: var(--radius-pill); background: var(--surface); color: var(--primary);
+}
+.ajustes-espacio-entrada .ajustes-catalogos-texto > span { color: var(--text-soft); }
+.ajustes-espacio-entrada .ajustes-catalogos-texto > .ajustes-espacio-entrada-estado {
+  width: fit-content; margin-top: 2px;
+  padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: var(--surface); font-weight: 600; color: var(--text-soft);
+}
+.ajustes-espacio-entrada-estado[data-abierta="true"] { color: var(--primary); }
