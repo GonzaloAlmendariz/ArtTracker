@@ -435,6 +435,11 @@
   align-items: start;
 }
 /* Aviso sobre la cuadrícula vacía: no bloquea el doble clic en los días. */
+.cal-pista-tacto { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .cal-pista-puntero { display: none; }
+  .cal-pista-tacto { display: inline; }
+}
 .cal-week-hours-vacio {
   position: absolute; z-index: 1;
   top: var(--space-5); left: calc(var(--cal-gutter-w) + var(--space-5)); right: var(--space-5);
@@ -572,7 +577,7 @@
 }
 .cal-dayview-allday > div { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2); }
 .cal-dayview-allday .cal-event { width: auto; max-width: 100%; }
-.cal-dayview-hours { display: grid; grid-template-columns: var(--cal-gutter-w) minmax(0, 1fr); align-items: start; }
+.cal-dayview-hours { position: relative; display: grid; grid-template-columns: var(--cal-gutter-w) minmax(0, 1fr); align-items: start; }
 .cal-dayview-hours .cal-week-hour-col { border-right: 0; }
 
 /* Agenda */
