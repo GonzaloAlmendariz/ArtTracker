@@ -69,29 +69,27 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
         </div>
       </header>
 
-      <div className="mod-kpi-band project-budget-kpis" aria-label="Indicadores del presupuesto">
+      {/* Sin partidas ni horas, cuatro cifras en cero («S/ 0», «0 / 0») no
+          dicen nada (18 dic): la banda sale cuando hay algo que medir. */}
+      {!sinDatos && <div className="mod-kpi-band project-budget-kpis" aria-label="Indicadores del presupuesto">
         <Kpi label="Asignado" value={dinero(resumen.asignado, resumen.moneda)} />
         <Kpi label="Ejecutado" value={`${dinero(resumen.ejecutado, resumen.moneda)} (${Math.min(100, resumen.porcentajeEjecutado)}%)`} />
         <Kpi label="Disponible" value={dinero(resumen.disponible, resumen.moneda)} tone={resumen.disponible < 0 ? 'mod-kpi--danger' : ''} />
         <Kpi label="Horas plan / real" value={`${resumen.horasPlanificadas} / ${resumen.horasReales}`} tone={resumen.desviacionHoras > 0 ? 'mod-kpi--warn' : ''} />
-      </div>
+      </div>}
 
       <div className="project-budget-cuerpo">
-        <ViewRegion
+        {/* Sin partidas ni horas (18 dic), la región decía «Todavía no hay
+            partidas ni horas» encima de dos tablas que repetían lo mismo, cada
+            una con su vacío: quedan las tablas, que es donde se empieza. */}
+        {!sinDatos && <ViewRegion
           eyebrow="Ejecución"
           title="Plan frente a ejecución"
-          meta={sinDatos ? null : <span className="project-budget-legend"><b aria-hidden="true" />Ejecutado<i aria-hidden="true" />Plan</span>}
+          meta={<span className="project-budget-legend"><b aria-hidden="true" />Ejecutado<i aria-hidden="true" />Plan</span>}
           className="project-budget-visuales"
           label="Comparaciones visuales del presupuesto"
         >
-          {/* Sin partidas ni horas, seis barras vacías con «S/ 0 de S/ 0»
-              no dicen nada (17 dic): una sola línea explica qué aparecerá. */}
-          {sinDatos ? (
-            <div className="project-budget-vacio">
-              <strong>Todavía no hay partidas ni horas</strong>
-              <p>{lectura ? 'Este proyecto cerró sin presupuesto registrado.' : 'Cuando agregues partidas y horas, aquí verás lo ejecutado frente a lo previsto, por categoría.'}</p>
-            </div>
-          ) : (<>
+          <>
             <div className="project-budget-bullet is-total">
               <span><strong>Total del proyecto</strong><small className="tnum">{dinero(resumen.ejecutado, resumen.moneda)} de {dinero(resumen.asignado, resumen.moneda)}</small></span>
               <BulletChart etiqueta="Ejecutado frente a asignado" valor={resumen.ejecutado} objetivo={resumen.asignado} formato={formatoDinero} />
@@ -109,8 +107,8 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
               <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
             </div>
             <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades` : 'Registra horas para comparar lo real con lo planificado'}</p>
-          </>)}
-        </ViewRegion>
+          </>
+        </ViewRegion>}
 
         <div className="project-budget-tablas">
           <ViewRegion
