@@ -86,6 +86,16 @@ function opcionesCarpeta(data, actual) {
   return conActual.map((m) => ({ value: String(m.numero), label: m.nombre ? `${m.numero}. ${m.nombre}` : `Carpeta ${m.numero}` }));
 }
 
+// Si el entregable ya empieza como su macro («1er entregable: …»), nombrar
+// la macro en la cabecera del grupo solo lo repite.
+const primerasPalabras = (texto) => String(texto ?? '').toLocaleLowerCase('es')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .split(/[^a-z0-9]+/).filter(Boolean).slice(0, 3).join(' ');
+const macroRepetidaEn = (macroNombre, entregables) => {
+  const clave = primerasPalabras(macroNombre);
+  return Boolean(clave) && entregables.some((e) => primerasPalabras(e.nombre) === clave);
+};
+
 export default function EntregablesLane({
   cabeceraExtra = null,
   creacion: {
@@ -665,7 +675,7 @@ export default function EntregablesLane({
                       <p className="entregables-actividad-cabeza">
                         <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{(vistaDelEquipo ? { macro: 'Actividad', micro: 'Actividad', serie: 'Serie' } : { macro: 'Macro', micro: 'Micro', serie: 'Serie' })[grupo.tipo]}</span>
                         <strong>{grupo.actividad.nombre}</strong>
-                        {grupo.tipo !== 'macro' && grupo.macro && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} «{grupo.macro.nombre}»</small>}
+                        {grupo.tipo !== 'macro' && grupo.macro && !macroRepetidaEn(grupo.macro.nombre, grupo.entregables) && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} «{grupo.macro.nombre}»</small>}
                       </p>
                     )}
                     <ol
