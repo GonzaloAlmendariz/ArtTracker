@@ -502,6 +502,21 @@ const definiciones = [
     resumen: (a) => `Entregable «${a.nombre}»`,
   },
   {
+    nombre: 'entregable.renombrar',
+    grupo: 'entregables',
+    titulo: 'Cambiar el nombre de un entregable',
+    descripcion: 'Cambia el nombre de un entregable, por ejemplo para que coincida con la actividad de la que cuelga. No toca fecha, estado ni revisiones.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, nombre: TEXTO(200, 'Nombre nuevo') }, ['proyectoId', 'entregableId', 'nombre']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const nombre = a.nombre.trim();
+      if (!nombre) falla('El nombre no puede quedar vacío', 'invalida');
+      if (nombre === e.nombre) falla('El entregable ya se llama así', 'sin_efecto');
+      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { nombre });
+    },
+    resumen: (a, d) => `Renombrar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» como «${a.nombre.trim()}»`,
+  },
+  {
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
