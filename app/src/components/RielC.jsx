@@ -77,6 +77,29 @@ export default function RielC({
   const m = modulo ?? ultimoModulo.current;
 
   const [puntero, setPuntero] = useState(false);
+  // Con el mouse la C se abre al entrar y se cierra al salir, siempre igual
+  // (Gonzalo, 18 dic: «a veces se abre, a veces no»). La salida espera un
+  // instante para que cruzar el borde o la forma moviéndose no la cierre;
+  // elegir una sección con el mouse ya no la cierra bajo el puntero. Al dedo,
+  // elegir sí la cierra.
+  const tipoPuntero = useRef('mouse');
+  const cierre = useRef(0);
+  useEffect(() => () => clearTimeout(cierre.current), []);
+  const entrar = (event) => {
+    tipoPuntero.current = event.pointerType || 'mouse';
+    clearTimeout(cierre.current);
+    if (!puntero) setPuntero(true);
+  };
+  const salir = (event) => {
+    tipoPuntero.current = event.pointerType || 'mouse';
+    clearTimeout(cierre.current);
+    cierre.current = setTimeout(() => setPuntero(false), event.pointerType === 'mouse' ? 160 : 0);
+  };
+  const alElegir = () => {
+    if (tipoPuntero.current !== 'mouse') { clearTimeout(cierre.current); setPuntero(false); }
+    setFoco(false);
+    onElegido?.();
+  };
   const [foco, setFoco] = useState(false);
   const [selectorAbierto, setSelectorAbierto] = useState(false);
   // El riel (host) recibe su ref después de los efectos de layout de sus
@@ -377,7 +400,7 @@ export default function RielC({
             to={to}
             end
             className={({ isActive }) => `riel-c-item ${isActive || tambien ? 'active' : ''}`}
-            onClick={() => { setPuntero(false); setFoco(false); onElegido?.(); }}
+            onClick={alElegir}
             aria-label={aviso
               ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
               : conteo ? `${s.titulo} · ${conteo.texto}` : undefined}
@@ -461,8 +484,9 @@ export default function RielC({
           data-modulo={m.id}
           inert={!abierto}
           style={colorProyecto ? { '--p-color': colorPintado(colorProyecto) } : undefined}
-          onPointerEnter={() => setPuntero(true)}
-          onPointerLeave={() => setPuntero(false)}
+          onPointerEnter={entrar}
+          onPointerMove={entrar}
+          onPointerLeave={salir}
           onFocus={(event) => { if (event.target.matches?.(':focus-visible')) setFoco(true); }}
           onBlur={(event) => { if (!navRef.current?.contains(event.relatedTarget)) setFoco(false); }}
           onKeyDown={alTeclear}
