@@ -147,6 +147,13 @@
   /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
      del seguimiento (28 px). */
   .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--h-cta); }
+  /* Casillas: la fila entera ya marca (label), pero la caja de 13 px no se
+     veía como algo que tocar. Fila de toque y casilla de 20 px; las tareas
+     del editor (16 px) igual. El buscador de Decisiones medía 20 px. */
+  .app-shell .project-closure-pasos label { min-height: var(--h-cta); }
+  .app-shell :is(.project-closure-pasos input[type="checkbox"], .editor-rico-superficie ul[data-type="taskList"] input[type="checkbox"]) { width: var(--icon-prominent); height: var(--icon-prominent); }
+  .app-shell .decisiones-busqueda { height: var(--h-cta); }
+  .app-shell .decisiones-busqueda input { align-self: stretch; }
 }
 @media (pointer: coarse) and (max-width: 767px) {
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
