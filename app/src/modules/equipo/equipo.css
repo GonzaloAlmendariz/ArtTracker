@@ -512,6 +512,10 @@
 /* D17: el proyecto de cada actividad envuelve en vez de cortarse con «…». */
 .equipo-tarea-proy .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
+/* Distribución al alto de su contenido (18 dic): a 1440 la región se estiraba
+   hasta el pie de la página con 450 px en blanco bajo la nota. */
+.equipo-grid-carga > .equipo-region-distribucion { align-self: start; }
+
 /* La nota de la distribución en dos piezas, sin punto. */
 .equipo-distribucion-nota { display: grid; gap: 2px; }
 /* Vistas por rol (16 dic, A1): el nombre abre el espacio de la persona. */

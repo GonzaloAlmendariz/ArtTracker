@@ -2,6 +2,7 @@
    kanban como región dominante; el expediente comercial ocupa el raíl
    inspector a la misma altura, con scroll propio. */
 .oportunidades-toolbar { display: grid; grid-template-columns: minmax(calc(var(--sidebar-w) + var(--space-5) + 2px), 1fr) auto auto; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); }
+.oportunidades-toolbar:not(:has(.oportunidades-kpis)) { grid-template-columns: minmax(0, 1fr) auto; }
 .oportunidades-context { display: flex; align-items: center; gap: var(--space-2); }
 .oportunidades-context > svg { width: var(--size-control-standard); height: var(--size-control-standard); padding: var(--space-1); border-radius: var(--radius-small); background: var(--primary-soft); color: var(--primary); }
 .oportunidades-context > span { display: grid; gap: 1px; }

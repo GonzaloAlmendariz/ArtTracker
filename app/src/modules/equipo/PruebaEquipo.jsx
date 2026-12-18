@@ -8,7 +8,8 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { addDays, hoyISO } from '../../lib/domain.js';
 import { fraseDeMedida, medidasDePrueba, META_DIAS_POR_SEMANA, personasEnPrueba } from '../../lib/medidas-prueba.js';
-import { Cifras, PageHeader } from '../../components/ui.jsx';
+import { Cifras, EmptyState, PageHeader } from '../../components/ui.jsx';
+import { IconEquipo } from '../../lib/icons.js';
 import { AnilloDistribucion } from '../../components/graficos.jsx';
 import '../puerto/hoy.css';
 import './prueba-equipo.css';
@@ -125,7 +126,7 @@ export default function PruebaEquipo() {
         eyebrow="Equipo"
         title="Prueba con el equipo"
         meta={<Cifras items={[
-          { valor: personas.length, etiqueta: personas.length === 1 ? 'persona en prueba' : 'personas en prueba' },
+          personas.length > 0 && { valor: personas.length, etiqueta: personas.length === 1 ? 'persona en prueba' : 'personas en prueba' },
           personas.length > 0 && { valor: cumplen, etiqueta: cumplen === 1 ? 'va bien en todo' : 'van bien en todo' },
         ]} />}
         action={<Selector label="Periodo" isLabelHidden options={RANGOS} value={rango} onChange={(v) => setRango(v || '14')} />}
@@ -136,24 +137,29 @@ export default function PruebaEquipo() {
             <p className="prueba-aviso">Las visitas se leen del servidor: ábrelo en la app web para ver si entran por su cuenta.</p>
           )}
           {fuente === 'error' && <p className="prueba-aviso">No se pudo leer el registro de actividad. Las demás medidas salen de los datos.</p>}
-          {fuente === 'demo' && <p className="prueba-aviso">Demo: las visitas son de ejemplo.</p>}
+          {fuente === 'demo' && personas.length > 0 && <p className="prueba-aviso">Demo: las visitas son de ejemplo.</p>}
           {truncado && <p className="prueba-aviso">El periodo tiene mucha actividad y se leyó solo una parte: elige uno más corto.</p>}
           {personas.length === 0 ? (
-            <section className="panel prueba-persona">
-              <p className="prueba-nota">
-                Todavía nadie está en prueba. Márcalo en Ajustes del espacio › «Quiénes prueban primero»; la sugerencia es
-                dos personas durante dos semanas.
-              </p>
-            </section>
-          ) : personas.map((m) => <Persona key={m.persona.id} medida={m} />)}
-          <section className="panel prueba-persona" aria-labelledby="prueba-revisiones">
-            <h2 id="prueba-revisiones" className="hoy-grupo-titulo">Tus revisiones</h2>
-            <p className="prueba-nota">
-              {revisiones.cerradas
-                ? `Cerraste ${revisiones.cerradas} ${revisiones.cerradas === 1 ? 'revisión' : 'revisiones'} de lo suyo; la mitad tardó ${diasEnPalabras(revisiones.medianaDias)} o menos desde que llegó la versión.`
-                : 'Todavía no cierras revisiones de lo suyo en este periodo.'}
-            </p>
-          </section>
+            // Sin nadie en prueba no hay «lo suyo» que revisar: un vacío que
+            // dice qué es esto y cómo empezar, sin cifras en 0 ni cajas sueltas.
+            <EmptyState
+              Icon={IconEquipo}
+              title="Todavía nadie está en prueba"
+              description="Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › «Quiénes prueban primero»; la sugerencia es dos personas durante dos semanas."
+            />
+          ) : (
+            <>
+              {personas.map((m) => <Persona key={m.persona.id} medida={m} />)}
+              <section className="panel prueba-persona" aria-labelledby="prueba-revisiones">
+                <h2 id="prueba-revisiones" className="hoy-grupo-titulo">Tus revisiones</h2>
+                <p className="prueba-nota">
+                  {revisiones.cerradas
+                    ? `Cerraste ${revisiones.cerradas} ${revisiones.cerradas === 1 ? 'revisión' : 'revisiones'} de lo suyo; la mitad tardó ${diasEnPalabras(revisiones.medianaDias)} o menos desde que llegó la versión.`
+                    : 'Todavía no cierras revisiones de lo suyo en este periodo.'}
+                </p>
+              </section>
+            </>
+          )}
         </div>
       </div>
     </div>
