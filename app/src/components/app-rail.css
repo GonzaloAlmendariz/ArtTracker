@@ -171,7 +171,7 @@
 .riel-c-indicador.sin-transicion { transition: none; }
 
 .riel-c-item {
-  position: relative;
+  position: relative; isolation: isolate;
   width: 100%; height: var(--riel-c-fila);
   display: flex; align-items: center; gap: var(--space-2);
   padding: 0 var(--space-3) 0 calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2);
@@ -186,6 +186,21 @@
 }
 .riel-c.is-cerrada .riel-c-item { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .riel-c-item:hover { color: var(--text); }
+/* Hover visible (Gonzalo, 18 dic: «no queda claro dónde estoy apretando»):
+   el mismo velo del riel de grupos; la sección activa ya lleva su píldora.
+   Va hundido como la píldora de la activa, no pegado al borde de la C. */
+.riel-c-item::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: 0 var(--space-1);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-std);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .riel-c-item:not(.active):not(.is-disabled):hover::before { opacity: 1; }
+}
 /* El anillo va hacia dentro, a la distancia de la píldora: pegado al borde
    lo recortaba la curva de la C. */
 @layer arttracker {
