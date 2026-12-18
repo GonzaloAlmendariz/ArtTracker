@@ -106,7 +106,10 @@ export function RitmoSemanal({ ritmo, titulo = 'Tu ritmo semanal', quien = null,
   const anteriores = ritmo.semanas.length - 1;
   const frase = ritmo.total === 0
     ? 'Aún no hay versiones enviadas ni actividades hechas en estas semanas.'
-    : `${actual.total === 0 ? 'Nada terminado aún esta semana' : `${contar(actual.total, 'terminada', 'terminadas')} esta semana`}; ${decimal(ritmo.promedio)} por semana en promedio en las ${anteriores} anteriores.`;
+    : `${actual.total === 0 ? 'Nada terminado aún esta semana' : `${contar(actual.total, 'terminada', 'terminadas')} esta semana`}${
+      // «0 por semana en promedio» era un cero de relleno (18 dic): sin
+      // nada en las semanas anteriores, la frase termina en lo de esta.
+      ritmo.promedio > 0 ? `; ${decimal(ritmo.promedio)} por semana en promedio en las ${anteriores} anteriores` : ', la primera en estas semanas'}.`;
   return (
     <section className={`ritmo ${className}`.trim()} aria-label={quien ? `Ritmo semanal de ${quien}` : titulo}>
       <h3 className="micro-label">{titulo}</h3>

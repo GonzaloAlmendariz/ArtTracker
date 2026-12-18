@@ -144,15 +144,18 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
             <strong>{resp.nombre}</strong>
             <span>{ROL_LABEL[resp.rol]}</span>
           </div>
-          <span
-            className={`equipo-work-count tnum ${abiertas === 0 ? 'is-zero' : ''}`.trim()}
+          {/* Sin actividades (18 dic): ni burbuja «0», ni barra vacía con
+              «Sin actividades», ni «Mostrar hechas» sin hechas; lo dice la
+              línea de la lista. */}
+          {abiertas > 0 && <span
+            className="equipo-work-count tnum"
             aria-label={`${abiertas} ${abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'} de ${resp.nombre}`}
             title={`${abiertas} ${abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'}`}
           >
             {abiertas}
-          </span>
+          </span>}
         </div>
-        <div className="equipo-work-distribution">
+        {todas.length > 0 && <div className="equipo-work-distribution">
           <PillApilada partes={distribucion} size="compact"
             titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
           {/* La barra es el estado de sus actividades, no la carga: sin esta
@@ -163,9 +166,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
               conteo('hecha') > 0 && `${conteo('hecha')} ${conteo('hecha') === 1 ? 'hecha' : 'hechas'}`,
               conteo('en_curso') > 0 && `${conteo('en_curso')} en curso`,
               conteo('pendiente') > 0 && `${conteo('pendiente')} ${conteo('pendiente') === 1 ? 'pendiente' : 'pendientes'}`,
-            ].filter(Boolean).join(' · ') || 'Sin actividades'}
+            ].filter(Boolean).join(' · ')}
           </small>
-        </div>
+        </div>}
         {medible ? (
           <span
             className={`equipo-carga tnum ${sobrecargado ? 'is-over' : capacidadCompleta ? 'is-full' : ''}`}
@@ -187,9 +190,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
             <small>Su carga no se mide</small>
           </span>
         )}
-        <span className="equipo-verhechas">
+        {(verHechas || conteo('hecha') > 0) && <span className="equipo-verhechas">
           <Switch label="Mostrar hechas" value={verHechas} onChange={setVerHechas} />
-        </span>
+        </span>}
       </header>
       {largas.length > 0 && (
         <p className="equipo-carga-pista">
