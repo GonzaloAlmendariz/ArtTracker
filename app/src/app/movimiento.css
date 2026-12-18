@@ -46,14 +46,28 @@
 }
 
 /* Globos del chat y mensajes de un entregable: llevan su propio fondo, así
- * que solo entran (sin el tono), desde el lado de quien escribe. */
-.chat-globo[data-recien-agregado],
+ * que solo entran (sin el tono). El del chat sube desde abajo, como desde el
+ * cuadro de escribir, y crece desde la esquina de quien escribe (18 dic,
+ * «cuando se envía un mensaje no hay una transición elegante»). */
 .conversacion-mensaje[data-recien-agregado] {
   animation: recien-llega var(--dur-pop) var(--ease-arrive) backwards;
 }
+.chat-globo[data-recien-agregado] {
+  transform-origin: left bottom;
+  animation: globo-sube var(--dur-pop) var(--ease-arrive) backwards;
+}
+.chat-grupo-msj[data-propio] .chat-globo[data-recien-agregado] { transform-origin: right bottom; }
+@keyframes globo-sube {
+  from { opacity: 0; transform: translateY(var(--space-4)) scale(.92); }
+  40% { opacity: 1; }
+}
+/* Mientras el servidor confirma, el globo propio va un poco apagado. */
+.chat-globo { transition: opacity var(--dur-base) var(--ease-std); }
+.chat-globo[data-provisional] { opacity: .72; }
 @media (prefers-reduced-motion: reduce) {
   .chat-globo[data-recien-agregado],
   .conversacion-mensaje[data-recien-agregado] { animation: none; }
+  .chat-globo { transition: none; }
 }
 
 

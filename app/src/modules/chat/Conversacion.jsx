@@ -8,7 +8,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
 import { IconCerrar, IconCopiar, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
@@ -39,7 +39,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
-  const recientes = useRecienAgregados(lista.map((m) => m.id), { desplazar: false });
+  // La clave es la del provisional cuando el mensaje se envió desde aquí: el
+  // del servidor ocupa su lugar sin volver a entrar.
+  const recientes = useRecienAgregados(lista.map(claveDeMensaje), { desplazar: false });
   const { data } = useStore();
   const [texto, setTexto] = useState('');
   const [piezas, setPiezas] = useState([]);
@@ -123,7 +125,14 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
   };
   const ultimoId = lista.at(-1)?.id ?? null;
-  useEffect(() => { finRef.current?.scrollIntoView?.({ block: 'end' }); }, [ultimoId, visible]);
+  // Al abrir, salta al final; con cada mensaje nuevo, se desliza hasta él.
+  const yaAbajo = useRef(false);
+  useEffect(() => { yaAbajo.current = false; }, [canal]);
+  useEffect(() => {
+    const suave = yaAbajo.current && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    finRef.current?.scrollIntoView?.({ block: 'end', behavior: suave ? 'smooth' : 'auto' });
+    if (ultimoId) yaAbajo.current = true;
+  }, [ultimoId, visible]);
 
   const grupos = useMemo(() => agruparMensajes(lista), [lista]);
   // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
@@ -136,7 +145,12 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
     const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(marca ? { marca, ...(marca === 'urgente' ? { urgente: true } : {}) } : {}) };
-    if (await enviar(textoConPiezas(texto, piezas), opciones)) { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); }
+    // El cuadro se vacía en cuanto el mensaje sube a la conversación; si el
+    // envío falla, lo escrito vuelve al cuadro.
+    const antes = { texto, piezas, respondiendo, marca };
+    const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); };
+    const ok = await enviar(textoConPiezas(texto, piezas), opciones, { cita: respondiendo, alEnviar: limpiar });
+    if (!ok) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
   };
 
   return (
@@ -160,7 +174,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           if (grupo.aviso) {
             return [
               marcaDia,
-              <li key={primero.id} className="chat-aviso" data-mensaje-id={primero.id}>
+              <li key={claveDeMensaje(primero)} className="chat-aviso" data-mensaje-id={primero.id}>
                 <IconHistorial size={14} aria-hidden="true" />
                 <TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} />
                 <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
@@ -173,7 +187,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           }
           return [
             marcaDia,
-            <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
+            <li key={claveDeMensaje(primero)} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
               {!propio && tipo !== 'directo' && <Avatar nombre={autor} clave={claveDeAvatar({ autorId: primero.autorId })} tamano="chica" />}
               <div className="chat-globos">
                 <p className="chat-globos-cabeza">
@@ -182,9 +196,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                 </p>
                 {grupo.mensajes.map((m) => (
                   <Globo
-                    key={m.id}
+                    key={claveDeMensaje(m)}
                     m={m}
-                    recien={recientes.has(m.id)}
+                    recien={recientes.has(claveDeMensaje(m))}
                     propio={propio}
                     canal={canal}
                     estado={estado}
@@ -305,7 +319,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
 function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onResponder, onObservacion, onBorrar }) {
-  const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn);
+  const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn && !m.provisional);
   const copiar = m.texto && globalThis.navigator?.clipboard
     ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
     : null;
@@ -318,6 +332,8 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       data-marca={marcaDeMensaje(m) ?? undefined}
       data-presionando={presionando || menuAbierto ? '' : undefined}
       data-recien-agregado={recien ? '' : undefined}
+      data-provisional={m.provisional ? '' : undefined}
+      aria-busy={m.provisional ? 'true' : undefined}
       {...manejadores}
     >
       {!m.borradoEn && <EtiquetaMarca marca={marcaDeMensaje(m)} />}
@@ -332,7 +348,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       {!m.borradoEn && m.reacciones?.length > 0 && (
         <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />
       )}
-      {!m.borradoEn && (
+      {!m.borradoEn && !m.provisional && (
         // Pantalla ancha: al pasar el puntero, los botones aparecen al lado del
         // globo y se quedan un momento al salir, para alcanzarlos sin apuro.
         <span className="chat-globo-acciones" role="toolbar" aria-label="Acciones del mensaje">
@@ -345,7 +361,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
           {propio && <button type="button" data-peligro="" onClick={onBorrar} aria-label="Borrar" title="Borrar"><IconEliminar size={15} aria-hidden="true" /></button>}
         </span>
       )}
-      {!m.borradoEn && (
+      {!m.borradoEn && !m.provisional && (
         <MenuMensaje
           abierto={menuAbierto}
           onAbierto={onMenu}
