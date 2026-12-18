@@ -17,7 +17,7 @@ import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { deslizar, desplazamiento, hueco } from '../../lib/deslizar-mensajes.js';
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
-import Avatar, { Iniciales } from './Avatar.jsx';
+import Avatar, { AvatarCanal, Iniciales } from './Avatar.jsx';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
@@ -185,7 +185,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
         {cargado && !lista.length && (
           <li className="chat-vacio">
-            <Avatar nombre={nombre} clave={cara} tamano="grande" />
+            <AvatarCanal canal={{ id: canal, tipo, nombre, proyectoId }} estado={null} cara={cara} tamano="grande" />
             <strong>{nombre}</strong>
             <span>{tipo === 'directo' ? 'Escribe el primer mensaje: solo lo leen ustedes.' : 'Todavía no hay mensajes aquí.'}</span>
           </li>

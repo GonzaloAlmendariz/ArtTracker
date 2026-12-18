@@ -9,7 +9,7 @@ import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { IconChat, IconVolver } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
-import Avatar, { claveDeCanal } from './Avatar.jsx';
+import { AvatarCanal, claveDeCanal } from './Avatar.jsx';
 import EditorAvatar from './EditorAvatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
@@ -103,7 +103,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
           <section ref={convRef} className="chat-pagina-conv" aria-label={actual.nombre}>
             <header className="chat-pagina-cabeza">
               <button type="button" className="chat-atras" aria-label="Volver a las conversaciones" onClick={() => onCanal?.(null)}><IconVolver aria-hidden="true" /></button>
-              <Avatar nombre={actual.nombre} clave={claveDeCanal(actual, estado)} />
+              <AvatarCanal canal={actual} estado={estado} />
               <span className="chat-pagina-titulo">
                 <strong>{actual.nombre}</strong>
                 <span>{actual.tipo === 'directo' ? 'Mensaje directo, solo ustedes' : actual.tipo === 'general' ? 'Todo el equipo' : 'Canal del proyecto'}</span>

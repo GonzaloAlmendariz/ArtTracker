@@ -69,6 +69,7 @@ import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import Personalizar from '../../components/Personalizar.jsx';
 import SelectorIconoColor from '../../components/SelectorIconoColor.jsx';
+import { iconoDeProyecto } from '../../lib/icono-sugerido.js';
 import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -2961,8 +2962,9 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
             como una serie de capacitaciones, y sus micros, las sesiones o pasos.
           </p>
         )}
+        {/* Mientras no se elija uno, el icono sigue al nombre que se escribe. */}
         <SelectorIconoColor
-          icono={form.icono}
+          icono={iconoDeProyecto(form)}
           color={form.color}
           onCambiar={(cambio) => setForm((prev) => ({ ...prev, ...cambio }))}
         />
@@ -2971,7 +2973,7 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
           <AvisoFaltante id="faltante-proyecto" accion={frente ? 'crear el frente' : 'crear el proyecto'} faltantes={faltantes} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label={frente ? 'Crear frente' : 'Crear proyecto'} variant="primary" {...motivoFaltante('faltante-proyecto', faltantes)} isDisabled={!valido}
-            onClick={() => onCrear({ ...form, ...(frente ? { cliente: '', deadline: null } : {}), ...validacion.valor })} />
+            onClick={() => onCrear({ ...form, icono: iconoDeProyecto(form), ...(frente ? { cliente: '', deadline: null } : {}), ...validacion.valor })} />
         </div>
       </div>
     </Dialog>

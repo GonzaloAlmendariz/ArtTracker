@@ -6,7 +6,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { hoyISO } from '../../lib/domain.js';
 import { canalesRecientes, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
-import Avatar, { claveDeCanal } from './Avatar.jsx';
+import { AvatarCanal } from './Avatar.jsx';
 
 export default function ListaCanales({ actual = null, onAbrir }) {
   const { estado } = useChat();
@@ -38,7 +38,7 @@ export default function ListaCanales({ actual = null, onAbrir }) {
               data-sin-leer={c.noLeidos > 0 && c.id !== actual ? '' : undefined}
               onClick={() => onAbrir?.(c.id)}
             >
-              <Avatar nombre={c.nombre} clave={claveDeCanal(c, estado)} />
+              <AvatarCanal canal={c} estado={estado} />
               <span className="chat-fila-texto">
                 <span className="chat-fila-nombre">{c.nombre}</span>
                 <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>
