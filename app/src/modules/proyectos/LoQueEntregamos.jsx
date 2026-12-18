@@ -41,8 +41,9 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
     ? 'Anota lo que el proyecto promete entregar, aunque falte la fecha. Puedes pegar la lista de la propuesta.'
     : [
       // En la cabecera de Entregables el total ya va junto al título (17 dic).
-      enCabecera ? `${alCliente.length} al cliente`
-        : `${plural(entregables.length, soloLectura ? 'producto' : 'entregable', soloLectura ? 'productos' : 'entregables')}, ${alCliente.length} al cliente`,
+      // Sin nada al cliente no se dice «0 al cliente» (18 dic).
+      enCabecera ? (alCliente.length ? `${alCliente.length} al cliente` : null)
+        : `${plural(entregables.length, soloLectura ? 'producto' : 'entregable', soloLectura ? 'productos' : 'entregables')}${alCliente.length ? `, ${alCliente.length} al cliente` : ''}`,
       sinActividad.length ? `${sinActividad.length} sin actividad que lo produzca` : null,
       porDefinir.length ? `${porDefinir.length} con fecha por definir` : null,
     ].filter(Boolean).join('. ');
@@ -58,7 +59,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
         {/* Revisión estética 16 dic, punto 9: dentro del encabezado de
             Entregables el título ya lo da la tarjeta; queda el resumen. */}
         {!enCabecera && <strong id="lo-que-entregamos-titulo">Lo que entregamos</strong>}
-        <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>
+        {(revision.faltaDefinir || resumen) && <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>}
       </span>
       <span className="lo-que-entregamos-acciones">
         {(alCliente.length > 0 || proyecto.campo?.meta > 0) && !esVistaDelEquipo(data) && (

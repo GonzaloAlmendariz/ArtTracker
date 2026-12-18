@@ -9,16 +9,13 @@ const VISIBLES = 3;
 export default function MencionesBitacora({ data, clase, id, nombre }) {
   const menciones = mencionesDe(data, { clase, id });
   const restantes = menciones.length - VISIBLES;
+  // Sin menciones la sección no se dibuja (18 dic): «Sin menciones todavía ·
+  // # en una nota la vincula aquí» se repetía al pie de cada detalle.
+  if (!menciones.length) return null;
   return (
     <section className="menciones-bitacora" aria-label={`Menciones en la bitácora de ${nombre}`}>
       <span className="micro-label">En la bitácora</span>
-      {menciones.length === 0 ? (
-        // Sin oraciones: el vacío y cómo se llena, en dos piezas cortas.
-        <p className="menciones-bitacora-vacio">
-          <span>Sin menciones todavía</span>
-          <span><kbd>#</kbd> en una nota la vincula aquí</span>
-        </p>
-      ) : (
+      {(
         <ol className="menciones-bitacora-lista">
           {menciones.slice(0, VISIBLES).map((mencion, indice) => (
             <li key={`${mencion.entradaId}-${indice}`} className={mencion.esDecision ? 'es-decision' : undefined}>

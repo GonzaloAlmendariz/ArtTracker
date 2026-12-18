@@ -74,7 +74,6 @@ export default function RecorridoEntregable({
           </li>
         )}
       </ol>
-      {!hechos.length && !compacto && <p className="recorrido-vacio">Cada envío, revisión y cambio de fecha queda registrado aquí.</p>}
     </section>
   );
 }

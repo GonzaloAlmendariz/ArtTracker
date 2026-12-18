@@ -179,20 +179,22 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         })}
       </div>
 
+      {/* El pie solo habla cuando hay algo que decir (18 dic): sin cambios,
+          «Estas asignaciones se usan en…» era una frase de relleno fija. */}
+      {(lectura || hayCambios || proyecto.fuente?.tipo === 'referencia_pulso') && (
       <footer className="asignaciones-foot">
         <IconParticipantes aria-hidden="true" />
         <span>{lectura
           ? 'Asignaciones en solo lectura mientras el proyecto esté finalizado'
           : hayCambios
           ? `${cambios.agregadas.length} nuevas y ${cambios.retiradas.length} retiradas, revisa antes de guardar`
-          : proyecto.fuente?.tipo === 'referencia_pulso'
-            ? `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}, puedes cambiarlas`
-            : 'Estas asignaciones se usan en el calendario, la ficha y los filtros de Equipo'}</span>
+            : `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}, puedes cambiarlas`}</span>
         {!lectura && hayCambios && <div className="asignaciones-actions">
           <Button label="Descartar cambios" variant="ghost" onClick={() => setBorrador(actuales)} />
           <Button label="Revisar y guardar" variant="primary" onClick={() => setConfirmando(true)} />
         </div>}
       </footer>
+      )}
     </section>
     {!lectura && confirmando && (
       <ConfirmActionDialog
