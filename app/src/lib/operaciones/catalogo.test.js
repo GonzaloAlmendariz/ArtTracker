@@ -38,6 +38,43 @@ test('un agente no puede pedir una operación destructiva; la interfaz sí', () 
   assert.ok(!ui.datos.macros.some((x) => x.id === m.id));
 });
 
+test('actividad.renombrar: un agente cambia el nombre de una micro', () => {
+  const d = datos();
+  const mi = d.micros.find((x) => x.estado !== 'hecha');
+  const r = aplicar(d, { op: 'actividad.renombrar', args: { tipo: 'micro', id: mi.id, nombre: '  Entrega final de las tablas ' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const nueva = r.datos.micros.find((x) => x.id === mi.id);
+  assert.equal(nueva.nombre, 'Entrega final de las tablas');
+  assert.equal(nueva.fecha, mi.fecha);
+  assert.equal(previsualizar(r.datos, { op: 'actividad.renombrar', args: { tipo: 'micro', id: mi.id, nombre: 'Entrega final de las tablas' } }, ctx).codigo, 'sin_efecto');
+});
+
+test('macro.retirar: un agente quita una macro vacía confirmando su nombre', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => d.macros.some((m) => m.proyectoId === x.id) && x.estado !== 'finalizado') ?? d.proyectos[0];
+  const creada = aplicar(d, { op: 'macro.crear', args: { proyectoId: p.id, nombre: 'Sobra', inicio: HOY, fin: HOY } }, ctx);
+  assert.equal(creada.ok, true, JSON.stringify(creada.errores));
+  const id = creada.id;
+  const mal = previsualizar(creada.datos, { op: 'macro.retirar', args: { id, nombre: 'Otra' } }, ctx);
+  assert.equal(mal.codigo, 'conflicto');
+  const r = aplicar(creada.datos, { op: 'macro.retirar', args: { id, nombre: 'Sobra' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.ok(!r.datos.macros.some((m) => m.id === id));
+  assert.equal(r.datos.macros.length, d.macros.length);
+  assert.match(r.detalle[0], /Tenía: del /);
+});
+
+test('macro.retirar no quita macros con micros, entregables o avance', () => {
+  const d = datos();
+  const conMicros = d.macros.find((m) => d.micros.some((mi) => mi.macroId === m.id));
+  assert.equal(previsualizar(d, { op: 'macro.retirar', args: { id: conMicros.id, nombre: conMicros.nombre } }, ctx).codigo, 'conflicto');
+  const hecha = { ...macroHoja(d), estado: 'hecha' };
+  const d2 = { ...d, macros: d.macros.map((m) => (m.id === hecha.id ? hecha : m)) };
+  assert.equal(previsualizar(d2, { op: 'macro.retirar', args: { id: hecha.id, nombre: hecha.nombre } }, ctx).codigo, 'conflicto');
+  const conEntregable = d.macros.find((m) => d.proyectos.some((p) => (p.entregables ?? []).some((e) => e.macroId === m.id)) && !d.micros.some((mi) => mi.macroId === m.id));
+  if (conEntregable) assert.equal(previsualizar(d, { op: 'macro.retirar', args: { id: conEntregable.id, nombre: conEntregable.nombre } }, ctx).codigo, 'conflicto');
+});
+
 test('valida la entrada con mensajes claros', () => {
   const r = previsualizar(datos(), { op: 'macro.crear', args: { proyectoId: 'x', nombre: '', inicio: '2026-02-30', extra: 1 } }, ctx);
   assert.equal(r.codigo, 'invalida');

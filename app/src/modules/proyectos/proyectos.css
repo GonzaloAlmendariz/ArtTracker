@@ -773,6 +773,9 @@
 .acts-fila:hover > :is(.acts-editar, .acts-rapida),
 :is(.acts-editar, .acts-rapida):focus-visible,
 .acts-fila:focus-within > :is(.acts-editar, .acts-rapida) { opacity: 1; }
+/* Eliminar va último y solo toma el tono de peligro al apuntarlo; el diálogo
+   de confirmación es el que frena el clic accidental. */
+.acts-rapida.acts-eliminar:is(:hover, :focus-visible) { color: var(--danger-fg); }
 /* Sin puntero que pase por encima (iPad, teléfono) las acciones escondidas
    eran tres botones invisibles de 36 px por fila: se tocaban sin verse y le
    quitaban 130 px al nombre, que en el iPad vertical se partía en dos

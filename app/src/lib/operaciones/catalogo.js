@@ -261,6 +261,21 @@ const definiciones = [
     resumen: (a, d) => `Mover «${nombreDe(actividad(d, a.tipo, a.id))}»${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
+    nombre: 'actividad.renombrar',
+    grupo: 'plan',
+    titulo: 'Cambiar el nombre de una actividad',
+    descripcion: 'Cambia el nombre de una macro o micro, por ejemplo para que diga qué se entrega. No toca fechas, responsables ni avance.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, nombre: TEXTO(200, 'Nombre nuevo') }, ['tipo', 'id', 'nombre']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const nombre = a.nombre.trim();
+      if (!nombre) falla('El nombre no puede quedar vacío', 'invalida');
+      if (nombre === actual.nombre) falla('La actividad ya se llama así', 'sin_efecto');
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nombre });
+    },
+    resumen: (a, d) => `Renombrar «${nombreDe(actividad(d, a.tipo, a.id))}» como «${a.nombre.trim()}»`,
+  },
+  {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
@@ -952,6 +967,32 @@ const definiciones = [
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
     construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id) : mut.delMicro(a.id); },
     resumen: (a, d) => `Eliminar «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  // Única baja que un agente puede pedir: una macro vacía (sin micros, sin
+  // entregables, sin avance), confirmada con su nombre exacto. Lo que se pierde
+  // es nombre, fechas y responsables, y queda en el registro de actividad.
+  {
+    nombre: 'macro.retirar',
+    grupo: 'plan',
+    titulo: 'Quitar una macro vacía',
+    descripcion: 'Quita del plan una macro sin micros, sin entregables y sin avance. Pide su nombre exacto como confirmación.',
+    publica: true,
+    retira: 'macros',
+    esquema: objeto({ id: ID, nombre: TEXTO(200, 'Nombre exacto de la macro, como confirmación') }, ['id', 'nombre']),
+    construir: (a, d) => {
+      const macro = actividad(d, 'macro', a.id);
+      if (macro.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la macro se llama «${macro.nombre}»`, 'conflicto');
+      if ((d.micros ?? []).some((mi) => mi.macroId === macro.id)) falla('La macro tiene micros: quítala desde la app', 'conflicto');
+      const proyecto = (d.proyectos ?? []).find((p) => p.id === macro.proyectoId);
+      if ((proyecto?.entregables ?? []).some((e) => e.macroId === macro.id)) falla('La macro tiene entregables: quítala desde la app', 'conflicto');
+      if ((macro.estado ?? 'pendiente') !== 'pendiente') falla('La macro ya empezó: quítala desde la app', 'conflicto');
+      return mut.delMacro(macro.id);
+    },
+    resumen: (a, d) => `Quitar la macro «${nombreDe(actividad(d, 'macro', a.id))}»`,
+    detalle: (a, d) => {
+      const m = actividad(d, 'macro', a.id);
+      return [`Tenía: del ${m.inicio} al ${m.fin}, responsables ${(m.responsableIds ?? []).join(', ') || 'ninguno'}`];
+    },
   },
   {
     nombre: 'nota.eliminar',
