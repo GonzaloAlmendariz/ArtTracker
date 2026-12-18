@@ -86,7 +86,13 @@
 }
 .ficha-cabecera-progreso span { font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 .ficha-cabecera-links { display: flex; gap: var(--space-2); justify-content: flex-end; grid-row: 1; grid-column: 4; }
+/* PC de 1180 (18 dic): el enlace a Drive bajaba solo a una segunda fila y
+   dejaba media cabecera vacía. Hasta 760 px de marco sigue en la misma fila;
+   la barra de avance cede el ancho. */
 @container page-frame (max-width: 1100px) {
+  .ficha-cabecera { grid-template-columns: auto minmax(var(--space-7), 1fr) auto auto; }
+}
+@container page-frame (max-width: 760px) {
   .ficha-cabecera { grid-template-columns: auto minmax(0, 1fr) auto; }
   .ficha-cabecera-links { grid-row: 2; grid-column: 1 / -1; }
 }
