@@ -54,12 +54,14 @@
 }
 .chat-globo[data-recien-agregado] {
   transform-origin: left bottom;
-  animation: globo-sube var(--dur-pop) var(--ease-arrive) backwards;
+  /* Mismo tiempo que el deslizamiento de los anteriores (lib/deslizar-mensajes.js),
+     para que todo suba junto. */
+  animation: globo-sube 520ms cubic-bezier(.22, .8, .26, 1) backwards;
 }
 .chat-grupo-msj[data-propio] .chat-globo[data-recien-agregado] { transform-origin: right bottom; }
 @keyframes globo-sube {
-  from { opacity: 0; transform: translateY(var(--space-4)) scale(.92); }
-  40% { opacity: 1; }
+  from { opacity: 0; transform: translateY(var(--space-7)) scale(.9); }
+  35% { opacity: 1; }
 }
 /* Mientras el servidor confirma, el globo propio va un poco apagado. */
 .chat-globo { transition: opacity var(--dur-base) var(--ease-std); }
