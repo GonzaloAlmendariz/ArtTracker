@@ -31,6 +31,10 @@ import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
 import { instalarSalidaDeDialogos } from './lib/salida-dialogos.js';
+import { empezarEnPrioridades } from './lib/entrada.js';
+
+// Cada entrada empieza en Hoy › Prioridades; recargar conserva la vista.
+empezarEnPrioridades();
 
 // Safari no sabe animar la salida de un globo con CSS: se hace con una copia.
 instalarSalidaDeGlobos();
