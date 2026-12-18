@@ -211,9 +211,10 @@
 .anillo-centro strong { font-size: var(--text-kpi); font-weight: 600; line-height: 1; color: var(--text); }
 /* El rótulo vive dentro del hueco (76 px en la receta de 96/10): en
    minúsculas y sin espaciado cabe «indicadores» o «actividades» sin tocar
-   el trazo. qa:choques lo mide con la regla «anillo». */
+   el trazo. qa:choques lo mide con la regla «anillo». Única excepción a la
+   letra mínima de 12 px (18 dic): a 11 px «indicadores» ya toca el trazo, se queda en 10,5. */
 .anillo-centro span {
-  font-size: var(--text-kpi-label); font-weight: 500; line-height: 1.15;
+  font-size: calc(var(--text-caption) - 1.5px); font-weight: 500; line-height: 1.15;
   color: var(--text-soft);
 }
 
@@ -252,7 +253,7 @@
 .anillo-avance-centro small { font-size: var(--text-micro); font-weight: 600; color: var(--text-faint); line-height: 1.15; }
 .anillo-avance[data-tamano="mini"] .anillo-avance-centro strong { font-size: var(--text-note); }
 .anillo-avance[data-tamano="marca"] .anillo-avance-centro strong { font-size: var(--text-section); }
-.anillo-avance[data-tamano="marca"] .anillo-avance-centro small { font-size: var(--text-kpi-label); line-height: 1.1; }
+.anillo-avance[data-tamano="marca"] .anillo-avance-centro small { font-size: calc(var(--text-caption) - 1px); line-height: 1.1; }
 .anillo-avance-leyenda { font-size: var(--text-caption); font-weight: 500; color: var(--text-soft); text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .anillo-avance-arco { transition: none; }
