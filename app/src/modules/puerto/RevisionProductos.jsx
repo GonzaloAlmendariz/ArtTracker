@@ -158,6 +158,17 @@ function Grupo({ id, titulo, items, vacio, ...props }) {
   );
 }
 
+function RegionRevision({ title, label, vacio, grupos, acciones }) {
+  const conItems = grupos.filter((grupo) => grupo.items.length > 0);
+  return (
+    <ViewRegion title={title} label={label} flush bodyClassName="revision-region-cuerpo">
+      {conItems.length
+        ? conItems.map((grupo) => <Grupo key={grupo.id} {...grupo} vacio="" {...acciones} />)
+        : <p className="revision-vacio">{vacio}</p>}
+    </ViewRegion>
+  );
+}
+
 export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const toast = useToast();
   const bandeja = useMemo(() => bandejaRevision(data, hoy), [data, hoy]);
@@ -213,11 +224,13 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             <dt>Rondas por producto</dt>
             <dd className="tnum">{indicadores.rondasPorProducto == null ? 'Sin rondas' : indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</dd>
           </div>
-          <div className="revision-indicador" data-tono={indicadores.sobreLaHora ? 'warn' : undefined}
+          {indicadores.sobreLaHora > 0 && (
+          <div className="revision-indicador" data-tono="warn"
             title="Productos cuya primera ronda llegó después del día en que debía empezar su revisión">
             <dt>Llegaron sobre la hora</dt>
             <dd className="tnum">{indicadores.sobreLaHora}</dd>
           </div>
+          )}
         </dl>
         )}
       </div>
@@ -232,17 +245,20 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         </ViewRegion>
       ) : (
         <ViewGrid className="revision-grid">
-          <ViewRegion title="Tu responsabilidad" label="Productos bajo tu responsabilidad" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="esperando" titulo="Esperan tu revisión" items={bandeja.esperando} vacio="Nadie ha enviado un producto" {...acciones} />
-            <Grupo id="revisando" titulo="En tu revisión" items={bandeja.revisando} vacio="No tienes productos en revisión." {...acciones} />
-          </ViewRegion>
-          <ViewRegion title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo" {...acciones} />
-            <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección" {...acciones} />
-          </ViewRegion>
-          <ViewRegion title="Próximas revisiones" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="proximas" titulo="En los próximos 7 días" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />
-          </ViewRegion>
+          {/* Cada región muestra solo los grupos con productos; sin ninguno, una
+              sola línea (antes: dos cabeceras con «0» y su frase de vacío). */}
+          <RegionRevision title="Tu responsabilidad" label="Productos bajo tu responsabilidad" vacio="Nada espera tu revisión."
+            grupos={[
+              { id: 'esperando', titulo: 'Esperan tu revisión', items: bandeja.esperando },
+              { id: 'revisando', titulo: 'En tu revisión', items: bandeja.revisando },
+            ]} acciones={acciones} />
+          <RegionRevision title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" vacio="El equipo no tiene correcciones pendientes."
+            grupos={[
+              { id: 'vencidas', titulo: 'Corrección con plazo vencido', items: bandeja.vencidas },
+              { id: 'corrigiendo', titulo: 'El equipo está corrigiendo', items: bandeja.corrigiendo },
+            ]} acciones={acciones} />
+          <RegionRevision title="Próximas revisiones" label="Próximas revisiones" vacio="Ninguna revisión en los próximos 7 días."
+            grupos={[{ id: 'proximas', titulo: 'En los próximos 7 días', items: bandeja.proximas }]} acciones={acciones} />
         </ViewGrid>
       )}
 

@@ -28,10 +28,9 @@
 [data-estado="parcial"] .indicador-valor small i { background: var(--warn); }
 
 /* Tarjetas de familia: mismas filas internas ⇒ hermanas de igual altura.
-   La segunda fila es la barra segmentada por estado (sin series fabricadas). */
+   Sin la barra segmentada (repetía el anillo, 18 dic): cabecera, reparto y pie.
 .indicadores-familias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: var(--space-2); }
-.indicador-familia { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
-.indicador-familia > .pill-apilada { align-self: center; width: 100%; min-width: 0; }
+.indicador-familia { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
 .indicador-familia > header { min-width: 0; display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); }
 .indicador-familia > header > span { min-width: 0; display: grid; }
 .indicador-familia > header .micro-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -167,3 +166,16 @@
   .indicadores-nota p { flex-basis: 100%; }
 }
 .indicadores-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+
+/* iPad y menos: los grupos, el buscador y «Solo con datos» no caben en una
+   fila; el buscador se salía de la tarjeta y el botón quedaba fuera. */
+.indicadores-matriz .view-region-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: var(--space-2); }
+.indicadores-matriz .indicadores-buscar { flex: 1 1 10rem; max-width: 16rem; }
+
+/* Teléfono: tres tarjetas por fila dejaban 110 px a cada una y los textos se
+   montaban («Registrar oportunidades» sobre «Completar en el cierre»). Van
+   en una columna, con el anillo y su leyenda lado a lado. */
+@container page-frame (max-width: 560px) {
+  .indicadores-familias { grid-template-columns: minmax(0, 1fr); }
+  .indicador-familia:nth-child(n + 4) { display: grid; }
+}
