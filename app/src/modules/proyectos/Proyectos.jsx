@@ -2272,9 +2272,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           title="Abrir en Entregables"
           onClick={() => onAbrirEntregables?.(entregable.id)}>
           <i aria-hidden="true" />
-          <span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
-            ? 'Entregado'
-            : entregable.microId ? 'Al finalizar la micro' : 'Al finalizar la macro'}</small></span>
+          <span><strong>{entregable.nombre}</strong></span>
         </button>
         <MarcaEstado as="button" type="button" tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado"
           title={`Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
@@ -2517,8 +2515,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                     {entregablesMicro.length === 0 ? <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />}
                   </div>
                   {entregablesMicro.length > 0 ? (
-                    <div className="acts-results is-micro">
-                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
+                    <div className="acts-results acts-results--linea is-micro">
+                      <span className="acts-results-label"><IconEntregable aria-hidden="true" /><span className="sr-only">Entregables</span></span>
                       <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
                     </div>
                   ) : null}
@@ -2528,8 +2526,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               })()}
               {!estaColapsada(m.id) && (esHoja ? (
                 entregables.length > 0 ? (
-                  <div className="acts-results">
-                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
+                  <div className="acts-results acts-results--linea">
+                    <span className="acts-results-label"><IconEntregable aria-hidden="true" /><span className="sr-only">Entregables</span></span>
                     <div className="acts-results-list">{entregables.map(pintarResultado)}</div>
                   </div>
                 ) : null
@@ -2663,8 +2661,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {entregablesMicro.length === 0 ? <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />}
               </div>
               {entregablesMicro.length > 0 && (
-                <div className="acts-results is-micro">
-                  <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
+                <div className="acts-results acts-results--linea is-micro">
+                  <span className="acts-results-label"><IconEntregable aria-hidden="true" /><span className="sr-only">Entregables</span></span>
                   <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
                 </div>
               )}

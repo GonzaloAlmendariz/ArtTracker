@@ -978,6 +978,19 @@
   border-left: 1px solid var(--border);
   border-top-color: color-mix(in srgb, var(--primary) 10%, var(--border));
 }
+/* Entregables como una línea bajo su actividad (18 dic): sin caja teñida ni
+   rótulo repetido; el icono marca qué es, el nombre se alinea con la actividad
+   y el estado queda a su lado. El rótulo sigue para lectores de pantalla. */
+.acts-results--linea {
+  grid-template-columns: var(--icon-compact) minmax(0, 1fr);
+  align-items: center;
+  padding-top: 0;
+  border-top: 0;
+}
+.acts-results--linea.is-micro { border-left: 0; }
+.acts-results--linea .acts-results-label { color: var(--text-faint); }
+.acts-results--linea .acts-result { padding: 0; background: transparent; }
+.acts-results--linea .acts-result-open strong { font-weight: 500; color: var(--text-soft); }
 /* Entregables huérfanos en una macro con micros: fuera de la regla, se marcan
    en tono de aviso para reasignarlos a una micro (no se pierden). */
 .acts-results--reasignar .acts-results-label { color: var(--warn-fg); }
