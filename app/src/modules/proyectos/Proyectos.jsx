@@ -31,14 +31,14 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
+  Avatar, ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
   IconActividades, IconAgregar, IconHecha, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
   IconAyuda, IconMas,
 } from '../../lib/icons.js';
-import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
+import { PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -1123,10 +1123,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const personas = new Set(asignaciones.map((item) => item.responsableId)).size;
   const funcionesCubiertas = new Set(asignaciones.map((item) => item.responsabilidad).filter(Boolean));
   const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
-  const partesFunciones = [
-    { nombre: 'Con responsable', valor: funcionesCubiertas.size, color: 'var(--success)' },
-    { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--dato-resto)' },
-  ];
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
   const hoy = hoyISO();
@@ -1531,16 +1527,18 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             meta={funcionesCubiertas.size > 0 ? <span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span> : null}
             className="ficha-resumen-card"
           >
-            {funcionesCubiertas.size > 0 && <div className="ficha-resumen-medidor">
-              <span className="micro-label">Funciones con responsable</span>
-              <PillApilada
-                size="compact"
-                titulo="Funciones con responsable"
-                partes={partesFunciones}
-              />
-              {/* Sin leyenda, una barra toda gris no decía qué medía. */}
-              <LeyendaDistribucion items={partesFunciones} label="Funciones del proyecto" />
-            </div>}
+            {/* Quiénes son, con su avatar y su nombre (18 dic): la barra con su
+                leyenda («Con responsable 4 · Sin asignar 3») repetía «4/7
+                funciones» y el título decía cuántas personas sin decir quiénes. */}
+            {personas > 0 && (
+              <ul className="ficha-equipo-personas" aria-label="Personas asignadas">
+                {[...new Set(asignaciones.map((item) => item.responsableId))]
+                  .map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean)
+                  .map((persona) => (
+                    <li key={persona.id}><Avatar resp={persona} title={persona.nombre} /><span>{persona.nombre}</span></li>
+                  ))}
+              </ul>
+            )}
             {funcionesCubiertas.size === 0 ? (
               <p className="ficha-resumen-alerta">Ninguna función tiene responsable todavía. Empieza por quién coordina y quién ejecuta.</p>
             ) : funcionesPendientes.length > 0 ? (
@@ -1569,7 +1567,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             meta={(macros.length + micros.length) > 0 ? <span className="tnum">{actividadesAbiertas.length} abiertas</span> : null}
             className="ficha-resumen-card"
           >
-            {(macros.length + micros.length) > 0 && (
+            {/* Sin nada hecho la barra era toda gris (18 dic): aparece con la primera. */}
+            {(macros.length + micros.length) > actividadesAbiertas.length && (
               <div className="ficha-resumen-medidor">
                 <span className="micro-label">Avance del plan</span>
                 <PillApilada
@@ -1604,14 +1603,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             title={proyecto.entregables.length === 0 ? `Sin ${palabraProducto}s todavía` : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
             meta={proyecto.insumos.length
               ? <span className="tnum">{`${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}`}</span>
-              : proyecto.entregables.length ? <span className="tnum">Sin insumos</span> : null}
+              : null}
             className="ficha-resumen-card"
           >
             {proyecto.entregables.length === 0 ? (
               <p className="ficha-resumen-alerta">{vistaDelEquipo ? 'Aparecerán aquí cuando se registren.' : 'Registra el primero para seguir su avance.'}</p>
             ) : (
               <>
-                <div className="ficha-resumen-medidor">
+                {(entregablesPor.entregado ?? 0) > 0 && <div className="ficha-resumen-medidor">
                   <span className="micro-label">{vistaDelEquipo ? 'Productos' : 'Entregables'}</span>
                   <PillApilada
                     size="compact"
@@ -1621,11 +1620,11 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                       { nombre: 'Por entregar', valor: proyecto.entregables.length - (entregablesPor.entregado ?? 0), color: 'var(--dato-resto)' },
                     ]}
                   />
-                </div>
+                </div>}
                 <div className="ficha-entregables-chips">
                   {ESTADO_ENTREGABLE.map((estado) => entregablesPor[estado] > 0 && (
                     <MarcaEstado key={estado} tono={TONO_ENTREGABLE[estado]} className="tnum">
-                      {entregablesPor[estado]} {ESTADO_ENTREGABLE_LABEL[estado]?.toLocaleLowerCase('es')}
+                      {entregablesPor[estado]} {pluralEstado(ESTADO_ENTREGABLE_LABEL[estado]?.toLocaleLowerCase('es') ?? '', entregablesPor[estado])}
                     </MarcaEstado>
                   ))}
                 </div>
@@ -3063,6 +3062,11 @@ function VencidasOcultas({ cantidad }) {
 
 // Lo que muestran la fila y el detalle: el nivel de sus responsables (que es
 // lo que pesa en la carga); si no coinciden, se dice que varía por persona.
+// «6 pendiente» → «6 pendientes»; los estados de dos palabras no cambian.
+function pluralEstado(texto, n) {
+  return n > 1 && !texto.includes(' ') && /[aeo]$/.test(texto) ? `${texto}s` : texto;
+}
+
 function esfuerzoParaFila(actividad) {
   const { nivel, mixto } = esfuerzoResumenActividad(actividad);
   // Sin esfuerzo declarado la actividad pesa lo normal: el medidor va tenue
