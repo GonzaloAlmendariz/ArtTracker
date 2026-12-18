@@ -2027,3 +2027,8 @@
 /* Sin números en el fin de semana, su celda oscura en la cabecera se leía como
    bloques sueltos: en Meses toma el mismo tono suave que las columnas. */
 .gantt-scroll.is-panorama .gantt-dia.is-finde { background: var(--gantt-finde, transparent); }
+
+/* Detalle (18 dic): el margen es una fila más; sin margen, en rojo. */
+.gantt-inspector-margen.is-critico dd > strong { color: var(--danger-fg); }
+.gantt-inspector-margen.is-ajustado dd > strong { color: var(--warn-fg); }
+.gantt-inspector-alert { white-space: nowrap; }

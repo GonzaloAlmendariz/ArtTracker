@@ -8,13 +8,16 @@ import './historial-actividad.css';
 // quedó; el motivo o la reunión que lo explican. Las cinco últimas.
 const VISIBLES = 5;
 
-export default function HistorialActividad({ data, actividad, className = '' }) {
+// `sinVacio`: sin cambios no se muestra nada (en el detalle, «Sin cambios
+// registrados» era una caja que no decía nada).
+export default function HistorialActividad({ data, actividad, className = '', sinVacio = false }) {
   const nombrePersona = (id) => (data.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? 'alguien';
   const lineas = lineasDeHistorial(actividad, {
     nombrePersona,
     fmtFecha: (iso) => (iso ? fmtCorto(iso) : iso),
     estadoLabel: (estado) => (ESTADO_LABEL[estado] ?? estado ?? 'sin estado').toLocaleLowerCase('es'),
   });
+  if (sinVacio && lineas.length === 0) return null;
   const restantes = lineas.length - VISIBLES;
   // Cambio acordado en una reunión: se nombra por su fecha.
   const acordadoEn = (entradaId) => {
