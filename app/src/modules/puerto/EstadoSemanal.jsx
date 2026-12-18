@@ -30,16 +30,18 @@ function FilaEstudio({ fila, onAbrir }) {
           </ul>
         ) : <p className="semanal-nada">Sin cambios</p>}
       </div>
-      <div className="semanal-bloque" data-trabado={fila.trabado.length > 0 || undefined}>
+      {/* «Trabado: Nada trabado» y «Nadie respondió todavía» se repetían en
+          cada estudio (18 dic): los bloques aparecen cuando tienen algo. */}
+      {fila.trabado.length > 0 && (
+      <div className="semanal-bloque" data-trabado>
         <h4 className="micro-label">Trabado</h4>
-        {fila.trabado.length ? (
-          <ul>
-            {fila.trabado.map((t) => <li key={t}>{t}</li>)}
-            {fila.trabadoMas > 0 && <li className="semanal-mas">y {fila.trabadoMas} más</li>}
-          </ul>
-        ) : <p className="semanal-nada">Nada trabado</p>}
+        <ul>
+          {fila.trabado.map((t) => <li key={t}>{t}</li>)}
+          {fila.trabadoMas > 0 && <li className="semanal-mas">y {fila.trabadoMas} más</li>}
+        </ul>
       </div>
-      {fila.equipo && <RespuestasEquipo equipo={fila.equipo} />}
+      )}
+      {fila.equipo?.respuestas.length > 0 && <RespuestasEquipo equipo={fila.equipo} />}
     </li>
   );
 }
@@ -91,6 +93,7 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
   const toast = useToast();
   const [tipo, setTipo] = useState('todos');
   const estado = useMemo(() => estadoSemanal(data, { tipoCliente: tipo === 'todos' ? null : tipo }), [data, tipo]);
+  const sinRespuestas = estado.filas.some((f) => f.equipo) && estado.filas.every((f) => !f.equipo?.respuestas.length);
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(estadoSemanalEnTexto(estado));
@@ -103,7 +106,11 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
     <ViewRegion
       className="semanal"
       title={estado.titulo}
-      description={estado.pregunta?.texto ? `${estado.periodo}. ${estado.pregunta.texto}.` : estado.periodo}
+      description={[
+        estado.pregunta?.texto ? `${estado.periodo}. ${estado.pregunta.texto}.` : `${estado.periodo}.`,
+        // Una vez para todos y no en cada estudio (18 dic).
+        sinRespuestas ? 'Nadie del equipo respondió todavía.' : null,
+      ].filter(Boolean).join(' ')}
       meta={<Cifras items={[
         estado.filas.length > 0 && { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
         estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },

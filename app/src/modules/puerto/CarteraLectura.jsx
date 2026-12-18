@@ -36,15 +36,19 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const frentes = useMemo(() => frentesInternos(proyectosOperativos(data.proyectos))
     .sort((x, y) => String(x.nombre).localeCompare(String(y.nombre), 'es')), [data]);
 
+  const conAvance = resumen.proyectos.some((p) => p.salud.avance.real > 0
+    || (p.salud.avance.esperado !== null && p.salud.avance.esperado - p.salud.avance.real >= 5));
   return (
     <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
         <p className="cartera-frase-titular">{resumen.apertura}.</p>
         {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}.</p>}
       </header>
-      <section className="panel cartera-tabla" aria-label="Proyectos a tu cargo">
+      {/* Con todos los proyectos en 0 % y sin atraso que marcar, la columna
+          de avance eran cuatro barras vacías (18 dic): aparece con el primer avance. */}
+      <section className={`panel cartera-tabla${conAvance ? '' : ' cartera-tabla--sin-avance'}`} aria-label="Proyectos a tu cargo">
         <div className="cartera-fila cartera-cabeza" aria-hidden="true">
-          <span>Proyecto · lo principal</span><span>Etapa</span><span>Avance</span><span>Cierra</span>
+          <span>Proyecto · lo principal</span><span>Etapa</span>{conAvance && <span>Avance</span>}<span>Cierra</span>
         </div>
         <ul>
           {resumen.proyectos.map((p) => {
@@ -62,13 +66,13 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
                     {principal && <span className="cartera-principal">{principal}</span>}
                   </span>
                   <span className="cartera-etapa">{ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? 'Sin etapa'}</span>
-                  <span className="cartera-avance">
+                  {conAvance && <span className="cartera-avance">
                     <span className="cartera-barra" aria-hidden="true">
                       <span className="cartera-barra-real" style={{ width: `${Math.min(100, real)}%` }} />
                       {esperado !== null && esperado > real && <span className="cartera-barra-esperado" style={{ left: `${Math.min(100, esperado)}%` }} />}
                     </span>
                     <span className="cartera-avance-texto tnum">{real} %{esperado !== null && esperado - real >= 5 ? ` · se esperaba ${esperado} %` : ''}</span>
-                  </span>
+                  </span>}
                   <span className="cartera-cierre tnum">
                     {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias >= 0 ? `en ${dias} ${dias === 1 ? 'día' : 'días'}` : `hace ${-dias} ${dias === -1 ? 'día' : 'días'}`}</small></> : 'Sin fecha'}
                   </span>
