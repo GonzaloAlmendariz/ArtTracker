@@ -768,6 +768,12 @@
   justify-content: start;
   align-items: center; column-gap: var(--space-3);
 }
+/* PC ancho (18 dic): a 1920 los nombres de macro se partían en dos renglones
+   en 320 px con más de 900 px libres a la derecha. Desde 1600 la columna del
+   nombre crece a 520 px; las fechas siguen alineadas entre filas. */
+@media (min-width: 1600px) {
+  .acts-fila-info { grid-template-columns: minmax(0, calc(65 * var(--space-2))) calc(14 * var(--space-2)) calc(21 * var(--space-2)); }
+}
 .acts-fila-info > .acts-fila-copy { grid-column: 1; grid-row: 1 / span 2; }
 .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 2; grid-row: 1; }
 .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; justify-self: start; }
