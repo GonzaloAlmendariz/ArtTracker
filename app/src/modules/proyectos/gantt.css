@@ -1977,23 +1977,36 @@
   .gantt-scroll { max-height: 100dvh; }
 }
 
-/* Responsable en el cronograma (18 dic): su nombre corto, no una sigla en un
-   círculo. Las siglas chocaban entre dos personas («GA») y el círculo se
-   montaba sobre el nombre de la barra. En la columna de nombres va como texto
-   tenue a la derecha; en la barra, detrás del nombre y en tono suave. */
-.gantt-label-resp {
-  flex-shrink: 0;
-  max-width: 6.5em;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--text-faint);
-  font-size: var(--text-micro); font-weight: 500;
+/* Responsable junto a la barra (18 dic): avatar redondo con su tono y su
+   nombre corto, en una píldora tranquila. El nombre de la actividad queda en
+   la columna de nombres (en el teléfono también acompaña a la barra). */
+.gantt-persona {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 1px var(--space-2) 1px 1px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 500; line-height: 1.2;
+  vertical-align: middle;
 }
-.gantt-barra-persona {
-  font-weight: 500;
-  opacity: .72;
+.gantt-persona-cara {
+  display: grid; place-items: center; flex: none;
+  width: 1.25rem; height: 1.25rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(0.92 0.05 var(--persona-tono));
+  color: oklch(0.38 0.08 var(--persona-tono));
+  font-size: 0.5625rem; font-weight: 700; letter-spacing: .02em;
 }
-.gantt-barra-persona::before { content: '·'; margin: 0 .45em; }
-.gantt-barra-texto-fuera .gantt-barra-persona { color: var(--text-faint); opacity: 1; }
+.gantt-persona-cara.es-dibujo { background: var(--surface-mist); }
+.gantt-persona-cara svg { width: 100%; height: 100%; }
+:root[data-theme="dark"] .gantt-persona-cara:not(.es-dibujo) {
+  background: oklch(0.36 0.06 var(--persona-tono));
+  color: oklch(0.92 0.04 var(--persona-tono));
+}
+.gantt-barra-titulo { margin-right: var(--space-2); }
+.gantt-barra-texto-fuera { display: inline-flex; align-items: center; }
 
 /* Micro corta (su nombre va al costado): una cápsula baja y redonda, no una
    casilla cuadrada que se leía como un control para marcar (18 dic). */
@@ -2027,6 +2040,26 @@
 /* Sin números en el fin de semana, su celda oscura en la cabecera se leía como
    bloques sueltos: en Meses toma el mismo tono suave que las columnas. */
 .gantt-scroll.is-panorama .gantt-dia.is-finde { background: var(--gantt-finde, transparent); }
+
+/* Micro corta: un rectángulo de esquinas apenas redondeadas y borde suave,
+   del alto del avatar que la acompaña. La píldora completa en una barra de un
+   día formaba un óvalo de borde duro (Gonzalo, 18 dic). */
+.gantt-barra.is-micro.es-corta {
+  height: var(--space-4);
+  border-radius: var(--space-1);
+  border-color: color-mix(in srgb, var(--p-color) 26%, var(--border));
+}
+/* Varias entregas el mismo día: «×2» en texto tenue junto al rombo, no un
+   círculo con un número que no se entendía. */
+.gantt-ribbon-badge.es-veces {
+  background: none; box-shadow: none; border: 0;
+  min-width: 0; padding: 0 0 0 2px;
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 600;
+}
+
+/* Con «Ajustar fechas» activo, las asas de esa barra se ven sin pasar el cursor. */
+.gantt-pieza.is-ajustando .gantt-asa { opacity: 1; }
+.gantt-pieza.is-ajustando .gantt-barra { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent); }
 
 /* Detalle (18 dic): el margen es una fila más; sin margen, en rojo. */
 .gantt-inspector-margen.is-critico dd > strong { color: var(--danger-fg); }

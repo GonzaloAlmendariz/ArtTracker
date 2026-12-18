@@ -19,6 +19,7 @@ export default function GanttInspector({
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
+  onAjustarFechas = null, ajustandoFechas = false,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
@@ -55,6 +56,9 @@ export default function GanttInspector({
       onClose={onCerrar}
       footer={!readOnly && <>
         <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir el Plan</button>
+        {onAjustarFechas && <button type="button" className="btn-ghost" aria-pressed={ajustandoFechas} onClick={onAjustarFechas}>
+          {ajustandoFechas ? 'Listo' : 'Ajustar fechas'}
+        </button>}
         <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
       </>}
     >
