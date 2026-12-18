@@ -145,14 +145,15 @@ export default function Carga({
         modes={<ModosCarga actual="proyeccion-carga" />}
         meta={<Cifras items={modo === 'carga'
           ? [
-            { valor: `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)}`, etiqueta: 'días esta semana' },
-            { valor: `${stats.ocupacion}%`, etiqueta: 'de capacidad' },
-            { valor: stats.sobrecargas, etiqueta: stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas', tono: 'critica' },
+            // «23 de 25 días» y «92 %» decían lo mismo (18 dic): queda el
+            // porcentaje con su semana; las sobrecargas, solo si las hay.
+            { valor: `${stats.ocupacion}%`, etiqueta: 'de capacidad esta semana' },
+            stats.sobrecargas > 0 && { valor: stats.sobrecargas, etiqueta: stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas', tono: 'critica' },
           ]
           : [
-            { valor: fmtDias(planCapacidad.excesoTotal), etiqueta: planCapacidad.excesoTotal === 1 ? 'día de sobrecarga' : 'días de sobrecarga', tono: 'critica' },
-            { valor: planCapacidad.celdasSobrecargadas, etiqueta: 'por resolver' },
-            { valor: planCapacidad.sugerencias.length, etiqueta: planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos' },
+            planCapacidad.excesoTotal > 0 && { valor: fmtDias(planCapacidad.excesoTotal), etiqueta: planCapacidad.excesoTotal === 1 ? 'día de sobrecarga' : 'días de sobrecarga', tono: 'critica' },
+            planCapacidad.celdasSobrecargadas > 0 && { valor: planCapacidad.celdasSobrecargadas, etiqueta: 'por resolver' },
+            planCapacidad.sugerencias.length > 0 && { valor: planCapacidad.sugerencias.length, etiqueta: planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos' },
           ]} />}
       />
       <ViewToolbar
