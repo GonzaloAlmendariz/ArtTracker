@@ -1994,3 +1994,13 @@
 }
 .gantt-barra-persona::before { content: '·'; margin: 0 .45em; }
 .gantt-barra-texto-fuera .gantt-barra-persona { color: var(--text-faint); opacity: 1; }
+
+/* Micro corta (su nombre va al costado): una cápsula baja y redonda, no una
+   casilla cuadrada que se leía como un control para marcar (18 dic). */
+.gantt-barra.is-micro.es-corta {
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  padding: 0;
+  margin-block: auto;
+}
+.gantt-barra.is-micro.es-corta ~ .gantt-asa::after { height: 100%; }
