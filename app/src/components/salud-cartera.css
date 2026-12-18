@@ -152,3 +152,12 @@
 
 /* Sin proyectos el vacío va al centro, como el del detalle (18 dic). */
 .salud-proyectos-scroll.view-region-body--center { align-content: center; }
+
+/* Teléfono: proyecto y puntaje arriba, la señal debajo a todo el ancho. Con
+   tres columnas mínimas la señal se salía bajo el botón de abrir. */
+@media (max-width: 600px) {
+  .salud-proyecto-resumen { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding-left: var(--space-3); }
+  .salud-proyecto-identidad { grid-column: 1; grid-row: 1; }
+  .salud-proyecto-estado { grid-column: 2; grid-row: 1; }
+  .salud-proyecto-senal { grid-column: 1 / -1; grid-row: 2; }
+}

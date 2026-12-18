@@ -61,8 +61,10 @@ function CierresAnio({ data, abrirProyecto }) {
   }));
 
   return (
-    <ViewGrid template="rows-band-main" className="gestion-grid" as="section">
-      <section className="gestion-band" aria-label={`Actas del año registradas: ${preparacion}%`}>
+    // Sin proyectos del año, el anillo, el 0 % y los cuatro trimestres en 0 no
+    // dicen nada: queda solo el vacío, que explica de dónde salen las actas.
+    <ViewGrid template={proyectos.length ? 'rows-band-main' : 'rows-main-foot'} className="gestion-grid" as="section">
+      {proyectos.length > 0 && <section className="gestion-band" aria-label={`Actas del año registradas: ${preparacion}%`}>
         <section className="panel gestion-readout" aria-label="Resumen del año">
           <div className="gestion-readout-ring">
             <AnilloDistribucion
@@ -99,7 +101,7 @@ function CierresAnio({ data, abrirProyecto }) {
         </section>
         {/* Sin franja de totales: repetía, número por número, el anillo y la
             barra de arriba (R2 del loop de movimiento). */}
-      </section>
+      </section>}
       <ViewRegion
         eyebrow="Actas de cierre"
         title={anio}
