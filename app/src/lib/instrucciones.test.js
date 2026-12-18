@@ -22,7 +22,7 @@ test('insumos en lista sin cortar dentro de «» ni paréntesis', () => {
   assert.deepEqual(lista, [
     'Base de control de la ronda 5 (hoja Data_Kobo)',
     'Exportaciones del sistema',
-    'Limpieza_datos_v3.R',
+    'limpieza_datos_v3.R',
     '«Inconsistencias pendientes, ronda 2»',
     'Las inconsistencias de las rondas 3 y 4 (carpeta 4. Procesamiento)',
   ]);
@@ -38,4 +38,10 @@ test('texto sin rótulos queda libre', () => {
   const { partes, libre } = leerInstrucciones('Revisar con el cliente.\n\nNota: llamar antes.');
   assert.equal(partes.length, 0);
   assert.equal(libre.length, 2);
+});
+
+test('respeta la forma de nombres de archivo y enlaces', () => {
+  assert.deepEqual(listaDeInsumos('limpieza_datos_v3.R, base.csv y la guía'), ['limpieza_datos_v3.R', 'base.csv', 'La guía']);
+  const { partes } = leerInstrucciones('Dónde: https://drive.example/carpeta');
+  assert.equal(partes[0].texto, 'https://drive.example/carpeta');
 });

@@ -10,7 +10,7 @@ import * as mut from '../lib/mutators.js';
 import {
   IconAbrir, IconBandera, IconParticipantes,
 } from '../lib/icons.js';
-import { ChipTipo } from './ui.jsx';
+import { ChipTipo, EmptyState, ViewRegion } from './ui.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './seguimiento-bitacora.css';
 import SelectorFecha from './SelectorFecha.jsx';
@@ -147,25 +147,44 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
           );
   };
 
-  return (
-    <aside className="seguimiento-panel panel" aria-label="Seguimiento de la bitácora">
-      <header className="seguimiento-head">
-        <div>
-          <span className="micro-label">Seguimiento</span>
-          <h2 className="section-title">{verResueltos ? 'Resueltos' : 'Abiertos'}</h2>
-        </div>
-      </header>
-      <div className="seguimiento-metricas">
-        {/* Solo cifras que dicen algo: sin «0 vencidos» ni un enlace a «0 resueltos». */}
-        {!verResueltos && compromisos.length > compromisos.filter(esEspera).length && <span><strong className="tnum">{compromisos.length - compromisos.filter(esEspera).length}</strong> {compromisos.length - compromisos.filter(esEspera).length === 1 ? 'compromiso' : 'compromisos'}</span>}
-        {!verResueltos && compromisos.some(esEspera) && <span><strong className="tnum">{compromisos.filter(esEspera).length}</strong> en espera</span>}
-        <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
-        {resumen.vencidas > 0 && <span className="is-alerta"><strong className="tnum">{resumen.vencidas}</strong> {resumen.vencidas === 1 ? 'vencido' : 'vencidos'}</span>}
-        {(verResueltos || resumen.resueltas > 0) && <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
-          <strong className="tnum">{resumen.resueltas}</strong> {verResueltos ? 'ver abiertos' : 'resueltos'}
-        </button>}
-      </div>
+  const vacio = asuntos.length === 0 && compromisos.length === 0;
+  const nPropios = compromisos.length - compromisos.filter(esEspera).length;
+  const nEspera = compromisos.filter(esEspera).length;
+  // Cifras a la derecha de la cabecera, como en Entradas y Decisiones; solo
+  // las que dicen algo: sin «0 abiertos», «0 vencidos» ni «0 resueltos».
+  const metricas = (
+    <span className="seguimiento-metricas">
+      {!verResueltos && nPropios > 0 && <span><strong className="tnum">{nPropios}</strong> {nPropios === 1 ? 'compromiso' : 'compromisos'}</span>}
+      {!verResueltos && nEspera > 0 && <span><strong className="tnum">{nEspera}</strong> en espera</span>}
+      {resumen.abiertas > 0 && <span><strong className="tnum">{resumen.abiertas}</strong> {resumen.abiertas === 1 ? 'abierto' : 'abiertos'}</span>}
+      {resumen.vencidas > 0 && <span className="is-alerta"><strong className="tnum">{resumen.vencidas}</strong> {resumen.vencidas === 1 ? 'vencido' : 'vencidos'}</span>}
+      {(verResueltos || resumen.resueltas > 0) && <button type="button" onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
+        {verResueltos ? 'Ver abiertos' : <><strong className="tnum">{resumen.resueltas}</strong> {resumen.resueltas === 1 ? 'resuelto' : 'resueltos'}</>}
+      </button>}
+    </span>
+  );
+  const conMetricas = nPropios > 0 || nEspera > 0 || resumen.abiertas > 0 || resumen.vencidas > 0 || verResueltos || resumen.resueltas > 0;
 
+  // Mismo marco que las otras pestañas de la Bitácora (Gonzalo, 18 dic):
+  // región a todo el ancho y alto, cabecera con sus cifras a la derecha y el
+  // vacío grande y centrado.
+  return (
+    <ViewRegion
+      eyebrow="Seguimiento"
+      title={verResueltos ? 'Resueltos' : 'Abiertos'}
+      meta={conMetricas ? metricas : null}
+      label="Seguimiento de la bitácora"
+      className="seguimiento-panel"
+      flush={!vacio}
+      center={vacio}
+    >
+      {vacio ? (
+        <EmptyState
+          Icon={IconBandera}
+          title={verResueltos ? 'Aún no hay seguimientos resueltos' : 'No hay seguimientos abiertos'}
+          description={verResueltos ? 'Aquí verás los seguimientos que se resuelvan.' : 'Las dificultades y los compromisos de las notas aparecerán aquí para cerrarlos.'}
+        />
+      ) : (
       <div className="seguimiento-lista" ref={listaRef}>
         {/* Lo que alguien del equipo quedó en hacer, y aparte lo que se espera
             de otros (plan de notas, 29 sep): una respuesta, una confirmación. */}
@@ -233,13 +252,9 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
             </article>
           );
         })}
-        {asuntos.length === 0 && compromisos.length === 0 && <div className="seguimiento-vacio">
-          <IconBandera aria-hidden="true" />
-          <strong>{verResueltos ? 'Aún no hay seguimientos resueltos' : 'No hay seguimientos abiertos'}</strong>
-          <p>{verResueltos ? 'Aquí verás los seguimientos que se resuelvan.' : 'Las dificultades nuevas aparecerán aquí.'}</p>
-        </div>}
       </div>
+      )}
       {efectoAlCumplir.dialogo}
-    </aside>
+    </ViewRegion>
   );
 }

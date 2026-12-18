@@ -19,6 +19,9 @@
   overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-1); margin: calc(-1 * var(--space-1));
 }
+/* Sin proyectos del año queda solo el vacío: una fila que llena el alto (la
+   de arriba, sin cabecera, dejaba el mensaje arriba y el resto en blanco). */
+.gestion-grid.gestion-grid--vacio { grid-template-rows: minmax(0, 1fr); }
 
 .gestion-band {
   display: grid;

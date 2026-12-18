@@ -13,7 +13,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import { EmptyState, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
+import { EmptyState, IconButton, ViewRegion, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import { ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { autorDeRegistro } from '../../lib/enfoque.js';
 import {
@@ -144,10 +144,34 @@ export default function LeccionesAprendidas({
   const persona = (id) => data.responsables.find((r) => r.id === id);
   const hayFiltros = etapa !== 'todas' || tipo !== 'todos' || filtroProyecto !== 'todos';
 
+  const totalLecciones = (data.lecciones ?? []).length;
+  const meta = lectura.total === 0 ? null
+    : lectura.total !== totalLecciones ? `${lectura.total} de ${totalLecciones}`
+      : `${totalLecciones} ${totalLecciones === 1 ? 'lección' : 'lecciones'}`;
+  // Mismo marco que las otras pestañas de la Bitácora (Gonzalo, 18 dic): una
+  // región con cabecera y su cuenta a la derecha; el proceso por etapas va
+  // dentro, y sin ninguna lección solo queda el vacío centrado.
   return (
     <div className="lecciones" ref={cuerpoRef}>
+      <ViewRegion
+        eyebrow="Por etapa del estudio"
+        title="Lecciones aprendidas"
+        meta={meta}
+        actions={totalLecciones > 0 ? (
+          <ViewSwitch
+            label="Tipo de lección"
+            value={tipo}
+            onChange={setTipo}
+            options={[{ id: 'todos', label: 'Todas' }, { id: 'repetir', label: 'Funcionó bien' }, { id: 'mejorar', label: 'Por mejorar' }]}
+          />
+        ) : null}
+        className="lecciones-region"
+        bodyClassName="lecciones-region-cuerpo"
+        center={totalLecciones === 0}
+      >
       {/* El proceso de punta a punta: cada etapa con cuántas lecciones tiene;
           elegir una deja solo esa, volver a elegirla muestra todas. */}
+      {totalLecciones > 0 && (
       <nav className="lecciones-proceso" aria-label="Etapas del proceso">
         <ol>
           {ETAPAS_ESTUDIO.map((clave, i) => {
@@ -165,14 +189,8 @@ export default function LeccionesAprendidas({
             );
           })}
         </ol>
-        <ViewSwitch
-          label="Tipo de lección"
-          value={tipo}
-          onChange={setTipo}
-          options={[{ id: 'todos', label: 'Todas' }, { id: 'repetir', label: 'Funcionó bien' }, { id: 'mejorar', label: 'Por mejorar' }]}
-        />
       </nav>
-
+      )}
       {lectura.total === 0 || lectura.grupos.length === 0 ? (
         <EmptyState
           Icon={IconLibro}
@@ -204,6 +222,7 @@ export default function LeccionesAprendidas({
           ))}
         </div>
       )}
+      </ViewRegion>
 
       {registrando && (
         <FormularioLeccion data={data} mutate={mutate}

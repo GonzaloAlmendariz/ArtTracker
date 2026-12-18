@@ -44,7 +44,13 @@ function partirFuera(texto, esCorte) {
   return piezas.map((p) => p.trim().replace(/[.;,]$/, '').trim()).filter(Boolean);
 }
 
-const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+// Solo se sube la inicial de una palabra común: un nombre de archivo, un
+// código o un enlace («base.csv», «limpieza_v3.R», «https://…») se respeta.
+const mayuscula = (texto) => {
+  const primera = texto.split(/\s/, 1)[0] ?? '';
+  if (!/^[a-záéíóúñü]+[,;:]?$/.test(primera)) return texto;
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 
 // «a, b, c y d» → [a, b, c, d]. Solo si hay al menos una coma: «x y z» solo
 // puede ser un nombre.
