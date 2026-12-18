@@ -290,3 +290,23 @@
   color: var(--ink);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), var(--shadow-soft);
 }
+
+/* Ramas en oscuro (solo color, 18 dic): el tronco y las ramas salían del tono
+   apagado del proyecto, un azul marino que casi se perdía en el fondo. Se
+   sube la luminosidad conservando tono y croma; las etiquetas, más claras. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme="dark"] .ramas-tramo { fill: oklch(from var(--ramas-color) 0.62 calc(c * 1.1) h); }
+  :root[data-theme="dark"] .ramas-tramo.es-impar { fill: oklch(from var(--ramas-color) 0.46 c h); }
+  :root[data-theme="dark"] .ramas-raiz path { stroke: oklch(from var(--ramas-color) 0.5 c h); }
+  :root[data-theme="dark"] .ramas-fase rect { stroke: oklch(from var(--ramas-color) 0.6 c h / 60%); }
+  :root[data-theme="dark"] .ramas-fase text,
+  :root[data-theme="dark"] .ramas-etiqueta.es-fuerte .ramas-etiqueta-titulo { fill: oklch(from var(--ramas-color) 0.84 c h); }
+  :root[data-theme="dark"] .ramas-final circle { stroke: oklch(from var(--ramas-color) 0.7 calc(c * 1.1) h); }
+  :root[data-theme="dark"] .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.6 calc(c * 1.1) h); }
+  :root[data-theme="dark"] .ramas-rama.es-hecha .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.42 c h); }
+  :root[data-theme="dark"] .ramas-rama.is-elegida .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.74 calc(c * 1.15) h); }
+  :root[data-theme="dark"] .ramas-ramita { stroke: oklch(from var(--ramas-color) 0.64 c h); }
+  :root[data-theme="dark"] .ramas-hoja-forma { stroke: oklch(from var(--ramas-color) 0.72 calc(c * 1.1) h); fill: color-mix(in oklab, oklch(from var(--ramas-color) 0.6 c h) 22%, var(--surface-paper)); }
+  :root[data-theme="dark"] .ramas-hoja.es-hecha .ramas-hoja-forma { fill: oklch(from var(--ramas-color) 0.66 c h); }
+  :root[data-theme="dark"] .ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
+}
