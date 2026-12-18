@@ -198,7 +198,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
         title={guardada ? 'Nota guardada' : 'Escribir nota'}
         subtitle={guardada
           ? 'Esto podría ir también al plan. Es opcional: si no eliges nada, la nota queda igual.'
-          : 'Escribe como quieras. Con un encabezado por proyecto, la nota se reparte sola.'}
+          : 'Con un encabezado por proyecto, la nota se reparte sola.'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -235,9 +235,9 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                   />
                 )}
                 <span className="escribir-nota-destinos" aria-live="polite">
-                  {destinos.length === 0 ? (
-                    <span className="escribir-nota-ayuda-pie">Pone un encabezado; lo que escribas debajo va a ese proyecto.</span>
-                  ) : (
+                  {/* Vacío no repite el subtítulo («con un encabezado por
+                      proyecto…», 18 dic): el pie habla cuando hay destinos. */}
+                  {destinos.length === 0 ? null : (
                     <>
                       <span>{destinos.length === 1 ? 'Se guardará en' : `Se repartirá en ${destinos.length} notas:`}</span>
                       {destinos.map((id) => {
@@ -254,7 +254,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                     </>
                   )}
                 </span>
-                <span className="tnum escribir-nota-cuenta">{palabras === 1 ? '1 palabra' : `${palabras} palabras`}</span>
+                {palabras > 0 && <span className="tnum escribir-nota-cuenta">{palabras === 1 ? '1 palabra' : `${palabras} palabras`}</span>}
               </div>
             </div>
             <p id="escribir-nota-ayuda" className="escribir-nota-ayuda">
