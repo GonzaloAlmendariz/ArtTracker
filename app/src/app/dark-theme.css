@@ -215,3 +215,78 @@
 :root[data-theme="dark"] .gantt-scroll.is-panorama { --gantt-finde: color-mix(in srgb, var(--text) 2%, transparent); }
 :root[data-theme="dark"] .astryx-dialog::backdrop { background: rgb(0 0 0 / 62%); }
 :root[data-theme="dark"] .astryx-dialog { box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-high); }
+
+/* Color de proyecto vivo en oscuro (18 dic). El tono apagado de cada
+   proyecto (lib/colorProyecto.js) está pensado para papel claro: sobre el
+   fondo oscuro, mezclado con la tinta clara para llegar al contraste, se
+   volvía gris y todos los proyectos se veían iguales. Aquí se conserva el
+   tono y el croma del proyecto y solo se sube la luminosidad, con color
+   relativo (oklch from); sin soporte queda la mezcla de arriba. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-theme="dark"] .icono-proyecto {
+    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 16%, var(--surface-paper));
+    box-shadow: inset 0 0 0 1px oklch(from var(--p-color) 0.72 c h / 30%);
+    color: oklch(from var(--p-color) 0.8 calc(c * 1.25) h);
+  }
+  :root[data-theme="dark"] .icono-proyecto.es-solo { background: none; box-shadow: none; }
+  :root[data-theme="dark"] .icono-proyecto.es-punto::after { background: oklch(from var(--p-color) 0.74 calc(c * 1.2) h); }
+  :root[data-theme="dark"] .gantt-row.is-etapa .gantt-label-text,
+  :root[data-theme="dark"] .gantt-stage-meta,
+  :root[data-theme="dark"] .gantt-project-range > span,
+  :root[data-theme="dark"] .gantt-barra.estado-pendiente .gantt-barra-texto,
+  :root[data-theme="dark"] .gantt-barra.is-micro .gantt-barra-texto,
+  :root[data-theme="dark"] .gantt-barra.estado-pendiente .gantt-avatar,
+  :root[data-theme="dark"] .gantt-barra.is-micro .gantt-avatar {
+    color: oklch(from var(--p-color) 0.84 calc(c * 1.1) h);
+  }
+  :root[data-theme="dark"] .indicador-id { color: oklch(from var(--estado-color) 0.84 c h); }
+  :root[data-theme="dark"] .cal-event,
+  :root[data-theme="dark"] .cal-timed-block:not(.is-cancelado) {
+    color: oklch(from var(--event-color) 0.85 calc(c * 1.1) h);
+  }
+  :root[data-theme="dark"] .cal-event-glyph,
+  :root[data-theme="dark"] .cal-timed-head svg,
+  :root[data-theme="dark"] .cal-agenda-glyph,
+  :root[data-theme="dark"] .cal-day-item > i,
+  :root[data-theme="dark"] .cal-conflict-glyph {
+    color: oklch(from var(--event-color, var(--primary)) 0.78 calc(c * 1.2) h);
+  }
+  /* Cronograma (solo color): barras pendientes y micros con el tinte del
+     proyecto a la vista, no un azul marino casi negro. */
+  :root[data-theme="dark"] .gantt-barra.is-macro.estado-pendiente {
+    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 20%, var(--surface));
+    border-color: oklch(from var(--p-color) 0.66 c h / 70%);
+  }
+  :root[data-theme="dark"] .gantt-barra.is-micro {
+    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 34%, var(--surface));
+    border-color: oklch(from var(--p-color) 0.7 c h / 70%);
+  }
+  :root[data-theme="dark"] .gantt-barra.is-etapa {
+    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 30%, var(--surface-paper));
+    border-color: oklch(from var(--p-color) 0.66 c h / 60%);
+  }
+  :root[data-theme="dark"] .gantt-barra.is-etapa > i { background: oklch(from var(--p-color) 0.66 calc(c * 1.1) h / 85%); }
+  :root[data-theme="dark"] .gantt-fase-resumen strong { color: oklch(from var(--p-color) 0.86 c h); }
+}
+
+/* Capas que flotan, en oscuro (18 dic). El menú y el globo tenían el mismo
+   fondo que la tarjeta de abajo y sin borde se fundían con ella; el aviso
+   corto (tooltip) era una pastilla blanca que encandilaba sobre lo oscuro.
+   Todo lo que flota sube un escalón de superficie, con borde parejo (sin
+   brillo arriba) y la sombra de globo. */
+:root[data-theme="dark"] {
+  --surface-flotante: #1A2422;
+}
+:root[data-theme="dark"] [data-astryx-theme] {
+  --color-background-popover: var(--surface-flotante);
+}
+:root[data-theme="dark"] .app-popover-surface,
+:root[data-theme="dark"] [popover]:has(.app-dropdown-menu) > :has(> .app-dropdown-menu) {
+  background: var(--surface-flotante);
+  border-color: rgb(255 255 255 / 10%);
+}
+:root[data-theme="dark"] .astryx-tooltip {
+  background: var(--surface-flotante);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), var(--shadow-soft);
+}
