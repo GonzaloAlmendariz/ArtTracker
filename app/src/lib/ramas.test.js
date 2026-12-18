@@ -91,3 +91,36 @@ test('ramas: recogido, las tarjetas de macros del mismo día nunca se tapan', ()
   const cajas = arbol.ramas.map((r) => [r.etiqueta.y - 12, r.etiqueta.y - 12 + r.etiqueta.alto]).sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < cajas.length; i += 1) assert.ok(cajas[i][0] >= cajas[i - 1][1], `tarjetas ${i - 1} y ${i} se tapan`);
 });
+
+test('ramas: en proyectos al azar, ninguna tarjeta se sale, tapa otra ni la cruza una rama ajena', () => {
+  let semilla = 7;
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  const sumar = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const palabras = 'revisión del informe final con análisis de la base y envío al cliente'.split(' ');
+  const nombre = (n) => Array.from({ length: n }, () => palabras[Math.floor(azar() * palabras.length)]).join(' ');
+  for (let caso = 0; caso < 60; caso += 1) {
+    const macros = Array.from({ length: 3 + Math.floor(azar() * 10) }, (_, i) => {
+      const inicio = sumar('2026-12-20', Math.floor(azar() * 60));
+      return { id: `z${i}`, proyectoId: 'p', nombre: nombre(2 + Math.floor(azar() * 7)), inicio, fin: sumar(inicio, Math.floor(azar() * 14)), responsableIds: ['u'] };
+    });
+    const micros = macros.flatMap((m) => Array.from({ length: Math.floor(azar() * 6) }, (_, j) => ({ id: `${m.id}-${j}`, proyectoId: 'p', macroId: m.id, nombre: nombre(1 + Math.floor(azar() * 6)), fecha: sumar(m.inicio, Math.floor(azar() * 5)), dias: 1, responsableIds: ['u'] })));
+    const datos = { ...data, macros, micros };
+    for (const opciones of [{}, { medio: true }, { compacto: true }, { angosto: 390 }]) for (const nombresMicros of [true, false]) {
+      const arbol = arbolDelProyecto(datos, 'p', { pxDia: 22, hoy: '2026-12-18', nombresMicros, ...opciones });
+      const caja = (r) => ({ x1: r.etiqueta.x, x2: r.etiqueta.x + r.etiqueta.ancho, y1: r.etiqueta.y - 12, y2: r.etiqueta.y - 12 + r.etiqueta.alto });
+      const donde = `caso ${caso} ${JSON.stringify(opciones)} micros=${nombresMicros}`;
+      for (const r of arbol.ramas) {
+        const c = caja(r);
+        assert.ok(c.x1 >= arbol.regla + (arbol.carril ?? 0) - 0.5 && c.x2 <= arbol.ancho + 0.5, `${donde}: la tarjeta se sale`);
+        for (const s of arbol.ramas) {
+          if (s === r) continue;
+          assert.ok(!(s.punta.x > c.x1 && s.punta.x < c.x2 && s.punta.y < c.y2 && s.yBase > c.y1), `${donde}: una subida cruza una tarjeta`);
+          const [xa, xb] = [Math.min(arbol.troncoX, s.punta.x), Math.max(arbol.troncoX, s.punta.x)];
+          assert.ok(!(s.yBase > c.y1 && s.yBase < c.y2 && xb > c.x1 && xa < c.x2), `${donde}: un brazo cruza una tarjeta`);
+          const d = caja(s);
+          if (s.id > r.id) assert.ok(!(d.x1 < c.x2 && c.x1 < d.x2 && d.y1 < c.y2 && c.y1 < d.y2), `${donde}: dos tarjetas se tapan`);
+        }
+      }
+    }
+  }
+});
