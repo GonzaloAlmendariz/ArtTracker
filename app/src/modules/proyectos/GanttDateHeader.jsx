@@ -55,7 +55,8 @@ export default function GanttDateHeader({
 
       <div className="gantt-head-row is-dias">
         <div className="gantt-label gantt-corner">
-          <span className="micro-label">{delEquipo ? 'Fases, actividades y productos' : 'Fases, macros, micros y entregables'}</span>
+          <span className="micro-label gantt-corner-largo">{delEquipo ? 'Fases, actividades y productos' : 'Fases, macros, micros y entregables'}</span>
+          <span className="micro-label gantt-corner-corto" aria-hidden="true">Actividades</span>
         </div>
         <div className="gantt-track gantt-track-dias">
           {dias.map((dia) => (
