@@ -188,7 +188,13 @@ export default function Gantt({
   // fechas» en su detalle (o al construir): así las barras chicas se ven
   // limpias (Gonzalo, 18 dic). Guarda la clave «kind:id» de la barra.
   const [ajustando, setAjustando] = useState(null);
-  useEffect(() => { setAjustando(null); }, [seleccion?.kind, seleccion?.id]);
+  // Elegir otra actividad apaga el ajuste; cerrar el detalle no (en el
+  // teléfono el detalle se cierra para dejar a la vista las asas).
+  useEffect(() => {
+    if (!seleccion) return;
+    const clave = claveActividadCronograma(seleccion.kind, seleccion.id);
+    setAjustando((actual) => (actual === clave ? actual : null));
+  }, [seleccion?.kind, seleccion?.id]);
   // Diálogo temporal propio: cuando el anfitrión no provee editores (cronograma
   // maestro en Panorama), el Gantt edita fechas/duración/precedencia con los
   // mismos mutadores que el editor del módulo Proyectos.
@@ -2320,7 +2326,11 @@ export default function Gantt({
             ? undefined
             : () => {
               const clave = claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id);
-              setAjustando((actual) => (actual === clave ? null : clave));
+              const activar = ajustando !== clave;
+              setAjustando(activar ? clave : null);
+              // En el teléfono el detalle tapa el cronograma: se cierra para que
+              // las asas queden a la vista (hallazgo de Codex en el PR 335).
+              if (activar && enTelefono) cerrarInspector();
             }}
           onEditar={readOnly ? undefined : () => {
             if (!detalleSeleccionado) return;
