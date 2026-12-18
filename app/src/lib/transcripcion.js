@@ -152,7 +152,7 @@ function diaConNumero(fecha, indice, numero) {
 let patronesFecha = null;
 const patronesFechaDe = () => (patronesFecha ??= [
   {
-    patron: new RegExp(String.raw`\b(\d{1,2})\s+de\s+(${MES_PATRON})\.?(?:\s+(?:de|del)\s+(\d{4}))?\b`, 'g'),
+    patron: new RegExp(String.raw`\b(\d{1,2})\s+de\s+(${MES_PATRON})\.?(?:,?\s+(?:(?:de|del)\s+)?(\d{4}))?\b`, 'g'),
     resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
     modo: 'reemplazar',
   },
