@@ -341,7 +341,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <ViewRegion
           eyebrow="Próximos 30 días"
           title="Próximas fechas"
-          meta={`${horizonte.en7} en 7 días, ${horizonte.en14} en 14 días y ${horizonte.en30} en 30 días`}
+          // Sin fechas en 30 días el vacío ya lo dice: «0 en 7 días, 0 en 14…» sobraba.
+          meta={horizonte.en30 > 0 ? `${horizonte.en7} en 7 días, ${horizonte.en14} en 14 días y ${horizonte.en30} en 30 días` : undefined}
           actions={(
             <AppViewSwitcher
               value={alcanceHorizonte}

@@ -2060,3 +2060,8 @@
 /* Con «Ajustar fechas» activo, las asas de esa barra se ven sin pasar el cursor. */
 .gantt-pieza.is-ajustando .gantt-asa { opacity: 1; }
 .gantt-pieza.is-ajustando .gantt-barra { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent); }
+
+/* Detalle (18 dic): el margen es una fila más; sin margen, en rojo. */
+.gantt-inspector-margen.is-critico dd > strong { color: var(--danger-fg); }
+.gantt-inspector-margen.is-ajustado dd > strong { color: var(--warn-fg); }
+.gantt-inspector-alert { white-space: nowrap; }

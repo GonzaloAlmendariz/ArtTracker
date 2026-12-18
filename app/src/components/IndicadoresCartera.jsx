@@ -2,7 +2,7 @@ import { leerEspacio } from '../lib/espacio.js';
 import { useMemo, useState } from 'react';
 import { calcularIndicadores } from '../lib/indicators.js';
 import { IconBuscar, IconIndicadores } from '../lib/icons.js';
-import { AnilloAvance, AnilloDistribucion, PillApilada } from './graficos.jsx';
+import { AnilloAvance, AnilloDistribucion } from './graficos.jsx';
 import { AppDataTable, EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from './ColumnaOrdenable.jsx';
 
@@ -104,24 +104,14 @@ export default function IndicadoresCartera({ data, navegar }) {
           <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">{titulo}</span><strong>{indicadores.length} indicadores</strong></span></div>
           <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
             <AnilloAvance className="indicadores-anillo" tamano="mini" valor={preparacion} total={100} centro={<>{preparacion}<small>%</small></>} de={null} ariaLabel={`Datos completos: ${preparacion}% en promedio`} />
-            <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} sin datos</span></div>
+            <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span>{parciales > 0 && <span><i data-estado="parcial" />{parciales} {parciales === 1 ? 'parcial' : 'parciales'}</span>}{instrumentar > 0 && <span><i data-estado="instrumentar" />{instrumentar} sin datos</span>}</div>
           </div>
         </header>
         <section className="indicadores-familias" aria-label="Datos por grupo de indicadores">
           {familias.map((familia) => (
             <article className="panel indicador-familia" key={familia.id} data-grupo={familia.id}>
               <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'}</span><strong>{familia.label}</strong></span><span className="indicador-familia-cobertura" title="Promedio de datos completos del grupo"><b className="tnum">{familia.cobertura}%</b><small>con datos</small></span></header>
-              {/* Barra segmentada por estado de medición: no existe historia
-                  temporal por familia, así que nada debe parecer una serie. */}
-              <PillApilada
-                size="compact"
-                titulo={`Datos de ${familia.label}: ${familia.medidos} con datos, ${familia.parciales} parciales, ${familia.instrumentar} sin datos`}
-                partes={[
-                  { nombre: 'Con datos', valor: familia.medidos, color: 'var(--success)' },
-                  { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
-                  { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--dato-resto)' },
-                ]}
-              />
+              {/* Sin barra segmentada: repetía el anillo de abajo (18 dic). */}
               <div className="indicador-familia-reparto">
                 <AnilloDistribucion
                   titulo={`Datos de ${familia.label}`}
@@ -134,8 +124,8 @@ export default function IndicadoresCartera({ data, navegar }) {
                 />
                 <div className="indicador-familia-leyenda" aria-hidden="true">
                   <span><i data-estado="medido" />{familia.medidos} con datos</span>
-                  <span><i data-estado="parcial" />{familia.parciales} parciales</span>
-                  <span><i data-estado="instrumentar" />{familia.instrumentar} sin datos</span>
+                  {familia.parciales > 0 && <span><i data-estado="parcial" />{familia.parciales} {familia.parciales === 1 ? 'parcial' : 'parciales'}</span>}
+                  {familia.instrumentar > 0 && <span><i data-estado="instrumentar" />{familia.instrumentar} sin datos</span>}
                 </div>
               </div>
               <footer>
@@ -185,7 +175,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                   <tr className="indicador-row" data-estado={indicador.estado} key={indicador.id}>
                     <td className="indicador-col-id"><span className="indicador-id tnum">{String(indicador.id).padStart(2, '0')}</span></td>
                     <th scope="row" className="indicador-nombre"><strong>{indicador.nombre}</strong><small>{GRUPOS[indicador.grupo]}</small></th>
-                    <td className="indicador-valor tnum"><strong>{indicador.display}</strong><small><i />{ESTADO_LABEL[indicador.estado]}</small></td>
+                    <td className="indicador-valor tnum"><strong>{indicador.display}</strong>{indicador.display !== ESTADO_LABEL[indicador.estado] && <small><i />{ESTADO_LABEL[indicador.estado]}</small>}</td>
                     <td className="indicador-cobertura"><span className="indicador-cobertura-barra"><span><b style={{ width: `${indicador.completitud}%` }} /></span><small className="tnum">{indicador.completitud}%</small></span></td>
                     <td className="indicador-col-fuente indicador-fuente">{indicador.fuente}</td>
                   </tr>

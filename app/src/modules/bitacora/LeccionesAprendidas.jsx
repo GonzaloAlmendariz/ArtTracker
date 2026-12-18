@@ -158,7 +158,8 @@ export default function LeccionesAprendidas({
                   onClick={() => setEtapa(etapa === clave ? 'todas' : clave)}>
                   <span className="lecciones-proceso-num tnum">{i + 1}</span>
                   <span className="lecciones-proceso-nombre">{ETAPA_ESTUDIO_LABEL[clave]}</span>
-                  <b className="tnum" aria-label={`${n} ${n === 1 ? 'lección' : 'lecciones'}`}>{n}</b>
+                  {/* La etapa sin lecciones queda en el proceso, sin un «0» al lado. */}
+                  {n > 0 ? <b className="tnum" aria-label={`${n} ${n === 1 ? 'lección' : 'lecciones'}`}>{n}</b> : <span className="sr-only">, sin lecciones</span>}
                 </button>
               </li>
             );

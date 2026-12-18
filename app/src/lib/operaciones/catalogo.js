@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -296,6 +296,40 @@ const definiciones = [
       return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nota });
     },
     resumen: (a, d) => `${a.nota.trim() ? 'Instrucciones en' : 'Quitar instrucciones de'} «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  {
+    nombre: 'actividad.asignar',
+    grupo: 'plan',
+    titulo: 'Cambiar quién hace una actividad',
+    descripcion: 'Reemplaza los responsables de una macro o micro por las personas indicadas (ids del equipo activo). No toca fechas ni avance.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, responsableIds: IDS }, ['tipo', 'id', 'responsableIds']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const ids = personasValidas(d, a.responsableIds);
+      if (!ids.length) falla('Indica al menos una persona activa del equipo', 'invalida');
+      const antes = [...(actual.responsableIds ?? [])].sort().join(',');
+      if (antes === [...ids].sort().join(',')) falla('La actividad ya tiene esos responsables', 'sin_efecto');
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] });
+    },
+    resumen: (a, d) => `Cambiar quién hace «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  {
+    nombre: 'proyecto.ajustar',
+    grupo: 'plan',
+    titulo: 'Cambiar la fecha de cierre o la etapa de un proyecto',
+    descripcion: 'Cambia la fecha de cierre (deadline) y/o la etapa del estudio de un proyecto en curso. No toca nada más del proyecto.',
+    camposProyecto: ['deadline', 'etapaEstudio', 'etapaEstudioRevisionPendiente', 'etapaEstudioOrigen', 'historialEtapasEstudio'],
+    esquema: objeto({ proyectoId: ID, deadline: DIA, etapaEstudio: { type: 'string', enum: [...ETAPAS_ESTUDIO], description: 'Etapa del estudio' } }, ['proyectoId']),
+    construir: (a, d, ctx) => {
+      const p = proyecto(d, a.proyectoId);
+      if (!a.deadline && !a.etapaEstudio) falla('Indica «deadline» o «etapaEstudio»', 'invalida');
+      const pasos = [];
+      if (a.deadline && a.deadline !== p.deadline) pasos.push(mut.updProyecto(p.id, { deadline: a.deadline }));
+      if (a.etapaEstudio && a.etapaEstudio !== p.etapaEstudio) pasos.push(mut.cambiarEtapaEstudio({ proyectoId: p.id, etapaEstudio: a.etapaEstudio, fecha: ctx.hoy }));
+      if (!pasos.length) falla('El proyecto ya tiene esos valores', 'sin_efecto');
+      return (datos) => pasos.reduce((r, paso) => paso(r), datos);
+    },
+    resumen: (a, d) => `Ajustar «${nombreDe(proyecto(d, a.proyectoId))}»${a.deadline ? ` (cierre ${a.deadline})` : ''}${a.etapaEstudio ? ` (etapa ${a.etapaEstudio})` : ''}`,
   },
   {
     nombre: 'actividad.cambiar_estado',

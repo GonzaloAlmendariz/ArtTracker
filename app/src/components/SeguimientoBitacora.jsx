@@ -156,13 +156,14 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
         </div>
       </header>
       <div className="seguimiento-metricas">
-        {!verResueltos && <span><strong className="tnum">{compromisos.length - compromisos.filter(esEspera).length}</strong> {compromisos.length - compromisos.filter(esEspera).length === 1 ? 'compromiso' : 'compromisos'}</span>}
+        {/* Solo cifras que dicen algo: sin «0 vencidos» ni un enlace a «0 resueltos». */}
+        {!verResueltos && compromisos.length > compromisos.filter(esEspera).length && <span><strong className="tnum">{compromisos.length - compromisos.filter(esEspera).length}</strong> {compromisos.length - compromisos.filter(esEspera).length === 1 ? 'compromiso' : 'compromisos'}</span>}
         {!verResueltos && compromisos.some(esEspera) && <span><strong className="tnum">{compromisos.filter(esEspera).length}</strong> en espera</span>}
         <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
-        <span className={resumen.vencidas ? 'is-alerta' : ''}><strong className="tnum">{resumen.vencidas}</strong> vencidos</span>
-        <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
+        {resumen.vencidas > 0 && <span className="is-alerta"><strong className="tnum">{resumen.vencidas}</strong> {resumen.vencidas === 1 ? 'vencido' : 'vencidos'}</span>}
+        {(verResueltos || resumen.resueltas > 0) && <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
           <strong className="tnum">{resumen.resueltas}</strong> {verResueltos ? 'ver abiertos' : 'resueltos'}
-        </button>
+        </button>}
       </div>
 
       <div className="seguimiento-lista" ref={listaRef}>
