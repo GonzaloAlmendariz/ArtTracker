@@ -210,9 +210,55 @@ const patronesFechaDe = () => (patronesFecha ??= [
     modo: 'anotar',
   },
   {
-    patron: /\ben\s+(\d{1,3}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince)\s+(dias?|semanas?)\b/g,
+    // «A fines de la próxima semana», «a fin de esta semana»: el viernes.
+    patron: /\b(?:a\s+)?fin(?:es|al)?\s+de\s+(?:la\s+)?(esta|(?:la\s+)?(?:proxima|siguiente|otra))\s+semana\b/g,
+    resolver: (m, fecha) => {
+      const dia = diaDeSemana(fecha);
+      const viernes = addDays(fecha, (5 - dia + 7) % 7);
+      return m[1] === 'esta' ? (dia === 6 || dia === 0 ? null : viernes) : addDays(fecha, ((5 - dia + 7) % 7) + (dia === 6 || dia === 0 ? 0 : 7));
+    },
+    modo: 'anotar',
+  },
+  {
+    // «A mediados de enero» (el 15) y «a principios / inicios de enero» (el
+    // primer día hábil). Se anota: es una lectura, no una fecha dicha.
+    patron: new RegExp(String.raw`\b(mediados|principios|inicios|comienzos)\s+de(?:l\s+mes\s+de)?\s+(${MES_PATRON})\b`, 'g'),
+    resolver: (m, fecha) => {
+      const mes = MES_DE.get(m[2]);
+      if (m[1] === 'mediados') return conAnio(fecha, mes, 15);
+      const primero = conAnio(fecha, mes, 1);
+      if (!primero) return null;
+      const dia = diaDeSemana(primero);
+      // El 1 de enero no es hábil: se pasa al 2 (o al lunes).
+      const base = primero.slice(5) === '01-01' ? addDays(primero, 1) : primero;
+      const d = base === primero ? dia : diaDeSemana(base);
+      return d === 6 ? addDays(base, 2) : d === 0 ? addDays(base, 1) : base;
+    },
+    modo: 'anotar',
+  },
+  {
+    // Lo que ya pasó: «ayer», «el martes pasado». Sin esto «el martes
+    // pasado» se leía como el martes que viene.
+    patron: new RegExp(String.raw`\b(?:(${DIAS_SEMANA.join('|')})\s+pasado|ayer)\b`, 'g'),
+    resolver: (m, fecha) => {
+      if (!m[1]) return addDays(fecha, -1);
+      const indice = DIAS_SEMANA.indexOf(m[1]);
+      return addDays(fecha, -(((diaDeSemana(fecha) - indice + 7) % 7) || 7));
+    },
+    modo: 'anotar',
+  },
+  {
+    patron: /\b(?:en|dentro\s+de)\s+(\d{1,3}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince)\s+(dias?|semanas?|mes(?:es)?)\b/g,
     resolver: (m, fecha) => {
       const cantidad = NUMEROS[m[1]] ?? Number(m[1]);
+      if (/^mes/.test(m[2])) {
+        // «En un mes»: el mismo día del mes que toca (o su último día).
+        const [a, mm, d] = fecha.split('-').map(Number);
+        const total = mm - 1 + cantidad;
+        const anio = a + Math.floor(total / 12);
+        const mes = (total % 12) + 1;
+        return iso(anio, mes, Math.min(d, ultimoDiaDelMes(anio, mes)));
+      }
       return sugerenciasDeFecha(`en ${cantidad} ${m[2]}`, fecha)[0]?.valor ?? null;
     },
     modo: 'anotar',
@@ -240,7 +286,7 @@ const patronesFechaDe = () => (patronesFecha ??= [
     contada: true,
   },
   {
-    patron: new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})(?:\s+(\d{1,2}))?(\s+de\s+la\s+(?:proxima|siguiente)\s+semana|\s+(?:proximo|que\s+viene))?\b`, 'g'),
+    patron: new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})(?:\s+(\d{1,2}))?(\s+de\s+la\s+(?:proxima|siguiente|otra)\s+semana|\s+(?:proximo|que\s+viene))?\b`, 'g'),
     resolver: (m, fecha, texto) => {
       // «Los lunes» es una costumbre, no una fecha.
       if (/\blos\s+$/.test(texto.slice(Math.max(0, m.index - 5), m.index))) return null;

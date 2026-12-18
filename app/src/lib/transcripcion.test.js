@@ -656,3 +656,18 @@ test('un día del mes con preposición y «fin de año»', () => {
   // Con mes dicho, manda la fecha completa.
   assert.deepEqual(valor('para el 8 de enero'), ['2027-01-08']);
 });
+
+test('más formas de decir una fecha: pasado, mediados, principios, fin de la próxima semana, dentro de', () => {
+  const valor = (t, hoy = '2026-12-18') => fechasDeTexto(t, hoy).filter((f) => f.clase === 'fecha').map((f) => f.valor);
+  assert.deepEqual(valor('el martes pasado'), ['2026-12-15']);
+  assert.deepEqual(valor('ayer'), ['2026-12-17']);
+  assert.deepEqual(valor('a mediados de enero'), ['2027-01-15']);
+  // El 1 de enero no es hábil y el 2 cae sábado: lunes 4.
+  assert.deepEqual(valor('a principios de enero'), ['2027-01-04']);
+  assert.deepEqual(valor('a inicios de febrero'), ['2027-02-01']);
+  assert.deepEqual(valor('a fines de la próxima semana'), ['2026-12-25']);
+  assert.deepEqual(valor('a fin de esta semana', '2026-12-15'), ['2026-12-18']);
+  assert.deepEqual(valor('dentro de 2 semanas'), ['2027-01-01']);
+  assert.deepEqual(valor('en un mes'), ['2027-01-18']);
+  assert.deepEqual(valor('el miércoles de la otra semana', '2026-12-14'), ['2026-12-23']);
+});
