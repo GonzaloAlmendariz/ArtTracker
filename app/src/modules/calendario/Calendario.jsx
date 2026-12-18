@@ -123,10 +123,18 @@ function Piezas({ items }) {
   ));
 }
 // Tooltip de un evento: una línea por dato.
-const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
+// «Tablas de Acreditación · Entrega final»: una micro dice de qué macro es.
+const nombreDeEvento = (evento) => (evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo);
+const tituloDeEvento = (evento, fuente, estado) => [
+  evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo,
+  rangoTexto(evento),
+  evento.quienes?.length ? evento.quienes.join(', ') : null,
+  `${fuente}. ${estado}`,
+].filter(Boolean).join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
-  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable', 'revision'].includes(evento.sourceKind) || evento.esEntregable || evento.eventoDelPlan;
+  // Las macros también (dueño, 18 dic): son los días que a cada uno le toma algo.
+  if (filtro === 'operativo') return ['evento', 'externo', 'macro', 'micro', 'deadline', 'compromiso', 'entregable', 'revision'].includes(evento.sourceKind) || evento.esEntregable || evento.eventoDelPlan;
   if (filtro === 'reuniones') return ['evento', 'externo'].includes(evento.sourceKind);
   if (filtro === 'cronograma') return ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   return ['entregable', 'deadline', 'revision'].includes(evento.sourceKind) || evento.esEntregable;
@@ -276,11 +284,14 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
       data-destacable={evento.id}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
       title={tituloDeEvento(evento, fuente, estadoLabel)}
-      aria-label={`${evento.titulo}, ${rangoTexto(evento)}. ${contextoAccesible}${conflicto ? ' Tiene un cruce de horario.' : ''}`}
+      aria-label={`${evento.macroNombre ? `${evento.macroNombre}, ` : ''}${evento.titulo}${evento.quienes?.length ? `, de ${evento.quienes.join(' y ')}` : ''}, ${rangoTexto(evento)}. ${contextoAccesible}${conflicto ? ' Tiene un cruce de horario.' : ''}`}
     >
       <Glifo className="cal-event-glyph" aria-hidden="true" />
       {evento.horaInicio && <time className="tnum">{evento.horaInicio}</time>}
-      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}</span>
+      {/* La micro primero (es lo que distingue en una celda angosta) y luego
+          de qué macro es, más suave: «Entrega final · Tablas de Acreditación». */}
+      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro"> · {evento.macroNombre}</span>}</span>
+      {evento.quienes?.length > 0 && <small className="cal-event-quien">{evento.quienes.length > 2 ? `${evento.quienes[0]} y ${evento.quienes.length - 1} más` : evento.quienes.join(' y ')}</small>}
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
   );
@@ -714,6 +725,40 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
   );
 }
 
+// Nota opcional de un evento, una macro o una micro (dueño, 18 dic: «poder
+// detallar las cosas o agregar notas a cada evento»). Se escribe aquí mismo;
+// en un evento es su detalle, en el plan queda en la actividad.
+function NotaDelEvento({ texto = '', onGuardar }) {
+  const [borrador, setBorrador] = useState(null);
+  const guardar = () => { onGuardar(borrador.trim()); setBorrador(null); };
+  if (borrador !== null) {
+    return (
+      <div className="cal-nota-editor">
+        <textarea className="input" rows={3} value={borrador} autoFocus maxLength={2000}
+          aria-label="Nota" placeholder="Qué hay que tener en cuenta, acuerdos, enlaces…"
+          onChange={(e) => setBorrador(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setBorrador(null); }
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); guardar(); }
+          }} />
+        <div className="cal-periodo-botones">
+          <button type="button" className="cal-feriado-cancel" onClick={() => setBorrador(null)}>Cancelar</button>
+          <button type="button" className="cal-feriado-confirm" onClick={guardar}>Guardar nota</button>
+        </div>
+      </div>
+    );
+  }
+  if (!texto) {
+    return <button type="button" className="cal-nota-agregar" onClick={() => setBorrador('')}><IconAgregar aria-hidden="true" />Agregar una nota</button>;
+  }
+  return (
+    <div className="cal-nota">
+      <p className="cal-detalle-texto">{texto}</p>
+      <button type="button" className="cal-text-link" onClick={() => setBorrador(texto)}>Cambiar nota</button>
+    </div>
+  );
+}
+
 // Periodos y fechas para tener presentes (dueño, 18 dic): «del 21 al 10 de
 // enero, baja carga; el 11 volvemos». Se marcan desde el día elegido, al pie
 // del panel, igual de discretos que el feriado. Quitar deja Deshacer.
@@ -796,7 +841,7 @@ function TiraSemana({ dias, ancla, conteo, onElegir }) {
   );
 }
 
-function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, onGuardarNota, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida
@@ -831,7 +876,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
                   onClick={() => onSelect(item)} aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
                   <i aria-hidden="true" />
                   <span>
-                    <strong>{item.titulo}</strong>
+                    <strong>{nombreDeEvento(item)}</strong>
                     <small><Piezas items={[item.horaInicio || 'Todo el día', tipoEventoLabel(item), proyecto?.nombre]} /></small>
                   </span>
                   <IconSiguiente aria-hidden="true" />
@@ -876,7 +921,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
                   Coordinación): el proyecto es el título y «Fecha final» va abajo. */}
               {item.sourceKind === 'deadline' && proyecto
                 ? <span><strong>{proyecto.nombre}</strong><small><b className="tnum">Fecha final el {fmtCorto(item.fechaInicio)}</b></small></span>
-                : <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` a las ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
+                : <span><strong>{nombreDeEvento(item)}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` a las ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
               <IconSiguiente aria-hidden="true" />
             </button>;
           })}</div> : <EmptyState variant="compact" Icon={IconCalendario} title="Nada próximo" description="No hay eventos en este periodo con los filtros actuales." />}
@@ -912,7 +957,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
     <DetailPanel
       className="cal-inspector"
       eyebrow={<span className="cal-kind" style={{ '--event-color': colorPintado(evento.color) }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
-      title={esFechaFinal ? proyecto.nombre : evento.titulo}
+      title={esFechaFinal ? proyecto.nombre : evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo}
       onClose={onClose}
     >
 
@@ -972,7 +1017,12 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         {evento.reunionParticular?.agenda?.length > 0 && <div><dt><IconListaTareas aria-hidden="true" />Agenda</dt><dd>
           <ol className="cal-agenda-puntos">{evento.reunionParticular.agenda.map((punto) => <li key={punto.id}>{punto.titulo}</li>)}</ol>
         </dd></div>}
-        {evento.descripcion && !evento.reunionParticular && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd className="cal-detalle-texto">{evento.descripcion}</dd></div>}
+        {/* Nota opcional, editable aquí mismo en eventos propios, macros y micros. */}
+        {onGuardarNota && !comite && !evento.reunionParticular && (editable || ['macro', 'micro'].includes(evento.sourceKind))
+          ? <div><dt><IconDescripcion aria-hidden="true" />Nota</dt><dd>
+            <NotaDelEvento key={evento.id} texto={editable ? evento.descripcion : evento.nota} onGuardar={(texto) => onGuardarNota(evento, texto)} />
+          </dd></div>
+          : evento.descripcion && !evento.reunionParticular && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd className="cal-detalle-texto">{evento.descripcion}</dd></div>}
         {evento.ubicacion && <div><dt><IconUbicacion aria-hidden="true" />Ubicación</dt><dd>{evento.ubicacion}</dd></div>}
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>
@@ -1173,6 +1223,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       mensaje: `El ${fmtLargo(fecha)} dejó de ser feriado`,
       uniqueID: 'feriado',
     });
+  };
+  const guardarNota = (evento, texto) => {
+    const cambio = evento.sourceKind === 'evento' ? mut.updEvento(evento.sourceId, { descripcion: texto })
+      : evento.sourceKind === 'macro' ? mut.updMacro(evento.sourceId, { nota: texto })
+        : mut.updMicro(evento.sourceId, { nota: texto });
+    mutate(cambio);
+    toast({ body: texto ? 'Nota guardada' : 'Nota quitada', uniqueID: 'nota-evento' });
   };
   const marcarPeriodo = (periodo) => {
     mutate(mut.marcarPeriodo(periodo));
@@ -1747,7 +1804,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         }));
                         const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
                         if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} onGuardarNota={guardarNota} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                         reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                         verVinculado: abrirComiteVinculado,
                         exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
@@ -2149,8 +2206,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       ? <><b>{e.horaInicio}</b>{e.horaFin && <small>{e.horaFin}</small>}</>
                       : <small>Todo el día</small>}</span>
                     <span className="cal-agenda-glyph" aria-hidden="true"><Glifo /></span>
-                    <span className="cal-agenda-copy"><strong>{e.titulo}</strong><small><Piezas items={[
+                    <span className="cal-agenda-copy"><strong>{nombreDeEvento(e)}</strong><small><Piezas items={[
                       p?.nombre,
+                      e.quienes?.length ? e.quienes.join(' y ') : null,
                       fuenteEventoLabel(e),
                       tipoEventoLabel(e),
                       e.fechaFin > fecha ? `hasta el ${fmtCorto(e.fechaFin)}` : null,

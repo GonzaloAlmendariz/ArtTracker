@@ -1255,3 +1255,26 @@
 .cal-periodo-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .cal-agenda-periodo { display: inline-flex; align-self: flex-start; margin-top: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
+
+/* De qué macro es una micro y quién la hace (dueño, 18 dic: «Entrega final
+   ¿de qué?»). La macro va delante, más suave; la persona al final. */
+.cal-event-macro { font-weight: 500; opacity: .78; }
+.cal-event-quien { order: 3; flex: none; margin-left: auto; color: var(--text-soft); font-weight: 500; white-space: nowrap; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event-quien { color: var(--text-faint); }
+/* En celdas angostas el nombre de la persona cede: sigue en el globo y el detalle. */
+@container cal-mes (max-width: 1250px) {
+  .cal-month-segment[data-days="1"] .cal-event-quien { display: none; }
+}
+
+/* Nota opcional del evento, la macro o la micro. */
+.cal-nota { display: grid; gap: var(--space-1); justify-items: start; }
+.cal-nota > p { margin: 0; font-size: inherit; line-height: inherit; }
+.cal-nota-editor { display: grid; gap: var(--space-2); }
+.cal-nota-editor textarea { width: 100%; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
+.cal-nota-agregar {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: none;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; cursor: pointer;
+}
+.cal-nota-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.cal-nota-agregar:hover, .cal-nota-agregar:focus-visible { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
