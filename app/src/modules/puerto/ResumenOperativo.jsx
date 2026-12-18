@@ -1,9 +1,10 @@
-// Panorama › Cómo van: qué decir cuando preguntan «¿cómo van
-// tus proyectos?». Arriba, la frase de apertura de la cartera y desde cuándo
-// se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
-// qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
+// Proyectos › Cómo van: para preparar la reunión de estatus. Arriba, desde
+// cuándo se cuenta y qué se movió; debajo, una fila por proyecto con etapa,
+// avance y cierre, y al abrirla, qué pasó, qué viene y qué falta. Solo
+// lectura: nada se edita aquí. Sin frases de relleno ni conteos en cero
+// (Gonzalo, 18 dic: «lenguaje AI slop»).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { addDays, diffDays, fmtCorto } from '../../lib/domain.js';
+import { addDays, diffDays, ETAPA_ESTUDIO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { fechaCercana, fechaDeReferencia, gruposDelResumen, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
@@ -12,16 +13,17 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import { IconAnterior, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos, IconSiguiente } from '../../lib/icons.js';
 import './resumen-operativo.css';
-import { colorPintado } from '../../lib/colorProyecto.js';
+import { MarcaEstado } from '../../components/Estado.jsx';
 
-const NIVELES = [
-  { id: 'estable', label: 'Van bien' },
-  { id: 'vigilado', label: 'Con observaciones' },
-  { id: 'comprometido', label: 'En riesgo' },
-  { id: 'critico', label: 'En situación crítica' },
-  { id: 'pausa', label: 'En pausa', soloSiHay: true },
-];
+// Mismo tono que Todos los proyectos: la salud se dice con tono, ícono y palabra.
+const TONO_SALUD = { estable: 'hecho', vigilado: 'por-vencer', comprometido: 'vencido', critico: 'vencido', pausa: 'espera' };
 
+function textoCierre(deadline, hoy) {
+  if (!deadline) return { fecha: 'Sin fecha', resto: null };
+  const dias = diffDays(hoy, deadline);
+  const resto = dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : dias > 0 ? `en ${dias} días` : `venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}`;
+  return { fecha: fmtCorto(deadline), resto, vencida: dias < 0 };
+}
 function Bloque({ titulo, vacio, mas = 0, children }) {
   return (
     <section className="resumen-bloque">
@@ -36,18 +38,15 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
     <div className="resumen-detalle" id={id}>
-      <Bloque titulo="Estado">
+      <Bloque titulo="Cómo va">
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
-          <div><dt>Avance</dt><dd><b className="tnum">{salud.avance.real} %</b>{salud.avance.esperado !== null && <span className="tnum">se esperaba {salud.avance.esperado} %</span>}</dd></div>
-          {proyecto.fechaFinal.actual && (
+          {/* La fecha final ya está en la fila: aquí solo si se movió frente al plan aprobado. */}
+          {proyecto.fechaFinal.actual && proyecto.fechaFinal.dias !== 0 && (
             <div><dt>Fecha final</dt><dd>
-              <b className="tnum">{fmtCorto(proyecto.fechaFinal.actual)}</b>
-              {proyecto.fechaFinal.dias !== 0 && (
-                <span className="tnum" data-movida={proyecto.fechaFinal.dias > 0 ? 'postergada' : 'adelantada'}>
-                  {proyecto.fechaFinal.dias > 0 ? 'se postergó' : 'se adelantó'} {Math.abs(proyecto.fechaFinal.dias)} {Math.abs(proyecto.fechaFinal.dias) === 1 ? 'día' : 'días'} frente al plan aprobado ({fmtCorto(proyecto.fechaFinal.aprobada)})
-                </span>
-              )}
+              <span className="tnum" data-movida={proyecto.fechaFinal.dias > 0 ? 'postergada' : 'adelantada'}>
+                {proyecto.fechaFinal.dias > 0 ? 'Se postergó' : 'Se adelantó'} {Math.abs(proyecto.fechaFinal.dias)} {Math.abs(proyecto.fechaFinal.dias) === 1 ? 'día' : 'días'}; el plan aprobado decía {fmtCorto(proyecto.fechaFinal.aprobada)}
+              </span>
             </dd></div>
           )}
           {/* Con alertas, «Pendientes» ya dice qué hacer; sin ellas, esta es la guía. */}
@@ -56,7 +55,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           )}
         </dl>
       </Bloque>
-      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos registrados en este periodo" mas={paso.mas}>
+      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos en este periodo" mas={paso.mas}>
         {(paso.items.length > 0 || paso.conversado) ? (
           <>
             {paso.conversado && (
@@ -80,7 +79,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </>
         ) : null}
       </Bloque>
-      <Bloque titulo="Próximas dos semanas" vacio="Nada programado en las próximas dos semanas" mas={viene.mas}>
+      <Bloque titulo="Próximas dos semanas" vacio="Nada programado" mas={viene.mas}>
         {viene.items.length > 0 ? (
           <ul className="resumen-lista">
             {viene.items.map((item, indice) => (
@@ -92,7 +91,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </ul>
         ) : null}
       </Bloque>
-      <Bloque titulo="Pendientes" vacio="Nada urgente que decidir" mas={necesita.mas}>
+      <Bloque titulo="Pendientes" vacio="Nada pendiente" mas={necesita.mas}>
         {necesita.items.length > 0 ? (
           <ul className="resumen-lista resumen-necesita">
             {necesita.items.map((item, indice) => (
@@ -166,7 +165,6 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
       // Sin almacenamiento de sesión: solo se pierde el recuerdo.
     }
   }, [abiertos, proyectos]);
-  const semanasDelPeriodo = Math.max(1, Math.round(diffDays(referencia.desde, hoy) / 7));
   const miOrden = orden === 'mio';
   const referenciaTexto = referencia.origen === 'reunion'
     ? `desde la reunión del ${fmtCorto(referencia.desde)}`
@@ -197,6 +195,10 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
   const grupos = gruposDelResumen(proyectos, orden, resumen.hoy);
   const filaDeProyecto = (proyecto, indice) => {
     const abierto = abiertos.has(proyecto.proyectoId);
+    const { real, esperado } = proyecto.salud.avance;
+    const atrasado = esperado !== null && esperado - real >= 5;
+    const cierre = textoCierre(proyecto.deadline, resumen.hoy);
+    const etapa = ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Sin etapa';
     return (
       <li
         key={proyecto.proyectoId}
@@ -204,7 +206,6 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
         data-nivel={proyecto.salud.nivel}
         data-abierto={abierto || undefined}
         data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
-        style={proyecto.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
         draggable={miOrden}
         onDragStart={miOrden ? (event) => {
           arrastradoRef.current = proyecto.proyectoId;
@@ -233,31 +234,41 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             </span>
           )}
           <h2 className="resumen-proyecto-titulo">
-          <button
-            type="button"
-            className="resumen-proyecto-cabeza"
-            aria-expanded={abierto}
-            aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
-            onClick={() => alternar(proyecto.proyectoId)}
-          >
-            <IconDesplegar className="resumen-chev" aria-hidden="true" />
-            <span className="resumen-proyecto-icono">
-              <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
-            </span>
-            <span className="resumen-proyecto-nombre">
-              <strong>{proyecto.nombre}</strong>
-              {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
-            </span>
-            <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
-            {/* Piezas a la vista; el lector de pantalla oye la frase entera. */}
-            <span className="resumen-frase">
-              <span className="sr-only">{proyecto.salud.label}. {proyecto.detalleFrase}</span>
-              {proyecto.piezasFrase.map((pieza) => <span key={pieza} aria-hidden="true">{pieza}</span>)}
-            </span>
-          </button>
+            <button
+              type="button"
+              className="resumen-proyecto-cabeza"
+              aria-expanded={abierto}
+              aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
+              onClick={() => alternar(proyecto.proyectoId)}
+            >
+              <IconDesplegar className="resumen-chev" aria-hidden="true" />
+              <span className="resumen-proyecto-principal">
+                <span className="resumen-proyecto-nombre">
+                  <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
+                  <strong>{proyecto.nombre}</strong>
+                  <span className="resumen-proyecto-etiquetas">
+                    {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
+                    <MarcaEstado tono={TONO_SALUD[proyecto.salud.nivel] ?? 'pendiente'}>{proyecto.salud.label}</MarcaEstado>
+                  </span>
+                </span>
+                {proyecto.salud.principal && <span className="resumen-proyecto-motivo">{proyecto.salud.principal}</span>}
+              </span>
+              <span className="resumen-celda resumen-etapa"><span className="resumen-celda-rotulo">Etapa </span>{etapa}</span>
+              <span className="resumen-celda resumen-avance" data-atrasado={atrasado || undefined}>
+                <span className="resumen-progreso" aria-hidden="true">
+                  <span className="resumen-progreso-real" style={{ width: `${Math.min(100, real)}%` }} />
+                  {atrasado && <span className="resumen-progreso-esperado" style={{ left: `${Math.min(100, esperado)}%` }} />}
+                </span>
+                <span className="tnum"><span className="resumen-celda-rotulo">Avance </span>{real} %{atrasado && <small> de {esperado} % esperado</small>}</span>
+              </span>
+              <span className="resumen-celda resumen-cierre tnum" data-vencida={cierre.vencida || undefined}>
+                <span className="resumen-celda-rotulo">Cierra </span>{cierre.fecha}{cierre.resto && <small>{cierre.resto}</small>}
+              </span>
+            </button>
           </h2>
-          <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
-            Ver proyecto<IconPasaA aria-hidden="true" />
+          <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)}
+            aria-label={`Ver el proyecto ${proyecto.nombre}`} title="Ver proyecto">
+            <IconPasaA aria-hidden="true" />
           </button>
         </div>
         {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} hoy={resumen.hoy} />}
@@ -267,110 +278,74 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
 
   return (
     <div className="resumen-operativo">
-      <aside className="resumen-apertura" aria-label="Resumen de la cartera">
-        <div className="resumen-apertura-texto">
-          <span className="micro-label resumen-apertura-etiqueta">Para empezar</span>
-          <p className="resumen-apertura-frase">
-            {resumen.aperturaCorta === resumen.apertura ? resumen.apertura : (
-              <>
-                <span className="resumen-apertura-larga">{resumen.apertura}</span>
-                <span className="resumen-apertura-corta" aria-hidden="true">{resumen.aperturaCorta}</span>
-              </>
+      {proyectos.length > 0 && (
+        <div className="resumen-barra">
+          <div className="resumen-periodo" role="group" aria-label="Periodo de «Qué pasó»">
+            <span className="resumen-barra-rotulo">Qué pasó</span>
+            <div className="resumen-periodo-control">
+              <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana" title="Una semana más atrás"
+                disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => moverPeriodo(1)}>
+                <IconAnterior aria-hidden="true" />
+              </button>
+              <span className="resumen-periodo-texto tnum" aria-live="polite">
+                {/* Desde la reunión, el periodo no es «la última semana» (puede
+                    ser de 3 días o de 10): se nombra la reunión. */}
+                {semanasExtra === 0 && referencia.origen === 'reunion'
+                  ? `desde la reunión del ${fmtCorto(referencia.desde)}`
+                  : `desde el ${fmtCorto(referencia.desde)}`}
+              </span>
+              <button ref={acortarRef} type="button" className="resumen-periodo-paso" aria-label="Acortar una semana" title="Una semana menos"
+                disabled={semanasExtra === 0} onClick={() => moverPeriodo(-1)}>
+                <IconSiguiente aria-hidden="true" />
+              </button>
+            </div>
+            <p className="resumen-movimientos">{resumen.movimientos ?? 'Sin movimientos'}</p>
+          </div>
+          <div className="resumen-lista-acciones">
+            {onCambiarOrden && (
+              <label className="resumen-orden-selector">
+                <span>Ordenar por</span>
+                <select className="select" value={orden} onChange={(event) => onCambiarOrden(event.target.value)}>
+                  {ORDENES_RESUMEN.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.label}</option>)}
+                </select>
+              </label>
             )}
-          </p>
-          {resumen.avanceDesde && <p className="resumen-apertura-desde">{resumen.avanceDesde}</p>}
-        </div>
-        <ul className="resumen-conteo" aria-label="Proyectos por salud">
-          {NIVELES.filter((nivel) => !nivel.soloSiHay || resumen.conteo[nivel.id]).map((nivel) => (
-            <li key={nivel.id} data-nivel={nivel.id} data-vacio={!resumen.conteo[nivel.id] || undefined}>
-              <b className="tnum">{resumen.conteo[nivel.id] ?? 0}</b><span>{nivel.label}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="resumen-periodo" role="group" aria-label="Periodo de «Qué pasó»">
-          <span className="micro-label">Qué pasó en</span>
-          <div className="resumen-periodo-control">
-            <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana"
-              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => moverPeriodo(1)}>
-              <IconAnterior aria-hidden="true" />
-            </button>
-            <span className="resumen-periodo-texto" aria-live="polite">
-              {/* Desde la reunión, el periodo no es «la última semana» (puede ser
-                  de 3 días o de 10): se nombra la reunión y su fecha va abajo. */}
-              {semanasExtra === 0 && referencia.origen === 'reunion' ? (
-                <>
-                  <b>{referencia.reunionHoy ? 'Desde la reunión anterior' : 'Desde la última reunión'}</b>
-                  <small className="tnum">Reunión de estatus del {fmtCorto(referencia.desde)}</small>
-                </>
-              ) : (
-                <>
-                  <b>{semanasDelPeriodo === 1 ? 'La última semana' : `Las últimas ${semanasDelPeriodo} semanas`}</b>
-                  <small className="tnum">Desde el {fmtCorto(referencia.desde)}</small>
-                </>
-              )}
-            </span>
-            <button ref={acortarRef} type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
-              disabled={semanasExtra === 0} onClick={() => moverPeriodo(-1)}>
-              <IconSiguiente aria-hidden="true" />
+            <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
+              {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
             </button>
           </div>
-          {referenciaBase.origen === 'semana' && semanasExtra === 0 && (
-            <p className="resumen-periodo-nota">Aún no hay reuniones de estatus registradas</p>
-          )}
         </div>
-      </aside>
+      )}
 
-      <div className="resumen-principal">
-      {proyectos.length > 0 && <div className="resumen-lista-cabecera">
-        <p>
-          {miOrden
-            ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas'
-            : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita'}
-        </p>
-        <div className="resumen-lista-acciones">
-          {onCambiarOrden && (
-            <label className="resumen-orden-selector">
-              <span>Ordenar por</span>
-              <select className="select" value={orden} onChange={(event) => onCambiarOrden(event.target.value)}>
-                {ORDENES_RESUMEN.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.label}</option>)}
-              </select>
-            </label>
-          )}
-          <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
-            {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
-          </button>
-        </div>
-      </div>}
-
-      {proyectos.length > 0 && (grupos ? (
-        <div className="resumen-grupos">
-          {grupos.map((grupo) => (
-            <section key={grupo.id} className="resumen-grupo" aria-labelledby={`resumen-grupo-${grupo.id}`}>
+      {proyectos.length > 0 && (
+        <section className="resumen-tabla" aria-label="Proyectos a tu cargo" data-orden-propio={miOrden || undefined}>
+          <div className="resumen-cabecera" aria-hidden="true">
+            <span>Proyecto</span><span>Etapa</span><span>Avance</span><span>Cierra</span>
+          </div>
+          {miOrden && <p className="resumen-guia">Arrastra o usa las flechas para dejarlos en el orden en que los presentas.</p>}
+          {grupos ? grupos.map((grupo) => (
+            <div key={grupo.id} className="resumen-grupo" role="group" aria-labelledby={`resumen-grupo-${grupo.id}`}>
               <h3 className="resumen-grupo-titulo" id={`resumen-grupo-${grupo.id}`}>
-                <span className="resumen-grupo-rotulo">
-                  {grupo.titulo}
-                  <span className="tnum" aria-label={`${grupo.proyectos.length} ${grupo.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}>{grupo.proyectos.length}</span>
-                </span>
+                {grupo.titulo} <span className="tnum">{grupo.proyectos.length}</span>
               </h3>
               <ol className="resumen-proyectos">
                 {grupo.proyectos.map((proyecto) => filaDeProyecto(proyecto, proyectos.indexOf(proyecto)))}
               </ol>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <ol className="resumen-proyectos">
-          {proyectos.map(filaDeProyecto)}
-        </ol>
-      ))}
+            </div>
+          )) : (
+            <ol className="resumen-proyectos">
+              {proyectos.map(filaDeProyecto)}
+            </ol>
+          )}
+        </section>
+      )}
       {proyectos.length === 0 && (
         <EmptyState
           Icon={IconProyectos}
           title="Aún no hay proyectos a tu cargo"
-          description="Cuando registres un proyecto, aquí verás cómo va, qué pasó desde la última reunión y qué necesita."
+          description="Los proyectos en ejecución aparecen aquí."
         />
       )}
-      </div>
     </div>
   );
 }
