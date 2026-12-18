@@ -107,3 +107,45 @@ export function esErrorDeCargaDeModulo(error) {
   const texto = String(error.message ?? error);
   return CARGA_FALLIDA.some((patron) => patron.test(texto));
 }
+
+// --- ¿Hay una versión nueva publicada? ---
+// Tras publicar, una pestaña abierta con la versión anterior puede fallar al
+// abrir una sección de formas que no siempre dicen «no se pudo descargar»
+// (piezas de dos versiones mezcladas). La app publicada arranca con un único
+// script de entrada (assets/index-<hash>.js): si el index.html del servidor
+// apunta a otro, esta pestaña es vieja y lo que corresponde es recargar.
+const SCRIPT_MODULO = /<script\b[^>]*\btype=["']module["'][^>]*>/gi;
+const ATRIBUTO_SRC = /\bsrc=["']([^"']+)["']/i;
+
+export function scriptDeEntrada(html) {
+  for (const etiqueta of String(html ?? '').match(SCRIPT_MODULO) ?? []) {
+    const src = ATRIBUTO_SRC.exec(etiqueta)?.[1];
+    if (src) return src;
+  }
+  return null;
+}
+
+const nombreDeArchivo = (ruta) => String(ruta ?? '').split(/[?#]/)[0].split('/').pop();
+
+export async function hayVersionNueva({
+  fetchImpl = globalThis.fetch?.bind(globalThis),
+  doc = globalThis.document,
+  ubicacion = globalThis.location,
+  ahora = Date.now,
+} = {}) {
+  try {
+    if (!fetchImpl || !/^https?:$/.test(ubicacion?.protocol ?? '')) return false;
+    const actual = doc?.querySelector?.('script[type="module"][src]')?.getAttribute('src');
+    if (!actual || !/\/assets\//.test(actual)) return false; // en desarrollo no hay versiones
+    // Con una marca en la consulta: la app guardada para usarse sin red
+    // (sw.js) respondería «/» con el index.html de la versión vieja.
+    const pedido = new URL('/', ubicacion.href);
+    pedido.searchParams.set('version', String(ahora()));
+    const respuesta = await fetchImpl(pedido.href, { cache: 'no-store', credentials: 'same-origin' });
+    if (!respuesta?.ok) return false;
+    const nuevo = scriptDeEntrada(await respuesta.text());
+    return Boolean(nuevo) && nombreDeArchivo(nuevo) !== nombreDeArchivo(actual);
+  } catch {
+    return false;
+  }
+}

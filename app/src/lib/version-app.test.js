@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   VERSION_APP, _olvidarVersionVieja, alCambiarVersionVieja, compararVersiones, esErrorDeCargaDeModulo,
-  marcarVersionVieja, versionAlcanza, versionValida, versionViejaMarcada,
+  hayVersionNueva, marcarVersionVieja, scriptDeEntrada, versionAlcanza, versionValida, versionViejaMarcada,
 } from './version-app.js';
 
 test('las versiones se comparan por número, no como texto', () => {
@@ -67,4 +67,28 @@ test('compararVersiones: la parte previa sigue la precedencia semver', () => {
   assert.equal(compararVersiones('1.2.0-1', '1.2.0-alpha'), -1);
   assert.equal(compararVersiones('1.2.0-rc.1', '1.2.0'), -1);
   assert.equal(versionAlcanza('1.2.0-beta.10', '1.2.0-beta.9'), true);
+});
+
+test('scriptDeEntrada lee el script de módulo del index.html publicado', () => {
+  const html = '<head><script type="module" crossorigin src="./assets/index-CGYPolqj.js"></script><script src="./registrar-sw.js" defer></script></head>';
+  assert.equal(scriptDeEntrada(html), './assets/index-CGYPolqj.js');
+  assert.equal(scriptDeEntrada('<script src="/a.js"></script>'), null);
+  assert.equal(scriptDeEntrada(null), null);
+});
+
+test('hayVersionNueva compara el script de entrada con el del servidor', async () => {
+  const doc = (src) => ({ querySelector: () => ({ getAttribute: () => src }) });
+  const ubicacion = { protocol: 'https:', href: 'https://x.dev/#/proyectos/p1/resumen' };
+  const ahora = () => 7;
+  const servidor = (src, ok = true) => async (url) => {
+    assert.equal(url, 'https://x.dev/?version=7');
+    return { ok, text: async () => `<script type="module" crossorigin src="${src}"></script>` };
+  };
+  assert.equal(await hayVersionNueva({ fetchImpl: servidor('./assets/index-B.js'), doc: doc('https://x.dev/assets/index-A.js'), ubicacion, ahora }), true);
+  assert.equal(await hayVersionNueva({ fetchImpl: servidor('./assets/index-A.js'), doc: doc('./assets/index-A.js'), ubicacion, ahora }), false);
+  assert.equal(await hayVersionNueva({ fetchImpl: servidor('./assets/index-B.js', false), doc: doc('./assets/index-A.js'), ubicacion, ahora }), false);
+  // En desarrollo (sin assets con hash) o en la app de escritorio, nunca.
+  assert.equal(await hayVersionNueva({ fetchImpl: servidor('./assets/index-B.js'), doc: doc('/src/main.jsx'), ubicacion, ahora }), false);
+  assert.equal(await hayVersionNueva({ fetchImpl: servidor('./assets/index-B.js'), doc: doc('./assets/index-A.js'), ubicacion: { protocol: 'file:', href: 'file:///app/index.html' } }), false);
+  assert.equal(await hayVersionNueva({ fetchImpl: async () => { throw new Error('red'); }, doc: doc('./assets/index-A.js'), ubicacion, ahora }), false);
 });
