@@ -25,6 +25,7 @@
   width: 100%; padding: var(--space-3) var(--space-5);
   border: 0; background: transparent; font: inherit; text-align: left; color: var(--text);
 }
+.cartera-tabla--sin-avance .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(16 * var(--space-2)) calc(14 * var(--space-2)); }
 button.cartera-fila { cursor: pointer; }
 button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }

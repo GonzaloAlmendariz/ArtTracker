@@ -1,16 +1,21 @@
 /* Estado semanal — Proyectos. Una tarjeta por estudio: cabeza con su salud y
    dos bloques, lo que cambió y lo trabado. El estado se dice con tono de
    fondo y palabra, sin franjas ni rojo. */
-.semanal-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+/* Cada estudio es una fila de la región, separada por un filete (18 dic):
+   antes era una tarjeta con borde dentro de otra tarjeta. */
+.semanal-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .semanal-fila {
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.6fr) minmax(0, 1.4fr);
   gap: var(--space-3);
   align-items: start;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  padding: var(--space-3) 0;
+}
+.semanal-fila + .semanal-fila { border-top: 1px solid var(--border); }
+/* Sin nada trabado, lo que cambió usa el ancho de las dos columnas. */
+@media (min-width: 861px) {
+  .semanal-fila > .semanal-bloque:nth-child(2):last-child { grid-column: 2 / -1; }
+  .semanal-fila > .semanal-bloque:nth-child(2):not(:has(+ [data-trabado])) { grid-column: 2 / -1; }
 }
 .semanal-fila-cabeza {
   all: unset;
