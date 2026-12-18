@@ -180,3 +180,18 @@ test('una conexión por variables del servidor manda sobre la de la app', async 
   assert.equal(estado.puedeConectar, false);
   assert.equal(estado.desdeLaApp, undefined);
 });
+
+test('cambiar de cuenta no reusa el token de acceso de la cuenta anterior aunque el isolate no lo olvide', async () => {
+  const { tokenDrive } = await import('../src/drive.js');
+  _olvidarToken();
+  const pedidos = [];
+  const fetchImpl = async (_url, opciones) => {
+    const t = new URLSearchParams(opciones.body).get('refresh_token');
+    pedidos.push(t);
+    return Response.json({ access_token: `tok-${t}`, expires_in: 3600 });
+  };
+  const base = { DRIVE_MODO: 'dueno', DRIVE_CLIENT_ID: CLIENTE, DRIVE_CLIENT_SECRET: 's' };
+  assert.equal(await tokenDrive({ ...base, DRIVE_REFRESH_TOKEN: 'cuenta-a' }, { fetchImpl }), 'tok-cuenta-a');
+  assert.equal(await tokenDrive({ ...base, DRIVE_REFRESH_TOKEN: 'cuenta-b' }, { fetchImpl }), 'tok-cuenta-b');
+  assert.deepEqual(pedidos, ['cuenta-a', 'cuenta-b']);
+});

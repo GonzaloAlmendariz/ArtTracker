@@ -63,7 +63,9 @@ export function _olvidarToken() { cacheToken = { clave: '', token: '', hasta: 0 
 export async function tokenDrive(env, { fetchImpl = fetch, ahora = Date.now() } = {}) {
   const modo = modoDrive(env);
   if (!modo) throw new ErrorDrive('sin_configurar', 'Drive no está conectado.');
-  const clave = modo === 'dueno' ? `dueno:${env.DRIVE_CLIENT_ID}` : `sa:${correoCuentaServicio(env)}`;
+  // La clave lleva el token de refresco: al cambiar de cuenta desde la app,
+  // cada isolate nota el cambio aunque no haya pasado por _olvidarToken().
+  const clave = modo === 'dueno' ? `dueno:${env.DRIVE_CLIENT_ID}:${env.DRIVE_REFRESH_TOKEN}` : `sa:${correoCuentaServicio(env)}`;
   if (cacheToken.clave === clave && cacheToken.hasta > ahora + 60_000) return cacheToken.token;
   let cuerpo;
   if (modo === 'cuenta_servicio') {
