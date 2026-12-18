@@ -1,6 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
-import { fmtLargo } from '../../lib/domain.js';
+import { fmtSegunAnio, hoyISO } from '../../lib/domain.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function InsumosCommand({
@@ -71,7 +71,7 @@ export default function InsumosCommand({
               {siguienteEntregable.nombre}
             </Button>
           )}
-          <time className="tnum" dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>
+          <time className="tnum" dateTime={siguienteEntregable.fecha}>{fmtSegunAnio(siguienteEntregable.fecha, hoyISO())}</time>
           <span className="insumos-next-dias">{siguienteTemporal.texto}</span>
         </div>
       )}

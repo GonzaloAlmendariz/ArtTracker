@@ -28,6 +28,7 @@ import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
   fmtLargo,
+  fmtSegunAnio,
   hoyISO,
   rangoMicro,
   responsablesDeEntregable,
@@ -265,7 +266,7 @@ export default function EntregablesLane({
           <span className="micro-label">{estado.label}</span>
           <h3>{entregable.nombre}</h3>
           <p className="tnum">
-            <time dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
+            <time dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
             {temporal.texto && <span> · {temporal.texto}</span>}
           </p>
         </header>
@@ -382,7 +383,7 @@ export default function EntregablesLane({
                   <strong>Cerrado</strong>
                 ) : temporal.plazo ? (
                   <>
-                    <strong className="tnum">{fmtLargo(temporal.plazo.fecha)}</strong>
+                    <strong className="tnum">{fmtSegunAnio(temporal.plazo.fecha, fechaReferencia)}</strong>
                     <span>{temporal.texto}</span>
                   </>
                 ) : (
@@ -406,7 +407,7 @@ export default function EntregablesLane({
                 {/* Lo que dice el panel no se repite: aquí, si cumplieron. */}
                 <span>{rondasRevision > 0
                   ? resumenPuntualidad(entregable)
-                  : claseDe(entregable) === 'cliente' ? `Desde el ${fmtLargo(fechaRevision(entregable))}` : 'Empieza cuando te lo entreguen'}</span>
+                  : claseDe(entregable) === 'cliente' ? `Desde el ${fmtSegunAnio(fechaRevision(entregable), fechaReferencia)}` : 'Empieza cuando te lo entreguen'}</span>
               </dd>
             </div>
             )}
@@ -674,7 +675,8 @@ export default function EntregablesLane({
                     {grupo.tipo !== 'sin' && (
                       <p className="entregables-actividad-cabeza">
                         <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{(vistaDelEquipo ? { macro: 'Actividad', micro: 'Actividad', serie: 'Serie' } : { macro: 'Macro', micro: 'Micro', serie: 'Serie' })[grupo.tipo]}</span>
-                        <strong>{grupo.actividad.nombre}</strong>
+                        {/* Una macro cuyo entregable se llama igual: el nombre ya está en la fila. */}
+                        {!(grupo.tipo === 'macro' && macroRepetidaEn(grupo.actividad.nombre, grupo.entregables)) && <strong>{grupo.actividad.nombre}</strong>}
                         {grupo.tipo !== 'macro' && grupo.macro && !macroRepetidaEn(grupo.macro.nombre, grupo.entregables) && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} «{grupo.macro.nombre}»</small>}
                       </p>
                     )}
@@ -816,7 +818,7 @@ export default function EntregablesLane({
                                   label={`${estado.label}: ${esSiguiente ? `próximo ${palabra}, ` : ''}${temporal.texto ?? cicloTexto ?? ''}`}
                                 />
                                 <span>
-                                  <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
+                                  <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
                                   {/* De qué macro o micro sale ya lo dice el grupo. */}
                                   <small className="entregable-meta">{piezasTemporales.map((pieza, indice) => (
                                     <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
@@ -826,7 +828,7 @@ export default function EntregablesLane({
                                       {claseDe(entregable) === 'cliente' && <span className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
                                       {/* Con cronograma oficial, lo interno se dice. */}
                                       {marcarInternos && !esOficial(entregable) && <span className="entregable-clase" data-clase="interna">Interno</span>}
-                                      {revisionDesde && <span>Revisión desde el {fmtLargo(revisionDesde)}</span>}
+                                      {revisionDesde && <span>Revisión desde el {fmtSegunAnio(revisionDesde, fechaReferencia)}</span>}
                                     </small>
                                   )}
                                   {cicloTexto && <small className="entregable-ciclo-texto" data-fase={ciclo.fase}>{cicloTexto}</small>}
@@ -898,7 +900,7 @@ export default function EntregablesLane({
               <strong>{entregablesOrdenados.length === 1 ? `Único ${palabra}` : `Último de ${entregablesOrdenados.length} ${palabra}s`}</strong>
             </span>
           </span>
-          <time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtLargo(ultimoEntregable.fecha)}</time>
+          <time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtSegunAnio(ultimoEntregable.fecha, fechaReferencia)}</time>
         </footer>
       )}
 
