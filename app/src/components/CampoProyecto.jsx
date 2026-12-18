@@ -121,7 +121,9 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
           <span style={{ inlineSize: `${r.porcentaje}%` }} />
         </div>
       )}
-      <p className="campo-lectura">{textoEstadoCampo(r)}</p>
+      {/* Sin registros la frase repetía la marca de al lado
+          («Sin avance registrado» dos veces, 18 dic). */}
+      {textoEstadoCampo(r) !== estado.texto && <p className="campo-lectura">{textoEstadoCampo(r)}</p>}
       <dl className="campo-datos tnum">
         <div><dt>Últimos 7 días</dt><dd>{r.porDiaReciente != null ? `${miles(r.porDiaReciente)} por día` : '—'}</dd></div>
         <div><dt>Último avance</dt><dd>{r.ultimoAvance ? fmtCorto(r.ultimoAvance) : '—'}</dd></div>
@@ -144,15 +146,21 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         </div>
       )}
       {modo === 'avance' && (
-        <div className="campo-formulario" role="group" aria-label="Registrar avance de campo">
+        <div
+          className="campo-formulario"
+          role="group"
+          aria-label="Registrar avance de campo"
+          // Escape cierra como Cancelar mientras no se haya escrito nada (18 dic).
+          onKeyDown={(event) => { if (event.key === 'Escape' && !cifra.trim() && !segmento.trim()) { event.stopPropagation(); setModo(null); } }}
+        >
           <label className="field">
             <span>{comoAcumulado ? 'Total a la fecha' : 'Hechas ese día'}</span>
-            <input inputMode="numeric" value={cifra} autoFocus onChange={(e) => setCifra(e.target.value)} />
+            <input className="input" inputMode="numeric" value={cifra} autoFocus onChange={(e) => setCifra(e.target.value)} />
           </label>
           <AppDateField label="Día" value={fecha} max={hoy} onChange={(v) => setFecha(v ?? hoy)} />
           <label className="field">
             <span>Zona o cuota (opcional)</span>
-            <input value={segmento} onChange={(e) => setSegmento(e.target.value)} />
+            <input className="input" value={segmento} onChange={(e) => setSegmento(e.target.value)} />
           </label>
           <label className="campo-modo">
             <input type="checkbox" checked={comoAcumulado} onChange={(e) => setComoAcumulado(e.target.checked)} />
@@ -165,14 +173,19 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         </div>
       )}
       {modo === 'meta' && (
-        <div className="campo-formulario" role="group" aria-label="Meta de campo">
+        <div
+          className="campo-formulario"
+          role="group"
+          aria-label="Meta de campo"
+          onKeyDown={(event) => { if (event.key === 'Escape' && !String(meta).trim() && !unidad.trim()) { event.stopPropagation(); setModo(null); } }}
+        >
           <label className="field">
             <span>Meta</span>
-            <input inputMode="numeric" value={meta} autoFocus onChange={(e) => setMeta(e.target.value)} placeholder="2500" />
+            <input className="input" inputMode="numeric" value={meta} autoFocus onChange={(e) => setMeta(e.target.value)} placeholder="2500" />
           </label>
           <label className="field">
             <span>Unidad (opcional)</span>
-            <input value={unidad} onChange={(e) => setUnidad(e.target.value)} placeholder="encuestas" />
+            <input className="input" value={unidad} onChange={(e) => setUnidad(e.target.value)} placeholder="encuestas" />
           </label>
           <span className="campo-formulario-botones">
             <button type="button" className="btn-ghost" onClick={() => setModo(null)}>Cancelar</button>
