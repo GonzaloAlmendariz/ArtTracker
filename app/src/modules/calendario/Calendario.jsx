@@ -52,6 +52,8 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { antetituloDe } from '../../app/destinos.js';
+import { mapaDePeriodos, periodosDelDia, textoDePeriodo, esFechaMarcada } from '../../lib/periodos.js';
+import '../../components/periodos.css';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -712,6 +714,54 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
   );
 }
 
+// Periodos y fechas para tener presentes (dueño, 18 dic): «del 21 al 10 de
+// enero, baja carga; el 11 volvemos». Se marcan desde el día elegido, al pie
+// del panel, igual de discretos que el feriado. Quitar deja Deshacer.
+function PeriodoControl({ data, fecha, onMarcar, onQuitar }) {
+  const delDia = periodosDelDia(data, fecha);
+  const [form, setForm] = useState(null);
+  useEffect(() => { setForm(null); }, [fecha]);
+  const abrir = (periodo = null) => setForm(periodo
+    ? { id: periodo.id, nombre: periodo.nombre, inicio: periodo.inicio, fin: periodo.fin }
+    : { id: null, nombre: '', inicio: fecha, fin: fecha });
+  if (form) {
+    const valido = form.nombre.trim() && form.inicio && (!form.fin || form.fin >= form.inicio);
+    return (
+      <form className="cal-periodo-form" aria-label={form.id ? 'Cambiar periodo' : 'Marcar un periodo o una fecha'}
+        onSubmit={(e) => { e.preventDefault(); if (valido) { onMarcar(form); setForm(null); } }}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setForm(null); } }}>
+        <input className="input" value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+          placeholder="Nombre, por ejemplo Baja carga" aria-label="Nombre del periodo" autoFocus maxLength={80} />
+        <div className="cal-periodo-fechas">
+          <SelectorFecha etiqueta="Desde" valor={form.inicio} onCambio={(v) => setForm({ ...form, inicio: v, fin: form.fin && form.fin < v ? v : form.fin })} />
+          <SelectorFecha etiqueta="Hasta" valor={form.fin} min={form.inicio} onCambio={(v) => setForm({ ...form, fin: v })} />
+        </div>
+        <div className="cal-periodo-botones">
+          <button type="button" className="cal-feriado-cancel" onClick={() => setForm(null)}>Cancelar</button>
+          <button type="submit" className="cal-feriado-confirm" disabled={!valido}>{form.id ? 'Guardar' : 'Marcar'}</button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <div className="cal-periodo-control">
+      {delDia.map((periodo) => (
+        <div key={periodo.id} className="cal-periodo-tag" role="group" aria-label={`${periodo.nombre}, ${textoDePeriodo(periodo, fmtLargo)}`}>
+          <span className="cal-periodo-tag-copy">
+            <i aria-hidden="true" />
+            <span><strong>{periodo.nombre}</strong><small className="tnum">{textoDePeriodo(periodo, fmtCorto)}</small></span>
+          </span>
+          <button type="button" className="cal-feriado-quitar" onClick={() => abrir(periodo)}>Cambiar</button>
+          <button type="button" className="cal-feriado-quitar" onClick={() => onQuitar(periodo)}>Quitar</button>
+        </div>
+      ))}
+      <button type="button" className="cal-feriado-trigger" onClick={() => abrir()}>
+        <IconAgregar aria-hidden="true" />Marcar un periodo o fecha desde el {fmtCorto(fecha)}
+      </button>
+    </div>
+  );
+}
+
 // Teléfono (17 dic): la semana del día que se mira, en una tira de siete
 // días con un punto por evento (hasta tres). Tocar un día lleva la Agenda o
 // el Día a esa fecha sin pasar por las flechas.
@@ -746,21 +796,25 @@ function TiraSemana({ dias, ancla, conteo, onElegir }) {
   );
 }
 
-function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida
-      ? <FeriadoControl data={data} fecha={fechaElegida} onMarcar={onMarcarFeriado} onQuitar={onQuitarFeriado} />
+      ? <>
+        <PeriodoControl data={data} fecha={fechaElegida} onMarcar={onMarcarPeriodo} onQuitar={onQuitarPeriodo} />
+        <FeriadoControl data={data} fecha={fechaElegida} onMarcar={onMarcarFeriado} onQuitar={onQuitarFeriado} />
+      </>
       : null;
 
     // Día elegido con algo que mostrar (compromisos o feriado): el inspector
     // muestra ESE día, no el resumen genérico.
     const feriadoDia = fechaElegida ? feriadoDe(data, fechaElegida) : null;
-    if (fechaElegida && (eventosDelDia.length > 0 || feriadoDia)) {
+    const periodosDia = fechaElegida ? periodosDelDia(data, fechaElegida) : [];
+    if (fechaElegida && (eventosDelDia.length > 0 || feriadoDia || periodosDia.length > 0)) {
       const diaSemana = DIAS_LARGOS[(parseISO(fechaElegida).getDay() + 6) % 7];
       const subtitulo = eventosDelDia.length
         ? `${eventosDelDia.length} ${eventosDelDia.length === 1 ? 'evento este día' : 'eventos este día'}`
-        : (feriadoDia?.nombre || 'Día no laborable');
+        : feriadoDia ? (feriadoDia.nombre || 'Día no laborable') : 'Sin eventos este día';
       return (
         <DetailPanel
           className="cal-inspector is-day"
@@ -1120,6 +1174,20 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       uniqueID: 'feriado',
     });
   };
+  const marcarPeriodo = (periodo) => {
+    mutate(mut.marcarPeriodo(periodo));
+    toast({ body: periodo.id ? `«${periodo.nombre.trim()}» cambió` : `«${periodo.nombre.trim()}» quedó marcado`, uniqueID: 'periodo' });
+  };
+  const quitarPeriodo = (periodo) => {
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: mut.quitarPeriodo(periodo.id),
+      siCambioDespues: (d) => mut.marcarPeriodo(periodo)({ ...d, periodos: (d.periodos ?? []).filter((p) => p.id !== periodo.id) }),
+      mensaje: `«${periodo.nombre}» dejó de estar marcado`,
+      uniqueID: 'periodo',
+    });
+  };
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
   const irA = useIrA();
   const eventoInicial = calendarioEventoId
@@ -1275,6 +1343,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     const start = lunesDe(ancla);
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }, [ancla]);
+  const periodosMes = useMemo(() => mapaDePeriodos(data, rangoMes), [data, rangoMes]);
+  const periodosSemana = useMemo(() => mapaDePeriodos(data, rangoSemana), [data, rangoSemana]);
   // Los carriles visibles del mes dependen del alto real de cada fila: con la
   // ventana baja caben menos, y el «+N más» necesita su propio espacio debajo
   // del último evento en vez de montarse encima.
@@ -1677,7 +1747,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         }));
                         const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
                         if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                         reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                         verVinculado: abrirComiteVinculado,
                         exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
@@ -1888,7 +1958,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 const indice = semana * 7 + columna;
                 const esMes = parseISO(fecha).getMonth() === parseISO(ancla).getMonth();
                 const feriado = feriadoDe(data, fecha);
-                return <div key={fecha} className={`cal-day ${fecha === hoyISO() ? 'is-today' : ''} ${esMes ? '' : 'is-outside'} ${fecha === fechaElegida ? 'is-chosen' : ''} ${feriado ? 'is-holiday' : ''}`}
+                const periodos = periodosMes.get(fecha) ?? [];
+                // El nombre va donde empieza el periodo y al inicio de cada
+                // semana que cruza; los demás días llevan solo el tinte.
+                const periodoNombrado = periodos.find((p) => p.inicio === fecha || columna === 0 || indice === 0);
+                return <div key={fecha} className={`cal-day ${fecha === hoyISO() ? 'is-today' : ''} ${esMes ? '' : 'is-outside'} ${fecha === fechaElegida ? 'is-chosen' : ''} ${feriado ? 'is-holiday' : ''} ${periodos.length ? 'has-periodo' : ''}`}
+                  data-periodo-inicio={periodos.some((p) => p.inicio === fecha) ? '' : undefined}
+                  data-periodo-fin={periodos.some((p) => p.fin === fecha) ? '' : undefined}
                   role="gridcell" tabIndex="0" aria-selected={fecha === fechaElegida}
                   onKeyDown={(e) => {
                     const saltos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
@@ -1903,6 +1979,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   }}
                   title={detalleAngosto ? `Ver el ${fmtLargo(fecha)}` : undefined}
                   onClick={() => elegirDiaMes(fecha)} onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
+                  {periodoNombrado && <span className={`cal-day-periodo ${esFechaMarcada(periodoNombrado) ? 'es-fecha' : ''}`.trim()} title={`${periodoNombrado.nombre}, ${textoDePeriodo(periodoNombrado, fmtLargo)}`}>{periodoNombrado.nombre}</span>}
                   <time dateTime={fecha}>{parseISO(fecha).getDate()}</time>
                   {feriado && <span className="cal-day-holiday" title={feriado.nombre || 'Feriado'}>{feriado.nombre || 'Feriado'}</span>}
                 </div>;
@@ -1955,6 +2032,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   }}
                   onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
                   <span>{DIAS_LARGOS[i]}</span><strong>{parseISO(fecha).getDate()}</strong>
+                  {periodosSemana.get(fecha)?.some((p) => p.inicio === fecha || i === 0) && <small className="cal-week-periodo">{periodosSemana.get(fecha).find((p) => p.inicio === fecha || i === 0).nombre}</small>}
                 </button>
               ))}
             </div>
@@ -1962,7 +2040,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               <span className="cal-week-gutter-label">Todo el día</span>
               <div className="cal-week-allday-canvas" aria-label="Hitos y rangos de todo el día">
                 {rangoSemana.map((fecha) => (
-                  <button key={fecha} className={`cal-week-allday-cell ${fecha === hoyISO() ? 'is-today' : ''}`}
+                  <button key={fecha} className={`cal-week-allday-cell ${fecha === hoyISO() ? 'is-today' : ''} ${periodosSemana.has(fecha) ? 'has-periodo' : ''}`}
                     aria-label={`Elegir el ${fmtLargo(fecha)}; doble clic para programar un evento`}
                     onClick={() => { setFechaElegida(fecha); setSeleccionId(null); }}
                     onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)} />
@@ -1995,7 +2073,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 {ejeSemana.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}
               </div>
               {rangoSemana.map((fecha, i) => (
-                <div key={fecha} className={`cal-week-hour-col ${fecha === hoyISO() ? 'is-today' : ''}`}
+                <div key={fecha} className={`cal-week-hour-col ${fecha === hoyISO() ? 'is-today' : ''} ${periodosSemana.has(fecha) ? 'has-periodo' : ''}`}
                   onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)}>
                   {bloquesSemana[i].map((bloque) => (
                     <BloqueHorario
@@ -2058,7 +2136,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               const delDia = agenda.filter((e) => diaEnAgenda(e) === fecha);
               const esHoy = fecha === hoyISO();
               return <section key={fecha} className={`cal-agenda-day ${esHoy ? 'is-today' : ''}`.trim()}>
-                <header><time dateTime={fecha}><strong>{parseISO(fecha).getDate()}</strong><span>{DIAS_LARGOS[(parseISO(fecha).getDay() + 6) % 7]}<small>{mesDeAgenda(fecha)}</small></span>{esHoy && <em className="cal-agenda-today">Hoy</em>}</time></header>
+                <header><time dateTime={fecha}><strong>{parseISO(fecha).getDate()}</strong><span>{DIAS_LARGOS[(parseISO(fecha).getDay() + 6) % 7]}<small>{mesDeAgenda(fecha)}</small></span>{esHoy && <em className="cal-agenda-today">Hoy</em>}</time>
+                  {periodosDelDia(data, fecha).slice(0, 1).map((p) => <small key={p.id} className="cal-agenda-periodo" title={textoDePeriodo(p, fmtLargo)}>{p.nombre}</small>)}</header>
                 <div>{delDia.map((e) => {
                   const p = data.proyectos.find((x) => x.id === e.proyectoId);
                   const estado = estadoVisual(e);

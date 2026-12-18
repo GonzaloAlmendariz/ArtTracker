@@ -1219,3 +1219,39 @@
 .cal-ver-cruces strong { font-weight: 600; }
 .cal-ver-cruces:hover { text-decoration: underline; text-underline-offset: 2px; }
 .cal-ver-cruces:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Periodos marcados (18 dic): tinte tenue en los días que cubren; el nombre
+   arriba a la izquierda donde empieza y al inicio de cada semana. Una fecha
+   marcada de un día lleva el mismo tinte algo más firme. */
+.cal-day.has-periodo { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), var(--surface-paper); }
+.cal-day.has-periodo.is-outside { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), color-mix(in srgb, var(--surface-2) 76%, var(--surface-paper)); }
+.cal-day.has-periodo:hover { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
+.cal-day.has-periodo:has(.es-fecha) { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
+.cal-day-periodo {
+  position: absolute; z-index: 1; top: var(--space-1); left: var(--space-2);
+  max-width: calc(100% - var(--space-8) - var(--space-2));
+  display: flex; align-items: center; height: var(--h-chip);
+  overflow: hidden; white-space: nowrap;
+  color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
+}
+.cal-week-allday-cell.has-periodo, .cal-week-hour-col.has-periodo { background-color: var(--periodo-tinte); }
+.cal-week-periodo { display: block; overflow: hidden; white-space: nowrap; color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
+
+/* Al pie del panel: los periodos del día elegido y el disparador. */
+.cal-periodo-control { display: grid; gap: var(--space-1); }
+.cal-periodo-control .cal-feriado-trigger { justify-self: center; }
+.cal-periodo-tag {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-nav-item); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--periodo-borde); border-radius: var(--radius-medium);
+  background: var(--periodo-tinte);
+}
+.cal-periodo-tag-copy { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.cal-periodo-tag-copy > i { width: var(--space-2); height: var(--space-2); flex: none; border-radius: var(--radius-pill); background: var(--periodo-fg); }
+.cal-periodo-tag-copy > span { min-width: 0; display: grid; }
+.cal-periodo-tag-copy strong { color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; overflow-wrap: anywhere; }
+.cal-periodo-tag-copy small { color: var(--text-faint); font-size: var(--text-micro); }
+.cal-periodo-form { display: grid; gap: var(--space-2); }
+.cal-periodo-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.cal-agenda-periodo { display: inline-flex; align-self: flex-start; margin-top: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
