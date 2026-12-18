@@ -1,0 +1,113 @@
+/* Fechas › Ramas (18 dic): árbol del plan. El lienzo se desliza en vertical
+   (el tiempo baja) y, si el árbol es ancho, también de lado. */
+.ramas-page { display: flex; flex-direction: column; min-height: 0; }
+.ramas-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ramas-toolbar select { max-width: 22rem; }
+.ramas-leyenda { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0 0 0 auto; color: var(--text-soft); font-size: var(--text-micro); font-weight: 500; }
+.ramas-leyenda span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ramas-leyenda i { display: inline-block; }
+.ramas-leyenda-tronco { width: 6px; height: 14px; border-radius: var(--radius-pill); background: var(--primary); }
+.ramas-leyenda-rama { width: 14px; height: 3px; border-radius: var(--radius-pill); background: var(--primary); opacity: .7; }
+.ramas-leyenda-fruto { width: 8px; height: 8px; transform: rotate(45deg); border-radius: 2px; background: var(--warn-fg); }
+.ramas-leyenda svg { width: 16px; height: 14px; fill: color-mix(in srgb, var(--primary) 30%, transparent); stroke: var(--primary); stroke-width: 1.2; }
+
+.ramas-marco {
+  position: relative; flex: 1 1 auto; min-height: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-panel, var(--radius-medium));
+  background: var(--surface-paper); overflow: hidden;
+}
+.ramas-lienzo { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: auto; }
+.ramas-svg { display: block; margin: 0 auto; font-family: inherit; }
+
+.ramas-semana { stroke: color-mix(in srgb, var(--border) 55%, transparent); stroke-width: 1; }
+.ramas-mes line { stroke: var(--border); stroke-width: 1; }
+.ramas-mes text { fill: var(--text); font-size: 10px; font-weight: 600; letter-spacing: .04em; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; }
+.ramas-periodo rect { fill: var(--periodo-tinte); }
+.ramas-periodo.es-fecha rect { fill: var(--periodo-tinte-fuerte); }
+.ramas-periodo text { fill: var(--periodo-fg); font-size: 11px; font-weight: 600; }
+
+/* Tronco: silueta que se afina hacia la copa; un tono por fase, del más
+   claro (primera) al más firme. */
+.ramas-tramo { fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
+/* Fases alternas en dos tonos bien distintos: el tronco se lee por tramos. */
+.ramas-tramo.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
+.ramas-raiz path { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 55%, var(--surface-paper)); stroke-width: 3; stroke-linecap: round; }
+.ramas-fase rect { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; }
+.ramas-fase text { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); font-size: 11px; font-weight: 600; }
+.ramas-final circle { fill: var(--surface-paper); stroke: var(--ramas-color); stroke-width: 3; }
+.ramas-final text { fill: var(--text-soft); font-size: 11px; font-weight: 600; }
+
+/* Ramas: tres trazos superpuestos, más gruesos al nacer, para que se lean
+   como brazos. Crecen al entrar (salvo con movimiento reducido). */
+.ramas-rama-trazo {
+  stroke-linejoin: round;
+  fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper));
+  stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 0;
+  animation: ramas-crecer 800ms var(--ease-out, cubic-bezier(.2, .7, .2, 1)) both;
+  animation-delay: calc(min(var(--orden), 12) * 50ms);
+}
+.ramas-rama-trazo.es-media { stroke-width: 5; stroke-dasharray: .55 1; }
+.ramas-rama-trazo.es-base { stroke-width: 8; stroke-dasharray: .22 1; }
+.ramas-rama.es-hecha .ramas-rama-trazo { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
+.ramas-rama.is-elegida .ramas-rama-trazo { stroke: var(--ramas-color); }
+@keyframes ramas-crecer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ramas-rama-trazo { animation: none; } }
+.ramas-rama-zona { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+
+.ramas-etiqueta-titulo { fill: var(--text); font-size: 12px; font-weight: 600; }
+.ramas-etiqueta.es-fuerte .ramas-etiqueta-titulo { font-size: 13px; fill: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); }
+.ramas-etiqueta-detalle { fill: var(--text-faint); font-size: 11px; font-weight: 500; }
+[role="button"]:hover .ramas-etiqueta-titulo { text-decoration: underline; text-underline-offset: 2px; }
+.ramas-svg [role="button"] { cursor: pointer; outline: none; }
+.ramas-svg [role="button"]:focus-visible .ramas-etiqueta-titulo { text-decoration: underline; text-decoration-thickness: 2px; }
+
+/* Hojas: rellenas si están hechas, claras si faltan, ámbar si se atrasaron. */
+.ramas-hoja-forma { stroke: var(--ramas-color); stroke-width: 1.2; fill: color-mix(in srgb, var(--ramas-color) 22%, var(--surface-paper)); transition: transform var(--dur-fast, 120ms) ease; }
+.ramas-hoja.es-hecha .ramas-hoja-forma { fill: var(--ramas-color); }
+.ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
+.ramas-hoja.es-hecha .ramas-etiqueta-titulo { fill: var(--text-soft); }
+.ramas-hoja.is-elegida .ramas-hoja-forma { stroke-width: 2.4; }
+.ramas-fruto { fill: var(--warn-fg); }
+.ramas-fruto.es-entregado { fill: var(--ok-fg, var(--text-soft)); }
+/* Los nombres se leen aunque pase debajo una línea (hoy, un mes, un tallo). */
+.ramas-etiqueta text { paint-order: stroke; stroke: var(--surface-paper); stroke-width: 4px; stroke-linejoin: round; }
+.ramas-ramita { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 80%, var(--surface-paper)); stroke-width: 1.8; stroke-linecap: round; }
+.ramas-guia { stroke: color-mix(in srgb, var(--ramas-color) 45%, var(--border)); stroke-width: 1; stroke-dasharray: 2 3; }
+.ramas-tallo { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--border)); stroke-width: 1; }
+.ramas-zona { fill: transparent; }
+
+.ramas-regla-fondo { fill: var(--surface-paper); }
+.ramas-regla-finde { fill: color-mix(in srgb, var(--text) 4%, transparent); }
+.ramas-regla-elegido { fill: color-mix(in srgb, var(--ramas-color) 22%, transparent); }
+.ramas-elegido-dias { fill: color-mix(in srgb, var(--ramas-color) 6%, transparent); pointer-events: none; }
+.ramas-regla-marca { stroke: color-mix(in srgb, var(--border) 80%, transparent); stroke-width: 1; }
+.ramas-regla-marca.es-lunes { stroke: var(--text-faint); }
+.ramas-regla-borde { stroke: var(--border); stroke-width: 1; }
+.ramas-regla-dia { fill: var(--text-soft); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ramas-regla-dia.es-lunes { fill: var(--text); font-size: 11px; font-weight: 600; }
+.ramas-regla-dia.es-finde { fill: var(--text-faint); }
+.ramas-hoy-linea { stroke: var(--primary); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.ramas-hoy rect { fill: var(--primary); }
+.ramas-hoy text { fill: var(--on-primary); font-size: 11px; font-weight: 600; }
+
+/* Detalle de lo elegido: lectura; editar sigue en el Cronograma. */
+.ramas-detalle {
+  position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2;
+  width: min(20rem, calc(100% - 2 * var(--space-3)));
+  display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-medium);
+  background: var(--surface-paper); box-shadow: var(--shadow-overlay, 0 8px 24px rgb(0 0 0 / .12));
+}
+.ramas-detalle header { display: flex; align-items: center; justify-content: space-between; }
+.ramas-detalle-tipo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.ramas-detalle h2 { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
+.ramas-detalle dl { display: grid; gap: var(--space-1); margin: 0; }
+.ramas-detalle dl > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-2); font-size: var(--text-caption); }
+.ramas-detalle dt { color: var(--text-faint); font-weight: 600; }
+.ramas-detalle dd { margin: 0; color: var(--text-soft); }
+.ramas-nota { white-space: pre-line; }
+@media (max-width: 767px) {
+  .ramas-leyenda { display: none; }
+  .ramas-detalle { top: auto; bottom: var(--space-3); left: var(--space-3); width: auto; }
+}

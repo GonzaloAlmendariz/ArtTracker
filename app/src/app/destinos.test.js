@@ -88,7 +88,7 @@ test('vistas por rol: la vista de coordinación tiene tres pestañas en Hoy, Pro
   assert.deepEqual(pestanas('hoy'), ['Prioridades', 'Novedades', 'Por revisar']);
   assert.deepEqual(pestanas('proyectos'), ['Todos los proyectos', 'Estado semanal']);
   // Fechas (dueño, 18 dic): Calendario y Cronograma; los cruces sin pestaña.
-  assert.deepEqual(pestanas('calendario'), ['Calendario', 'Cronograma']);
+  assert.deepEqual(pestanas('calendario'), ['Calendario', 'Cronograma', 'Ramas']);
   assert.equal(gruposVisibles(coord).find((g) => g.id === 'calendario').titulo, 'Fechas');
   assert.equal(destinoDeSeccion('calendario', 'cruces-agenda').id, 'calendario');
   assert.deepEqual(pestanas('equipo'), ['Personas', 'Carga', 'Funciones']);

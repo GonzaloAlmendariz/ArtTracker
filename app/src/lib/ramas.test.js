@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { arbolDelProyecto, lineas, proyectosConArbol } from './ramas.js';
+
+const data = {
+  responsables: [{ id: 'u', nombre: 'Ulises Ramos' }],
+  proyectos: [{ id: 'p', nombre: 'Acreditación', estado: 'activo', deadline: '2027-01-30', entregables: [{ id: 'e', macroId: 'm2', nombre: 'Informe', fecha: '2027-01-20' }],
+    etapas: [{ id: 'f1', nombre: 'Diseño', inicio: '2026-12-01', fin: '2026-12-20' }, { id: 'f2', nombre: 'Ejecución', inicio: '2026-12-21', fin: '2027-01-30' }] }],
+  macros: [
+    { id: 'm1', proyectoId: 'p', nombre: 'Instrumento', inicio: '2026-12-01', fin: '2026-12-18', responsableIds: ['u'] },
+    { id: 'm2', proyectoId: 'p', nombre: 'Tablas', inicio: '2026-12-21', fin: '2027-01-20', responsableIds: ['u'] },
+    { id: 'm3', proyectoId: 'p', nombre: 'Campo', inicio: '2026-12-22', fin: '2027-01-10' },
+  ],
+  micros: [
+    { id: 'a', proyectoId: 'p', macroId: 'm2', nombre: 'Borrador', fecha: '2026-12-23', dias: 1 },
+    { id: 'b', proyectoId: 'p', macroId: 'm2', nombre: 'Entrega final', fecha: '2026-12-24', dias: 1 },
+    { id: 'c', proyectoId: 'p', nombre: 'Suelta', fecha: '2027-01-05', dias: 1 },
+  ],
+};
+
+test('ramas: el árbol crece hacia arriba; fases en el tronco, macros como ramas y micros como hojas', () => {
+  const arbol = arbolDelProyecto(data, 'p', { pxDia: 10, hoy: '2026-12-18' });
+  assert.deepEqual(arbol.tramos.map((t) => t.nombre), ['Diseño', 'Ejecución']);
+  // El tiempo sube: más tarde, más arriba (y menor).
+  assert.ok(arbol.y('2027-01-01') < arbol.y('2026-12-01'));
+  assert.ok(arbol.raiz > arbol.copa);
+  const tablas = arbol.ramas.find((r) => r.id === 'm2');
+  assert.deepEqual(tablas.hojas.map((h) => h.nombre), ['Borrador', 'Entrega final', 'Informe']);
+  assert.equal(tablas.hojas[2].kind, 'entregable');
+  assert.deepEqual(tablas.quienes, ['Ulises']);
+  // La rama sube: su punta está por encima de donde nace, y hacia su lado.
+  assert.ok(tablas.punta.y < tablas.yBase);
+  assert.ok((tablas.punta.x - arbol.troncoX) * tablas.lado > 0);
+  // Las etiquetas de hojas seguidas no se pisan (la de después va más arriba).
+  assert.ok(tablas.hojas[0].yEtiqueta - tablas.hojas[1].yEtiqueta >= 31);
+  assert.deepEqual(['m1', 'm2', 'm3'].map((id) => arbol.ramas.find((r) => r.id === id).lado), [1, -1, 1]);
+  assert.equal(arbol.hojasDelTronco[0].nombre, 'Suelta');
+  assert.equal(arbol.hoy.fecha, '2026-12-18');
+});
+
+test('ramas: nombres largos en líneas; sin plan queda vacío; primero el trabajo próximo', () => {
+  assert.deepEqual(lineas('Reporte de control de calidad: rechazos por encuestador', 30), ['Reporte de control de calidad:', 'rechazos por encuestador']);
+  assert.equal(arbolDelProyecto({ proyectos: [{ id: 'x', nombre: 'X' }] }, 'x').vacio, true);
+  assert.deepEqual(proyectosConArbol(data, '2026-12-18').map((p) => p.id), ['p']);
+});
+
+test('ramas: dos micros del mismo día quedan en hojas separadas (cada una se toca sola)', () => {
+  const mismoDia = { ...data, micros: [
+    { id: 'x', proyectoId: 'p', macroId: 'm2', nombre: 'Uno', fecha: '2026-12-28', dias: 1 },
+    { id: 'y', proyectoId: 'p', macroId: 'm2', nombre: 'Dos', fecha: '2026-12-28', dias: 1 },
+    { id: 'z', proyectoId: 'p', macroId: 'm2', nombre: 'Tres', fecha: '2026-12-28', dias: 1 },
+  ] };
+  for (const angosto of [false, 390]) {
+    const arbol = arbolDelProyecto(mismoDia, 'p', { pxDia: 7, hoy: '2026-12-18', angosto });
+    const hojas = arbol.ramas.find((r) => r.id === 'm2').hojas.filter((h) => h.kind === 'micro');
+    const alturas = hojas.map((h) => h.y).sort((a, b) => a - b);
+    for (let i = 1; i < alturas.length; i += 1) assert.ok(alturas[i] - alturas[i - 1] >= 18, `hojas a ${alturas.join(', ')}`);
+  }
+});

@@ -29,7 +29,7 @@ import {
   IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
-  IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
+  IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecRamas, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
   IconSecTuEspacio, IconSecTrabajoEquipo, IconSecPruebaEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
@@ -61,6 +61,7 @@ import { IconSecEstadoSemanal } from '../lib/icons.js';
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
+const Ramas = lazy(() => import('../modules/calendario/Ramas.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
 const MisProyectos = lazy(() => import('../modules/equipo/MisProyectos.jsx'));
@@ -127,6 +128,7 @@ const ICONO_SECCION = {
   'equipo:novedades': IconNovedades,
   'calendario:calendario': IconSecCalendario,
   'calendario:cruces-agenda': IconSecCruces,
+  'calendario:ramas': IconSecRamas,
   'gestion-area:bitacora': IconSecBitacora,
   'gestion-area:reporte': IconSecReporte,
   'gestion-area:reuniones': IconSecReuniones,
@@ -328,6 +330,7 @@ function CalendarioRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const C = useAbrirContextual();
+  if (seccion === 'ramas') return <Ramas />;
   return <Calendario calendarioSeccion={seccion ?? 'calendario'} calendarioEventoId={sp.get('evento')} abrirProyecto={C.abrirProyecto} abrirCronograma={C.abrirCronograma} abrirBitacora={C.abrirBitacora} abrirDecisiones={C.abrirDecisiones} />;
 }
 function EquipoRoute() {
