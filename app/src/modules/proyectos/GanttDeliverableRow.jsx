@@ -103,7 +103,9 @@ export default function GanttDeliverableRow({
               cortaba con «…» y lo metía bajo esa columna). */}
           <span className="gantt-deliverable-event-copy" aria-hidden="true">
             <strong className="tnum">{fecha}</strong>
-            <small>{estado}</small>
+            {/* «Pendiente» ya se lee en la columna de nombres: junto al rombo
+                solo va un estado que pida atención (18 dic). */}
+            {estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente') && <small>{estado}</small>}
           </span>
         </span>
       </span>

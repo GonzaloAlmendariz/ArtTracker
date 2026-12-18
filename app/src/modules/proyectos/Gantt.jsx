@@ -1842,9 +1842,9 @@ export default function Gantt({
                 const resaltada = Boolean(barraEnFoco) && (conector.origen === barraEnFoco || conector.destino === barraEnFoco);
                 return <path key={conector.id} d={conector.d}
                   pathLength={conector.conflicto ? undefined : 1}
-                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
-                  markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || conector.conflicto ? 'gantt-origen-critical' : 'gantt-origen'})`}
-                  markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || conector.conflicto ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
+                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${conector.conflicto && !mostrarRutaCritica ? 'is-suave' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
+                  markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || (conector.conflicto && mostrarRutaCritica) ? 'gantt-origen-critical' : 'gantt-origen'})`}
+                  markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || (conector.conflicto && mostrarRutaCritica) ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
               })}
               {/* Construir: un clic sobre la flecha la quita (con Deshacer). */}
               {construyendo && conectores.map((conector) => <path key={`toque-${conector.id}`} d={conector.d}

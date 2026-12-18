@@ -2004,3 +2004,21 @@
   margin-block: auto;
 }
 .gantt-barra.is-micro.es-corta ~ .gantt-asa::after { height: 100%; }
+
+/* Ronda «más moderno sin perder legibilidad» (18 dic). */
+/* En Meses los días son angostos: solo se numera el lunes (y hoy), el resto
+   de la fila queda como retícula. El nombre del día sigue en su aria-label. */
+.gantt-scroll.is-panorama .gantt-dia:not(.is-lunes):not(.is-hoy) strong { visibility: hidden; }
+/* Macro pendiente: contorno fino y relleno apenas tintado, sin el borde
+   grueso que la hacía ver como una caja vacía. */
+.gantt-barra.is-macro.estado-pendiente {
+  background: color-mix(in srgb, var(--p-color) 13%, var(--surface));
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--p-color) 38%, var(--border));
+}
+/* Un solapamiento entre dependencias se marca en rojo solo con «Resaltar
+   fechas críticas»; el resto del tiempo es un trazo punteado gris. */
+.gantt-dependencies > path.is-conflict.is-suave:not(.is-resaltada) { stroke: color-mix(in srgb, var(--text-soft) 42%, transparent); stroke-width: 1; }
+/* Sin números en el fin de semana, su celda oscura en la cabecera se leía como
+   bloques sueltos: en Meses toma el mismo tono suave que las columnas. */
+.gantt-scroll.is-panorama .gantt-dia.is-finde { background: var(--gantt-finde, transparent); }
