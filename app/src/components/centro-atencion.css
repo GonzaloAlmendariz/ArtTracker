@@ -154,3 +154,11 @@
    regla general de theme.css vive en una capa y align-content: start de la
    cola le ganaba (18 dic). */
 .atencion-cola.view-region-body--center { align-content: center; }
+
+/* Lista y detalle apilados (iPad de pie y teléfono, 18 dic): sin alerta
+   elegida, el detalle vacío ocupaba la mitad de abajo y la lista mostraba 3 de
+   17 alertas. Hasta elegir una, la lista toma todo el alto; al elegirla, el
+   detalle vuelve a su fila. */
+@container page-frame (max-width: 860px) {
+  .atencion-layout > .atencion-detalle:has(.empty-state) { display: none; }
+}
