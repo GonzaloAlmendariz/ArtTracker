@@ -15,6 +15,7 @@
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { lecturaDeProyecto, modoDrive } from './drive.js';
+import { entornoDrive } from './drive-conexion.js';
 import { correoConfigurado, enviarCorreo } from './correo.js';
 import {
   bandejasDe, cambiarEstado, conLeidas, guardarNovedades, leerBandejas, leerEstado,
@@ -56,9 +57,11 @@ export function proyectoDelTurno(datos, turnos, ahora) {
     .sort((a, b) => a.visto - b.visto)[0]?.p ?? null;
 }
 
-export async function revisarDrive(env, datos, { ahora = Date.now(), fetchImpl } = {}) {
+export async function revisarDrive(envBase, datos, { ahora = Date.now(), fetchImpl } = {}) {
+  const bucket = bucketDe(envBase);
+  // Con la conexión hecha desde la app, si la hay (drive-conexion.js).
+  const env = await entornoDrive(envBase, bucket);
   if (!modoDrive(env) || !datos) return { leido: null };
-  const bucket = bucketDe(env);
   const turnos = (await leerJson(bucket, CLAVE_TURNOS_DRIVE)) ?? {};
   const proyecto = proyectoDelTurno(datos, turnos, ahora);
   if (!proyecto) return { leido: null };

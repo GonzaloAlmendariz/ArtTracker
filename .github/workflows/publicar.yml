@@ -90,6 +90,9 @@ jobs:
       DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
       DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
       DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+      # Secreto del cliente web de Google: con él, «Conectar Drive» en Ajustes
+      # (servicios/web/src/drive-conexion.js) no necesita más secretos.
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       # Resumen diario por correo (tanda 10): apagado sin CORREO_DESDE.
       # CORREO_PROVEEDOR (variable) = resend con el secreto CORREO_CLAVE; o el
       # binding de Cloudflare Email Service en wrangler.toml. URL_APP (variable)
@@ -186,7 +189,7 @@ jobs:
               printf '%s' "$EDITORES" | $W secret put EDITORES -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
               echo "Correos de coordinación puestos en $NOMBRE."
             fi
-            for NOMBRE_SECRETO in DRIVE_CUENTA_SERVICIO DRIVE_CLIENT_ID DRIVE_CLIENT_SECRET DRIVE_REFRESH_TOKEN CORREO_CLAVE; do
+            for NOMBRE_SECRETO in GOOGLE_CLIENT_SECRET DRIVE_CUENTA_SERVICIO DRIVE_CLIENT_ID DRIVE_CLIENT_SECRET DRIVE_REFRESH_TOKEN CORREO_CLAVE; do
               if [ -n "${!NOMBRE_SECRETO:-}" ]; then
                 printf '%s' "${!NOMBRE_SECRETO}" | $W secret put "$NOMBRE_SECRETO" -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
                 echo "Secreto $NOMBRE_SECRETO puesto en $NOMBRE."

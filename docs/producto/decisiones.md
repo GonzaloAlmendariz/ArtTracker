@@ -62,7 +62,8 @@ nombren a alguien se traducen a roles o ajustes.
 - **Sugerencia:** la 1. Antes hay que preguntar a TI de la PUCP si la unidad
   compartida acepta miembros de fuera; si no, la 2.
 - **Frena:** tanda 5.
-- **Estado:** abierta. Depende de la respuesta de TI.
+- **Estado:** decidida el 18 dic 2026 (ver «Decididas»): la 2, conectada
+  desde la app; la 1 queda como alternativa si TI la acepta.
 
 ### C2. Crear el proyecto de Google Cloud para «Entrar con Google»
 
@@ -177,6 +178,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El equipo puede ver y revisar el trabajo de los demás; solo coordinación ve la gestión del equipo, quiénes lo forman, la proyección de carga y el cierre de un servicio | 14 dic 2026 | «lo que no peude revisar es lo que me correposnde a mi como anialsta, que es la gesiotn dle equipo, quienes conforman el equipo, las poryecciones de carga, dar por cerraod un sericios» |
 | Los archivos del chat van solo como enlace de Drive, sin subida directa | 14 dic 2026 | elegido sobre la propuesta |
 | «Entrar con Google» se comprueba dentro de la app (el Worker), sin Cloudflare Access delante | 15 dic 2026 | eligió «Dentro de la app (Worker)» en la tarjeta |
+| C1. Drive se conecta con la cuenta del dueño (solo nombres y carpetas), con el botón «Conectar Drive» de Ajustes › Accesos, sin copiar tokens a mano; la cuenta de servicio queda como alternativa por variables si TI acepta un miembro externo | 18 dic 2026 | «aplica tu criterio para todas las decisiones» (15 dic); el 18 dic pidió dejar todo listo para «lo de Google» |
 | La app es general y configurable: roles y opciones en lugar de nombres propios | 14 dic 2026 | «Entiendo de que sea adaptado a mi uso personal, pero eso no quiere decir que no sea una app generalista que otra persona pueda utilizar también» |
 | Los entregables se definen al inicio del proyecto y se unen al cronograma | 15 dic 2026 | «creo que no hay una forma muy como clara al inicio de decir, mira, los entregables son estos» |
 | Lo que va al cliente lleva dos fechas, la comprometida con el cliente y la de trabajo; lo interno, una sola | 15 dic 2026 | «Sí a las dos fechas» |
