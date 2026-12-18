@@ -149,3 +149,6 @@
   .salud-cartera-header { grid-template-columns: 1fr auto; }
   .salud-proyecto-resumen { grid-template-columns: minmax(calc(var(--column-project) + var(--space-4) + 2px), .8fr) minmax(calc(var(--column-inspector) - var(--space-2)), 1.2fr) var(--column-label); }
 }
+
+/* Sin proyectos el vacío va al centro, como el del detalle (18 dic). */
+.salud-proyectos-scroll.view-region-body--center { align-content: center; }
