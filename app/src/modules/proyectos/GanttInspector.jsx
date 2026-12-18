@@ -22,6 +22,7 @@ export default function GanttInspector({
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
+  const fueraDeFecha = !esEtapa && detalle.fin < hoyISO() && detalle.estado !== 'hecha';
   const tipo = esEtapa ? 'Fase' : detalle.kind === 'macro' ? 'Macro' : 'Micro';
   const entregablesPendientes = entregables.filter((item) => !entregableCerrado(item));
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
@@ -59,15 +60,18 @@ export default function GanttInspector({
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
 
-      <div className="gantt-inspector-summary">
-        {!esEtapa && <span className={`gantt-inspector-state estado-${detalle.estado}`}>
+      {/* Con edición, el estado vive en su fila «Estado» con la acción al
+          lado; la pastilla suelta de arriba solo queda en solo lectura. */}
+      {!esEtapa && readOnly && <div className="gantt-inspector-summary">
+        <span className={`gantt-inspector-state estado-${detalle.estado}`}>
           <i />{ESTADO_LABEL[detalle.estado] ?? detalle.estado}
-        </span>}
-        {!esEtapa && detalle.fin < hoyISO() && detalle.estado !== 'hecha' && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
-      </div>
+        </span>
+        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+      </div>}
 
       {!esEtapa && !readOnly && (
         <ActivityCompletionControl
+          aviso={fueraDeFecha ? <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span> : null}
           actividad={detalle}
           kind={detalle.kind}
           responsables={responsables}
@@ -80,20 +84,26 @@ export default function GanttInspector({
       )}
 
       {/* Tanda 4: lo que espera para empezar y sus pasos marcables. */}
-      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
-      {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} />}
+      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="aviso" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
+      {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <PasosActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
+      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
 
-      {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" />}
+      {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio />}
 
-      {detalle.kind === 'macro' && (
-        <section className={`gantt-inspector-results ${entregables.length ? '' : 'is-empty'}`}>
-          <header><IconEntregable aria-hidden="true" /><span><small>Resultados de la macro</small><strong>{entregables.length ? `${entregables.length} ${entregables.length === 1 ? 'entregable' : 'entregables'}` : 'Sin entregables asociados'}</strong></span></header>
-          {entregables.length ? <div>{entregables.map((entregable) => (
-            <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
-              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
-            </button>
-          ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Entregables.</p>}
+      {/* Entregables de la macro: una sección con filas, sin caja ni botones
+          en caja; sin entregables no se muestra (la frase de relleno sobraba). */}
+      {detalle.kind === 'macro' && entregables.length > 0 && (
+        <section className="detalle-seccion gantt-inspector-resultados" aria-label="Entregables de la macro">
+          <h3 className="detalle-rotulo"><IconEntregable aria-hidden="true" />Entregables de la macro<span className="detalle-rotulo-dato tnum">{entregables.length}</span></h3>
+          <ul>{entregables.map((entregable) => (
+            <li key={entregable.id}>
+              <button type="button" data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
+                <i aria-hidden="true" />
+                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso; falta para cerrar la macro' : 'Pendiente; falta para cerrar la macro'}</small></span>
+              </button>
+            </li>
+          ))}</ul>
         </section>
       )}
 
@@ -133,6 +143,15 @@ export default function GanttInspector({
             </span>}
           </dd>
         </div>}
+        {/* Margen y dependencia como filas del detalle (antes, una caja
+            «Riesgo de plazo» con otra lista dentro y una frase de relleno
+            cuando no había dependencias). */}
+        {!esEtapa && margen != null && <div className={`gantt-inspector-margen is-${estadoMargen}`}>
+          <dt><IconDependencia aria-hidden="true" />Margen antes de la fecha final</dt>
+          <dd><strong>{tituloMargen}</strong>{margen <= 0 && <span>Un retraso más mueve la fecha final del proyecto.</span>}</dd>
+        </div>}
+        {!esEtapa && predecesora && <div><dt><IconDependencia aria-hidden="true" />Empieza después de</dt><dd><strong>{predecesora.nombre}</strong></dd></div>}
+        {!esEtapa && lineaBase?.existeAhora && <div><dt><IconHistorial aria-hidden="true" />Frente al plan inicial</dt><dd><strong>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</strong></dd></div>}
         {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}
       </dl>
 
@@ -147,18 +166,6 @@ export default function GanttInspector({
         </dl>
       </section>}
 
-      {!esEtapa && <section className={`gantt-inspector-margin is-${estadoMargen ?? 'neutral'}`}>
-        <header><IconDependencia aria-hidden="true" /><span><small>Riesgo de plazo</small><strong>{tituloMargen}</strong></span></header>
-        <p>{margen == null
-          ? 'Define dependencias entre macros y micros para estimar cuánto puede moverse cada elemento sin comprometer la fecha final.'
-          : margen <= 0
-            ? 'Un retraso adicional compromete la fecha final del proyecto; conviene revisar responsable, secuencia o capacidad.'
-            : `Esta ${detalle.kind} puede desplazarse hasta ${margen} ${margen === 1 ? 'día' : 'días'} sin mover la fecha final actual.`}</p>
-        <dl>
-          <div><dt>Dependencia previa</dt><dd>{predecesora?.nombre ?? 'No definida'}</dd></div>
-          {lineaBase?.existeAhora && <div><dt>Frente al plan inicial</dt><dd>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</dd></div>}
-        </dl>
-      </section>}
 
     </ReadInspector>
   );

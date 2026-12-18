@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
+import { ESTADO_LABEL, fmtLargo, ROL_LABEL } from '../../lib/domain.js';
 import {
   EJECUTORES_REALIZACION,
   leerRealizacionActividad,
@@ -23,6 +23,7 @@ export default function ActivityCompletionControl({
   onReabrir,
   onCambiarEstado,
   completionBlockedReason: bloqueoPropio,
+  aviso = null,
 }) {
   const { organizacion } = useEspacio();
   // Tanda 4: si espera una aprobación que falta, no empieza ni se cierra desde
@@ -134,19 +135,25 @@ export default function ActivityCompletionControl({
   return (
     <>
       {mode === 'panel' ? (
-        <section className={`activity-completion-panel ${esRealizada ? 'is-done' : ''}`}>
-          <header>
-            <span className="activity-completion-panel-icon"><IconHecha aria-hidden="true" /></span>
-            <span>
-              <small>Cierre de actividad</small>
-              <strong>{esRealizada ? 'Ejecución confirmada' : 'Pendiente de confirmación'}</strong>
+        // Detalle de la actividad (18 dic): una fila «Estado» como las demás
+        // del panel, con su acción al lado; sin caja dentro de otra caja ni
+        // la frase de quién la hizo antes de tiempo.
+        <section className={`detalle-seccion activity-completion-estado${esRealizada ? ' is-done' : ''}${cierreBloqueado ? ' is-blocked' : ''}`} aria-label="Estado de la actividad">
+          <h3 className="detalle-rotulo"><IconHecha aria-hidden="true" />Estado</h3>
+          <div className="activity-completion-estado-fila">
+            <span className="activity-completion-estado-texto">
+              <span className="activity-completion-estado-linea">
+                <strong><i className={`activity-completion-punto estado-${actividad?.estado ?? 'pendiente'}`} aria-hidden="true" />
+                  {esRealizada ? tituloEstado : ESTADO_LABEL[actividad?.estado] ?? 'Pendiente'}</strong>
+                {aviso}
+              </span>
+              {esRealizada && resumenPersonas && <small>{resumenPersonas}</small>}
+              {cierreBloqueado && <small>{completionBlockedReason}</small>}
             </span>
-          </header>
-          {/* Pendiente sin bloqueo: el botón de abajo ya dice qué hacer. */}
-          {(esRealizada || cierreBloqueado) && <p>{esRealizada
-            ? 'Quién la realizó se ve aquí y en el Plan.'
-            : completionBlockedReason}</p>}
-          {trigger}
+            <button type="button" className={esRealizada ? 'btn-ghost' : 'btn-cta'} aria-haspopup="dialog" onClick={abrirConfirmacion}>
+              {esRealizada ? 'Editar' : <><IconHecha aria-hidden="true" />Marcar como hecha</>}
+            </button>
+          </div>
         </section>
       ) : trigger}
 

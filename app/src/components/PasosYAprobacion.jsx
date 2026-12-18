@@ -11,29 +11,78 @@ import {
   aprobacionFinalDada, configAprobacion, llevaAprobacionFinal, normalizarConfigAprobacion, quienAprueba, requisitoDeActividad,
 } from '../lib/aprobacion-final.js';
 import SelectorFecha from './SelectorFecha.jsx';
+import { leerInstrucciones } from '../lib/instrucciones.js';
+import { IconEntregable, IconHecha, IconInsumos, IconLista, IconListaTareas, IconUbicacion, IconEstadoEspera, IconAgregar } from '../lib/icons.js';
 import './pasos-aprobacion.css';
 
 const nombreDe = (data, id) => (data?.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? null;
 
-// Instrucciones de una macro o micro: su nota (qué se espera, formato, dónde
-// se entrega). Una micro sin nota propia muestra la de su macro, para que el
-// borrador, la revisión y la entrega lleven las mismas indicaciones. Solo
-// lectura: la nota se escribe desde el calendario o por la API.
-export function InstruccionesActividad({ actividad, kind }) {
-  const { data } = useStore();
+// Instrucciones de una macro o micro: su nota (qué se entrega, insumos,
+// cuándo está lista, dónde se deja). Una micro sin nota propia muestra la de
+// su macro, para que el borrador, la revisión y la entrega lleven las mismas
+// indicaciones. Cada parte va en su fila con rótulo e icono, como los datos
+// del detalle; los insumos y los criterios, en lista (Gonzalo, 18 dic: «debe
+// tener formato como en todas las ventanas, y elegante»). Si la actividad no
+// tiene pasos, los criterios de «Listo cuando» se pueden volver pasos
+// marcables con un botón.
+function notaDe(data, actividad, kind) {
+  const propia = typeof actividad?.nota === 'string' ? actividad.nota.trim() : '';
+  if (propia) return propia;
+  const macro = kind === 'micro' && actividad?.macroId ? (data?.macros ?? []).find((m) => m.id === actividad.macroId) : null;
+  return typeof macro?.nota === 'string' ? macro.nota.trim() : '';
+}
+// Criterios de «Listo cuando» que pueden volverse pasos (o null).
+function criteriosComoPasos(data, actividad, kind) {
+  const lista = leerInstrucciones(notaDe(data, actividad, kind)).partes.find((parte) => parte.id === 'listo')?.lista ?? [];
+  return lista.length > 1 && lista.length <= MAX_PASOS ? lista : null;
+}
+
+const ICONO_PARTE = { entrega: IconEntregable, insumos: IconInsumos, listo: IconHecha, donde: IconUbicacion };
+
+export function InstruccionesActividad({ actividad, kind, readOnly = false }) {
+  const { data, mutate, soloLectura } = useStore();
   const propia = typeof actividad?.nota === 'string' ? actividad.nota.trim() : '';
   const macro = kind === 'micro' && actividad?.macroId ? (data?.macros ?? []).find((m) => m.id === actividad.macroId) : null;
   const deMacro = !propia && typeof macro?.nota === 'string' ? macro.nota.trim() : '';
   const texto = propia || deMacro;
   if (!texto) return null;
+  const { partes, libre } = leerInstrucciones(texto);
+  const criterios = partes.find((parte) => parte.id === 'listo')?.lista ?? [];
+  const sinPasos = !(Array.isArray(actividad.pasos) && actividad.pasos.length);
+  const puedeVolverPasos = sinPasos && criterios.length > 1 && criterios.length <= MAX_PASOS
+    && !readOnly && !soloLectura && actividad.estado !== 'hecha';
+  const parrafos = (bloque) => bloque.split('\n').map((linea, j, todas) => (
+    <span key={j}>{linea}{j < todas.length - 1 && <br />}</span>
+  ));
   return (
-    <section className="instrucciones-actividad" aria-label="Instrucciones">
-      <header><small>{deMacro ? `Instrucciones de «${macro.nombre}»` : 'Instrucciones'}</small></header>
-      {texto.split(/\n{2,}/).map((parrafo, i) => (
-        <p key={i}>{parrafo.split('\n').map((linea, j, todas) => (
-          <span key={j}>{linea}{j < todas.length - 1 && <br />}</span>
-        ))}</p>
-      ))}
+    <section className="detalle-seccion instrucciones-actividad" aria-label="Instrucciones">
+      <h3 className="detalle-rotulo"><IconLista aria-hidden="true" />{deMacro ? <>Instrucciones de la macro <span className="detalle-rotulo-fuente">«{macro.nombre}»</span></> : 'Instrucciones'}</h3>
+      {libre.map((bloque, i) => <p key={`l${i}`} className="instrucciones-libre">{parrafos(bloque)}</p>)}
+      {partes.length > 0 && (
+        <dl className="instrucciones-partes">
+          {partes.map((parte) => {
+            const Icono = ICONO_PARTE[parte.id];
+            return (
+              <div key={parte.id} data-parte={parte.id}>
+                <dt><Icono aria-hidden="true" />{parte.titulo}</dt>
+                <dd>
+                  {parte.lista ? (
+                    <ul className={parte.id === 'listo' ? 'instrucciones-criterios' : 'instrucciones-lista'}>
+                      {parte.lista.map((item) => <li key={item}>{item}</li>)}
+                    </ul>
+                  ) : <p>{parrafos(parte.texto)}</p>}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+      {puedeVolverPasos && (
+        <button type="button" className="detalle-accion-quieta"
+          onClick={() => mutate(mut.agregarPasos({ kind, id: actividad.id, textos: criterios }))}>
+          <IconListaTareas aria-hidden="true" />Usar los criterios como pasos para marcar
+        </button>
+      )}
     </section>
   );
 }
@@ -66,13 +115,24 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
     setNombreTipo('');
   };
 
+  // Sin pasos no hay sección «Pasos: Sin pasos»: solo la acción, discreta.
+  // Si las instrucciones ya ofrecen volver sus criterios pasos, basta esa.
+  if (!pasos.length && !editando) {
+    if (criteriosComoPasos(data, actividad, kind)) return null;
+    return (
+      <button type="button" className="detalle-accion-quieta" aria-expanded={false} onClick={() => setEditando(true)}>
+        <IconAgregar aria-hidden="true" />Agregar pasos para marcar
+      </button>
+    );
+  }
+
   return (
-    <section className={`pasos-actividad${completos ? ' is-completa' : ''}`} aria-label="Pasos de la tarea">
+    <section className={`detalle-seccion pasos-actividad${completos ? ' is-completa' : ''}`} aria-label="Pasos de la tarea">
       <header>
-        <span><small>Pasos</small><strong>{pasos.length ? textoProgresoPasos(actividad) : 'Sin pasos'}</strong></span>
+        <h3 className="detalle-rotulo"><IconListaTareas aria-hidden="true" />Pasos{pasos.length > 0 && <span className="detalle-rotulo-dato tnum">{textoProgresoPasos(actividad)}</span>}</h3>
         {!lectura && (
           <button type="button" className="btn-ghost" aria-expanded={editando} onClick={() => setEditando((v) => !v)}>
-            {editando ? 'Listo' : pasos.length ? 'Editar pasos' : 'Agregar pasos'}
+            {editando ? 'Listo' : 'Editar pasos'}
           </button>
         )}
       </header>
@@ -143,7 +203,9 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
 
 // Una tarea que espera la aprobación de un entregable: el aviso, quién
 // confirmó empezar igual y, para editar, qué entregable espera.
-export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly = false }) {
+// `parte`: «aviso» muestra solo lo que espera (arriba del detalle); «accion»,
+// solo el botón para fijarlo cuando no espera nada (abajo, con las demás).
+export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly = false, parte = null }) {
   const { data, mutate, soloLectura } = useStore();
   const [eligiendo, setEligiendo] = useState(false);
   if (!actividad || !proyecto) return null;
@@ -153,20 +215,42 @@ export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly 
   if (!requisito && (lectura || !entregables.length)) return null;
   const base = { kind, id: actividad.id };
 
+  // Sin requisito no hay caja ni frase: solo la acción, discreta.
+  if (parte === 'aviso' && !requisito) return null;
+  if (parte === 'accion' && requisito) return null;
+  if (!requisito) {
+    if (lectura) return null;
+    return eligiendo ? (
+      <div className="detalle-accion-campo">
+        <label className="field">
+          <span className="sr-only">Entregable que espera</span>
+          <select className="input" autoFocus value=""
+            onChange={(event) => { mutate(mut.fijarEsperaAprobacion({ ...base, entregableId: event.target.value || null })); setEligiendo(false); }}>
+            <option value="">Elige el entregable que debe aprobarse antes</option>
+            {entregables.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+          </select>
+        </label>
+      </div>
+    ) : (
+      <button type="button" className="detalle-accion-quieta" onClick={() => setEligiendo(true)}>
+        <IconEstadoEspera aria-hidden="true" />Esperar la aprobación de un entregable antes de empezar
+      </button>
+    );
+  }
+
   return (
-    <section className={`espera-aprobacion${requisito?.aviso ? ' is-pendiente' : ''}`} aria-label="Aprobación que espera">
-      {requisito ? (
-        <p>
-          <strong>{requisito.aviso ?? `«${requisito.entregable.nombre}» ya está aprobado`}</strong>
-          {requisito.confirmacion && (
-            <span>Se empezó igual{nombreDe(data, requisito.confirmacion.autorId) ? `: lo confirmó ${nombreDe(data, requisito.confirmacion.autorId)}` : ''}{requisito.confirmacion.cuando ? ` el ${fmtLargo(requisito.confirmacion.cuando.slice(0, 10))}` : ''}.</span>
-          )}
-          {!requisito.confirmacion && requisito.aviso && <span>Esta tarea espera esa aprobación para empezar.</span>}
-        </p>
-      ) : <p><span>Puede esperar a que se apruebe un entregable antes de empezar.</span></p>}
+    <section className={`detalle-seccion espera-aprobacion${requisito.aviso ? ' is-pendiente' : ''}`} aria-label="Aprobación que espera">
+      <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />Antes de empezar</h3>
+      <p>
+        <strong>{requisito.aviso ?? `«${requisito.entregable.nombre}» ya está aprobado`}</strong>
+        {requisito.confirmacion && (
+          <span>Se empezó igual{nombreDe(data, requisito.confirmacion.autorId) ? `: lo confirmó ${nombreDe(data, requisito.confirmacion.autorId)}` : ''}{requisito.confirmacion.cuando ? ` el ${fmtLargo(requisito.confirmacion.cuando.slice(0, 10))}` : ''}.</span>
+        )}
+        {!requisito.confirmacion && requisito.aviso && <span>Esta tarea espera esa aprobación para empezar.</span>}
+      </p>
       {!lectura && (
         <div className="espera-aprobacion-acciones">
-          {requisito?.pendiente && actividad.estado === 'pendiente' && (
+          {requisito.pendiente && actividad.estado === 'pendiente' && (
             <button type="button" className="btn-ghost" onClick={() => mutate(mut.empezarSinAprobacion(base))}>Empezar igual</button>
           )}
           {eligiendo ? (
@@ -179,9 +263,7 @@ export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly 
               </select>
             </label>
           ) : (
-            <button type="button" className="btn-ghost" onClick={() => setEligiendo(true)}>
-              {requisito ? 'Cambiar lo que espera' : 'Esperar una aprobación'}
-            </button>
+            <button type="button" className="btn-ghost" onClick={() => setEligiendo(true)}>Cambiar lo que espera</button>
           )}
         </div>
       )}

@@ -42,6 +42,83 @@
 .aprobacion-final-proyecto { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .aprobacion-final-proyecto legend { margin-bottom: var(--space-1); padding: 0; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 
-/* Instrucciones: la nota de la actividad, en párrafos que respetan sus saltos. */
-.instrucciones-actividad small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
-.instrucciones-actividad p { margin: 0; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+
+
+/* Detalle de una actividad (18 dic): secciones de borde a borde separadas por
+   un filete, cada una con su rótulo e icono como «Fechas» o «Responsable».
+   Sin cajas dentro de cajas; el estado se dice con tono de fondo. */
+.detalle-seccion.pasos-actividad,
+.detalle-seccion.instrucciones-actividad,
+.detalle-seccion.espera-aprobacion {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+.detalle-seccion.pasos-actividad.is-completa { background: color-mix(in srgb, var(--success) 6%, transparent); }
+.detalle-seccion.espera-aprobacion.is-pendiente { background: color-mix(in srgb, var(--warn-fg) 7%, transparent); }
+.detalle-rotulo {
+  display: flex; align-items: center; gap: var(--space-1); margin: 0;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; line-height: 1.3;
+}
+.detalle-rotulo > svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; color: var(--primary); }
+.detalle-rotulo-fuente { min-width: 0; color: var(--text-soft); overflow-wrap: anywhere; }
+.detalle-rotulo-dato { margin-left: auto; color: var(--text-soft); font-weight: 600; }
+.pasos-actividad > header .detalle-rotulo { flex: 1 1 auto; }
+
+/* Instrucciones: cada parte en su fila (rótulo arriba, dato abajo). */
+.instrucciones-libre { margin: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
+.instrucciones-partes { display: grid; margin: 0; }
+.instrucciones-partes > div { display: grid; gap: var(--space-1); padding: var(--space-2) 0; }
+.instrucciones-partes > div + div { border-top: 1px dashed color-mix(in srgb, var(--border) 80%, transparent); }
+.instrucciones-partes dt { display: flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+.instrucciones-partes dt svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
+.instrucciones-partes dd { margin: 0; min-width: 0; }
+.instrucciones-partes dd p { margin: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
+.instrucciones-lista,
+.instrucciones-criterios { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.instrucciones-lista li,
+.instrucciones-criterios li {
+  position: relative; padding-left: var(--space-4);
+  color: var(--text); font-size: var(--text-caption); line-height: 1.45; overflow-wrap: anywhere;
+}
+.instrucciones-lista li::before {
+  content: ""; position: absolute; left: var(--space-1); top: .6em;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint);
+}
+/* Criterios como casillas por cumplir (se marcan si se vuelven pasos). */
+.instrucciones-criterios li::before {
+  content: ""; position: absolute; left: 0; top: .22em;
+  width: 12px; height: 12px; border: 1.5px solid var(--border-strong); border-radius: 3px; background: var(--surface-paper);
+}
+
+/* Acciones discretas al pie del detalle: una línea, sin caja ni frase. */
+.detalle-accion-quieta {
+  width: 100%; display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  background: transparent; color: var(--primary); font-size: var(--text-caption); font-weight: 600; text-align: left; cursor: pointer;
+}
+.detalle-seccion .detalle-accion-quieta { width: auto; padding: var(--space-1) 0 0; border: 0; }
+.detalle-accion-quieta svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
+.detalle-accion-quieta:hover { background: color-mix(in srgb, var(--primary-soft) 45%, transparent); }
+.detalle-seccion .detalle-accion-quieta:hover { background: none; text-decoration: underline; }
+.detalle-accion-campo { padding: var(--space-2) var(--space-4); border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent); }
+
+/* Entregables de una macro en su detalle: filas que abren el entregable. */
+.detalle-seccion.gantt-inspector-resultados { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent); }
+.gantt-inspector-resultados ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.gantt-inspector-resultados li + li { border-top: 1px dashed color-mix(in srgb, var(--border) 80%, transparent); }
+.gantt-inspector-resultados button {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
+  padding: var(--space-2) 0; border: 0; background: none; text-align: left; cursor: pointer;
+}
+.gantt-inspector-resultados button > i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--warn-fg); }
+.gantt-inspector-resultados button[data-estado="en_curso"] > i { background: var(--primary); }
+.gantt-inspector-resultados button[data-estado="entregado"] > i { background: var(--success); }
+.gantt-inspector-resultados button > span { min-width: 0; display: grid; gap: 1px; }
+.gantt-inspector-resultados strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; overflow-wrap: anywhere; }
+.gantt-inspector-resultados small { color: var(--text-soft); font-size: var(--text-micro); }
+.gantt-inspector-resultados button:hover strong { color: var(--primary); text-decoration: underline; }
