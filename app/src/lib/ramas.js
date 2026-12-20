@@ -45,7 +45,10 @@ const BANDERA_X = 26;
 
 // Un nombre largo se parte en líneas (hasta tres) en vez de cortarse.
 export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
-  const palabras = String(texto ?? '').split(/\s+/).filter(Boolean);
+  // Una palabra más larga que la línea se parte, como hace el CSS con
+  // overflow-wrap: anywhere; si no, la fila reservaba menos alto del que ocupa.
+  const palabras = String(texto ?? '').split(/\s+/).filter(Boolean)
+    .flatMap((p) => (p.length > max ? p.match(new RegExp(`.{1,${Math.max(1, max)}}`, 'gu')) : [p]));
   const salida = [];
   for (const palabra of palabras) {
     const ultima = salida[salida.length - 1];
@@ -186,10 +189,10 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     const cTitulo = Math.max(8, Math.floor((ancho - 24) / 8));
     const cFila = Math.max(8, Math.floor((ancho - 24 - 28) / 6.6));
     // Borde 1 + relleno 10, título, 4, fila de quién y cuándo (20), relleno 10 + borde 1.
-    let total = 11 + lineas(m.nombre, cTitulo, 6).length * 18 + 4 + 20 + 11;
+    let total = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 11;
     const piezas = conMicros ? piezasDe(m) : [];
     // Cada micro: 4 + nombre + 1 + 16 de quién y fecha + 4 (recogido, al menos 44 para el dedo).
-    if (piezas.length) total += 6 + piezas.reduce((n, t) => n + Math.max(angosto ? 44 : 0, lineas(t, cFila, 6).length * 15 + 25), 0);
+    if (piezas.length) total += 6 + piezas.reduce((n, t) => n + Math.max(angosto ? 44 : 0, lineas(t, cFila, Infinity).length * 15 + 25), 0);
     return total;
   };
   const anchoTarjetaBase = M.alcance - BANDERA_X - 14;
@@ -214,7 +217,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     // De la más temprana (abajo) a la más tardía (arriba).
     const filas = filasDe(m).map((f) => ({
       ...f,
-      alto: lineas(f.titulo, cFila, 6).length * 15 + 25,
+      alto: lineas(f.titulo, cFila, Infinity).length * 15 + 25,
       dia: (y(f.fin) + y(f.inicio) + pxDia) / 2,
     })).sort((p, q) => q.dia - p.dia);
     let limite = abajo - 6;
@@ -224,7 +227,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       pos.set(f.clave, { top, alto: f.alto, dia: f.dia });
       limite = top - 1;
     }
-    const cabeza = 11 + lineas(m.nombre, cTitulo, 6).length * 18 + 4 + 20 + 8;
+    const cabeza = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 8;
     const arribaCabeza = Math.min(bandaArriba, limite) - cabeza;
     return { arriba: arribaCabeza, abajo, bandaArriba, pos };
   };
@@ -487,7 +490,7 @@ export function pxDiaParaMicros(data, proyectoId, { max = 56, caracteres = 21 } 
     if (x.proyectoId !== proyectoId || !x.fecha || !ids.has(x.macroId)) continue;
     const r = rangoMicro(x);
     const g = porMacro.get(x.macroId) ?? [];
-    g.push({ dia: r.fin, alto: lineas(x.nombre, caracteres, 6).length * 15 + 25 });
+    g.push({ dia: r.fin, alto: lineas(x.nombre, caracteres, Infinity).length * 15 + 25 });
     porMacro.set(x.macroId, g);
   }
   let px = 0;
