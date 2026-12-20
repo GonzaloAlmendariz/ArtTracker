@@ -1,0 +1,90 @@
+/* Recorrido por semanas (RecorridoSemanas.jsx, 20 dic). Una caja por semana;
+   dentro, renglones con día, marca, qué pasa y quién. El estado se dice con
+   la marca y la palabra, sin franjas laterales (regla del 12 dic). */
+.recorrido {
+  --fase-tono-a: 16%;
+  --fase-tono-b: 30%;
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-4);
+}
+.recorrido-vacio { color: var(--text-soft); padding: var(--space-4); }
+.recorrido-anteriores {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--primary);
+  font-size: var(--text-caption);
+}
+.recorrido-anteriores:hover { background: var(--primary-soft); }
+.recorrido-semana {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-paper);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.recorrido-semana.es-actual { box-shadow: inset 0 0 0 1px var(--primary-border); background: color-mix(in srgb, var(--primary-soft) 30%, var(--surface-paper)); }
+.recorrido-cabeza { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.recorrido-cabeza h3 { margin: 0; font-size: var(--text-body); font-weight: 650; color: var(--text); }
+.recorrido-semana.es-pasada .recorrido-cabeza h3 { color: var(--text-soft); }
+.recorrido-fases { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.recorrido-fase {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--p-color) var(--fase-tono), var(--surface-paper));
+  color: color-mix(in srgb, var(--p-color) 70%, var(--text));
+  font-size: var(--text-micro); font-weight: 600; line-height: 1.35;
+}
+.recorrido-hitos { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.recorrido-hito {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.25rem 1rem minmax(0, 1fr) auto;
+  align-items: center; gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  text-align: left;
+  color: var(--text);
+  font-size: var(--text-caption); line-height: 1.35;
+}
+.recorrido-hito:hover { background: var(--surface-mist); }
+.recorrido-hito.is-selected { background: var(--primary-soft); }
+.recorrido-dia { color: var(--text-soft); font-size: var(--text-micro); }
+.recorrido-texto { min-width: 0; }
+.recorrido-texto b { font-weight: 650; }
+.recorrido-extra, .recorrido-proyecto { color: var(--text-faint); margin-left: var(--space-1); }
+.recorrido-extra::before { content: "de "; }
+.recorrido-hito.es-empieza .recorrido-extra::before { content: ""; }
+.recorrido-proyecto::before { content: "("; }
+.recorrido-proyecto::after { content: ")"; }
+.recorrido-marca {
+  justify-self: center;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--p-color) 78%, var(--text));
+  background: var(--surface-paper);
+}
+.recorrido-hito.es-empieza .recorrido-marca { width: 10px; border-radius: 2px; background: color-mix(in srgb, var(--p-color) 30%, var(--surface-paper)); }
+.recorrido-hito.es-termina .recorrido-marca { width: 10px; border-radius: 2px; background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
+.recorrido-hito.es-entrega .recorrido-marca,
+.recorrido-hito.es-evento .recorrido-marca {
+  width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg);
+  background: color-mix(in srgb, var(--p-color) 30%, var(--surface-paper));
+}
+.recorrido-hito.es-entrega b { color: color-mix(in srgb, var(--p-color) 60%, var(--text)); }
+.recorrido-hito.es-terminado .recorrido-marca { background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
+.recorrido-hito.es-terminado .recorrido-nombre { color: var(--text-soft); }
+.recorrido-hito.es-atrasado .recorrido-dia { color: var(--danger-fg); font-weight: 600; }
+.recorrido-quien { justify-self: end; }
+
+/* Teléfono: la semana va arriba y los renglones debajo; quién lo hace baja
+   bajo el texto para que el nombre tenga todo el ancho. */
+@media (max-width: 767px) {
+  .recorrido-semana { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); }
+  .recorrido-fases { flex-direction: row; flex-wrap: wrap; }
+  .recorrido-hito { grid-template-columns: 3rem 1rem minmax(0, 1fr); padding-inline: var(--space-1); }
+  .recorrido-quien { grid-column: 3; justify-self: start; }
+}

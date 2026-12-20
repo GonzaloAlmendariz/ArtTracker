@@ -29,7 +29,7 @@ export function proyectosCronogramaVisibles(proyectos, {
 }
 
 export function colapsadasParaNivel(proyectos, nivel = 'etapas') {
-  if (nivel === 'detalle') return new Set();
+  if (nivel === 'detalle' || nivel === 'macros' || nivel === 'semanas') return new Set();
   if (nivel === 'resumen') {
     return new Set(lista(proyectos).map((proyecto) => `p:${proyecto.id}`));
   }

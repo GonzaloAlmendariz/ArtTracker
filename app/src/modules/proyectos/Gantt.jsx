@@ -59,6 +59,8 @@ import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import PersonaGantt from './PersonaGantt.jsx';
+import RecorridoSemanas from './RecorridoSemanas.jsx';
+import { recorridoPorSemanas } from '../../lib/recorrido.js';
 import './gantt.css';
 import './gantt-construir.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -79,7 +81,13 @@ const DIAS_POR_SEMANA = 7;
 const NIVEL_INFO = {
   resumen: { etiqueta: 'Proyectos', corta: 'Resumen', ayuda: 'Una línea por proyecto para comparar la cartera' },
   etapas: { etiqueta: 'Fases', corta: 'Fases', ayuda: 'Proyectos y fases de trabajo' },
+  // Lectura cronológica (20 dic, Gonzalo: «el cronograma y las fases son algo
+  // confusos»): una fila por macro, ordenadas por fecha dentro de su fase, con
+  // sus micros como marcas sobre la barra y la entrega como rombo.
+  macros: { etiqueta: 'Macros', corta: 'Macros', ayuda: 'Una fila por macro en orden de fechas; sus micros son marcas sobre la barra' },
   detalle: { etiqueta: 'Macros, micros y entregables', corta: 'Detalle', ayuda: 'Cada macro, micro y entregable en su fila' },
+  // El plan como agenda, semana por semana (20 dic): lo que se lee en el teléfono.
+  semanas: { etiqueta: 'Recorrido por semanas', corta: 'Recorrido', ayuda: 'El plan semana por semana: qué empieza, qué se revisa y qué se entrega' },
 };
 // Escalas con nombre, como en cualquier planificador: cuánto se ve de un vistazo.
 // Lo que hay que mantener el dedo sobre una barra antes de arrastrarla.
@@ -156,10 +164,10 @@ export default function Gantt({
   const alcanceInicial = alcanceControladoValido ? alcanceControlado : 'todos';
   const [alcanceLocal, setAlcanceLocal] = useState(alcanceInicial);
   const alcance = alcanceControladoValido ? alcanceControlado : alcanceLocal;
-  // Nivel de detalle inicial: lectura completa (macros, micros y entregables)
-  // tanto en el cronograma de proyecto como en el maestro. Las vistas
-  // Proyectos/Fases quedan como lecturas ejecutivas a un clic.
-  const nivelInicial = 'detalle';
+  // Nivel inicial: una fila por macro (20 dic). «Detalle» (cada micro y
+  // entregable en su fila) y las lecturas ejecutivas quedan a un clic.
+  // En el teléfono abre el recorrido por semanas: un Gantt no cabe a lo ancho.
+  const nivelInicial = enTelefono ? 'semanas' : 'macros';
   const [nivel, setNivel] = useState(nivelInicial);
   const [accionEnCurso, correrAccion] = useAccionEnCurso();
   const [zoom, setZoom] = useState(() => alcanceInicial === 'todos' ? 0 : 2);
@@ -489,6 +497,17 @@ export default function Gantt({
     }
 
     const filas = [];
+    // El recorrido por semanas abre el mismo detalle que el Gantt: sus filas
+    // son las de «Detalle» (cada micro y entregable), aunque no se dibujen.
+    const nivelFilas = nivel === 'semanas' ? 'detalle' : nivel;
+    // Nivel «Macros»: las micros viven como marcas sobre la barra de su macro
+    // y solo tienen fila propia si se despliega esa macro.
+    const simple = nivel === 'macros' && !construyendo;
+    const microsAbiertas = (proyectoId, macroId) => !simple || colapsadas.has(`abrir:${proyectoId}:${macroId}`);
+    const ordenCronologico = (lista) => (simple
+      ? [...lista].sort((a, b) => String(a.inicio ?? '').localeCompare(String(b.inicio ?? ''))
+        || String(a.fin ?? '').localeCompare(String(b.fin ?? '')))
+      : lista);
     for (const [pIndex, p] of proyectosVisibles.entries()) {
       const pc = p.color;
       const macrosTodas = macrosDe(data, p.id);
@@ -506,7 +525,16 @@ export default function Gantt({
       const criticidadDe = (kind, id) => analisisCritico?.items.get(claveActividadCronograma(kind, id));
       // Las micros de una macro, con cada serie (lo que se repite) en una sola
       // fila con una marca por fecha, y el entregable de cada micro debajo.
+      // Marcas de las micros sobre la barra de la macro (nivel «Macros»).
+      const marcasDe = (m) => micros.filter((mi) => mi.macroId === m.id && mi.fecha)
+        .filter((mi) => !(ocultarHechas && mi.estado === 'hecha'))
+        .map((mi) => {
+          const rm = rangoMicro(mi);
+          const entregable = entregablesDeMicro(p, mi.id)[0] ?? null;
+          return { id: mi.id, nombre: mi.nombre, estado: mi.estado, inicio: rm.inicio, fin: rm.fin, entregable };
+        });
       const filasDeMicros = (m, prefijo) => {
+        if (!microsAbiertas(p.id, m.id)) return;
         const propias = micros.filter((mi) => mi.macroId === m.id);
         const series = seriesDeMicros(propias);
         const serieDe = new Map(series.flatMap((serie) => serie.micros.map((mi) => [mi.id, serie])));
@@ -536,7 +564,7 @@ export default function Gantt({
           filas.push({ kind: 'micro', ...mi, inicio: r.inicio, fin: r.fin, pColor: pc, wbs });
           // El entregable de una micro se intercala justo debajo de ella: es
           // su resultado directo, no un compromiso al cierre de la macro.
-          if (nivel === 'detalle') {
+          if (nivelFilas === 'detalle') {
             for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
               if (ocultarHechas && entregableCerrado(entregable)) continue;
               filas.push({
@@ -599,18 +627,20 @@ export default function Gantt({
           ].filter((item) => item?.critica).length,
         });
         if (colapsadas.has(`e:${p.id}:${e.id}`)) continue;
-        for (const [mIndex, m] of macrosEtapa.entries()) {
+        for (const [mIndex, m] of ordenCronologico(macrosEtapa).entries()) {
           if (ocultarHechas && m.estado === 'hecha') continue;
           filas.push({
             kind: 'macro', ...m, pColor: pc, wbs: `${eIndex + 1}.${mIndex + 1}`,
             entregables: entregablesDeMacro(p, m.id),
+            marcas: simple ? marcasDe(m) : null,
+            microsAbiertas: microsAbiertas(p.id, m.id),
           });
           filasDeMicros(m, `${eIndex + 1}.${mIndex + 1}`);
           // Construir: con Tab, la fila creadora baja a las micros de esta macro.
           if (creadorMicroDe?.etapaId === e.id && creadorMicroDe.macroId === m.id) {
             filas.push({ kind: 'creador', id: `creador:micro:${m.id}`, proyectoId: p.id, pColor: pc, destino: { tipo: 'micro', etapaId: e.id, macroId: m.id, contexto: m.nombre } });
           }
-          if (nivel === 'detalle') {
+          if (nivelFilas === 'detalle') {
             for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
               if (ocultarHechas && entregableCerrado(entregable)) continue;
               filas.push({
@@ -640,14 +670,16 @@ export default function Gantt({
             : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
         filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length, agrupador: true });
         if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
-          for (const [mIndex, m] of macrosSueltas.entries()) {
+          for (const [mIndex, m] of ordenCronologico(macrosSueltas).entries()) {
             if (ocultarHechas && m.estado === 'hecha') continue;
             filas.push({
               kind: 'macro', ...m, pColor: pc, wbs: `S.${mIndex + 1}`,
               entregables: entregablesDeMacro(p, m.id),
+              marcas: simple ? marcasDe(m) : null,
+              microsAbiertas: microsAbiertas(p.id, m.id),
             });
             filasDeMicros(m, `S.${mIndex + 1}`);
-            if (nivel === 'detalle') {
+            if (nivelFilas === 'detalle') {
               for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
                 if (ocultarHechas && entregableCerrado(entregable)) continue;
                 filas.push({
@@ -665,7 +697,7 @@ export default function Gantt({
           }
         }
       }
-      const entregablesSueltos = nivel === 'detalle' && !filtrosActivos
+      const entregablesSueltos = nivelFilas === 'detalle' && !filtrosActivos
         ? (p.entregables ?? []).filter((item) => !item.macroId && !item.microId)
         : [];
       if (entregablesSueltos.length) {
@@ -687,6 +719,13 @@ export default function Gantt({
     return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
   }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadorMicroDe]);
   modeloRef.current = modelo;
+  const recorrido = useMemo(() => (nivel !== 'semanas' ? [] : recorridoPorSemanas(data, proyectosVisibles, {
+    ocultarHechas,
+    filtro: (actividad) => actividadCoincideCronograma(
+      { ...actividad, finReal: actividad.fecha ? rangoMicro(actividad).fin : actividad.fin },
+      { responsableId: responsableFiltro, soloFueraDeFecha, hoy },
+    ),
+  })), [data, proyectosVisibles, nivel, ocultarHechas, responsableFiltro, soloFueraDeFecha, hoy]);
 
   // Proyectos con un cronograma oficial: en ellos se marca lo interno.
   const conCronogramaOficial = useMemo(() => new Set((data.proyectos ?? [])
@@ -700,6 +739,15 @@ export default function Gantt({
       if (fila.kind !== 'serie' || fila.proyectoId !== seleccion.proyectoId) continue;
       const entrega = fila.entregas.find((item) => item.micro.id === seleccion.id);
       if (entrega) return { kind: 'micro', ...entrega.micro, pColor: fila.pColor, wbs: fila.wbs };
+    }
+    return null;
+  })() : seleccion.kind === 'entregable' ? (() => {
+    // El entregable de una micro de una serie tampoco tiene fila propia
+    // (el recorrido por semanas lo abre por su id).
+    for (const fila of modelo?.filas ?? []) {
+      if (fila.kind !== 'serie' || fila.proyectoId !== seleccion.proyectoId) continue;
+      const entrega = fila.entregas.find((item) => item.entregable?.id === seleccion.id);
+      if (entrega) return { kind: 'entregable', ...entrega.entregable, proyectoId: fila.proyectoId, pColor: fila.pColor, wbs: fila.wbs, esExterno: false };
     }
     return null;
   })() : null));
@@ -1551,13 +1599,13 @@ export default function Gantt({
           día (proyecto, responsable y «Filtros», donde los sí o no son
           interruptores). Derecha: ir a hoy, fechas visibles, escala con nombre y
           «Acciones» (plan inicial y archivos). */}
-      <section className={`gantt-toolbar gantt-barra ${filtraPorProyecto ? 'con-filtro-proyecto' : ''}`.trim()} aria-label="Herramientas del cronograma">
+      <section className={`gantt-toolbar gantt-barra ${filtraPorProyecto ? 'con-filtro-proyecto' : ''} ${nivel === 'semanas' ? 'es-recorrido' : ''}`.trim()} aria-label="Herramientas del cronograma">
         <ViewSwitch
           className="gantt-niveles"
           label="Nivel de detalle"
           value={nivel}
           onChange={cambiarNivel}
-          options={(alcance === 'todos' ? ['resumen', 'etapas', 'detalle'] : ['etapas', 'detalle'])
+          options={(alcance === 'todos' ? ['resumen', 'etapas', 'macros', 'detalle', 'semanas'] : ['etapas', 'macros', 'detalle', 'semanas'])
             .map((id) => ({ id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
         />
 
@@ -1826,7 +1874,12 @@ export default function Gantt({
         </PistaPrimerUso>
       )}
       <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
-        <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''} ${diaW < 28 ? 'is-dias-angostos' : ''}`}
+        {nivel === 'semanas' && (
+          <RecorridoSemanas semanas={recorrido} hoy={hoy} persona={resp}
+            variosProyectos={proyectosVisibles.length > 1} seleccion={seleccion}
+            onAbrir={(hito, trigger) => seleccionarFila(hito, trigger)} />
+        )}
+        <div ref={scrollRef} className={`gantt-scroll ${nivel === 'semanas' ? 'is-oculto' : ''} ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''} ${diaW < 28 ? 'is-dias-angostos' : ''}`}
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>
@@ -2090,11 +2143,15 @@ export default function Gantt({
 
               return (
                 <div key={`${f.kind}-${f.id}`}
-                  className={`gantt-row is-${f.kind} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`}
+                  className={`gantt-row is-${f.kind} ${f.marcas ? 'es-simple' : ''} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`}
                   style={{ '--p-color': colorPintado(f.pColor) }}>
                   <div className="gantt-label">
-                    <span className="gantt-indent" aria-hidden="true" />
-                    <span className="gantt-wbs tnum">{f.wbs}</span>
+                    {f.marcas?.length ? (
+                      <IconButton className={`gantt-toggle ${f.microsAbiertas ? '' : 'is-closed'}`.trim()}
+                        label={`${f.microsAbiertas ? 'Ocultar' : 'Ver'} las micros de ${f.nombre}`} Icon={IconDesplegar}
+                        aria-expanded={f.microsAbiertas} onClick={() => alternarFila(`abrir:${f.proyectoId}:${f.id}`)} />
+                    ) : <span className="gantt-indent" aria-hidden="true" />}
+                    {!f.marcas && <span className="gantt-wbs tnum">{f.wbs}</span>}
                     <i className={`gantt-status estado-${f.estado}`} role="img"
                       aria-label={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)}
                       title={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)} />
@@ -2152,7 +2209,18 @@ export default function Gantt({
                           }}
                         >
                           {avanceBarra !== null && <i className="gantt-barra-avance" style={{ '--avance': `${avanceBarra}%` }} aria-hidden="true" />}
-
+                          {/* Nivel «Macros»: cada micro es una marca en su último día;
+                              la que lleva entregable es un rombo. */}
+                          {f.marcas?.map((marca) => {
+                            const dia = Math.min(Math.max(col(marca.fin), pos.ini), pos.fin);
+                            return (
+                              <i key={marca.id}
+                                className={`gantt-marca ${marca.entregable ? 'es-entrega' : ''} estado-${marca.estado ?? 'pendiente'}`.trim()}
+                                style={{ '--x': `${((dia - pos.ini + 0.5) / span) * 100}%` }}
+                                title={`${marca.entregable ? `Entrega: ${marca.entregable.nombre}` : marca.nombre}. ${fmtCorto(marca.fin)}`}
+                                aria-hidden="true" />
+                            );
+                          })}
                         </div>
                           {!readOnly && f.kind === 'macro' && !evento && (construyendo || ajustando === claveActividadCronograma(f.kind, f.id)) && (
                             <span className="gantt-asa is-izq"
