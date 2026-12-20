@@ -825,7 +825,7 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 .editor-avatar-panel { display: grid; gap: var(--space-4); min-width: 0; }
 .editor-avatar-pestanas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-pill);
