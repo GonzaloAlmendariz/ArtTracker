@@ -41,10 +41,16 @@ const mesConAnio = (mes) => {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
 
+// «Lunes 4 de enero»: el día elegido en la regla, dicho completo.
+const diaLargo = (fecha) => {
+  const texto = new Date(`${fecha}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+
 // Regla de fechas a la izquierda: cada día con su marca; el lunes dice «lun 22»;
 // con la escala amplia, todos los días llevan su número. Sábado y domingo, tono
 // tenue. Lo elegido pinta sus días en la regla.
-function Regla({ arbol, elegido }) {
+function Regla({ arbol, elegido, onDia }) {
   const { regla, pxDia, dias } = arbol;
   const todos = pxDia >= 12;
   return (
@@ -52,9 +58,19 @@ function Regla({ arbol, elegido }) {
       <rect className="ramas-regla-fondo" x="0" y={arbol.y(arbol.hasta)} width={regla} height={arbol.y(arbol.desde) - arbol.y(arbol.hasta) + pxDia} />
       {dias.filter((d) => d.finde).map((d) => <rect key={`f${d.fecha}`} className="ramas-regla-finde" x="0" y={d.y} width={regla} height={pxDia} />)}
       {elegido?.inicio && (
-        <rect className="ramas-regla-elegido" x="0" width={regla} rx="3"
-          y={arbol.y(elegido.fin ?? elegido.inicio)} height={arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + pxDia} />
+        <g className="ramas-regla-elegido">
+          <rect x="0" width={regla} y={arbol.y(elegido.fin ?? elegido.inicio)} height={arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + pxDia} />
+          {/* Las mismas dos líneas de la franja: el día se lee como una sola banda. */}
+          <line x1="0" x2={regla} y1={arbol.y(elegido.fin ?? elegido.inicio) + 0.75} y2={arbol.y(elegido.fin ?? elegido.inicio) + 0.75} />
+          <line x1="0" x2={regla} y1={arbol.y(elegido.inicio) + pxDia - 0.75} y2={arbol.y(elegido.inicio) + pxDia - 0.75} />
+        </g>
       )}
+      {/* Cada día de la regla se toca: resalta ese día de borde a borde y
+          lista lo que pasa en él (dueño, 20 dic: «que yo pueda apretar el día»). */}
+      {onDia && dias.map((d) => (
+        <rect key={`z${d.fecha}`} className="ramas-regla-zona" x="0" y={d.y} width={regla} height={pxDia}
+          onClick={(event) => { event.stopPropagation(); onDia(d.fecha); }} />
+      ))}
       {dias.map((d) => (
         <line key={`t${d.fecha}`} className={`ramas-regla-marca ${d.lunes ? 'es-lunes' : ''}`.trim()}
           x1={regla - (d.lunes ? 10 : 5)} x2={regla} y1={d.y + pxDia} y2={d.y + pxDia} />
@@ -294,6 +310,17 @@ export default function Ramas() {
   const periodos = arbol && !arbol.vacio ? periodosEnRango(data, arbol.desde, arbol.hasta) : [];
   const abrirEnCronograma = (pieza) => irA(`/proyectos/${encodeURIComponent(proyectoId)}/cronograma${pieza && ['macro', 'micro'].includes(pieza.kind) ? `?actividad=${pieza.kind}:${encodeURIComponent(pieza.id)}` : ''}`);
 
+  // Tocar un día de la regla: ese día queda elegido y el detalle lista lo que pasa en él.
+  const elegirDia = (fecha) => {
+    const cae = (x) => x.inicio && x.inicio <= fecha && (x.fin ?? x.inicio) >= fecha;
+    const piezas = [];
+    for (const r of arbol?.ramas ?? []) {
+      const hojas = (r.hojas ?? []).filter(cae);
+      if (cae(r) || hojas.length) piezas.push({ macro: r, hojas });
+    }
+    setElegido((actual) => (actual?.kind === 'dia' && actual.inicio === fecha ? null
+      : { kind: 'dia', id: `dia:${fecha}`, inicio: fecha, fin: fecha, nombre: diaLargo(fecha), piezas }));
+  };
   const seleccionar = (pieza, macro = null) => (event) => {
     event.stopPropagation();
     setElegido({ ...pieza, macroNombre: macro?.nombre ?? null });
@@ -372,7 +399,7 @@ export default function Ramas() {
             <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
             <svg className="ramas-svg-regla" width={arbol.regla * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.regla} ${arbol.alto}`} aria-hidden="true">
               <g transform={`translate(0 ${arbol.desplazamiento})`}>
-                <Regla arbol={arbol} elegido={elegido} />
+                <Regla arbol={arbol} elegido={elegido} onDia={elegirDia} />
                 {arbol.meses.map((m) => (
                   <g key={m.fecha} className="ramas-mes">
                     <line x1="0" x2={arbol.regla} y1={m.y} y2={m.y} />
@@ -404,11 +431,6 @@ export default function Ramas() {
                   <line x1={arbol.regla} x2={arbol.ancho} y1={m.y} y2={m.y} />
                 </g>
               ))}
-              {/* Lo elegido marca sus días de punta a punta. */}
-              {elegido?.inicio && (
-                <rect className="ramas-elegido-dias" x={arbol.regla} width={arbol.ancho - arbol.regla}
-                  y={arbol.y(elegido.fin ?? elegido.inicio)} height={arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + pxDia} />
-              )}
               {periodos.map((p) => {
                 const yArriba = arbol.y(p.fin > arbol.hasta ? arbol.hasta : p.fin);
                 const yAbajo = arbol.y(p.inicio < arbol.desde ? arbol.desde : p.inicio) + pxDia;
@@ -481,6 +503,16 @@ export default function Ramas() {
             <div className="ramas-tarjetas" style={{ width: arbol.ancho, height: arbol.alto, transform: `scale(${k})` }}>
               <div style={{ transform: `translateY(${arbol.desplazamiento}px)` }}>
                 {arbol.ramas.map((r) => <Tarjeta key={r.id} rama={r} personas={personas} elegido={elegido} onElegir={(pieza, macro) => seleccionar(pieza, macro)} />)}
+                {/* Lo elegido marca sus días con una franja pareja de borde a borde,
+                    encima de las tarjetas: el mismo grosor en la regla, entre ramas
+                    y dentro de cada tarjeta (dueño, 20 dic). */}
+                {elegido?.inicio && (
+                  <div className="ramas-franja-dias" aria-hidden="true" style={{
+                    left: arbol.regla, width: arbol.ancho - arbol.regla,
+                    top: arbol.y(elegido.fin ?? elegido.inicio),
+                    height: arbol.y(elegido.inicio) - arbol.y(elegido.fin ?? elegido.inicio) + arbol.pxDia,
+                  }} />
+                )}
               </div>
             </div>
             </div>
@@ -488,12 +520,39 @@ export default function Ramas() {
           {elegido && (
             <aside className="ramas-detalle" aria-label="Detalle">
               <header>
-                <span className="ramas-detalle-tipo">{elegido.kind === 'macro' ? 'Macro' : elegido.kind === 'micro' ? 'Micro' : 'Entregable'}</span>
+                <span className="ramas-detalle-tipo">{elegido.kind === 'dia' ? 'Día' : elegido.kind === 'macro' ? 'Macro' : elegido.kind === 'micro' ? 'Micro' : 'Entregable'}</span>
                 <button type="button" className="icon-btn" onClick={() => setElegido(null)} aria-label="Cerrar detalle"><IconCerrar aria-hidden="true" /></button>
               </header>
               {elegido.macroNombre && <p className="ramas-detalle-macro">{elegido.macroNombre}</p>}
               <h2>{elegido.nombre}</h2>
-              <dl>
+              {elegido.kind === 'dia' && (
+                <section className="ramas-detalle-micros es-dia" aria-label="Lo que pasa este día">
+                  <h3>{elegido.piezas.length ? 'En este día' : 'Nada del plan cae en este día'}</h3>
+                  {elegido.piezas.length > 0 && (
+                    <ol>
+                      {elegido.piezas.flatMap(({ macro, hojas }) => [
+                        <li key={`m:${macro.id}`}>
+                          <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...macro, macroNombre: null }); }}>
+                            <time dateTime={macro.inicio}>{rango(macro.inicio, macro.fin)}</time>
+                            <span className="ramas-detalle-micro-nombre es-macro">{macro.nombre}</span>
+                            <small>{['macro', macro.quienes?.join(' y ')].filter(Boolean).join(' · ')}</small>
+                          </button>
+                        </li>,
+                        ...hojas.map((h) => (
+                          <li key={`${h.kind}:${h.id}`}>
+                            <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: macro.nombre }); }}>
+                              <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
+                              <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
+                              <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha'].filter(Boolean).join(' · ')}</small>
+                            </button>
+                          </li>
+                        )),
+                      ])}
+                    </ol>
+                  )}
+                </section>
+              )}
+              {elegido.kind !== 'dia' && <dl>
                 <div><dt>Cuándo</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
                 {elegido.quienes?.length > 0 && (
                   <div><dt>Quién</dt><dd className="ramas-detalle-quien">
@@ -506,7 +565,7 @@ export default function Ramas() {
                 {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Atrasada' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
                 {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre} · {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}
-              </dl>
+              </dl>}
               {elegido.kind === 'macro' && elegido.hojas?.length > 0 && (
                 <section className="ramas-detalle-micros" aria-label="Micros y entregas de esta macro">
                   <h3>{elegido.hojas.filter((h) => h.kind === 'micro').length} micros</h3>
