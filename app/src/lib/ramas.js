@@ -236,7 +236,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       const top = Math.min(f.dia - f.alto / 2, limite - f.alto);
       // desde/hasta: el borde de abajo del primer día y el de arriba del último;
       // una micro de varios días se dibuja como cápsula entre los dos.
-      pos.set(f.clave, { top, alto: f.alto, dia: f.dia, desde: y(f.inicio) + pxDia, hasta: y(f.fin), varios: f.inicio !== f.fin,
+      pos.set(f.clave, { top, alto: f.alto, dia: f.dia, desde: y(f.inicio) + pxDia, hasta: y(f.fin), varios: f.inicio !== f.fin, paso: pxDia,
         ventana: ventana.has(f.clave) ? y(ventana.get(f.clave)) + pxDia : null });
       limite = top - 1;
     }
@@ -406,7 +406,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
             banda: { arriba: t.bandaArriba - t.arriba, abajo: t.abajo - t.arriba },
             micros: micros.map((h) => {
               const p = t.pos.get(`${h.kind}:${h.id}`);
-              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, dia: p.dia - t.arriba, desde: p.desde - t.arriba, hasta: p.hasta - t.arriba, varios: p.varios, ventana: p.ventana == null ? null : p.ventana - t.arriba } } : h;
+              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, dia: p.dia - t.arriba, desde: p.desde - t.arriba, hasta: p.hasta - t.arriba, varios: p.varios, paso: p.paso, ventana: p.ventana == null ? null : p.ventana - t.arriba } } : h;
             }),
           };
         }

@@ -159,8 +159,8 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
         <svg className="ramas-tarjeta-dias" width={e.ancho} height={e.alto} aria-hidden="true">
           <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? -0.5 : e.ancho - 2.5} y={e.banda.arriba} width="3" height={Math.max(3, e.banda.abajo - e.banda.arriba)} rx="1.5" />
           {e.micros.filter((h) => h.fila).map((h) => {
-            const xb = rama.lado > 0 ? 1 : e.ancho - 1;
-            const xf = rama.lado > 0 ? 9 : e.ancho - 9;
+            const xb = rama.lado > 0 ? 10 : e.ancho - 10;
+            const xf = rama.lado > 0 ? 16 : e.ancho - 16;
             const yf = h.fila.top + h.fila.alto / 2;
             // La guía solo cuando el día queda fuera de su fila (antes, un
             // ganchito aparecía por pocos píxeles y parecía un error).
@@ -169,13 +169,44 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             return (
               <g key={`d:${h.kind}:${h.id}`}>
                 {fuera && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} L ${xf} ${h.fila.dia} L ${xf} ${yf}`} />}
-                {/* La ventana del paso: de donde puede empezar hasta su fecha, tenue. */}
-                {h.fila.ventana != null && <line className="ramas-tarjeta-ventana" x1={xb} x2={xb} y1={h.fila.ventana - 2} y2={h.fila.desde + 1} />}
-                {/* Varios días: una cápsula del primero al último (dueño, 20 dic:
-                    «el borrador va del 11 al 13»); un día: un punto. */}
-                {h.fila.varios
-                  ? <rect className={`ramas-tarjeta-dia es-tramo ${entrega ? 'es-entrega' : ''}`.trim()} x={xb - 3} y={h.fila.hasta + 2} width="6" height={Math.max(6, h.fila.desde - h.fila.hasta - 4)} rx="3" />
-                  : <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />}
+                {(() => {
+                  // Los días de cada paso, en una columna propia entre la banda de
+                  // la macro y la fila: desde cuándo puede empezar (o su primer día)
+                  // hasta su fecha, con topes en los extremos como un boxplot.
+                  const xs = rama.lado > 0 ? 10 : e.ancho - 10;
+                  const cierre = h.fila.hasta + (h.fila.paso ?? 0) / 2;
+                  const abajo = h.fila.ventana ?? (h.fila.varios ? h.fila.desde : null);
+                  const variante = (typeof window !== 'undefined' && window.__VARIANTE_PASO__) || 'boxplot';
+                  const clase = `ramas-paso es-${variante} ${entrega ? 'es-entrega' : ''}`.trim();
+                  if (abajo == null) return <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />;
+                  const arriba = h.fila.hasta + 1.5;
+                  const piso = abajo - 1.5;
+                  if (variante === 'barra') {
+                    return (
+                      <g className={clase}>
+                        <rect className="ramas-paso-cuerpo" x={xs - 3} y={arriba} width="6" height={Math.max(4, piso - arriba)} rx="3" />
+                        <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />
+                      </g>
+                    );
+                  }
+                  if (variante === 'caja') {
+                    // Caja: el plazo como una caja; el día de la fecha, con su raya.
+                    return (
+                      <g className={clase}>
+                        <rect className="ramas-paso-caja" x={xs - 4} y={arriba} width="8" height={Math.max(4, piso - arriba)} rx="1.5" />
+                        <line className="ramas-paso-mediana" x1={xs - 4} x2={xs + 4} y1={cierre} y2={cierre} />
+                      </g>
+                    );
+                  }
+                  return (
+                    <g className={clase}>
+                      <line className="ramas-paso-eje" x1={xs} x2={xs} y1={arriba} y2={piso} />
+                      <line className="ramas-paso-tope" x1={xs - 4} x2={xs + 4} y1={piso} y2={piso} />
+                      <line className="ramas-paso-tope" x1={xs - 4} x2={xs + 4} y1={arriba} y2={arriba} />
+                      <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}
