@@ -803,11 +803,15 @@ const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 // «1 proyecto», «2 proyectos»: un conteo con su sustantivo en número.
 export const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
+// Sin fecha (null, '') no hay texto: una fecha que falta no debe romper la vista.
+const fechaFalta = (iso) => typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(iso);
 export const fmtCorto = (iso) => {
+  if (fechaFalta(iso)) return '';
   const d = parseISO(iso);
   return `${d.getDate()} ${MESES[d.getMonth()]}`;
 };
 export const fmtLargo = (iso) => {
+  if (fechaFalta(iso)) return '';
   const d = parseISO(iso);
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };

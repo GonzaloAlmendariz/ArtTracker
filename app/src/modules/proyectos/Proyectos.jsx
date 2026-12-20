@@ -500,7 +500,10 @@ export default function Proyectos({
         ? { etiqueta: 'aprobado el', valor: fmtCorto(proyecto.fechaAprobacion), etiquetaPrimero: true }
         : { etiqueta: 'sin aprobar' }),
       { valor: `${progresoProyecto(data, proyecto.id)}%`, etiqueta: 'de avance' },
-      { etiqueta: 'fecha final', valor: fmtCorto(proyecto.deadline), etiquetaPrimero: true },
+      // Un proyecto sin fecha final la dice así; fmtCorto(null) rompía la vista (20 dic).
+      proyecto.deadline
+        ? { etiqueta: 'fecha final', valor: fmtCorto(proyecto.deadline), etiquetaPrimero: true }
+        : { etiqueta: 'sin fecha final' },
     ]} />
     : null;
 
