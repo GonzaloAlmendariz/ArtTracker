@@ -41,6 +41,8 @@ test('ramas: el árbol crece hacia arriba; fases en el tronco, macros como ramas
 
 test('ramas: nombres largos en líneas; sin plan queda vacío; primero el trabajo próximo', () => {
   assert.deepEqual(lineas('Reporte de control de calidad: rechazos por encuestador', 30), ['Reporte de control de calidad:', 'rechazos por encuestador']);
+  // Una palabra sin espacios más larga que la línea ocupa varias líneas, como en pantalla.
+  assert.deepEqual(lineas('a'.repeat(25), 10, Infinity), ['a'.repeat(10), 'a'.repeat(10), 'a'.repeat(5)]);
   assert.equal(arbolDelProyecto({ proyectos: [{ id: 'x', nombre: 'X' }] }, 'x').vacio, true);
   assert.deepEqual(proyectosConArbol(data, '2026-12-18').map((p) => p.id), ['p']);
 });
