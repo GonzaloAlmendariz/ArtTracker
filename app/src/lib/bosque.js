@@ -18,10 +18,10 @@ export const MEDIDAS_BOSQUE = {
   arriba: 24, abajo: 24,
   borde: 16, // aire dentro de cada columna
   salida: 16, // del tronco al primer carril
-  carril: 11, // entre una rama y la siguiente
+  carril: 22, // entre una rama y la siguiente
   guia: 22, // de la última rama a la columna de nombres
   margen: 14, // entre un proyecto y el siguiente
-  nombres: 172, // ancho mínimo de la columna de nombres
+  nombres: 200, // ancho mínimo de la columna de nombres
   nombresMax: 300,
   linea: 14, // alto de una línea del nombre
 };
@@ -64,12 +64,26 @@ export function bosqueDeProyectos(data, { pxDia = 12, hoy = hoyISO(), ids = null
   // para los nombres y todas las columnas de nombres miden lo mismo.
   const conCarriles = arboles.map((a) => {
     const ramas = [...a.ramas].sort((r, s) => (r.inicio < s.inicio ? -1 : r.inicio > s.inicio ? 1 : r.fin > s.fin ? -1 : 1));
+    // Cada rama va al carril libre donde menos se cruza (dueño, 20 dic: en
+    // DCI «se ve bastante confuso»): su brazo cruza las subidas de los
+    // carriles de adentro y su subida cruza los brazos de los de afuera.
     const carriles = [];
+    const brazos = []; // { y, j }
     const puestas = ramas.map((r) => {
       const tramo = [y(r.fin) - 5, y(r.inicio) + pxDia + 5];
-      let j = carriles.findIndex((c) => libre(c, ...tramo));
-      if (j < 0) { carriles.push([]); j = carriles.length - 1; }
+      const yb = y(r.inicio) + pxDia / 2;
+      let mejor = null;
+      for (let j = 0; j <= carriles.length; j += 1) {
+        if (j < carriles.length && !libre(carriles[j], ...tramo)) continue;
+        const adentro = carriles.slice(0, j).filter((c) => !libre(c, yb - 1, yb + 1)).length;
+        const afuera = brazos.filter((b) => b.j > j && b.y > tramo[0] && b.y < tramo[1]).length;
+        const costo = adentro + afuera + (j === carriles.length ? 0.5 : 0);
+        if (!mejor || costo < mejor.costo) mejor = { j, costo };
+      }
+      const { j } = mejor;
+      if (j === carriles.length) carriles.push([]);
       carriles[j].push(tramo);
+      brazos.push({ y: yb, j });
       return { r, j };
     });
     return { a, puestas, n: Math.max(1, carriles.length) };
@@ -120,9 +134,18 @@ export function bosqueDeProyectos(data, { pxDia = 12, hoy = hoyISO(), ids = null
         puntos,
       };
     });
-  const tramos = a.tramos.map((t) => ({ id: t.id, nombre: t.nombre, inicio: t.inicio, fin: t.fin, indice: t.indice, yCopa: y(t.fin), yBase: y(t.inicio) + pxDia }));
     const inicioP = a.ramas.map((r) => r.inicio).concat(a.tramos.map((t) => t.inicio)).sort()[0];
     const finP = [a.proyecto.deadline, ...a.ramas.map((r) => r.fin), ...a.tramos.map((t) => t.fin)].filter(Boolean).sort().at(-1);
+    // El tronco llega siempre hasta la fecha final (dueño, 20 dic: «¿por qué
+    // aquí no llega al cierre?»): el último tramo se estira hasta tocar su aro
+    // y cada tramo empieza donde termina el anterior, sin huecos.
+    const fases = [...a.tramos].sort((p, q) => (p.inicio < q.inicio ? -1 : p.inicio > q.inicio ? 1 : 0));
+    const yAro = a.proyecto.deadline ? y(a.proyecto.deadline) + 3 : y(finP);
+    const tramos = fases.map((t, i) => {
+      const sig = fases[i + 1];
+      const yCopa = sig ? Math.min(y(t.fin), y(sig.inicio) + pxDia) : Math.min(y(t.fin), yAro);
+      return { id: t.id, nombre: t.nombre, inicio: t.inicio, fin: t.fin, indice: t.indice, yCopa, yBase: y(t.inicio) + pxDia };
+    });
     // Micros y entregas sin macro: puntos sobre el propio tronco.
     const sueltas = (a.hojasDelTronco ?? []).filter((h) => h.inicio).map((h) => ({
       id: h.id, kind: h.kind, nombre: h.kind === 'entregable' ? h.titulo : h.nombre, inicio: h.inicio, fin: h.fin ?? h.inicio,
