@@ -2121,12 +2121,84 @@
 /* Detalle de actividad: la cabecera con la X queda fija arriba aunque se
    baje, y el pie también: «Editar programación» a todo el ancho y debajo
    las dos acciones quietas, cada una en una línea. Si el chat está plegado
-   abajo a la derecha, el pie deja su alto libre para que no lo tape. */
+   abajo a la derecha, el pie deja su alto libre para que no lo tape.
+   20 dic (dueño): la cabecera se veía como un recorte blanco sobre el
+   degradado del panel y la fecha quedaba abajo. Ahora el panel es de un solo
+   tono, la cabecera lo cubre de borde a borde con una línea debajo, y lleva
+   la fecha a primera vista. */
+.gantt-inspector.inspector {
+  --gantt-inspector-fondo: color-mix(in srgb, var(--surface) 97%, var(--surface-mist));
+  background: var(--gantt-inspector-fondo);
+  scrollbar-gutter: auto;
+}
 .gantt-inspector.inspector .inspector-head {
   position: sticky;
   top: 0;
-  z-index: 2;
-  background: color-mix(in srgb, var(--surface) 97%, var(--surface-mist));
+  z-index: 3;
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background:
+    radial-gradient(circle at 100% 0, color-mix(in srgb, var(--primary) 8%, transparent), transparent 60%),
+    var(--gantt-inspector-fondo);
+}
+.gantt-inspector.inspector .inspector-head .icon-btn { flex: none; margin-top: calc(var(--space-1) * -1); }
+.gantt-inspector.inspector .inspector-title {
+  margin-top: var(--space-1);
+  font-size: var(--text-title);
+  line-height: 1.22;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.gantt-inspector .inspector-lead { margin-top: var(--space-2); }
+.gantt-inspector-fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--text);
+}
+.gantt-inspector-fecha > svg {
+  width: var(--icon-micro); height: var(--icon-micro);
+  flex: none; align-self: flex-start; margin-top: 3px;
+  color: var(--primary);
+}
+.gantt-inspector-fecha > span:not(.gantt-inspector-alert) { min-width: 0; flex: 1 1 auto; display: grid; gap: 1px; }
+.gantt-inspector-fecha strong { font-size: var(--text-body); font-weight: 650; line-height: 1.3; }
+.gantt-inspector-fecha small { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.3; }
+.gantt-inspector-fecha.is-vencida > svg, .gantt-inspector-fecha.is-vencida small { color: var(--danger-fg); }
+.gantt-inspector-fecha > .gantt-inspector-alert { flex: none; }
+/* El proyecto, ya sin la línea de arriba (la pone la cabecera). */
+.gantt-inspector.inspector .gantt-inspector-proyecto.proyecto-identidad { padding-top: var(--space-3); }
+
+/* Teléfono: el detalle crecía al alto de todo el cronograma (en Recorrido,
+   casi 3000 px) y la X quedaba arriba, fuera de la pantalla. Aquí el detalle
+   mide lo que queda entre la barra de arriba y la de abajo, se pega bajo la
+   barra de arriba mientras la página se desliza (por eso el espacio de
+   trabajo recorta con «clip» y apila sus hijos en una celda) y se desliza por
+   dentro, con la X y el pie siempre a mano. */
+@media (max-width: 767px) {
+  .app-shell .gantt-workspace.has-inspector {
+    --gantt-hoja-arriba: calc(var(--space-3) + var(--toque-minimo) + var(--space-1));
+    --gantt-hoja-abajo: calc(var(--toque-minimo) + var(--space-4) + var(--space-2) + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+  }
+  .app-shell .gantt-workspace.has-inspector > * { grid-area: 1 / 1; }
+  .app-shell .gantt-workspace.has-inspector > .gantt-inspector.inspector {
+    position: sticky;
+    top: var(--gantt-hoja-arriba);
+    right: auto;
+    bottom: auto;
+    align-self: start;
+    width: 100%;
+    height: min(100%, calc(100dvh - var(--gantt-hoja-arriba) - var(--gantt-hoja-abajo) - var(--space-2)));
+    overscroll-behavior: contain;
+  }
+  .app-shell .gantt-workspace.has-inspector .gantt { margin-right: 0; }
 }
 .gantt-inspector.inspector .inspector-actions {
   position: sticky;

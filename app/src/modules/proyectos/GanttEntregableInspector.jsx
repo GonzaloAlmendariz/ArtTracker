@@ -20,7 +20,7 @@ import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.j
 import { ReadInspector, abrirEnlace } from '../../components/ui.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
-  IconBandera, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
+  IconBandera, IconCalendario, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
 import { useStoreOpcional } from '../../lib/store.jsx';
@@ -52,6 +52,14 @@ export default function GanttEntregableInspector({
       ariaLabel={`Detalle de ${entregable.nombre}`}
       eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{delEquipo ? 'Producto' : 'Entregable'}</span>}
       title={entregable.nombre}
+      lead={entregable.fecha ? <p className={`gantt-inspector-fecha${vencido ? ' is-vencida' : ''}`}>
+        <IconCalendario aria-hidden="true" />
+        <span>
+          <strong className="tnum">Entrega {rangoLegible(entregable.fecha, entregable.fecha, hoy)}</strong>
+          {plazoDicho(entregable, hoy) && <small>{plazoDicho(entregable, hoy)}</small>}
+        </span>
+        {vencido && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+      </p> : null}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={<>
@@ -66,18 +74,19 @@ export default function GanttEntregableInspector({
           <i />{ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
         </span>
         {claseDe(entregable) === 'cliente' && <span className="gantt-inspector-state">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-        {vencido && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
       </div>
 
       <dl className="gantt-inspector-details">
-        <div>
-          <dt><IconHora aria-hidden="true" />Entrega</dt>
-          <dd>
-            <strong className="tnum">{rangoLegible(entregable.fecha, entregable.fecha, hoy)}</strong>
-            {plazoDicho(entregable, hoy) && <span>{plazoDicho(entregable, hoy)}</span>}
-            {revisionDesde && <span>{delEquipo ? 'En revisión de coordinación' : 'Tu revisión'} desde el {fmtLargo(revisionDesde)}</span>}
-          </dd>
-        </div>
+        {(!entregable.fecha || revisionDesde) && (
+          <div>
+            <dt><IconHora aria-hidden="true" />Entrega</dt>
+            <dd>
+              {/* La fecha va en la cabecera; aquí, la revisión en curso. */}
+              {!entregable.fecha && <strong>Sin fecha</strong>}
+              {revisionDesde && <strong>{delEquipo ? 'En revisión de coordinación' : 'Tu revisión'} desde el {fmtLargo(revisionDesde)}</strong>}
+            </dd>
+          </div>
+        )}
         <div>
           <dt><IconJerarquia aria-hidden="true" />Sale de</dt>
           <dd>
