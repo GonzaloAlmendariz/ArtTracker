@@ -46,7 +46,7 @@ export function ChatProvider({ children }) {
     if (!chat) return;
     const r = await chat.estado();
     setEstado((previo) => (r.ok
-      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {}, miAvatar: r.miAvatar ?? null }
+      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {}, miAvatar: r.miAvatar ?? null, duenoPersonaId: r.duenoPersonaId ?? null }
       : { ...previo, cargando: false, error: r.error, codigo: r.codigo }));
   }, [chat]);
 

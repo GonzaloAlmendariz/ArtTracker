@@ -18,7 +18,9 @@ export function pixelesDePersona(avatares, id, miResponsableId = null) {
 
 /** Devuelve (idDePersona) → píxeles del avatar o null. */
 export function usePixelesDe() {
-  const avatares = useChat()?.estado?.avatares;
-  const mio = useStoreOpcional()?.data?.ajustes?.miResponsableId || null;
+  const estado = useChat()?.estado;
+  const avatares = estado?.avatares;
+  // «Mi perfil» o, si no está elegido, la persona del dueño que reconoce el servidor.
+  const mio = useStoreOpcional()?.data?.ajustes?.miResponsableId || estado?.duenoPersonaId || null;
   return useCallback((id) => pixelesDePersona(avatares, id, mio), [avatares, mio]);
 }

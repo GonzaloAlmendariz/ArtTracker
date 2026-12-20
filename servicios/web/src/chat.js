@@ -29,11 +29,11 @@ import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto, VIGENCIA_CONEXION_MS } from './chat-do.js';
 import { rolDeUsuario } from './equipo.js';
-import { quienEs } from '../../../app/src/lib/identidad.js';
+import { personaDelDueno, quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
-import { claveDeAvatar } from '../../../app/src/lib/avatar-pixeles.js';
+import { avatarValido, claveDeAvatar, DUENO_COORDINACION } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
@@ -170,7 +170,14 @@ export async function rutaChat(request, env, usuario, ruta) {
       personas,
       ...await (async () => {
         const r = await chat.pedir({ op: 'avatares', dueno: claveDeAvatar({ personaId: quien.personaId }) });
-        return { avatares: r.avatares ?? {}, miAvatar: r.mios ?? null };
+        // El avatar de coordinación es el de la persona del dueño: así sale en
+        // su persona en el cronograma y los detalles, para todos.
+        const avatares = { ...(r.avatares ?? {}) };
+        // El enlace del dueño entra con el primer correo de EDITORES (enlaces.js):
+        // solo ese cuenta, para no dar su dibujo a otra persona con acceso de edición.
+        const duenoPersonaId = personaDelDueno(datos, String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 1));
+        if (duenoPersonaId && !avatarValido(avatares[duenoPersonaId]) && avatarValido(avatares[DUENO_COORDINACION])) avatares[duenoPersonaId] = avatares[DUENO_COORDINACION];
+        return { avatares, miAvatar: r.mios ?? null, duenoPersonaId };
       })(),
       maxTexto: MAX_TEXTO_CHAT,
     });
