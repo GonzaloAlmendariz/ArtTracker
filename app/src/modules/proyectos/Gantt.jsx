@@ -95,7 +95,21 @@ const NIVEL_INFO = {
 // Escalas con nombre, como en cualquier planificador: cuánto se ve de un vistazo.
 // Lo que hay que mantener el dedo sobre una barra antes de arrastrarla.
 const ESPERA_ARRASTRE_TACTIL = 350;
-const ESCALAS = [{ zoom: 0, label: 'Meses' }, { zoom: 2, label: 'Semanas' }, { zoom: 4, label: 'Días' }];
+// De lo más fino a lo más general (Gonzalo, 20 dic): Días por defecto, luego
+// Semanas y Meses.
+const ESCALAS = [{ zoom: 4, label: 'Días' }, { zoom: 2, label: 'Semanas' }, { zoom: 0, label: 'Meses' }];
+const ZOOM_INICIAL = 4;
+// Orden de los niveles, de lo detallado a lo general y el recorrido al final
+// (Gonzalo, 20 dic). «Resumen» (una línea por proyecto) ya no se ofrece.
+const NIVELES = ['detalle', 'macros', 'etapas', 'semanas'];
+// La ventana por defecto cubre al menos tres meses desde hoy.
+const MESES_VENTANA_MINIMA = 3;
+const sumarMeses = (iso, meses) => {
+  const [a, m, d] = iso.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(a, m - 1 + meses + 1, 0)).getUTCDate();
+  const fecha = new Date(Date.UTC(a, m - 1 + meses, Math.min(d, ultimo)));
+  return fecha.toISOString().slice(0, 10);
+};
 
 const semanaISO = (iso) => {
   const d = parseISO(iso);
@@ -167,13 +181,12 @@ export default function Gantt({
   const alcanceInicial = alcanceControladoValido ? alcanceControlado : 'todos';
   const [alcanceLocal, setAlcanceLocal] = useState(alcanceInicial);
   const alcance = alcanceControladoValido ? alcanceControlado : alcanceLocal;
-  // Nivel inicial: una fila por macro (20 dic). «Detalle» (cada micro y
-  // entregable en su fila) y las lecturas ejecutivas quedan a un clic.
-  // En el teléfono abre el recorrido por semanas: un Gantt no cabe a lo ancho.
-  const nivelInicial = enTelefono ? 'semanas' : 'macros';
+  // Nivel inicial: Detalle, cada macro, micro y entregable en su fila
+  // (Gonzalo, 20 dic: «por defecto es detalle y días»), en todo tamaño.
+  const nivelInicial = 'detalle';
   const [nivel, setNivel] = useState(nivelInicial);
   const [accionEnCurso, correrAccion] = useAccionEnCurso();
-  const [zoom, setZoom] = useState(() => alcanceInicial === 'todos' ? 0 : 2);
+  const [zoom, setZoom] = useState(ZOOM_INICIAL);
   const [ocultarHechas, setOcultarHechas] = useState(false);
   const [responsableFiltro, setResponsableFiltro] = useState('todos');
   const [soloFueraDeFecha, setSoloFueraDeFecha] = useState(false);
@@ -444,8 +457,11 @@ export default function Gantt({
     const inicio = primeraAbierta && primeraAbierta < semanaPasada ? lunesDe(primeraAbierta) : semanaPasada;
     // Hasta el final del plan (18 dic): cortar en el 31 de diciembre dejaba
     // fuera las fases de enero y febrero, y parecía que el plan terminaba.
-    const fin = rangoNatural.fin;
+    // Y como mínimo tres meses desde hoy (20 dic): 13 dic muestra hasta el 13 mar.
+    // Un plan que ya terminó antes de esa ventana se ve completo (sin ventana).
     if (inicio > rangoNatural.fin) return null;
+    const minimo = sumarMeses(hoy, MESES_VENTANA_MINIMA);
+    const fin = rangoNatural.fin > minimo ? rangoNatural.fin : minimo;
     return { inicio, fin };
   }, [hoy, rangoNatural, primeraAbierta]);
   const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
@@ -457,11 +473,8 @@ export default function Gantt({
     const base = ventanaPredeterminada ?? rangoNatural;
     setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
     setEditandoVentana(false);
-    // Escala adaptada al contexto: un rango largo (anual) abre en panorámica
-    // para que todo el año sea legible sin desplazamiento excesivo. Desde que
-    // la ventana llega al final del plan (18 dic), más de ocho semanas ya abre
-    // en Meses: así se ven las fases siguientes sin desplazarse.
-    setZoom(alcance === 'todos' || diffDays(base.inicio, base.fin) > 56 ? 0 : 2);
+    // Siempre abre en Días (20 dic); el desplazamiento largo no molesta.
+    setZoom(ZOOM_INICIAL);
   }, [alcance, proyecto?.id, claveAlcanceVentana]);
   useEffect(() => {
     if (!ventanaManual && rangoNatural) {
@@ -1617,7 +1630,7 @@ export default function Gantt({
           label="Nivel de detalle"
           value={nivel}
           onChange={cambiarNivel}
-          options={(alcance === 'todos' ? ['resumen', 'etapas', 'macros', 'detalle', 'semanas'] : ['etapas', 'macros', 'detalle', 'semanas'])
+          options={NIVELES
             .map((id) => ({ id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
         />
 
