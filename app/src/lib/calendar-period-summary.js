@@ -98,8 +98,34 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       if (segmento.continuaDespues && carril < maxSemana) vistoAntes.add(segmento.evento.id);
       else vistoAntes.delete(segmento.evento.id);
 
+      // Una barra de varios días que no cabe desde su inicio se muestra desde
+      // el primer día en que sí cabe, con ‹ (antes quedaba oculta entera y los
+      // días siguientes decían «+3 más» sobre una celda vacía).
+      let desde = segmento.columnaInicio;
+      let carrilVisible = carril;
+      if (carril >= maxSemana && segmento.columnaFin > segmento.columnaInicio) {
+        for (let columna = segmento.columnaInicio + 1; columna <= segmento.columnaFin && carrilVisible >= maxSemana; columna += 1) {
+          for (let intento = 0; intento < maxSemana; intento += 1) {
+            if (libre(intento, columna, segmento.columnaFin)) { carrilVisible = intento; desde = columna; break; }
+          }
+        }
+        if (carrilVisible < maxSemana) {
+          ocupado[carrilVisible] ??= [];
+          for (let columna = desde; columna <= segmento.columnaFin; columna += 1) ocupado[carrilVisible][columna] = true;
+        }
+      }
+
       if (carril < maxSemana) segmentos.push({ ...segmento, carril });
-      else {
+      else if (carrilVisible < maxSemana) {
+        segmentos.push({
+          ...segmento, carril: carrilVisible, columnaInicio: desde, dias: segmento.columnaFin - desde + 1,
+          inicio: dias[semana * 7 + desde - 1] ?? segmento.inicio, continuaAntes: true, recortado: true,
+        });
+        for (let columna = segmento.columnaInicio; columna < desde; columna += 1) {
+          const fecha = dias[semana * 7 + columna - 1];
+          if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);
+        }
+      } else {
         for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) {
           const fecha = dias[semana * 7 + columna - 1];
           if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);

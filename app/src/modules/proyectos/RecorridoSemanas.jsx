@@ -57,7 +57,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
                   return (
                     <li key={`${fase.proyectoId}-${fase.id}`} className="recorrido-fase"
                       style={{ '--p-color': colorPintado(proyecto?.color), '--fase-tono': fase.indice % 2 ? 'var(--fase-tono-b)' : 'var(--fase-tono-a)' }}>
-                      {variosProyectos && proyecto?.codigo ? `${proyecto.codigo}: ` : ''}{fase.indice + 1}. {fase.nombre}
+                      {variosProyectos && proyecto?.codigo && <span className="recorrido-fase-codigo">{proyecto.codigo}</span>}{fase.indice + 1}. {fase.nombre}
                     </li>
                   );
                 })}

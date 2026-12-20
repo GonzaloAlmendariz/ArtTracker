@@ -31,12 +31,13 @@
 .recorrido-semana.es-pasada .recorrido-cabeza h3 { color: var(--text-soft); }
 .recorrido-fases { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .recorrido-fase {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
+  max-width: 100%; padding: 3px var(--space-2);
+  border-radius: var(--radius-compact);
   background: color-mix(in srgb, var(--p-color) var(--fase-tono), var(--surface-paper));
   color: color-mix(in srgb, var(--p-color) 70%, var(--text));
   font-size: var(--text-micro); font-weight: 600; line-height: 1.35;
 }
+.recorrido-fase-codigo { display: block; font-size: 10px; font-weight: 700; letter-spacing: .04em; opacity: .75; }
 .recorrido-hitos { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .recorrido-hito {
   width: 100%;

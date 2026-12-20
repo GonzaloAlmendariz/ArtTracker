@@ -1327,3 +1327,10 @@
 @container cal-mes (max-width: 900px) {
   .cal-day-periodo { left: var(--space-1); max-width: calc(100% - 1.9rem); font-size: 10px; letter-spacing: -.01em; }
 }
+
+/* Sábado y domingo con un tono apenas distinto (20 dic), como en el
+   cronograma: la semana de trabajo se lee de un vistazo. */
+.cal-month-week > .cal-day:nth-child(n+6):not(.is-holiday, .is-outside, .has-periodo, :hover) {
+  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-paper));
+}
+.cal-weekdays span:nth-child(n+6) { color: color-mix(in srgb, var(--text-faint) 75%, transparent); }

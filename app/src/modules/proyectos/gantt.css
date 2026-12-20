@@ -2234,20 +2234,27 @@
    o tocar sigue siendo sobre la barra. */
 .gantt-marca {
   position: absolute; top: 50%; left: var(--x);
-  width: 8px; height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 7px; height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--p-color) 78%, var(--text));
-  background: var(--surface-paper);
+  border: 0;
+  background: color-mix(in srgb, var(--p-color) 62%, var(--text));
+  opacity: .55;
   pointer-events: none;
 }
+.gantt-marca.estado-hecha, .gantt-marca.estado-en_curso, /* La entrega: rombo con borde; lleno al entregarse. */
+.gantt-marca.es-entrega.estado-hecha { background: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text)); }
+.gantt-marca.es-entrega { opacity: 1; }
+/* 20 dic: la marca pendiente era un aro hueco de trazo oscuro que se leía
+   como casilla por marcar; ahora es un punto suave del tono del proyecto. */
 .gantt-marca.estado-hecha { background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
-.gantt-marca.estado-en_curso { background: color-mix(in srgb, var(--p-color) 40%, var(--surface-paper)); }
+.gantt-marca.estado-en_curso { background: color-mix(in srgb, var(--p-color) 70%, var(--text)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-color) 25%, transparent); }
 .gantt-marca.es-entrega {
   width: 10px; height: 10px; margin: -5px 0 0 -5px;
   border-radius: 2px;
   transform: rotate(45deg);
-  border-color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+  border: 1.5px solid color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+  background: var(--surface-paper);
 }
 .gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca { border-color: var(--surface-paper); background: transparent; }
 .gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca.estado-hecha { background: var(--surface-paper); }
