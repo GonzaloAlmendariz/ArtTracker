@@ -4,9 +4,9 @@ import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
-import { rangoLegible } from '../../lib/selector-fecha.js';
+import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
-  IconBandera, IconDependencia, IconEditar, IconHistorial,
+  IconBandera, IconCalendario, IconDependencia, IconEditar, IconHistorial,
   IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
 } from '../../lib/icons.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
@@ -42,6 +42,12 @@ export default function GanttInspector({
   const archivoFuente = fuente?.fileName ?? importacion?.fileName;
   const hojaFuente = fuente?.sheet ?? importacion?.sheet;
   const versionFuente = fuente?.version ?? importacion?.version;
+  const hoy = hoyISO();
+  // Dónde está hoy frente a sus fechas, dicho en una frase corta.
+  const cuando = esEtapa || !detalle.inicio || !detalle.fin || detalle.estado === 'hecha' ? null
+    : fueraDeFecha ? `venció ${relativo(detalle.fin, hoy)}`
+      : detalle.inicio > hoy ? `empieza ${relativo(detalle.inicio, hoy)}`
+        : detalle.fin === hoy ? 'termina hoy' : `termina ${relativo(detalle.fin, hoy)}`;
 
   return (
     // El inspector de lectura común (cabecera, cerrar, Escape y pie); flota
@@ -52,6 +58,14 @@ export default function GanttInspector({
       ariaLabel={`Detalle de ${detalle.nombre}`}
       eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{tipo}</span>}
       title={detalle.nombre}
+      lead={detalle.inicio ? <p className={`gantt-inspector-fecha${fueraDeFecha ? ' is-vencida' : ''}`}>
+        <IconCalendario aria-hidden="true" />
+        <span>
+          <strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoy)}</strong>
+          {(duracion != null || cuando) && <small>{[duracion != null ? (duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`) : null, cuando].filter(Boolean).join(', ').replace(/^./, (letra) => letra.toLocaleUpperCase('es'))}</small>}
+        </span>
+        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+      </p> : null}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={!readOnly && <>
@@ -70,12 +84,10 @@ export default function GanttInspector({
         <span className={`gantt-inspector-state estado-${detalle.estado}`}>
           <i />{ESTADO_LABEL[detalle.estado] ?? detalle.estado}
         </span>
-        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
       </div>}
 
       {!esEtapa && !readOnly && (
         <ActivityCompletionControl
-          aviso={fueraDeFecha ? <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span> : null}
           actividad={detalle}
           kind={detalle.kind}
           responsables={responsables}
@@ -112,8 +124,8 @@ export default function GanttInspector({
       )}
 
       <dl className="gantt-inspector-details">
-        {/* Un solo día se dice como día; la duración, en días hábiles. */}
-        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoyISO())}</strong>{duracion != null && <span>{duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`}</span>}</dd></div>
+        {/* Las fechas van en la cabecera, a primera vista; aquí solo si faltan. */}
+        {!detalle.inicio && <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong>Sin fechas</strong></dd></div>}
         {/* Oficial o interna, y de dónde viene (solo si el proyecto tiene un
             cronograma oficial con el cual compararse). */}
         {conOrigen && !esEtapa && (() => {

@@ -444,7 +444,7 @@ export function EmptyState({
 }
 
 export function ReadInspector({
-  eyebrow, title, onClose, returnFocusRef, closeLabel = 'Cerrar detalle', children, footer, className = '',
+  eyebrow, title, lead = null, onClose, returnFocusRef, closeLabel = 'Cerrar detalle', children, footer, className = '',
   ariaLabel,
 }) {
   const closeInspector = () => {
@@ -459,6 +459,9 @@ export function ReadInspector({
         <div>
           {eyebrow && <span className="micro-label">{eyebrow}</span>}
           <h2 className="inspector-title">{title}</h2>
+          {/* Lo que debe leerse a primera vista (la fecha, en el cronograma):
+              va en la cabecera y se queda con ella al bajar. */}
+          {lead && <div className="inspector-lead">{lead}</div>}
         </div>
         {onClose && <IconButton label={closeLabel} Icon={IconCerrar} onClick={closeInspector} />}
       </header>
