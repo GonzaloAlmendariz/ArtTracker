@@ -458,9 +458,10 @@ export default function Gantt({
     // Hasta el final del plan (18 dic): cortar en el 31 de diciembre dejaba
     // fuera las fases de enero y febrero, y parecía que el plan terminaba.
     // Y como mínimo tres meses desde hoy (20 dic): 13 dic muestra hasta el 13 mar.
+    // Un plan que ya terminó antes de esa ventana se ve completo (sin ventana).
+    if (inicio > rangoNatural.fin) return null;
     const minimo = sumarMeses(hoy, MESES_VENTANA_MINIMA);
     const fin = rangoNatural.fin > minimo ? rangoNatural.fin : minimo;
-    if (inicio > fin) return null;
     return { inicio, fin };
   }, [hoy, rangoNatural, primeraAbierta]);
   const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
