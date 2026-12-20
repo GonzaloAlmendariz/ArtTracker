@@ -1,12 +1,15 @@
 // Avatares de píxeles: cada persona arma el suyo eligiendo peinado (15
 // estilos, sin dividir por género), accesorio y colores de pelo, piel, ojos y
-// ropa, y además orejas, marcas, tocado y espalda. Sin dibujar: pedido del dueño, 16 dic, para que sea simple y elegante.
-// El personaje es de 24×24 (16 dic: «más definición») con una paleta fija y
-// dos tonos más de cada color. Se guarda como texto de 576 caracteres, uno por
+// ropa, y además mirada, orejas, marcas, tocado y espalda. Sin dibujar a mano:
+// pedido del dueño, 16 dic, para que sea simple y elegante.
+// El personaje es de 32×32 (20 dic, antes 24×24) con una paleta fija y
+// dos tonos más de cada color. Se guarda como texto de 1024 caracteres, uno por
 // celda (fila por fila) del ALFABETO: «0» es transparente, «1»…«f» los colores
 // de PALETA, «g»…«v» los mismos en sombra (contorno y volumen) y «w»…«L» los
 // mismos con luz (brillo del pelo y de los ojos).
-export const TAM_AVATAR = 24;
+import { dibujar, NOMBRES_PEINADOS, TAM } from './avatar-formas.js';
+
+export const TAM_AVATAR = TAM;
 export const CELDAS_AVATAR = TAM_AVATAR * TAM_AVATAR;
 
 export const PALETA = [
@@ -63,199 +66,10 @@ export function tramosDeAvatar(px) {
 }
 
 // Los rasgos que se eligen y sus opciones (valor de color = índice de PALETA
-// en hex). El personaje se arma por capas: la cara, el peinado y el
-// accesorio. Letras: S piel, N piel en sombra, W blanco del ojo, E ojo,
-// B ceja, M boca, T ropa, H pelo, h pelo en sombra, C gorra (color de la
-// ropa), c gorra en sombra, A negro, G gris, Y dorado, V terracota, L brillo del pelo, I brillo del ojo (W, el blanco, solo se ve en los
-// tonos de piel oscuros), m comisura, t pliegue de
-// la ropa, k brillo de la gorra, Z brillo dorado; «.» deja
-// lo de abajo. Al final, cada celda que toca el vacío pasa a su sombra
-// (contorno) y la frente bajo el pelo también (volumen).
-const _ = '........................';
-const capa = (filas, desde = 0) => {
-  const todas = [...Array(desde).fill(_), ...filas];
-  return [...todas, ...Array(TAM_AVATAR - todas.length).fill(_)];
-};
-const CARA = capa([
-  '........SSSSSSSS........',
-  '......SSSSSSSSSSSS......',
-  '.....SSSSSSSSSSSSSS.....',
-  '.....SSSSSSSSSSSSSS.....',
-  '.....SSSSSSSSSSSSSS.....',
-  '.....SSSSSSSSSSSSSS.....',
-  '.....SSBBBSSSSBBBSS.....',
-  '....SSSSEISSSSEISSSS....',
-  '....SSSWEESSSSEEWSSS....',
-  '....SSSSSSSSSSSSSSSS....',
-  '.....SSSSSSSNSSSSSS.....',
-  '.....SSSSSSSSSSSSSS.....',
-  '.....SSSSSmMMmSSSSS.....',
-  '......SSSSSSSSSSSS......',
-  '.......SSSSSSSSSS.......',
-  '.........NNNNNN.........',
-  '......TTTSSSSSSTTT......',
-  '...TTTTTTtSSSStTTTTTT...',
-  '..TTTTTTTTTttTTTTTTTTT..',
-  '.TTTTTTTTTTTTTTTTTTTTTT.',
-], 4);
-// Lo de arriba de la cabeza que comparten varios peinados.
-const COPA = ['.........HHHHHH.........', '......HHHLLLLHHHHH......', '.....HHHLLHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....'];
-const LARGO_LADOS = [
-  '...HHHH..........HHHH...', '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...',
-  '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...', '...HHH............HHH...',
-  '...HHHH..........HHHH...', '...HHHHH........HHHHH...', '..HHHHHH........HHHHHH..', '..HHHHH..........HHHHH..',
-  '..HHHH............HHHH..',
-];
-const GORRA = ['...........CC...........', '........CCCCCCCC........', '......CCCkkkkCCCCC......', '.....CCCkkCCCCCCCCC.....',
-  '....CCCCCCCCCCCCCCCC....', '....CCCCCCCCCCCCCCCC....', '...cccccccccccccccccc...'];
-// Una sola lista de peinados para todas las personas (pedido del dueño, 16
-// dic: sin dividir por género).
-const PEINADOS = [
-  ['Corto', capa([...COPA, '....HHHH........HHHH....', '....HHH..........HHH....', '....HH............HH....', '....H..............H....'], 2)],
-  ['Largo', capa([...COPA, '...HHHHH........HHHHH...', ...LARGO_LADOS], 2)],
-  ['Carré con flequillo', capa([...COPA, '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....', '....HHH..........HHH....', '....HHH..........HHH....', '....HHH..........HHH....', '....HHH..........HHH....', '....HHH..........HHH....',
-    '....HHH..........HHH....', '....HHHH........HHHH....', '....HHHHH......HHHHH....'], 2)],
-  ['Rapado', capa(['........hHhHhHhH........', '......hHhHhHhHhHhH......', '.....hHhHhHhHhHhHhH.....', '.....hh..........hh.....',
-    '.....h............h.....'], 3)],
-  ['Moño', capa(['..........HHHH..........', '.........HLLHHH.........', '.........HHHHHH.........', '..........hhhh..........',
-    '.......HHHLLLLHHH.......', '.....HHHHHHHHHHHHHH.....', '....HHHHHHHHHHHHHHHH....', '....HHHH........HHHH....',
-    '....HHH..........HHH....', '....HH............HH....', '....H..............H....'])],
-  ['Cresta', capa(['...........HH...........', '..........HLHH..........', '..........HLHH..........', '..........HHHH..........',
-    '..........HHhH..........', '.........HHHHHH.........', '.....hh..HHHHHH..hh.....', '.....h............h.....'])],
-  ['Trenzas', capa([...COPA, '....HHHH........HHHH....', '...HHHH..........HHHH...', '...HHH............HHH...',
-    '...HH..............HH...', '..HH................HH..', '..hh................hh..', '..HH................HH..',
-    '..hh................hh..', '..HH................HH..', '..hh................hh..', '..HH................HH..',
-    '..hh................hh..', '..HH................HH..', '..VV................VV..', '...H................H...'], 2)],
-  ['Puntas', capa(['......H...H..H...H......', '......HH..HHHH..HH......', '.....HHHLLLHHHHHHHH.....', '....HHHLLHHHHHHHHHHH....',
-    '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHHHHHH....', '....HHHH.HHHHH..HHHH....', '....HHH..........HHH....',
-    '....HH............HH....'])],
-  ['Coleta', capa(['.........HHHHHH.........', '......HHHLLLLHHHHH......', '.....HHHLLHHHHHHHHHVV...', '....HHHHHHHHHHHHHHHHHH..',
-    '....HHHHHHHHHHHHHHHHHHH.', '....HHH.......HHHHH.HHH.', '....HH...........H..HHH.', '....H.............H.HHH.',
-    '....................HHH.', '.....................HH.', '.....................HH.', '.....................HH.',
-    '.....................HH.', '.....................HH.', '......................H.'], 2)],
-  ['Afro', capa(['.......HHHHHHHHHH.......', '.....HHHHLLLLHHHHHH.....', '....HHHLLLHHHHHHHHHH....', '...HHHLLHHHHHHHHHHHHH...',
-    '..HHHHHHHHHHHHHHHHHHHH..', '..HHHHHHHHHHHHHHHHHHHH..', '.HHHHHHHHHHHHHHHHHHHHHH.', '.HHHHHH..........HHHHHH.',
-    '.HHHHH............HHHHH.', '.HHHH..............HHHH.', '.HHHH..............HHHH.', '..HH................HH..',
-    '..HH................HH..', '...H................H...'], 1)],
-  ['Flequillo de lado', capa([...COPA, '....HHHHHHHHHHH...HH....', '....HHHHHHHH.....HHH....', '....HHHHH.........HH....',
-    '....HH............HH....', '....H..............H....'], 2)],
-  ['Asimétrico', capa(['.....HHHHH..............', '....HHHLLLLHHH..........', '....HHLLHHHHHHHHH.......', '....HHHHHHHHHHHHHHH.....',
-    '....HHHHHHHHHHHHHHHH....', '....HHHHHHHHHHHH..HH....', '....HHHHHHHHHHH....H....', '....HHHHHHHH.......H....',
-    '....HHHHHH..............', '....HHHH................', '....HHH.................', '....HH..................',
-    '....HH..................', '....H...................'], 1)],
-  ['Sin pelo', capa([])],
-  ['Gorra', capa([...GORRA, '....HH............HH....', '....H..............H....'], 1)],
-  ['Gorra con pelo largo', capa([...GORRA, '...HHH............HHH...', ...LARGO_LADOS], 1)],
-].map(([nombre, filas]) => ({ nombre, filas }));
-export const TOTAL_PEINADOS = PEINADOS.length;
-// Accesorios, encima del peinado.
-const ACCESORIOS = {
-  ninguno: capa([]),
-  barba: capa(['.....H............H.....', '.....HH...hHHh...HH.....', '.....HHH........HHH.....', '......HHHH....HHHH......',
-    '.......HHHHHHHHHH.......', '.........HHHHHH.........'], 14),
-  lentes: capa(['.......AAAA..AAAA.......', '....AAAA..AAAA..AAAA....', '.......A..A..A..A.......', '.......AAAA..AAAA.......'], 10),
-  sol: capa(['.......AAAA..AAAA.......', '....AAAAAGAAAAAGAAAA....', '.......AAAA..AAAA.......', '.......AAAA..AAAA.......'], 10),
-  audifonos: capa(['........AAAAAAAA........', '......AA........AA......', '.....A............A.....', '....A..............A....',
-    '....A..............A....', '....A..............A....', '....A..............A....', '....A..............A....',
-    '...AAA............AAA...', '..ACCA............ACCA..', '..ACCA............ACCA..', '..ACCA............ACCA..',
-    '..ACCA............ACCA..', '...AAA............AAA...'], 1),
-  aretes: capa(['....Y..............Y....', '...YYY............YYY...', '....Y..............Y....'], 14),
-  collar: capa(['.........Y....Y.........', '..........YYYY..........', '...........YY...........'], 20),
-  vincha: capa(['....VVVVVVVVVVVVVVVV....', '....dddddddddddddddd....'], 5),
-  parche: capa(['......A.................', '.......AA...............', '.........AA.............', '...........AAAAAA.......',
-    '.............AAAAAAA....', '.............AAAA.......', '..............AA........'], 7),
-  antifaz: capa(['.....CCCCCCCCCCCCCC.....', '....CCCC..CCCC..CCCC....', '....CCC...CCCC...CCC....', '.....CCCCCC..CCCCCC.....'], 10),
-  monoculo: capa(['..............YYY.......', '.............Y...Y......', '.............Y...Y......', '..............YYY.Y.....',
-    '..................Y.....', '...................Y....', '...................Y....'], 10),
-  visor: capa(['....AAAAAAAAAAAAAAAA....', '....ARRRRRRRRRRRRRRA....', '....AAAAAAAAAAAAAAAA....'], 10),
-  mascara: capa(['....CCCCCCCCCCCCCCCC....', '.....CCCCCCCCCCCCCC.....', '.....CCkCCCCCCCCCCC.....', '.....CCCCCCCCCCCCCC.....',
-    '......CCCCCCCCCCCC......', '.......cccccccccc.......'], 13),
-};
-// Piezas del 20 dic (pedido del dueño: que alguien pueda ser hada, elfo,
-// minotauro, androide, pirata o lo que quiera combinando piezas, sin presets
-// ni una sección aparte de «fantasía»). Las simétricas
-// se escriben por la mitad izquierda (12 celdas) y se reflejan.
-const espejo = (mitades, desde = 0) => capa(mitades.map((m) => m + [...m].reverse().join('')), desde);
-// Mirada: cambia los ojos de la cara (y las cejas en el cíclope).
-const MIRADAS = {
-  normal: capa([]),
-  grande: capa(['.......EEI....EEI.......', '.......EEE....EEE.......', '.......NEE....NEE.......'], 11),
-  cerrada: capa(['.......SBS....SBS.......', '.......BSB....BSB.......'], 11),
-  ciclope: capa(['.........BBBBBB.........', '.......SSFFFFFFSS.......', '.......SSFFEEFFSS.......', '.......SSFFEEFFSS.......',
-    '..........FFFF..........'], 9),
-  tres: capa(['...........FF...........', '..........FEIF..........', '...........FF...........'], 6),
-};
-// Orejas: encima del peinado, para que asomen entre el pelo.
-const OREJAS = {
-  humanas: capa([]),
-  elficas: espejo(['.S..........', '.SS.........', '..SN........', '..SNS.......', '...SS.......', '...S........'], 8),
-  felinas: espejo(['.....H......', '.....HH.....', '.....HNH....', '....HNNHH...', '....HHHHH...'], 1),
-  silvestres: espejo(['..SS........', 'SSNS........', '.SSS........'], 10),
-  conejo: espejo(['.......HH...', '......HNNH..', '......HNNH..', '......HNNH..', '......HNNH..', '.......HH...']),
-  redondas: espejo(['....HHH.....', '...HHNHH....', '...HNNHH....', '....HHH.....'], 2),
-};
-// Tocado: lo que nace o flota sobre la cabeza.
-const TOCADOS = {
-  ninguno: capa([]),
-  cuernos: espejo(['...q........', '..QQ........', '..QQ........', '..QQQ.......', '...QQQQ.....', '.....qQ.....'], 1),
-  cuernecillos: espejo(['.......q....', '.......Q....', '......QQ....', '......qQ....']),
-  antena: capa(['...........RR...........', '...........RR...........', '............G...........', '............G...........'], 0),
-  antenas: espejo(['......RR....', '......RR....', '.......G....', '.......G....'], 1),
-  aureola: capa(['.......YZZYYYYYY........', '......y..........y......']),
-  corona: capa(['.......Y...YY...Y.......', '.......YY..YY..YY.......', '.......YYZZYYYYYY.......', '.......YYVYYYYVYY.......', '.......yyyyyyyyyy.......'], 1),
-  gorro: capa(['...........kk...........', '..........kkkk..........', '........CCCCCCCC........', '......CCCCCCCCCCCC......',
-    '.....CCkkCCCCCCCCCC.....', '....CCCCCCCCCCCCCCCC....', '....cCcCcCcCcCcCcCcC....', '....cCcCcCcCcCcCcCcC....'], 1),
-  pañuelo: capa(['........VVVVVVVV........', '......VVVVVVVVVVVV......', '.....VVVFVVVVVFVVVV.....', '....VVVVVVVFVVVVVVVV....',
-    '....ddddddddddddddddVV..', '...................VV.V.', '...................V....'], 3),
-  copa: capa(['........CCCCCCCC........', '........CkkCCCCC........', '........CkCCCCCC........', '........CCCCCCCC........',
-    '........VVVVVVVV........', '........cccccccc........', '.....CCCCCCCCCCCCCC.....', '.....cccccccccccccc.....'], 0),
-  mago: capa(['...........Cc...........', '..........CCCc..........', '..........CZCc..........', '.........CCCCCc.........',
-    '.........CCCCCc.........', '........CCCZCCCc........', '........CCCCCCCc........', '...cCCCCCCCCCCCCCCCCc...',
-    '....cccccccccccccccc....']),
-  casco: capa(['..Q..................Q..', '..QQ.......XX.......QQ..', '...QQ...GGGGGGGG...QQ...', '....QQGGXXGGGGGGGGQQ....',
-    '.....GGXGGGGGGGGGGGG....', '....GGGGGGGGGGGGGGGGG...', '....xxxxxxxxxxxxxxxx....', '....xYxxxxYxxxxYxxxx....'], 1),
-  flor: capa(['................V.......', '...............VYV......', '................V.......'], 5),
-};
-// Espalda (alas o capa): detrás de todo; solo se pinta donde no hay nada más.
-const ESPALDA = {
-  ninguna: capa([]),
-  capa: espejo(['....VV......', '...VVd......', '..VVVd......', '.VVVVd......', '.VVVVd......', 'VVVVVd......', 'VVVVd.......',
-    'VVVd........', 'VVd.........', 'Vd..........'], 14),
-  libelula: espejo(['.....ppp....', '...ppPPPp...', '..pPPOPPp...', '.pPPOPPp....', 'pPPOPPp.....', 'pPOPPp......', 'pPOPp.......',
-    'pPPPp.......', '.pPp........', '..pp........', '.pPp........', 'pPOPp.......', 'pPOPp.......', 'pPPOp.......', '.pPPp.......',
-    '..pp........'], 1),
-  plumaje: espejo(['......ff....', '....ffFFf...', '..ffFFFFf...', '.fFFFFFf....', 'fFFFFFf.....', 'fFFFFf......', 'fFfFFf......',
-    'fFFfFf......', 'fFFFf.......', '.fFfF.......', '.fFFf.......', '..fFf.......', '..fF........', '...f........'], 1),
-  nocturnas: espejo(['.....U......', '....UuU.....', '...UuuuU....', '..UuuuuU....', '.UuuuuU.....', 'UuuuuU......', 'UuuuuU......',
-    'UuuuU.......', 'UuUuU.......', 'U.U.U.......'], 1),
-};
-// Marcas: sobre la piel que queda a la vista.
-const MARCAS = {
-  ninguna: capa([]),
-  hocico: capa(['.........JJJJJJ.........', '........JJjJJjJJ........', '........JJJJJJJJ........', '.........JmMMmJ.........'], 14),
-  circuitos: capa(['...........RR...........', ...Array(5).fill(_), '.....N............N.....', '.....NN..........NN.....',
-    '......N..........N......', _, '.......N........N.......'], 7),
-  pecas: capa(['......N.N.....N.N.......', '.......N.......N........'], 13),
-  destellos: capa(['......Z..........Z......', '.....ZYZ........ZYZ.....', '......Z..........Z......'], 12),
-  colmillos: capa(['..........F..F..........'], 17),
-  defensas: capa(['.........F....F.........', '.........F....F.........'], 15),
-  escamas: capa(['.....jJj........jJj.....', '......jJj......jJj......', '.....jJj........jJj.....'], 13),
-  cicatriz: capa(['................j.......', '...............jjj......', '...............jjj......', '................j.......'], 13),
-  nariz: capa(['............V...........', '...........VVV..........', '............V...........'], 13),
-  manchas: capa(['......AAAA....AAAA......', '......AA..A..A..AA......', '......A...A..A...A......', '.......AAAA..AAAA.......'], 10),
-  calavera: capa(['......AAAA....AAAA......', '......AA..A..A..AA......', '......A...A..A...A......', '.......AAAA..AAAA.......',
-    '...........AA...........', '..........A..A..........', '.........AAAAAA.........', '..........A..A..........'], 10),
-  rejilla: capa(['.....X............X.....', _, '.........AAAAAA.........', '.........AXAAXA.........', '.........AAAAAA.........'], 13),
-  ciborg: capa(['............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....',
-    '............xGGGGGG.....', '............xGVVGGGG....', '............xGVVVGGG....', '............xGGGGGGG....',
-    '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGG......'], 6),
-  bigotes: capa(['.....jjj........jjj.....', '......jj........jj......'], 14),
-};
-// Las capas, en el orden en que se pintan, ya como filas de letras.
-export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, MIRADAS, OREJAS, TOCADOS, ESPALDA, MARCAS };
+// en hex). El dibujo, con formas a 32×32, está en avatar-formas.js.
 const colores = (lista) => lista.map(([valor, nombre]) => ({ valor, nombre }));
 export const OPCIONES_AVATAR = {
-  peinado: PEINADOS.map((p, i) => ({ valor: i + 1, nombre: p.nombre })),
+  peinado: NOMBRES_PEINADOS.map((nombre, i) => ({ valor: i + 1, nombre })),
   pelo: colores([['1', 'Negro'], ['2', 'Castaño'], ['8', 'Rubio'], ['9', 'Cobrizo'], ['a', 'Gris'], ['f', 'Platino'], ['e', 'Morado'], ['b', 'Azul'], ['c', 'Verde']]),
   // Los cinco tonos humanos y, después, los de fantasía.
   piel: colores([['3', 'Tono 1'], ['4', 'Tono 2'], ['5', 'Tono 3'], ['6', 'Tono 4'], ['7', 'Tono 5'],
@@ -284,6 +98,7 @@ export const OPCIONES_AVATAR = {
   espalda: [{ valor: 'ninguna', nombre: 'Nada' }, { valor: 'capa', nombre: 'Capa' }, { valor: 'libelula', nombre: 'Alas de libélula' },
     { valor: 'plumaje', nombre: 'Alas de plumas' }, { valor: 'nocturnas', nombre: 'Alas nocturnas' }],
 };
+export const TOTAL_PEINADOS = NOMBRES_PEINADOS.length;
 export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'mirada', 'marcas', 'orejas', 'tocado', 'espalda'];
 // Rasgos que llegaron después: un avatar guardado antes no los trae y toma
 // el primero (sin pieza).
@@ -303,43 +118,18 @@ export function rasgosValidos(rasgos) {
   return limpios;
 }
 
-// El dibujo de 576 celdas que corresponde a unos rasgos (o null).
+// El dibujo de 1024 celdas que corresponde a unos rasgos (o null).
 export function construirAvatar(rasgos) {
   const r = rasgosValidos(rasgos);
   if (!r) return null;
   const tinta = {
-    S: r.piel, N: sombraDe(r.piel), W: r.piel === '6' || r.piel === '7' ? 'f' : r.piel, E: r.ojos, B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
-    C: r.ropa, c: sombraDe(r.ropa), A: '1', G: 'a', Y: '8', V: 'd', d: sombraDe('d'),
-    L: luzDe(r.pelo), I: 'f', m: sombraDe('d'), t: sombraDe(r.ropa), k: luzDe(r.ropa), Z: luzDe('8'),
-    // Piezas del 20 dic: J/j luz y sombra de la piel, Q/q cuerno, R brillo
-    // del ojo (antenas, circuitos), y dorado en sombra, P/p/O ala de
-    // libélula, F/f plumas (F también colmillos), U/u ala nocturna, X/x gris
-    // con luz y en sombra (casco).
-    J: luzDe(r.piel), j: sombraDe(r.piel), Q: 'f', q: sombraDe('f'), R: luzDe(r.ojos), y: sombraDe('8'),
-    P: luzDe('b'), p: 'b', O: luzDe('f'), F: 'f', f: 'a', U: '1', u: sombraDe('e'), X: luzDe('a'), x: sombraDe('a'),
+    S: r.piel, N: sombraDe(r.piel), J: luzDe(r.piel), j: sombraDe(r.piel), W: luzDe('f'), E: r.ojos, I: luzDe('f'), K: '1', B: sombraDe(r.pelo),
+    M: 'd', m: sombraDe('d'), n: luzDe('d'), T: r.ropa, t: sombraDe(r.ropa), k: luzDe(r.ropa), H: r.pelo, h: sombraDe(r.pelo), L: luzDe(r.pelo),
+    C: r.ropa, c: sombraDe(r.ropa), A: '1', G: 'a', X: luzDe('a'), x: sombraDe('a'), Y: '8', y: sombraDe('8'), Z: luzDe('8'),
+    V: 'd', d: sombraDe('d'), F: 'f', f: sombraDe('f'), D: luzDe('f'), Q: 'f', q: sombraDe('f'), R: luzDe(r.ojos),
+    P: luzDe('b'), p: 'b', O: luzDe('f'), U: '1', u: sombraDe('e'),
   };
-  const mirada = MIRADAS[r.mirada].join('');
-  const cara = [...CARA.join('')].map((c, i) => (mirada[i] !== '.' ? mirada[i] : c)).join('');
-  const pelo = PEINADOS[r.peinado - 1].filas.join('');
-  const extra = ACCESORIOS[r.accesorio].join('');
-  const orejas = OREJAS[r.orejas].join('');
-  const tocado = TOCADOS[r.tocado].join('');
-  const alas = ESPALDA[r.espalda].join('');
-  const marcas = MARCAS[r.marcas].join('');
-  const letras = [];
-  // La vincha no se pinta encima de una gorra.
-  const tapada = (i) => r.accesorio === 'vincha' && 'Cc'.includes(pelo[i]);
-  // De abajo arriba: alas, cara, marcas (solo en la piel a la vista), peinado,
-  // orejas, tocado y accesorio.
-  for (let i = 0; i < CELDAS_AVATAR; i += 1) {
-    let letra = alas[i];
-    if (cara[i] !== '.') letra = marcas[i] !== '.' ? marcas[i] : cara[i];
-    if (pelo[i] !== '.') letra = pelo[i];
-    if (orejas[i] !== '.') letra = orejas[i];
-    if (tocado[i] !== '.') letra = tocado[i];
-    if (extra[i] !== '.' && !tapada(i)) letra = extra[i];
-    letras.push(letra);
-  }
+  const letras = dibujar(r);
   const vacia = (x, y) => x >= 0 && x < TAM_AVATAR && y >= 0 && y < TAM_AVATAR && letras[y * TAM_AVATAR + x] === '.';
   let px = '';
   for (let i = 0; i < CELDAS_AVATAR; i += 1) {
@@ -347,8 +137,10 @@ export function construirAvatar(rasgos) {
     const valor = tinta[letra] ?? '0';
     const x = i % TAM_AVATAR;
     const y = Math.floor(i / TAM_AVATAR);
+    // Contorno: lo que toca el vacío pasa a su sombra; la frente bajo el pelo
+    // o el sombrero, también.
     const borde = valor !== '0' && (vacia(x - 1, y) || vacia(x + 1, y) || vacia(x, y - 1) || vacia(x, y + 1));
-    const bajoPelo = letra === 'S' && y > 0 && 'HhCcQq'.includes(letras[i - TAM_AVATAR]);
+    const bajoPelo = letra === 'S' && y > 0 && 'HhLCcGxV'.includes(letras[i - TAM_AVATAR]);
     px += (borde || bajoPelo) && indice(valor) < 16 ? sombraDe(valor) : valor;
   }
   return px;
