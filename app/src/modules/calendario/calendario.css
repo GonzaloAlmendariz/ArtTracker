@@ -731,7 +731,7 @@
   transition: color var(--dur-fast) var(--ease-std);
 }
 .cal-feriado-trigger svg { width: var(--icon-micro); height: var(--icon-micro); }
-.cal-feriado-trigger:hover, .cal-feriado-trigger:focus-visible { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.cal-feriado-trigger:hover, .cal-feriado-trigger:focus-visible { color: var(--primary); }
 .cal-feriado-inline { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); align-items: center; }
 .cal-feriado-confirm, .cal-feriado-cancel { min-height: var(--h-chip); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper); color: var(--text-body); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .cal-feriado-confirm { border-color: var(--primary-border); color: var(--primary); }
@@ -1320,7 +1320,7 @@
   color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; cursor: pointer;
 }
 .cal-nota-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
-.cal-nota-agregar:hover, .cal-nota-agregar:focus-visible { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.cal-nota-agregar:hover, .cal-nota-agregar:focus-visible { color: var(--primary); }
 
 /* Celdas angostas (iPad): el nombre del periodo en letra algo menor para que
    «Baja carga» quepa entero junto al número. */

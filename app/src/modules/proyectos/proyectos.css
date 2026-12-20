@@ -328,7 +328,7 @@
   padding: 0; border: 0; background: transparent;
   color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
 }
-.ficha-fechas-enlace:hover { text-decoration: underline; }
+.ficha-fechas-enlace:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-compact); }
 .ficha-fechas-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .ficha-fechas-lista li > button {
   width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr);
@@ -408,7 +408,7 @@
 }
 .ficha-stage-link strong { font-size: var(--text-note); font-weight: 600; color: var(--text); }
 .ficha-stage-link small { font-size: var(--text-micro); font-weight: 600; color: var(--primary); }
-.ficha-stage-link:hover:not(:disabled) small { text-decoration: underline; }
+.ficha-stage-link:hover:not(:disabled) small { color: var(--primary); }
 .ficha-stage-link:disabled small { color: var(--text-faint); }
 /* La propuesta llena su región: el textarea absorbe el alto disponible. */
 .ficha-propuesta-body { display: grid; align-content: start; gap: var(--space-2); }
@@ -539,7 +539,7 @@
 .ficha-dato dd[data-vacio] { color: var(--text-faint); }
 /* Enlaces en media fila: una dirección larga se parte en vez de desbordar. */
 .ficha-dato-enlace { color: var(--primary); text-decoration: none; overflow-wrap: anywhere; }
-.ficha-dato-enlace:hover { text-decoration: underline; }
+.ficha-dato-enlace:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-compact); }
 /* Propuesta técnica en lectura: el resumen conserva sus saltos de línea. */
 .ficha-propuesta-texto { margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.5; white-space: pre-line; }
 .ficha-propuesta-vacia { margin: 0; color: var(--text-faint); font-size: var(--text-note); line-height: 1.45; }
@@ -1354,7 +1354,7 @@
   font-size: var(--text-micro); text-align: left; overflow-wrap: anywhere;
 }
 button.insumo-meta-dato { cursor: pointer; }
-button.insumo-meta-dato:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+button.insumo-meta-dato:hover { color: var(--primary); }
 button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .entregables-rows > li {
   /* Nombre, fecha, editar (lápiz) y eliminar. */
@@ -1440,8 +1440,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   }
   .lista-nombre-editable:hover {
     color: var(--primary);
-    text-decoration: underline;
-    text-underline-offset: var(--active-rail-w);
   }
   .insumos-rows > li .lista-eliminar:not(:focus-visible),
   .entregables-rows > li .lista-eliminar:not(:focus-visible) {

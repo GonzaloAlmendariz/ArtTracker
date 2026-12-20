@@ -60,7 +60,7 @@
   cursor: pointer;
   text-align: right;
 }
-.indicador-familia-captura:hover { text-decoration: underline; }
+.indicador-familia-captura:hover { color: var(--primary); }
 
 /* Región dominante: matriz con scroll interno y cabecera sticky. La fila
    implícita se clampa a 1fr para que el scroll viva en la región (H-4). */

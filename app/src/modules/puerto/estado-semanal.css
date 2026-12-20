@@ -27,7 +27,7 @@
   border-radius: var(--radius-compact);
 }
 .semanal-fila-cabeza:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
-.semanal-fila-cabeza:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+.semanal-fila-cabeza:hover strong { color: var(--primary); }
 .semanal-salud {
   display: inline-flex;
   align-items: center;

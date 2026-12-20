@@ -104,7 +104,7 @@
 .detalle-seccion .detalle-accion-quieta { width: auto; padding: var(--space-1) 0 0; border: 0; }
 .detalle-accion-quieta svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .detalle-accion-quieta:hover { background: color-mix(in srgb, var(--primary-soft) 45%, transparent); }
-.detalle-seccion .detalle-accion-quieta:hover { background: none; text-decoration: underline; }
+.detalle-seccion .detalle-accion-quieta:hover { background: none; color: var(--primary); }
 .detalle-accion-campo { padding: var(--space-2) var(--space-4); border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent); }
 
 /* Entregables de una macro en su detalle: filas que abren el entregable. */
@@ -121,4 +121,4 @@
 .gantt-inspector-resultados button > span { min-width: 0; display: grid; gap: 1px; }
 .gantt-inspector-resultados strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; overflow-wrap: anywhere; }
 .gantt-inspector-resultados small { color: var(--text-soft); font-size: var(--text-micro); }
-.gantt-inspector-resultados button:hover strong { color: var(--primary); text-decoration: underline; }
+.gantt-inspector-resultados button:hover strong { color: var(--primary); }
