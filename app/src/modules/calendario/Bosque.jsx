@@ -122,7 +122,7 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
       {elegido && (
         <aside className="ramas-detalle" aria-label="Detalle">
           <header>
-            <span className="ramas-detalle-tipo">{elegido.kind === 'dia' ? 'Día en toda la cartera' : 'Macro'}</span>
+            <span className="ramas-detalle-tipo">{elegido.kind === 'dia' ? 'Día' : 'Macro'}</span>
             <button type="button" className="icon-btn" onClick={() => setElegido(null)} aria-label="Cerrar detalle"><IconCerrar aria-hidden="true" /></button>
           </header>
           {elegido.proyecto && <p className="ramas-detalle-macro">{elegido.proyecto.nombre}</p>}

@@ -1,7 +1,7 @@
 // Fechas › Vista de árbol › Bosque (dueño, 20 dic): todos los proyectos en
 // marcha, cada uno como un árbol angosto, uno al lado del otro sobre la misma
 // regla de días. Sirve para ver de un vistazo qué pasa en un mismo día en toda
-// la cartera. El tronco es el proyecto (sus fases en dos tonos), cada macro una
+// todos los proyectos. El tronco es el proyecto (sus fases en dos tonos), cada macro una
 // rama que sale del tronco el día que empieza y sube hasta el día que termina,
 // y cada micro un punto en su día sobre esa rama.
 import { addDays, diffDays, hoyISO } from './domain.js';
@@ -36,7 +36,7 @@ const partir = (texto, max) => {
 const libre = (ocupado, a, b) => ocupado.every(([x, y]) => b <= x || a >= y);
 
 export function bosqueDeProyectos(data, { pxDia = 12, hoy = hoyISO(), ids = null, compacto = false } = {}) {
-  // Compacto: sin nombres, cada carril mide 16 px y la cartera entera cabe en
+  // Compacto: sin nombres, cada carril mide 16 px y todos los proyectos caben en
   // la pantalla; tocar un día o una rama dice qué es.
   const M = compacto ? { ...MEDIDAS_BOSQUE, salida: 14, margen: 18 } : MEDIDAS_BOSQUE;
   const proyectos = proyectosConArbol(data, hoy).filter((p) => !ids || ids.includes(p.id));

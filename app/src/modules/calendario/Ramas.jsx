@@ -29,7 +29,7 @@ const ESCALAS = [
 // Árbol: un proyecto a fondo. Bosque: todos los proyectos sobre la misma regla.
 const DENSIDADES = [
   { id: 'nombres', label: 'Con nombres' },
-  { id: 'compacto', label: 'Toda la cartera' },
+  { id: 'compacto', label: 'Sin nombres' },
 ];
 const VISTAS = [
   { id: 'arbol', label: 'Árbol' },
@@ -234,7 +234,8 @@ export default function Ramas() {
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
   const [escala] = useState('normal');
   const [vista, setVista] = useState('arbol');
-  const [densidad, setDensidad] = useState('nombres');
+  // En el teléfono el Bosque abre sin nombres: así caben todos los proyectos.
+  const [densidad, setDensidad] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'compacto' : 'nombres'));
   const [nombres, setNombres] = useState('todo');
   const nombresMicros = nombres === 'todo';
   const [anchoVisible, setAnchoVisible] = useState(0);
@@ -394,7 +395,7 @@ export default function Ramas() {
               {proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
             </select>
           </label>}
-          {vista === 'bosque' && <ViewSwitch label="Densidad del bosque" value={densidad} onChange={setDensidad} options={DENSIDADES} />}
+          {vista === 'bosque' && <ViewSwitch label="Nombres de las macros" value={densidad} onChange={setDensidad} options={DENSIDADES} />}
           {vista === 'arbol' && !arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
