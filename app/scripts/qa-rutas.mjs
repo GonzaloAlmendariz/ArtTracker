@@ -90,18 +90,18 @@ const ESCENARIOS = [
       // Algunos segmentados son botones y no pestañas (Proyección de carga).
       const pulsar = (nombre) => pagina.getByRole('tab', { name: nombre, exact: true })
         .or(pagina.getByRole('button', { name: nombre, exact: true })).first().click({ timeout: 15000 });
-      for (const nivel of ['Resumen', 'Fases']) {
+      for (const nivel of ['Macros', 'Fases']) {
         await pulsar(nivel);
         await pagina.waitForTimeout(500);
         yield `/panorama/linea-tiempo · nivel ${nivel.toLowerCase()}`;
       }
       await pulsar('Detalle');
-      for (const escala of ['Semanas', 'Días']) {
+      for (const escala of ['Semanas', 'Meses']) {
         await pulsar(escala);
         await pagina.waitForTimeout(500);
         yield `/panorama/linea-tiempo · escala ${escala.toLowerCase()}`;
       }
-      await pulsar('Meses');
+      await pulsar('Días');
       await pagina.evaluate(() => { location.hash = '#/equipo/proyeccion-carga'; });
       await pagina.waitForTimeout(900);
       for (const horizonte of ['4 sem', '12 sem']) {
