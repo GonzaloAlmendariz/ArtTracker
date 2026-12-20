@@ -118,8 +118,13 @@ export function bosqueDeProyectos(data, { pxDia = 12, hoy = hoyISO(), ids = null
     const tramos = a.tramos.map((t) => ({ id: t.id, nombre: t.nombre, inicio: t.inicio, fin: t.fin, indice: t.indice, yCopa: y(t.fin), yBase: y(t.inicio) + pxDia }));
     const inicioP = ramas.map((r) => r.inicio).concat(a.tramos.map((t) => t.inicio)).sort()[0];
     const finP = [a.proyecto.deadline, ...ramas.map((r) => r.fin), ...a.tramos.map((t) => t.fin)].filter(Boolean).sort().at(-1);
+    // Micros y entregas sin macro: puntos sobre el propio tronco.
+    const sueltas = (a.hojasDelTronco ?? []).filter((h) => h.inicio).map((h) => ({
+      id: h.id, kind: h.kind, nombre: h.kind === 'entregable' ? h.titulo : h.nombre, inicio: h.inicio, fin: h.fin ?? h.inicio,
+      entrega: Boolean(h.entrega || h.kind === 'entregable'), estado: h.estado, quienes: h.quienes, y: y(h.fin ?? h.inicio) + pxDia / 2,
+    }));
     const columna = {
-      proyecto: a.proyecto, x, ancho, troncoX, ramas: ramasB, tramos,
+      proyecto: a.proyecto, x, ancho, troncoX, ramas: ramasB, tramos, sueltas,
       tronco: { y0: y(finP), y1: y(inicioP) + pxDia },
       inicio: inicioP, fin: finP,
       final: a.proyecto.deadline ? { fecha: a.proyecto.deadline, y: y(a.proyecto.deadline) } : null,
@@ -149,6 +154,9 @@ export function enElDia(bosque, fecha) {
   const cae = (x) => x.inicio && x.inicio <= fecha && (x.fin ?? x.inicio) >= fecha;
   return bosque.columnas.map((c) => ({
     proyecto: c.proyecto,
-    piezas: c.ramas.filter((r) => cae(r) || r.puntos.some(cae)).map((r) => ({ macro: r, puntos: r.puntos.filter(cae) })),
+    piezas: [
+      ...c.ramas.filter((r) => cae(r) || r.puntos.some(cae)).map((r) => ({ macro: r, puntos: r.puntos.filter(cae) })),
+      ...(c.sueltas.some(cae) ? [{ macro: null, puntos: c.sueltas.filter(cae) }] : []),
+    ],
   })).filter((g) => g.piezas.length);
 }
