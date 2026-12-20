@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -368,6 +368,52 @@ const definiciones = [
       return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] });
     },
     resumen: (a, d) => `Cambiar quién hace «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  // Dependencias (20 dic): una actividad espera a otra del mismo proyecto (fin
+  // a inicio). La predecesora tiene que terminar a más tardar el día en que
+  // empieza la sucesora, y no se aceptan ciclos. Sin «predecesoraId» se quita.
+  {
+    nombre: 'actividad.depender',
+    grupo: 'plan',
+    titulo: 'Definir de qué depende una actividad',
+    descripcion: 'Hace que una macro o micro espere a otra del mismo proyecto (fin a inicio). La predecesora debe terminar a más tardar el día en que empieza esta. Sin «predecesoraId», quita la dependencia.',
+    esquema: objeto({
+      tipo: TIPO_ACTIVIDAD,
+      id: ID,
+      predecesoraTipo: TIPO_ACTIVIDAD,
+      predecesoraId: ID,
+    }, ['tipo', 'id']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      const actualizar = a.tipo === 'macro' ? mut.updMacro : mut.updMicro;
+      if (!a.predecesoraId) {
+        if (!actual.predecesoraClave) falla('La actividad no depende de nada', 'sin_efecto');
+        return actualizar(actual.id, { predecesoraClave: null });
+      }
+      if (!a.predecesoraTipo) falla('Indica «predecesoraTipo» (macro o micro)', 'invalida');
+      const previa = actividad(d, a.predecesoraTipo, a.predecesoraId);
+      if (previa.proyectoId !== actual.proyectoId) falla('La predecesora tiene que ser del mismo proyecto', 'invalida');
+      const clave = `${a.predecesoraTipo}:${previa.id}`;
+      const propia = `${a.tipo}:${actual.id}`;
+      if (clave === propia) falla('Una actividad no puede depender de sí misma', 'invalida');
+      if (actual.predecesoraClave === clave) falla('La actividad ya depende de esa', 'sin_efecto');
+      const finPrevia = a.predecesoraTipo === 'micro' ? rangoMicro(previa).fin : previa.fin;
+      const inicioActual = a.tipo === 'micro' ? actual.fecha : actual.inicio;
+      if (finPrevia > inicioActual) falla(`«${nombreDe(previa)}» termina el ${finPrevia}, después de que empiece «${nombreDe(actual)}» (${inicioActual})`, 'conflicto');
+      const porClave = new Map([
+        ...(d.macros ?? []).map((m) => [`macro:${m.id}`, m.predecesoraClave ?? null]),
+        ...(d.micros ?? []).map((m) => [`micro:${m.id}`, m.predecesoraClave ?? null]),
+      ]);
+      const vistas = new Set();
+      for (let cursor = clave; cursor; cursor = porClave.get(cursor) ?? null) {
+        if (cursor === propia || vistas.has(cursor)) falla('Esa dependencia cerraría un ciclo', 'conflicto');
+        vistas.add(cursor);
+      }
+      return actualizar(actual.id, { predecesoraClave: clave });
+    },
+    resumen: (a, d) => (a.predecesoraId
+      ? `«${nombreDe(actividad(d, a.tipo, a.id))}» espera a «${nombreDe(actividad(d, a.predecesoraTipo ?? 'macro', a.predecesoraId))}»`
+      : `«${nombreDe(actividad(d, a.tipo, a.id))}» ya no depende de otra`),
   },
   {
     nombre: 'proyecto.ajustar',
