@@ -42,7 +42,10 @@ import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
   IconEditar, IconHistorial, IconHoy, IconImportar, IconInforme, IconMasAcciones,
+  IconDependenciaAtras,
 } from '../../lib/icons.js';
+import { tipoDeMicro } from '../../lib/tipo-micro.js';
+import IconoPaso from './IconoPaso.jsx';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
@@ -823,6 +826,7 @@ export default function Gantt({
               origen: item.predecesoraClave,
               critica: mostrarRutaCritica && (!!item.critica || !!predecesora?.critica),
               conflicto: !!item.conflicto,
+              atras: !!analisis.atras?.has(item.key),
               destino: item.key,
             });
           }
@@ -1487,6 +1491,11 @@ export default function Gantt({
     const persona = data.responsables[indice];
     return persona ? { ...persona, indice, corto: nombreCorto(persona, data.responsables) } : null;
   };
+  const nombreDeClave = (proyectoId, clave) => {
+    const [kind, id] = String(clave).split(':');
+    const lista = kind === 'micro' ? data.micros : data.macros;
+    return lista.find((item) => item.id === id && item.proyectoId === proyectoId)?.nombre ?? 'otra actividad';
+  };
   const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
@@ -1915,9 +1924,9 @@ export default function Gantt({
                 const resaltada = Boolean(barraEnFoco) && (conector.origen === barraEnFoco || conector.destino === barraEnFoco);
                 return <path key={conector.id} d={conector.d}
                   pathLength={conector.conflicto ? undefined : 1}
-                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${conector.conflicto && !mostrarRutaCritica ? 'is-suave' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
-                  markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || (conector.conflicto && mostrarRutaCritica) ? 'gantt-origen-critical' : 'gantt-origen'})`}
-                  markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || (conector.conflicto && mostrarRutaCritica) ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
+                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${conector.conflicto && !conector.atras && !mostrarRutaCritica ? 'is-suave' : ''} ${conector.atras ? 'is-atras' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
+                  markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || conector.atras || (conector.conflicto && mostrarRutaCritica) ? 'gantt-origen-critical' : 'gantt-origen'})`}
+                  markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || conector.atras || (conector.conflicto && mostrarRutaCritica) ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
               })}
               {/* Construir: un clic sobre la flecha la quita (con Deshacer). */}
               {construyendo && conectores.map((conector) => <path key={`toque-${conector.id}`} d={conector.d}
@@ -2140,6 +2149,11 @@ export default function Gantt({
               // sus micros. Solo se dibuja a medio camino: hecha ya se ve hecha.
               const avanceReal = evento ? null : avanceDeActividad(f, f.kind, { data });
               const avanceBarra = avanceParaBarra(avanceReal);
+              // Qué paso es la micro (borrador, revisión…) y si espera a algo
+              // que termina después que ella (dependencia hacia atrás).
+              const paso = f.kind === 'micro' ? tipoDeMicro(f.nombre) : null;
+              const claveAtras = rutaCriticaPorProyecto.get(f.proyectoId)?.atras?.get(claveActividadCronograma(f.kind, f.id));
+              const textoAtras = claveAtras ? `Espera a «${nombreDeClave(f.proyectoId, claveAtras)}», que termina después` : '';
 
               return (
                 <div key={`${f.kind}-${f.id}`}
@@ -2159,8 +2173,14 @@ export default function Gantt({
                       data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`}
                       onClick={(event) => seleccionarFila(f, event.currentTarget)}
                       title={`Ver detalle de ${f.nombre}`}>
+                      {paso && <IconoPaso tipo={paso} className="gantt-paso" />}
                       {f.nombre}
                     </button>
+                    {textoAtras && (
+                      <span className="gantt-atras" role="img" aria-label={textoAtras} title={textoAtras}>
+                        <IconDependenciaAtras aria-hidden="true" />
+                      </span>
+                    )}
                     {fueraDeFecha && <IconBandera className="gantt-alerta" aria-hidden="true" />}
                     {variacionBase && <span className={`gantt-variance ${baseItem.variacionFin > 0 ? 'is-late' : 'is-early'} tnum`} title={textoVariacion}>{variacionBase}</span>}
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
@@ -2193,7 +2213,7 @@ export default function Gantt({
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          aria-label={`${f.nombre}.${paso ? ` ${paso.etiqueta}.` : ''}${textoAtras ? ` ${textoAtras}.` : ''}${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre}. ${fechas}${avanceBarra !== null ? `. ${avanceBarra}% hecho` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
@@ -2209,6 +2229,7 @@ export default function Gantt({
                           }}
                         >
                           {avanceBarra !== null && <i className="gantt-barra-avance" style={{ '--avance': `${avanceBarra}%` }} aria-hidden="true" />}
+                          {paso && <IconoPaso tipo={paso} className="gantt-barra-paso" oculto />}
                           {/* Nivel «Macros»: cada micro es una marca en su último día;
                               la que lleva entregable es un rombo. */}
                           {f.marcas?.map((marca) => {

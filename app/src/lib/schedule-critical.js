@@ -100,8 +100,18 @@ export function analizarRutaCritica(proyecto, macros = [], micros = []) {
     resultados.set(key, { ...porClave.get(key), holgura: null, critica: false, ajustada: false, conflicto: true, sucesores: sucesores.get(key) });
   }
 
+  // Dependencia hacia atrás: la actividad empieza antes que la que debe
+  // esperar, o termina antes que ella. Se calcula siempre, haya o no fecha final.
+  const atras = new Map();
+  for (const nodo of nodos) {
+    const predecesora = porClave.get(nodo.predecesoraClave);
+    if (!predecesora || predecesora.key === nodo.key) continue;
+    if (nodo.inicio < predecesora.inicio || nodo.fin < predecesora.fin) atras.set(nodo.key, predecesora.key);
+  }
+
   const items = [...resultados.values()];
   return {
+    atras,
     items: resultados,
     criticas: items.filter((item) => item.critica).length,
     ajustadas: items.filter((item) => item.ajustada).length,
