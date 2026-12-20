@@ -96,7 +96,7 @@
   text-align: left; overflow-wrap: anywhere; cursor: pointer;
 }
 .revision-fila-titulo > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; margin-top: 2px; color: var(--primary); }
-.revision-fila-titulo:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.revision-fila-titulo:hover { color: var(--primary); }
 .revision-fila-titulo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 /* Los datos en pares: la etiqueta a la izquierda, el valor a su lado. */
 .revision-datos {

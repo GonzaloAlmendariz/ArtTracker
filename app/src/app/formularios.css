@@ -93,7 +93,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.boton-soy-yo:hover { text-decoration: underline; text-underline-offset: 2px; }
+.boton-soy-yo:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-compact); }
 .boton-soy-yo:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: var(--radius-control); }
 
 /* Un solo estilo de rótulo (revisión del 12 dic): en «Escribir nota», «Nota» y

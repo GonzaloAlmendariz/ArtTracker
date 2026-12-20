@@ -148,7 +148,7 @@
   justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); margin-top: 2px; padding: 0;
   border: 0; background: none; color: var(--primary); font: inherit; font-size: var(--text-micro); font-weight: 600; cursor: pointer;
 }
-.resumen-ir:hover { text-decoration: underline; }
+.resumen-ir:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-compact); }
 .resumen-ir:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .resumen-ir svg { width: var(--space-3); height: var(--space-3); }
 .resumen-conversado {

@@ -61,4 +61,4 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.archivos-drive-nombre:hover { text-decoration: underline; }
+.archivos-drive-nombre:hover { color: var(--primary); }
