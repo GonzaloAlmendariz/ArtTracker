@@ -45,3 +45,23 @@ export function quienEs(datos, usuario) {
     nombre: persona?.nombre ?? null,
   };
 }
+
+// La persona del dueño (quien entra como coordinación con su enlace, sin
+// persona atada), para que su avatar del chat salga en su persona del equipo
+// (dueño, 20 dic: «ya definí mi icono, pero en el cronograma no sale»).
+// En orden: «Mi perfil» (ajustes.miResponsableId); la persona con uno de los
+// correos de coordinación; y, si no, la única persona cuyo nombre completo
+// coincide con la parte de antes de la @ de esos correos («ana.perez@…» con
+// «Ana Pérez»). Si no hay una sola, null: nunca se adivina entre varias.
+const soloLetras = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+export function personaDelDueno(datos, correosCoordinacion = []) {
+  const perfil = personaPorId(datos, datos?.ajustes?.miResponsableId);
+  if (perfil) return perfil.id;
+  for (const correo of correosCoordinacion) {
+    const p = personaPorCorreo(datos, correo);
+    if (p) return p.id;
+  }
+  const locales = new Set(correosCoordinacion.map((c) => soloLetras(String(c).split('@')[0])).filter((t) => t.length >= 6));
+  const coinciden = activas(datos).filter((p) => locales.has(soloLetras(p.nombre)));
+  return coinciden.length === 1 ? coinciden[0].id : null;
+}

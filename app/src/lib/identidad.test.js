@@ -73,3 +73,18 @@ test('un enlace atado a una persona retirada no cae al correo de otra', () => {
   assert.equal(yo.personaId, null);
   assert.equal(yo.nombre, null);
 });
+
+test('personaDelDueno: Mi perfil, luego el correo, luego el nombre que calza con el correo; nunca adivina entre varias', async () => {
+  const { personaDelDueno } = await import('./identidad.js');
+  const responsables = [
+    { id: 'r1', nombre: 'Ana Pérez Soto', correo: 'ana@uni.pe' },
+    { id: 'r2', nombre: 'Luis Rojas' },
+    { id: 'r3', nombre: 'Luis Rojas', estado: 'retirado' },
+  ];
+  assert.equal(personaDelDueno({ responsables, ajustes: { miResponsableId: 'r2' } }, ['x@y.com']), 'r2');
+  assert.equal(personaDelDueno({ responsables, ajustes: {} }, ['ana@uni.pe']), 'r1');
+  assert.equal(personaDelDueno({ responsables, ajustes: {} }, ['anaperezsoto@gmail.com']), 'r1');
+  assert.equal(personaDelDueno({ responsables, ajustes: {} }, ['luis.rojas@gmail.com']), 'r2');
+  assert.equal(personaDelDueno({ responsables: [...responsables, { id: 'r4', nombre: 'Luis Rojas' }], ajustes: {} }, ['luisrojas@gmail.com']), null);
+  assert.equal(personaDelDueno({ responsables, ajustes: {} }, ['otra@gmail.com']), null);
+});
