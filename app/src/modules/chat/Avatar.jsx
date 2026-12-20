@@ -10,9 +10,10 @@ export function Iniciales({ nombre, tamano = 'normal' }) {
   return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true">{iniciales(nombre)}</span>;
 }
 
-export function DibujoPixeles({ px, className = '' }) {
+// `encuadre`: la parte del dibujo que se muestra ([x, y, lado]); por omisión, entero.
+export function DibujoPixeles({ px, className = '', encuadre = [0, 0, TAM_AVATAR] }) {
   return (
-    <svg className={className} viewBox={`0 0 ${TAM_AVATAR} ${TAM_AVATAR}`} shapeRendering="crispEdges" aria-hidden="true">
+    <svg className={className} viewBox={encuadre.concat(encuadre[2]).join(' ')} shapeRendering="crispEdges" aria-hidden="true">
       {tramosDeAvatar(px).map(({ x, y, ancho, color }) => <rect key={`${x}-${y}`} x={x} y={y} width={ancho} height="1" fill={color} />)}
     </svg>
   );

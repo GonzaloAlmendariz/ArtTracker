@@ -794,7 +794,7 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 .chat-tu-avatar:has(.chat-avatar-px) { border-radius: calc(1.75rem * 0.3 + var(--space-1)); }
 .editor-avatar { display: grid; gap: var(--space-4); }
 .editor-avatar-estudio { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-.editor-avatar-escenario { display: grid; justify-items: center; gap: var(--space-3); }
+.editor-avatar-escenario { display: grid; justify-items: center; gap: var(--space-3); position: sticky; top: 0; }
 .editor-avatar-lienzo {
   display: grid;
   place-items: center;
@@ -843,7 +843,8 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   cursor: pointer;
 }
 .editor-avatar-pestanas button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 12%, transparent); }
-.editor-avatar-partes { display: grid; gap: var(--space-4); }
+/* Las piezas se desplazan dentro del panel; la vista grande queda fija. */
+.editor-avatar-partes { display: grid; align-content: start; gap: var(--space-5); max-height: min(28rem, 62vh); overflow-y: auto; padding: 3px var(--space-2) 3px 3px; scrollbar-gutter: stable; }
 .editor-avatar-parte { display: grid; gap: var(--space-2); }
 .editor-avatar-parte > header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .editor-avatar-parte > header span { font-size: var(--text-note); font-weight: 600; }
@@ -869,23 +870,25 @@ button.chat-pieza:hover { background: var(--primary-soft); }
   border-radius: var(--radius-full);
 }
 .editor-avatar-color[aria-checked="true"] > span { outline: 2px solid var(--primary); outline-offset: 2px; }
-.editor-avatar-flechas {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 3px;
+.editor-avatar-piezas { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: var(--space-2); }
+.editor-avatar-pieza {
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
+  border-radius: 30%;
+  background: transparent;
+  cursor: pointer;
 }
-.editor-avatar-flechas-valor { display: grid; justify-items: center; line-height: 1.25; }
-.editor-avatar-flechas-valor strong { font-weight: 600; }
-.editor-avatar-flechas-valor small { color: var(--text-soft); font-size: 11px; }
+.editor-avatar-pieza .chat-iniciales[data-tamano="pieza"] { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.editor-avatar-pieza[aria-checked="true"] { border-color: transparent; outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 560px) {
   .editor-avatar { gap: var(--space-3); }
   .editor-avatar-estudio { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .editor-avatar-escenario { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: var(--space-4); }
+  .editor-avatar-escenario { position: static; }
+  .editor-avatar-partes { max-height: 46vh; }
+  .editor-avatar-piezas { grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); }
   .editor-avatar-lienzo { width: 8rem; }
   .editor-avatar-lienzo .chat-iniciales[data-tamano="enorme"] { width: 6.5rem; height: 6.5rem; }
 }
