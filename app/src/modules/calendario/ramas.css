@@ -255,3 +255,32 @@
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros { border-top: 0; margin: 0; }
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li { position: absolute; left: 8px; right: 6px; }
 .ramas-tarjeta.es-a-medida.es-izquierda .ramas-tarjeta-micros li { left: 6px; right: 8px; }
+
+/* Bosque (maqueta, 20 dic): todos los proyectos sobre la misma regla. */
+.bosque-cabezas { position: sticky; top: 0; z-index: 4; height: 52px; background: var(--surface-paper); border-bottom: 1px solid var(--border); }
+.bosque-cabeza-regla { position: sticky; left: 0; display: block; height: 100%; background: var(--surface-paper); z-index: 1; }
+.bosque-cabeza {
+  position: absolute; top: 8px; display: grid; gap: 2px; padding: 4px 10px; border: 0; border-radius: var(--radius-small);
+  background: none; text-align: center; font: inherit; cursor: pointer; color: var(--text);
+}
+.bosque-cabeza:hover { background: color-mix(in srgb, var(--ramas-color) 7%, transparent); }
+.bosque-cabeza strong { color: var(--ramas-color); font-size: 13px; font-weight: 700; line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bosque-cabeza span { color: var(--text-soft); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bosque-contenido { margin: 0; }
+.bosque-tramo { fill: color-mix(in srgb, var(--ramas-color) 92%, var(--text)); }
+.bosque-tramo.es-impar { fill: color-mix(in srgb, var(--ramas-color) 48%, var(--surface-paper)); }
+.bosque-rama { cursor: pointer; }
+.bosque-rama-trazo { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 72%, var(--surface-paper)); stroke-width: 2.5; stroke-linejoin: round; }
+.bosque-rama.es-hecha .bosque-rama-trazo { stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--surface-paper)); }
+.bosque-rama.is-elegida .bosque-rama-trazo { stroke: var(--ramas-color); stroke-width: 3.5; }
+.bosque-rama-zona { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.bosque-rama:hover .bosque-rama-trazo { stroke: var(--ramas-color); }
+.bosque-punto { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 85%, var(--text)); stroke-width: 1.2; }
+.bosque-punto.es-entrega { fill: var(--entrega, #8a4b12); stroke: var(--surface-paper); stroke-width: 1; }
+.bosque-rama-nombre { fill: var(--text); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; stroke-linejoin: round; }
+.bosque-rama-nombre { cursor: pointer; }
+.bosque-rama-nombre.es-hecha { fill: var(--text-faint); }
+.bosque-detalle-grupo h3 { color: var(--ramas-color); }
+.bosque-detalle-grupo + .bosque-detalle-grupo { margin-top: var(--space-2); }
+.bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3.5%, transparent); }
+.bosque-marco .ramas-detalle { z-index: 5; }

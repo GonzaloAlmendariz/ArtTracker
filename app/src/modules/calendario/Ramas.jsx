@@ -16,6 +16,7 @@ import { Avatar, EmptyState, PageHeader, ViewSwitch } from '../../components/ui.
 import { IconCerrar, IconProyecto } from '../../lib/icons.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from '../proyectos/IconoPaso.jsx';
+import Bosque from './Bosque.jsx';
 import '../../components/periodos.css';
 import './ramas.css';
 
@@ -24,6 +25,15 @@ import './ramas.css';
 const ESCALAS = [
   { id: 'normal', label: 'Normal', pxDia: 22 },
   { id: 'amplia', label: 'Amplio', pxDia: 32 },
+];
+// Árbol: un proyecto a fondo. Bosque: todos los proyectos sobre la misma regla.
+const DENSIDADES = [
+  { id: 'nombres', label: 'Con nombres' },
+  { id: 'compacto', label: 'Sin nombres' },
+];
+const VISTAS = [
+  { id: 'arbol', label: 'Árbol' },
+  { id: 'bosque', label: 'Bosque' },
 ];
 const NOMBRES = [
   { id: 'macros', label: 'Macros' },
@@ -222,7 +232,10 @@ export default function Ramas() {
   const proyectos = useMemo(() => proyectosConArbol(data, hoy), [data, hoy]);
   const pedido = sp.get('proyecto');
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
-  const [escala, setEscala] = useState('normal');
+  const [escala] = useState('normal');
+  const [vista, setVista] = useState('arbol');
+  // En el teléfono el Bosque abre sin nombres: así caben todos los proyectos.
+  const [densidad, setDensidad] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'compacto' : 'nombres'));
   const [nombres, setNombres] = useState('todo');
   const nombresMicros = nombres === 'todo';
   const [anchoVisible, setAnchoVisible] = useState(0);
@@ -269,7 +282,7 @@ export default function Ramas() {
     const observador = new ResizeObserver(medir);
     observador.observe(lienzo);
     return () => observador.disconnect();
-  }, [amplio?.vacio]);
+  }, [amplio?.vacio, vista]);
   // Si el árbol sigue a un lado, ese borde se desvanece: una tarjeta cortada
   // en seco parecía un error; así se lee «hay más, desliza».
   const [bordes, setBordes] = useState({ izq: false, der: false, mes: null });
@@ -298,7 +311,7 @@ export default function Ramas() {
     const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.85 : lienzo.scrollHeight;
     lienzo.scrollTop = Math.max(0, objetivo);
     lienzo.scrollLeft = Math.max(0, arbol.troncoX * k - lienzo.clientWidth / 2);
-  }, [proyectoId, arbol?.vacio, pxDia, k > 0.999]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [proyectoId, arbol?.vacio, pxDia, k > 0.999, vista]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegirProyecto = (id) => setSp((actual) => {
     const siguiente = new URLSearchParams(actual);
@@ -371,18 +384,19 @@ export default function Ramas() {
       <PageHeader
         eyebrow={antetituloDe('calendario', 'ramas') ?? 'Fechas'}
         title="Vista de árbol"
-        meta={arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
+        meta={vista === 'bosque' ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} en marcha` : arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
       />
       {proyectos.length > 0 && (
         <section className="page-frame-toolbar view-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
-          <label className="view-filter">
+          <ViewSwitch label="Vista" value={vista} onChange={setVista} options={VISTAS} />
+          {vista === 'arbol' && <label className="view-filter">
             <span className="sr-only">Proyecto</span>
             <select value={proyectoId ?? ''} onChange={(e) => elegirProyecto(e.target.value)} aria-label="Proyecto">
               {proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
             </select>
-          </label>
-          <ViewSwitch label="Escala del tiempo" value={escala} onChange={setEscala} options={ESCALAS} />
-          {!arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
+          </label>}
+          {vista === 'bosque' && <ViewSwitch label="Nombres de las macros" value={densidad} onChange={setDensidad} options={DENSIDADES} />}
+          {vista === 'arbol' && !arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
             <span><i className="ramas-leyenda-rama" />Macros</span>
@@ -391,7 +405,9 @@ export default function Ramas() {
           </p>
         </section>
       )}
-      {!arbol || arbol.vacio ? (
+      {vista === 'bosque' ? (
+        <Bosque data={data} hoy={hoy} compacto={densidad === 'compacto'} onAbrirProyecto={(id) => { setVista('arbol'); elegirProyecto(id); }} />
+      ) : !arbol || arbol.vacio ? (
         <EmptyState Icon={IconProyecto} title="Todavía no hay un plan que dibujar"
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
