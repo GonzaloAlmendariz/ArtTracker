@@ -173,7 +173,9 @@ export async function rutaChat(request, env, usuario, ruta) {
         // El avatar de coordinación es el de la persona del dueño: así sale en
         // su persona en el cronograma y los detalles, para todos.
         const avatares = { ...(r.avatares ?? {}) };
-        const duenoPersonaId = personaDelDueno(datos, String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean));
+        // El enlace del dueño entra con el primer correo de EDITORES (enlaces.js):
+        // solo ese cuenta, para no dar su dibujo a otra persona con acceso de edición.
+        const duenoPersonaId = personaDelDueno(datos, String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 1));
         if (duenoPersonaId && !avatarValido(avatares[duenoPersonaId]) && avatarValido(avatares[DUENO_COORDINACION])) avatares[duenoPersonaId] = avatares[DUENO_COORDINACION];
         return { avatares, miAvatar: r.mios ?? null, duenoPersonaId };
       })(),
