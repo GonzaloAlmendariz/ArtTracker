@@ -27,10 +27,6 @@ const ESCALAS = [
   { id: 'amplia', label: 'Amplio', pxDia: 32 },
 ];
 // Árbol: un proyecto a fondo. Bosque: todos los proyectos sobre la misma regla.
-const DENSIDADES = [
-  { id: 'nombres', label: 'Con nombres' },
-  { id: 'compacto', label: 'Sin nombres' },
-];
 const VISTAS = [
   { id: 'arbol', label: 'Árbol' },
   { id: 'bosque', label: 'Bosque' },
@@ -44,7 +40,7 @@ const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b
 
 // En la regla: «ENE 27» (o «ENE» en el teléfono).
 const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
-const mesLargo = (iso) => `${mesCorto(iso)} ${iso.slice(2, 4)}`;
+const mesLargo = (iso) => `${mesCorto(iso)} ${iso.slice(0, 4)}`;
 // «Dic 2026» (arriba de la regla, fijo).
 const mesConAnio = (mes) => {
   const texto = new Date(`${mes}-15T12:00:00`).toLocaleDateString('es-PE', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', ' ');
@@ -98,9 +94,14 @@ function Regla({ arbol, elegido, onDia }) {
 
 // El hombro de una rama: del tronco al codo, de 7 px al grueso de la rama.
 function hombro(r, g = 3.5) {
-  const [ini, codo] = r.control;
-  const fin = codo.x - r.lado * Math.min(28, Math.abs(codo.x - ini.x) * 0.5);
-  return `M ${ini.x} ${ini.y - g} L ${fin} ${ini.y - 1.3} L ${fin} ${ini.y + 1.3} L ${ini.x} ${ini.y + g} Z`;
+  // Unión de la rama con el tronco: dos curvas cóncavas que abren el trazo
+  // donde toca el tronco, como una rama de verdad (dueño, 20 dic: la cuña
+  // triangular se veía «geometría forzada»).
+  const { x, y } = r.union ?? r.control[0];
+  const l = r.lado;
+  const f = g * 2.2; // cuánto se abre
+  const w = 1.3; // medio grosor del trazo
+  return `M ${x - l} ${y - w - f} Q ${x} ${y - w} ${x + l * f} ${y - w} L ${x + l * f} ${y + w} Q ${x} ${y + w} ${x - l} ${y + w + f} Z`;
 }
 
 // Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
@@ -157,7 +158,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
           su punto en el día que le toca y, si su fila subió, una guía la une. */}
       {e.aMedida && (
         <svg className="ramas-tarjeta-dias" width={e.ancho} height={e.alto} aria-hidden="true">
-          <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? -0.5 : e.ancho - 2.5} y={e.banda.arriba} width="3" height={Math.max(3, e.banda.abajo - e.banda.arriba)} rx="1.5" />
+          {rama.subida && <path className="ramas-tarjeta-rama" d={rama.subida} transform={`translate(${-e.x} ${-(e.y - 12)})`} />}
           {e.micros.filter((h) => h.fila).map((h) => {
             const xb = rama.lado > 0 ? 10 : e.ancho - 10;
             const xf = rama.lado > 0 ? 16 : e.ancho - 16;
@@ -214,7 +215,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             const nombreCabe = quien && e.ancho >= 200
               && 40 + 22 + anchoTexto(primerNombre(quien.nombre), 6) + (entrega && paso ? 15 : 0) + anchoTexto(fechaMicro, 6) + (ESTADO_CORTO[estadoMicro] ? 56 : 0) <= e.ancho;
             return (
-              <li key={`${h.kind}:${h.id}`} style={h.fila ? { top: h.fila.top } : undefined}>
+              <li key={`${h.kind}:${h.id}`} className={h.fila?.calza ? 'calza' : undefined} style={h.fila ? { top: h.fila.top, ...(h.fila.calza ? { height: h.fila.alto } : null) } : undefined}>
                 <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
                   onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
                   <span className="ramas-micro-marca">
@@ -254,8 +255,6 @@ export default function Ramas() {
   const proyectoId = proyectos.some((p) => p.id === pedido) ? pedido : proyectos[0]?.id ?? null;
   const [escala] = useState('normal');
   const [vista, setVista] = useState('arbol');
-  // En el teléfono el Bosque abre sin nombres: así caben todos los proyectos.
-  const [densidad, setDensidad] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'compacto' : 'nombres'));
   const [nombres, setNombres] = useState('todo');
   const nombresMicros = nombres === 'todo';
   const [anchoVisible, setAnchoVisible] = useState(0);
@@ -415,7 +414,6 @@ export default function Ramas() {
               {proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
             </select>
           </label>}
-          {vista === 'bosque' && <ViewSwitch label="Nombres de las macros" value={densidad} onChange={setDensidad} options={DENSIDADES} />}
           {vista === 'arbol' && !arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
@@ -426,7 +424,7 @@ export default function Ramas() {
         </section>
       )}
       {vista === 'bosque' ? (
-        <Bosque data={data} hoy={hoy} compacto={densidad === 'compacto'} onAbrirProyecto={(id) => { setVista('arbol'); elegirProyecto(id); }} />
+        <Bosque data={data} hoy={hoy} onAbrirProyecto={(id) => { setVista('arbol'); elegirProyecto(id); }} />
       ) : !arbol || arbol.vacio ? (
         <EmptyState Icon={IconProyecto} title="Todavía no hay un plan que dibujar"
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
@@ -492,7 +490,7 @@ export default function Ramas() {
                 const estado = r.estado === 'hecha' ? 'es-hecha' : r.atrasada ? 'es-atrasada' : '';
                 return (
                   <g key={r.id} className={`ramas-rama ${estado} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()} style={{ '--orden': i }}>
-                    {/* El brazo nace grueso en el tronco y se afina hasta el codo. */}
+                    {/* Donde la rama toca el tronco, una unión curva. */}
                     <path className="ramas-rama-hombro" d={hombro(r, arbol.angosto ? 2.4 : 3.5)} />
                     <path className="ramas-rama-trazo" d={d} pathLength="1" />
                     <g {...propsPieza(r)}>

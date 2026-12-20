@@ -9,15 +9,26 @@ import { IconCerrar } from '../../lib/icons.js';
 
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
 const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
+// «DIC 2026»: con el año entero no se confunde con un día («FEB 27»).
+const mesConAnio = (iso) => `${mesCorto(iso)} ${iso.slice(0, 4)}`;
 const diaLargo = (fecha) => {
   const t = new Date(`${fecha}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false }) {
-  const bosque = useMemo(() => bosqueDeProyectos(data, { hoy, pxDia: 12, compacto }), [data, hoy, compacto]);
-  const [elegido, setElegido] = useState(null);
+export default function Bosque({ data, hoy, onAbrirProyecto }) {
   const lienzoRef = useRef(null);
+  // Las columnas de nombres se reparten el ancho de la vista.
+  const [anchoVisible, setAnchoVisible] = useState(0);
+  useLayoutEffect(() => {
+    const l = lienzoRef.current;
+    if (!l || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setAnchoVisible(Math.round(l.clientWidth / 10) * 10));
+    ro.observe(l);
+    return () => ro.disconnect();
+  }, []);
+  const bosque = useMemo(() => bosqueDeProyectos(data, { hoy, pxDia: 12, anchoVisible }), [data, hoy, anchoVisible]);
+  const [elegido, setElegido] = useState(null);
   useLayoutEffect(() => {
     const l = lienzoRef.current;
     if (!l || bosque.vacio) return;
@@ -36,10 +47,10 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
         <div className="bosque-cabezas" style={{ width: bosque.ancho }}>
           <span className="bosque-cabeza-regla" style={{ width: regla }} />
           {bosque.columnas.map((c) => (
-            <button key={c.proyecto.id} type="button" className="bosque-cabeza" style={{ left: c.x, width: c.ancho, '--ramas-color': colorPintado(c.proyecto.color ?? '#134E4A') }}
+            <button key={c.proyecto.id} type="button" className="bosque-cabeza" title={c.proyecto.nombre} style={{ left: c.x, width: c.ancho, paddingLeft: c.troncoX - c.x - 3, '--ramas-color': colorPintado(c.proyecto.color ?? '#134E4A') }}
               onClick={(e) => { e.stopPropagation(); onAbrirProyecto?.(c.proyecto.id); }}>
               <strong>{c.proyecto.nombre}</strong>
-              <span>{rango(c.inicio, c.fin)} · {c.ramas.length} macros</span>
+              <span>{rango(c.inicio, c.fin)} · {c.ramas.length} {c.ramas.length === 1 ? 'macro' : 'macros'}</span>
             </button>
           ))}
         </div>
@@ -66,7 +77,7 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
                 <text key={`n${d.fecha}`} className="ramas-regla-dia es-lunes" x={regla - 13} y={d.y + pxDia / 2 + 3.5} textAnchor="end">{`${d.corto} ${d.numero}`}</text>
               ))}
               {bosque.meses.map((m) => (
-                <g key={m.fecha} className="ramas-mes"><line x1="0" x2={regla} y1={m.y} y2={m.y} /><text x="6" y={m.y - 5}>{`${mesCorto(m.fecha)} ${m.fecha.slice(2, 4)}`}</text></g>
+                <g key={m.fecha} className="ramas-mes"><line x1="0" x2={regla} y1={m.y} y2={m.y} /><text x="6" y={m.y - 5}>{mesConAnio(m.fecha)}</text></g>
               ))}
               {bosque.hoy && (
                 <g className="ramas-hoy">
@@ -87,18 +98,28 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
               return (
                 <g key={c.proyecto.id} className="bosque-arbol" style={{ '--ramas-color': color }}>
                   {/* Cada árbol en su claro: un tono apenas visible separa un proyecto del siguiente. */}
-                  <rect className="bosque-claro" x={c.x - 12} y="0" width={c.ancho + 24} height={bosque.alto} rx="10" />
-                  {c.ramas.map((r) => (
-                    <g key={r.id} className={`bosque-rama ${r.estado === 'hecha' ? 'es-hecha' : ''} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()}
-                      role="button" tabIndex={0} aria-label={`${r.nombre}, ${rango(r.inicio, r.fin)}, ${c.proyecto.nombre}`}
-                      onClick={elegirMacro(c, r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') elegirMacro(c, r)(e); }}>
-                      <path className="bosque-rama-trazo" d={r.d} />
-                      <path className="bosque-rama-zona" d={r.d} />
-                      {r.puntos.map((p) => (p.entrega
-                        ? <rect key={p.id} className="bosque-punto es-entrega" x={r.x - 3.5} y={p.y - 3.5} width="7" height="7" transform={`rotate(45 ${r.x} ${p.y})`} />
-                        : <circle key={p.id} className="bosque-punto" cx={r.x} cy={p.y} r="2.6" />))}
-                    </g>
-                  ))}
+                  <rect className="bosque-claro" x={c.x} y="0" width={c.ancho} height={bosque.alto} />
+                  {c.ramas.map((r) => {
+                    const clase = `${r.estado === 'hecha' ? 'es-hecha' : ''} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim();
+                    return (
+                      <g key={r.id} className={`bosque-rama ${clase}`.trim()}
+                        role="button" tabIndex={0} aria-label={`${r.nombre}, ${rango(r.inicio, r.fin)}, ${c.proyecto.nombre}`}
+                        onClick={elegirMacro(c, r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') elegirMacro(c, r)(e); }}>
+                        <path className="bosque-guia" d={r.guia} />
+                        <path className="bosque-rama-trazo" d={r.d} />
+                        <path className="bosque-rama-zona" d={r.d} />
+                        {r.puntos.map((p) => (p.entrega
+                          ? <rect key={p.id} className="bosque-punto es-entrega" x={r.x - 3.5} y={p.y - 3.5} width="7" height="7" transform={`rotate(45 ${r.x} ${p.y})`} />
+                          : <circle key={p.id} className="bosque-punto" cx={r.x} cy={p.y} r="2.6" />))}
+                        {/* El nombre en la columna de la derecha, con sus fechas debajo. */}
+                        <rect className="bosque-nombre-zona" x={r.etiqueta.x - 4} y={r.etiqueta.top - 2} width={c.x + c.ancho - r.etiqueta.x - 8} height={r.etiqueta.lineas.length * 14 + 16} rx="6" />
+                        <text className="bosque-rama-nombre" x={r.etiqueta.x} y={r.etiqueta.top + 10}>
+                          {r.etiqueta.lineas.map((l, i) => <tspan key={i} x={r.etiqueta.x} dy={i ? 14 : 0}>{l}</tspan>)}
+                        </text>
+                        <text className="bosque-rama-fecha" x={r.etiqueta.x} y={r.etiqueta.top + r.etiqueta.lineas.length * 14 + 9}>{r.etiqueta.fecha}</text>
+                      </g>
+                    );
+                  })}
                   {c.tramos.map((t) => (
                     <rect key={t.id} className={`bosque-tramo ${t.indice % 2 ? 'es-impar' : 'es-par'}`} x={c.troncoX - 3} y={t.yCopa + 1.5} width="6" height={Math.max(3, t.yBase - t.yCopa - 3)} rx="3">
                       <title>{`Fase ${t.nombre}, ${rango(t.inicio, t.fin)}`}</title>
@@ -108,13 +129,6 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
                   {c.sueltas.map((p) => (p.entrega
                     ? <rect key={`s:${p.id}`} className="bosque-punto es-entrega" x={c.troncoX - 3.5} y={p.y - 3.5} width="7" height="7" transform={`rotate(45 ${c.troncoX} ${p.y})`}><title>{p.nombre}</title></rect>
                     : <circle key={`s:${p.id}`} className="bosque-punto" cx={c.troncoX} cy={p.y} r="3"><title>{p.nombre}</title></circle>))}
-                  {/* Los nombres, al final: con su halo quedan encima de cualquier brazo que los cruce. */}
-                  {c.ramas.map((r) => (
-                    <text key={`n:${r.id}`} className={`bosque-rama-nombre ${r.estado === 'hecha' ? 'es-hecha' : ''}`.trim()} x={r.etiqueta.x} y={r.etiqueta.y} textAnchor={r.etiqueta.ancla}
-                      onClick={elegirMacro(c, r)}>
-                      {r.nombreLineas.map((l, i) => <tspan key={i} x={r.etiqueta.x} dy={i ? 13 : 0}>{l}</tspan>)}
-                    </text>
-                  ))}
                 </g>
               );
             })}

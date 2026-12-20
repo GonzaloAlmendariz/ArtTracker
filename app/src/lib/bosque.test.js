@@ -23,5 +23,13 @@ test('bosque: las micros sueltas del tronco cuentan en el día', () => {
 test('bosque: dos macros que conviven no comparten carril', () => {
   const b = bosqueDeProyectos(datos, { hoy: '2026-12-01' });
   const [a, c] = b.columnas[0].ramas;
-  assert.notEqual(`${a.lado}:${a.x}`, `${c.lado}:${c.x}`);
+  assert.notEqual(a.x, c.x);
+});
+
+test('bosque: los nombres no se pisan y van en la columna de nombres', () => {
+  const b = bosqueDeProyectos(datos, { hoy: '2026-12-01' });
+  const c = b.columnas[0];
+  const es = c.ramas.map((r) => r.etiqueta).sort((p, q) => p.top - q.top);
+  for (let i = 1; i < es.length; i += 1) assert.ok(es[i].top >= es[i - 1].top + es[i - 1].lineas.length * 14 + 14);
+  for (const r of c.ramas) assert.ok(r.etiqueta.x > r.x);
 });

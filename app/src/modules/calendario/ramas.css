@@ -261,7 +261,7 @@
 .bosque-cabeza-regla { position: sticky; left: 0; display: block; height: 100%; background: var(--surface-paper); z-index: 1; }
 .bosque-cabeza {
   position: absolute; top: 8px; display: grid; gap: 2px; padding: 4px 10px; border: 0; border-radius: var(--radius-small);
-  background: none; text-align: center; font: inherit; cursor: pointer; color: var(--text);
+  background: none; text-align: left; font: inherit; cursor: pointer; color: var(--text);
 }
 .bosque-cabeza:hover { background: color-mix(in srgb, var(--ramas-color) 7%, transparent); }
 .bosque-cabeza strong { color: var(--ramas-color); font-size: 13px; font-weight: 700; line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -277,13 +277,33 @@
 .bosque-rama:hover .bosque-rama-trazo { stroke: var(--ramas-color); }
 .bosque-punto { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 85%, var(--text)); stroke-width: 1.2; }
 .bosque-punto.es-entrega { fill: var(--entrega, #8a4b12); stroke: var(--surface-paper); stroke-width: 1; }
-.bosque-rama-nombre { fill: var(--text); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface-paper); stroke-width: 3px; stroke-linejoin: round; }
-.bosque-rama-nombre { cursor: pointer; }
-.bosque-rama-nombre.es-hecha { fill: var(--text-faint); }
+/* Un halo del fondo de la columna: la línea de hoy no corta las letras. */
+.bosque-rama-nombre, .bosque-rama-fecha { paint-order: stroke; stroke: color-mix(in srgb, var(--ramas-color) 3%, var(--surface-paper)); stroke-width: 4px; stroke-linejoin: round; }
+.bosque-rama-nombre { fill: var(--text); font-size: 12.5px; font-weight: 600; }
+.bosque-rama-fecha { fill: var(--text-soft); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.bosque-rama.es-hecha .bosque-rama-nombre { fill: var(--text-soft); font-weight: 500; }
+.bosque-rama.es-hecha .bosque-rama-fecha { fill: var(--text-faint); }
+.bosque-rama.is-elegida .bosque-rama-nombre { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); }
+.bosque-nombre-zona { fill: transparent; }
+.bosque-rama:hover .bosque-nombre-zona, .bosque-rama.is-elegida .bosque-nombre-zona { fill: color-mix(in srgb, var(--ramas-color) 9%, transparent); }
+/* La guía de la punta al nombre: fina y punteada, del color del proyecto. */
+.bosque-guia { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 38%, transparent); stroke-width: 1; stroke-dasharray: 1.5 2.5; stroke-linecap: round; }
+.bosque-rama:hover .bosque-guia, .bosque-rama.is-elegida .bosque-guia { stroke: color-mix(in srgb, var(--ramas-color) 75%, transparent); stroke-dasharray: none; }
 .bosque-detalle-grupo h3 { color: var(--ramas-color); }
 .bosque-detalle-grupo + .bosque-detalle-grupo { margin-top: var(--space-2); }
-.bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3.5%, transparent); }
+.bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3%, transparent); }
 .bosque-marco .ramas-detalle { z-index: 5; }
 /* Días de cada paso (20 dic): eje con topes, como un boxplot. */
 .ramas-paso-eje { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; }
 .ramas-paso-tope { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; stroke-linecap: round; }
+
+/* La rama sube por el borde de su tarjeta (dueño, 20 dic): la esquina de abajo
+   que da al tronco tiene la misma curva que el giro de la rama. */
+.ramas-tarjeta.es-a-medida:not(.es-izquierda) { border-bottom-left-radius: 6px; }
+.ramas-tarjeta.es-a-medida.es-izquierda { border-bottom-right-radius: 6px; }
+/* Cada micro calza con la caja de sus días: la franja del día la corta por sus bordes. */
+.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li.calza { display: flex; }
+.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li.calza .ramas-micro { flex: 1; height: 100%; align-content: center; margin-top: 0; }
+.ramas-tarjeta-rama { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ramas-tarjeta.es-hecha .ramas-tarjeta-rama { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
+.ramas-tarjeta.is-elegida .ramas-tarjeta-rama { stroke: var(--ramas-color); }
