@@ -2155,3 +2155,35 @@
     padding-bottom: calc(3rem + var(--space-3));
   }
 }
+
+/* Nivel «Macros» (20 dic): una fila por macro; cada micro es una marca en su
+   último día sobre la barra (hueca si falta, llena si está hecha) y la que
+   lleva entregable es un rombo. Las marcas no capturan el puntero: arrastrar
+   o tocar sigue siendo sobre la barra. */
+.gantt-marca {
+  position: absolute; top: 50%; left: var(--x);
+  width: 8px; height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--p-color) 78%, var(--text));
+  background: var(--surface-paper);
+  pointer-events: none;
+}
+.gantt-marca.estado-hecha { background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
+.gantt-marca.estado-en_curso { background: color-mix(in srgb, var(--p-color) 40%, var(--surface-paper)); }
+.gantt-marca.es-entrega {
+  width: 10px; height: 10px; margin: -5px 0 0 -5px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  border-color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+}
+.gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca { border-color: var(--surface-paper); background: transparent; }
+.gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca.estado-hecha { background: var(--surface-paper); }
+.gantt-row.is-macro.es-simple .gantt-label { padding-left: var(--space-1); }
+.gantt-row.is-macro.es-simple .gantt-label-text { font-weight: var(--weight-medium, 500); }
+.gantt-scroll.is-oculto { display: none; }
+.gantt-row.is-macro.es-simple .gantt-indent { width: var(--h-control, 2rem); }
+.gantt-row.is-macro.es-simple .gantt-indent::before { content: none; }
+/* En el recorrido por semanas no hay días a lo ancho: escala, ventana de
+   fechas, ir a hoy y construir no aplican. */
+.gantt-toolbar.es-recorrido :is(.gantt-construir, .gantt-hoy, .gantt-ventana, .gantt-escala) { display: none; }

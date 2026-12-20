@@ -22,7 +22,8 @@ const CANALES_EXTERNOS = new Set(['api', 'mcp', 'anotador', 'agente']);
 // Lo que una operación pública puede tocar. Cualquier otra colección o campo
 // en el diff hace fallar la operación: segunda barrera, por si un mutador
 // hiciera algo más de lo que dice.
-const COLECCIONES_PUBLICAS = new Set(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos', 'propuestas', 'campoRegistros']);
+// Las fases (etapas) entran desde el 20 dic: fase.definir, fase.quitar y macro.cambiar_fase.
+const COLECCIONES_PUBLICAS = new Set(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos', 'propuestas', 'campoRegistros', 'etapas']);
 
 const respuestaError = (codigo, errores) => ({ ok: false, codigo, errores: [].concat(errores) });
 

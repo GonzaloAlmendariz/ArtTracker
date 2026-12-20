@@ -359,3 +359,25 @@ test('entregable.renombrar: un agente cambia el nombre sin tocar la fecha', () =
   assert.equal(nuevo.fecha, e.fecha);
   assert.equal(previsualizar(r.datos, { op: 'entregable.renombrar', args: { proyectoId: p.id, entregableId: e.id, nombre: 'Tablas de frecuencias y cruces' } }, ctx).codigo, 'sin_efecto');
 });
+
+test('fases: crear, corregir, pasar una macro y quitar la fase vacía', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => (x.etapas ?? []).length && d.macros.some((m) => m.proyectoId === x.id && m.etapaId));
+  const creada = aplicar(d, { op: 'fase.definir', args: { proyectoId: p.id, nombre: 'Antes de todo', inicio: '2020-01-01', fin: '2020-01-05' } }, ctx);
+  assert.equal(creada.ok, true);
+  const fases = creada.datos.proyectos.find((x) => x.id === p.id).etapas;
+  // Queda primera porque es la que empieza antes.
+  assert.equal(fases[0].nombre, 'Antes de todo');
+  const nueva = fases[0];
+  const corregida = aplicar(creada.datos, { op: 'fase.definir', args: { proyectoId: p.id, faseId: nueva.id, nombre: 'Preparación', inicio: '2020-01-01', fin: '2020-01-09' } }, ctx);
+  assert.equal(corregida.datos.proyectos.find((x) => x.id === p.id).etapas.find((e) => e.id === nueva.id).nombre, 'Preparación');
+  const macro = corregida.datos.macros.find((m) => m.proyectoId === p.id && m.etapaId);
+  const movida = aplicar(corregida.datos, { op: 'macro.cambiar_fase', args: { id: macro.id, etapaId: nueva.id } }, ctx);
+  assert.equal(movida.datos.macros.find((m) => m.id === macro.id).etapaId, nueva.id);
+  // Con una macro adentro no se quita; de vuelta en su fase, sí.
+  assert.equal(previsualizar(movida.datos, { op: 'fase.quitar', args: { proyectoId: p.id, faseId: nueva.id, nombre: 'Preparación' } }, ctx).codigo, 'conflicto');
+  const devuelta = aplicar(movida.datos, { op: 'macro.cambiar_fase', args: { id: macro.id, etapaId: macro.etapaId } }, ctx);
+  assert.equal(previsualizar(devuelta.datos, { op: 'fase.quitar', args: { proyectoId: p.id, faseId: nueva.id, nombre: 'Otra' } }, ctx).codigo, 'conflicto');
+  const quitada = aplicar(devuelta.datos, { op: 'fase.quitar', args: { proyectoId: p.id, faseId: nueva.id, nombre: 'Preparación' } }, ctx);
+  assert.ok(!quitada.datos.proyectos.find((x) => x.id === p.id).etapas.some((e) => e.id === nueva.id));
+});

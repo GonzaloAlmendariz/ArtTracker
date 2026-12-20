@@ -216,6 +216,62 @@ const definiciones = [
     },
     resumen: (a) => `Macro «${a.nombre}» del ${a.inicio} al ${a.fin}`,
   },
+  // Fases (20 dic): ordenar un proyecto por etapas seguidas sin pisarse. Una
+  // fase se crea o se corrige con «fase.definir»; las macros pasan de fase con
+  // «macro.cambiar_fase»; una fase vacía se quita con «fase.quitar». Las fases
+  // quedan ordenadas por su inicio.
+  {
+    nombre: 'fase.definir',
+    grupo: 'plan',
+    titulo: 'Crear o corregir una fase',
+    descripcion: 'Crea una fase del proyecto o, con «faseId», cambia su nombre y fechas. Las fases quedan ordenadas por su inicio.',
+    esquema: objeto({ proyectoId: ID, faseId: ID, nombre: TEXTO(120), inicio: DIA, fin: DIA }, ['proyectoId', 'nombre', 'inicio', 'fin']),
+    construir: (a, d) => {
+      const p = proyecto(d, a.proyectoId);
+      if (a.inicio > a.fin) falla('El inicio no puede ser posterior al fin');
+      if (a.faseId && !(p.etapas ?? []).some((e) => e.id === a.faseId)) falla(`No existe la fase ${a.faseId}`, 'no_encontrado');
+      const datos = { nombre: a.nombre.trim(), inicio: a.inicio, fin: a.fin };
+      return (actual) => {
+        const r = a.faseId ? mut.updSub(a.proyectoId, 'etapas', a.faseId, datos)(actual) : mut.addEtapa(a.proyectoId, datos)(actual);
+        const etapas = (r.proyectos.find((x) => x.id === a.proyectoId)?.etapas ?? []);
+        const orden = [...etapas].sort((x, y) => String(x.inicio ?? '').localeCompare(String(y.inicio ?? ''))).map((e) => e.id);
+        return mut.reordenarEtapas(a.proyectoId, orden)(r);
+      };
+    },
+    resumen: (a) => `${a.faseId ? 'Corregir' : 'Crear'} la fase «${a.nombre}» del ${a.inicio} al ${a.fin}`,
+  },
+  {
+    nombre: 'fase.quitar',
+    grupo: 'plan',
+    titulo: 'Quitar una fase vacía',
+    retira: ['etapas'],
+    descripcion: 'Quita una fase que ya no tiene macros. Pide su nombre exacto como confirmación.',
+    esquema: objeto({ proyectoId: ID, faseId: ID, nombre: TEXTO(120, 'Nombre exacto de la fase, como confirmación') }, ['proyectoId', 'faseId', 'nombre']),
+    construir: (a, d) => {
+      const p = proyecto(d, a.proyectoId);
+      const fase = (p.etapas ?? []).find((e) => e.id === a.faseId) ?? falla(`No existe la fase ${a.faseId}`, 'no_encontrado');
+      if (fase.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la fase se llama «${fase.nombre}»`, 'conflicto');
+      const macros = (d.macros ?? []).filter((m) => m.proyectoId === a.proyectoId && m.etapaId === a.faseId);
+      if (macros.length) falla(`La fase todavía tiene ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'}: pásalas a otra fase primero`, 'conflicto');
+      return mut.delSub(a.proyectoId, 'etapas', a.faseId);
+    },
+    resumen: (a) => `Quitar la fase «${a.nombre}»`,
+  },
+  {
+    nombre: 'macro.cambiar_fase',
+    grupo: 'plan',
+    titulo: 'Pasar una macro a otra fase',
+    descripcion: 'Cambia la fase de una macro, sin tocar sus fechas ni sus micros.',
+    esquema: objeto({ id: ID, etapaId: ID }, ['id', 'etapaId']),
+    construir: (a, d) => {
+      const macro = actividad(d, 'macro', a.id);
+      const p = proyecto(d, macro.proyectoId);
+      if (!(p.etapas ?? []).some((e) => e.id === a.etapaId)) falla(`No existe la fase ${a.etapaId}`, 'no_encontrado');
+      if (macro.etapaId === a.etapaId) falla('La macro ya está en esa fase', 'sin_efecto');
+      return mut.updMacro(macro.id, { etapaId: a.etapaId });
+    },
+    resumen: (a, d) => `Pasar «${nombreDe(actividad(d, 'macro', a.id))}» a la fase «${(proyecto(d, actividad(d, 'macro', a.id).proyectoId).etapas ?? []).find((e) => e.id === a.etapaId)?.nombre ?? a.etapaId}»`,
+  },
   {
     nombre: 'micro.crear',
     grupo: 'plan',

@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hitosDelProyecto, recorridoPorSemanas, semanaDeInicio } from './recorrido.js';
+
+const proyecto = {
+  id: 'p1', nombre: 'Estudio', etapas: [
+    { id: 'e1', nombre: 'Procesamiento', inicio: '2027-01-04', fin: '2027-01-15' },
+    { id: 'e2', nombre: 'Informe', inicio: '2027-01-18', fin: '2027-01-29' },
+  ],
+  entregables: [
+    { id: 'd1', nombre: 'Base limpia', microId: 'mi3', fecha: '2027-01-08', estado: 'pendiente' },
+    { id: 'd2', nombre: 'Informe final', macroId: 'm2', fecha: '2027-01-29', estado: 'pendiente' },
+  ],
+};
+const data = {
+  macros: [
+    { id: 'm1', proyectoId: 'p1', etapaId: 'e1', nombre: 'Limpieza', inicio: '2027-01-04', fin: '2027-01-08', estado: 'pendiente', responsableId: 'r1' },
+    { id: 'm2', proyectoId: 'p1', etapaId: 'e2', nombre: 'Informe', inicio: '2027-01-18', fin: '2027-01-29', estado: 'pendiente', responsableId: 'r2' },
+    { id: 'm3', proyectoId: 'p1', etapaId: 'e2', nombre: 'Envío', inicio: '2027-01-29', fin: '2027-01-29', evento: true, estado: 'pendiente' },
+  ],
+  micros: [
+    { id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Borrador', fecha: '2027-01-06', dias: 1, estado: 'hecha', responsableId: 'r1' },
+    { id: 'mi2', proyectoId: 'p1', macroId: 'm1', nombre: 'Revisión', fecha: '2027-01-07', dias: 1, estado: 'pendiente', responsableId: 'r2' },
+    { id: 'mi3', proyectoId: 'p1', macroId: 'm1', nombre: 'Final', fecha: '2027-01-08', dias: 1, estado: 'pendiente', responsableId: 'r1' },
+  ],
+};
+
+test('cada macro empieza, sus micros son pasos y la micro con entregable es una entrega', () => {
+  const hitos = hitosDelProyecto(data, proyecto);
+  const de = (id) => hitos.filter((h) => h.id === id).map((h) => h.tipo);
+  assert.deepEqual(de('m1'), ['empieza']);
+  assert.deepEqual(de('mi1'), ['micro']);
+  assert.deepEqual(de('d1'), ['entrega']);
+  // Sin micros, la macro cierra con su entregable; el evento es un solo hito.
+  assert.deepEqual(de('d2'), ['entrega']);
+  assert.deepEqual(de('m3'), ['evento']);
+});
+
+test('ocultar lo hecho deja fuera las micros terminadas', () => {
+  const hitos = hitosDelProyecto(data, proyecto, { ocultarHechas: true });
+  assert.ok(!hitos.some((h) => h.id === 'mi1'));
+  assert.ok(hitos.some((h) => h.id === 'mi2'));
+});
+
+test('las semanas van en orden, con sus fases y lo que empieza antes de lo que se entrega', () => {
+  const semanas = recorridoPorSemanas(data, [proyecto]);
+  assert.deepEqual(semanas.map((s) => s.lunes), ['2027-01-04', '2027-01-18', '2027-01-25']);
+  assert.deepEqual(semanas[0].fases.map((f) => f.nombre), ['Procesamiento']);
+  assert.equal(semanas[0].hitos[0].tipo, 'empieza');
+  assert.equal(semanas[0].hitos.at(-1).tipo, 'entrega');
+  const ultima = semanas.at(-1).hitos.map((h) => h.tipo);
+  assert.deepEqual(ultima, ['evento', 'entrega']);
+});
+
+test('abre en la semana de hoy salvo que quede algo pendiente antes', () => {
+  const semanas = recorridoPorSemanas(data, [proyecto]);
+  assert.equal(semanaDeInicio(semanas, '2027-01-20'), '2027-01-04');
+  const hechas = recorridoPorSemanas(data, [proyecto], { ocultarHechas: true, filtro: (a) => a.id !== 'mi2' && a.id !== 'mi3' && a.id !== 'm1' });
+  assert.equal(semanaDeInicio(hechas, '2027-01-20'), '2027-01-18');
+});
