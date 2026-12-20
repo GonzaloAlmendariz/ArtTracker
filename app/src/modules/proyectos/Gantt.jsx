@@ -801,8 +801,11 @@ export default function Gantt({
         const bodyRect = body.getBoundingClientRect();
         const siguientes = [];
         for (const [proyectoId, analisis] of rutaCriticaPorProyecto) {
-          for (const item of analisis.items.values()) {
-            if (!item.predecesoraClave) continue;
+          // Se recorren todos los vínculos (no solo los del cálculo con fecha
+          // final): sin fecha final la flecha hacia atrás también se dibuja.
+          for (const nodo of (analisis.nodos ?? analisis.items).values()) {
+            if (!nodo.predecesoraClave) continue;
+            const item = analisis.items.get(nodo.key) ?? nodo;
             const origen = barrasRef.current.get(item.predecesoraClave);
             const destino = barrasRef.current.get(item.key);
             if (!origen?.isConnected || !destino?.isConnected) continue;
@@ -825,7 +828,7 @@ export default function Gantt({
               d: trazoRedondeado(puntosDependencia(a, b)),
               origen: item.predecesoraClave,
               critica: mostrarRutaCritica && (!!item.critica || !!predecesora?.critica),
-              conflicto: !!item.conflicto,
+              conflicto: !!item.conflicto || !!analisis.atras?.has(item.key),
               atras: !!analisis.atras?.has(item.key),
               destino: item.key,
             });

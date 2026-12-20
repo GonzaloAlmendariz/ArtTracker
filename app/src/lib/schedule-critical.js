@@ -112,6 +112,7 @@ export function analizarRutaCritica(proyecto, macros = [], micros = []) {
   const items = [...resultados.values()];
   return {
     atras,
+    nodos: porClave,
     items: resultados,
     criticas: items.filter((item) => item.critica).length,
     ajustadas: items.filter((item) => item.ajustada).length,
