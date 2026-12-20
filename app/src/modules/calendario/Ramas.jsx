@@ -416,7 +416,12 @@ export default function Ramas() {
                     {/* La tarjeta cuelga de la punta de su rama, como una bandera. */}
                     {r.etiqueta.bandera && <path className="ramas-asta" d={`M ${r.punta.x} ${r.punta.y} V ${r.etiqueta.y + 2} H ${r.lado > 0 ? r.etiqueta.x : r.etiqueta.x + r.etiqueta.ancho}`} />}
                     {/* Con las micros dentro de la tarjeta, la rama no repite hojas. */}
-                    {!(r.etiqueta.bandera && arbol.conMicros) && r.hojas.map((h) => hoja(h, r))}
+                    {/* Cerca de la línea que va a la tarjeta, la hoja crece hacia el otro
+                        lado: antes se montaba sobre esa línea (dueño, 20 dic: «corte
+                        que se ve algo mal»). */}
+                    {!(r.etiqueta.bandera && arbol.conMicros) && r.hojas.map((h) => hoja(
+                      r.etiqueta.bandera && Math.abs(h.y - (r.etiqueta.y + 2)) < 26 ? { ...h, lado: -h.lado } : h, r,
+                    ))}
                   </g>
                 );
               })}
