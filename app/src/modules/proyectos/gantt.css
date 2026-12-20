@@ -2129,8 +2129,22 @@
 .gantt-inspector.inspector {
   --gantt-inspector-fondo: color-mix(in srgb, var(--surface) 97%, var(--surface-mist));
   background: var(--gantt-inspector-fondo);
-  scrollbar-gutter: auto;
+  /* Solo el cuerpo se desliza: la barra de desplazamiento (visible siempre
+     en Mac con «Mostrar barras: siempre» y en Windows) ocupaba el costado de
+     todo el panel y la cabecera quedaba cortada antes del borde, con una
+     franja clara al lado (20 dic). Cabecera y pie quedan fuera del
+     desplazamiento y llegan de borde a borde. */
+  overflow: hidden;
 }
+.gantt-inspector.inspector > .inspector-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gantt-inspector.inspector > .inspector-head,
+.gantt-inspector.inspector > .inspector-actions { flex: none; }
 .gantt-inspector.inspector .inspector-head {
   position: sticky;
   top: 0;
