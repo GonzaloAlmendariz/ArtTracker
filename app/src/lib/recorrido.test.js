@@ -58,3 +58,19 @@ test('abre en la semana de hoy salvo que quede algo pendiente antes', () => {
   const hechas = recorridoPorSemanas(data, [proyecto], { ocultarHechas: true, filtro: (a) => a.id !== 'mi2' && a.id !== 'mi3' && a.id !== 'm1' });
   assert.equal(semanaDeInicio(hechas, '2027-01-20'), '2027-01-18');
 });
+
+test('toda entrega de una actividad aparece y los filtros valen para las sueltas', () => {
+  const p = {
+    ...proyecto,
+    entregables: [
+      ...proyecto.entregables,
+      { id: 'd3', nombre: 'Libro de códigos', microId: 'mi3', fecha: '2027-01-08', estado: 'pendiente' },
+      { id: 'd4', nombre: 'Acta', fecha: '2027-01-20', estado: 'pendiente', responsableId: 'r9' },
+    ],
+  };
+  const todos = hitosDelProyecto(data, p);
+  assert.ok(todos.some((h) => h.id === 'd1') && todos.some((h) => h.id === 'd3'));
+  assert.ok(todos.some((h) => h.id === 'd4'));
+  const deR1 = hitosDelProyecto(data, p, { filtro: (a) => a.responsableId === 'r1' });
+  assert.ok(!deR1.some((h) => h.id === 'd4'));
+});

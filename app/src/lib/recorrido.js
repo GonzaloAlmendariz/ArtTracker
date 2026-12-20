@@ -38,19 +38,22 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
       hitos.push({ ...base, tipo: 'empieza', fecha: m.inicio, hasta: m.fin, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
       // Sin micros, el cierre de la macro es lo que se espera: su entregable o su fin.
       if (!propias.length) {
-        const entregable = entregables.find((e) => e.macroId === m.id && !e.microId);
-        hitos.push(entregable
-          ? { ...base, tipo: 'entrega', fecha: entregable.fecha ?? m.fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, responsableId: entregable.responsableId ?? m.responsableId, estado: entregable.estado, fase }
-          : { ...base, tipo: 'termina', fecha: m.fin, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
+        const deMacro = entregables.filter((e) => e.macroId === m.id && !e.microId);
+        if (!deMacro.length) hitos.push({ ...base, tipo: 'termina', fecha: m.fin, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
+        for (const entregable of deMacro) {
+          hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? m.fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, responsableId: entregable.responsableId ?? m.responsableId, estado: entregable.estado, fase });
+        }
       }
     }
     for (const mi of propias) {
       if (fuera(mi)) continue;
-      const entregable = entregables.find((e) => e.microId === mi.id);
+      // Una micro con entregables se lee como sus entregas, todas.
+      const deMicro = entregables.filter((e) => e.microId === mi.id);
       const fin = rangoMicro(mi).fin;
-      hitos.push(entregable
-        ? { ...base, tipo: 'entrega', fecha: entregable.fecha ?? fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, de: m.nombre, responsableId: mi.responsableId, estado: entregable.estado, fase }
-        : { ...base, tipo: 'micro', fecha: mi.fecha, kind: 'micro', id: mi.id, nombre: mi.nombre, de: m.nombre, responsableId: mi.responsableId, estado: mi.estado, fase });
+      if (!deMicro.length) hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, kind: 'micro', id: mi.id, nombre: mi.nombre, de: m.nombre, responsableId: mi.responsableId, estado: mi.estado, fase });
+      for (const entregable of deMicro) {
+        hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, de: m.nombre, responsableId: mi.responsableId, estado: entregable.estado, fase });
+      }
     }
   }
   // Micros sin macro y entregables sueltos con fecha.
@@ -60,6 +63,8 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
   }
   for (const e of entregables.filter((x) => !x.macroId && !x.microId && x.fecha)) {
     if (ocultarHechas && ['entregado', 'aprobado'].includes(e.estado)) continue;
+    // Los filtros (responsable, fuera de fecha) valen también para lo suelto.
+    if (!filtro({ ...e, fecha: e.fecha, dias: 1, fin: e.fecha })) continue;
     hitos.push({ ...base, tipo: 'entrega', fecha: e.fecha, kind: 'entregable', id: e.id, nombre: e.nombre, responsableId: e.responsableId, estado: e.estado, fase: -1 });
   }
   return hitos;

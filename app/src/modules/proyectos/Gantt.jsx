@@ -741,6 +741,15 @@ export default function Gantt({
       if (entrega) return { kind: 'micro', ...entrega.micro, pColor: fila.pColor, wbs: fila.wbs };
     }
     return null;
+  })() : seleccion.kind === 'entregable' ? (() => {
+    // El entregable de una micro de una serie tampoco tiene fila propia
+    // (el recorrido por semanas lo abre por su id).
+    for (const fila of modelo?.filas ?? []) {
+      if (fila.kind !== 'serie' || fila.proyectoId !== seleccion.proyectoId) continue;
+      const entrega = fila.entregas.find((item) => item.entregable?.id === seleccion.id);
+      if (entrega) return { kind: 'entregable', ...entrega.entregable, proyectoId: fila.proyectoId, pColor: fila.pColor, wbs: fila.wbs, esExterno: false };
+    }
+    return null;
   })() : null));
   const proyectoSeleccionado = detalleSeleccionado
     ? data.proyectos.find((item) => item.id === detalleSeleccionado.proyectoId)
