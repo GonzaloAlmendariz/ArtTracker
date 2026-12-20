@@ -272,7 +272,7 @@ export const OPCIONES_AVATAR = {
   peinado: PEINADOS.map((p, i) => ({ valor: i + 1, nombre: p.nombre })),
   pelo: colores([['1', 'Negro'], ['2', 'Castaño'], ['8', 'Rubio'], ['9', 'Cobrizo'], ['a', 'Gris'], ['f', 'Platino'], ['e', 'Morado'], ['b', 'Azul'], ['c', 'Verde']]),
   // Los cinco tonos humanos y, después, los de fantasía.
-  piel: colores([['3', 'Tono 1'], ['4', 'Tono 2'], ['5', 'Tono 3'], ['6', 'Tono 4'], ['7', 'Tono 5'],
+  piel: colores([['3', 'Nácar'], ['4', 'Miel'], ['5', 'Canela'], ['6', 'Cacao'], ['7', 'Ébano'],
     ['f', 'Marfil'], ['a', 'Plata'], ['c', 'Musgo'], ['b', 'Marea'], ['e', 'Lavanda'], ['9', 'Cobre'], ['2', 'Nogal']]),
   ojos: colores([['1', 'Negros'], ['2', 'Café'], ['b', 'Azules'], ['c', 'Verdes'], ['a', 'Grises'], ['e', 'Violeta'], ['8', 'Ámbar'], ['d', 'Carmesí']]),
   accesorio: [
