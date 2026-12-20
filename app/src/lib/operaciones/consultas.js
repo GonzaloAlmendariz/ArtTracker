@@ -33,6 +33,7 @@ function actividadPublica(d, kind, a) {
     ...(kind === 'micro' ? { macroId: a.macroId, dias: a.dias } : { etapaId: a.etapaId, evento: a.evento || undefined }),
     responsables: nombresDe(d, a.responsableIds?.length ? a.responsableIds : [a.responsableId]),
     responsableIds: a.responsableIds,
+    predecesora: a.predecesoraClave || undefined,
     espera: espera(a.espera),
   });
 }

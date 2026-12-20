@@ -381,3 +381,19 @@ test('fases: crear, corregir, pasar una macro y quitar la fase vacía', () => {
   const quitada = aplicar(devuelta.datos, { op: 'fase.quitar', args: { proyectoId: p.id, faseId: nueva.id, nombre: 'Preparación' } }, ctx);
   assert.ok(!quitada.datos.proyectos.find((x) => x.id === p.id).etapas.some((e) => e.id === nueva.id));
 });
+
+test('actividad.depender: fin a inicio, sin ciclos y se puede quitar', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => d.macros.filter((m) => m.proyectoId === x.id).length >= 2);
+  const [antes, despues] = d.macros.filter((m) => m.proyectoId === p.id).sort((a, b) => a.fin.localeCompare(b.fin));
+  const base = { ...d, macros: d.macros.map((m) => (m.id === despues.id ? { ...m, inicio: antes.fin, fin: m.fin < antes.fin ? antes.fin : m.fin, predecesoraClave: null } : m.id === antes.id ? { ...m, predecesoraClave: null } : m)) };
+  const r = aplicar(base, { op: 'actividad.depender', args: { tipo: 'macro', id: despues.id, predecesoraTipo: 'macro', predecesoraId: antes.id } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.equal(r.datos.macros.find((m) => m.id === despues.id).predecesoraClave, `macro:${antes.id}`);
+  // Al revés: la predecesora terminaría después de que empiece la sucesora.
+  assert.equal(previsualizar(r.datos, { op: 'actividad.depender', args: { tipo: 'macro', id: antes.id, predecesoraTipo: 'macro', predecesoraId: despues.id } }, ctx).codigo, 'conflicto');
+  assert.equal(previsualizar(r.datos, { op: 'actividad.depender', args: { tipo: 'macro', id: despues.id, predecesoraTipo: 'macro', predecesoraId: despues.id } }, ctx).codigo, 'invalida');
+  assert.equal(previsualizar(r.datos, { op: 'actividad.depender', args: { tipo: 'macro', id: despues.id, predecesoraTipo: 'macro', predecesoraId: antes.id } }, ctx).codigo, 'sin_efecto');
+  const sin = aplicar(r.datos, { op: 'actividad.depender', args: { tipo: 'macro', id: despues.id } }, ctx);
+  assert.equal(sin.datos.macros.find((m) => m.id === despues.id).predecesoraClave, null);
+});
