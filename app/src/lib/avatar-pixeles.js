@@ -69,8 +69,9 @@ export function tramosDeAvatar(px) {
 // ropa), c gorra en sombra, A negro, G gris, Y dorado, V terracota, L brillo del pelo, I brillo del ojo (W, el blanco, solo se ve en los
 // tonos de piel oscuros), m comisura, t pliegue de
 // la ropa, k brillo de la gorra, Z brillo dorado; «.» deja
-// lo de abajo. Al final, cada celda que toca el vacío pasa a su sombra
-// (contorno) y la frente bajo el pelo también (volumen).
+// lo de abajo. Al final, cada masa (cara, pelo, ropa) lleva un plano de
+// sombra a la derecha, la frente bajo el pelo también se oscurece y un borde
+// del color de la pieza rodea la silueta por fuera (20 dic, pedido del dueño).
 const _ = '........................';
 const capa = (filas, desde = 0) => {
   const todas = [...Array(desde).fill(_), ...filas];
@@ -86,7 +87,7 @@ const CARA = capa([
   '.....SSBBBSSSSBBBSS.....',
   '....SSSSEISSSSEISSSS....',
   '....SSSWEESSSSEEWSSS....',
-  '....SSSSSSSSSSSSSSSS....',
+  '....SSSKKSSSSSSKKSSS....',
   '.....SSSSSSSNSSSSSS.....',
   '.....SSSSSSSSSSSSSS.....',
   '.....SSSSSmMMmSSSSS.....',
@@ -222,15 +223,14 @@ const TOCADOS = {
 // Espalda (alas o capa): detrás de todo; solo se pinta donde no hay nada más.
 // Nacen de los hombros y suben por los costados, sin pasar por detrás de la
 // cabeza (observación del dueño, 20 dic).
+// Alas y capa: nacen detrás de los hombros y el borde del cuadro las corta
+// (se ve solo una parte, como en un retrato de busto).
 const ESPALDA = {
   ninguna: capa([]),
   capa: espejo(['.....VV.....', '...VVVVV....', '.VVVVVd.....', 'VVVVd.......', 'VVVd........', 'VVd.........'], 18),
-  libelula: espejo(['.p..........', 'pPp.........', 'pOPp........', 'pPOp........', 'pPOPp.......', 'pPPOp.......', '.pPPOp......',
-    '.pPPPp......', '..pPPp......', '...ppp......', '..pPPp......', '.pPOPp......', 'pPPOp.......', 'pPPp........', 'ppp.........'], 7),
-  plumaje: espejo(['ff..........', 'fFf.........', 'fFFf........', 'fFFFf.......', 'fFFFf.......', 'fFfFFf......', 'fFFfFf......',
-    '.fFFfFf.....', '.fFFFfF.....', '..fFFFf.....', '...fFf......'], 8),
-  nocturnas: espejo(['U...........', 'UU..........', 'UuU.........', 'UuuU........', 'UuuuU.......', 'UuuuuU......', 'UuuuuU......',
-    'UuuuuuU.....', 'UuuuuuU.....', 'UuUuUuuU....', 'U.U.U.UU....'], 6),
+  libelula: espejo(['U...........', 'PU..........', 'pPU.........', '.pPU........', '..pPU.......', 'U..pPU......', 'PU..pU......', 'pPU.pU......', '.pPPPU......', '..pppU......'], 12),
+  plumaje: espejo(['U...........', 'FU..........', 'FFU.........', 'fFFU........', 'FfFFU.......', 'FFfFFU......', 'fFFfFFU.....', 'FfFFfFFU....', 'FFfFFfFU....', 'fFFfFFfU....'], 12),
+  nocturnas: espejo(['U...........', 'uU..........', 'uuU.........', 'UuuU........', 'uUuuU.......', 'uuUuuU......', 'UuuUuuU.....', 'uUuuUuuU....', 'uuUuuUuU....', 'uuuUuuUU....'], 12),
 };
 // Marcas: sobre la piel que queda a la vista.
 const MARCAS = {
@@ -263,21 +263,8 @@ const MARCAS_ENCIMA = {
   bigotes: capa(['...GGG............GGG...', '...GG..............GG...'], 14),
 };
 // Expresión: cejas y boca (20 dic: «que no estén todos serios»).
-const EXPRESIONES = {
-  calma: capa([]),
-  sonrisa: capa(['.........m....m.........', '..........MMMM..........'], 15),
-  alegria: capa(['.........MOOOOM.........', '..........MMMM..........'], 16),
-  sorpresa: capa(['.......BBB....BBB.......', '.......SSS....SSS.......', ...Array(4).fill(_), '...........MM...........',
-    '..........MAAM..........', '...........MM...........'], 9),
-  guino: capa(['.......SSS..............', '.......AAA..............', ...Array(2).fill(_), '.........m....m.........',
-    '..........MMMM..........'], 11),
-  enojo: capa(['.......B........B.......', '.......SBB....BBS.......', ...Array(5).fill(_), '..........MMMM..........',
-    '.........m....m.........'], 9),
-  tristeza: capa(['.........B....B.........', '.......BBS....SBB.......', ...Array(5).fill(_), '..........MMMM..........',
-    '.........m....m.........'], 9),
-};
 // Las capas, en el orden en que se pintan, ya como filas de letras.
-export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, MIRADAS, OREJAS, TOCADOS, ESPALDA, MARCAS, MARCAS_ENCIMA, EXPRESIONES };
+export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, MIRADAS, OREJAS, TOCADOS, ESPALDA, MARCAS, MARCAS_ENCIMA };
 const colores = (lista) => lista.map(([valor, nombre]) => ({ valor, nombre }));
 export const OPCIONES_AVATAR = {
   peinado: PEINADOS.map((p, i) => ({ valor: i + 1, nombre: p.nombre })),
@@ -300,8 +287,6 @@ export const OPCIONES_AVATAR = {
     { valor: 'circuitos', nombre: 'Circuitos' }, { valor: 'rejilla', nombre: 'Rejilla' }, { valor: 'ciborg', nombre: 'Placa metálica' }],
   mirada: [{ valor: 'normal', nombre: 'Natural' }, { valor: 'grande', nombre: 'Ojos grandes' }, { valor: 'cerrada', nombre: 'Ojos cerrados' },
     { valor: 'tres', nombre: 'Tercer ojo' }, { valor: 'ciclope', nombre: 'Un solo ojo' }],
-  expresion: [{ valor: 'calma', nombre: 'Calma' }, { valor: 'sonrisa', nombre: 'Sonrisa' }, { valor: 'alegria', nombre: 'Alegría' },
-    { valor: 'sorpresa', nombre: 'Sorpresa' }, { valor: 'guino', nombre: 'Guiño' }, { valor: 'enojo', nombre: 'Enojo' }, { valor: 'tristeza', nombre: 'Tristeza' }],
   orejas: [{ valor: 'humanas', nombre: 'Humanas' }, { valor: 'elficas', nombre: 'Élficas' }, { valor: 'felinas', nombre: 'Felinas' },
     { valor: 'redondas', nombre: 'Redondas' }, { valor: 'conejo', nombre: 'De conejo' }, { valor: 'silvestres', nombre: 'Silvestres' }],
   tocado: [{ valor: 'ninguno', nombre: 'Sin tocado' }, { valor: 'flor', nombre: 'Flor' }, { valor: 'gorro', nombre: 'Gorro de lana' },
@@ -311,10 +296,10 @@ export const OPCIONES_AVATAR = {
   espalda: [{ valor: 'ninguna', nombre: 'Nada' }, { valor: 'capa', nombre: 'Capa' }, { valor: 'libelula', nombre: 'Alas de libélula' },
     { valor: 'plumaje', nombre: 'Alas de plumas' }, { valor: 'nocturnas', nombre: 'Alas nocturnas' }],
 };
-export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'mirada', 'expresion', 'marcas', 'orejas', 'tocado', 'espalda'];
+export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'mirada', 'marcas', 'orejas', 'tocado', 'espalda'];
 // Rasgos que llegaron después: un avatar guardado antes no los trae y toma
 // el primero (sin pieza).
-const POR_OMISION = { accesorio: 'ninguno', mirada: 'normal', expresion: 'calma', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' };
+const POR_OMISION = { accesorio: 'ninguno', mirada: 'normal', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' };
 export const RASGOS_NUEVOS = ['mirada', 'orejas', 'tocado', 'espalda', 'marcas'];
 export const colorDe = (valor) => PALETA[parseInt(valor, 16)] ?? null;
 
@@ -335,7 +320,7 @@ export function construirAvatar(rasgos) {
   const r = rasgosValidos(rasgos);
   if (!r) return null;
   const tinta = {
-    S: r.piel, N: sombraDe(r.piel), W: r.piel === '6' || r.piel === '7' ? 'f' : r.piel, E: r.ojos, B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
+    S: r.piel, N: sombraDe(r.piel), W: r.piel === '6' || r.piel === '7' ? 'f' : r.piel, E: r.ojos, K: luzDe('d'), B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
     C: r.ropa, c: sombraDe(r.ropa), A: '1', G: 'a', Y: '8', V: 'd', d: sombraDe('d'),
     L: luzDe(r.pelo), I: 'f', m: sombraDe('d'), t: sombraDe(r.ropa), k: luzDe(r.ropa), Z: luzDe('8'),
     // Piezas del 20 dic: J/j luz y sombra de la piel, Q/q cuerno, R brillo
@@ -346,9 +331,7 @@ export function construirAvatar(rasgos) {
     P: luzDe('b'), p: 'b', O: luzDe('f'), F: 'f', f: 'a', U: '1', u: sombraDe('e'), X: luzDe('a'), x: sombraDe('a'),
   };
   const mirada = MIRADAS[r.mirada].join('');
-  const gesto = EXPRESIONES[r.expresion].join('');
-  // El gesto no toca los ojos que cambió la mirada (cíclope, ojos cerrados…).
-  const cara = [...CARA.join('')].map((c, i) => (mirada[i] !== '.' ? mirada[i] : gesto[i] !== '.' ? gesto[i] : c)).join('');
+  const cara = [...CARA.join('')].map((c, i) => (mirada[i] !== '.' ? mirada[i] : c)).join('');
   const pelo = PEINADOS[r.peinado - 1].filas.join('');
   const extra = ACCESORIOS[r.accesorio].join('');
   const orejas = OREJAS[r.orejas].join('');
@@ -371,18 +354,40 @@ export function construirAvatar(rasgos) {
     if (extra[i] !== '.' && !tapada(i)) letra = extra[i];
     letras.push(letra);
   }
-  const vacia = (x, y) => x >= 0 && x < TAM_AVATAR && y >= 0 && y < TAM_AVATAR && letras[y * TAM_AVATAR + x] === '.';
+  // Luz desde la izquierda: cara, pelo y ropa llevan un plano de sombra en su
+  // lado derecho (volumen sin oscurecer cada borde).
+  const MARCA = 'VAGYZFjJdRXx';
+  const MASAS = [['SEIWBMmKNJj', 3], ['HhL', 2], ['Tt', 3], ['Cck', 2]];
+  const plano = (x, y, letra) => {
+    const masa = MASAS.find(([m]) => m.includes(letra));
+    if (!masa || letra !== masa[0][0]) return false;
+    for (let k = 1; k <= masa[1]; k += 1) {
+      const otra = x + k >= TAM_AVATAR ? '.' : letras[y * TAM_AVATAR + x + k];
+      if (!masa[0].includes(otra) && !(masa[0][0] === 'S' && MARCA.includes(otra))) return true;
+    }
+    return false;
+  };
   let px = '';
   for (let i = 0; i < CELDAS_AVATAR; i += 1) {
     const letra = letras[i];
     const valor = tinta[letra] ?? '0';
     const x = i % TAM_AVATAR;
     const y = Math.floor(i / TAM_AVATAR);
-    const borde = valor !== '0' && (vacia(x - 1, y) || vacia(x + 1, y) || vacia(x, y - 1) || vacia(x, y + 1));
     const bajoPelo = letra === 'S' && y > 0 && 'HhCcQq'.includes(letras[i - TAM_AVATAR]);
-    px += (borde || bajoPelo) && indice(valor) < 16 ? sombraDe(valor) : valor;
+    px += (plano(x, y, letra) || bajoPelo) && indice(valor) < 16 ? sombraDe(valor) : valor;
   }
-  return px;
+  const en = (x, y) => (x >= 0 && x < TAM_AVATAR && y >= 0 && y < TAM_AVATAR ? px[y * TAM_AVATAR + x] : '0');
+  let fuera = '';
+  for (let i = 0; i < CELDAS_AVATAR; i += 1) {
+    const x = i % TAM_AVATAR, y = Math.floor(i / TAM_AVATAR);
+    if (px[i] !== '0') { fuera += px[i]; continue; }
+    const vecino = [en(x, y + 1), en(x - 1, y), en(x + 1, y), en(x, y - 1)].find((c) => c !== '0');
+    if (!vecino) { fuera += '0'; continue; }
+    // Borde por fuera de la silueta, del color de la pieza vecina: su sombra si es clara, tinta si ya es oscura.
+    const base = ALFABETO[indice(vecino) % 16];
+    fuera += '1267'.includes(base) || 'de'.includes(base) ? 'h' : sombraDe(base);
+  }
+  return fuera;
 }
 
 // El estilo siguiente o anterior, dando la vuelta.

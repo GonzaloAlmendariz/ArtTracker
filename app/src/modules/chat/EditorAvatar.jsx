@@ -1,6 +1,6 @@
 // «Tu avatar»: cada persona arma su personaje de píxeles. A la izquierda (o
 // arriba en el celular) la vista grande con «Al azar»; a la derecha, tres
-// pestañas: Rostro (piel, ojos, expresión, mirada y marcas), Pelo (peinado,
+// pestañas: Rostro (piel, ojos, mirada y marcas), Pelo (peinado,
 // color y orejas) y Estilo (ropa, y con flechas accesorio, tocado y espalda).
 // Sin dibujar y sin dividir por género (pedidos del dueño, 16 dic).
 import { useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import Avatar, { AvatarPixeles } from './Avatar.jsx';
 import { useChat } from './chat-contexto.jsx';
 
 const PESTANAS = [
-  { id: 'rostro', titulo: 'Rostro', partes: [{ rasgo: 'piel', titulo: 'Piel' }, { rasgo: 'ojos', titulo: 'Ojos' }, { rasgo: 'expresion', titulo: 'Expresión', flechas: true },
+  { id: 'rostro', titulo: 'Rostro', partes: [{ rasgo: 'piel', titulo: 'Piel' }, { rasgo: 'ojos', titulo: 'Ojos' },
     { rasgo: 'mirada', titulo: 'Mirada', flechas: true }, { rasgo: 'marcas', titulo: 'Marcas', flechas: true }] },
   { id: 'pelo', titulo: 'Pelo', partes: [{ rasgo: 'peinado', titulo: 'Peinado', flechas: true }, { rasgo: 'pelo', titulo: 'Color' },
     { rasgo: 'orejas', titulo: 'Orejas', flechas: true }] },

@@ -324,7 +324,7 @@ test('avatar de píxeles: cada quien arma el suyo con rasgos y todos ven el dibu
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { rasgos } })).status, 200);
   assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos: { ...rasgos, peinado: 8 } } })).status, 200);
   const deAna = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
-  assert.deepEqual(deAna.miAvatar, { ...rasgos, mirada: 'normal', expresion: 'calma', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }, 'las piezas de fantasía que no vinieron quedan en «sin»');
+  assert.deepEqual(deAna.miAvatar, { ...rasgos, mirada: 'normal', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }, 'las piezas de fantasía que no vinieron quedan en «sin»');
   const minotauro = { ...rasgos, piel: '2', orejas: 'silvestres', tocado: 'cuernos', marcas: 'hocico' };
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: minotauro } })).status, 200);
   assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { rasgos: { ...minotauro, espalda: 'dragon' } } })).status, 400);

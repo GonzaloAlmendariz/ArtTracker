@@ -44,15 +44,17 @@ test('los rasgos arman el personaje: cada estilo, accesorio y color da uno váli
   assert.equal(nombreDeOpcion('accesorio', 'sol'), 'Lentes de sol');
   const { accesorio, ...antiguo } = base;
   assert.equal(rasgosValidos(antiguo).accesorio, 'ninguno', 'los guardados antes de los accesorios siguen valiendo');
-  assert.equal(construirAvatar(antiguo), construirAvatar({ ...base, mirada: 'normal', expresion: 'calma', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }),
+  assert.equal(construirAvatar(antiguo), construirAvatar({ ...base, mirada: 'normal', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }),
     'los guardados antes de la fantasía se ven igual');
   assert.notEqual(construirAvatar({ ...base, accesorio: 'sol' })[12 * 24 + 9], 'b', 'los lentes de sol tapan el ojo');
 });
 
-test('el contorno y la frente bajo el pelo van en sombra', () => {
+test('borde de color por fuera, plano de sombra a la derecha y la frente bajo el pelo', () => {
   const px = construirAvatar({ peinado: 13, pelo: '1', piel: '4', ojos: 'b', ropa: 'c', accesorio: 'ninguno' });
-  assert.equal(px[4 * 24 + 8], 'k', 'borde de la cabeza: sombra de la piel 4');
-  assert.equal(px[8 * 24 + 10], '4', 'el interior conserva su color');
+  assert.equal(px[3 * 24 + 8], 'k', 'borde por fuera de la cabeza: sombra de la piel 4');
+  assert.equal(px[4 * 24 + 8], '4', 'la silueta conserva su color');
+  assert.equal(px[8 * 24 + 6], '4', 'el lado izquierdo, con luz');
+  assert.equal(px[8 * 24 + 17], 'k', 'el lado derecho, en sombra');
   const conPelo = construirAvatar({ peinado: 1, pelo: '1', piel: '4', ojos: 'b', ropa: 'c', accesorio: 'ninguno' });
   assert.equal(conPelo[7 * 24 + 10], 'k', 'la frente bajo el flequillo');
 });
