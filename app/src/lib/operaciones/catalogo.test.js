@@ -397,3 +397,9 @@ test('actividad.depender: fin a inicio, sin ciclos y se puede quitar', () => {
   const sin = aplicar(r.datos, { op: 'actividad.depender', args: { tipo: 'macro', id: despues.id } }, ctx);
   assert.equal(sin.datos.macros.find((m) => m.id === despues.id).predecesoraClave, null);
 });
+
+test('periodo.marcar se puede usar desde la API de agentes', () => {
+  const r = aplicar(datos(), { op: 'periodo.marcar', args: { nombre: 'Baja carga', inicio: '2026-12-21', fin: '2027-01-10' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.ok(r.datos.periodos.some((p) => p.nombre === 'Baja carga' && p.inicio === '2026-12-21' && p.fin === '2027-01-10'));
+});
