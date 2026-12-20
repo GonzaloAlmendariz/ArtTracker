@@ -169,7 +169,13 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             return (
               <g key={`d:${h.kind}:${h.id}`}>
                 {fuera && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} L ${xf} ${h.fila.dia} L ${xf} ${yf}`} />}
-                <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />
+                {/* La ventana del paso: de donde puede empezar hasta su fecha, tenue. */}
+                {h.fila.ventana != null && <line className="ramas-tarjeta-ventana" x1={xb} x2={xb} y1={h.fila.ventana - 2} y2={h.fila.desde + 1} />}
+                {/* Varios días: una cápsula del primero al último (dueño, 20 dic:
+                    «el borrador va del 11 al 13»); un día: un punto. */}
+                {h.fila.varios
+                  ? <rect className={`ramas-tarjeta-dia es-tramo ${entrega ? 'es-entrega' : ''}`.trim()} x={xb - 3} y={h.fila.hasta + 2} width="6" height={Math.max(6, h.fila.desde - h.fila.hasta - 4)} rx="3" />
+                  : <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />}
               </g>
             );
           })}

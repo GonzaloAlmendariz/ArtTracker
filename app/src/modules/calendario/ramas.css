@@ -250,6 +250,7 @@
 .ramas-tarjeta-dias { position: absolute; top: -1px; left: -1px; overflow: visible; pointer-events: none; }
 .ramas-tarjeta-banda { fill: color-mix(in srgb, var(--ramas-color) 55%, transparent); }
 .ramas-tarjeta-dia { fill: var(--surface-paper); stroke: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); stroke-width: 1.25; }
+.ramas-tarjeta-ventana { stroke: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.5 5; }
 .ramas-tarjeta-dia.es-entrega { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); }
 .ramas-tarjeta-guia { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 40%, transparent); stroke-width: 1; stroke-dasharray: 2 2; }
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros { border-top: 0; margin: 0; }
@@ -284,3 +285,4 @@
 .bosque-detalle-grupo + .bosque-detalle-grupo { margin-top: var(--space-2); }
 .bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3.5%, transparent); }
 .bosque-marco .ramas-detalle { z-index: 5; }
+.ramas-tarjeta-dia.es-tramo:not(.es-entrega) { fill: color-mix(in srgb, var(--ramas-color) 45%, var(--surface-paper)); }

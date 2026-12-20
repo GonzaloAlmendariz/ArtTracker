@@ -220,11 +220,24 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       alto: lineas(f.titulo, cFila, Infinity).length * 15 + 25,
       dia: (y(f.fin) + y(f.inicio) + pxDia) / 2,
     })).sort((p, q) => q.dia - p.dia);
+    // La ventana de cada paso: desde el día siguiente al paso anterior (o el
+    // inicio de la macro) hasta su fecha. Así se lee «el borrador puede empezar
+    // el lunes 11 y vence el 13» sin cambiar sus fechas.
+    const ventana = new Map();
+    let previo = null;
+    for (const f of [...filas].sort((p, q) => (p.inicio < q.inicio ? -1 : p.inicio > q.inicio ? 1 : 0))) {
+      const desde = previo ? addDays(previo, 1) : m.inicio;
+      if (desde < f.inicio) ventana.set(f.clave, desde);
+      if (!previo || f.fin > previo) previo = f.fin;
+    }
     let limite = abajo - 6;
     const pos = new Map();
     for (const f of filas) {
       const top = Math.min(f.dia - f.alto / 2, limite - f.alto);
-      pos.set(f.clave, { top, alto: f.alto, dia: f.dia });
+      // desde/hasta: el borde de abajo del primer día y el de arriba del último;
+      // una micro de varios días se dibuja como cápsula entre los dos.
+      pos.set(f.clave, { top, alto: f.alto, dia: f.dia, desde: y(f.inicio) + pxDia, hasta: y(f.fin), varios: f.inicio !== f.fin,
+        ventana: ventana.has(f.clave) ? y(ventana.get(f.clave)) + pxDia : null });
       limite = top - 1;
     }
     const cabeza = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 8;
@@ -393,7 +406,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
             banda: { arriba: t.bandaArriba - t.arriba, abajo: t.abajo - t.arriba },
             micros: micros.map((h) => {
               const p = t.pos.get(`${h.kind}:${h.id}`);
-              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, dia: p.dia - t.arriba } } : h;
+              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, dia: p.dia - t.arriba, desde: p.desde - t.arriba, hasta: p.hasta - t.arriba, varios: p.varios, ventana: p.ventana == null ? null : p.ventana - t.arriba } } : h;
             }),
           };
         }
