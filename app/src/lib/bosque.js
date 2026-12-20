@@ -27,7 +27,9 @@ export const MEDIDAS_BOSQUE = {
 };
 
 const partir = (texto, max, tope = 3) => {
-  const palabras = String(texto ?? '').split(/\s+/).filter(Boolean);
+  // Una palabra más larga que la línea se parte: el nombre nunca se sale de su columna.
+  const palabras = String(texto ?? '').split(/\s+/).filter(Boolean)
+    .flatMap((p) => (p.length <= max ? [p] : p.match(new RegExp(`.{1,${Math.max(1, max - 1)}}`, 'g')).map((t, i, a) => (i < a.length - 1 ? `${t}-` : t))));
   const salida = [];
   for (const p of palabras) {
     const u = salida[salida.length - 1];

@@ -33,3 +33,11 @@ test('bosque: los nombres no se pisan y van en la columna de nombres', () => {
   for (let i = 1; i < es.length; i += 1) assert.ok(es[i].top >= es[i - 1].top + es[i - 1].lineas.length * 14 + 14);
   for (const r of c.ramas) assert.ok(r.etiqueta.x > r.x);
 });
+
+test('bosque: una palabra muy larga se parte y no sale de la columna', () => {
+  const largo = { ...datos, macros: [{ id: 'm9', proyectoId: 'p', nombre: 'x'.repeat(90), inicio: '2026-12-01', fin: '2026-12-03' }] };
+  const b = bosqueDeProyectos(largo, { hoy: '2026-12-01' });
+  const c = b.columnas[0];
+  const caracteres = Math.floor((c.x + c.ancho - 16 - c.xNombres - 8) / 7);
+  for (const l of c.ramas[0].etiqueta.lineas) assert.ok(l.length <= caracteres + 1, l);
+});
