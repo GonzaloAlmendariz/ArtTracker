@@ -330,6 +330,9 @@ export default function Ramas() {
       const hojas = (r.hojas ?? []).filter(cae);
       if (cae(r) || hojas.length) piezas.push({ macro: r, hojas });
     }
+    // Las micros y entregas sueltas, que cuelgan del tronco sin macro, también cuentan.
+    const sueltas = (arbol?.hojasDelTronco ?? []).filter(cae);
+    if (sueltas.length) piezas.push({ macro: null, hojas: sueltas });
     setElegido((actual) => (actual?.kind === 'dia' && actual.inicio === fecha ? null
       : { kind: 'dia', id: `dia:${fecha}`, inicio: fecha, fin: fecha, nombre: diaLargo(fecha), piezas }));
   };
@@ -546,7 +549,7 @@ export default function Ramas() {
                   {elegido.piezas.length > 0 && (
                     <ol>
                       {elegido.piezas.flatMap(({ macro, hojas }) => [
-                        <li key={`m:${macro.id}`}>
+                        macro && <li key={`m:${macro.id}`}>
                           <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...macro, macroNombre: null }); }}>
                             <time dateTime={macro.inicio}>{rango(macro.inicio, macro.fin)}</time>
                             <span className="ramas-detalle-micro-nombre es-macro">{macro.nombre}</span>
@@ -555,7 +558,7 @@ export default function Ramas() {
                         </li>,
                         ...hojas.map((h) => (
                           <li key={`${h.kind}:${h.id}`}>
-                            <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: macro.nombre }); }}>
+                            <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: macro?.nombre ?? null }); }}>
                               <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
                               <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
                               <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha'].filter(Boolean).join(' · ')}</small>
