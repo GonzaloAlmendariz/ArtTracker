@@ -1775,7 +1775,7 @@
    nombre sigue en su etiqueta accesible) y la barra no salta a otra fila.
    1080 px: con el riel de secciones abierto, una ventana de 1180 deja 1052 px
    y «Opciones» quedaba fuera de la ventana. */
-@container page-frame (max-width: 1080px) {
+@container page-frame (max-width: 1120px) {
   .gantt-filtro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .gantt-barra .gantt-owner-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
   /* Cartera (con filtro de proyecto): el responsable pasa a «Opciones ›
@@ -1885,7 +1885,7 @@
 .gantt-filtros-limpiar { justify-self: start; }
 .gantt-filtros-panel .gantt-legend { padding-top: var(--space-2); border-top: 1px solid var(--border); }
 
-@container page-frame (max-width: 1080px) {
+@container page-frame (max-width: 1120px) {
   .gantt-barra.con-filtro-proyecto .gantt-filtros-panel > section.gantt-opciones-filtrar { display: grid; }
 }
 @container page-frame (max-width: 860px) {
@@ -1897,6 +1897,10 @@
 @container page-frame (max-width: 1080px) {
   .gantt-barra .gantt-barra-texto-opcional { display: none; }
 }
+/* Barra en una fila (20 dic, «más elegante y mejor distribuida»): «Acciones»
+   es un botón cuadrado de tres puntos al final, y el separador respira igual
+   que los grupos. */
+.gantt-toolbar.gantt-barra .gantt-acciones-disparador { width: var(--gantt-toolbar-control); padding: 0; justify-content: center; }
 .gantt-toolbar.gantt-barra { flex-wrap: wrap; row-gap: var(--space-1); overflow: visible; }
 /* La barra ocupa todo su ancho: filtros a la izquierda y, al borde derecho,
    hoy, fechas, escala y acciones. El espacio del medio es el que crece (la
@@ -1904,6 +1908,15 @@
 .gantt-barra-derecha {
   display: flex; align-items: center; gap: var(--space-2);
   flex: none; margin-inline-start: auto;
+}
+/* iPad y ventanas angostas (20 dic): cuando la barra pasa a dos filas, la
+   segunda ocupa todo el ancho y se reparte: hoy y fechas a la izquierda,
+   escala y «⋯» al borde derecho. Antes quedaba un hueco a la izquierda. */
+@media (min-width: 768px) {
+  @container page-frame (max-width: 980px) {
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha { flex: 1 1 100%; margin-inline-start: 0; }
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha > .gantt-escala { margin-inline-start: auto; }
+  }
 }
 
 /* M11: los rombos (entregables y fecha final) llegan con escala al aparecer.

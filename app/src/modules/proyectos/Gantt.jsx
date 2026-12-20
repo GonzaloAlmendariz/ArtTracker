@@ -1853,8 +1853,8 @@ export default function Gantt({
               </div>
             )}
           >
-            <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma">
-              <IconMasAcciones aria-hidden="true" /> <span className="gantt-barra-texto-opcional">Acciones</span>
+            <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma" title="Acciones: plan inicial, importar y exportar">
+              <IconMasAcciones aria-hidden="true" />
             </button>
           </Popover>
         )}
