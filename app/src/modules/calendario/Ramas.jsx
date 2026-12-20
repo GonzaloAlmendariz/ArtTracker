@@ -282,7 +282,7 @@ export default function Ramas() {
     const observador = new ResizeObserver(medir);
     observador.observe(lienzo);
     return () => observador.disconnect();
-  }, [amplio?.vacio]);
+  }, [amplio?.vacio, vista]);
   // Si el árbol sigue a un lado, ese borde se desvanece: una tarjeta cortada
   // en seco parecía un error; así se lee «hay más, desliza».
   const [bordes, setBordes] = useState({ izq: false, der: false, mes: null });
@@ -311,7 +311,7 @@ export default function Ramas() {
     const objetivo = arbol.hoy ? (arbol.hoy.y + arbol.desplazamiento) * k - lienzo.clientHeight * 0.85 : lienzo.scrollHeight;
     lienzo.scrollTop = Math.max(0, objetivo);
     lienzo.scrollLeft = Math.max(0, arbol.troncoX * k - lienzo.clientWidth / 2);
-  }, [proyectoId, arbol?.vacio, pxDia, k > 0.999]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [proyectoId, arbol?.vacio, pxDia, k > 0.999, vista]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const elegirProyecto = (id) => setSp((actual) => {
     const siguiente = new URLSearchParams(actual);

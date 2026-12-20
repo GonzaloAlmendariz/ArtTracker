@@ -105,6 +105,9 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
                     </rect>
                   ))}
                   {c.final && <circle className="ramas-final" cx={c.troncoX} cy={c.final.y} r="5" />}
+                  {c.sueltas.map((p) => (p.entrega
+                    ? <rect key={`s:${p.id}`} className="bosque-punto es-entrega" x={c.troncoX - 3.5} y={p.y - 3.5} width="7" height="7" transform={`rotate(45 ${c.troncoX} ${p.y})`}><title>{p.nombre}</title></rect>
+                    : <circle key={`s:${p.id}`} className="bosque-punto" cx={c.troncoX} cy={p.y} r="3"><title>{p.nombre}</title></circle>))}
                   {/* Los nombres, al final: con su halo quedan encima de cualquier brazo que los cruce. */}
                   {c.ramas.map((r) => (
                     <text key={`n:${r.id}`} className={`bosque-rama-nombre ${r.estado === 'hecha' ? 'es-hecha' : ''}`.trim()} x={r.etiqueta.x} y={r.etiqueta.y} textAnchor={r.etiqueta.ancla}
@@ -135,7 +138,7 @@ export default function Bosque({ data, hoy, onAbrirProyecto, compacto = false })
                   <h3>{g.proyecto.nombre}</h3>
                   <ol>
                     {g.piezas.flatMap(({ macro, puntos }) => [
-                      <li key={`m:${macro.id}`}><button type="button" onClick={(e) => { e.stopPropagation(); setElegido({ ...macro, proyecto: g.proyecto }); }}>
+                      macro && <li key={`m:${macro.id}`}><button type="button" onClick={(e) => { e.stopPropagation(); setElegido({ ...macro, proyecto: g.proyecto }); }}>
                         <time>{rango(macro.inicio, macro.fin)}</time><span className="ramas-detalle-micro-nombre es-macro">{macro.nombre}</span>
                         <small>{['macro', macro.quienes?.join(' y ')].filter(Boolean).join(' · ')}</small>
                       </button></li>,
