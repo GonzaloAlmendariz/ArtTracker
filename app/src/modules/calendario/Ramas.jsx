@@ -176,28 +176,11 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
                   const xs = rama.lado > 0 ? 10 : e.ancho - 10;
                   const cierre = h.fila.hasta + (h.fila.paso ?? 0) / 2;
                   const abajo = h.fila.ventana ?? (h.fila.varios ? h.fila.desde : null);
-                  const variante = (typeof window !== 'undefined' && window.__VARIANTE_PASO__) || 'boxplot';
-                  const clase = `ramas-paso es-${variante} ${entrega ? 'es-entrega' : ''}`.trim();
+                  const clase = `ramas-paso ${entrega ? 'es-entrega' : ''}`.trim();
                   if (abajo == null) return <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />;
-                  const arriba = h.fila.hasta + 1.5;
-                  const piso = abajo - 1.5;
-                  if (variante === 'barra') {
-                    return (
-                      <g className={clase}>
-                        <rect className="ramas-paso-cuerpo" x={xs - 3} y={arriba} width="6" height={Math.max(4, piso - arriba)} rx="3" />
-                        <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />
-                      </g>
-                    );
-                  }
-                  if (variante === 'caja') {
-                    // Caja: el plazo como una caja; el día de la fecha, con su raya.
-                    return (
-                      <g className={clase}>
-                        <rect className="ramas-paso-caja" x={xs - 4} y={arriba} width="8" height={Math.max(4, piso - arriba)} rx="1.5" />
-                        <line className="ramas-paso-mediana" x1={xs - 4} x2={xs + 4} y1={cierre} y2={cierre} />
-                      </g>
-                    );
-                  }
+                  const arriba = h.fila.hasta + 3;
+                  // El tope de abajo nunca sale de la tarjeta (dueño, 20 dic).
+                  const piso = Math.min(abajo - 3, e.alto - 6);
                   return (
                     <g className={clase}>
                       <line className="ramas-paso-eje" x1={xs} x2={xs} y1={arriba} y2={piso} />

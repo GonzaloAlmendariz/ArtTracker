@@ -210,7 +210,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   ];
   const tarjetaAMedida = (m, ancho) => {
     const cTitulo = Math.max(8, Math.floor((ancho - 24) / 8));
-    const cFila = Math.max(8, Math.floor((ancho - 24 - 28) / 6.6));
+    const cFila = Math.max(8, Math.floor((ancho - 36 - 28) / 6.6));
     // La rama llega al pie de la tarjeta (el borde de abajo de su primer día).
     const abajo = y(m.inicio) + pxDia - 3;
     const bandaArriba = y(m.fin);
