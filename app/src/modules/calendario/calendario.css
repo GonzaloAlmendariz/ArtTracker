@@ -362,7 +362,7 @@
 .cal-event.is-cancelado > span { text-decoration: line-through; text-decoration-thickness: 1px; }
 .cal-event.is-cerrado .cal-event-state { color: var(--success-fg); }
 .cal-event.is-reconvocado .cal-event-state, .cal-event.is-vigente .cal-event-state { color: var(--primary); }
-.cal-event.is-compact { height: var(--h-badge); padding-inline: var(--space-1); border: 0; border-radius: var(--radius-compact); font-size: var(--text-kpi-label); }
+.cal-event.is-compact { height: var(--h-badge); padding-inline: var(--space-1); border: 1px solid color-mix(in srgb, var(--event-color) 20%, var(--border)); border-radius: var(--radius-compact); font-size: var(--text-kpi-label); }
 .cal-event.is-compact .cal-event-state { display: none; }
 .cal-more { width: max-content; padding: 1px var(--space-1); border-radius: var(--radius-compact); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .cal-more:hover, .cal-more:focus-visible { color: var(--primary); background: var(--primary-soft); }
@@ -1232,7 +1232,7 @@
   font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
 }
 .cal-ver-cruces strong { font-weight: 600; }
-.cal-ver-cruces:hover { text-decoration: underline; text-underline-offset: 2px; }
+.cal-ver-cruces:hover { background: color-mix(in srgb, var(--warn-fg) 16%, var(--warn-bg)); }
 .cal-ver-cruces:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Periodos marcados (18 dic): tinte tenue en los días que cubren; el nombre

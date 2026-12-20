@@ -35,6 +35,11 @@ const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b
 // En la regla: «ENE 27» (o «ENE» en el teléfono).
 const mesCorto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { month: 'short' }).replace('.', '').toUpperCase();
 const mesLargo = (iso) => `${mesCorto(iso)} ${iso.slice(2, 4)}`;
+// «Dic 2026» (arriba de la regla, fijo).
+const mesConAnio = (mes) => {
+  const texto = new Date(`${mes}-15T12:00:00`).toLocaleDateString('es-PE', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', ' ');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 
 // Regla de fechas a la izquierda: cada día con su marca; el lunes dice «lun 22»;
 // con la escala amplia, todos los días llevan su número. Sábado y domingo, tono
@@ -226,13 +231,21 @@ export default function Ramas() {
   }, [amplio?.vacio]);
   // Si el árbol sigue a un lado, ese borde se desvanece: una tarjeta cortada
   // en seco parecía un error; así se lee «hay más, desliza».
-  const [bordes, setBordes] = useState({ izq: false, der: false });
+  const [bordes, setBordes] = useState({ izq: false, der: false, mes: null });
   const medirBordes = () => {
     const l = lienzoRef.current;
     if (!l) return;
     const izq = l.scrollLeft > 4;
     const der = l.scrollLeft + l.clientWidth < l.scrollWidth - 4;
-    setBordes((b) => (b.izq === izq && b.der === der ? b : { izq, der }));
+    // El mes del día que asoma arriba queda fijo sobre la regla: al deslizar
+    // siempre se sabe en qué mes se está (antes solo se leía en el cambio de mes).
+    let mes = null;
+    if (arbol && !arbol.vacio && k > 0) {
+      const yArriba = l.scrollTop / k - arbol.desplazamiento + 6;
+      const dia = arbol.dias.reduce((mejor, d) => (Math.abs(d.y + arbol.pxDia / 2 - yArriba) < Math.abs((mejor?.y ?? Infinity) + arbol.pxDia / 2 - yArriba) ? d : mejor), null);
+      mes = dia ? dia.fecha.slice(0, 7) : null;
+    }
+    setBordes((b) => (b.izq === izq && b.der === der && b.mes === mes ? b : { izq, der, mes }));
   };
   useEffect(medirBordes);
   const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.88, Math.min(1, anchoVisible / arbol.ancho)) : 1;
@@ -275,7 +288,9 @@ export default function Ramas() {
   // de la macro. Junto a una tarjeta, las hojas son chicas para no tocarla.
   const hoja = (h, macro) => {
     const estado = h.kind === 'entregable' ? 'es-fruto' : h.estado === 'hecha' ? 'es-hecha' : h.atrasada ? 'es-atrasada' : 'es-pendiente';
-    const t = arbol.angosto ? 0.6 : macro && arbol.enBandera ? 0.55 : 1;
+    // Junto a una tarjeta caben 26 px: la hoja llega hasta 22 (antes 0,55 y se
+    // leía como un garabato).
+    const t = arbol.angosto ? 0.6 : macro && arbol.enBandera ? 0.7 : 1;
     const xr = h.x + h.lado * 16 * t;
     const yr = h.y - 12 * t;
     return (
@@ -304,11 +319,11 @@ export default function Ramas() {
         meta={arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
       />
       {proyectos.length > 0 && (
-        <section className="page-frame-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
+        <section className="page-frame-toolbar view-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
           <label className="view-filter">
             <span className="sr-only">Proyecto</span>
             <select value={proyectoId ?? ''} onChange={(e) => elegirProyecto(e.target.value)} aria-label="Proyecto">
-              {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              {proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
             </select>
           </label>
           <ViewSwitch label="Escala del tiempo" value={escala} onChange={setEscala} options={ESCALAS} />
@@ -326,6 +341,7 @@ export default function Ramas() {
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
         <div className={`ramas-marco ${arbol.angosto ? 'es-recogido' : ''} ${bordes.izq ? 'sigue-izq' : ''} ${bordes.der ? 'sigue-der' : ''}`.replace(/\s+/g, ' ').trim()} style={{ '--ramas-color': color, '--ramas-regla-ancho': `${Math.round(arbol.regla * k)}px` }}>
+          {bordes.mes && <span className="ramas-mes-fijo" aria-hidden="true">{arbol.angosto ? mesCorto(`${bordes.mes}-15`).toLowerCase().replace(/^./, (c) => c.toUpperCase()) : mesConAnio(bordes.mes)}</span>}
           <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)} onScroll={medirBordes}>
             {/* La regla de fechas queda fija a la izquierda aunque el árbol se deslice de lado. */}
             <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
