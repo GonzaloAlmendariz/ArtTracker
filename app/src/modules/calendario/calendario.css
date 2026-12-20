@@ -290,7 +290,10 @@
   flex: none; color: currentColor; font-size: var(--text-micro); font-weight: 600; line-height: 1; opacity: .72;
 }
 .cal-range-segment[data-continues-before] .cal-event::before { content: '‹'; margin-left: calc(-1 * var(--space-1)); }
-.cal-range-segment[data-continues-after] .cal-event::after { content: '›'; margin-right: calc(-1 * var(--space-1)); }
+.cal-range-segment[data-continues-after] .cal-event::after { content: '›'; order: 4; margin-right: calc(-1 * var(--space-1)); }
+/* La flecha de «sigue la semana siguiente» va en la punta de la barra, después
+   de la persona, no pegada al título: se lee como una barra que continúa. */
+.cal-range-segment[data-continues-after]:has(.cal-event-quien) .cal-event::after { margin-left: var(--space-1); }
 /* M18 (referencia del dueño: Calendario de macOS): en el mes, un evento de un
    día es una línea — barrita de su color, título que se corta con «…» y hora a
    la derecha —; el elegido se rellena. Los de varios días siguen como barra. */
@@ -813,6 +816,9 @@
 .cal-detail-list .proyecto-identidad { align-items: flex-start; }
 .cal-detail-list .proyecto-identidad-texto strong { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .cal-people { gap: var(--space-1); }
+.cal-people-detalle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cal-persona { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); font-weight: 500; }
+.cal-persona .avatar { width: 28px; height: 28px; font-size: 10px; }
 .cal-avatar-stack { display: flex; padding-left: var(--space-1); }
 .cal-avatar-stack .avatar { margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--surface-2); }
 .cal-text-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-caption); font-weight: 600; }

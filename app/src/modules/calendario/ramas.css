@@ -17,6 +17,12 @@
   background: var(--surface-paper); overflow: hidden;
 }
 .ramas-lienzo { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: auto; }
+/* Hay más árbol a un lado: ese borde se desvanece (la regla de la izquierda
+   queda fija y nítida). */
+.ramas-marco::after, .ramas-marco::before { content: ""; position: absolute; top: 0; bottom: 0; z-index: 1; width: 48px; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast, 120ms) ease; }
+.ramas-marco::after { right: 0; background: linear-gradient(to left, var(--surface-paper), transparent); }
+.ramas-marco::before { left: var(--ramas-regla-ancho, 76px); background: linear-gradient(to right, var(--surface-paper), transparent); }
+.ramas-marco.sigue-der::after, .ramas-marco.sigue-izq::before { opacity: 1; }
 .ramas-contenido { position: relative; display: flex; align-items: flex-start; margin: 0 auto; }
 .ramas-svg { display: block; flex: none; font-family: inherit; }
 .ramas-svg-regla { position: sticky; left: 0; z-index: 1; display: block; flex: none; font-family: inherit; }
@@ -90,8 +96,17 @@
   color: color-mix(in srgb, var(--ramas-color) 72%, var(--text));
 }
 .ramas-tarjeta.es-hecha .ramas-tarjeta-titulo { color: var(--text-soft); }
-.ramas-tarjeta-cabeza:hover .ramas-tarjeta-titulo { text-decoration: underline; text-underline-offset: 2px; }
+/* Al pasar: la tarjeta se afirma (borde y fondo), sin subrayar el texto como
+   un enlace (dueño, 20 dic). */
+.ramas-tarjeta { transition: border-color var(--dur-fast, 120ms) ease, background-color var(--dur-fast, 120ms) ease; }
+.ramas-tarjeta:has(> .ramas-tarjeta-cabeza:hover) {
+  border-color: color-mix(in srgb, var(--ramas-color) 45%, var(--border));
+  background: color-mix(in srgb, var(--ramas-color) 10%, var(--surface-paper));
+}
+.ramas-tarjeta.es-hecha:has(> .ramas-tarjeta-cabeza:hover) { background: color-mix(in srgb, var(--text) 3%, var(--surface-paper)); }
 .ramas-tarjeta-meta { display: flex; align-items: center; gap: 6px; height: 20px; min-width: 0; color: var(--text-soft); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.ramas-tarjeta-meta > * { flex: none; }
+.ramas-tarjeta-estado { margin-left: auto; }
 .ramas-tarjeta-meta time { font-variant-numeric: tabular-nums; }
 .ramas-tarjeta-estado, .ramas-micro-estado {
   display: inline-flex; align-items: center; height: 16px; padding: 0 6px; border-radius: var(--radius-pill);
@@ -105,6 +120,7 @@
 .ramas-personas-avatares { display: inline-flex; }
 .ramas-personas-avatares { gap: 2px; }
 .ramas-personas .avatar { width: 18px; height: 18px; font-size: 8.5px; font-weight: 600; letter-spacing: 0; box-shadow: 0 0 0 1.5px var(--surface-paper); }
+.ramas-personas-avatares .avatar + .avatar { margin-left: -6px; }
 .ramas-personas-nombre { color: var(--text); font-weight: 600; }
 
 /* Micros: filas dentro de la tarjeta; quien la hace al frente, la fecha debajo. */
@@ -118,16 +134,19 @@
 .ramas-tarjeta-cabeza { min-height: 0; }
 .ramas-tarjeta-micros li:first-child .ramas-micro { margin-top: -1px; }
 .ramas-micro:hover, .ramas-micro.is-elegida { background: color-mix(in srgb, var(--ramas-color) 10%, transparent); }
-.ramas-micro-quien { grid-row: span 2; display: flex; justify-content: center; padding-top: 2px; }
-.ramas-micro-quien .avatar { width: 20px; height: 20px; font-size: 9px; }
+.ramas-micro-marca { grid-row: span 2; display: flex; justify-content: center; padding-top: 2px; }
+.ramas-micro-marca .icono-paso { --paso-tam: 13px; width: 18px; height: 18px; border-radius: 5px; background: color-mix(in srgb, var(--paso) 10%, transparent); }
+/* Quién hace la micro: iniciales pequeñas junto a la fecha (el dibujo va en el detalle). */
+.ramas-micro-quien { display: inline-flex; align-items: center; gap: 4px; color: var(--text-soft); font-weight: 600; }
+.ramas-micro-quien .avatar { width: 16px; height: 16px; font-size: 7.5px; font-weight: 700; letter-spacing: 0; border-width: 1px; }
 .ramas-micro-nombre { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
-.ramas-micro-detalle { display: flex; align-items: center; gap: 6px; height: 14px; margin-top: 0; color: var(--text-faint); font-size: 10.5px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ramas-micro-detalle { display: flex; align-items: center; gap: 6px; height: 16px; margin-top: 1px; color: var(--text-faint); font-size: 10.5px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ramas-micro.es-hecha .ramas-micro-nombre { color: var(--text-faint); }
 .ramas-micro.es-atrasada time { color: var(--warn-fg); }
-.ramas-micro.con-entrega { background: color-mix(in srgb, var(--warn-fg) 7%, transparent); }
-.ramas-micro.con-entrega:hover { background: color-mix(in srgb, var(--warn-fg) 12%, transparent); }
+.ramas-micro.con-entrega { background: color-mix(in srgb, var(--warn-fg) 5%, transparent); }
+.ramas-micro.con-entrega:hover { background: color-mix(in srgb, var(--warn-fg) 10%, transparent); }
 .ramas-micro-rombo { display: inline-block; flex: none; width: 7px; height: 7px; margin: 0 2px; border-radius: 1.5px; transform: rotate(45deg); background: var(--warn-fg); }
-.ramas-micro-quien .ramas-micro-rombo { width: 9px; height: 9px; margin-top: 4px; }
+.ramas-micro-marca .ramas-micro-rombo { width: 9px; height: 9px; margin-top: 4px; }
 .ramas-micro-punto { display: inline-block; width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ramas-color) 55%, var(--border)); }
 
 .ramas-svg [role="button"] { cursor: pointer; outline: none; }
@@ -170,7 +189,9 @@
 .ramas-detalle header { display: flex; align-items: center; justify-content: space-between; }
 .ramas-detalle-tipo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .ramas-detalle-macro { margin: 0 0 calc(-1 * var(--space-1)); color: color-mix(in srgb, var(--ramas-color) 72%, var(--text)); font-size: var(--text-caption); font-weight: 600; }
-.ramas-detalle-quien { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.ramas-detalle-quien { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.ramas-detalle-persona { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); font-weight: 500; }
+.ramas-detalle-persona .avatar { width: 28px; height: 28px; font-size: 10px; }
 .ramas-detalle h2 { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
 .ramas-detalle dl { display: grid; gap: var(--space-1); margin: 0; }
 .ramas-detalle dl > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-2); font-size: var(--text-caption); }

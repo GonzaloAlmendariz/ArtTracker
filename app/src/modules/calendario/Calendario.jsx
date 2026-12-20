@@ -37,7 +37,7 @@ import {
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
 import {
-  Avatar, AppViewSwitcher, Cifras, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
+  Avatar, AppViewSwitcher, Cifras, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader,
   ViewGrid, ViewRegion, ViewToolbar, abrirEnlace, useAccionEnCurso,
 } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -295,7 +295,7 @@ function QuienEnAgenda({ evento, enPanel = false }) {
   const primero = String(personas[0].nombre ?? '').trim().split(/\s+/)[0];
   return (
     <span className={enPanel ? 'cal-agenda-quien' : 'cal-agenda-avatars cal-agenda-quien'} title={personas.map((r) => r.nombre).join(', ')}>
-      <Avatar resp={personas[0]} />
+      <Avatar resp={personas[0]} dibujo={enPanel} />
       <span>{primero}{personas.length > 1 && ` +${personas.length - 1}`}</span>
     </span>
   );
@@ -1070,9 +1070,9 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           </dd></div>;
         })()}
         {proyecto && !esFechaFinal && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
-        {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />Responsables</dt><dd className="cal-people">
-          <PeopleGroup people={personas} limit={4} className="cal-avatar-stack" />
-          <span>{personas.map((p) => p.nombre.split(' ')[0]).join(', ')}</span>
+        {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />Responsables</dt><dd className="cal-people cal-people-detalle">
+          {/* En el detalle, cada persona con su avatar del chat (dueño, 20 dic). */}
+          {personas.map((p) => <span key={p.id} className="cal-persona"><Avatar resp={p} title={p.nombre} dibujo /><span>{p.nombre}</span></span>)}
         </dd></div>}
         {/* En fases, macros, micros y entregables el detalle es un texto armado
             («Micro del cronograma») que repite la fuente: solo se muestra el
@@ -1190,7 +1190,7 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
                 {horaDesdeMinutos(conflicto.inicio)}–{horaDesdeMinutos(conflicto.fin)}
               </span>
               <span className="cal-conflict-person">
-                {responsable ? <Avatar resp={responsable} /> : <IconParticipantes aria-hidden="true" />}
+                {responsable ? <Avatar resp={responsable} dibujo /> : <IconParticipantes aria-hidden="true" />}
                 <span><strong>{responsable?.nombre ?? 'Persona no disponible'}</strong><small>Misma persona en ambos eventos</small></span>
               </span>
             </header>

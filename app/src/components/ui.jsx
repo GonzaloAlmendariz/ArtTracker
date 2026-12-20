@@ -16,6 +16,8 @@ import {
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
 import { ISOTIPO } from '../lib/marca.js';
 import { colorPintado } from '../lib/colorProyecto.js';
+import { usePixelesDe } from './pixeles-de-persona.js';
+import { DibujoPixeles } from '../modules/chat/Avatar.jsx';
 
 // Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
 export function abrirEnlace(url) {
@@ -24,14 +26,20 @@ export function abrirEnlace(url) {
   else window.open(url, '_blank', 'noopener');
 }
 
-export function Avatar({ resp, title }) {
+// La persona: sus iniciales sobre el tono de su rol. Con `dibujo`, el avatar
+// que dibujó en el chat (si tiene). Dueño, 20 dic: en el calendario y el árbol
+// van las iniciales, que entran en cualquier espacio; el dibujo va en los
+// detalles y en el cronograma, donde hay sitio.
+export function Avatar({ resp, title, dibujo = false }) {
   const rol = ROL_LABEL[resp.rol] ? resp.rol : 'sin_definir';
+  const pixelesDe = usePixelesDe();
+  const px = dibujo ? pixelesDe(resp.id) : null;
   return (
     <span
-      className={`avatar avatar--rol-${rol}`}
+      className={`avatar avatar--rol-${rol} ${px ? 'avatar--dibujo' : ''}`.trim()}
       title={title ?? `${resp.nombre}, ${ROL_LABEL[rol]}`}
     >
-      {resp.iniciales}
+      {px ? <DibujoPixeles px={px} /> : resp.iniciales}
     </span>
   );
 }

@@ -116,3 +116,20 @@ test('priorizarLayoutCalendario acepta un tope de carriles por semana', () => {
   assert.equal(layout.segmentos.filter((s) => s.semana === 0).length, 1);
   assert.equal(layout.segmentos.filter((s) => s.semana === 1).length, 2);
 });
+
+test('una barra que se vio la semana anterior sigue arriba en la siguiente, aunque lleguen micros (20 dic)', () => {
+  const dias = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 14).padStart(2, '0')}`);
+  const macro = evento('macro', 'macro', dias[4], dias[8]);
+  const base = {
+    segmentos: [
+      { semana: 0, columnaInicio: 5, columnaFin: 7, dias: 3, continuaDespues: true, evento: macro },
+      { semana: 1, columnaInicio: 1, columnaFin: 2, dias: 2, continuaAntes: true, evento: macro },
+      { semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1, evento: evento('micro-a', 'micro', dias[7]) },
+      { semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1, evento: evento('micro-b', 'micro', dias[7]) },
+    ],
+  };
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 2 });
+  const sigue = layout.segmentos.find((s) => s.semana === 1 && s.evento.id === 'macro');
+  assert.ok(sigue, 'la continuación se ve');
+  assert.equal(sigue.carril, 0);
+});

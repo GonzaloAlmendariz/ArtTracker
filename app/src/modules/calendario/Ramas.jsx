@@ -14,6 +14,8 @@ import { antetituloDe } from '../../app/destinos.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { Avatar, EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import { IconCerrar, IconProyecto } from '../../lib/icons.js';
+import { tipoDeMicro } from '../../lib/tipo-micro.js';
+import IconoPaso from '../proyectos/IconoPaso.jsx';
 import '../../components/periodos.css';
 import './ramas.css';
 
@@ -95,21 +97,36 @@ const estadoDe = (pieza) => (pieza.kind === 'entregable' ? 'es-entrega'
   : pieza.estado === 'hecha' ? 'es-hecha' : pieza.atrasada ? 'es-atrasada' : pieza.estado === 'en_curso' ? 'es-en-curso' : 'es-pendiente');
 const ESTADO_CORTO = { 'es-hecha': 'Hecha', 'es-atrasada': 'Atrasada', 'es-en-curso': 'En curso' };
 
+// «8 al 13 ene» si es el mismo mes; «30 dic al 6 ene» si no.
+const rangoCorto = (a, b) => {
+  if (!b || a === b) return fmtCorto(a);
+  return a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8, 10))} al ${fmtCorto(b)}` : `${fmtCorto(a)} al ${fmtCorto(b)}`;
+};
+// Ancho aproximado de un texto de 11,5 px (para decidir si el nombre cabe).
+const anchoTexto = (texto, px = 6.2) => String(texto ?? '').length * px;
+
 // Cada macro es una tarjeta suave junto a la punta de su rama, con sus micros
 // adentro (dueño, 18 dic: «para poder distinguir cada cosa es necesario
-// contenedores, algo de color diferenciado»). El alto lo calcula lib/ramas.js
-// (altoTarjeta) con estas mismas medidas.
+// contenedores, algo de color diferenciado»). Quién la hace va con su avatar
+// del chat; cada micro dice con un ícono qué paso es (borrador, revisión…).
+// El alto lo calcula lib/ramas.js (altoTarjeta) con estas mismas medidas.
 function Tarjeta({ rama, personas, elegido, onElegir }) {
   const e = rama.etiqueta;
   const estado = estadoDe(rama);
+  const fecha = rangoCorto(rama.inicio, rama.fin);
+  const nombreQuien = primerNombre(personas.get(rama.quienesIds?.[0])?.nombre);
+  // Sin superponer: el nombre va solo si cabe con la fecha y el estado (antes
+  // «Gonzalo» quedaba encima de «30 nov al 18 dic»).
+  const sinNombre = 24 + 18 + 6 + anchoTexto(fecha) + (ESTADO_CORTO[estado] ? 52 : 0);
+  const conNombre = sinNombre + 6 + anchoTexto(nombreQuien, 6.6) + (rama.quienesIds?.length > 1 ? 18 : 0) <= e.ancho;
   return (
     <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
       data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho }}>
       <button type="button" className="ramas-tarjeta-cabeza" onClick={onElegir(rama)} aria-pressed={elegido?.id === rama.id}>
         <span className="ramas-tarjeta-titulo">{rama.nombre}</span>
         <span className="ramas-tarjeta-meta">
-          <Personas ids={rama.quienesIds} nombres={rama.quienes} personas={personas} conNombre={e.ancho >= 185} />
-          <time dateTime={rama.inicio}>{rango(rama.inicio, rama.fin)}</time>
+          <Personas ids={rama.quienesIds} nombres={rama.quienes} personas={personas} conNombre={conNombre} />
+          <time dateTime={rama.inicio}>{fecha}</time>
           {ESTADO_CORTO[estado] && <span className="ramas-tarjeta-estado">{ESTADO_CORTO[estado]}</span>}
         </span>
       </button>
@@ -118,20 +135,30 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
           {e.micros.map((h) => {
             const estadoMicro = estadoDe(h);
             const entrega = h.kind === 'entregable' || h.entrega;
+            const paso = h.kind === 'micro' ? tipoDeMicro(h.titulo) : null;
+            const quien = personas.get(h.quienesIds?.[0]);
+            const fechaMicro = rangoCorto(h.inicio, h.fin);
+            const nombreCabe = quien && e.ancho >= 200
+              && 40 + 22 + anchoTexto(primerNombre(quien.nombre), 6) + (entrega && paso ? 15 : 0) + anchoTexto(fechaMicro, 6) + (ESTADO_CORTO[estadoMicro] ? 56 : 0) <= e.ancho;
             return (
               <li key={`${h.kind}:${h.id}`}>
                 <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
                   onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
-                  <span className="ramas-micro-quien" aria-hidden={h.quienesIds?.length ? undefined : 'true'}>
-                    {entrega && !h.quienesIds?.length ? <i className="ramas-micro-rombo" />
-                      : h.quienesIds?.length ? <Personas ids={h.quienesIds.slice(0, 1)} nombres={h.quienes} personas={personas} conNombre={false} />
-                        : <i className="ramas-micro-punto" />}
+                  <span className="ramas-micro-marca">
+                    {paso ? <IconoPaso tipo={paso} className="ramas-micro-paso" />
+                      : entrega ? <i className="ramas-micro-rombo" aria-hidden="true" />
+                        : <i className="ramas-micro-punto" aria-hidden="true" />}
                   </span>
                   <span className="ramas-micro-nombre">{h.titulo}</span>
                   <span className="ramas-micro-detalle">
-                    {entrega && h.kind !== 'entregable' && <i className="ramas-micro-rombo" />}
-                    {h.quienes?.length > 0 && e.ancho >= 185 && <span>{h.quienes.map(primerNombre).join(' y ')}</span>}
-                    <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
+                    {quien && (
+                      <span className="ramas-micro-quien" title={(h.quienes ?? [quien.nombre]).join(', ')}>
+                        <Avatar resp={quien} title={quien.nombre} />
+                        {nombreCabe && <span>{primerNombre(quien.nombre)}{h.quienesIds.length > 1 && ` +${h.quienesIds.length - 1}`}</span>}
+                      </span>
+                    )}
+                    {entrega && paso && <i className="ramas-micro-rombo" aria-label="Entrega" />}
+                    <time dateTime={h.inicio}>{fechaMicro}</time>
                     {ESTADO_CORTO[estadoMicro] && <span className="ramas-micro-estado">{ESTADO_CORTO[estadoMicro]}</span>}
                   </span>
                 </button>
@@ -197,6 +224,17 @@ export default function Ramas() {
     observador.observe(lienzo);
     return () => observador.disconnect();
   }, [amplio?.vacio]);
+  // Si el árbol sigue a un lado, ese borde se desvanece: una tarjeta cortada
+  // en seco parecía un error; así se lee «hay más, desliza».
+  const [bordes, setBordes] = useState({ izq: false, der: false });
+  const medirBordes = () => {
+    const l = lienzoRef.current;
+    if (!l) return;
+    const izq = l.scrollLeft > 4;
+    const der = l.scrollLeft + l.clientWidth < l.scrollWidth - 4;
+    setBordes((b) => (b.izq === izq && b.der === der ? b : { izq, der }));
+  };
+  useEffect(medirBordes);
   const k = arbol && !arbol.vacio && anchoVisible ? Math.max(0.88, Math.min(1, anchoVisible / arbol.ancho)) : 1;
 
   // Al entrar o cambiar de proyecto, la vista se abre en hoy.
@@ -287,8 +325,8 @@ export default function Ramas() {
         <EmptyState Icon={IconProyecto} title="Todavía no hay un plan que dibujar"
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
-        <div className={`ramas-marco ${arbol.angosto ? 'es-recogido' : ''}`.trim()} style={{ '--ramas-color': color }}>
-          <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)}>
+        <div className={`ramas-marco ${arbol.angosto ? 'es-recogido' : ''} ${bordes.izq ? 'sigue-izq' : ''} ${bordes.der ? 'sigue-der' : ''}`.replace(/\s+/g, ' ').trim()} style={{ '--ramas-color': color, '--ramas-regla-ancho': `${Math.round(arbol.regla * k)}px` }}>
+          <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)} onScroll={medirBordes}>
             {/* La regla de fechas queda fija a la izquierda aunque el árbol se deslice de lado. */}
             <div className="ramas-contenido" style={{ width: arbol.ancho * k }}>
             <svg className="ramas-svg-regla" width={arbol.regla * k} height={arbol.alto * k} viewBox={`0 0 ${arbol.regla} ${arbol.alto}`} aria-hidden="true">
@@ -411,7 +449,14 @@ export default function Ramas() {
               <h2>{elegido.nombre}</h2>
               <dl>
                 <div><dt>Cuándo</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
-                {elegido.quienes?.length > 0 && <div><dt>Quién</dt><dd className="ramas-detalle-quien">{elegido.quienesIds?.length ? <Personas ids={elegido.quienesIds} nombres={elegido.quienes} personas={personas} /> : null}{elegido.quienesIds?.length > 1 || !elegido.quienesIds?.length ? <span>{elegido.quienes.join(' y ')}</span> : null}</dd></div>}
+                {elegido.quienes?.length > 0 && (
+                  <div><dt>Quién</dt><dd className="ramas-detalle-quien">
+                    {(elegido.quienesIds ?? []).map((id) => personas.get(id)).filter(Boolean).map((r) => (
+                      <span key={r.id} className="ramas-detalle-persona"><Avatar resp={r} title={r.nombre} dibujo /><span>{r.nombre}</span></span>
+                    ))}
+                    {!elegido.quienesIds?.length && <span>{elegido.quienes.join(' y ')}</span>}
+                  </dd></div>
+                )}
                 {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Atrasada' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
                 {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre} · {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}
