@@ -1916,6 +1916,9 @@
   @container page-frame (max-width: 980px) {
     .gantt-toolbar.gantt-barra > .gantt-barra-derecha { flex: 1 1 100%; margin-inline-start: 0; }
     .gantt-toolbar.gantt-barra > .gantt-barra-derecha > .gantt-escala { margin-inline-start: auto; }
+    /* Con la fila entera hay lugar para decir «Hoy» y las fechas visibles. */
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha .gantt-barra-texto-opcional,
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha .gantt-ventana .tnum { display: inline; }
   }
 }
 
