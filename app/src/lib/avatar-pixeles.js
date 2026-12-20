@@ -162,9 +162,12 @@ const ACCESORIOS = {
   aretes: capa(['....Y..............Y....', '...YYY............YYY...', '....Y..............Y....'], 14),
   collar: capa(['.........Y....Y.........', '..........YYYY..........', '...........YY...........'], 20),
   vincha: capa(['....VVVVVVVVVVVVVVVV....', '....dddddddddddddddd....'], 5),
-  parche: capa(['......A.................', '.......AA...............', '.........AA.............', '...........AAAAAA.......',
-    '.............AAAAAAA....', '.............AAAA.......', '..............AA........'], 7),
-  antifaz: capa(['.....CCCCCCCCCCCCCC.....', '....CCCC..CCCC..CCCC....', '....CCC...CCCC...CCC....', '.....CCCCCC..CCCCCC.....'], 10),
+  // La cinta del parche va hacia la oreja y sube por detrás del pelo; no
+  // cruza la frente (observación del dueño, 20 dic).
+  parche: capa(['............A...........', '.............A..........', '.............AAAA.......', '.............AGAAAAA....',
+    '.............AAAA.......', '..............AA........'], 8),
+  // Los huecos dejan ver el ojo; el blanco de afuera se pinta blanco.
+  antifaz: capa(['.....CCCCCCCCCCCCCC.....', '....CCCC..CCCC..CCCC....', '....CCCO..CCCC..OCCC....', '.....CCCCCC..CCCCCC.....'], 10),
   monoculo: capa(['..............YYY.......', '.............Y...Y......', '.............Y...Y......', '..............YYY.Y.....',
     '..................Y.....', '...................Y....', '...................Y....'], 10),
   visor: capa(['....AAAAAAAAAAAAAAAA....', '....ARRRRRRRRRRRRRRA....', '....AAAAAAAAAAAAAAAA....'], 10),
@@ -179,8 +182,8 @@ const espejo = (mitades, desde = 0) => capa(mitades.map((m) => m + [...m].revers
 // Mirada: cambia los ojos de la cara (y las cejas en el cíclope).
 const MIRADAS = {
   normal: capa([]),
-  grande: capa(['.......EEI....EEI.......', '.......EEE....EEE.......', '.......NEE....NEE.......'], 11),
-  cerrada: capa(['.......SBS....SBS.......', '.......BSB....BSB.......'], 11),
+  grande: capa(['.......EEI....EEI.......', '.......EEE....EEE.......', '.......OEE....EEO.......'], 11),
+  cerrada: capa(['.......SAS....SAS.......', '.......ASA....ASA.......'], 11),
   ciclope: capa(['.........BBBBBB.........', '.......SSFFFFFFSS.......', '.......SSFFEEFFSS.......', '.......SSFFEEFFSS.......',
     '..........FFFF..........'], 9),
   tres: capa(['...........FF...........', '..........FEIF..........', '...........FF...........'], 6),
@@ -217,17 +220,17 @@ const TOCADOS = {
   flor: capa(['................V.......', '...............VYV......', '................V.......'], 5),
 };
 // Espalda (alas o capa): detrás de todo; solo se pinta donde no hay nada más.
+// Nacen de los hombros y suben por los costados, sin pasar por detrás de la
+// cabeza (observación del dueño, 20 dic).
 const ESPALDA = {
   ninguna: capa([]),
-  capa: espejo(['....VV......', '...VVd......', '..VVVd......', '.VVVVd......', '.VVVVd......', 'VVVVVd......', 'VVVVd.......',
-    'VVVd........', 'VVd.........', 'Vd..........'], 14),
-  libelula: espejo(['.....ppp....', '...ppPPPp...', '..pPPOPPp...', '.pPPOPPp....', 'pPPOPPp.....', 'pPOPPp......', 'pPOPp.......',
-    'pPPPp.......', '.pPp........', '..pp........', '.pPp........', 'pPOPp.......', 'pPOPp.......', 'pPPOp.......', '.pPPp.......',
-    '..pp........'], 1),
-  plumaje: espejo(['......ff....', '....ffFFf...', '..ffFFFFf...', '.fFFFFFf....', 'fFFFFFf.....', 'fFFFFf......', 'fFfFFf......',
-    'fFFfFf......', 'fFFFf.......', '.fFfF.......', '.fFFf.......', '..fFf.......', '..fF........', '...f........'], 1),
-  nocturnas: espejo(['.....U......', '....UuU.....', '...UuuuU....', '..UuuuuU....', '.UuuuuU.....', 'UuuuuU......', 'UuuuuU......',
-    'UuuuU.......', 'UuUuU.......', 'U.U.U.......'], 1),
+  capa: espejo(['.....VV.....', '...VVVVV....', '.VVVVVd.....', 'VVVVd.......', 'VVVd........', 'VVd.........'], 18),
+  libelula: espejo(['.p..........', 'pPp.........', 'pOPp........', 'pPOp........', 'pPOPp.......', 'pPPOp.......', '.pPPOp......',
+    '.pPPPp......', '..pPPp......', '...ppp......', '..pPPp......', '.pPOPp......', 'pPPOp.......', 'pPPp........', 'ppp.........'], 7),
+  plumaje: espejo(['ff..........', 'fFf.........', 'fFFf........', 'fFFFf.......', 'fFFFf.......', 'fFfFFf......', 'fFFfFf......',
+    '.fFFfFf.....', '.fFFFfF.....', '..fFFFf.....', '...fFf......'], 8),
+  nocturnas: espejo(['U...........', 'UU..........', 'UuU.........', 'UuuU........', 'UuuuU.......', 'UuuuuU......', 'UuuuuU......',
+    'UuuuuuU.....', 'UuuuuuU.....', 'UuUuUuuU....', 'U.U.U.UU....'], 6),
 };
 // Marcas: sobre la piel que queda a la vista.
 const MARCAS = {
@@ -240,19 +243,41 @@ const MARCAS = {
   colmillos: capa(['..........F..F..........'], 17),
   defensas: capa(['.........F....F.........', '.........F....F.........'], 15),
   escamas: capa(['.....jJj........jJj.....', '......jJj......jJj......', '.....jJj........jJj.....'], 13),
-  cicatriz: capa(['................j.......', '...............jjj......', '...............jjj......', '................j.......'], 13),
-  nariz: capa(['............V...........', '...........VVV..........', '............V...........'], 13),
-  manchas: capa(['......AAAA....AAAA......', '......AA..A..A..AA......', '......A...A..A...A......', '.......AAAA..AAAA.......'], 10),
-  calavera: capa(['......AAAA....AAAA......', '......AA..A..A..AA......', '......A...A..A...A......', '.......AAAA..AAAA.......',
-    '...........AA...........', '..........A..A..........', '.........AAAAAA.........', '..........A..A..........'], 10),
-  rejilla: capa(['.....X............X.....', _, '.........AAAAAA.........', '.........AXAAXA.........', '.........AAAAAA.........'], 13),
-  ciborg: capa(['............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....',
-    '............xGGGGGG.....', '............xGVVGGGG....', '............xGVVVGGG....', '............xGGGGGGG....',
-    '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGGG.....', '............xGGGGG......'], 6),
-  bigotes: capa(['.....jjj........jjj.....', '......jj........jj......'], 14),
+  // En la mejilla izquierda, para no chocar con el parche.
+  cicatriz: capa(['.......j................', '......jjj...............', '......jjj...............', '.......j................'], 13),
+  nariz: capa(['...........VV...........', '...........VV...........'], 13),
+  // Manchas de panda: gotas que bajan desde los ojos, sin tapar el brillo.
+  manchas: capa(['.......AAA....AAA.......', '......AA..A..A..AA......', '......A...A..A...A......', '......AAAA....AAAA......',
+    '.......AA..AA..AA.......'], 10),
+  calavera: capa(['.......V.V....V.V.......', '.......AAA....AAA.......', '.......AIA....AIA.......', '...........AA...........',
+    _, '..........A..A..........', '.........AAAAAA.........', '..........A..A..........'], 10),
+  rejilla: capa(['.....X............X.....', _, '........AAAAAAAA........', '........AXAXXAXA........', '........AAAAAAAA........'], 13),
+  // Placa sobre el lado derecho: mejilla y ojo, con el ojo rojo encendido.
+  ciborg: capa(['.............xGGGG......', '.............xGGGGG.....', '.............xVZGGGG....', '.............xVVVGGG....',
+    '.............xGGGGXG....', '..............xGGGG.....', '...............xxxx.....'], 9),
+  bigotes: capa(['...........VV...........'], 14),
+};
+// Lo que va encima de todo (salvo el accesorio): los bigotes salen por
+// encima del pelo que cae a los costados.
+const MARCAS_ENCIMA = {
+  bigotes: capa(['...GGG............GGG...', '...GG..............GG...'], 14),
+};
+// Expresión: cejas y boca (20 dic: «que no estén todos serios»).
+const EXPRESIONES = {
+  calma: capa([]),
+  sonrisa: capa(['.........m....m.........', '..........MMMM..........'], 15),
+  alegria: capa(['.........MOOOOM.........', '..........MMMM..........'], 16),
+  sorpresa: capa(['.......BBB....BBB.......', '.......SSS....SSS.......', ...Array(4).fill(_), '...........MM...........',
+    '..........MAAM..........', '...........MM...........'], 9),
+  guino: capa(['.......SSS..............', '.......AAA..............', ...Array(2).fill(_), '.........m....m.........',
+    '..........MMMM..........'], 11),
+  enojo: capa(['.......B........B.......', '.......SBB....BBS.......', ...Array(5).fill(_), '..........MMMM..........',
+    '.........m....m.........'], 9),
+  tristeza: capa(['.........B....B.........', '.......BBS....SBB.......', ...Array(5).fill(_), '..........MMMM..........',
+    '.........m....m.........'], 9),
 };
 // Las capas, en el orden en que se pintan, ya como filas de letras.
-export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, MIRADAS, OREJAS, TOCADOS, ESPALDA, MARCAS };
+export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, MIRADAS, OREJAS, TOCADOS, ESPALDA, MARCAS, MARCAS_ENCIMA, EXPRESIONES };
 const colores = (lista) => lista.map(([valor, nombre]) => ({ valor, nombre }));
 export const OPCIONES_AVATAR = {
   peinado: PEINADOS.map((p, i) => ({ valor: i + 1, nombre: p.nombre })),
@@ -273,8 +298,10 @@ export const OPCIONES_AVATAR = {
     { valor: 'escamas', nombre: 'Escamas' }, { valor: 'colmillos', nombre: 'Colmillos' }, { valor: 'defensas', nombre: 'Defensas' },
     { valor: 'hocico', nombre: 'Hocico' }, { valor: 'manchas', nombre: 'Manchas' }, { valor: 'calavera', nombre: 'Calavera' },
     { valor: 'circuitos', nombre: 'Circuitos' }, { valor: 'rejilla', nombre: 'Rejilla' }, { valor: 'ciborg', nombre: 'Placa metálica' }],
-  mirada: [{ valor: 'normal', nombre: 'Natural' }, { valor: 'grande', nombre: 'Ojos grandes' }, { valor: 'cerrada', nombre: 'Sonriente' },
+  mirada: [{ valor: 'normal', nombre: 'Natural' }, { valor: 'grande', nombre: 'Ojos grandes' }, { valor: 'cerrada', nombre: 'Ojos cerrados' },
     { valor: 'tres', nombre: 'Tercer ojo' }, { valor: 'ciclope', nombre: 'Un solo ojo' }],
+  expresion: [{ valor: 'calma', nombre: 'Calma' }, { valor: 'sonrisa', nombre: 'Sonrisa' }, { valor: 'alegria', nombre: 'Alegría' },
+    { valor: 'sorpresa', nombre: 'Sorpresa' }, { valor: 'guino', nombre: 'Guiño' }, { valor: 'enojo', nombre: 'Enojo' }, { valor: 'tristeza', nombre: 'Tristeza' }],
   orejas: [{ valor: 'humanas', nombre: 'Humanas' }, { valor: 'elficas', nombre: 'Élficas' }, { valor: 'felinas', nombre: 'Felinas' },
     { valor: 'redondas', nombre: 'Redondas' }, { valor: 'conejo', nombre: 'De conejo' }, { valor: 'silvestres', nombre: 'Silvestres' }],
   tocado: [{ valor: 'ninguno', nombre: 'Sin tocado' }, { valor: 'flor', nombre: 'Flor' }, { valor: 'gorro', nombre: 'Gorro de lana' },
@@ -284,10 +311,10 @@ export const OPCIONES_AVATAR = {
   espalda: [{ valor: 'ninguna', nombre: 'Nada' }, { valor: 'capa', nombre: 'Capa' }, { valor: 'libelula', nombre: 'Alas de libélula' },
     { valor: 'plumaje', nombre: 'Alas de plumas' }, { valor: 'nocturnas', nombre: 'Alas nocturnas' }],
 };
-export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'mirada', 'marcas', 'orejas', 'tocado', 'espalda'];
+export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'mirada', 'expresion', 'marcas', 'orejas', 'tocado', 'espalda'];
 // Rasgos que llegaron después: un avatar guardado antes no los trae y toma
 // el primero (sin pieza).
-const POR_OMISION = { accesorio: 'ninguno', mirada: 'normal', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' };
+const POR_OMISION = { accesorio: 'ninguno', mirada: 'normal', expresion: 'calma', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' };
 export const RASGOS_NUEVOS = ['mirada', 'orejas', 'tocado', 'espalda', 'marcas'];
 export const colorDe = (valor) => PALETA[parseInt(valor, 16)] ?? null;
 
@@ -319,13 +346,16 @@ export function construirAvatar(rasgos) {
     P: luzDe('b'), p: 'b', O: luzDe('f'), F: 'f', f: 'a', U: '1', u: sombraDe('e'), X: luzDe('a'), x: sombraDe('a'),
   };
   const mirada = MIRADAS[r.mirada].join('');
-  const cara = [...CARA.join('')].map((c, i) => (mirada[i] !== '.' ? mirada[i] : c)).join('');
+  const gesto = EXPRESIONES[r.expresion].join('');
+  // El gesto no toca los ojos que cambió la mirada (cíclope, ojos cerrados…).
+  const cara = [...CARA.join('')].map((c, i) => (mirada[i] !== '.' ? mirada[i] : gesto[i] !== '.' ? gesto[i] : c)).join('');
   const pelo = PEINADOS[r.peinado - 1].filas.join('');
   const extra = ACCESORIOS[r.accesorio].join('');
   const orejas = OREJAS[r.orejas].join('');
   const tocado = TOCADOS[r.tocado].join('');
   const alas = ESPALDA[r.espalda].join('');
   const marcas = MARCAS[r.marcas].join('');
+  const encima = (MARCAS_ENCIMA[r.marcas] ?? capa([])).join('');
   const letras = [];
   // La vincha no se pinta encima de una gorra.
   const tapada = (i) => r.accesorio === 'vincha' && 'Cc'.includes(pelo[i]);
@@ -337,6 +367,7 @@ export function construirAvatar(rasgos) {
     if (pelo[i] !== '.') letra = pelo[i];
     if (orejas[i] !== '.') letra = orejas[i];
     if (tocado[i] !== '.') letra = tocado[i];
+    if (encima[i] !== '.') letra = encima[i];
     if (extra[i] !== '.' && !tapada(i)) letra = extra[i];
     letras.push(letra);
   }

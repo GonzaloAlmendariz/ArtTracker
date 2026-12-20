@@ -44,7 +44,7 @@ test('los rasgos arman el personaje: cada estilo, accesorio y color da uno váli
   assert.equal(nombreDeOpcion('accesorio', 'sol'), 'Lentes de sol');
   const { accesorio, ...antiguo } = base;
   assert.equal(rasgosValidos(antiguo).accesorio, 'ninguno', 'los guardados antes de los accesorios siguen valiendo');
-  assert.equal(construirAvatar(antiguo), construirAvatar({ ...base, mirada: 'normal', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }),
+  assert.equal(construirAvatar(antiguo), construirAvatar({ ...base, mirada: 'normal', expresion: 'calma', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', espalda: 'ninguna' }),
     'los guardados antes de la fantasía se ven igual');
   assert.notEqual(construirAvatar({ ...base, accesorio: 'sol' })[12 * 24 + 9], 'b', 'los lentes de sol tapan el ojo');
 });
