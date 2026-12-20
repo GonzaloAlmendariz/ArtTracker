@@ -184,7 +184,8 @@ const espejo = (mitades, desde = 0) => capa(mitades.map((m) => m + [...m].revers
 // Mirada: cambia los ojos de la cara (y las cejas en el cíclope).
 const MIRADAS = {
   normal: capa([]),
-  grande: capa(['.......EEI....EEI.......', '.......EEE....EEE.......', '.......OEE....EEO.......'], 11),
+  // Ojos grandes: pestaña oscura arriba, iris de tres por dos y el brillo del lado de la luz.
+  grande: capa(['.......AAA....AAA.......', '.......IEE....IEE.......', '.......EEE....EEE.......'], 10),
   cerrada: capa(['.......SAS....SAS.......', '.......ASA....ASA.......'], 11),
   ciclope: capa(['.........BBBBBB.........', '.......SSFFFFFFSS.......', '.......SSFFEEFFSS.......', '.......SSFFEEFFSS.......',
     '..........FFFF..........'], 9),
