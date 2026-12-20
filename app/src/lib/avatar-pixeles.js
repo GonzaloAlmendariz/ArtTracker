@@ -160,7 +160,8 @@ const ACCESORIOS = {
     '....A..............A....', '....A..............A....', '....A..............A....', '....A..............A....',
     '...AAA............AAA...', '..ACCA............ACCA..', '..ACCA............ACCA..', '..ACCA............ACCA..',
     '..ACCA............ACCA..', '...AAA............AAA...'], 1),
-  aretes: capa(['....Y..............Y....', '...YYY............YYY...', '....Y..............Y....'], 14),
+  // Gota roja colgando de un enganche dorado: se distingue también sobre pelo rubio.
+  aretes: capa(['....Y..............Y....', '...yVy............yVy...', '....V..............V....'], 14),
   collar: capa(['.........Y....Y.........', '..........YYYY..........', '...........YY...........'], 20),
   vincha: capa(['....VVVVVVVVVVVVVVVV....', '....dddddddddddddddd....'], 5),
   // La cinta del parche va hacia la oreja y sube por detrás del pelo; no
