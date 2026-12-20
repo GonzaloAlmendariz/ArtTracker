@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
+import { arbolDelProyecto, pxDiaParaMicros, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
@@ -125,8 +125,30 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
   const sinNombre = 24 + 18 + 6 + anchoTexto(fecha) + (ESTADO_CORTO[estado] ? 52 : 0);
   const conNombre = sinNombre + 6 + anchoTexto(nombreQuien, 6.6) + (rama.quienesIds?.length > 1 ? 18 : 0) <= e.ancho;
   return (
-    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
-      data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho }}>
+    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${e.aMedida ? 'es-a-medida' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
+      data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho, ...(e.aMedida ? { height: e.alto } : null) }}>
+      {/* A la medida: la banda marca sus días contra la regla; cada micro tiene
+          su punto en el día que le toca y, si su fila subió, una guía la une. */}
+      {e.aMedida && (
+        <svg className="ramas-tarjeta-dias" width={e.ancho} height={e.alto} aria-hidden="true">
+          <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? -0.5 : e.ancho - 2.5} y={e.banda.arriba} width="3" height={Math.max(3, e.banda.abajo - e.banda.arriba)} rx="1.5" />
+          {e.micros.filter((h) => h.fila).map((h) => {
+            const xb = rama.lado > 0 ? 1 : e.ancho - 1;
+            const xf = rama.lado > 0 ? 9 : e.ancho - 9;
+            const yf = h.fila.top + h.fila.alto / 2;
+            // La guía solo cuando el día queda fuera de su fila (antes, un
+            // ganchito aparecía por pocos píxeles y parecía un error).
+            const fuera = h.fila.dia < h.fila.top + 6 || h.fila.dia > h.fila.top + h.fila.alto - 6;
+            const entrega = h.kind === 'entregable' || h.entrega;
+            return (
+              <g key={`d:${h.kind}:${h.id}`}>
+                {fuera && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} L ${xf} ${h.fila.dia} L ${xf} ${yf}`} />}
+                <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />
+              </g>
+            );
+          })}
+        </svg>
+      )}
       <button type="button" className="ramas-tarjeta-cabeza" onClick={onElegir(rama)} aria-pressed={elegido?.id === rama.id}>
         <span className="ramas-tarjeta-titulo">{rama.nombre}</span>
         <span className="ramas-tarjeta-meta">
@@ -146,7 +168,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             const nombreCabe = quien && e.ancho >= 200
               && 40 + 22 + anchoTexto(primerNombre(quien.nombre), 6) + (entrega && paso ? 15 : 0) + anchoTexto(fechaMicro, 6) + (ESTADO_CORTO[estadoMicro] ? 56 : 0) <= e.ancho;
             return (
-              <li key={`${h.kind}:${h.id}`}>
+              <li key={`${h.kind}:${h.id}`} style={h.fila ? { top: h.fila.top } : undefined}>
                 <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
                   onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
                   <span className="ramas-micro-marca">
@@ -195,13 +217,16 @@ export default function Ramas() {
   const llenar = useMemo(() => (proyectoId && altoVisible ? pxDiaParaAlto(data, proyectoId, Math.round(altoVisible / 20) * 20, { hoy, visible, nombresMicros }, { min: 1, max: 60 }) : 0),
     [data, proyectoId, altoVisible, hoy, visible, nombresMicros]);
   const pxDia = Math.max(ESCALAS.find((e) => e.id === escala)?.pxDia ?? 22, llenar);
-  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, visible, nombresMicros }) : null), [data, proyectoId, pxDia, hoy, visible, nombresMicros]);
+  // Con las micros a la vista, el día se abre lo justo para que cada micro quede en su día.
+  const pxMicros = useMemo(() => (proyectoId && nombresMicros ? pxDiaParaMicros(data, proyectoId) : 0), [data, proyectoId, nombresMicros]);
+  const pxDiaArbol = Math.max(pxDia, pxMicros);
+  const amplio = useMemo(() => (proyectoId ? arbolDelProyecto(data, proyectoId, { pxDia: pxDiaArbol, hoy, visible, nombresMicros }) : null), [data, proyectoId, pxDiaArbol, hoy, visible, nombresMicros]);
   // Si el árbol completo no cabe ni achicado al 88 %, se prueba más junto
   // (iPad acostado, Mac de 13"); si tampoco, se recoge (teléfono, iPad en vertical).
   const noCabe = (a) => Boolean(a && !a.vacio && anchoVisible && anchoVisible < a.ancho * 0.88);
-  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, medio: true, visible, nombresMicros }) : null), [amplio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
+  const medio = useMemo(() => (noCabe(amplio) ? arbolDelProyecto(data, proyectoId, { pxDia: pxDiaArbol, hoy, medio: true, visible, nombresMicros }) : null), [amplio, anchoVisible, data, proyectoId, pxDiaArbol, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
   // Antes de recoger se prueba la bandera compacta (iPad en vertical).
-  const compacto = useMemo(() => (noCabe(medio) ? arbolDelProyecto(data, proyectoId, { pxDia, hoy, compacto: true, visible, nombresMicros }) : null), [medio, anchoVisible, data, proyectoId, pxDia, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
+  const compacto = useMemo(() => (noCabe(medio) ? arbolDelProyecto(data, proyectoId, { pxDia: pxDiaArbol, hoy, compacto: true, visible, nombresMicros }) : null), [medio, anchoVisible, data, proyectoId, pxDiaArbol, hoy, nombresMicros]); // eslint-disable-line react-hooks/exhaustive-deps
   // Se recoge solo en pantallas angostas (teléfono, iPad en vertical); en una
   // grande que no alcanza, el árbol se desliza de lado con la regla fija.
   const angosto = noCabe(medio) && noCabe(compacto) && anchoVisible < 900;
@@ -414,7 +439,7 @@ export default function Ramas() {
                       {r.etiqueta.guia && <path className="ramas-guia" d={`M ${r.etiqueta.guia.x1} ${r.etiqueta.guia.y1} C ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y1}, ${(r.etiqueta.guia.x1 + r.etiqueta.guia.x2) / 2} ${r.etiqueta.guia.y2}, ${r.etiqueta.guia.x2} ${r.etiqueta.guia.y2}`} />}
                     </g>
                     {/* La tarjeta cuelga de la punta de su rama, como una bandera. */}
-                    {r.etiqueta.bandera && <path className="ramas-asta" d={`M ${r.punta.x} ${r.punta.y} V ${r.etiqueta.y + 2} H ${r.lado > 0 ? r.etiqueta.x : r.etiqueta.x + r.etiqueta.ancho}`} />}
+                    {r.etiqueta.bandera && !r.etiqueta.aMedida && <path className="ramas-asta" d={`M ${r.punta.x} ${r.punta.y} V ${r.etiqueta.y + 2} H ${r.lado > 0 ? r.etiqueta.x : r.etiqueta.x + r.etiqueta.ancho}`} />}
                     {/* Con las micros dentro de la tarjeta, la rama no repite hojas. */}
                     {/* Cerca de la línea que va a la tarjeta, la hoja crece hacia el otro
                         lado: antes se montaba sobre esa línea (dueño, 20 dic: «corte
