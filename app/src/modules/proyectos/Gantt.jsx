@@ -1853,8 +1853,8 @@ export default function Gantt({
               </div>
             )}
           >
-            <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma">
-              <IconMasAcciones aria-hidden="true" /> <span className="gantt-barra-texto-opcional">Acciones</span>
+            <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma" title="Acciones: plan inicial, importar y exportar">
+              <IconMasAcciones aria-hidden="true" />
             </button>
           </Popover>
         )}
@@ -2078,7 +2078,7 @@ export default function Gantt({
                       )}
                       {f.agrupador
                         ? <span className="gantt-stage-meta tnum">{f.actividades} {f.actividades === 1 ? 'fila' : 'filas'}</span>
-                        : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}. ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>}
+                        : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}. ${f.avance ?? 0}% completado`}>{f.avance > 0 ? `${f.avance}%` : ''}</span>}
                     </div>
                     <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"

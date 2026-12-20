@@ -53,6 +53,11 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
   }
 
   const carrilAnterior = new Map();
+  // Lo que se vio la semana anterior y sigue en esta conserva su lugar arriba
+  // (dueño, 20 dic: una barra que cruza de semana «se parte y pareciera que
+  // fueran 2 eventos»). Sin esto, las micros de la semana nueva le ganaban el
+  // carril y la continuación se iba al «+N más».
+  const vistoAntes = new Set();
   const ocultosPorDia = new Map();
   const segmentos = [];
   let totalCarriles = 0;
@@ -67,8 +72,10 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       for (let columna = desde; columna <= hasta; columna += 1) if (ocupado[carril]?.[columna]) return false;
       return true;
     };
+    const sigue = (segmento) => (segmento.continuaAntes && vistoAntes.has(segmento.evento.id) ? 1 : 0);
     const candidatos = porSemana.get(semana).sort((a, b) =>
-      prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
+      sigue(b) - sigue(a)
+      || prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
       || Number(b.continuaAntes) - Number(a.continuaAntes)
       || a.columnaInicio - b.columnaInicio
       || b.dias - a.dias
@@ -88,8 +95,37 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril);
       else carrilAnterior.delete(segmento.evento.id);
 
+      if (segmento.continuaDespues && carril < maxSemana) vistoAntes.add(segmento.evento.id);
+      else vistoAntes.delete(segmento.evento.id);
+
+      // Una barra de varios días que no cabe desde su inicio se muestra desde
+      // el primer día en que sí cabe, con ‹ (antes quedaba oculta entera y los
+      // días siguientes decían «+3 más» sobre una celda vacía).
+      let desde = segmento.columnaInicio;
+      let carrilVisible = carril;
+      if (carril >= maxSemana && segmento.columnaFin > segmento.columnaInicio) {
+        for (let columna = segmento.columnaInicio + 1; columna <= segmento.columnaFin && carrilVisible >= maxSemana; columna += 1) {
+          for (let intento = 0; intento < maxSemana; intento += 1) {
+            if (libre(intento, columna, segmento.columnaFin)) { carrilVisible = intento; desde = columna; break; }
+          }
+        }
+        if (carrilVisible < maxSemana) {
+          ocupado[carrilVisible] ??= [];
+          for (let columna = desde; columna <= segmento.columnaFin; columna += 1) ocupado[carrilVisible][columna] = true;
+        }
+      }
+
       if (carril < maxSemana) segmentos.push({ ...segmento, carril });
-      else {
+      else if (carrilVisible < maxSemana) {
+        segmentos.push({
+          ...segmento, carril: carrilVisible, columnaInicio: desde, dias: segmento.columnaFin - desde + 1,
+          inicio: dias[semana * 7 + desde - 1] ?? segmento.inicio, continuaAntes: true, recortado: true,
+        });
+        for (let columna = segmento.columnaInicio; columna < desde; columna += 1) {
+          const fecha = dias[semana * 7 + columna - 1];
+          if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);
+        }
+      } else {
         for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) {
           const fecha = dias[semana * 7 + columna - 1];
           if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);

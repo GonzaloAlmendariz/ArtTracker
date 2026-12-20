@@ -188,8 +188,8 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     // Borde 1 + relleno 10, título, 4, fila de quién y cuándo (20), relleno 10 + borde 1.
     let total = 11 + lineas(m.nombre, cTitulo, 6).length * 18 + 4 + 20 + 11;
     const piezas = conMicros ? piezasDe(m) : [];
-    // Cada micro: 4 + nombre + 14 de fecha + 4 (recogido, al menos 44 para el dedo).
-    if (piezas.length) total += 6 + piezas.reduce((n, t) => n + Math.max(angosto ? 44 : 0, lineas(t, cFila, 6).length * 15 + 22), 0);
+    // Cada micro: 4 + nombre + 1 + 16 de quién y fecha + 4 (recogido, al menos 44 para el dedo).
+    if (piezas.length) total += 6 + piezas.reduce((n, t) => n + Math.max(angosto ? 44 : 0, lineas(t, cFila, 6).length * 15 + 25), 0);
     return total;
   };
   const anchoTarjetaBase = M.alcance - BANDERA_X - 14;

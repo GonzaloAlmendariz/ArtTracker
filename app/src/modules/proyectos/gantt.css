@@ -1775,7 +1775,7 @@
    nombre sigue en su etiqueta accesible) y la barra no salta a otra fila.
    1080 px: con el riel de secciones abierto, una ventana de 1180 deja 1052 px
    y «Opciones» quedaba fuera de la ventana. */
-@container page-frame (max-width: 1080px) {
+@container page-frame (max-width: 1120px) {
   .gantt-filtro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .gantt-barra .gantt-owner-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
   /* Cartera (con filtro de proyecto): el responsable pasa a «Opciones ›
@@ -1885,7 +1885,7 @@
 .gantt-filtros-limpiar { justify-self: start; }
 .gantt-filtros-panel .gantt-legend { padding-top: var(--space-2); border-top: 1px solid var(--border); }
 
-@container page-frame (max-width: 1080px) {
+@container page-frame (max-width: 1120px) {
   .gantt-barra.con-filtro-proyecto .gantt-filtros-panel > section.gantt-opciones-filtrar { display: grid; }
 }
 @container page-frame (max-width: 860px) {
@@ -1897,6 +1897,10 @@
 @container page-frame (max-width: 1080px) {
   .gantt-barra .gantt-barra-texto-opcional { display: none; }
 }
+/* Barra en una fila (20 dic, «más elegante y mejor distribuida»): «Acciones»
+   es un botón cuadrado de tres puntos al final, y el separador respira igual
+   que los grupos. */
+.gantt-toolbar.gantt-barra .gantt-acciones-disparador { width: var(--gantt-toolbar-control); padding: 0; justify-content: center; }
 .gantt-toolbar.gantt-barra { flex-wrap: wrap; row-gap: var(--space-1); overflow: visible; }
 /* La barra ocupa todo su ancho: filtros a la izquierda y, al borde derecho,
    hoy, fechas, escala y acciones. El espacio del medio es el que crece (la
@@ -1904,6 +1908,18 @@
 .gantt-barra-derecha {
   display: flex; align-items: center; gap: var(--space-2);
   flex: none; margin-inline-start: auto;
+}
+/* iPad y ventanas angostas (20 dic): cuando la barra pasa a dos filas, la
+   segunda ocupa todo el ancho y se reparte: hoy y fechas a la izquierda,
+   escala y «⋯» al borde derecho. Antes quedaba un hueco a la izquierda. */
+@media (min-width: 768px) {
+  @container page-frame (max-width: 980px) {
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha { flex: 1 1 100%; margin-inline-start: 0; }
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha > .gantt-escala { margin-inline-start: auto; }
+    /* Con la fila entera hay lugar para decir «Hoy» y las fechas visibles. */
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha .gantt-barra-texto-opcional,
+    .gantt-toolbar.gantt-barra > .gantt-barra-derecha .gantt-ventana .tnum { display: inline; }
+  }
 }
 
 /* M11: los rombos (entregables y fecha final) llegan con escala al aparecer.
@@ -2248,20 +2264,27 @@
    o tocar sigue siendo sobre la barra. */
 .gantt-marca {
   position: absolute; top: 50%; left: var(--x);
-  width: 8px; height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 7px; height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--p-color) 78%, var(--text));
-  background: var(--surface-paper);
+  border: 0;
+  background: color-mix(in srgb, var(--p-color) 62%, var(--text));
+  opacity: .55;
   pointer-events: none;
 }
+.gantt-marca.estado-hecha, .gantt-marca.estado-en_curso, /* La entrega: rombo con borde; lleno al entregarse. */
+.gantt-marca.es-entrega.estado-hecha { background: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text)); }
+.gantt-marca.es-entrega { opacity: 1; }
+/* 20 dic: la marca pendiente era un aro hueco de trazo oscuro que se leía
+   como casilla por marcar; ahora es un punto suave del tono del proyecto. */
 .gantt-marca.estado-hecha { background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
-.gantt-marca.estado-en_curso { background: color-mix(in srgb, var(--p-color) 40%, var(--surface-paper)); }
+.gantt-marca.estado-en_curso { background: color-mix(in srgb, var(--p-color) 70%, var(--text)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-color) 25%, transparent); }
 .gantt-marca.es-entrega {
   width: 10px; height: 10px; margin: -5px 0 0 -5px;
   border-radius: 2px;
   transform: rotate(45deg);
-  border-color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+  border: 1.5px solid color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+  background: var(--surface-paper);
 }
 .gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca { border-color: var(--surface-paper); background: transparent; }
 .gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-marca.estado-hecha { background: var(--surface-paper); }

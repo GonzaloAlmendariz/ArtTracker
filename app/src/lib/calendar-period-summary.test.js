@@ -83,8 +83,10 @@ test('reserva los carriles visibles para compromisos de mayor prioridad', () => 
 
   const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 3 });
 
-  assert.deepEqual(layout.segmentos.map((segmento) => segmento.evento.id), ['reunion', 'cierre', 'macro']);
-  assert.deepEqual(layout.segmentos.map((segmento) => segmento.carril), [0, 1, 2]);
+  // La fase no cabe desde el lunes: se ve desde el jueves, donde hay lugar (20 dic).
+  assert.deepEqual(layout.segmentos.map((segmento) => segmento.evento.id), ['reunion', 'cierre', 'macro', 'fase']);
+  assert.deepEqual(layout.segmentos.map((segmento) => segmento.carril), [0, 1, 2, 0]);
+  assert.equal(layout.segmentos[3].columnaInicio, 4);
   assert.equal(layout.ocultos.find((item) => item.fecha === dias[2])?.cantidad, 1);
 });
 
@@ -115,4 +117,38 @@ test('priorizarLayoutCalendario acepta un tope de carriles por semana', () => {
   const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: (semana) => (semana === 0 ? 1 : 2) });
   assert.equal(layout.segmentos.filter((s) => s.semana === 0).length, 1);
   assert.equal(layout.segmentos.filter((s) => s.semana === 1).length, 2);
+});
+
+test('una barra que se vio la semana anterior sigue arriba en la siguiente, aunque lleguen micros (20 dic)', () => {
+  const dias = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 14).padStart(2, '0')}`);
+  const macro = evento('macro', 'macro', dias[4], dias[8]);
+  const base = {
+    segmentos: [
+      { semana: 0, columnaInicio: 5, columnaFin: 7, dias: 3, continuaDespues: true, evento: macro },
+      { semana: 1, columnaInicio: 1, columnaFin: 2, dias: 2, continuaAntes: true, evento: macro },
+      { semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1, evento: evento('micro-a', 'micro', dias[7]) },
+      { semana: 1, columnaInicio: 1, columnaFin: 1, dias: 1, evento: evento('micro-b', 'micro', dias[7]) },
+    ],
+  };
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 2 });
+  const sigue = layout.segmentos.find((s) => s.semana === 1 && s.evento.id === 'macro');
+  assert.ok(sigue, 'la continuación se ve');
+  assert.equal(sigue.carril, 0);
+});
+
+test('una barra que no cabe desde su inicio se ve desde el primer día con lugar (20 dic)', () => {
+  const dias = Array.from({ length: 7 }, (_, i) => `2026-12-${String(i + 21).padStart(2, '0')}`);
+  const base = {
+    segmentos: [
+      { semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento('a', 'micro', dias[2]) },
+      { semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento('b', 'micro', dias[2]) },
+      { semana: 0, columnaInicio: 3, columnaFin: 7, dias: 5, evento: evento('larga', 'macro', dias[2], dias[6]) },
+    ],
+  };
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 2 });
+  const larga = layout.segmentos.find((s) => s.evento.id === 'larga');
+  assert.ok(larga, 'la barra se ve');
+  assert.equal(larga.columnaInicio, 4);
+  assert.equal(larga.continuaAntes, true);
+  assert.deepEqual(layout.ocultos.map((o) => [o.fecha, o.cantidad]), [[dias[2], 1]]);
 });
