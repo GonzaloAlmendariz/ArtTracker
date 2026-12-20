@@ -1,0 +1,9 @@
+/* Ícono del paso de una micro (IconoPaso.jsx): borrador = lápiz, revisión =
+   ojo, corrección = llave, final = sello, envío = flecha; cada uno con su tono. */
+span.icono-paso { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); flex: none; color: var(--paso); }
+span.icono-paso > svg { flex: none; width: var(--paso-tam, 12px); height: var(--paso-tam, 12px); }
+.icono-paso.es-borrador { --paso: var(--text-soft); }
+.icono-paso.es-revision { --paso: var(--info-fg); }
+.icono-paso.es-correccion { --paso: var(--warn-fg); }
+.icono-paso.es-final { --paso: var(--success-fg); }
+.icono-paso.es-envio { --paso: var(--primary); }

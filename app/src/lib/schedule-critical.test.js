@@ -43,3 +43,24 @@ test('declara una red cíclica como no calculable', () => {
   assert.equal(analisis.items.get('macro:a').holgura, null);
   assert.equal(analisis.criticas, 0);
 });
+
+test('marca la dependencia que apunta hacia atrás en el tiempo, aun sin fecha final', () => {
+  const macros = [
+    { id: 'a', inicio: '2026-07-06', fin: '2026-07-10', estado: 'pendiente' },
+    { id: 'b', inicio: '2026-07-01', fin: '2026-07-03', estado: 'pendiente', predecesoraClave: 'macro:a' },
+    { id: 'c', inicio: '2026-07-10', fin: '2026-07-12', estado: 'pendiente', predecesoraClave: 'macro:a' },
+  ];
+  const analisis = analizarRutaCritica({ id: 'p-2' }, macros, []);
+  assert.equal(analisis.atras.get('macro:b'), 'macro:a');
+  assert.equal(analisis.atras.has('macro:c'), false, 'pisar el último día no es ir hacia atrás');
+});
+
+test('sin fecha final igual entrega los vínculos para dibujar sus flechas', () => {
+  const macros = [
+    { id: 'a', inicio: '2026-07-06', fin: '2026-07-10' },
+    { id: 'b', inicio: '2026-07-01', fin: '2026-07-03', predecesoraClave: 'macro:a' },
+  ];
+  const analisis = analizarRutaCritica({ id: 'p-3' }, macros, []);
+  assert.equal(analisis.items.size, 0);
+  assert.equal(analisis.nodos.get('macro:b').predecesoraClave, 'macro:a');
+});

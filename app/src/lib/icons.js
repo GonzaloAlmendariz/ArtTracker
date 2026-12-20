@@ -195,4 +195,11 @@ export {
   TriangleAlert as IconMarcaAdvertencia,
   Siren as IconMarcaUrgente,
   Tag as IconMarca,
+  // Paso de una micro en el cronograma (lib/tipo-micro.js).
+  PenLine as IconPasoBorrador,
+  Eye as IconPasoRevision,
+  Wrench as IconPasoCorreccion,
+  BadgeCheck as IconPasoFinal,
+  SendHorizontal as IconPasoEnvio,
+  TriangleAlert as IconDependenciaAtras,
 } from 'lucide-react';

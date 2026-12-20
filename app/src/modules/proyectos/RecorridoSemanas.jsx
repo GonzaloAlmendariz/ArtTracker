@@ -8,6 +8,8 @@ import { fmtCorto, lunesDe } from '../../lib/domain.js';
 import { semanaDeInicio } from '../../lib/recorrido.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import PersonaGantt from './PersonaGantt.jsx';
+import IconoPaso from './IconoPaso.jsx';
+import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import './recorrido.css';
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -77,6 +79,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
                     <span className="recorrido-dia tnum">{diaCorto(hito.fecha)}</span>
                     <i className="recorrido-marca" aria-hidden="true" />
                     <span className="recorrido-texto">
+                      {hito.tipo === 'micro' && <IconoPaso tipo={tipoDeMicro(hito.nombre)} className="recorrido-paso" />}
                       {verbo && <b>{verbo} </b>}
                       <span className="recorrido-nombre">{nombre}</span>
                       {extra && <span className="recorrido-extra">{extra}</span>}
