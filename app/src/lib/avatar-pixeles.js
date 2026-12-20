@@ -1,6 +1,6 @@
 // Avatares de píxeles: cada persona arma el suyo eligiendo peinado (15
 // estilos, sin dividir por género), accesorio y colores de pelo, piel, ojos y
-// ropa. Sin dibujar: pedido del dueño, 16 dic, para que sea simple y elegante.
+// ropa, y si quiere piezas de fantasía (orejas, tocado, alas y marcas). Sin dibujar: pedido del dueño, 16 dic, para que sea simple y elegante.
 // El personaje es de 24×24 (16 dic: «más definición») con una paleta fija y
 // dos tonos más de cada color. Se guarda como texto de 576 caracteres, uno por
 // celda (fila por fila) del ALFABETO: «0» es transparente, «1»…«f» los colores
@@ -163,22 +163,76 @@ const ACCESORIOS = {
   collar: capa(['.........Y....Y.........', '..........YYYY..........', '...........YY...........'], 20),
   vincha: capa(['....VVVVVVVVVVVVVVVV....', '....dddddddddddddddd....'], 5),
 };
+// Piezas de fantasía (pedido del dueño, 20 dic: que alguien pueda ser hada,
+// elfo, minotauro o androide combinando piezas, sin presets). Las simétricas
+// se escriben por la mitad izquierda (12 celdas) y se reflejan.
+const espejo = (mitades, desde = 0) => capa(mitades.map((m) => m + [...m].reverse().join('')), desde);
+// Orejas: encima del peinado, para que asomen entre el pelo.
+const OREJAS = {
+  humanas: capa([]),
+  elficas: espejo(['.S..........', '.SS.........', '..SN........', '..SNS.......', '...SS.......', '...S........'], 8),
+  felinas: espejo(['.....H......', '.....HH.....', '.....HNH....', '....HNNHH...', '....HHHHH...'], 1),
+  silvestres: espejo(['..SS........', 'SSNS........', '.SSS........'], 10),
+};
+// Tocado: lo que nace o flota sobre la cabeza.
+const TOCADOS = {
+  ninguno: capa([]),
+  cuernos: espejo(['...q........', '..QQ........', '..QQ........', '..QQQ.......', '...QQQQ.....', '.....qQ.....'], 1),
+  cuernecillos: espejo(['.......q....', '.......Q....', '......QQ....', '......qQ....']),
+  antenas: espejo(['......RR....', '......RR....', '.......G....', '.......G....'], 1),
+  aureola: capa(['.......YZZYYYYYY........', '......y..........y......']),
+  corona: capa(['.......Y...YY...Y.......', '.......YY..YY..YY.......', '.......YYZZYYYYYY.......', '.......YYVYYYYVYY.......', '.......yyyyyyyyyy.......'], 1),
+};
+// Alas: detrás de todo; solo se pintan donde no hay nada más.
+const ALAS = {
+  ninguna: capa([]),
+  libelula: espejo(['.....ppp....', '...ppPPPp...', '..pPPOPPp...', '.pPPOPPp....', 'pPPOPPp.....', 'pPOPPp......', 'pPOPp.......',
+    'pPPPp.......', '.pPp........', '..pp........', '.pPp........', 'pPOPp.......', 'pPOPp.......', 'pPPOp.......', '.pPPp.......',
+    '..pp........'], 1),
+  plumaje: espejo(['......ff....', '....ffFFf...', '..ffFFFFf...', '.fFFFFFf....', 'fFFFFFf.....', 'fFFFFf......', 'fFfFFf......',
+    'fFFfFf......', 'fFFFf.......', '.fFfF.......', '.fFFf.......', '..fFf.......', '..fF........', '...f........'], 1),
+  nocturnas: espejo(['.....U......', '....UuU.....', '...UuuuU....', '..UuuuuU....', '.UuuuuU.....', 'UuuuuU......', 'UuuuuU......',
+    'UuuuU.......', 'UuUuU.......', 'U.U.U.......'], 1),
+};
+// Marcas: sobre la piel que queda a la vista.
+const MARCAS = {
+  ninguna: capa([]),
+  hocico: capa(['.........JJJJJJ.........', '........JJjJJjJJ........', '........JJJJJJJJ........', '.........JmMMmJ.........'], 14),
+  circuitos: capa(['...........RR...........', ...Array(5).fill(_), '.....N............N.....', '.....NN..........NN.....',
+    '......N..........N......', _, '.......N........N.......'], 7),
+  pecas: capa(['......N.N.....N.N.......', '.......N.......N........'], 13),
+  destellos: capa(['......Z..........Z......', '.....ZYZ........ZYZ.....', '......Z..........Z......'], 12),
+};
 // Las capas, en el orden en que se pintan, ya como filas de letras.
-export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS };
+export const CAPAS_AVATAR = { CARA, PEINADOS, ACCESORIOS, OREJAS, TOCADOS, ALAS, MARCAS };
 const colores = (lista) => lista.map(([valor, nombre]) => ({ valor, nombre }));
 export const OPCIONES_AVATAR = {
   peinado: PEINADOS.map((p, i) => ({ valor: i + 1, nombre: p.nombre })),
-  pelo: colores([['1', 'Negro'], ['2', 'Castaño'], ['8', 'Rubio'], ['9', 'Cobrizo'], ['a', 'Gris'], ['e', 'Morado'], ['b', 'Azul']]),
-  piel: colores([['3', 'Tono 1'], ['4', 'Tono 2'], ['5', 'Tono 3'], ['6', 'Tono 4'], ['7', 'Tono 5']]),
-  ojos: colores([['1', 'Negros'], ['2', 'Café'], ['b', 'Azules'], ['c', 'Verdes'], ['a', 'Grises']]),
+  pelo: colores([['1', 'Negro'], ['2', 'Castaño'], ['8', 'Rubio'], ['9', 'Cobrizo'], ['a', 'Gris'], ['f', 'Platino'], ['e', 'Morado'], ['b', 'Azul'], ['c', 'Verde']]),
+  // Los cinco tonos humanos y, después, los de fantasía.
+  piel: colores([['3', 'Tono 1'], ['4', 'Tono 2'], ['5', 'Tono 3'], ['6', 'Tono 4'], ['7', 'Tono 5'],
+    ['f', 'Marfil'], ['a', 'Plata'], ['c', 'Musgo'], ['b', 'Marea'], ['e', 'Lavanda'], ['9', 'Cobre'], ['2', 'Nogal']]),
+  ojos: colores([['1', 'Negros'], ['2', 'Café'], ['b', 'Azules'], ['c', 'Verdes'], ['a', 'Grises'], ['e', 'Violeta'], ['8', 'Ámbar'], ['d', 'Carmesí']]),
   accesorio: [
     { valor: 'ninguno', nombre: 'Sin accesorio' }, { valor: 'lentes', nombre: 'Lentes' }, { valor: 'barba', nombre: 'Barba' }, { valor: 'sol', nombre: 'Lentes de sol' },
     { valor: 'audifonos', nombre: 'Audífonos' }, { valor: 'aretes', nombre: 'Aretes' }, { valor: 'collar', nombre: 'Collar' },
     { valor: 'vincha', nombre: 'Vincha' },
   ],
   ropa: colores([['b', 'Azul'], ['c', 'Verde'], ['d', 'Terracota'], ['e', 'Morado'], ['8', 'Mostaza'], ['1', 'Negro'], ['f', 'Crema']]),
+  marcas: [{ valor: 'ninguna', nombre: 'Sin marcas' }, { valor: 'pecas', nombre: 'Pecas' }, { valor: 'destellos', nombre: 'Destellos' },
+    { valor: 'hocico', nombre: 'Hocico' }, { valor: 'circuitos', nombre: 'Circuitos' }],
+  orejas: [{ valor: 'humanas', nombre: 'Humanas' }, { valor: 'elficas', nombre: 'Élficas' }, { valor: 'felinas', nombre: 'Felinas' },
+    { valor: 'silvestres', nombre: 'Silvestres' }],
+  tocado: [{ valor: 'ninguno', nombre: 'Sin tocado' }, { valor: 'cuernos', nombre: 'Cuernos' }, { valor: 'cuernecillos', nombre: 'Cuernecillos' },
+    { valor: 'antenas', nombre: 'Antenas' }, { valor: 'aureola', nombre: 'Aureola' }, { valor: 'corona', nombre: 'Corona' }],
+  alas: [{ valor: 'ninguna', nombre: 'Sin alas' }, { valor: 'libelula', nombre: 'Libélula' }, { valor: 'plumaje', nombre: 'Plumaje' },
+    { valor: 'nocturnas', nombre: 'Nocturnas' }],
 };
-export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio'];
+export const RASGOS = ['peinado', 'pelo', 'piel', 'ojos', 'ropa', 'accesorio', 'marcas', 'orejas', 'tocado', 'alas'];
+// Rasgos que llegaron después: un avatar guardado antes no los trae y toma
+// el primero (sin pieza).
+const POR_OMISION = { accesorio: 'ninguno', marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', alas: 'ninguna' };
+export const RASGOS_FANTASIA = ['orejas', 'tocado', 'alas', 'marcas'];
 export const colorDe = (valor) => PALETA[parseInt(valor, 16)] ?? null;
 
 // Rasgos limpios o null si alguno no es una opción.
@@ -186,8 +240,7 @@ export function rasgosValidos(rasgos) {
   if (!rasgos || typeof rasgos !== 'object') return null;
   const limpios = {};
   for (const r of RASGOS) {
-    // Los avatares guardados antes de los accesorios no traen uno.
-    const valor = r === 'accesorio' && rasgos[r] == null ? 'ninguno' : rasgos[r];
+    const valor = rasgos[r] == null && r in POR_OMISION ? POR_OMISION[r] : rasgos[r];
     if (!OPCIONES_AVATAR[r].some((o) => o.valor === valor)) return null;
     limpios[r] = valor;
   }
@@ -202,14 +255,33 @@ export function construirAvatar(rasgos) {
     S: r.piel, N: sombraDe(r.piel), W: r.piel === '6' || r.piel === '7' ? 'f' : r.piel, E: r.ojos, B: sombraDe(r.pelo), M: 'd', T: r.ropa, H: r.pelo, h: sombraDe(r.pelo),
     C: r.ropa, c: sombraDe(r.ropa), A: '1', G: 'a', Y: '8', V: 'd', d: sombraDe('d'),
     L: luzDe(r.pelo), I: 'f', m: sombraDe('d'), t: sombraDe(r.ropa), k: luzDe(r.ropa), Z: luzDe('8'),
+    // Fantasía: J/j hocico (luz y sombra de la piel), Q/q cuerno, R brillo del
+    // ojo (antenas, circuitos), y dorado en sombra, P/p/O ala de libélula,
+    // F/f plumas, U/u ala nocturna.
+    J: luzDe(r.piel), j: sombraDe(r.piel), Q: 'f', q: sombraDe('f'), R: luzDe(r.ojos), y: sombraDe('8'),
+    P: luzDe('b'), p: 'b', O: luzDe('f'), F: 'f', f: 'a', U: '1', u: sombraDe('e'),
   };
   const cara = CARA.join('');
   const pelo = PEINADOS[r.peinado - 1].filas.join('');
   const extra = ACCESORIOS[r.accesorio].join('');
+  const orejas = OREJAS[r.orejas].join('');
+  const tocado = TOCADOS[r.tocado].join('');
+  const alas = ALAS[r.alas].join('');
+  const marcas = MARCAS[r.marcas].join('');
   const letras = [];
   // La vincha no se pinta encima de una gorra.
   const tapada = (i) => r.accesorio === 'vincha' && 'Cc'.includes(pelo[i]);
-  for (let i = 0; i < CELDAS_AVATAR; i += 1) letras.push(extra[i] !== '.' && !tapada(i) ? extra[i] : pelo[i] !== '.' ? pelo[i] : cara[i]);
+  // De abajo arriba: alas, cara, marcas (solo en la piel a la vista), peinado,
+  // orejas, tocado y accesorio.
+  for (let i = 0; i < CELDAS_AVATAR; i += 1) {
+    let letra = alas[i];
+    if (cara[i] !== '.') letra = marcas[i] !== '.' ? marcas[i] : cara[i];
+    if (pelo[i] !== '.') letra = pelo[i];
+    if (orejas[i] !== '.') letra = orejas[i];
+    if (tocado[i] !== '.') letra = tocado[i];
+    if (extra[i] !== '.' && !tapada(i)) letra = extra[i];
+    letras.push(letra);
+  }
   const vacia = (x, y) => x >= 0 && x < TAM_AVATAR && y >= 0 && y < TAM_AVATAR && letras[y * TAM_AVATAR + x] === '.';
   let px = '';
   for (let i = 0; i < CELDAS_AVATAR; i += 1) {
@@ -218,7 +290,7 @@ export function construirAvatar(rasgos) {
     const x = i % TAM_AVATAR;
     const y = Math.floor(i / TAM_AVATAR);
     const borde = valor !== '0' && (vacia(x - 1, y) || vacia(x + 1, y) || vacia(x, y - 1) || vacia(x, y + 1));
-    const bajoPelo = letra === 'S' && y > 0 && 'HhCc'.includes(letras[i - TAM_AVATAR]);
+    const bajoPelo = letra === 'S' && y > 0 && 'HhCcQq'.includes(letras[i - TAM_AVATAR]);
     px += (borde || bajoPelo) && indice(valor) < 16 ? sombraDe(valor) : valor;
   }
   return px;
@@ -237,8 +309,15 @@ export const nombreDeOpcion = (rasgo, valor) => OPCIONES_AVATAR[rasgo]?.find((o)
 const elegir = (opciones, azar) => opciones[Math.floor(azar() * opciones.length) % opciones.length];
 // Al azar, la ropa (y la gorra) nunca del mismo color que el pelo, para que
 // no se fundan.
+// Las piezas de fantasía y los tonos de piel no humanos salen una de cada
+// cuatro veces: «Al azar» sigue dando sobre todo personas.
+const PIEL_HUMANA = OPCIONES_AVATAR.piel.slice(0, 5);
 export function rasgosAlAzar(azar = Math.random) {
   const rasgos = Object.fromEntries(RASGOS.map((r) => [r, elegir(OPCIONES_AVATAR[r], azar).valor]));
+  if (azar() >= 0.25) {
+    for (const r of RASGOS_FANTASIA) rasgos[r] = OPCIONES_AVATAR[r][0].valor;
+    rasgos.piel = elegir(PIEL_HUMANA, azar).valor;
+  }
   if (rasgos.ropa === rasgos.pelo) rasgos.ropa = elegir(OPCIONES_AVATAR.ropa.filter((o) => o.valor !== rasgos.pelo), azar).valor;
   return rasgos;
 }

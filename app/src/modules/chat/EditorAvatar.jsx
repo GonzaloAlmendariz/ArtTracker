@@ -1,8 +1,8 @@
 // «Tu avatar»: cada persona arma su personaje de píxeles. A la izquierda (o
-// arriba en el celular) la vista grande con «Al azar»; a la derecha, tres
-// pestañas: Rostro (piel y ojos), Pelo (peinado con flechas y color) y Estilo
-// (ropa y accesorio con flechas). Sin dibujar y sin dividir por género
-// (pedidos del dueño, 16 dic).
+// arriba en el celular) la vista grande con «Al azar»; a la derecha, cuatro
+// pestañas: Rostro (piel, ojos y marcas), Pelo (peinado con flechas y color),
+// Estilo (ropa y accesorio con flechas) y Fantasía (orejas, tocado y alas).
+// Sin dibujar y sin dividir por género (pedidos del dueño, 16 dic).
 import { useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -15,9 +15,13 @@ import Avatar, { AvatarPixeles } from './Avatar.jsx';
 import { useChat } from './chat-contexto.jsx';
 
 const PESTANAS = [
-  { id: 'rostro', titulo: 'Rostro', partes: [{ rasgo: 'piel', titulo: 'Piel' }, { rasgo: 'ojos', titulo: 'Ojos' }] },
+  { id: 'rostro', titulo: 'Rostro', partes: [{ rasgo: 'piel', titulo: 'Piel' }, { rasgo: 'ojos', titulo: 'Ojos' }, { rasgo: 'marcas', titulo: 'Marcas', flechas: true }] },
   { id: 'pelo', titulo: 'Pelo', partes: [{ rasgo: 'peinado', titulo: 'Peinado', flechas: true }, { rasgo: 'pelo', titulo: 'Color' }] },
   { id: 'estilo', titulo: 'Estilo', partes: [{ rasgo: 'ropa', titulo: 'Ropa' }, { rasgo: 'accesorio', titulo: 'Accesorio', flechas: true }] },
+  // Piezas sueltas para salir de lo humano (20 dic): se combinan con todo lo
+  // demás; no hay personajes armados.
+  { id: 'fantasia', titulo: 'Fantasía', partes: [{ rasgo: 'orejas', titulo: 'Orejas', flechas: true }, { rasgo: 'tocado', titulo: 'Tocado', flechas: true },
+    { rasgo: 'alas', titulo: 'Alas', flechas: true }] },
 ];
 
 function Flechas({ rasgo, titulo, valor, onCambiar }) {

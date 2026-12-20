@@ -44,6 +44,8 @@ test('los rasgos arman el personaje: cada estilo, accesorio y color da uno váli
   assert.equal(nombreDeOpcion('accesorio', 'sol'), 'Lentes de sol');
   const { accesorio, ...antiguo } = base;
   assert.equal(rasgosValidos(antiguo).accesorio, 'ninguno', 'los guardados antes de los accesorios siguen valiendo');
+  assert.equal(construirAvatar(antiguo), construirAvatar({ ...base, marcas: 'ninguna', orejas: 'humanas', tocado: 'ninguno', alas: 'ninguna' }),
+    'los guardados antes de la fantasía se ven igual');
   assert.notEqual(construirAvatar({ ...base, accesorio: 'sol' })[12 * 24 + 9], 'b', 'los lentes de sol tapan el ojo');
 });
 
@@ -74,4 +76,30 @@ test('la clave del avatar es la persona, o coordinación sin persona', () => {
   assert.equal(claveDeAvatar({ personaId: 'r1' }), 'r1');
   assert.equal(claveDeAvatar({ autorId: 'r2' }), 'r2');
   assert.equal(claveDeAvatar({}), 'coordinacion');
+});
+
+test('fantasía: cada pieza cambia el dibujo y se combina con las demás', () => {
+  const base = { peinado: 1, pelo: '1', piel: '4', ojos: 'b', ropa: 'c', accesorio: 'ninguno' };
+  const humano = construirAvatar(base);
+  for (const r of ['marcas', 'orejas', 'tocado', 'alas']) {
+    for (const o of OPCIONES_AVATAR[r].slice(1)) assert.notEqual(construirAvatar({ ...base, [r]: o.valor }), humano, `${r}=${o.valor}`);
+  }
+  const minotauro = construirAvatar({ ...base, peinado: 13, piel: '2', orejas: 'silvestres', tocado: 'cuernos', marcas: 'hocico' });
+  assert.ok(avatarValido(minotauro));
+  assert.equal(minotauro[4 * 24 + 3], 'f', 'el cuerno es marfil');
+  const hada = construirAvatar({ ...base, alas: 'libelula' });
+  assert.notEqual(hada[12 * 24 + 1], '0', 'el ala ocupa el costado vacío');
+  assert.equal(hada[12 * 24 + 10], humano[12 * 24 + 10], 'el ala va detrás: la cara no cambia');
+  assert.equal(construirAvatar({ ...base, alas: 'dragon' }), null);
+});
+
+test('«Al azar» da sobre todo personas: la fantasía sale a veces', () => {
+  let semilla = 11;
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return (semilla - 1) / 2147483646; };
+  let fantasia = 0;
+  for (let i = 0; i < 400; i += 1) {
+    const r = rasgosAlAzar(azar);
+    if (r.orejas !== 'humanas' || r.tocado !== 'ninguno' || r.alas !== 'ninguna' || r.marcas !== 'ninguna') fantasia += 1;
+  }
+  assert.ok(fantasia > 40 && fantasia < 160, `salió fantasía ${fantasia} de 400`);
 });
