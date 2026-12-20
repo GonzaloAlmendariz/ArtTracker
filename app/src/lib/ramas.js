@@ -193,8 +193,47 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     return total;
   };
   const anchoTarjetaBase = M.alcance - BANDERA_X - 14;
+  // Tarjeta a la medida de sus fechas (dueño, 20 dic: «no es precisa con las
+  // fechas»). Con las micros a la vista, la tarjeta de una macro va de su
+  // primer día (abajo, donde nace la rama) a su último día (arriba): una
+  // banda de su color a lo largo del borde marca esos días contra la regla.
+  // Cada micro se pone a la altura de sus días; si no cabe, sube lo justo y
+  // una guía fina la une con su día en la banda. El nombre de la macro va
+  // encima de la banda, después de su último día.
+  const aMedida = enBandera && conMicros;
+  const filasDe = (m) => [
+    ...(microsPorMacro.get(m.id) ?? []).map((x) => { const r = rangoMicro(x); return { clave: `micro:${x.id}`, titulo: x.nombre, inicio: r.inicio, fin: r.fin }; }),
+    ...entregables.filter((e) => e.macroId === m.id).map((e) => ({ clave: `entregable:${e.id}`, titulo: `Entrega: ${e.nombre}`, inicio: e.fecha, fin: e.fecha })),
+  ];
+  const tarjetaAMedida = (m, ancho) => {
+    const cTitulo = Math.max(8, Math.floor((ancho - 24) / 8));
+    const cFila = Math.max(8, Math.floor((ancho - 24 - 28) / 6.6));
+    // La rama llega al pie de la tarjeta (el borde de abajo de su primer día).
+    const abajo = y(m.inicio) + pxDia - 3;
+    const bandaArriba = y(m.fin);
+    // De la más temprana (abajo) a la más tardía (arriba).
+    const filas = filasDe(m).map((f) => ({
+      ...f,
+      alto: lineas(f.titulo, cFila, 6).length * 15 + 25,
+      dia: (y(f.fin) + y(f.inicio) + pxDia) / 2,
+    })).sort((p, q) => q.dia - p.dia);
+    let limite = abajo - 6;
+    const pos = new Map();
+    for (const f of filas) {
+      const top = Math.min(f.dia - f.alto / 2, limite - f.alto);
+      pos.set(f.clave, { top, alto: f.alto, dia: f.dia });
+      limite = top - 1;
+    }
+    const cabeza = 11 + lineas(m.nombre, cTitulo, 6).length * 18 + 4 + 20 + 8;
+    const arribaCabeza = Math.min(bandaArriba, limite) - cabeza;
+    return { arriba: arribaCabeza, abajo, bandaArriba, pos };
+  };
   const subidaMinima = (m) => (enBandera ? Math.max(48, altoTarjeta(m, anchoTarjetaBase) + 28) : angosto ? 26 : M.primerAlcance * 0.7);
   const extension = macros.map((m) => {
+    if (aMedida) {
+      const t = tarjetaAMedida(m, anchoTarjetaBase);
+      return { macro: m, ys: y(m.inicio) + pxDia - 1, ye: t.arriba, yeFecha: y(m.fin) + pxDia / 2, techo: t.arriba - 4 };
+    }
     const ys = y(m.inicio) + pxDia / 2;
     const yeFecha = y(m.fin) + pxDia / 2;
     const ye = Math.min(yeFecha, ys - subidaMinima(m));
@@ -321,9 +360,10 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     const alzada = r.ys - ye;
     // Un brazo geométrico: sale de lado, gira 90° con un codo redondo y sube
     // vertical hasta el día que termina.
-    const codo = Math.min(28, alzada * 0.4, Math.abs(xe - x0) * 0.5);
-    const d = `M ${x0} ${r.ys} H ${xe - r.lado * codo} Q ${xe} ${r.ys} ${xe} ${r.ys - codo} V ${ye}`;
-    const control = [{ x: x0, y: r.ys }, { x: xe, y: r.ys }, { x: xe, y: r.ys - codo }, { x: xe, y: ye }];
+    const codo = aMedida ? 0 : Math.min(28, alzada * 0.4, Math.abs(xe - x0) * 0.5);
+    // A la medida: la rama va derecho del tronco a la tarjeta, el día que empieza.
+    const d = aMedida ? `M ${x0} ${r.ys} H ${xe}` : `M ${x0} ${r.ys} H ${xe - r.lado * codo} Q ${xe} ${r.ys} ${xe} ${r.ys - codo} V ${ye}`;
+    const control = [{ x: x0, y: r.ys }, { x: xe, y: r.ys }, { x: xe, y: r.ys - codo }, { x: xe, y: aMedida ? r.ys : ye }];
     const hojas = hojasDe({
       grupo: microsPorMacro.get(m.id) ?? [],
       frutos: entregables.filter((e) => e.macroId === m.id),
@@ -334,7 +374,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       id: m.id, kind: 'macro', nombre: m.nombre, inicio: m.inicio, fin: m.fin,
       estado: m.estado ?? 'pendiente', atrasada: m.estado !== 'hecha' && m.fin < hoy,
       quienes: quienes(m), quienesIds: responsablesDeActividad(m), nota: m.nota ?? '', lado: r.lado,
-      control, d, punta: { x: xe, y: ye }, yBase: r.ys,
+      control, d, punta: { x: xe, y: aMedida ? r.ys : ye }, yBase: r.ys,
       hojas,
       // En angosto el nombre se centra sobre la punta y no se sale del lienzo.
       // La tarjeta de la macro: junto a su punta (recogido, en la columna de nombres).
@@ -342,6 +382,18 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
         const micros = conMicros ? [...hojas].sort((p, q) => p.y - q.y) : [];
         if (angosto) return { x: xNombres, y: ye + 4, ancho: anchoNombres, alto: altoTarjeta(m, anchoNombres), micros };
         const ancho = alcance - BANDERA_X - 14;
+        if (aMedida) {
+          const t = tarjetaAMedida(m, ancho);
+          const x = r.lado > 0 ? xe : xe - ancho;
+          return {
+            x, y: t.arriba + 12, ancho, alto: t.abajo - t.arriba, bandera: true, aMedida: true,
+            banda: { arriba: t.bandaArriba - t.arriba, abajo: t.abajo - t.arriba },
+            micros: micros.map((h) => {
+              const p = t.pos.get(`${h.kind}:${h.id}`);
+              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, dia: p.dia - t.arriba } } : h;
+            }),
+          };
+        }
         return { x: r.lado > 0 ? xe + BANDERA_X : xe - BANDERA_X - ancho, y: ye + 4, ancho, alto: altoTarjeta(m, ancho), micros, bandera: true };
       })(),
     };
@@ -423,6 +475,30 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     final: proyecto.deadline ? { fecha: proyecto.deadline, y: y(proyecto.deadline) } : null,
     y,
   };
+}
+
+// Con las micros a la vista, cada fila de micro (unas 60 px con su nombre en
+// dos o tres líneas) debe caber a la altura de su día: los píxeles por día que
+// hacen falta para que dos micros de días seguidos no se empujen (tope: max).
+export function pxDiaParaMicros(data, proyectoId, { max = 56, caracteres = 21 } = {}) {
+  const ids = new Set(lista(data?.macros).filter((m) => m.proyectoId === proyectoId).map((m) => m.id));
+  const porMacro = new Map();
+  for (const x of lista(data?.micros)) {
+    if (x.proyectoId !== proyectoId || !x.fecha || !ids.has(x.macroId)) continue;
+    const r = rangoMicro(x);
+    const g = porMacro.get(x.macroId) ?? [];
+    g.push({ dia: r.fin, alto: lineas(x.nombre, caracteres, 6).length * 15 + 25 });
+    porMacro.set(x.macroId, g);
+  }
+  let px = 0;
+  for (const g of porMacro.values()) {
+    g.sort((a, b) => (a.dia < b.dia ? -1 : 1));
+    for (let i = 1; i < g.length; i += 1) {
+      const dias = diffDays(g[i - 1].dia, g[i].dia);
+      if (dias > 0) px = Math.max(px, (g[i - 1].alto + g[i].alto) / 2 / dias);
+    }
+  }
+  return Math.min(max, Math.ceil(px));
 }
 
 // Píxeles por día para que el plan entero llene un alto dado.
