@@ -173,8 +173,18 @@
 
 .ramas-regla-fondo { fill: var(--surface-paper); }
 .ramas-regla-finde { fill: color-mix(in srgb, var(--text) 4%, transparent); }
-.ramas-regla-elegido { fill: color-mix(in srgb, var(--ramas-color) 22%, transparent); }
-.ramas-elegido-dias { fill: color-mix(in srgb, var(--ramas-color) 6%, transparent); pointer-events: none; }
+.ramas-regla-elegido rect { fill: color-mix(in srgb, var(--ramas-color) 14%, transparent); }
+.ramas-regla-elegido line { stroke: color-mix(in srgb, var(--ramas-color) 55%, transparent); stroke-width: 1.5; }
+.ramas-regla-zona { fill: transparent; cursor: pointer; }
+/* Lo que se lee en la regla no tapa el toque del día que está debajo. */
+.ramas-regla-dia, .ramas-regla-marca, .ramas-svg-regla .ramas-mes, .ramas-svg-regla .ramas-hoy, .ramas-final-regla { pointer-events: none; }
+.ramas-regla-zona:hover { fill: color-mix(in srgb, var(--ramas-color) 7%, transparent); }
+/* Franja del día elegido: encima de todo, del mismo grosor en todo el ancho. */
+.ramas-franja-dias {
+  position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box;
+  background: color-mix(in srgb, var(--ramas-color) 7%, transparent);
+  border-block: 1.5px solid color-mix(in srgb, var(--ramas-color) 55%, transparent);
+}
 .ramas-regla-marca { stroke: color-mix(in srgb, var(--border) 80%, transparent); stroke-width: 1; }
 .ramas-regla-marca.es-lunes { stroke: var(--text-faint); }
 .ramas-regla-borde { stroke: var(--border); stroke-width: 1; }
