@@ -253,8 +253,8 @@
 .ramas-tarjeta-dia.es-entrega { fill: color-mix(in srgb, var(--ramas-color) 80%, var(--text)); }
 .ramas-tarjeta-guia { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 40%, transparent); stroke-width: 1; stroke-dasharray: 2 2; }
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros { border-top: 0; margin: 0; }
-.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li { position: absolute; left: 8px; right: 6px; }
-.ramas-tarjeta.es-a-medida.es-izquierda .ramas-tarjeta-micros li { left: 6px; right: 8px; }
+.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li { position: absolute; left: 20px; right: 6px; }
+.ramas-tarjeta.es-a-medida.es-izquierda .ramas-tarjeta-micros li { left: 6px; right: 20px; }
 
 /* Bosque (maqueta, 20 dic): todos los proyectos sobre la misma regla. */
 .bosque-cabezas { position: sticky; top: 0; z-index: 4; height: 52px; background: var(--surface-paper); border-bottom: 1px solid var(--border); }
@@ -284,3 +284,6 @@
 .bosque-detalle-grupo + .bosque-detalle-grupo { margin-top: var(--space-2); }
 .bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3.5%, transparent); }
 .bosque-marco .ramas-detalle { z-index: 5; }
+/* Días de cada paso (20 dic): eje con topes, como un boxplot. */
+.ramas-paso-eje { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; }
+.ramas-paso-tope { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; stroke-linecap: round; }

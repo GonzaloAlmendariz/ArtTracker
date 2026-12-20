@@ -159,8 +159,8 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
         <svg className="ramas-tarjeta-dias" width={e.ancho} height={e.alto} aria-hidden="true">
           <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? -0.5 : e.ancho - 2.5} y={e.banda.arriba} width="3" height={Math.max(3, e.banda.abajo - e.banda.arriba)} rx="1.5" />
           {e.micros.filter((h) => h.fila).map((h) => {
-            const xb = rama.lado > 0 ? 1 : e.ancho - 1;
-            const xf = rama.lado > 0 ? 9 : e.ancho - 9;
+            const xb = rama.lado > 0 ? 10 : e.ancho - 10;
+            const xf = rama.lado > 0 ? 16 : e.ancho - 16;
             const yf = h.fila.top + h.fila.alto / 2;
             // La guía solo cuando el día queda fuera de su fila (antes, un
             // ganchito aparecía por pocos píxeles y parecía un error).
@@ -169,7 +169,27 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             return (
               <g key={`d:${h.kind}:${h.id}`}>
                 {fuera && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} L ${xf} ${h.fila.dia} L ${xf} ${yf}`} />}
-                <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />
+                {(() => {
+                  // Los días de cada paso, en una columna propia entre la banda de
+                  // la macro y la fila: desde cuándo puede empezar (o su primer día)
+                  // hasta su fecha, con topes en los extremos como un boxplot.
+                  const xs = rama.lado > 0 ? 10 : e.ancho - 10;
+                  const cierre = h.fila.hasta + (h.fila.paso ?? 0) / 2;
+                  const abajo = h.fila.ventana ?? (h.fila.varios ? h.fila.desde : null);
+                  const clase = `ramas-paso ${entrega ? 'es-entrega' : ''}`.trim();
+                  if (abajo == null) return <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />;
+                  const arriba = h.fila.hasta + 3;
+                  // El tope de abajo nunca sale de la tarjeta (dueño, 20 dic).
+                  const piso = Math.min(abajo - 3, e.alto - 6);
+                  return (
+                    <g className={clase}>
+                      <line className="ramas-paso-eje" x1={xs} x2={xs} y1={arriba} y2={piso} />
+                      <line className="ramas-paso-tope" x1={xs - 4} x2={xs + 4} y1={piso} y2={piso} />
+                      <line className="ramas-paso-tope" x1={xs - 4} x2={xs + 4} y1={arriba} y2={arriba} />
+                      <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xs} cy={cierre} r={entrega ? 3.5 : 3} />
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}
