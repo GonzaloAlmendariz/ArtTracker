@@ -131,15 +131,19 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
           su punto en el día que le toca y, si su fila subió, una guía la une. */}
       {e.aMedida && (
         <svg className="ramas-tarjeta-dias" width={e.ancho} height={e.alto} aria-hidden="true">
-          <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? 0 : e.ancho - 4} y={e.banda.arriba} width="4" height={Math.max(4, e.banda.abajo - e.banda.arriba)} rx="2" />
+          <rect className="ramas-tarjeta-banda" x={rama.lado > 0 ? -0.5 : e.ancho - 2.5} y={e.banda.arriba} width="3" height={Math.max(3, e.banda.abajo - e.banda.arriba)} rx="1.5" />
           {e.micros.filter((h) => h.fila).map((h) => {
-            const xb = rama.lado > 0 ? 2 : e.ancho - 2;
-            const xf = rama.lado > 0 ? 12 : e.ancho - 12;
+            const xb = rama.lado > 0 ? 1 : e.ancho - 1;
+            const xf = rama.lado > 0 ? 9 : e.ancho - 9;
             const yf = h.fila.top + h.fila.alto / 2;
+            // La guía solo cuando el día queda fuera de su fila (antes, un
+            // ganchito aparecía por pocos píxeles y parecía un error).
+            const fuera = h.fila.dia < h.fila.top + 6 || h.fila.dia > h.fila.top + h.fila.alto - 6;
+            const entrega = h.kind === 'entregable' || h.entrega;
             return (
               <g key={`d:${h.kind}:${h.id}`}>
-                {Math.abs(yf - h.fila.dia) > 3 && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} C ${(xb + xf) / 2} ${h.fila.dia}, ${(xb + xf) / 2} ${yf}, ${xf} ${yf}`} />}
-                <circle className="ramas-tarjeta-dia" cx={xb} cy={h.fila.dia} r="3" />
+                {fuera && <path className="ramas-tarjeta-guia" d={`M ${xb} ${h.fila.dia} L ${xf} ${h.fila.dia} L ${xf} ${yf}`} />}
+                <circle className={`ramas-tarjeta-dia ${entrega ? 'es-entrega' : ''}`.trim()} cx={xb} cy={h.fila.dia} r={entrega ? 3.5 : 3} />
               </g>
             );
           })}
