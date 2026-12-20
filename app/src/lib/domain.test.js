@@ -459,3 +459,11 @@ test('fmtSegunAnio omite el año en curso y lo dice si es otro', async () => {
   assert.equal(fmtSegunAnio('2027-01-06', '2026-12-18'), '6 ene 2027');
   assert.equal(fmtSegunAnio('2027-01-06'), '6 ene 2027');
 });
+
+test('fmtCorto y fmtLargo no rompen sin fecha', async () => {
+  const { fmtCorto, fmtLargo } = await import('./domain.js');
+  assert.equal(fmtCorto(null), '');
+  assert.equal(fmtLargo(undefined), '');
+  assert.equal(fmtCorto(''), '');
+  assert.equal(fmtCorto('2027-02-05'), '5 feb');
+});
