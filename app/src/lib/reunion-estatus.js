@@ -1,5 +1,5 @@
 // Reunión de estatus de proyectos: el recorrido semanal (los lunes) por los
-// proyectos aprobados. Esta capa solo lee y arma texto; nada de lo que ofrece
+// proyectos en marcha. Esta capa solo lee y arma texto; nada de lo que ofrece
 // cambia datos por sí solo. La nota que se escribe en la reunión sigue siendo
 // la única fuente de verdad: un tema sugerido solo se vuelve parte de ella
 // cuando alguien pulsa «Añadir a la nota» y guarda la reunión.
@@ -12,14 +12,13 @@ import { addDays, hoyISO, lunesDe, responsableIdsOperativosProyecto, responsable
 import { miPerfil } from './enfoque.js';
 import { aCargoDe, jefeDirecto } from './jerarquia.js';
 import { coordinadoresDeProyecto, fechasClaveDeProyecto } from './fechas-clave.js';
-import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
+import { proyectosOperativos } from './project-lifecycle.js';
+import { proyectoEnMarcha } from './proyecto-en-marcha.js';
 import { arrastrarCompromisos } from './reuniones.js';
 
 export const TITULO_REUNION_ESTATUS = 'Reunión de estatus de proyectos';
 export const LIMITE_TEMAS = 5;
 
-// Lo que se recorre: los proyectos en curso con fecha de aprobación. Los que
-// aún no se aprueban no se pierden; se ofrecen aparte, plegados.
 // Quién está en la reunión según la estructura del equipo (U36): preside la
 // persona a quien uno responde y participan uno y quienes le responden. Caso
 // del dueño: la jefa de proyectos preside y participa el equipo cuantitativo
@@ -52,12 +51,14 @@ export function proyectoDelEquipo(data, proyecto, ids) {
   return operativos.length === 0 && actividades.every((actividad) => responsablesDeActividad(actividad).length === 0);
 }
 
-export function proyectosDelRecorrido(data, { equipo = null } = {}) {
+// Lo que se recorre: los proyectos en marcha. Los que aún no empiezan no se
+// pierden; se ofrecen aparte, plegados.
+export function proyectosDelRecorrido(data, { equipo = null, hoy = hoyISO() } = {}) {
   const operativos = proyectosOperativos(data?.proyectos);
   const propios = equipo ? operativos.filter((proyecto) => proyectoDelEquipo(data, proyecto, equipo.ids)) : operativos;
   return {
-    aprobados: propios.filter(proyectoAprobado),
-    sinAprobar: propios.filter((proyecto) => !proyectoAprobado(proyecto)),
+    enMarcha: propios.filter((proyecto) => proyectoEnMarcha(data, proyecto, hoy)),
+    porEmpezar: propios.filter((proyecto) => !proyectoEnMarcha(data, proyecto, hoy)),
     otros: equipo ? operativos.filter((proyecto) => !propios.includes(proyecto)) : [],
   };
 }
@@ -264,18 +265,18 @@ export function etiquetaProgramacion(evento) {
   return `Programada los ${nombre}${evento.horaInicio ? ` ${evento.horaInicio}` : ''}`;
 }
 
-// Participantes que se proponen: quienes coordinan proyectos aprobados, si esa
+// Participantes que se proponen: quienes coordinan proyectos en marcha, si esa
 // función está asignada. Sin funciones formales no se adivina a nadie.
 export function participantesSugeridos(data) {
   const activos = new Set((data?.responsables ?? [])
     .filter((persona) => persona?.estado !== 'retirado')
     .map((persona) => persona.id));
   // Con estructura (U36): quien preside y el equipo; sin ella, los
-  // coordinadores de los proyectos aprobados, como antes.
+  // coordinadores de los proyectos en marcha, como antes.
   const equipo = equipoDeLaReunion(data);
   if (equipo) return [...new Set([equipo.preside?.id, ...equipo.integrantes.map((persona) => persona.id)].filter((id) => id && activos.has(id)))];
-  const { aprobados } = proyectosDelRecorrido(data);
-  return [...new Set(aprobados.flatMap(coordinadoresDeProyecto))].filter((id) => activos.has(id));
+  const { enMarcha } = proyectosDelRecorrido(data);
+  return [...new Set(enMarcha.flatMap(coordinadoresDeProyecto))].filter((id) => activos.has(id));
 }
 
 // Campos del evento recurrente para `addEvento`. La serie dura un año: sin
@@ -291,6 +292,6 @@ export function camposEventoEstatus({ fecha, horaInicio = '09:00', horaFin = '10
     responsableIds: [...new Set(responsableIds)],
     recurrencia: 'semanal',
     recurrenciaHasta: addDays(fecha, 364),
-    descripcion: 'Recorrido semanal por los proyectos aprobados: estado, decisiones y próximos pasos. Las notas se registran en Gestión › Reuniones.',
+    descripcion: 'Recorrido semanal por los proyectos en marcha: estado, decisiones y próximos pasos. Las notas se registran en Gestión › Reuniones.',
   };
 }

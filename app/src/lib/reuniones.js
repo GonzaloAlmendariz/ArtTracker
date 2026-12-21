@@ -1,13 +1,13 @@
 // Reunión de estatus — lectura de la reunión semanal (los lunes) del área.
 //
 // Una reunión no es una entrada de bitácora: es la sesión donde el equipo
-// recorre los proyectos aprobados. Lo que se persiste son las notas por proyecto
+// recorre los proyectos en marcha. Lo que se persiste son las notas por proyecto
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
 import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
-import { diffDays, entregableCerrado, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
-import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
+import { diffDays, entregableCerrado, fmtLargo, hoyISO, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
+import { proyectosEnMarcha } from './proyecto-en-marcha.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto, SIGUE_A_LA_ANTERIOR } from './transcripcion.js';
@@ -64,22 +64,20 @@ export const nombreDeSesion = (sesion) => (sesion?.tipo === 'particular'
 // y no dice nada de los proyectos que no tocó.
 export const sesionesDeEstatus = (data) => sesionesDeReunion(data).filter((sesion) => sesion.tipo === 'estatus');
 
-// Lo que la reunión de estatus recorre: proyectos en curso con fecha de
-// aprobación. Los no aprobados pueden conversarse, pero no cuentan como
-// cartera por revisar.
-const proyectosAprobadosEnCurso = (data) => proyectosOperativos(data?.proyectos).filter(proyectoAprobado);
-
+// Lo que la reunión de estatus recorre son los proyectos en marcha; los que
+// aún no empiezan pueden conversarse, pero no cuentan como pendientes.
+//
 // Lectura ejecutiva de la subtab: ritmo de la reunión y qué tan completa fue
-// la última pasada por los proyectos aprobados.
+// la última pasada por los proyectos en marcha.
 // `sesiones` y los totales son de estatus; `historial` junta ambas clases,
 // de la más reciente a la más antigua, para la lista de la subtab.
-export function resumenReuniones(data) {
+export function resumenReuniones(data, hoy = hoyISO()) {
   const historial = sesionesDeReunion(data);
   const sesiones = historial.filter((sesion) => sesion.tipo === 'estatus');
-  const aprobados = proyectosAprobadosEnCurso(data);
+  const enMarcha = proyectosEnMarcha(data, hoy);
   const ultima = sesiones[0] ?? null;
   const cubiertosUltima = ultima
-    ? ultima.proyectoIds.filter((id) => aprobados.some((proyecto) => proyecto.id === id)).length
+    ? ultima.proyectoIds.filter((id) => enMarcha.some((proyecto) => proyecto.id === id)).length
     : 0;
   return {
     sesiones,
@@ -87,22 +85,22 @@ export function resumenReuniones(data) {
     particulares: historial.length - sesiones.length,
     total: sesiones.length,
     ultima,
-    proyectosAprobados: aprobados.length,
+    proyectosEnMarcha: enMarcha.length,
     cubiertosUltima,
-    // Sin proyectos aprobados no hay nada que cubrir; 0 % sería un dato falso.
-    coberturaUltima: aprobados.length ? Math.round((cubiertosUltima / aprobados.length) * 100) : null,
+    // Sin proyectos en marcha no hay nada que cubrir; 0 % sería un dato falso.
+    coberturaUltima: enMarcha.length ? Math.round((cubiertosUltima / enMarcha.length) * 100) : null,
     notasTotales: sesiones.reduce((suma, sesion) => suma + sesion.notas.length, 0),
   };
 }
 
-// Proyectos aprobados que la última sesión no tocó: el pendiente accionable de
+// Proyectos en marcha que la última sesión no tocó: el pendiente accionable de
 // la subtab, no un adorno del resumen.
-export function proyectosSinCubrir(data) {
+export function proyectosSinCubrir(data, hoy = hoyISO()) {
   const sesiones = sesionesDeEstatus(data);
   const ultima = sesiones[0] ?? null;
-  const aprobados = proyectosAprobadosEnCurso(data);
-  if (!ultima) return aprobados;
-  return aprobados.filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
+  const enMarcha = proyectosEnMarcha(data, hoy);
+  if (!ultima) return enMarcha;
+  return enMarcha.filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
 }
 
 // Lo último que se acordó de cada proyecto en una reunión anterior. Es el

@@ -65,14 +65,14 @@ test('editar una nota conserva su vínculo con la reunión y no mueve la fecha d
   assert.equal(editado.bitacora[1].texto, 'Nota corregida');
 });
 
-test('el resumen mide la cobertura de la última sesión sobre los proyectos aprobados', () => {
+test('el resumen mide la cobertura de la última sesión sobre los proyectos en marcha', () => {
   let estado = registrar(base(), '2026-07-27', ['p-1', 'p-2', 'p-3']);
   estado = registrar(estado, '2026-08-03', ['p-1', 'p-2']);
 
   const resumen = resumenReuniones(estado);
   assert.equal(resumen.total, 2);
   assert.equal(resumen.notasTotales, 5);
-  assert.equal(resumen.proyectosAprobados, 3);
+  assert.equal(resumen.proyectosEnMarcha, 3);
   assert.equal(resumen.cubiertosUltima, 2);
   assert.equal(resumen.coberturaUltima, 67);
   assert.deepEqual(proyectosSinCubrir(estado).map((proyecto) => proyecto.id), ['p-3']);
@@ -87,22 +87,22 @@ test('sin reuniones registradas toda la cartera activa figura como pendiente', (
   assert.deepEqual(proyectosSinCubrir(vacio).map((proyecto) => proyecto.id), ['p-1', 'p-2', 'p-3']);
 });
 
-test('la reunión de estatus cuenta sobre proyectos aprobados; los no aprobados no quedan «por conversar»', () => {
+test('la reunión de estatus cuenta sobre proyectos en marcha; los que no empiezan no quedan «por conversar»', () => {
   const data = base();
   data.proyectos.push({ id: 'p-4', codigo: 'P-04', nombre: 'Cuatro', estado: 'planificacion', riesgos: [], controles: [], controlHistorial: [] });
-  // Sin reuniones: lo pendiente son solo los aprobados.
+  // Sin reuniones: lo pendiente son solo los que están en marcha.
   assert.deepEqual(proyectosSinCubrir(data).map((proyecto) => proyecto.id), ['p-1', 'p-2', 'p-3']);
-  // Conversar un no aprobado se registra, pero no sube ni baja la cobertura.
+  // Conversar uno por empezar se registra, pero no sube ni baja la cobertura.
   const estado = registrar(data, '2026-09-28', ['p-1', 'p-4']);
   const resumen = resumenReuniones(estado);
-  assert.equal(resumen.proyectosAprobados, 3);
+  assert.equal(resumen.proyectosEnMarcha, 3);
   assert.equal(resumen.cubiertosUltima, 1);
   assert.equal(resumen.coberturaUltima, 33);
   assert.deepEqual(proyectosSinCubrir(estado).map((proyecto) => proyecto.id), ['p-2', 'p-3']);
   assert.deepEqual(sesionesDeReunion(estado)[0].proyectoIds, ['p-1', 'p-4']);
 });
 
-test('sin proyectos aprobados la cobertura queda indefinida', () => {
+test('sin proyectos en marcha la cobertura queda indefinida', () => {
   const data = base();
   data.proyectos = data.proyectos.map((proyecto) => ({ ...proyecto, estado: 'planificacion', fechaAprobacion: '' }));
   assert.equal(resumenReuniones(data).coberturaUltima, null);
