@@ -26,6 +26,9 @@ import Emoji from './Emoji.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
 import EspejoEmojis from './EspejoEmojis.jsx';
+import EditorRecordatorio, { RECORDAR_VACIO } from './EditorRecordatorio.jsx';
+import { COMANDO_RECORDAR, textoDelEditor } from '../../lib/chat-recordar.js';
+import { feriadosSet, fmtCorto } from '../../lib/domain.js';
 import RecordatorioMensaje, { EtiquetaRecordatorio } from './RecordatorioMensaje.jsx';
 import MenuPiezas from './MenuPiezas.jsx';
 import { marcaDeMensaje } from '../../lib/chat-marcas.js';
@@ -72,6 +75,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [respondiendo, setRespondiendo] = useState(null);
   const [marca, setMarca] = useState(null);
   const [menuDe, setMenuDe] = useState(null);
+  // «/recordar» abre su editor sobre el cuadro (null: cerrado).
+  const [recordar, setRecordar] = useState(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
   const hoy = hoyISO();
@@ -81,10 +86,11 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const quien = estado.yo?.personaId ?? estado.yo?.nombre ?? null;
   const cargando = useRef(null);
   useEffect(() => {
-    const guardado = canal ? leerBorrador(claveBorradorChat(canal, quien), { campos: ['texto'] }) : null;
+    const guardado = canal ? leerBorrador(claveBorradorChat(canal, quien), { campos: ['texto', 'recordar'] }) : null;
     cargando.current = `${quien}:${canal}`;
     setTexto(guardado?.texto ?? '');
     setPiezas(Array.isArray(guardado?.piezas) ? guardado.piezas : []);
+    setRecordar(guardado?.recordar && Array.isArray(guardado.recordar.filas) ? guardado.recordar : null);
     setCursor(String(guardado?.texto ?? '').length);
     setRespondiendo(null);
     setMarca(null);
@@ -93,8 +99,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     // La primera vuelta tras cambiar de conversación (o de persona) todavía
     // trae el texto anterior: no se guarda con la clave nueva.
     if (cargando.current === `${quien}:${canal}`) { cargando.current = null; return; }
-    if (canal) guardarBorrador(claveBorradorChat(canal, quien), { texto, piezas }, { campos: ['texto'] });
-  }, [canal, quien, texto, piezas]);
+    if (canal) guardarBorrador(claveBorradorChat(canal, quien), { texto, piezas, ...(recordar ? { recordar } : {}) }, { campos: ['texto', 'recordar'] });
+  }, [canal, quien, texto, piezas, recordar]);
   const listaRef = useRef(null);
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
@@ -169,6 +175,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   };
   const elegir = (opcion) => {
     if (opcion.abre && !dentroDeActivo) { abrirProyecto(opcion.valor); return; }
+    if (opcion.comando === 'recordar') { abrirRecordar(texto.slice(cursor).replace(/^\S*\s?/, '')); return; }
     if (opcion.comando) {
       const resto = texto.slice(cursor).replace(/^\S*\s?/, '');
       const nuevo = `${opcion.visible} ${resto}`;
@@ -191,6 +198,14 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
       if (campo) { campo.focus(); campo.setSelectionRange(r.cursor, r.cursor); }
     });
   };
+  // El editor de «/recordar»: lo que había escrito queda como saludo.
+  function abrirRecordar(resto) {
+    setRecordar((previo) => previo ?? { ...RECORDAR_VACIO });
+    setTexto(resto);
+    setCursor(resto.length);
+    setMenuCerrado(false);
+    llevarCursor(resto.length);
+  }
   // Un emoji del selector entra donde está el cursor.
   // Con el selector abierto se pueden poner varios seguidos: cada uno entra
   // donde quedó el anterior, sin llevar el foco al cuadro (cerraría el
@@ -257,10 +272,12 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const citaBorrada = (cita) => Boolean(cita?.borrado || porId.get(cita?.id)?.borradoEn);
   const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
 
-  const largo = texto.trim().length;
+  const conPersonas = Boolean(recordar?.filas?.length);
+  const largo = recordar ? (conPersonas ? Math.max(texto.trim().length, 1) : 0) : texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_CHAT;
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
+    if (recordar) { await mandarRecordatorio(); return; }
     const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(marca ? { marca, ...(marca === 'urgente' ? { urgente: true } : {}) } : {}) };
     // El cuadro se vacía en cuanto el mensaje sube a la conversación; si el
     // envío falla, lo escrito vuelve al cuadro.
@@ -269,6 +286,14 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     const ok = await enviar(textoConPiezas(texto, piezas), opciones, { cita: respondiendo, alEnviar: limpiar });
     // Solo si no se empezó a escribir otro mensaje mientras tanto: lo nuevo no se pisa.
     if (!ok && !textoActual.current.trim()) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
+  };
+
+  const mandarRecordatorio = async () => {
+    const saludo = textoConPiezas(texto, piezas);
+    const final = textoDelEditor({ saludo, fecha: recordar.fecha, fechaEtiqueta: recordar.fecha ? fmtCorto(recordar.fecha) : null, filas: recordar.filas });
+    const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(marca ? { marca } : {}) };
+    const ok = await enviar(final, opciones, { cita: respondiendo });
+    if (ok) { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); setRecordar(null); }
   };
 
   return (
@@ -339,7 +364,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
-      <div className="chat-escribir" data-marca={marca ?? undefined}>
+      <div className="chat-escribir" data-marca={marca ?? undefined} data-recordando={recordar ? '' : undefined}>
         {respondiendo && (
           <div className="chat-respondiendo">
             <IconResponder size={14} aria-hidden="true" />
@@ -362,15 +387,30 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           />
         )}
         <div className="chat-caja">
+        {recordar && (
+          <EditorRecordatorio
+            valor={recordar}
+            onCambio={setRecordar}
+            onQuitar={() => setRecordar(null)}
+            personas={estado.personas ?? []}
+            proyectos={data?.proyectos ?? []}
+            hoy={hoy}
+            feriados={feriadosSet(data)}
+          />
+        )}
         <EspejoEmojis texto={texto} piezas={piezas}>
         <TextArea
           label="Mensaje"
           isLabelHidden
-          placeholder="Escribe un mensaje"
+          placeholder={recordar ? 'Agrega un saludo (opcional)' : 'Escribe un mensaje'}
           value={texto}
           rows={1}
           autoFocus={autoFoco}
-          onChange={(valor) => { setTexto(valor); setMenuCerrado(false); setElegida(0); }}
+          onChange={(valor) => {
+            // «/recordar » escrito a mano abre el editor igual que elegirlo.
+            if (!recordar && COMANDO_RECORDAR.test(valor) && /^\s*\/recordar\s/i.test(valor)) { abrirRecordar(valor.replace(COMANDO_RECORDAR, '')); return; }
+            setTexto(valor); setMenuCerrado(false); setElegida(0);
+          }}
           onKeyUp={seguirCursor}
           onClick={seguirCursor}
           onInput={seguirCursor}
@@ -426,7 +466,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
               <kbd aria-hidden="true">{signo}</kbd><span aria-hidden="true">{nombre}</span>
             </button>
           ))}
-          <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
+          <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : recordar ? 'Enviar recordatorio' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
         </div>
         </div>
       </div>
