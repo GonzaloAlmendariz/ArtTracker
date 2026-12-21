@@ -438,6 +438,11 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
+      // «/recordar»: avisa a las personas nombradas; «Confirmo» de quien lo recibe.
+      recordar(canal, texto, { respondeA = null, marca = null } = {}) {
+        return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}) } });
+      },
+      confirmar(mensajeId) { return this.pedir('/api/chat/confirmar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
       // que la app). Devuelve la función para cerrar, o null si no se puede
       // (la app de escritorio pregunta cada pocos segundos).

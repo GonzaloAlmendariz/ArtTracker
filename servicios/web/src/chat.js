@@ -16,6 +16,10 @@
 //                                  observación del proyecto (equipo: propuesta)
 //   POST /api/chat/reaccion        { mensajeId, emoji } pone o quita tu reacción
 //   POST /api/chat/avatar          { rasgos } guarda (null: quita) tu avatar de píxeles
+//   POST /api/chat/recordar        { canal, texto, respondeA?, marca? }
+//                                  «/recordar …»: avisa a cada persona
+//                                  nombrada (Novedades) y publica el mensaje
+//   POST /api/chat/confirmar       { mensajeId } «Confirmo» de un recordatorio
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
 //                                  proyecto y en el chat
@@ -41,6 +45,8 @@ import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
 import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
+import { esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
+import { guardarNovedades, marcarConfirmada } from './novedades.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -266,6 +272,49 @@ export async function rutaChat(request, env, usuario, ruta) {
     });
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
     return json({ ok: true, mensaje: publicado.mensaje, ...(usuario?.editor ? { entradaId: id } : { propuestaId: id }) });
+  }
+  if (ruta === '/api/chat/recordar') {
+    const canal = String(cuerpo.canal ?? '');
+    const texto = String(cuerpo.texto ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    if (!esRecordar(texto)) return falla(400, 'invalida', 'Un recordatorio empieza con /recordar.');
+    if (traePiezaReservada(texto)) return falla(400, 'invalida', 'Ese tipo de pieza solo la escribe la app.');
+    const recordatorio = leerRecordatorio(texto, { datos });
+    if (recordatorio.error) return falla(400, 'invalida', recordatorio.error);
+    // En un directo solo se le recuerda a quien está en él.
+    const miembros = miembrosDeDirecto(canal);
+    if (miembros && recordatorio.para.some((id) => !miembros.includes(id))) {
+      return falla(400, 'invalida', 'En un directo solo puedes recordarle a quien está en él.');
+    }
+    const publicado = await chat.pedir({
+      op: 'publicar', canal, texto: sinComando(texto),
+      respondeA: typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null,
+      marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
+      recordatorio,
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (publicado.error) {
+      const mensajes = { vacio: 'Escribe qué recuerdas.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
+      return falla(400, publicado.error, mensajes[publicado.error] ?? 'No se pudo enviar el recordatorio.');
+    }
+    const en = publicado.mensaje.en;
+    const novedades = novedadesDeRecordatorio({
+      recordatorio, mensaje: publicado.mensaje, autor: quien.nombre, datos,
+      canalRuta: `/equipo/chat?canal=${encodeURIComponent(canal)}`, en,
+    }).filter((n) => n.para !== quien.personaId);
+    if (novedades.length && bucketDe(env)) await guardarNovedades(bucketDe(env), novedades);
+    return json({ ok: true, mensaje: publicado.mensaje });
+  }
+  if (ruta === '/api/chat/confirmar') {
+    const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
+    if (!mensaje || mensaje.borradoEn || !puedeEnCanal(datos, quien, mensaje.canal)) return falla(404, 'no_encontrado', 'Ese recordatorio ya no existe.');
+    if (!quien.personaId) return falla(403, 'no_permitida', 'Confirma la persona a quien se le recuerda.');
+    const r = await chat.pedir({ op: 'confirmar', id: mensaje.id, persona: quien.personaId });
+    if (r.error === 'ajeno') return falla(403, 'no_permitida', 'Ese recordatorio no es para ti.');
+    if (r.error) return falla(400, 'invalida', 'Ese mensaje no es un recordatorio.');
+    const en = r.mensaje.recordatorio?.confirmaron?.[quien.personaId] ?? new Date().toISOString();
+    if (bucketDe(env)) await marcarConfirmada(bucketDe(env), quien.personaId, mensaje.id, en);
+    return json({ ok: true, mensaje: r.mensaje });
   }
   if (ruta === '/api/chat/estado') {
     const canal = String(cuerpo.canal ?? '');

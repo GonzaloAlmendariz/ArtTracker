@@ -400,3 +400,62 @@ test('vaciar deja el chat sin mensajes, reacciones ni lecturas', () => {
   chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'De cero' });
   assert.equal(chat.resumen({ lector: 'p:b', canales: ['general'] }).canales.general.noLeidos, 1);
 });
+
+test('/recordar: avisa en Novedades a cada nombrada, solo ella confirma y el día de la fecha se vuelve a recordar', async () => {
+  const env = await preparar(true);
+  const texto = '/recordar Para @[23 dic](fecha:2026-12-23) está pendiente: @[Ana](persona:r1) @[Estudio Alfa](proyecto:p1) y @[Luis](persona:r2)';
+  const r = await pedir(env, '/api/chat/recordar', { metodo: 'POST', cuerpo: { canal: 'general', texto } });
+  assert.equal(r.status, 200);
+  const { mensaje } = await r.json();
+  assert.ok(!mensaje.texto.startsWith('/recordar'), 'el comando no queda en el texto');
+  assert.deepEqual(mensaje.recordatorio.para, ['r1', 'r2']);
+  assert.deepEqual(mensaje.recordatorio.confirmaron, {});
+
+  const nov = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  const suya = nov.novedades.find((n) => n.tipo === 'recordatorio');
+  assert.equal(suya.texto, 'Coordinación te recuerda');
+  assert.equal(suya.detalle, 'Estudio Alfa · para el 23 de diciembre');
+  assert.equal(suya.objetivo.id, mensaje.id);
+
+  const ajena = await pedir(env, '/api/chat/confirmar', { correo: 'eva@ejemplo.org', metodo: 'POST', cuerpo: { mensajeId: mensaje.id } });
+  assert.equal(ajena.status, 403, 'Eva no está nombrada');
+  const ok = await pedir(env, '/api/chat/confirmar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { mensajeId: mensaje.id } });
+  assert.equal(ok.status, 200);
+  const confirmado = (await ok.json()).mensaje;
+  assert.deepEqual(Object.keys(confirmado.recordatorio.confirmaron), ['r1']);
+  const nov2 = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  assert.ok(nov2.novedades.find((n) => n.tipo === 'recordatorio').confirmada, 'la novedad queda confirmada');
+
+  const sinNadie = await pedir(env, '/api/chat/recordar', { metodo: 'POST', cuerpo: { canal: 'general', texto: '/recordar la base' } });
+  assert.equal(sinNadie.status, 400);
+
+  // 23 dic, 9:30 en Lima: un aviso en el canal y una novedad para Luis (Ana ya confirmó).
+  const { recordarDelDia } = await import('../src/programado.js');
+  const datosHoy = (await (await pedir(env, '/api/datos')).json());
+  const antes = await recordarDelDia(env, datosHoy, { ahora: Date.parse('2026-12-23T13:00:00Z') });
+  assert.equal(antes.recordados, 0, 'antes de las 9:00 no');
+  const dia = await recordarDelDia(env, datosHoy, { ahora: Date.parse('2026-12-23T14:30:00Z') });
+  assert.equal(dia.recordados, 1);
+  const otraVez = await recordarDelDia(env, datosHoy, { ahora: Date.parse('2026-12-23T15:30:00Z') });
+  assert.equal(otraVez.recordados, 0, 'una sola vez por día');
+  const lista = (await (await pedir(env, '/api/chat/mensajes?canal=general')).json()).mensajes;
+  const aviso = lista.at(-1);
+  assert.equal(aviso.aviso, true);
+  assert.match(aviso.texto, /^Vence hoy: @\[Ana\]\(persona:r1\) @\[Estudio Alfa\]\(proyecto:p1\) · @\[Luis\]\(persona:r2\)$/);
+  const deLuis = (await (await pedir(env, '/api/novedades', { correo: 'luis@ejemplo.org' })).json()).novedades;
+  assert.ok(deLuis.some((n) => n.texto === 'Recordatorio para hoy'));
+  const deAna = (await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json()).novedades;
+  assert.ok(!deAna.some((n) => n.id.endsWith('-2026-12-23')), 'Ana ya confirmó');
+});
+
+test('un recordatorio del día sigue pendiente hasta marcarlo como recordado', () => {
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => Date.parse('2026-12-21T15:00:00Z'), nuevoId: () => `m${++n}` });
+  const recordatorio = { items: [{ personaId: 'a', fecha: '2026-12-23' }] };
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'Recuerda la base', recordatorio });
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 1);
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 1, 'pedirlos no los marca');
+  chat.marcarRecordado({ id: 'm1', dia: '2026-12-23' });
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 0);
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-22' }).mensajes.length, 0, 'otro día sin nada que venza');
+});

@@ -22,7 +22,7 @@ import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -70,6 +70,8 @@ export function normalizarNovedad(n) {
     ...(ruta ? { ruta } : {}),
     ...(recortar(n.autor, 120) ? { autor: recortar(n.autor, 120) } : {}),
     ...(n.objetivo?.id ? { objetivo: { tipo: recortar(n.objetivo.tipo, 40), id: recortar(String(n.objetivo.id), 120) } } : {}),
+    // Un recordatorio ya confirmado (cuándo).
+    ...(typeof n.confirmada === 'string' && !Number.isNaN(Date.parse(n.confirmada)) ? { confirmada: n.confirmada } : {}),
   };
 }
 

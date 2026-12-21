@@ -10,6 +10,9 @@
 //      tiene encendido y si hay algo pendiente. Como mucho MAX_CORREOS_POR_VUELTA
 //      por ejecución; los demás salen en la siguiente. (Apagado: la app no
 //      envía correos, decisión C9.)
+//   4. El día de la fecha de un «/recordar», desde HORA_RECORDATORIO, lo
+//      vuelve a decir en el chat (una vez) y lo deja en Novedades de quien
+//      aún no confirmó.
 //   3. Deja la pregunta semanal (versión 2, tanda 12) en la bandeja de cada
 //      persona a quien se le pregunta, una vez por semana, cuando sale.
 import { bucketDe } from './almacen-do.js';
@@ -27,6 +30,8 @@ import { carpetaIdDeUrl } from '../../../app/src/lib/drive-mapa.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { normalizarCorreo } from '../../../app/src/lib/identidad.js';
 import { diaEnZona, ZONA_NEGOCIO } from '../../../app/src/lib/operaciones/reloj.js';
+import { chatDO } from './chat-do.js';
+import { HORA_RECORDATORIO, itemsDe, listaDeNombres, textoDelDia } from '../../../app/src/lib/chat-recordar.js';
 import { preguntaVigente, proyectosDePregunta, textoSalida } from '../../../app/src/lib/pregunta-semanal.js';
 
 export const CLAVE_TURNOS_DRIVE = 'novedades/drive-turnos.json';
@@ -171,6 +176,49 @@ export async function avisarPreguntaSemanal(env, datos, { ahora = Date.now() } =
   return { avisadas };
 }
 
+// Los «/recordar» que vencen hoy: un aviso en su canal, como respuesta al
+// mensaje, y una novedad para quien todavía no confirmó.
+export async function recordarDelDia(env, datos, { ahora = Date.now() } = {}) {
+  if (!env.CHAT || !datos) return { recordados: 0 };
+  const instante = new Date(ahora);
+  if (horaEnZona(instante) < HORA_RECORDATORIO) return { recordados: 0 };
+  const dia = diaEnZona(instante);
+  const chat = chatDO(env.CHAT);
+  const { mensajes = [] } = await chat.pedir({ op: 'recordatoriosDelDia', dia });
+  const nombres = new Map(lista(datos.responsables).map((r) => [r.id, r.nombre]));
+  const en = instante.toISOString();
+  let recordados = 0;
+  for (const m of mensajes) {
+    const texto = textoDelDia(m.recordatorio, dia, nombres);
+    if (texto) {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await chat.pedir({
+        op: 'publicar', canal: m.canal, texto, aviso: true, respondeA: m.id,
+        autor: { clave: m.autorClave, id: m.autorId ?? null, nombre: m.autorId ? null : (m.autorNombre ?? null) },
+      });
+      if (r.error) { console.error(`Recordatorio ${m.id} sin publicar (${r.error}).`); continue; }
+    }
+    const novedades = [];
+    for (const personaId of m.recordatorio.para) {
+      const deHoy = itemsDe(m.recordatorio, personaId).filter((i) => i.fecha === dia);
+      if (!deHoy.length || m.recordatorio.confirmaron?.[personaId]) continue;
+      novedades.push({
+        id: `recordar-${m.id}-${personaId}-${dia}`, en, para: personaId, tipo: 'recordatorio',
+        texto: deHoy.some((i) => i.nombre) ? `Vence hoy: ${listaDeNombres(deHoy.map((i) => i.nombre).filter(Boolean))}` : 'Recordatorio para hoy',
+        ruta: `/equipo/chat?canal=${encodeURIComponent(m.canal)}`,
+        objetivo: { tipo: 'mensaje', id: m.id },
+      });
+    }
+    // eslint-disable-next-line no-await-in-loop
+    if (novedades.length) await guardarNovedades(bucketDe(env), novedades, { ahora });
+    // Solo ya publicado: si la vuelta se corta antes, sale en la siguiente.
+    // eslint-disable-next-line no-await-in-loop
+    await chat.pedir({ op: 'marcarRecordado', id: m.id, dia });
+    recordados += 1;
+  }
+  return { recordados };
+}
+
 export async function tareaProgramada(env, opciones = {}) {
   const leido = await leer(bucketDe(env));
   const datos = leido ? JSON.parse(leido.texto) : null;
@@ -178,5 +226,6 @@ export async function tareaProgramada(env, opciones = {}) {
   try { resultado.drive = await revisarDrive(env, datos, opciones); } catch (e) { console.error('Drive programado:', e); }
   try { resultado.correo = await mandarResumenes(env, datos, opciones); } catch (e) { console.error('Resumen diario:', e); }
   try { resultado.pregunta = await avisarPreguntaSemanal(env, datos, opciones); } catch (e) { console.error('Pregunta semanal:', e); }
+  try { resultado.recordar = await recordarDelDia(env, datos, opciones); } catch (e) { console.error('Recordatorios del día:', e); }
   return resultado;
 }

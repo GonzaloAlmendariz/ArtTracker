@@ -20,6 +20,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
   IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
+  IconActual, IconRecordatorio,
 } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import './novedades.css';
@@ -35,13 +36,14 @@ const ICONO = {
   drive: IconNovedadDrive,
   mencion: IconNovedadMencion,
   pregunta: IconNovedadPregunta,
+  recordatorio: IconRecordatorio,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
 const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 export default function Novedades({ navegar }) {
-  const { novedades: api, data } = useStore();
+  const { novedades: api, chat, data } = useStore();
   // El proyecto con su icono y su color (18 dic), como en Hoy; si ya no
   // existe, su nombre en texto.
   const proyectoDe = (n) => (n.proyectoId && (data?.proyectos ?? []).find((p) => p.id === n.proyectoId)) || null;
@@ -82,6 +84,21 @@ export default function Novedades({ navegar }) {
   const ir = async (n) => {
     if (!n.leida) await marcar(n.en);
     if (n.ruta) navegar?.(n.ruta);
+  };
+  // «Confirmo» de un «/recordar» sin abrir el chat.
+  const [confirmando, setConfirmando] = useState(null);
+  const confirmar = async (n) => {
+    if (!chat?.confirmar || !n.objetivo?.id) return;
+    setConfirmando(n.id);
+    const r = await chat.confirmar(n.objetivo.id);
+    setConfirmando(null);
+    if (!r.ok) { setAviso(r.error); return; }
+    const en = r.mensaje?.recordatorio?.confirmaron ? Object.values(r.mensaje.recordatorio.confirmaron).at(-1) : new Date().toISOString();
+    setEstado((previo) => ({
+      ...previo,
+      novedades: previo.novedades.map((x) => (x.tipo === 'recordatorio' && x.objetivo?.id === n.objetivo.id ? { ...x, confirmada: x.confirmada ?? en } : x)),
+    }));
+    if (!n.leida) await marcar(n.en);
   };
   const cambiarCorreo = async (valor) => {
     setEstado((previo) => ({ ...previo, preferencias: { ...previo.preferencias, correoDiario: valor } }));
@@ -144,8 +161,9 @@ export default function Novedades({ navegar }) {
               <ul>
                 {g.novedades.map((n) => {
                   const Icono = ICONO[n.tipo] ?? IconNovedades;
+                  const pideConfirmar = n.tipo === 'recordatorio' && n.objetivo?.tipo === 'mensaje' && chat?.confirmar;
                   return (
-                    <li key={n.id}>
+                    <li key={n.id} data-con-accion={pideConfirmar ? '' : undefined}>
                       <button
                         type="button"
                         className="novedad"
@@ -172,6 +190,9 @@ export default function Novedades({ navegar }) {
                             «Nueva» repetida en cada fila competía con los títulos. */}
                         {!n.leida && <span className="novedad-marca" title="Sin leer"><span className="sr-only">Nueva</span></span>}
                       </button>
+                      {pideConfirmar && (n.confirmada
+                        ? <span className="novedad-confirmada"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={n.confirmada}>{horaDe(n.confirmada)}</time></span>
+                        : <Button label="Confirmo" size="sm" variant="primary" className="novedad-accion" isLoading={confirmando === n.id} onClick={() => confirmar(n)} />)}
                     </li>
                   );
                 })}

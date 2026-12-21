@@ -7,6 +7,7 @@ import {
   abrirVentana, cerrarVentana, conciliarMensajes, mensajeProvisional, mezclarMensajes, plegarVentana, quitarMensaje, recortarVentanas, totalNoLeidos, totalUrgentes,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
+import { esRecordar } from '../../lib/chat-recordar.js';
 import { alternarReaccion } from '../../lib/chat-reacciones.js';
 
 const CADA_MS = 5000;
@@ -135,7 +136,8 @@ export function useConversacion(canal, { visible = true } = {}) {
   const enviar = async (texto, opciones = {}, { cita = null, alEnviar = null } = {}) => {
     if (!chat || !canal || enviando) return false;
     const tarea = esTarea(texto) && chat.tarea;
-    const local = tarea ? null : mensajeProvisional({
+    const recordar = esRecordar(texto) && chat.recordar;
+    const local = tarea || recordar ? null : mensajeProvisional({
       canal, texto, yo: ctx?.estado?.yo, marca: opciones.marca ?? (opciones.urgente ? 'urgente' : null),
       respondeA: cita ? { id: cita.id, texto: cita.texto, ...(cita.autorId ? { autorId: cita.autorId } : {}), ...(cita.autorNombre ? { autorNombre: cita.autorNombre } : {}) } : null,
     });
@@ -144,7 +146,9 @@ export function useConversacion(canal, { visible = true } = {}) {
       setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [local]) } : previo));
       alEnviar?.();
     }
-    const r = tarea ? await chat.tarea(canal, texto, opciones) : await chat.enviar(canal, texto, opciones);
+    const r = tarea ? await chat.tarea(canal, texto, opciones)
+      : recordar ? await chat.recordar(canal, texto, opciones)
+        : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) {
       setAviso(r.error);
@@ -163,6 +167,13 @@ export function useConversacion(canal, { visible = true } = {}) {
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     void ctx?.cargarEstado();
+    return true;
+  };
+  const confirmar = async (mensajeId) => {
+    const r = await chat.confirmar(mensajeId);
+    if (!r.ok) { setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
   const guardarObservacion = async (mensajeId) => {
@@ -205,6 +216,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, setAviso,
   };
 }
