@@ -1,0 +1,112 @@
+// Qué actividades del plan acompañan a un producto en su revisión (dueño,
+// 21 dic: «la relación entre borrador, revisión, subsanación y envío final
+// tiene que estar mejor definida»). Lectura pura; quien las mueve es
+// avanzarPlanDelProducto (mutators.js) y devolverYAlargar (ronda-con-plazo.js).
+//
+// | Paso                      | Actividad                                   |
+// | Enviar una versión        | borrador (o subsanación) → hecha            |
+// | Retirar el envío          | vuelve a como estaba                        |
+// | Empezar la revisión       | revisión → en curso                         |
+// | Devolver                  | revisión → hecha; nacen subsanación y la    |
+// |                           | revisión siguiente                          |
+// | Dar visto bueno           | revisión → hecha; lo que sigue → en curso   |
+// | Marcar entregado          | todo lo que quedaba hasta el envío → hecha  |
+import { addDays, esFinDeSemana, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const claveDe = (micro) => `micro:${micro.id}`;
+
+// Los pasos del producto, en orden, hasta la micro que lo lleva. Con
+// dependencias manda la cadena: un «Avance» suelto en la misma macro es otro
+// trabajo. Sin ellas, las micros de la macro por fecha, desde el producto
+// anterior. Si el producto cuelga de su borrador, siguen las que van después.
+export function pasosDelProducto(data, proyectoId, entregable) {
+  const micros = lista(data?.micros).filter((mi) => mi.proyectoId === proyectoId);
+  const propia = entregable?.microId ? micros.find((mi) => mi.id === entregable.microId) : null;
+  if (!propia) return [];
+  if (!propia.macroId) return [propia];
+  const hermanas = micros
+    .map((mi, i) => ({ mi, i }))
+    .filter(({ mi }) => mi.macroId === propia.macroId)
+    .sort((a, b) => String(a.mi.fecha ?? '').localeCompare(String(b.mi.fecha ?? '')) || a.i - b.i)
+    .map(({ mi }) => mi);
+
+  const porClave = new Map(hermanas.map((mi) => [claveDe(mi), mi]));
+  const antes = [];
+  const vistas = new Set([propia.id]);
+  for (let previa = porClave.get(propia.predecesoraClave); previa && !vistas.has(previa.id); previa = porClave.get(previa.predecesoraClave)) {
+    vistas.add(previa.id);
+    antes.unshift(previa);
+  }
+  if (antes.length) return [...antes, propia];
+  const despues = [];
+  for (let sigue = hermanas.find((mi) => mi.predecesoraClave === claveDe(propia)); sigue && !vistas.has(sigue.id);) {
+    vistas.add(sigue.id);
+    despues.push(sigue);
+    const clave = claveDe(sigue);
+    sigue = hermanas.find((mi) => mi.predecesoraClave === clave);
+  }
+  if (despues.length) return [propia, ...despues];
+
+  const deOtro = new Set(lista(lista(data?.proyectos).find((p) => p.id === proyectoId)?.entregables)
+    .filter((e) => e.id !== entregable.id && e.microId).map((e) => e.microId));
+  const indice = hermanas.indexOf(propia);
+  let desde = indice;
+  while (desde > 0 && !deOtro.has(hermanas[desde - 1].id)) desde -= 1;
+  if (desde < indice) return hermanas.slice(desde, indice + 1);
+  let hasta = indice + 1;
+  while (hasta < hermanas.length && !deOtro.has(hermanas[hasta].id)) hasta += 1;
+  return hermanas.slice(indice, hasta);
+}
+
+// Quién elabora: quien envió la última versión y, si no se sabe (llegó por
+// correo) o no tiene actividades aquí, quienes están a cargo del producto.
+export function elaboranProducto(entregable, pasos) {
+  const envio = lista(entregable?.rondas).at(-1)?.enviadoPor ?? null;
+  const esSuyo = (ids) => pasos.some((mi) => responsablesDeActividad(mi).some((id) => ids.includes(id)));
+  return envio && esSuyo([envio]) ? [envio] : responsablesDeEntregable(entregable);
+}
+
+const abierta = (mi) => mi.estado !== 'hecha';
+const esDe = (mi, ids) => responsablesDeActividad(mi).some((id) => ids.includes(id));
+
+// Lo que queda hecho al enviar: las actividades abiertas de quien elabora
+// hasta la primera de otra persona. La micro que lleva el producto no: esa se
+// cierra al entregarlo.
+export function pasosEnviados(pasos, entregable) {
+  const quienes = elaboranProducto(entregable, pasos);
+  const hechas = [];
+  for (const mi of pasos) {
+    if (!abierta(mi) || mi.id === entregable.microId) continue;
+    if (!esDe(mi, quienes)) break;
+    hechas.push(mi);
+  }
+  return hechas;
+}
+
+// La actividad de la revisión en curso: la primera abierta que no es de quien
+// elabora. null si el plan no tiene un paso de revisión.
+export function pasoDeRevision(pasos, entregable) {
+  const quienes = elaboranProducto(entregable, pasos);
+  return pasos.find((mi) => abierta(mi) && mi.id !== entregable.microId && !esDe(mi, quienes)) ?? null;
+}
+
+// «Revisión 2 de la base codificada» → «de la base codificada».
+const temaDe = (nombre) => /^revisi[oó]n(?:\s+\d+)?\s+(del?\s.+)$/i.exec(String(nombre ?? '').trim())?.[1] ?? '';
+const conTema = (nombre, tema) => (tema ? `${nombre} ${tema}` : nombre);
+export const nombreSubsanacion = (revision, ronda) => conTema(ronda > 1 ? `Subsanación ${ronda}` : 'Subsanación', temaDe(revision?.nombre));
+export const nombreRevision = (revision, ronda) => conTema(`Revisión ${ronda}`, temaDe(revision?.nombre));
+
+// Las fechas de una micro que termina en `fin` y empieza, si cabe, en
+// `desde`. Una micro dura de 1 a `max` días hábiles.
+export function fechasHasta(desde, fin, max = 4) {
+  let fecha = fin;
+  let dias = 1;
+  for (let dia = addDays(fin, -1); dia >= desde && dias < max; dia = addDays(dia, -1)) {
+    if (esFinDeSemana(dia)) continue;
+    fecha = dia;
+    dias += 1;
+  }
+  // Un fin en sábado o domingo no se alcanza contando días hábiles.
+  return rangoMicro({ fecha, dias }).fin === fin ? { fecha, dias } : { fecha: fin, dias: 1 };
+}

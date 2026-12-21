@@ -55,7 +55,7 @@ import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
-import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
+import { cicloDe, lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
@@ -2254,6 +2254,13 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     ? entregablesDeMacro(proyecto, itemInspeccion?.id)
     : [];
   const pendientesInspeccion = entregablesInspeccion.filter((item) => !entregableCerrado(item));
+  // Lo que pidió corregir la devolución de la que nació esta subsanación.
+  const observacionesInspeccion = (() => {
+    const vuelta = inspeccion?.kind === 'micro' ? itemInspeccion?.vuelta : null;
+    if (vuelta?.tipo !== 'subsanacion') return null;
+    const ronda = proyecto.entregables.find((e) => e.id === vuelta.entregableId)?.rondas?.[vuelta.ronda - 1];
+    return ronda?.observaciones?.length ? ronda.observaciones : null;
+  })();
   // Lo último que el equipo entregó (nota y archivos) de los productos de
   // esta micro o su macro: se ve también desde el Plan (dueño, 21 dic).
   const entregasInspeccion = (() => {
@@ -2288,6 +2295,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   // micro; su leyenda declara de qué actividad depende su cierre.
   const pintarResultado = (entregable) => {
     const siguiente = siguienteEstadoEntregable(entregable.estado);
+    // En revisión no se aprueba de un clic: se abre para dar el visto bueno o
+    // devolverlo con observaciones.
+    const porRevisar = entregable.estado === 'en_revision';
+    const estadoTexto = cicloDe(entregable).fase === 'comentarios' ? 'En corrección' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
     return (
       <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
         <button type="button" className="acts-result-open"
@@ -2297,17 +2308,17 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           <span><strong>{entregable.nombre}</strong></span>
         </button>
         <MarcaEstado as="button" type="button" tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado"
-          title={`Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
-          aria-label={`${entregable.nombre}: ${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}; avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
-          onClick={() => aplicarConDeshacer({
+          title={porRevisar ? 'Abrir para revisar' : `Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
+          aria-label={`${entregable.nombre}: ${estadoTexto}; ${porRevisar ? 'abrir para revisar' : `avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}`}
+          onClick={() => (porRevisar ? onAbrirEntregables?.(entregable.id) : aplicarConDeshacer({
             toast,
             mutate,
-            cambio: mut.updSub(proyecto.id, 'entregables', entregable.id, { estado: siguiente }),
-            colecciones: ['proyectos'],
-            mensaje: `«${entregable.nombre}» pasó a ${(ESTADO_ENTREGABLE_LABEL[siguiente] ?? siguiente).toLocaleLowerCase('es')}`,
+            cambio: mut.pasarEntregableA({ proyectoId: proyecto.id, entregableId: entregable.id, estado: siguiente }),
+            colecciones: ['proyectos', 'micros'],
+            mensaje: `"${entregable.nombre}" pasó a ${(ESTADO_ENTREGABLE_LABEL[siguiente] ?? siguiente).toLocaleLowerCase('es')}`,
             uniqueID: 'estado-entregable',
-          })}>
-          {ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
+          }))}>
+          {estadoTexto}
         </MarcaEstado>
       </span>
     );
@@ -2818,6 +2829,13 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 <small className="acts-inspector-aviso">Arrástrala a una macro en el plan para ubicarla en una fase y en el cronograma</small></dd></div>}
               {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}
                 {avisoFueraDeMacro && <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small>}</dd></div>}
+              {observacionesInspeccion && (
+                <div><dt>Observaciones</dt><dd>
+                  <ul className="acts-inspector-micros acts-inspector-observaciones">
+                    {observacionesInspeccion.map((o) => <li key={o.id}><span>{o.texto}</span>{o.estado === 'resuelta' && <small>Resuelta</small>}</li>)}
+                  </ul>
+                </dd></div>
+              )}
               {entregasInspeccion.map(({ entregable, ronda }) => (
                 <div key={`entrega-${entregable.id}`} className="acts-inspector-entrega"><dt>{(() => { const quien = data.responsables.find((r) => r.id === ronda.enviadoPor)?.nombre; return `${quien ? `Entrega de ${quien}` : 'Entrega'}, versión ${ronda.n ?? (entregable.rondas ?? []).length}`; })()}</dt><dd>
                   <EntregaRecibida ronda={ronda} />

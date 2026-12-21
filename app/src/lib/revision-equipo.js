@@ -9,9 +9,11 @@
 // Campos nuevos (pasan sin tocar en versiones viejas, campos-desconocidos.js):
 //   ronda.estadoAntes          estado del producto antes de enviarlo, para
 //                              devolverlo así si se retira el envío
+//   ronda.planAntes            actividades que el envío dejó hechas y cómo
+//                              estaban, para lo mismo (mutators.js)
 //   observacion.atendidaEn     instante en que el equipo la marcó atendida
 //   observacion.atendidaPor    persona que la marcó
-import { marcarListoParaRevision, updSub } from './mutators.js';
+import { marcarListoParaRevision, updMicro, updSub } from './mutators.js';
 import { rondaAbierta } from './revision.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -44,8 +46,11 @@ export const retirarEnvio = ({ proyectoId, entregableId, personaId }) => (d) => 
   const rondas = e.rondas.slice(0, -1);
   const ultima = e.rondas.at(-1);
   const estado = ultima.estadoAntes && ultima.estadoAntes !== 'en_revision' ? ultima.estadoAntes : 'en_curso';
-  const cambiado = updSub(proyectoId, 'entregables', entregableId, { rondas, estado })(d);
-  if (rondas.length || cambiado === d) return cambiado;
+  // Lo que el envío dejó hecho en el plan (el borrador) vuelve a como estaba.
+  const conPlan = lista(ultima.planAntes).reduce((x, paso) => (
+    lista(x.micros).some((mi) => mi.id === paso?.id && mi.estado === 'hecha') ? updMicro(paso.id, { estado: paso.estado })(x) : x), d);
+  const cambiado = updSub(proyectoId, 'entregables', entregableId, { rondas, estado })(conPlan);
+  if (rondas.length || cambiado === conPlan) return cambiado;
   // updSub fusiona y omite una lista vacía: sin rondas, se quitan aquí.
   return {
     ...cambiado,

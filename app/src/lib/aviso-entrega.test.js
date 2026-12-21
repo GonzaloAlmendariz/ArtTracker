@@ -41,5 +41,5 @@ test('el plan sigue la revisión: borrador hecho al enviar, revisión en curso y
   const revisando = mut.empezarRevision({ proyectoId: 'p1', entregableId: 'e1', fecha: '2026-12-21T20:00:00Z' })(enviado);
   assert.deepEqual(estados(revisando), ['hecha', 'en_curso', 'pendiente']);
   const aprobado = mut.darVistoBueno({ proyectoId: 'p1', entregableId: 'e1', fecha: '2026-12-22T10:00:00Z' })(revisando);
-  assert.deepEqual(estados(aprobado), ['hecha', 'hecha', 'pendiente']);
+  assert.deepEqual(estados(aprobado), ['hecha', 'hecha', 'en_curso']);
 });

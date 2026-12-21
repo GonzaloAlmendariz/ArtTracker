@@ -4,7 +4,15 @@
 // y la carga ven esos días. Solo para lo interno: una fecha oficial (una
 // entrega al cliente, lo importado del cronograma del cliente) no se mueve
 // sola. Nunca acorta.
-import { addDays, esFinDeSemana, fmtCorto, rangoMicro } from './domain.js';
+//
+// Si el plan tiene un paso de revisión, la vuelta se ve en él (21 dic): la
+// revisión queda hecha y detrás nacen la subsanación, de quien lo elabora y
+// hasta el plazo, y la revisión siguiente (lib/pasos-del-producto.js).
+import {
+  MAX_DIAS_MICRO, addDays, esFinDeSemana, feriadosSet, fmtCorto, hoyISO, rangoMicro, responsablesDeActividad,
+} from './domain.js';
+import { elaboranProducto, fechasHasta, nombreRevision, nombreSubsanacion, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
+import { moverDiasHabiles } from './revision.js';
 import * as mut from './mutators.js';
 import { esOficial } from './cronograma-oficial.js';
 
@@ -19,6 +27,65 @@ function inicioParaTerminar(fin, dias = 1) {
     if (!esFinDeSemana(inicio)) restantes -= 1;
   }
   return inicio;
+}
+
+// Las dos actividades que nacen al devolver, con sus fechas; null si el plan
+// del producto no tiene un paso de revisión. La revisión siguiente va el día
+// hábil después del plazo, salvo que eso la pase del envío: entonces, el mismo
+// día del plazo.
+export function vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia = hoyISO()) {
+  const entregable = (data?.proyectos ?? []).find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
+  if (!entregable || !ISO.test(plazo ?? '')) return null;
+  const pasos = pasosDelProducto(data, proyectoId, entregable);
+  const revision = pasoDeRevision(pasos, entregable);
+  if (!revision) return null;
+  const n = Math.max(1, (entregable.rondas ?? []).length);
+  const propia = pasos.find((mi) => mi.id === entregable.microId);
+  const antesDelEnvio = pasos.indexOf(propia) > pasos.indexOf(revision);
+  const tope = antesDelEnvio && plazo < rangoMicro(propia).inicio ? rangoMicro(propia).inicio : plazo;
+  const siguienteHabil = moverDiasHabiles(plazo, 1, feriadosSet(data));
+  return {
+    revision,
+    pasos,
+    antesDelEnvio,
+    subsanacion: {
+      nombre: nombreSubsanacion(revision, n), responsableIds: elaboranProducto(entregable, pasos),
+      ...fechasHasta(dia < plazo ? dia : plazo, plazo, MAX_DIAS_MICRO),
+    },
+    siguiente: {
+      nombre: nombreRevision(revision, n + 1), responsableIds: responsablesDeActividad(revision),
+      fecha: !antesDelEnvio || siguienteHabil <= tope ? siguienteHabil : plazo, dias: 1,
+    },
+  };
+}
+
+const ultimaMicro = (d) => d.micros.at(-1);
+
+// Pone la vuelta en el plan: detrás de la revisión y en la misma cadena, así
+// lo que esperaba a la revisión pasa a esperar a la siguiente.
+function agregarVuelta(d, { proyectoId, entregableId, vuelta }) {
+  const { revision, subsanacion, siguiente } = vuelta;
+  const comun = { proyectoId, macroId: revision.macroId };
+  let x = mut.updMicro(revision.id, { estado: 'hecha' })(d);
+  const ronda = d.proyectos.find((p) => p.id === proyectoId).entregables.find((e) => e.id === entregableId).rondas.length;
+  x = mut.addMicro({ ...comun, ...subsanacion, predecesoraClave: `micro:${revision.id}` })(x);
+  const corrige = ultimaMicro(x);
+  x = mut.addMicro({ ...comun, ...siguiente, predecesoraClave: `micro:${corrige.id}` })(x);
+  const revisa = ultimaMicro(x);
+  const sucesoras = d.micros.filter((mi) => mi.proyectoId === proyectoId && mi.predecesoraClave === `micro:${revision.id}`);
+  for (const mi of sucesoras) x = mut.updMicro(mi.id, { predecesoraClave: `micro:${revisa.id}` })(x);
+  // Sin cadena en el plan, el envío queda esperando a la revisión siguiente:
+  // si no, la fecha del plazo podría dejar la vuelta después de él.
+  const propia = vuelta.antesDelEnvio ? vuelta.pasos.at(-1) : null;
+  if (propia && !sucesoras.length && !propia.predecesoraClave) x = mut.updMicro(propia.id, { predecesoraClave: `micro:${revisa.id}` })(x);
+  const nuevas = [
+    // Empieza ya: el producto está en manos de quien lo corrige.
+    { ...corrige, estado: 'en_curso', vuelta: { entregableId, ronda, tipo: 'subsanacion' } },
+    { ...revisa, vuelta: { entregableId, ronda: ronda + 1, tipo: 'revision' } },
+  ];
+  const resto = x.micros.filter((mi) => mi.id !== corrige.id && mi.id !== revisa.id);
+  const lugar = resto.findIndex((mi) => mi.id === revision.id) + 1;
+  return { ...x, micros: [...resto.slice(0, lugar), ...nuevas, ...resto.slice(lugar)] };
 }
 
 // Qué se alargaría con ese plazo, para decirlo antes de devolver.
@@ -46,8 +113,18 @@ export function alargaConLaRonda(data, proyectoId, entregableId, plazo) {
 
 export function textoDeAlargue(alargue) {
   if (!alargue) return null;
-  if (alargue.kind === 'macro') return `La macro «${alargue.nombre}» se alarga hasta el ${fmtCorto(alargue.fin)}`;
-  return `La micro «${alargue.nombre}» pasa a terminar el ${fmtCorto(alargue.fin)}${alargue.macro ? ` y su macro «${alargue.macro.nombre}» se alarga hasta esa fecha` : ''}`;
+  if (alargue.kind === 'macro') return `La macro "${alargue.nombre}" se alarga hasta el ${fmtCorto(alargue.fin)}`;
+  return `La micro "${alargue.nombre}" pasa a terminar el ${fmtCorto(alargue.fin)}${alargue.macro ? ` y su macro "${alargue.macro.nombre}" se alarga hasta esa fecha` : ''}`;
+}
+
+// Todo lo que cambia en el plan con ese plazo, para decirlo antes de devolver.
+export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = hoyISO()) {
+  const vuelta = vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia);
+  const alargue = textoDeAlargue(alargaConLaRonda(data, proyectoId, entregableId, plazo));
+  if (!vuelta) return alargue;
+  const { subsanacion, siguiente } = vuelta;
+  const nuevas = `Se agregan al plan "${subsanacion.nombre}", hasta el ${fmtCorto(rangoMicro(subsanacion).fin)}, y "${siguiente.nombre}", el ${fmtCorto(siguiente.fecha)}`;
+  return alargue && vuelta.antesDelEnvio ? `${nuevas}. ${alargue}` : nuevas;
 }
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
@@ -56,10 +133,23 @@ export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', o
   const entregable = devuelto.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
   const rondas = entregable?.rondas ?? [];
   const plazoFinal = rondas.at(-1)?.plazoCorreccion ?? plazo;
-  const alargue = alargaConLaRonda(devuelto, proyectoId, entregableId, plazoFinal);
-  if (!alargue) return devuelto;
   const motivo = { motivo: `Corrección de la ronda ${rondas.length}: nueva entrega el ${fmtCorto(plazoFinal)}` };
-  if (alargue.kind === 'macro') return mut.updMacro(alargue.id, { fin: alargue.fin }, motivo)(devuelto);
-  const conMicro = mut.updMicro(alargue.id, { fecha: alargue.fecha }, motivo)(devuelto);
+  const vuelta = vueltaEnElPlan(devuelto, proyectoId, entregableId, plazoFinal, hoyISO(fecha ? new Date(fecha) : new Date()));
+  const conVuelta = vuelta ? agregarVuelta(devuelto, { proyectoId, entregableId, vuelta }) : devuelto;
+  // Con la vuelta en el plan, el producto que cuelga de su borrador no se
+  // mueve: solo su macro, si hace falta, para que la vuelta quepa.
+  if (vuelta && !vuelta.antesDelEnvio) {
+    const macro = conVuelta.macros.find((item) => item.id === vuelta.revision.macroId);
+    return macro?.fin && macro.fin < vuelta.siguiente.fecha && esInterno(entregable)
+      ? mut.updMacro(macro.id, { fin: vuelta.siguiente.fecha }, motivo)(conVuelta) : conVuelta;
+  }
+  const alargue = alargaConLaRonda(conVuelta, proyectoId, entregableId, plazoFinal);
+  if (!alargue) return conVuelta;
+  if (alargue.kind === 'macro') return mut.updMacro(alargue.id, { fin: alargue.fin }, motivo)(conVuelta);
+  // Lo que va entre la revisión y el envío (una versión final) también pasa al plazo.
+  const intermedias = vuelta ? vuelta.pasos.slice(vuelta.pasos.indexOf(vuelta.revision) + 1, -1) : [];
+  const conIntermedias = intermedias.reduce((x, mi) => (mi.estado !== 'hecha' && rangoMicro(mi).fin < plazoFinal
+    ? mut.updMicro(mi.id, { fecha: inicioParaTerminar(plazoFinal, mi.dias ?? 1) }, motivo)(x) : x), conVuelta);
+  const conMicro = mut.updMicro(alargue.id, { fecha: alargue.fecha }, motivo)(conIntermedias);
   return alargue.macro ? mut.updMacro(alargue.macro.id, { fin: alargue.macro.fin }, motivo)(conMicro) : conMicro;
 };

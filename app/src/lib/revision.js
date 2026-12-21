@@ -247,6 +247,8 @@ export const entregableVencido = (entregable, hoy) => lecturaPlazo(entregable, h
 export const GRUPOS_BANDEJA = Object.freeze([
   { id: 'esperando', titulo: 'Esperan tu revisión' },
   { id: 'revisando', titulo: 'En tu revisión' },
+  // Con visto bueno pero sin entregar: el último paso también es suyo (21 dic).
+  { id: 'por_enviar', titulo: 'Por enviar' },
   { id: 'vencidas', titulo: 'Corrección con plazo vencido' },
   { id: 'corrigiendo', titulo: 'El equipo está corrigiendo' },
   { id: 'proximas', titulo: 'Próximas revisiones' },
@@ -276,6 +278,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
       };
       if (ciclo.fase === 'listo') grupos.esperando.push(item);
       else if (ciclo.fase === 'revision') grupos.revisando.push(item);
+      else if (ciclo.fase === 'visto_bueno') { if (!entregableCerrado(entregable)) grupos.por_enviar.push(item); }
       else if (ciclo.fase === 'comentarios') grupos[ciclo.plazo && ciclo.plazo < hoy ? 'vencidas' : 'corrigiendo'].push(item);
       else if (ciclo.fase === 'elaboracion' && item.fechaRevision && item.fechaRevision <= limite) grupos.proximas.push(item);
     }
@@ -283,6 +286,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
   const porEnvio = (a, b) => (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
   grupos.esperando.sort(porEnvio);
   grupos.revisando.sort(porEnvio);
+  grupos.por_enviar.sort((a, b) => String(a.entregable.fecha ?? '9999').localeCompare(String(b.entregable.fecha ?? '9999')));
   const porPlazo = (a, b) => (a.ciclo.plazo ?? '').localeCompare(b.ciclo.plazo ?? '');
   grupos.vencidas.sort(porPlazo);
   grupos.corrigiendo.sort(porPlazo);

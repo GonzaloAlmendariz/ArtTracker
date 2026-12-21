@@ -14,6 +14,7 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
 import { MAX_ADJUNTOS, normalizarAdjuntos } from '../adjuntos.js';
+import { devolverYAlargar } from '../ronda-con-plazo.js';
 import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
@@ -625,12 +626,12 @@ const definiciones = [
     titulo: 'Cambiar el estado de un entregable',
     descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. «entregado» = enviado al cliente.',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
-    construir: (a, d) => {
+    construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
       // Si deja de estar entregado, la conformidad del cliente ya no vale.
       const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
-      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { estado: a.estado, ...sinConformidad });
+      return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
     resumen: (a, d) => `«${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» → ${a.estado}`,
   },
@@ -742,7 +743,7 @@ const definiciones = [
     nombre: 'entregable.devolver',
     grupo: 'entregables',
     titulo: 'Devolver con observaciones',
-    descripcion: 'Cierra la ronda de revisión con observaciones (una por punto) y un plazo de corrección.',
+    descripcion: 'Cierra la ronda de revisión con observaciones (una por punto) y un plazo de corrección. Si el plan tiene un paso de revisión, le agrega la subsanación y la revisión siguiente.',
     esquema: objeto({
       proyectoId: ID, entregableId: ID,
       observaciones: { type: 'array', minItems: 1, maxItems: 40, items: TEXTO(500) },
@@ -750,7 +751,7 @@ const definiciones = [
     }, ['proyectoId', 'entregableId', 'observaciones']),
     construir: (a, d, ctx) => {
       entregable(d, a.proyectoId, a.entregableId);
-      return mut.devolverConComentarios({ proyectoId: a.proyectoId, entregableId: a.entregableId, observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
+      return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
     resumen: (a, d) => `Devolver «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» con ${a.observaciones.length} observación(es)`,
   },

@@ -21,7 +21,7 @@ import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.j
 import { textoPauta } from '../../lib/pautas-revision.js';
 import { resumenConversacion } from '../../lib/conversacion-entregable.js';
 import * as mut from '../../lib/mutators.js';
-import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
+import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.js';
 import './revision-productos.css';
 // Con el visto bueno el producto deja la bandeja: sale animado y el foco pasa
 // al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
@@ -36,7 +36,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
   const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
   const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
-  const alarga = plazo ? textoDeAlargue(alargueDe(plazo)) : null;
+  const alarga = plazo ? alargueDe(plazo) : null;
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title="Devolver con observaciones" onClose={onClose} />
@@ -66,7 +66,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
 // Una fecha como dato suelto: «Hoy», «Mañana», «Lunes 5 oct», «8 oct».
 const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 
-function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
+function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onEntregado, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
   // Quién lo lleva, con su avatar delante del nombre (18 dic).
@@ -84,6 +84,10 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
       datos.push(['Llegó', cuandoConHora(item.enviadoEn, hoy)]);
       if (quien) datos.push(['Lo envió', quien]);
     }
+  } else if (grupo === 'por_enviar') {
+    const cerrada = (entregable.rondas ?? []).at(-1)?.cerradaEn;
+    if (cerrada) datos.push(['Visto bueno', cuandoConHora(cerrada, hoy)]);
+    if (entregable.fecha) datos.push(['Entrega', fechaDato(entregable.fecha, hoy), entregable.fecha <= hoy ? 'warn' : undefined]);
   } else if (grupo === 'proximas') {
     datos.push(['Revisión desde', fechaDato(item.fechaRevision, hoy)], ['Entrega', fechaDato(entregable.fecha, hoy)]);
   } else {
@@ -142,6 +146,11 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
           <Button label="Dar visto bueno" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
         </div>
       )}
+      {grupo === 'por_enviar' && (
+        <div className="revision-acciones" role="group" aria-label={`Entrega de ${entregable.nombre}`}>
+          <Button label="Marcar entregado" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onEntregado} />
+        </div>
+      )}
       {/* Llegó por correo o en persona, sin pasar por el formulario. */}
       {['proximas', 'corrigiendo', 'vencidas'].includes(grupo) && (
         <div className="revision-acciones" role="group" aria-label={`Recepción de ${entregable.nombre}`}>
@@ -158,7 +167,7 @@ function Grupo({ id, titulo, items, vacio, sinTitulo = false, ...props }) {
       <h3 className={sinTitulo ? 'sr-only' : 'micro-label'}>{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
       {items.length ? (
         <ul className="revision-lista">
-          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary' })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onAbrir={() => props.onAbrir(item)} />)}
+          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary' })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onEntregado={() => props.onEntregado(item)} onAbrir={() => props.onAbrir(item)} />)}
         </ul>
       ) : <p className="revision-vacio">{vacio}</p>}
     </section>
@@ -193,23 +202,27 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
   const vistoBueno = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
-    mensaje: `Visto bueno a «${item.entregable.nombre}»`, uniqueID: 'revision-visto-bueno',
+    mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno',
+  });
+  const entregado = (item) => aplicarConDeshacer({
+    toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { estado: 'entregado' }), colecciones: ['proyectos', 'micros'],
+    mensaje: `"${item.entregable.nombre}" quedó entregado`, uniqueID: 'revision-entregado',
   });
   const recibir = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos', 'micros'],
-    mensaje: `«${item.entregable.nombre}» pasa a tu revisión`, uniqueID: 'revision-recibir',
+    mensaje: `"${item.entregable.nombre}" pasa a tu revisión`, uniqueID: 'revision-recibir',
   });
   const devolver = (item, { observaciones, plazo }) => {
     setDevolviendo(null);
     aplicarConDeshacer({
       toast, mutate, cambio: devolverYAlargar({ ...ids(item), observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
-      mensaje: `«${item.entregable.nombre}» vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
+      mensaje: `"${item.entregable.nombre}" vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
     });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { hoy, data, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onAbrir: abrir };
+  const acciones = { hoy, data, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onAbrir: abrir };
 
-  const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
+  const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length + bandeja.por_enviar.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
   const vacio = !tuResponsabilidad && !delEquipo && !bandeja.proximas.length;
   const hayMetricas = indicadores.conRondas > 0 || indicadores.sobreLaHora > 0;
@@ -271,6 +284,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
             grupos={[
               { id: 'esperando', titulo: 'Esperan tu revisión', items: bandeja.esperando },
               { id: 'revisando', titulo: 'En tu revisión', items: bandeja.revisando },
+              { id: 'por_enviar', titulo: 'Por enviar', items: bandeja.por_enviar },
             ]} acciones={acciones} />
           <RegionRevision title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" vacio="El equipo no tiene correcciones pendientes."
             grupos={[
@@ -287,7 +301,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           item={devolviendo}
           hoy={hoy}
           feriados={feriados}
-          alargueDe={(plazo) => alargaConLaRonda(data, devolviendo.proyecto.id, devolviendo.entregable.id, plazo)}
+          alargueDe={(plazo) => textoDeDevolucion(data, devolviendo.proyecto.id, devolviendo.entregable.id, plazo, hoy)}
           onDevolver={(datos) => devolver(devolviendo, datos)}
           onClose={() => setDevolviendo(null)}
         />
