@@ -10,6 +10,7 @@ import { anotarCambiosDeVersion, frasesDeCambio, historialDeVersiones } from '..
 import { cuandoConHora, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../lib/revision.js';
 import { fmtCorto } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../lib/momento-dia.js';
 import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
 import VisorVersion from './VisorVersion.jsx';
 import { AdjuntosVersion } from './SubirArchivos.jsx';
@@ -49,6 +50,7 @@ export default function HistorialVersiones({
       <ol className="versiones-lista">
         {visibles.map((v) => {
           const frases = frasesDeCambio(v);
+          const fuera = !v.sinHora && fueraDeHorario(v.enviadoEn);
           return (
             <li key={v.n} className="version" data-vigente={v.vigente || undefined}>
               <p className="version-cabeza">
@@ -85,10 +87,11 @@ export default function HistorialVersiones({
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
                     : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
                   <AdjuntosVersion adjuntos={v.adjuntos} />
-                  {(v.puntualidad || v.enRevision || v.plazoCorreccion) && (
+                  {(v.puntualidad || fuera || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
                       {[
                         v.puntualidad,
+                        fuera && TEXTO_FUERA_DE_HORARIO,
                         v.enRevision && `En revisión ${v.enRevision}`,
                         v.plazoCorreccion && `Nueva fecha: ${fmtCorto(v.plazoCorreccion)}`,
                       ].filter(Boolean).join(' · ')}

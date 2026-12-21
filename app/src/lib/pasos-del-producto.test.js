@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as mut from './mutators.js';
 import { enviarVersion, retirarEnvio } from './revision-equipo.js';
 import { devolverYAlargar, textoDeDevolucion } from './ronda-con-plazo.js';
-import { bandejaRevision, plazoCorreccionPorDefecto } from './revision.js';
+import { bandejaRevision } from './revision.js';
+import { puntualidadDeRonda, textoPuntualidad } from './recorrido-entregable.js';
 import { rangoMicro } from './domain.js';
 
 const PID = 'p1';
@@ -206,11 +207,25 @@ test('devuelto el día del envío, el plazo es ese mismo día y todo el camino c
   assert.equal(producto(d).fecha, '2026-12-22');
 });
 
-test('el plazo por defecto no pasa de la entrega; vencida, es el día hábil siguiente', () => {
-  assert.equal(plazoCorreccionPorDefecto('2026-12-21', null, { fecha: '2026-12-22' }), '2026-12-22');
-  assert.equal(plazoCorreccionPorDefecto('2026-12-18', null, { fecha: '2026-12-18' }), '2026-12-18');
-  assert.equal(plazoCorreccionPorDefecto('2026-12-23', null, { fecha: '2026-12-22' }), '2026-12-24');
-  assert.equal(plazoCorreccionPorDefecto('2026-12-21', null, { fecha: '2026-12-30' }), '2026-12-22');
+test('con el envío al día siguiente, se subsana hoy y entregarlo de noche es a tiempo', () => {
+  const d0 = base();
+  d0.micros = d0.micros.map((mi) => (mi.id === 'env' ? { ...mi, fecha: '2026-12-23' } : mi));
+  d0.macros[0].fin = '2026-12-23';
+  d0.proyectos[0].entregables[0].fecha = '2026-12-23';
+  let d = correr(d0, enviar('21'), empezar('22'), devolver('22', null));
+  assert.equal(producto(d).rondas[0].plazoCorreccion, '2026-12-22');
+  assert.equal(d.micros.find((mi) => mi.id === 'env').fecha, '2026-12-23');
+  // 9:30 p. m. del 22 en Lima ya es el 23 en UTC: sigue siendo a tiempo.
+  d = enviarVersion({ ...ids, personaId: 'prac', fecha: '2026-12-23T02:30:00.000Z' })(d);
+  assert.equal(textoPuntualidad(puntualidadDeRonda(producto(d), 1)), 'A tiempo');
+  // De madrugada es la misma noche; a las 6:30 a. m. ya es otro día.
+  const conHora = (fecha) => {
+    const x = structuredClone(d);
+    producto(x).rondas[1].enviadoEn = fecha;
+    return textoPuntualidad(puntualidadDeRonda(producto(x), 1));
+  };
+  assert.equal(conHora('2026-12-23T08:00:00.000Z'), 'A tiempo');
+  assert.equal(conHora('2026-12-23T11:30:00.000Z'), '1 día tarde');
 });
 
 test('si la corrección pasa de una entrega al cliente, se avisa antes de devolver', () => {

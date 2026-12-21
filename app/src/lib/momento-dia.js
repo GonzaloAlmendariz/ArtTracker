@@ -45,6 +45,22 @@ export function diaEnLima(ahora = new Date()) {
   return new Date(ms + (-5 * 60) * 60000).toISOString().slice(0, 10);
 }
 
+// Un envío fuera del horario laboral (dueño, 21 dic: «desde las 6:30 p.m.
+// hasta las 6 de la mañana»): cuenta como a tiempo y se dice junto a su hora,
+// nada más. Es más laxo que la jornada de cada persona (lib/jornada.js).
+export const FUERA_DE_HORARIO = Object.freeze({ desde: '18:30', hasta: '06:00' });
+export const TEXTO_FUERA_DE_HORARIO = 'Fuera del horario laboral';
+export function fueraDeHorario(instante) {
+  const hora = instante ? horaEnLima(new Date(instante)) : null;
+  return hora != null && (hora >= FUERA_DE_HORARIO.desde || hora < FUERA_DE_HORARIO.hasta);
+}
+// El día de trabajo al que pertenece un envío: la madrugada es de la noche
+// anterior (dueño, 21 dic: «no importa si se tiene que amanecer»).
+export function diaDeTrabajo(instante) {
+  const ms = instante ? new Date(instante).getTime() : NaN;
+  return Number.isFinite(ms) ? diaEnLima(ms - Number(FUERA_DE_HORARIO.hasta.slice(0, 2)) * 3600000) : null;
+}
+
 // ¿Venció? Un día pasado, siempre; el mismo día, solo si ya pasó la hora de
 // su momento. `ahora` es opcional: sin él (o si `hoy` no es el día de `ahora`)
 // se juzga por día, como siempre.

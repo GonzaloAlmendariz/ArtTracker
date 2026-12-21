@@ -138,6 +138,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     args: { ...args, observacionId: o.id, ronda: porCorregir.n, atendida: !o.atendidaEn },
   }], o.atendidaEn ? 'Observación desmarcada.' : 'Marcada como corregida. Coordinación la confirma al revisar.');
 
+  // Con visto bueno o entregado no queda nada por hacer aquí.
+  if (cerrado && !enEspera && !hecho && !error) return null;
   return (
     <section ref={caja} className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
       <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
@@ -191,7 +193,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             <Button label="Retirar envío" variant="secondary" size="sm" isLoading={ocupado === 'retirar'}
               isDisabled={ocupado !== null} onClick={retirar} />
           )}
-          {!cerrado && (
+          {!cerrado && !enEspera && (
             <Button label="Pedir más plazo" variant="ghost" size="sm" className="con-cuerpo" isDisabled={ocupado !== null}
               onClick={() => { setAbierto('plazo'); setError(''); setHecho(''); }} />
           )}

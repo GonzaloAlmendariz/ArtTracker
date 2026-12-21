@@ -13,6 +13,7 @@ import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
+import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
 import { cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.js';
 import { IconCita, IconEditar, IconHecha, IconPendiente } from '../../lib/icons.js';
@@ -25,15 +26,6 @@ export const FASES_CON_PANEL = new Set(['listo', 'revision', 'comentarios']);
 
 const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
 
-function resultadoDeRonda(ronda, hoy) {
-  if (ronda.resultado === 'visto_bueno') return { tono: 'ok', texto: `Visto bueno ${diaEnFrase(ronda.cerradaEn?.slice(0, 10), hoy)}` };
-  if (ronda.resultado === 'comentarios') {
-    const n = ronda.observaciones?.length;
-    return { tono: 'devuelta', texto: n ? `Devuelta con ${n === 1 ? '1 observación' : `${n} observaciones`}` : 'Devuelta con comentarios' };
-  }
-  return { tono: 'actual', texto: ronda.revisionDesde ? 'En tu revisión' : 'Espera tu revisión' };
-}
-
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
   const feriados = useMemo(() => feriadosSet(data), [data]);
@@ -41,7 +33,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const rondas = normalizarRondas(entregable.rondas);
   const verificar = observacionesAVerificar(entregable);
   const [observaciones, setObservaciones] = useState(['']);
-  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados, entregable));
+  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   // La llegada que estás corrigiendo (solo de rondas que registraste tú).
   const [llegada, setLlegada] = useState(null);
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };
@@ -86,47 +78,23 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     revision: ultima?.revisionDesde && `En tu revisión desde ${cuandoConHora(ultima.revisionDesde, hoy)}`,
     comentarios: verificar && `Lo devolviste ${cuandoConHora(verificar.devueltaEn, hoy)}`,
   }[ciclo.fase];
+  // Debajo: hasta cuándo corrige el equipo o, en tus manos, qué versión es si
+  // no es la primera y si llegó tarde.
+  const puntualidad = ultima ? puntualidadDeRonda(entregable, rondas.length - 1) : { dias: null };
+  const llegoTarde = ciclo.fase !== 'comentarios' && puntualidad.dias > 0;
   const plazoEquipo = ciclo.fase === 'comentarios' && verificar?.plazo ? `El equipo lo corrige hasta ${diaEnFrase(verificar.plazo, hoy)}` : null;
+  const detalleEstado = ciclo.fase === 'comentarios' ? plazoEquipo
+    : [rondas.length > 1 && `Versión ${rondas.length}`, llegoTarde && textoPuntualidad(puntualidad),
+      ciclo.fase === 'listo' && ultima && !ultima.llegoSinHora && fueraDeHorario(ultima.enviadoEn) && TEXTO_FUERA_DE_HORARIO].filter(Boolean).join(' · ') || null;
 
   return (
     <section className="revision-panel" aria-label={`Revisión de ${nombre}`} data-fase={ciclo.fase}>
-      <ol className="revision-panel-rondas" aria-label="Rondas de revisión">
-        {rondas.map((ronda, indice) => {
-          const resultado = resultadoDeRonda(ronda, hoy);
-          const llego = diaDe(ronda.enviadoEn);
-          const puntualidad = puntualidadDeRonda(entregable, indice);
-          // Una ronda que registraste tú pudo llegar antes: su llegada se corrige.
-          const corregible = !ronda.enviadoPor;
-          return (
-            <li key={ronda.n} data-tono={resultado.tono} data-corrigiendo={llegada?.ronda === ronda.n || undefined}>
-              <strong>Ronda {ronda.n}</strong>
-              <span className="revision-panel-llego">
-                {quien(ronda) ? `${quien(ronda)} la envió` : 'Llegó'} {ronda.llegoSinHora ? diaEnFrase(llego, hoy) : cuandoConHora(ronda.enviadoEn, hoy)}
-                {corregible && (
-                  <button type="button" className="revision-panel-corregir" onClick={() => abrirLlegada(ronda, indice)}
-                    aria-label={`Corregir cuándo llegó la ronda ${ronda.n}`} title="Si te lo entregaron antes de registrarlo">
-                    <IconEditar aria-hidden="true" />
-                  </button>
-                )}
-              </span>
-              {/* En un renglón: en qué quedó la ronda y si llegó a tiempo. */}
-              <span className="revision-panel-estado-ronda">
-                <span className="revision-panel-resultado">{resultado.texto}</span>
-                {puntualidad.dias != null && (
-                  <span className="revision-panel-puntualidad" data-tarde={puntualidad.dias > 0 || undefined}>{textoPuntualidad(puntualidad)}</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
       <div className="revision-panel-cuerpo">
         {llegada && (
-          <form className="revision-panel-corregir-llegada" aria-label={`Corregir cuándo llegó la ronda ${llegada.ronda}`}
+          <form className="revision-panel-corregir-llegada" aria-label={`Corregir cuándo llegó la versión ${llegada.ronda}`}
             onSubmit={(evento) => { evento.preventDefault(); guardarLlegada(); }}>
             <LlegadaRonda value={llegada} onChange={(valor) => setLlegada({ ...llegada, ...valor })} hoy={hoy}
-              min={llegada.min} max={llegada.max} titulo={`¿Cuándo te entregaron la ronda ${llegada.ronda}?`} />
+              min={llegada.min} max={llegada.max} titulo={`¿Cuándo te entregaron la versión ${llegada.ronda}?`} />
             <div className="revision-panel-acciones">
               <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setLlegada(null)} />
               <Button label="Guardar la llegada" variant="secondary" size="sm" type="submit" isDisabled={!llegada.dia} />
@@ -135,8 +103,17 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
         )}
         {estado && (
           <p className="revision-panel-estado">
-            {conMayuscula(estado)}
-            {plazoEquipo && <small>{plazoEquipo}</small>}
+            <span className="revision-panel-llego">
+              {conMayuscula(estado)}
+              {/* Lo que registraste tú pudo llegar antes: su llegada se corrige. */}
+              {ciclo.fase !== 'comentarios' && ultima && !ultima.enviadoPor && (
+                <button type="button" className="revision-panel-corregir" onClick={() => abrirLlegada(ultima, rondas.length - 1)}
+                  aria-label={`Corregir cuándo llegó la versión ${ultima.n}`} title="Si te lo entregaron antes de registrarlo">
+                  <IconEditar aria-hidden="true" />
+                </button>
+              )}
+            </span>
+            {detalleEstado && <small data-tarde={llegoTarde || undefined}>{detalleEstado}</small>}
           </p>
         )}
 
@@ -148,7 +125,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
         {verificar && verificar.observaciones.length > 0 && (
           <div className="revision-panel-observaciones">
             <h4 className="micro-label">
-              {ciclo.fase === 'comentarios' ? 'Lo que debe corregir' : `Verifica lo observado en la ronda ${verificar.ronda}`}
+              {ciclo.fase === 'comentarios' ? 'Lo que debe corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
             </h4>
             <ul>
               {verificar.observaciones.map((observacion) => {
@@ -189,7 +166,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
               <span className="devolucion-icono" aria-hidden="true"><IconCita /></span>
               <span>
                 <strong>Devolver a {destinatario} con observaciones</strong>
-                <small>Ronda {ciclo.ronda}</small>
+                <small>Versión {ciclo.ronda}</small>
               </span>
             </header>
             <div className="devolucion-cuerpo">

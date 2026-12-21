@@ -32,7 +32,7 @@ test('ciclo completo con tres rondas: listo, revisión, comentarios y visto buen
   assert.equal(cicloDe(entregable(d)).fase, 'revision');
   d = devolverConComentarios({ ...ids, comentarios: 'Ajustar los títulos de las láminas 3 a 5', fecha: '2026-09-30T09:00:00.000Z' })(d);
   let ciclo = cicloDe(entregable(d));
-  // La entrega era ese mismo día: el plazo por defecto no pasa de ella (21 dic).
+  // Sin otra fecha, se corrige el mismo día (21 dic).
   assert.deepEqual([ciclo.fase, ciclo.turno, ciclo.ronda, ciclo.plazo], ['comentarios', 'equipo', 1, '2026-09-30']);
   assert.equal(entregable(d).estado, 'en_curso');
   d = reenviarCorregido({ ...ids, enviadoPor: 'r-uli', fecha: '2026-10-01T10:00:00.000Z' })(d);
@@ -64,7 +64,9 @@ test('la fecha de revisión se adelanta en días hábiles según la clase', () =
   assert.equal(fechaRevision({ fecha: '2026-10-05' }), '2026-10-02', 'interno: un día hábil antes, saltando el fin de semana');
   assert.equal(fechaRevision({ fecha: '2026-10-09', clase: 'cliente', anticipacionDias: 7 }), '2026-09-30');
   assert.equal(moverDiasHabiles('2026-10-02', 1), '2026-10-05');
-  assert.equal(plazoCorreccionPorDefecto('2026-10-07', feriados), '2026-10-09');
+  assert.equal(plazoCorreccionPorDefecto('2026-10-07', feriados), '2026-10-07', 'el mismo día en que se devuelve');
+  assert.equal(plazoCorreccionPorDefecto('2026-10-08', feriados), '2026-10-09', 'en feriado, el hábil siguiente');
+  assert.equal(plazoCorreccionPorDefecto('2026-10-03'), '2026-10-05', 'un sábado, el lunes');
 });
 
 test('un entregable antiguo queda interno, sin rondas y con su historia intacta', () => {

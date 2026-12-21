@@ -39,7 +39,7 @@ test('cada ronda devuelta con nueva fecha alarga la macro, paso a paso, y nunca 
   });
   // El entregable sigue a su macro y el historial dice por qué se movió.
   assert.equal(d.proyectos[0].entregables.find((e) => e.id === 'e-macro').fecha, '2026-10-13');
-  assert.match(macro(d, 'm1').historial.at(-1).motivo, /Corrección de la ronda 4: nueva entrega el 13 oct/);
+  assert.match(macro(d, 'm1').historial.at(-1).motivo, /Corrección de la versión 4: nueva entrega el 13 oct/);
 });
 
 test('en una micro, la micro pasa a la nueva fecha y su macro se alarga para contenerla', () => {

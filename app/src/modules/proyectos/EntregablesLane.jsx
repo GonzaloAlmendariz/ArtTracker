@@ -22,7 +22,6 @@ import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import AccionesDelEquipo, { rondaPorCorregir, usePersonaDelEquipo } from '../../components/AccionesDelEquipo.jsx';
 import { productoEsDe } from '../../lib/que-te-toca.js';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
-import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
@@ -66,14 +65,15 @@ const textoAnticipacion = (n) => (n === 0 ? 'El mismo día de la entrega' : n ==
 // En la vista del equipo, la revisión es de coordinación, no «tuya».
 function textoCiclo(ciclo, delEquipo = false) {
   if (!ciclo.ronda) return null;
-  const ronda = `ronda ${ciclo.ronda}`;
+  // La primera versión no se numera: solo hay una.
+  const version = ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : '';
   return {
-    listo: `Listo para revisión, ${ronda}`,
-    revision: delEquipo ? `En revisión de coordinación, ${ronda}` : `En tu revisión, ${ronda}`,
+    listo: `${delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión'}${version}`,
+    revision: `${delEquipo ? 'En revisión de coordinación' : 'En tu revisión'}${version}`,
     // La fecha no se parte («19» / «dic 2026» quedaban en renglones distintos).
-    comentarios: `En corrección, ${ronda}${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo).replace(/ /g, '\u00a0')}` : ''}`,
-    visto_bueno: `Visto bueno en la ${ronda}`,
-    entregado: `Entregado tras ${ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}`,
+    comentarios: `En corrección${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo).replace(/ /g, '\u00a0')}` : ''}`,
+    visto_bueno: `Con visto bueno${version}`,
+    entregado: `Entregado${version}`,
     elaboracion: null,
   }[ciclo.fase];
 }
@@ -244,14 +244,11 @@ export default function EntregablesLane({
     // «Próximo» solo si todavía no venció: con atraso, el atraso lo dice.
     const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);
     const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
-    const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
-    const rondas = Array.isArray(entregable.rondas) ? entregable.rondas : [];
-    const rondasRevision = rondas.length || transiciones.filter((paso) => paso.a === 'en_revision').length;
     const ciclo = cicloDe(entregable);
     const cicloTexto = textoCiclo(ciclo, delEquipo);
     // La revisión prevista solo informa antes de la primera ronda; luego lo dice el ciclo.
     const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
-    return { temporal, estado, esSiguiente, piezasTemporales, indiceActual, rondasRevision, ciclo, cicloTexto, revisionDesde };
+    return { temporal, estado, esSiguiente, piezasTemporales, indiceActual, ciclo, cicloTexto, revisionDesde };
   };
   // Inspector (dic 2026): seleccionar muestra el detalle a la derecha, sin
   // desplegar la fila. Cambiar de estado y revisar se hace desde aquí.
@@ -259,7 +256,13 @@ export default function EntregablesLane({
   const hoyCierre = revision?.hoy ?? hoyISO();
   const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
   const renderInspector = (entregable) => {
-    const { temporal, estado, indiceActual, rondasRevision, ciclo } = vistaDe(entregable);
+    const { temporal, estado, indiceActual, ciclo } = vistaDe(entregable);
+    const conPanel = revision && !soloLectura && !delEquipo && FASES_CON_PANEL.has(ciclo.fase);
+    // Con una sola versión, sus archivos ya están arriba (en la revisión o en
+    // la versión aprobada). Si apunta a un archivo de Drive, se ve en Versiones.
+    const unica = entregable.rondas?.length === 1 ? entregable.rondas[0] : null;
+    const yaArriba = Boolean(unica) && !unica.archivo && !soloLectura && !delEquipo && Boolean(revision)
+      && ((conPanel && ciclo.fase !== 'comentarios') || (['visto_bueno', 'entregado'].includes(ciclo.fase) && unica.adjuntos?.length > 0));
     return (
       <aside id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
         <header className="entregables-inspector-cabeza">
@@ -326,11 +329,6 @@ export default function EntregablesLane({
           })}
         </ol>
         )}
-        {rondasRevision > 0 && (
-          <span className="entregable-rondas">
-            <span className="tnum">{rondasRevision}</span> {rondasRevision === 1 ? 'ronda de revisión' : 'rondas de revisión'}
-          </span>
-        )}
       </div>
 
       {/* Lo que el equipo hace con su producto va primero: es para lo que entra. */}
@@ -389,7 +387,7 @@ export default function EntregablesLane({
               </dd>
             </div>
             {/* El plazo de la entrega ya está bajo el título (18 dic): aquí va la
-                nueva fecha de una corrección o, sin plazo del equipo, quién lo tiene. */}
+                nueva fecha de una corrección. */}
             {!entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha && (
               <div data-vencido={temporal.vencido || undefined}>
                 <dt>Nueva fecha</dt>
@@ -398,29 +396,6 @@ export default function EntregablesLane({
                   <span>{temporal.texto}</span>
                 </dd>
               </div>
-            )}
-            {!entregableCerrado(entregable) && !temporal.plazo && ['listo', 'revision', 'visto_bueno'].includes(ciclo.fase) && (
-              <div>
-                <dt>Lo tiene</dt>
-                <dd>
-                  <strong>{delEquipo ? 'Coordinación' : 'Tú'}</strong>
-                  <span>{ciclo.fase === 'visto_bueno' ? 'Para enviarlo' : 'Para revisarlo'}</span>
-                </dd>
-              </div>
-            )}
-            {/* Sin rondas y sin fecha de revisión que anunciar, «Sin rondas aún ·
-                Empieza cuando te lo entreguen» no decía nada (18 dic). */}
-            {(rondasRevision > 0 || claseDe(entregable) === 'cliente') && (
-            <div>
-              <dt>Revisión</dt>
-              <dd>
-                <strong>{rondasRevision === 0 ? 'Sin rondas aún' : rondasRevision === 1 ? '1 ronda' : `${rondasRevision} rondas`}</strong>
-                {/* Lo que dice el panel no se repite: aquí, si cumplieron. */}
-                <span>{rondasRevision > 0
-                  ? resumenPuntualidad(entregable)
-                  : claseDe(entregable) === 'cliente' ? `Desde el ${fmtSegunAnio(fechaRevision(entregable), fechaReferencia)}` : 'Empieza cuando te lo entreguen'}</span>
-              </dd>
-            </div>
             )}
             {entregable.avanceDe && proyecto.entregables.some((item) => item.id === entregable.avanceDe) && (
               <div>
@@ -438,27 +413,17 @@ export default function EntregablesLane({
               </div>
             )}
           </dl>
-          <CaminoEntregable camino={caminoDeEntregable(datosCamino, entregable, fechaReferencia)} nombre={entregable.nombre} className="entregable-camino" />
-          <HistorialVersiones
-            key={`versiones-${proyecto.id}:${entregable.id}`}
-            proyectoId={proyecto.id}
-            entregable={entregable}
-            hoy={fechaReferencia}
-            mutate={mutate}
-            perfilId={revision?.data?.ajustes?.miResponsableId || null}
-            nombreDe={(id) => personaDe(id)?.nombre ?? null}
-          />
-          <RecorridoEntregable
-            entregable={entregable}
-            hoy={fechaReferencia}
-            nombreDe={(id) => personaDe(id)?.nombre ?? null}
-            delEquipo={delEquipo}
-            yo={yo}
-            // Las observaciones que se ven arriba (panel de revisión o, para
-            // quien tiene el producto, la lista por corregir) no se repiten.
-            ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null
-              : delEquipo && yo && productoEsDe(revision?.data ?? store?.data, entregable, yo) ? rondaPorCorregir(entregable)?.n ?? null : null}
-          />
+          {!yaArriba && (
+            <HistorialVersiones
+              key={`versiones-${proyecto.id}:${entregable.id}`}
+              proyectoId={proyecto.id}
+              entregable={entregable}
+              hoy={fechaReferencia}
+              mutate={mutate}
+              perfilId={revision?.data?.ajustes?.miResponsableId || null}
+              nombreDe={(id) => personaDe(id)?.nombre ?? null}
+            />
+          )}
           <ConversacionEntregable
             key={`${proyecto.id}:${entregable.id}`}
             proyectoId={proyecto.id}
@@ -468,6 +433,25 @@ export default function EntregablesLane({
             perfilId={revision?.data?.ajustes?.miResponsableId || null}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
+          {/* Lo que ya pasó se abre cuando hace falta (dueño, 21 dic: «no se
+              vuelva algo demasiado complejo»). */}
+          <details className="entregable-mas">
+            <summary>Historial y tiempos</summary>
+            <div>
+              <CaminoEntregable camino={caminoDeEntregable(datosCamino, entregable, fechaReferencia)} nombre={entregable.nombre} className="entregable-camino" />
+              <RecorridoEntregable
+                entregable={entregable}
+                hoy={fechaReferencia}
+                nombreDe={(id) => personaDe(id)?.nombre ?? null}
+                delEquipo={delEquipo}
+                yo={yo}
+                // Las observaciones que se ven arriba (panel de revisión o, para
+                // quien tiene el producto, la lista por corregir) no se repiten.
+                ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null
+                  : delEquipo && yo && productoEsDe(revision?.data ?? store?.data, entregable, yo) ? rondaPorCorregir(entregable)?.n ?? null : null}
+              />
+            </div>
+          </details>
           <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
         </div>

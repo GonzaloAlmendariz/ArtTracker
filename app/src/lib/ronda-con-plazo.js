@@ -156,7 +156,7 @@ export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', o
   const entregable = devuelto.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
   const rondas = entregable?.rondas ?? [];
   const plazoFinal = rondas.at(-1)?.plazoCorreccion ?? plazo;
-  const motivo = { motivo: `Corrección de la ronda ${rondas.length}: nueva entrega el ${fmtCorto(plazoFinal)}` };
+  const motivo = { motivo: `Corrección de la versión ${rondas.length}: nueva entrega el ${fmtCorto(plazoFinal)}` };
   const vuelta = vueltaEnElPlan(devuelto, proyectoId, entregableId, plazoFinal, hoyISO(fecha ? new Date(fecha) : new Date()));
   const conVuelta = vuelta ? agregarVuelta(devuelto, { proyectoId, entregableId, vuelta }) : devuelto;
   // Con la vuelta en el plan, el producto que cuelga de su borrador no se
