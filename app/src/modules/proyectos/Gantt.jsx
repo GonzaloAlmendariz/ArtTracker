@@ -959,6 +959,15 @@ export default function Gantt({
   // primero que se ve; si no, se centra en hoy.
   // Primer día a la vista al abrir (lo usa etiquetaAlIzquierda).
   const [inicioVisible, setInicioVisible] = useState(0);
+  // Día marcado al tocarlo en la cabecera; se quita al tocarlo otra vez o con Escape.
+  const [diaElegido, setDiaElegido] = useState(null);
+  useEffect(() => { setDiaElegido(null); }, [proyecto?.id]);
+  useEffect(() => {
+    if (!diaElegido) return undefined;
+    const tecla = (e) => { if (e.key === 'Escape') setDiaElegido(null); };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [diaElegido]);
   const abrirEnAtrasado = !ventanaManual && Boolean(primeraAbierta) && primeraAbierta < addDays(hoy, -7);
   useEffect(() => {
     const el = scrollRef.current;
@@ -1919,6 +1928,8 @@ export default function Gantt({
             proyecto={proyecto}
             col={col}
             diaW={diaW}
+            diaElegido={diaElegido}
+            onElegirDia={setDiaElegido}
           />
 
           <div ref={ganttBodyRef} className="gantt-body">
@@ -2308,6 +2319,10 @@ export default function Gantt({
             {franjasFeriado.map((franja) => (
               <div key={franja.fecha} className="gantt-feriado-col" style={{ '--col': franja.col, '--span': franja.span }} aria-hidden="true" />
             ))}
+            {/* Día elegido en la cabecera (dueño, 21 dic: «como en la vista de árbol»). */}
+            {diaElegido && diaElegido >= modelo.desdeReal && diaElegido <= modelo.hastaReal && (
+              <div className="gantt-dia-franja" style={{ '--col': col(diaElegido) }} aria-hidden="true" />
+            )}
             {idxHoy !== null && (
               <div className="gantt-hoy-linea" style={{ '--col': idxHoy }} aria-hidden="true" />
             )}

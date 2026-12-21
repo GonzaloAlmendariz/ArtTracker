@@ -4,7 +4,7 @@ import {
 import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function GanttDateHeader({
-  meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col, diaW = 0,
+  meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col, diaW = 0, diaElegido = null, onElegirDia = null,
 }) {
   // Un mes o una semana con pocos días al borde del rango no tiene ancho para
   // su nombre: se abrevia («Nov») o se omite, en vez de quedar cortado («NO»,
@@ -61,7 +61,8 @@ export default function GanttDateHeader({
         <div className="gantt-track gantt-track-dias">
           {dias.map((dia) => (
             <div key={dia}
-              className={`gantt-dia ${esFinDeSemana(dia) ? 'is-finde' : ''} ${feriados?.has(dia) ? 'is-feriado' : ''} ${dia === hoy ? 'is-hoy' : ''} ${parseISO(dia).getDate() === 1 ? 'is-mes-inicio' : ''} ${parseISO(dia).getDay() === 1 ? 'is-lunes' : ''}`}
+              className={`gantt-dia ${esFinDeSemana(dia) ? 'is-finde' : ''} ${feriados?.has(dia) ? 'is-feriado' : ''} ${dia === hoy ? 'is-hoy' : ''} ${parseISO(dia).getDate() === 1 ? 'is-mes-inicio' : ''} ${parseISO(dia).getDay() === 1 ? 'is-lunes' : ''} ${dia === diaElegido ? 'is-elegido' : ''}`}
+              onClick={onElegirDia ? () => onElegirDia(dia === diaElegido ? null : dia) : undefined}
               title={feriados?.has(dia) ? `Feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}; no se avanza` : undefined}
               aria-label={feriados?.has(dia) ? `${fmtLargo(dia)}, feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}` : fmtLargo(dia)}>
               <span>{fmtDiaSemana(dia)}</span>

@@ -2318,3 +2318,20 @@
 }
 .gantt-atras { display: inline-grid; place-items: center; flex: none; width: var(--space-4); height: var(--space-4); color: var(--danger-fg); }
 .gantt-atras svg { width: var(--icon-micro, 12px); height: var(--icon-micro, 12px); }
+
+/* Día elegido: se toca en la cabecera y una franja pareja lo marca de arriba
+   abajo, como en la vista de árbol. Translúcida y encima, sin tapar los toques. */
+.gantt-dia { cursor: pointer; }
+.gantt-dia.is-elegido { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+.gantt-dia.is-elegido strong, .gantt-dia.is-elegido span { color: var(--primary); }
+/* Hoy elegido: su número sigue sobre el círculo de color, en el tono que contrasta. */
+.gantt-dia.is-hoy.is-elegido strong { color: var(--on-primary); }
+.gantt-dia-franja {
+  position: absolute; top: 0; bottom: 0; box-sizing: border-box;
+  left: calc(var(--label-w) + var(--col) * var(--day-w));
+  width: var(--day-w);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  border-inline: 1.5px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
