@@ -191,3 +191,17 @@
 .activity-completion-punto.estado-hecha { background: var(--success); }
 .activity-completion-estado-fila > button { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
 .activity-completion-estado-fila > button svg { width: var(--icon-micro); height: var(--icon-micro); }
+
+/* Compacto hecho: check lleno (fondo verde, marca clara), sin insignia
+   encima; en curso: el punto del estado en el color de la app. Así hecha,
+   en curso y pendiente se distinguen de un vistazo (dueño, 21 dic). */
+.activity-completion-trigger.is-compacto.is-done {
+  border-color: var(--success);
+  background: var(--success);
+}
+.activity-completion-trigger.is-compacto.is-done .activity-completion-mark { color: var(--surface-paper); }
+.activity-completion-trigger.is-compacto.is-done:hover { background: color-mix(in srgb, var(--success) 88%, var(--text)); }
+.activity-completion-trigger.is-compacto.is-en_curso:not(.is-blocked) {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface-paper));
+}
