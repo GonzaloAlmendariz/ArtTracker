@@ -21,7 +21,7 @@ import { registrarEnColeccion } from './historial-actividad.js';
 import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
-import { pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
+import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { riesgosDeCascada } from './cascada.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
@@ -1209,11 +1209,11 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ? { ...item, [key]: key === 'insumos' ? item[key].map((x) => (x.id === id ? limpioFinal : x)) : patchList(item[key], id, limpioFinal) } : item),
   };
   // Con el producto entregado, su envío y lo que faltaba antes quedan hechos.
-  // Si se reabre, el envío vuelve a estar en curso.
+  // Si se reabre, el envío de coordinación vuelve a estar en curso.
   if (!cambiaEstadoEntregable || !limpioFinal.rondas?.length) return siguiente;
   if (patch.estado === 'entregado') return avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
   const envio = actual.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
-  return envio?.estado === 'hecha' ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;
+  return envio?.estado === 'hecha' && !esDeQuienElabora(envio, pasosDelProducto(d, pid, limpioFinal), limpioFinal) ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;
 };
 
 // Confirma como entregado lo que una nota dijo que se envió. Es la acción
@@ -1279,10 +1279,22 @@ function avanzarPlanDelProducto(d, proyectoId, entregableId, paso) {
     const toca = revision ?? propia;
     return toca.estado === 'pendiente' ? marcar([toca], 'en_curso')(d) : d;
   }
-  // Visto bueno: hecha la revisión (y lo anterior), sigue lo que queda.
-  const conRevision = revision ? marcar(pasos.slice(0, pasos.indexOf(revision) + 1).filter((mi) => mi !== propia), 'hecha')(d) : d;
-  const sigue = pasos.slice(revision ? pasos.indexOf(revision) + 1 : 0).find((mi) => mi.estado !== 'hecha');
-  return sigue?.estado === 'pendiente' ? marcar([sigue], 'en_curso')(conRevision) : conRevision;
+  // Visto bueno: hecha la revisión y lo anterior. El equipo ya no debe nada
+  // (dueño, 21 dic: «yo suelo enviar las cosas al cliente; ellos se encargan
+  // de tenerlas listas y resolver mis comentarios»): también quedan hechos sus
+  // pasos hasta el producto, y el envío, de coordinación, pasa a en curso.
+  const hasta = pasos.slice(0, pasos.indexOf(propia) + 1);
+  const deCoordinacion = (mi) => !esDeQuienElabora(mi, pasos, e);
+  const corte = revision ? pasos.indexOf(revision) : -1;
+  const cerrados = marcar([...pasos.slice(0, corte + 1), ...hasta.slice(corte + 1).filter((mi) => !deCoordinacion(mi))]
+    .filter((mi) => mi !== propia), 'hecha')(d);
+  // Si el producto cuelga de un paso del equipo («Entrega final»), ese paso
+  // termina aquí aunque falte enviarlo: enviar no es suyo.
+  if (revision && corte < pasos.indexOf(propia) && !deCoordinacion(propia)) {
+    return conHistorial(cerrados, { ...cerrados, micros: patchList(cerrados.micros, propia.id, { estado: 'hecha' }) }, 'micros', propia.id);
+  }
+  const sigue = pasos.slice(corte + 1).find((mi) => mi.estado !== 'hecha' && deCoordinacion(mi));
+  return sigue?.estado === 'pendiente' ? marcar([sigue], 'en_curso')(cerrados) : cerrados;
 }
 
 export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '', adjuntos = null }) => (d) => {

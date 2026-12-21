@@ -150,3 +150,23 @@ test('pasar a aprobado con una versión en revisión le da el visto bueno a esa 
   const recibido = mut.pasarEntregableA({ ...ids, estado: 'en_revision' })(base());
   assert.equal(producto(recibido).rondas.length, 1);
 });
+
+test('con visto bueno al equipo no le queda nada: enviar al cliente es de coordinación', () => {
+  // Borrador, revisión, versión final (del equipo) y envío (de coordinación).
+  const conFinal = base();
+  conFinal.micros.push(micro('fin', 'Versión final de la base', '2026-12-22', ['prac'], { predecesoraClave: 'micro:rev' }));
+  conFinal.micros = conFinal.micros.map((mi) => (mi.id === 'env' ? { ...mi, predecesoraClave: 'micro:fin' } : mi));
+  const a = correr(conFinal, enviar('21'), aprobar);
+  assert.deepEqual(['rev', 'fin', 'env'].map((id) => estado(a, id)), ['hecha', 'hecha', 'en_curso']);
+
+  // El producto cuelga de «Entrega final», que es del equipo.
+  const delEquipo = base();
+  delEquipo.micros = delEquipo.micros.map((mi) => (mi.id === 'env' ? { ...mi, nombre: 'Entrega final de la base', responsableId: 'prac', responsableIds: ['prac'] } : mi));
+  const b = correr(delEquipo, enviar('21'), empezar('21'), aprobar);
+  assert.equal(estado(b, 'env'), 'hecha');
+  assert.equal(producto(b).estado, 'aprobado');
+  assert.equal(bandejaRevision(b, '2026-12-22').por_enviar.length, 1);
+  // Devuelto y corregido, igual.
+  const c = correr(delEquipo, enviar('21'), devolver('21', '2026-12-22'), enviar('22'), aprobar);
+  assert.ok(plan(c).every((linea) => linea.endsWith('hecha')), plan(c).join('; '));
+});

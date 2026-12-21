@@ -93,7 +93,8 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   } else {
     datos.push(['Corrección para', fechaDato(ciclo.plazo, hoy), grupo === 'vencidas' ? 'danger' : 'warn']);
   }
-  if (grupo !== 'esperando' && grupo !== 'revisando' && equipo) datos.push(['A cargo de', equipo]);
+  // Por enviar no nombra al equipo: enviarlo es de coordinación.
+  if (!['esperando', 'revisando', 'por_enviar'].includes(grupo) && equipo) datos.push(['A cargo de', equipo]);
   // El archivo de la versión que llegó y su carpeta de Drive (tanda 6).
   if (grupo === 'esperando' || grupo === 'revisando') {
     const version = versionVigente(entregable);

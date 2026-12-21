@@ -9,7 +9,8 @@
 // | Empezar la revisión       | revisión → en curso                         |
 // | Devolver                  | revisión → hecha; nacen subsanación y la    |
 // |                           | revisión siguiente                          |
-// | Dar visto bueno           | revisión → hecha; lo que sigue → en curso   |
+// | Dar visto bueno           | revisión y lo del equipo → hecho; el envío, |
+// |                           | de coordinación → en curso                  |
 // | Marcar entregado          | todo lo que quedaba hasta el envío → hecha  |
 import { addDays, esFinDeSemana, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 
@@ -69,6 +70,8 @@ export function elaboranProducto(entregable, pasos) {
 
 const abierta = (mi) => mi.estado !== 'hecha';
 const esDe = (mi, ids) => responsablesDeActividad(mi).some((id) => ids.includes(id));
+
+export const esDeQuienElabora = (mi, pasos, entregable) => esDe(mi, elaboranProducto(entregable, pasos));
 
 // Lo que queda hecho al enviar: las actividades abiertas de quien elabora
 // hasta la primera de otra persona. La micro que lleva el producto no: esa se
