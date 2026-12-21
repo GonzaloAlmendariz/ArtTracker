@@ -47,3 +47,25 @@ test('frases: lista de nombres, para cuándo, novedad y aviso del día', () => {
   assert.equal(textoDelDia(r, '2026-12-22', new Map([['u', 'Ulises Rodas']])), 'Vence hoy: @[Ulises Rodas](persona:u) @[Forms](entregable:p1/e1)');
   assert.equal(textoDelDia(r, '2026-12-23'), null);
 });
+
+import { lineaDeRecordatorio, opcionesParaPersona, sumarCosa, textoDelEditor, vencenEse } from './chat-recordar.js';
+
+test('editor: la línea que arma se lee igual que lo escrito a mano', () => {
+  let filas = sumarCosa([], { personaId: 'u', persona: 'Ulises', proyectoId: 'p1', entregableId: 'e1', nombre: 'Forms' });
+  filas = sumarCosa(filas, { personaId: 'g', persona: 'Gabriel', proyectoId: 'p1', entregableId: 'e2', nombre: 'Base limpia' });
+  filas = sumarCosa(filas, { personaId: 'g', persona: 'Gabriel', proyectoId: 'p1', entregableId: 'e2', nombre: 'Base limpia' });
+  assert.equal(filas[1].cosas.length, 1, 'sin repetir');
+  const texto = textoDelEditor({ saludo: 'Hola chicos', fecha: '2026-12-21', fechaEtiqueta: '21 dic', filas });
+  assert.equal(texto, '/recordar Hola chicos\nPara @[21 dic](fecha:2026-12-21): @[Ulises](persona:u) @[Forms](entregable:p1/e1) y @[Gabriel](persona:g) @[Base limpia](entregable:p1/e2)');
+  const r = leerRecordatorio(texto, { datos });
+  assert.deepEqual(r.items.map((i) => [i.personaId, i.entregableId, i.fecha]), [['u', 'e1', '2026-12-21'], ['g', 'e2', '2026-12-21']]);
+  assert.equal(lineaDeRecordatorio({ filas: [] }), '');
+});
+
+test('editor: sugiere lo suyo primero y lo que vence en la fecha elegida', () => {
+  const ops = opcionesParaPersona({ proyectos: datos.proyectos, personaId: 'g', fecha: '2026-12-23' });
+  assert.deepEqual(ops.map((o) => o.entregableId), ['e2']);
+  const buscando = opcionesParaPersona({ proyectos: datos.proyectos, personaId: 'g', consulta: 'forms' });
+  assert.deepEqual(buscando.map((o) => o.entregableId), ['e1']);
+  assert.deepEqual(vencenEse({ proyectos: datos.proyectos, fecha: '2026-12-22', personas: datos.responsables }).map((v) => [v.personaId, v.entregableId]), [['u', 'e1']]);
+});

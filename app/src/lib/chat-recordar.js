@@ -165,3 +165,81 @@ export function textoDelDia(recordatorio, dia, nombres = new Map()) {
   ].join(' '));
   return `Vence hoy: ${partes.join(' · ')}`;
 }
+
+// ── Editor de «/recordar» (21 dic, dueño: «sigue sin habilitarse un editor
+// profesional cuando le doy a recordar») ──────────────────────────────────
+// El editor arma { fecha, filas: [{ personaId, nombre, cosas: [{ proyectoId,
+// entregableId?, nombre }] }] } y esto lo vuelve el texto con piezas que lee
+// leerRecordatorio: «Para 23 dic: Bruno Informe y Diana Base».
+export function lineaDeRecordatorio({ fecha = null, fechaEtiqueta = null, filas = [] }) {
+  const personas = lista(filas).filter((f) => f?.personaId).map((f) => [
+    piezaComoTexto('persona', f.personaId, f.nombre ?? 'Persona'),
+    ...lista(f.cosas).map((c) => (c.entregableId
+      ? piezaComoTexto('entregable', `${c.proyectoId}/${c.entregableId}`, c.nombre)
+      : piezaComoTexto('proyecto', c.proyectoId, c.nombre))),
+  ].join(' '));
+  if (!personas.length) return '';
+  const juntas = personas.length === 1 ? personas[0] : `${personas.slice(0, -1).join(', ')} y ${personas.at(-1)}`;
+  return ISO.test(fecha ?? '') ? `Para ${piezaComoTexto('fecha', fecha, fechaEtiqueta ?? fecha)}: ${juntas}` : juntas;
+}
+
+// El mensaje completo: el saludo (opcional) y debajo la línea.
+export function textoDelEditor({ saludo = '', ...resto }) {
+  const linea = lineaDeRecordatorio(resto);
+  const arriba = String(saludo ?? '').trim();
+  return `/recordar ${[arriba, linea].filter(Boolean).join('\n')}`;
+}
+
+const abiertoEnt = (e) => !['aprobado', 'entregado'].includes(e?.estado) && !e?.noAplica;
+
+// Lo que conviene ofrecer para una persona: sus entregables abiertos (los que
+// vencen en la fecha elegida primero, luego por fecha) y, al buscar, también
+// los de otros y los proyectos.
+export function opcionesParaPersona({ proyectos = [], personaId = null, fecha = null, consulta = '', ya = [] }) {
+  const aguja = String(consulta ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const coincide = (t) => !aguja || String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(aguja);
+  const tomadas = new Set(lista(ya).map((c) => `${c.proyectoId}/${c.entregableId ?? ''}`));
+  const salida = [];
+  for (const p of lista(proyectos)) {
+    for (const e of lista(p.entregables)) {
+      if (!abiertoEnt(e) || tomadas.has(`${p.id}/${e.id}`)) continue;
+      const suyo = Boolean(personaId) && responsablesDe(e).includes(personaId);
+      if (!suyo && !aguja) continue;
+      if (!coincide(e.nombre) && !coincide(p.nombre)) continue;
+      salida.push({ proyectoId: p.id, entregableId: e.id, nombre: e.nombre, proyecto: p.nombre, fecha: ISO.test(e.fecha ?? '') ? e.fecha : null, suyo, venceEse: Boolean(fecha) && e.fecha === fecha });
+    }
+  }
+  salida.sort((a, b) => (b.venceEse - a.venceEse) || (b.suyo - a.suyo) || String(a.fecha ?? '9').localeCompare(String(b.fecha ?? '9')));
+  const proyectosOk = aguja ? lista(proyectos).filter((p) => !tomadas.has(`${p.id}/`) && coincide(p.nombre))
+    .map((p) => ({ proyectoId: p.id, nombre: p.nombre, esProyecto: true })) : [];
+  return [...salida.slice(0, 12), ...proyectosOk.slice(0, 4)];
+}
+
+// Con una fecha elegida: lo abierto que vence ese día, con sus responsables,
+// para sumarlo de un toque.
+export function vencenEse({ proyectos = [], fecha = null, personas = [] }) {
+  if (!ISO.test(fecha ?? '')) return [];
+  const activas = new Map(lista(personas).map((p) => [p.id, p.nombre]));
+  const salida = [];
+  for (const p of lista(proyectos)) {
+    for (const e of lista(p.entregables)) {
+      if (e.fecha !== fecha || !abiertoEnt(e)) continue;
+      for (const id of responsablesDe(e)) {
+        if (activas.has(id)) salida.push({ personaId: id, persona: activas.get(id), proyectoId: p.id, entregableId: e.id, nombre: e.nombre });
+      }
+    }
+  }
+  return salida;
+}
+
+// Suma una cosa a la persona (creando su fila si falta), sin repetir.
+export function sumarCosa(filas, { personaId, persona, ...cosa }) {
+  const lista2 = lista(filas).map((f) => ({ ...f, cosas: [...lista(f.cosas)] }));
+  let fila = lista2.find((f) => f.personaId === personaId);
+  if (!fila) { fila = { personaId, nombre: persona, cosas: [] }; lista2.push(fila); }
+  const clave = (c) => `${c.proyectoId}/${c.entregableId ?? ''}`;
+  if (cosa.proyectoId && !fila.cosas.some((c) => clave(c) === clave(cosa))) {
+    fila.cosas.push({ proyectoId: cosa.proyectoId, ...(cosa.entregableId ? { entregableId: cosa.entregableId } : {}), nombre: cosa.nombre });
+  }
+  return lista2;
+}

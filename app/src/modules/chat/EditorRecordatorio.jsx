@@ -1,0 +1,270 @@
+// Editor de «/recordar» (21 dic, dueño: «sigue sin habilitarse un editor
+// profesional cuando le doy a recordar»). Se abre sobre el cuadro del chat al
+// elegir el comando: para cuándo, a quién y qué le toca a cada persona. El
+// cuadro de abajo queda para el saludo. Al enviar, lib/chat-recordar.js lo
+// vuelve el mismo texto con piezas que se escribe a mano.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IconCalendario, IconCerrar, IconEntregable, IconAgregar, IconRecordatorio } from '../../lib/icons.js';
+import { addDays, fmtCorto } from '../../lib/domain.js';
+import { opcionesParaPersona, sumarCosa, vencenEse } from '../../lib/chat-recordar.js';
+import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
+import Avatar from './Avatar.jsx';
+import { Resaltado } from './MenuPiezas.jsx';
+
+export const RECORDAR_VACIO = Object.freeze({ fecha: null, filas: [] });
+
+const DIA = new Intl.DateTimeFormat('es-PE', { weekday: 'short', timeZone: 'UTC' });
+const diaCorto = (iso) => {
+  const d = DIA.format(new Date(`${iso}T12:00:00Z`)).replace('.', '');
+  return `${d.charAt(0).toUpperCase()}${d.slice(1)} ${Number(iso.slice(8))}`;
+};
+const esFinDeSemana = (iso) => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+
+// Hoy y los siguientes días hábiles (sin fines de semana ni feriados) hasta
+// juntar cinco; el de mañana se llama «Mañana».
+function diasCercanos(hoy, feriados) {
+  const dias = [{ valor: hoy, etiqueta: 'Hoy' }];
+  const manana = addDays(hoy, 1);
+  let d = manana;
+  for (let i = 0; dias.length < 5 && i < 30; i += 1) {
+    if (!esFinDeSemana(d) && !feriados?.has?.(d)) dias.push({ valor: d, etiqueta: d === manana ? 'Mañana' : diaCorto(d) });
+    d = addDays(d, 1);
+  }
+  return dias;
+}
+
+const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Un buscador en línea: el campo y debajo la lista; flechas, Enter y Esc.
+function Buscador({ etiqueta, placeholder, opciones, onElegir, onCerrar, consulta, onConsulta, fila }) {
+  const [elegida, setElegida] = useState(0);
+  const campo = useRef(null);
+  useEffect(() => { campo.current?.focus(); }, []);
+  useEffect(() => { setElegida(0); }, [consulta]);
+  return (
+    <div className="chat-recordar-buscador">
+      <input
+        ref={campo}
+        className="chat-recordar-buscar"
+        type="text"
+        aria-label={etiqueta}
+        placeholder={placeholder}
+        value={consulta}
+        onChange={(e) => onConsulta(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (opciones.length) setElegida((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (opciones[elegida]) onElegir(opciones[elegida]);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            onCerrar();
+          }
+        }}
+        onBlur={(e) => { if (!e.currentTarget.parentElement.contains(e.relatedTarget)) onCerrar(); }}
+      />
+      {opciones.length > 0
+        ? (
+          <div className="chat-menu-piezas chat-recordar-opciones" role="listbox" aria-label={etiqueta}>
+            {opciones.map((o, i) => (
+              <button
+                key={o.clave}
+                type="button"
+                role="option"
+                aria-selected={i === elegida}
+                onMouseDown={(e) => { e.preventDefault(); onElegir(o); }}
+                onMouseEnter={() => setElegida(i)}
+              >
+                {fila(o, consulta)}
+              </button>
+            ))}
+          </div>
+        )
+        : <p className="chat-sug-vacio">{consulta ? 'Nada se llama así.' : 'Escribe para buscar.'}</p>}
+    </div>
+  );
+}
+
+export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas = [], proyectos = [], hoy, feriados = null }) {
+  const { fecha, filas } = valor;
+  const [agregando, setAgregando] = useState(null); // 'persona' | personaId
+  const [consulta, setConsulta] = useState('');
+  const fechaRef = useRef(null);
+  const cambiar = (parte) => onCambio({ ...valor, ...parte });
+  const abrir = (que) => { setAgregando(que); setConsulta(''); };
+  const cerrar = () => { setAgregando(null); setConsulta(''); };
+
+  const dias = useMemo(() => diasCercanos(hoy, feriados), [hoy, feriados]);
+  const otraFecha = fecha && !dias.some((d) => d.valor === fecha);
+  const proyectoDe = (id) => proyectos.find((p) => p.id === id) ?? null;
+
+  // Con fecha: lo que vence ese día y aún no está, para sumarlo de un toque.
+  const pendientesDelDia = useMemo(() => {
+    const ya = new Set(filas.flatMap((f) => f.cosas.map((c) => `${f.personaId}|${c.proyectoId}/${c.entregableId ?? ''}`)));
+    return vencenEse({ proyectos, fecha, personas }).filter((v) => !ya.has(`${v.personaId}|${v.proyectoId}/${v.entregableId}`));
+  }, [proyectos, fecha, personas, filas]);
+
+  const opcionesPersona = useMemo(() => {
+    if (agregando !== 'persona') return [];
+    const ya = new Set(filas.map((f) => f.personaId));
+    return personas.filter((p) => !ya.has(p.id) && sinTildes(p.nombre).includes(sinTildes(consulta).trim()))
+      .slice(0, 8).map((p) => ({ clave: p.id, ...p }));
+  }, [agregando, filas, personas, consulta]);
+  const filaAbierta = agregando && agregando !== 'persona' ? filas.find((f) => f.personaId === agregando) : null;
+  const opcionesCosa = useMemo(() => (filaAbierta
+    ? opcionesParaPersona({ proyectos, personaId: filaAbierta.personaId, fecha, consulta, ya: filaAbierta.cosas })
+      .map((o) => ({ clave: `${o.proyectoId}/${o.entregableId ?? ''}`, ...o }))
+    : []), [filaAbierta, proyectos, fecha, consulta]);
+
+  const sumarPersona = (p) => {
+    cambiar({ filas: [...filas, { personaId: p.id, nombre: p.nombre, cosas: [] }] });
+    abrir(p.id); // y enseguida, qué le toca
+  };
+  const sumarCosaA = (fila, o) => {
+    cambiar({ filas: sumarCosa(filas, { personaId: fila.personaId, persona: fila.nombre, ...o }) });
+    setConsulta('');
+  };
+  const quitarCosa = (fila, c) => cambiar({
+    filas: filas.map((f) => (f.personaId === fila.personaId ? { ...f, cosas: f.cosas.filter((x) => x !== c) } : f)),
+  });
+  const quitarPersona = (fila) => { cambiar({ filas: filas.filter((f) => f !== fila) }); if (agregando === fila.personaId) cerrar(); };
+
+  return (
+    <section className="chat-recordar" aria-label="Recordatorio">
+      <header className="chat-recordar-cabeza">
+        <span className="chat-recordatorio-etiqueta"><IconRecordatorio size={14} aria-hidden="true" />Recordatorio</span>
+        <button type="button" className="chat-accion" aria-label="Quitar el recordatorio" title="Quitar el recordatorio" onClick={onQuitar}>
+          <IconCerrar size={14} aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="chat-recordar-fila" role="group" aria-label="Para cuándo">
+        <span className="chat-recordar-rotulo">Para</span>
+        <div className="chat-recordar-dias">
+          {dias.map((d) => (
+            <button key={d.valor} type="button" className="chat-recordar-dia" aria-pressed={fecha === d.valor} onClick={() => cambiar({ fecha: fecha === d.valor ? null : d.valor })}>
+              {d.etiqueta}
+            </button>
+          ))}
+          <label className="chat-recordar-dia chat-recordar-otra" data-elegida={otraFecha ? '' : undefined}>
+            <IconCalendario size={14} aria-hidden="true" />
+            {otraFecha ? fmtCorto(fecha) : 'Otra fecha'}
+            <input
+              ref={fechaRef}
+              type="date"
+              value={otraFecha ? fecha : ''}
+              min={hoy}
+              aria-label="Otra fecha"
+              onChange={(e) => cambiar({ fecha: e.target.value || null })}
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* sin selector */ } }}
+            />
+          </label>
+        </div>
+      </div>
+
+      {pendientesDelDia.length > 0 && (
+        <div className="chat-recordar-fila" role="group" aria-label="Vencen ese día">
+          <span className="chat-recordar-rotulo">Vencen</span>
+          <div className="chat-recordar-dias">
+            {pendientesDelDia.slice(0, 6).map((v) => (
+              <button
+                key={`${v.personaId}|${v.proyectoId}/${v.entregableId}`}
+                type="button"
+                className="chat-recordar-sugerida"
+                onClick={() => cambiar({ filas: sumarCosa(filas, v) })}
+                title={`Recordarle a ${v.persona}: ${v.nombre}`}
+              >
+                <IconAgregar size={13} aria-hidden="true" />
+                <span>{v.nombre}</span>
+                <small>{String(v.persona).split(/\s+/)[0]}</small>
+              </button>
+            ))}
+            {pendientesDelDia.length > 1 && (
+              <button type="button" className="chat-recordar-sugerida" data-todas="" onClick={() => cambiar({ filas: pendientesDelDia.reduce((acc, v) => sumarCosa(acc, v), filas) })}>
+                Todos
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {filas.length > 0 && (
+        <ul className="chat-recordar-personas" aria-label="A quién">
+          {filas.map((f) => (
+            <li key={f.personaId}>
+              <div className="chat-recordar-persona">
+                <Avatar nombre={f.nombre} clave={claveDeAvatar({ autorId: f.personaId })} tamano="chica" />
+                <strong>{f.nombre}</strong>
+                <span className="chat-recordar-cosas">
+                  {f.cosas.map((c) => (
+                    <span key={`${c.proyectoId}/${c.entregableId ?? ''}`} className="chat-recordar-cosa" data-clase={c.entregableId ? 'entregable' : 'proyecto'}>
+                      {c.nombre}
+                      <button type="button" aria-label={`Quitar ${c.nombre}`} onClick={() => quitarCosa(f, c)}><IconCerrar size={11} aria-hidden="true" /></button>
+                    </span>
+                  ))}
+                  {agregando !== f.personaId && (
+                    <button type="button" className="chat-recordar-agregar" onClick={() => abrir(f.personaId)}>
+                      <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Qué le toca'}
+                    </button>
+                  )}
+                </span>
+                <button type="button" className="chat-accion chat-recordar-quitar" aria-label={`Quitar a ${f.nombre}`} title={`Quitar a ${f.nombre}`} onClick={() => quitarPersona(f)}>
+                  <IconCerrar size={13} aria-hidden="true" />
+                </button>
+              </div>
+              {agregando === f.personaId && (
+                <Buscador
+                  etiqueta={`Qué le toca a ${f.nombre}`}
+                  placeholder="Busca un entregable o proyecto"
+                  opciones={opcionesCosa}
+                  consulta={consulta}
+                  onConsulta={setConsulta}
+                  onElegir={(o) => sumarCosaA(f, o)}
+                  onCerrar={cerrar}
+                  fila={(o, q) => (
+                    <>
+                      {o.esProyecto
+                        ? <span className="chat-sug-proyecto" aria-hidden="true">{proyectoDe(o.proyectoId) && <IconoProyecto proyecto={proyectoDe(o.proyectoId)} size="grande" />}</span>
+                        : <span className="chat-sug-marca" data-clase="entregable" aria-hidden="true"><IconEntregable size={15} /></span>}
+                      <span className="chat-sug-texto">
+                        <span className="chat-sug-nombre"><Resaltado texto={o.nombre} consulta={q} /></span>
+                        <small>{o.esProyecto ? 'Proyecto entero' : [o.fecha ? `Vence el ${fmtCorto(o.fecha)}` : null, o.proyecto].filter(Boolean).join(' · ')}</small>
+                      </span>
+                    </>
+                  )}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {agregando === 'persona'
+        ? (
+          <Buscador
+            etiqueta="A quién"
+            placeholder="Busca a una persona"
+            opciones={opcionesPersona}
+            consulta={consulta}
+            onConsulta={setConsulta}
+            onElegir={sumarPersona}
+            onCerrar={cerrar}
+            fila={(o, q) => (
+              <>
+                <Avatar nombre={o.nombre} clave={claveDeAvatar({ autorId: o.id })} tamano="chica" />
+                <span className="chat-sug-texto"><span className="chat-sug-nombre"><Resaltado texto={o.nombre} consulta={q} /></span></span>
+              </>
+            )}
+          />
+        )
+        : (
+          <button type="button" className="chat-recordar-agregar chat-recordar-agregar-persona" onClick={() => abrir('persona')}>
+            <IconAgregar size={14} aria-hidden="true" />{filas.length ? 'Otra persona' : 'A quién'}
+          </button>
+        )}
+    </section>
+  );
+}
