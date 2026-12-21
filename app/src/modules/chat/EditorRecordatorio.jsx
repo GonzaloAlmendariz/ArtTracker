@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconCalendario, IconCerrar, IconEntregable, IconAgregar, IconRecordatorio } from '../../lib/icons.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
-import { opcionesParaPersona, sumarCosa, vencenEse } from '../../lib/chat-recordar.js';
+import { itemsDelEditor, MAX_ITEMS_RECORDATORIO, opcionesParaPersona, sumarCosa, vencenEse } from '../../lib/chat-recordar.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import Avatar from './Avatar.jsx';
@@ -98,6 +98,8 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
   const cerrar = () => { setAgregando(null); setConsulta(''); };
 
   const dias = useMemo(() => diasCercanos(hoy, feriados), [hoy, feriados]);
+  // El servidor guarda hasta MAX_ITEMS_RECORDATORIO: al llegar, no se suma más.
+  const lleno = itemsDelEditor(filas) >= MAX_ITEMS_RECORDATORIO;
   const otraFecha = fecha && !dias.some((d) => d.valor === fecha);
   const proyectoDe = (id) => proyectos.find((p) => p.id === id) ?? null;
 
@@ -165,7 +167,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
         </div>
       </div>
 
-      {pendientesDelDia.length > 0 && (
+      {pendientesDelDia.length > 0 && !lleno && (
         <div className="chat-recordar-fila" role="group" aria-label="Vencen ese día">
           <span className="chat-recordar-rotulo">Vencen</span>
           <div className="chat-recordar-dias">
@@ -205,7 +207,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
                       <button type="button" aria-label={`Quitar ${c.nombre}`} onClick={() => quitarCosa(f, c)}><IconCerrar size={11} aria-hidden="true" /></button>
                     </span>
                   ))}
-                  {agregando !== f.personaId && (
+                  {agregando !== f.personaId && !(lleno && f.cosas.length) && (
                     <button type="button" className="chat-recordar-agregar" onClick={() => abrir(f.personaId)}>
                       <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Qué le toca'}
                     </button>
@@ -242,7 +244,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
         </ul>
       )}
 
-      {agregando === 'persona'
+      {lleno && agregando !== 'persona' ? null : agregando === 'persona'
         ? (
           <Buscador
             etiqueta="A quién"
