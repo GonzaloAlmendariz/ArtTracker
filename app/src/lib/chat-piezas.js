@@ -7,6 +7,7 @@
 // Sin React.
 import { sugerenciasDeFecha } from './fechas-naturales.js';
 import { normalizar } from './piezas-de-corrido.js';
+import { fmtCorto } from './domain.js';
 
 export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
 const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta|estado|nota):([^)\n]*)\)/g;
@@ -94,14 +95,45 @@ const puntaje = (etiqueta, aguja) => {
 
 // Opciones del menú para cada disparador.
 //   @ personas · # proyectos y entregables · $ fechas
-export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null, dentroDe = null } = {}) {
+// Lo que ya nombra el mensaje (21 dic, dueño: «si en el recordatorio indico
+// que es para hoy y pongo entregas, por defecto que sean las cosas que
+// cierran hoy… esa lógica hay que tenerla en cuenta»). Las sugerencias suben
+// lo que encaja con lo ya escrito: con una $fecha, los entregables que
+// vencen ese día y sus responsables; con una @persona, sus entregables
+// abiertos; con un #entregable, su responsable y su fecha.
+export function contextoDePiezas(texto, piezas = []) {
+  const contexto = { fechas: [], personas: [], entregables: [] };
+  for (const r of rangosDePiezas(texto, piezas)) {
+    const valor = /\]\([a-z]+:([^)]+)\)/.exec(r.pieza.token ?? '')?.[1];
+    if (!valor) continue;
+    if (r.clase === 'fecha') contexto.fechas.push(valor);
+    if (r.clase === 'persona') contexto.personas.push(valor);
+    if (r.clase === 'entregable') contexto.entregables.push(valor);
+  }
+  return contexto;
+}
+
+const abierto = (e) => !['aprobado', 'entregado'].includes(e?.estado) && !e?.noAplica;
+const responsablesDe = (e) => [...new Set([...(Array.isArray(e?.responsableIds) ? e.responsableIds : []), e?.responsableId].filter(Boolean))];
+
+export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null, dentroDe = null, contexto = null } = {}) {
   const aguja = normalizar(consulta);
+  const fechasDichas = new Set(contexto?.fechas ?? []);
+  const personasDichas = new Set(contexto?.personas ?? []);
+  const entregablesDichos = new Set(contexto?.entregables ?? []);
+  const todosLosEntregables = lista(proyectos).filter((p) => p?.id && !p.archivado)
+    .flatMap((p) => lista(p.entregables).filter((e) => e?.id && e?.nombre).map((e) => ({ p, e })));
   if (disparador === '@') {
+    // Primero quien responde por lo que ya se nombró (entregables dichos o
+    // que vencen en la fecha dicha), sin repetir a quien ya está.
+    const cercanas = new Set(todosLosEntregables
+      .filter(({ p, e }) => entregablesDichos.has(`${p.id}/${e.id}`) || (fechasDichas.has(e.fecha) && abierto(e)))
+      .flatMap(({ e }) => responsablesDe(e)));
     return lista(personas)
-      .filter((p) => p?.id && p?.nombre && coincide(p.nombre, aguja))
-      .sort((a, b) => puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja))
+      .filter((p) => p?.id && p?.nombre && coincide(p.nombre, aguja) && (aguja || !personasDichas.has(p.id)))
+      .sort((a, b) => (cercanas.has(b.id) - cercanas.has(a.id)) || puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja))
       .slice(0, MAX_OPCIONES)
-      .map((p) => ({ clase: 'persona', valor: p.id, etiqueta: p.nombre, visible: `@${p.nombre}` }));
+      .map((p) => ({ clase: 'persona', valor: p.id, etiqueta: p.nombre, visible: `@${p.nombre}`, ...(cercanas.has(p.id) ? { grupo: 'Responsables' } : {}) }));
   }
   if (disparador === '#') {
     const activos = lista(proyectos).filter((p) => p?.id && p?.nombre && !p.archivado);
@@ -124,12 +156,26 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
         .map((e) => entregableComoOpcion(p, e));
       return [...propio, ...suyos];
     }
+    // Lo que encaja con lo ya escrito va arriba: entregables abiertos que
+    // vencen en la fecha dicha o de las personas nombradas.
+    const encajan = todosLosEntregables
+      .filter(({ p, e }) => !entregablesDichos.has(`${p.id}/${e.id}`) && abierto(e)
+        && (fechasDichas.has(e.fecha) || responsablesDe(e).some((id) => personasDichas.has(id)))
+        && coincide(e.nombre, aguja))
+      .sort((a, b) => (fechasDichas.has(b.e.fecha) - fechasDichas.has(a.e.fecha)) || String(a.e.fecha ?? '9').localeCompare(String(b.e.fecha ?? '9')))
+      .slice(0, MAX_OPCIONES)
+      .map(({ p, e }) => ({
+        ...entregableComoOpcion(p, e),
+        detalle: [e.fecha ? `Vence el ${fmtCorto(e.fecha)}` : null, p.nombre].filter(Boolean).join(' · '),
+        grupo: fechasDichas.size === 1 && fechasDichas.has(e.fecha) ? `Vencen el ${fmtCorto(e.fecha)}` : 'De las personas nombradas',
+      }));
+    const yaPuestos = new Set(encajan.map((o) => o.valor));
     // Sin escribir nada: solo los proyectos (el del canal primero); cada uno
     // se abre para elegir su entregable.
     if (!aguja) {
-      return [...activos]
+      return [...encajan, ...[...activos]
         .sort((a, b) => (a.id === proyectoId ? -1 : b.id === proyectoId ? 1 : 0))
-        .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p) }));
+        .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p) }))];
     }
     const deProyectos = activos.filter((p) => coincide(p.nombre, aguja) || coincide(p.codigo ?? '', aguja))
       .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p), orden: puntaje(p.nombre, aguja) }));
@@ -137,15 +183,19 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
     const deEntregables = activos.flatMap((p) => lista(p.entregables)
       .filter((e) => e?.id && e?.nombre && coincide(e.nombre, aguja))
       .map((e) => ({ ...entregableComoOpcion(p, e), orden: puntaje(e.nombre, aguja) + (p.id === proyectoId ? -0.5 : 0.5) })));
-    return [...deProyectos.sort((a, b) => a.orden - b.orden), ...deEntregables.sort((a, b) => a.orden - b.orden)]
+    return [...encajan, ...deProyectos.sort((a, b) => a.orden - b.orden), ...deEntregables.filter((o) => !yaPuestos.has(o.valor)).sort((a, b) => a.orden - b.orden)]
       .slice(0, MAX_OPCIONES + 2)
       .map(({ orden, ...o }) => o);
   }
   if (disparador === '$') {
     const fechas = aguja ? sugerenciasDeFecha(aguja, hoy) : ['hoy', 'mañana', 'viernes', 'lunes'].flatMap((d) => sugerenciasDeFecha(d, hoy).slice(0, 1));
+    // Con un #entregable ya nombrado, su fecha de entrega va primero.
+    const deEntregables = aguja ? [] : todosLosEntregables
+      .filter(({ p, e }) => entregablesDichos.has(`${p.id}/${e.id}`) && e.fecha)
+      .map(({ e }) => ({ valor: e.fecha, etiqueta: fmtCorto(e.fecha), detalle: `Entrega de ${e.nombre}`, grupo: 'Fecha de lo nombrado' }));
     const vistas = new Set();
-    return fechas.filter((f) => !vistas.has(f.valor) && vistas.add(f.valor)).slice(0, MAX_OPCIONES)
-      .map((f) => ({ clase: 'fecha', valor: f.valor, etiqueta: f.etiqueta, detalle: f.detalle, visible: `$${f.etiqueta}` }));
+    return [...deEntregables, ...fechas].filter((f) => !vistas.has(f.valor) && vistas.add(f.valor)).slice(0, MAX_OPCIONES)
+      .map((f) => ({ clase: 'fecha', valor: f.valor, etiqueta: f.etiqueta, detalle: f.detalle, visible: `$${f.etiqueta}`, ...(f.grupo ? { grupo: f.grupo } : {}) }));
   }
   return [];
 }

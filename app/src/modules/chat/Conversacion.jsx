@@ -9,7 +9,7 @@ import { IconButton } from '../../components/ui.jsx';
 import { IconCerrar, IconCopiar, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
-import { borrarPiezaEntera, consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
+import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
@@ -119,8 +119,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const opciones = useMemo(() => (comando
     ? COMANDOS.filter((c) => c.visible.startsWith(comando))
     : enCurso
-    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId, dentroDe: dentroDeActivo })
-    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo]); // eslint-disable-line react-hooks/exhaustive-deps
+    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId, dentroDe: dentroDeActivo, contexto: contextoDePiezas(texto, piezas) })
+    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo, piezas]); // eslint-disable-line react-hooks/exhaustive-deps
   const proyectoAbierto = dentroDeActivo ? data?.proyectos?.find((p) => p.id === dentroDeActivo) ?? null : null;
   const menuAbierto = opciones.length > 0 || Boolean(proyectoAbierto);
   const llevarCursor = (en) => requestAnimationFrame(() => {

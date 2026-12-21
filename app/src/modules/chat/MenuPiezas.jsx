@@ -126,7 +126,7 @@ export default function MenuPiezas({ disparador, consulta, opciones, elegida, pr
 function agrupar(opciones, dentro = false) {
   const grupos = [];
   opciones.forEach((o, i) => {
-    const nombre = o.comando ? 'Comandos' : dentro && o.clase === 'proyecto' ? 'Proyecto' : GRUPOS[o.clase] ?? 'Sugerencias';
+    const nombre = o.comando ? 'Comandos' : o.grupo ?? (dentro && o.clase === 'proyecto' ? 'Proyecto' : GRUPOS[o.clase] ?? 'Sugerencias');
     const ultimo = grupos.at(-1);
     if (ultimo?.nombre === nombre) ultimo.filas.push({ o, i });
     else grupos.push({ nombre, filas: [{ o, i }] });

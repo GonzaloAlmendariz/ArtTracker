@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   consultaEnCurso, contextoDeDrive, enlaceDeDrive, opcionesDePieza, partesDeMensaje, personasNombradas,
-  borrarPiezaEntera, ponerPieza, rangosDePiezas, textoConPiezas, textoLegible,
+  borrarPiezaEntera, contextoDePiezas, ponerPieza, rangosDePiezas, textoConPiezas, textoLegible,
 } from './chat-piezas.js';
 
 const personas = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }, { id: 'p3', nombre: 'Andrés Díaz' }];
@@ -97,4 +97,26 @@ test('la pieza va sin signo y se busca cerca de donde se puso', () => {
   const r = ponerPieza('Bruno dijo: @bru', consultaEnCurso('Bruno dijo: @bru', 16), bruno);
   assert.equal(r.texto, 'Bruno dijo: Bruno ');
   assert.equal(textoConPiezas(r.texto, [r.pieza]), 'Bruno dijo: @[Bruno](persona:p2) ');
+});
+
+test('las sugerencias suben lo que encaja con lo ya escrito', () => {
+  const equipo = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }];
+  const cartera = [{ id: 'x1', nombre: 'Encuesta', entregables: [
+    { id: 'e1', nombre: 'Informe final', fecha: '2026-12-23', responsableIds: ['p2'] },
+    { id: 'e2', nombre: 'Base limpia', fecha: '2026-12-30', responsableIds: ['p1'] },
+    { id: 'e3', nombre: 'Piloto', fecha: '2026-12-23', estado: 'entregado' },
+  ] }];
+  const fecha = ponerPieza('para $23', consultaEnCurso('para $23', 8), { clase: 'fecha', valor: '2026-12-23', etiqueta: '23 dic' });
+  const contexto = contextoDePiezas(fecha.texto, [fecha.pieza]);
+  assert.deepEqual(contexto.fechas, ['2026-12-23']);
+  const almohadilla = opcionesDePieza('#', '', { proyectos: cartera, contexto });
+  assert.equal(almohadilla[0].valor, 'x1/e1');
+  assert.equal(almohadilla[0].grupo, 'Vencen el 23 dic');
+  assert.ok(!almohadilla.some((o) => o.valor === 'x1/e3'));
+  assert.equal(opcionesDePieza('@', '', { personas: equipo, proyectos: cartera, contexto })[0].valor, 'p2');
+  const conDiana = { fechas: [], personas: ['p1'], entregables: [] };
+  assert.equal(opcionesDePieza('#', '', { proyectos: cartera, contexto: conDiana })[0].valor, 'x1/e2');
+  assert.ok(!opcionesDePieza('@', '', { personas: equipo, contexto: conDiana }).some((o) => o.valor === 'p1'));
+  const conInforme = { fechas: [], personas: [], entregables: ['x1/e1'] };
+  assert.equal(opcionesDePieza('$', '', { hoy: '2026-12-21', proyectos: cartera, contexto: conInforme })[0].valor, '2026-12-23');
 });
