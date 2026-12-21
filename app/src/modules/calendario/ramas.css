@@ -316,7 +316,12 @@
 
 /* Semilla del Bosque: donde nace cada árbol (inicio del proyecto). */
 .ramas-semilla { pointer-events: auto; }
-.ramas-semilla-suelo { stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--border)); stroke-width: 1.5; stroke-linecap: round; }
-.ramas-semilla-grano { fill: color-mix(in srgb, var(--ramas-color) 78%, #5b3a1e); stroke: var(--surface-paper); stroke-width: 1.5; }
 /* El nombre del proyecto queda a la vista al deslizar de lado (no se esconde bajo la regla). */
 .bosque-cabeza > * { position: sticky; left: calc(var(--bosque-regla, 88px) + 10px); justify-self: start; max-width: 100%; }
+.ramas-semilla-tierra { fill: color-mix(in srgb, #8a6a4a 22%, var(--surface-paper)); }
+.ramas-semilla-raices path { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 55%, #6b4a2e); stroke-width: 1.8; stroke-linecap: round; }
+.ramas-semilla-raices path.es-fina { stroke-width: 1.1; opacity: 0.8; }
+.ramas-semilla-cascara { fill: color-mix(in srgb, var(--ramas-color) 62%, #4a2f1a); stroke: color-mix(in srgb, var(--ramas-color) 45%, #2e1d10); stroke-width: 1; stroke-linejoin: round; }
+.ramas-semilla-cascara.es-luz { fill: color-mix(in srgb, var(--ramas-color) 72%, #6a4a2c); }
+.ramas-semilla-veta { fill: none; stroke: color-mix(in srgb, var(--surface-paper) 40%, transparent); stroke-width: 1; stroke-linecap: round; }
+.ramas-semilla-germen { fill: color-mix(in srgb, var(--ramas-color) 28%, color-mix(in srgb, #e8dcae 60%, var(--surface-paper))); }

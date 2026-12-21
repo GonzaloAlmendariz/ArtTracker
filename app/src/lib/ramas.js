@@ -519,7 +519,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     // Recogido con listas de micros: los días que harían falta para que cada nombre quede junto a su punta.
     pxSugerido: angosto && nombresMicros ? Math.ceil(ramas.reduce((n, r) => n + r.etiqueta.alto + 8, 0) / Math.max(1, diffDays(desde, hasta))) : 0,
     angosto, conNombres, conMicros, enBandera, compacto: conDetalleCorto, caracteres: caracteresNombres,
-    proyecto, vacio: false, desde, hasta, pxDia, alto: fondo - minimo, ancho, troncoX, raiz, copa,
+    proyecto, vacio: false, desde, hasta, pxDia, alto: fondo - minimo, ancho, troncoX, raiz, copa, troncoBase: M.troncoBase,
     // Entre fase y fase queda una junta de 3 px: cada tramo se lee solo.
     tramos: tramos.map((t, i) => ({ ...t, silueta: silueta(t.yBase, i < tramos.length - 1 ? t.yCopa + 3 : t.yCopa) })),
     ramas, hojasDelTronco, meses, lunes, dias, regla, carril, ladoTronco,

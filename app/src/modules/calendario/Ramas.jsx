@@ -513,10 +513,27 @@ export default function Ramas() {
               {semilla && (() => {
                 const inicio = a.ramas.map((r) => r.inicio).sort()[0];
                 return (
-                  <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz + 9})`}>
+                  <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz - 1}) scale(${Math.max(0.7, (a.troncoBase ?? 26) / 26)})`}>
                     <title>{inicio ? `Inicio del proyecto, ${fmtLargo(inicio)}` : 'Inicio del proyecto'}</title>
-                    <line className="ramas-semilla-suelo" x1="-34" x2="34" y1="9" y2="9" />
-                    <path className="ramas-semilla-grano" d="M -10 0 C -10 -6 -3 -8 0 -8 C 3 -8 10 -6 10 0 C 10 5 4 7 0 7 C -4 7 -10 5 -10 0 Z" transform="rotate(-12) scale(1.55 1.3)" />
+                    {/* Tierra, raicillas y la semilla abierta de la que brota el tallo. */}
+                    <path className="ramas-semilla-tierra" d="M -74 46 C -56 26 -26 20 0 20 C 26 20 56 26 74 46 Q 0 54 -74 46 Z" />
+                    <g className="ramas-semilla-raices">
+                      <path d="M 0 32 C 2 40 -3 48 1 60" />
+                      <path className="es-fina" d="M -5 33 C -13 37 -20 40 -30 45" />
+                      <path className="es-fina" d="M 5 33 C 13 38 22 40 31 47" />
+                      <path className="es-fina" d="M 0 44 C -5 48 -9 52 -12 58" />
+                      <path className="es-fina" d="M 1 46 C 6 49 10 53 13 59" />
+                    </g>
+                    <ellipse className="ramas-semilla-germen" cx="0" cy="22" rx="9" ry="12" />
+                    <g transform="rotate(-10 -6 22)">
+                      <path className="ramas-semilla-cascara" d="M -6 7 C -17 5 -38 9 -38 21 C -38 32 -21 36 -6 34 C -9 26 -9 15 -6 7 Z" />
+                      <path className="ramas-semilla-veta" d="M -14 11 C -25 13 -31 18 -30 25" />
+                    </g>
+                    <g transform="rotate(10 6 22)">
+                      <path className="ramas-semilla-cascara es-luz" d="M 6 7 C 17 5 38 9 38 21 C 38 32 21 36 6 34 C 9 26 9 15 6 7 Z" />
+                      <path className="ramas-semilla-veta" d="M 14 11 C 25 13 31 18 30 25" />
+                    </g>
+                    <path className="ramas-tramo es-par ramas-semilla-tallo" d="M -13 -1 L 13 -1 C 9 6 6 13 4 24 L -4 24 C -6 13 -9 6 -13 -1 Z" />
                   </g>
                 );
               })()}
