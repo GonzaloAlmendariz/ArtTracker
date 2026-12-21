@@ -144,7 +144,7 @@ function TextoConPiezas({ texto, data }) {
     const esArchivo = (p) => p?.tipo === 'pieza' && p.clase === 'archivo';
     const ultimo = partes.reduce((n, p, i) => (esArchivo(p) ? i : n), -1);
     const cola = partes.slice(ultimo + 1);
-    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim() : null;
+    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim().replace(/^«([\s\S]*)»$/, '$1') : null;
     const base = (notaTexto ? partes.slice(0, ultimo + 1) : partes)
       .filter((p) => !(p.tipo === 'texto' && !p.texto.trim()))
       .map((p, i, todas) => (p.tipo === 'texto' && esArchivo(todas[i + 1]) ? { ...p, texto: p.texto.replace(/:\s*$/, '') } : p));
@@ -173,7 +173,7 @@ function TextoConPiezas({ texto, data }) {
           if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
           if (p.clase === 'tarea' || p.clase === 'propuesta') return null;
           // La vista del equipo no trae la bitácora: la nota va como texto, sin enlace.
-          if (p.clase === 'nota' && esVistaDelEquipo(data)) return <span key={i} className="chat-pieza" data-clase="nota">«{p.texto}»</span>;
+          if (p.clase === 'nota' && esVistaDelEquipo(data)) return <span key={i} className="chat-pieza" data-clase="nota">"{p.texto}"</span>;
           return (
             // Un span y no un botón: un botón no parte su texto entre renglones
             // y una cápsula larga ocupaba todo el ancho en el teléfono (21 dic).
@@ -188,7 +188,7 @@ function TextoConPiezas({ texto, data }) {
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(p); } }}
               title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}
             >
-              {p.clase === 'nota' ? `«${p.texto}»` : p.texto}
+              {p.clase === 'nota' ? `"${p.texto}"` : p.texto}
             </span>
           );
         })}

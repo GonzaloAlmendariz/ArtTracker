@@ -14,7 +14,7 @@ test('una nota nueva de la bitácora se avisa con su autor y un enlace a la nota
   const despues = { ...base(), bitacora: [{ id: 'b1', proyectoId: 'p1', tipo: 'observacion', texto: '**Observación:** Los encuestadores 3 y 7 no aplicaron el filtro', autorId: 'r1' }] };
   const [aviso] = avisosDelCambio(antes, despues, { autor: { nombre: 'Coordinación' } });
   assert.equal(aviso.canal, 'p:p1');
-  assert.equal(textoLegible(aviso.texto), 'Ulises agregó una observación a la bitácora: «Los encuestadores 3 y 7 no aplicaron el filtro»');
+  assert.equal(textoLegible(aviso.texto), 'Ulises agregó una observación a la bitácora: "Los encuestadores 3 y 7 no aplicaron el filtro"');
   const pieza = partesDeMensaje(aviso.texto).find((p) => p.tipo === 'pieza');
   assert.equal(pieza.clase, 'nota');
   assert.equal(rutaDeNota(pieza.valor), '/gestion-area/bitacora?modo=diario&proyecto=p1&entrada=b1');
@@ -27,7 +27,7 @@ test('etapa, producto nuevo y plazo movido se avisan; sin cambios, nada', () => 
   despues.proyectos[0].entregables = [{ id: 'e1', nombre: 'Base de datos', fecha: '2026-12-17' }, { id: 'e2', nombre: 'Informe' }];
   const textos = avisosDelCambio(base(), despues, { autor: { nombre: 'Ana' } }).map((a) => textoLegible(a.texto));
   assert.deepEqual(textos, [
-    'Ana pasó el proyecto a la etapa «Procesamiento»',
+    'Ana pasó el proyecto a la etapa "Procesamiento"',
     'Cambió el plazo de #Base de datos: pasó del 10 al 17 de diciembre',
     'Ana agregó el producto #Informe',
   ]);

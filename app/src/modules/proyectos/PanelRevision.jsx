@@ -67,8 +67,8 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
 
   const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos']) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID });
   const empezar = () => mutate(mut.empezarRevision(ids));
-  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a «${nombre}»`, 'revision-visto-bueno');
-  const reenviado = () => accion(mut.recibirParaRevision(ids), `«${nombre}» vuelve a tu revisión`, 'revision-recibir');
+  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a «${nombre}»`, 'revision-visto-bueno', ['proyectos', 'micros']);
+  const reenviado = () => accion(mut.recibirParaRevision(ids), `«${nombre}» vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
   const marcar = (observacion) => mutate(mut.marcarObservacion({
     ...ids, ronda: verificar.ronda, observacionId: observacion.id, estado: observacion.estado === 'resuelta' ? 'pendiente' : 'resuelta',
   }));

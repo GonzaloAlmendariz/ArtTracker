@@ -66,7 +66,7 @@ export function textoLegible(texto = '') {
   return partesDeMensaje(cuerpo).map((p) => {
     if (p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta')) return '';
     if (p.tipo === 'pieza' && p.clase === 'estado') return p.texto;
-    if (p.tipo === 'pieza' && p.clase === 'nota') return `«${p.texto}»`;
+    if (p.tipo === 'pieza' && p.clase === 'nota') return `"${p.texto}"`;
     if (p.tipo === 'pieza' && p.clase === 'archivo') return p.texto;
     if (p.tipo === 'pieza') return `${p.clase === 'persona' ? '@' : p.clase === 'fecha' ? '' : '#'}${p.texto}`;
     if (p.tipo === 'drive') return 'enlace de Drive';
