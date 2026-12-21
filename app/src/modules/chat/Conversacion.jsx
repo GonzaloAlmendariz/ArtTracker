@@ -9,7 +9,8 @@ import { IconButton } from '../../components/ui.jsx';
 import { IconCerrar, IconCopiar, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
-import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
+import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
+import { guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
@@ -25,7 +26,16 @@ import Emoji from './Emoji.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
 import EspejoEmojis from './EspejoEmojis.jsx';
+import MenuPiezas from './MenuPiezas.jsx';
 import { marcaDeMensaje } from '../../lib/chat-marcas.js';
+
+// Botones de la barra: el signo, su nombre corto y qué hace.
+const SIGNOS = [
+  ['@', 'Persona', 'Nombrar a una persona (@)'],
+  ['#', 'Proyecto', 'Nombrar un proyecto o entregable (#)'],
+  ['$', 'Fecha', 'Poner una fecha ($)'],
+  ['/', 'Pendiente', 'Dejar un pendiente o un estado (/)'],
+];
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
@@ -33,6 +43,10 @@ const COMANDOS = [
 ];
 
 export { Iniciales };
+
+// La clave lleva quién escribe: en un mismo navegador, otra persona que entra
+// no ve ni envía lo que dejó la anterior.
+export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${quien ?? 'yo'}:${canal}`;
 
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
@@ -51,6 +65,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [cursor, setCursor] = useState(0);
   const [elegida, setElegida] = useState(0);
   const [menuCerrado, setMenuCerrado] = useState(false);
+  // Con «#»: el proyecto abierto para elegir uno de sus entregables.
+  const [dentroDe, setDentroDe] = useState(null);
   const [respondiendo, setRespondiendo] = useState(null);
   const [marca, setMarca] = useState(null);
   const [menuDe, setMenuDe] = useState(null);
@@ -58,7 +74,25 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const campoRef = useRef(null);
   const hoy = hoyISO();
 
-  useEffect(() => { setTexto(''); setPiezas([]); setRespondiendo(null); setMarca(null); }, [canal]);
+  // Lo escrito y no enviado queda guardado por conversación (21 dic, dueño:
+  // «cuando salgo y regreso todo mi avance se va»): al volver, sigue ahí.
+  const quien = estado.yo?.personaId ?? estado.yo?.nombre ?? null;
+  const cargando = useRef(null);
+  useEffect(() => {
+    const guardado = canal ? leerBorrador(claveBorradorChat(canal, quien), { campos: ['texto'] }) : null;
+    cargando.current = `${quien}:${canal}`;
+    setTexto(guardado?.texto ?? '');
+    setPiezas(Array.isArray(guardado?.piezas) ? guardado.piezas : []);
+    setCursor(String(guardado?.texto ?? '').length);
+    setRespondiendo(null);
+    setMarca(null);
+  }, [canal, quien]);
+  useEffect(() => {
+    // La primera vuelta tras cambiar de conversación (o de persona) todavía
+    // trae el texto anterior: no se guarda con la clave nueva.
+    if (cargando.current === `${quien}:${canal}`) { cargando.current = null; return; }
+    if (canal) guardarBorrador(claveBorradorChat(canal, quien), { texto, piezas }, { campos: ['texto'] });
+  }, [canal, quien, texto, piezas]);
   const listaRef = useRef(null);
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
@@ -79,14 +113,60 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // «/» al empezar el mensaje ofrece los comandos.
   const comando = !menuCerrado && /^\/[a-z]*$/i.test(texto.slice(0, cursor)) ? texto.slice(0, cursor).toLowerCase() : null;
   const enCurso = menuCerrado || comando ? null : consultaEnCurso(texto, cursor);
+  const dentroDeActivo = enCurso?.disparador === '#' ? dentroDe : null;
+  useEffect(() => { if (enCurso?.disparador !== '#' && dentroDe) setDentroDe(null); }, [enCurso?.disparador, dentroDe]);
   const proyectoId = canal?.startsWith('p:') ? canal.slice(2) : null;
   const opciones = useMemo(() => (comando
     ? COMANDOS.filter((c) => c.visible.startsWith(comando))
     : enCurso
-    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId })
-    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const menuAbierto = opciones.length > 0;
+    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId, dentroDe: dentroDeActivo, contexto: contextoDePiezas(texto, piezas) })
+    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo, piezas]); // eslint-disable-line react-hooks/exhaustive-deps
+  const proyectoAbierto = dentroDeActivo ? data?.proyectos?.find((p) => p.id === dentroDeActivo) ?? null : null;
+  const menuAbierto = opciones.length > 0 || Boolean(proyectoAbierto);
+  const llevarCursor = (en) => requestAnimationFrame(() => {
+    const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+    if (campo) { campo.focus(); campo.setSelectionRange(en, en); }
+  });
+  // Abrir un proyecto de «#»: lo escrito tras el signo se borra para buscar
+  // ahora entre sus entregables.
+  const abrirProyecto = (id) => {
+    if (!enCurso) return;
+    const nuevo = `${texto.slice(0, enCurso.desde + 1)}${texto.slice(enCurso.hasta)}`;
+    setTexto(nuevo);
+    setCursor(enCurso.desde + 1);
+    setDentroDe(id);
+    setElegida(0);
+    llevarCursor(enCurso.desde + 1);
+  };
+  const volverAProyectos = () => {
+    setDentroDe(null);
+    setElegida(0);
+    if (enCurso) {
+      const nuevo = `${texto.slice(0, enCurso.desde + 1)}${texto.slice(enCurso.hasta)}`;
+      setTexto(nuevo);
+      setCursor(enCurso.desde + 1);
+      llevarCursor(enCurso.desde + 1);
+    }
+  };
+  // Los botones de la barra ponen su signo donde está el cursor (con un
+  // espacio antes si hace falta) y la lista se abre sola. «/» va al principio:
+  // los comandos solo valen al empezar el mensaje.
+  const ponerSigno = (signo) => {
+    const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+    if (signo === '/') {
+      const nuevo = texto.startsWith('/') ? texto : `/${texto ? ` ${texto}` : ''}`;
+      setTexto(nuevo); setCursor(1); setMenuCerrado(false); setElegida(0); llevarCursor(1);
+      return;
+    }
+    const en = campo?.selectionStart ?? cursor;
+    const antes = texto.slice(0, en);
+    const pegado = antes && !/[\s(]$/.test(antes) ? ' ' : '';
+    const nuevo = `${antes}${pegado}${signo}${texto.slice(en)}`;
+    const fin = antes.length + pegado.length + 1;
+    setTexto(nuevo); setCursor(fin); setMenuCerrado(false); setElegida(0); setDentroDe(null); llevarCursor(fin);
+  };
   const elegir = (opcion) => {
+    if (opcion.abre && !dentroDeActivo) { abrirProyecto(opcion.valor); return; }
     if (opcion.comando) {
       const resto = texto.slice(cursor).replace(/^\S*\s?/, '');
       const nuevo = `${opcion.visible} ${resto}`;
@@ -103,6 +183,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     setPiezas((previas) => [...previas, r.pieza]);
     setCursor(r.cursor);
     setElegida(0);
+    setDentroDe(null);
     requestAnimationFrame(() => {
       const campo = campoRef.current;
       if (campo) { campo.focus(); campo.setSelectionRange(r.cursor, r.cursor); }
@@ -127,6 +208,15 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     campoRef.current = evento.target;
     setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
   };
+  // El cuadro crece con lo escrito hasta su tope (8rem en chat.css); antes se
+  // quedaba en una línea y lo demás se escondía.
+  useLayoutEffect(() => {
+    const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+    if (!campo) return;
+    campo.style.height = 'auto';
+    const tope = parseFloat(getComputedStyle(campo).maxHeight) || Infinity;
+    campo.style.height = `${Math.min(campo.scrollHeight, tope)}px`;
+  }, [texto]);
   const ultimaClave = lista.length ? claveDeMensaje(lista.at(-1)) : null;
   // Al abrir, salta al final. Con cada mensaje nuevo la lista queda pegada al
   // fondo y lo anterior sube con fluidez (lib/deslizar-mensajes.js), si se
@@ -255,22 +345,21 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           </div>
         )}
         {menuAbierto && (
-          <ul className="chat-menu-piezas" role="listbox" aria-label={comando ? 'Comandos' : enCurso.disparador === '@' ? 'Personas' : enCurso.disparador === '#' ? 'Proyectos y entregables' : 'Fechas'}>
-            {opciones.map((o, i) => (
-              <li key={o.comando ?? `${o.clase}:${o.valor}`} role="option" aria-selected={i === elegida}>
-                <button type="button" onMouseDown={(e) => { e.preventDefault(); elegir(o); }}>
-                  <span>{o.visible}</span>
-                  {o.detalle && <small>{o.detalle}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <MenuPiezas
+            disparador={comando ? '/' : enCurso.disparador}
+            consulta={comando ? comando.slice(1) : enCurso.consulta}
+            opciones={opciones}
+            elegida={Math.min(elegida, opciones.length - 1)}
+            proyectos={data?.proyectos}
+            proyectoAbierto={proyectoAbierto}
+            onElegir={elegir}
+            onAbrir={abrirProyecto}
+            onVolver={volverAProyectos}
+            onSenalar={setElegida}
+          />
         )}
-        <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} quedaAbierto className="chat-accion chat-poner-emoji" alignment="start">
-          <IconEmoji size={16} aria-hidden="true" />
-        </SelectorEmoji>
-        <MarcaMensaje marca={marca} onMarca={setMarca} />
-        <EspejoEmojis texto={texto}>
+        <div className="chat-caja">
+        <EspejoEmojis texto={texto} piezas={piezas}>
         <TextArea
           label="Mensaje"
           isLabelHidden
@@ -286,24 +375,57 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: 'error', message: aviso } : undefined}
           onKeyDown={(evento) => {
             if (menuAbierto) {
-              if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+              if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && opciones.length) {
                 evento.preventDefault();
                 setElegida((i) => (i + (evento.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length);
                 return;
               }
-              if ((evento.key === 'Enter' || evento.key === 'Tab') && !evento.nativeEvent?.isComposing) {
+              const actual = opciones[Math.min(elegida, opciones.length - 1)];
+              if ((evento.key === 'Enter' || evento.key === 'Tab') && !evento.nativeEvent?.isComposing && actual) {
                 evento.preventDefault();
-                elegir(opciones[Math.min(elegida, opciones.length - 1)]);
+                elegir(actual);
                 return;
               }
+              // → abre el proyecto señalado; ← (o borrar sin nada escrito) vuelve a la lista de proyectos.
+              if (evento.key === 'ArrowRight' && actual?.abre && !dentroDeActivo) { evento.preventDefault(); abrirProyecto(actual.valor); return; }
+              if (dentroDeActivo && (evento.key === 'ArrowLeft' || (evento.key === 'Backspace' && !enCurso?.consulta))) { evento.preventDefault(); volverAProyectos(); return; }
               if (evento.key === 'Escape') { evento.preventDefault(); setMenuCerrado(true); return; }
             }
             if (evento.key === 'Escape' && respondiendo) { evento.preventDefault(); setRespondiendo(null); return; }
+            // Una cápsula se borra entera, como en el editor de notas.
+            if ((evento.key === 'Backspace' || evento.key === 'Delete') && !evento.altKey && !evento.metaKey && !evento.ctrlKey) {
+              const campo = evento.target;
+              if (campo.selectionStart === campo.selectionEnd) {
+                const r = borrarPiezaEntera(texto, piezas, campo.selectionStart, evento.key);
+                if (r) {
+                  evento.preventDefault();
+                  setTexto(r.texto);
+                  setCursor(r.cursor);
+                  requestAnimationFrame(() => campo.setSelectionRange(r.cursor, r.cursor));
+                  return;
+                }
+              }
+            }
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />
         </EspejoEmojis>
-        <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
+        {/* La barra vive dentro de la caja, como en el editor de notas: cada
+            signo es también un botón que abre su lista. */}
+        <div className="chat-caja-barra">
+          <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} quedaAbierto className="chat-accion chat-poner-emoji" alignment="start">
+            <IconEmoji size={16} aria-hidden="true" />
+          </SelectorEmoji>
+          <MarcaMensaje marca={marca} onMarca={setMarca} />
+          <span className="chat-caja-separa" aria-hidden="true" />
+          {SIGNOS.map(([signo, nombre, ayuda]) => (
+            <button key={signo} type="button" className="chat-signo" title={ayuda} aria-label={ayuda} onMouseDown={(e) => e.preventDefault()} onClick={() => ponerSigno(signo)}>
+              <kbd aria-hidden="true">{signo}</kbd><span aria-hidden="true">{nombre}</span>
+            </button>
+          ))}
+          <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
+        </div>
+        </div>
       </div>
     </div>
   );

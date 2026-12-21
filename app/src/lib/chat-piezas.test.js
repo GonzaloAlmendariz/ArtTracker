@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   consultaEnCurso, contextoDeDrive, enlaceDeDrive, opcionesDePieza, partesDeMensaje, personasNombradas,
-  ponerPieza, textoConPiezas, textoLegible,
+  borrarPiezaEntera, contextoDePiezas, ponerPieza, rangosDePiezas, textoConPiezas, textoLegible,
 } from './chat-piezas.js';
 
 const personas = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }, { id: 'p3', nombre: 'Andrés Díaz' }];
@@ -36,8 +36,8 @@ test('poner la pieza y enviarla enlazada', () => {
   const enCurso = consultaEnCurso('hola @di', 8);
   const [diana] = opcionesDePieza('@', 'di', { personas });
   const r = ponerPieza('hola @di', enCurso, diana);
-  assert.equal(r.texto, 'hola @Diana Rivas ');
-  assert.equal(r.cursor, 18);
+  assert.equal(r.texto, 'hola Diana Rivas ');
+  assert.equal(r.cursor, 17);
   const enviado = textoConPiezas(`${r.texto}revisa esto`, [r.pieza]);
   assert.equal(enviado, 'hola @[Diana Rivas](persona:p1) revisa esto');
   assert.equal(textoConPiezas('ya no está', [r.pieza]), 'ya no está');
@@ -72,4 +72,51 @@ test('con dos piezas del mismo nombre vale la última elegida', () => {
 
 test('la vista previa de un /tarea dice «Pendiente:» sin la pieza de enlace', () => {
   assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar @Ana');
+});
+
+test('rangos de piezas: dónde se dibuja cada cápsula y el nombre más largo primero', () => {
+  const ana = { visible: '@Ana', clase: 'persona', token: '@[Ana](persona:a)' };
+  const anaMaria = { visible: '@Ana María', token: '@[Ana María](persona:am)' };
+  const texto = 'hola @Ana María y @Ana';
+  const rangos = rangosDePiezas(texto, [ana, anaMaria]);
+  assert.deepEqual(rangos.map((r) => [r.desde, r.hasta, r.clase]), [[5, 15, 'persona'], [18, 22, 'persona']]);
+  assert.equal(textoConPiezas(texto, [ana, anaMaria]), 'hola @[Ana María](persona:am) y @[Ana](persona:a)');
+  assert.deepEqual(rangosDePiezas('nada', [ana]), []);
+});
+
+test('una pieza se borra entera con Retroceso o Suprimir', () => {
+  const p = { visible: '@Bruno', clase: 'persona', token: '@[Bruno](persona:p2)' };
+  assert.deepEqual(borrarPiezaEntera('para @Bruno ', [p], 11, 'Backspace'), { texto: 'para  ', cursor: 5 });
+  assert.deepEqual(borrarPiezaEntera('para @Bruno ', [p], 5, 'Delete'), { texto: 'para  ', cursor: 5 });
+  assert.equal(borrarPiezaEntera('para @Bruno ', [p], 12, 'Backspace'), null);
+  assert.equal(borrarPiezaEntera('para @Bruno ', [p], 5, 'Backspace'), null);
+});
+
+test('la pieza va sin signo y se busca cerca de donde se puso', () => {
+  const [bruno] = opcionesDePieza('@', 'bru', { personas });
+  const r = ponerPieza('Bruno dijo: @bru', consultaEnCurso('Bruno dijo: @bru', 16), bruno);
+  assert.equal(r.texto, 'Bruno dijo: Bruno ');
+  assert.equal(textoConPiezas(r.texto, [r.pieza]), 'Bruno dijo: @[Bruno](persona:p2) ');
+});
+
+test('las sugerencias suben lo que encaja con lo ya escrito', () => {
+  const equipo = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }];
+  const cartera = [{ id: 'x1', nombre: 'Encuesta', entregables: [
+    { id: 'e1', nombre: 'Informe final', fecha: '2026-12-23', responsableIds: ['p2'] },
+    { id: 'e2', nombre: 'Base limpia', fecha: '2026-12-30', responsableIds: ['p1'] },
+    { id: 'e3', nombre: 'Piloto', fecha: '2026-12-23', estado: 'entregado' },
+  ] }];
+  const fecha = ponerPieza('para $23', consultaEnCurso('para $23', 8), { clase: 'fecha', valor: '2026-12-23', etiqueta: '23 dic' });
+  const contexto = contextoDePiezas(fecha.texto, [fecha.pieza]);
+  assert.deepEqual(contexto.fechas, ['2026-12-23']);
+  const almohadilla = opcionesDePieza('#', '', { proyectos: cartera, contexto });
+  assert.equal(almohadilla[0].valor, 'x1/e1');
+  assert.equal(almohadilla[0].grupo, 'Vencen el 23 dic');
+  assert.ok(!almohadilla.some((o) => o.valor === 'x1/e3'));
+  assert.equal(opcionesDePieza('@', '', { personas: equipo, proyectos: cartera, contexto })[0].valor, 'p2');
+  const conDiana = { fechas: [], personas: ['p1'], entregables: [] };
+  assert.equal(opcionesDePieza('#', '', { proyectos: cartera, contexto: conDiana })[0].valor, 'x1/e2');
+  assert.ok(!opcionesDePieza('@', '', { personas: equipo, contexto: conDiana }).some((o) => o.valor === 'p1'));
+  const conInforme = { fechas: [], personas: [], entregables: ['x1/e1'] };
+  assert.equal(opcionesDePieza('$', '', { hoy: '2026-12-21', proyectos: cartera, contexto: conInforme })[0].valor, '2026-12-23');
 });
