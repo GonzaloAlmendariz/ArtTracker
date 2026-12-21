@@ -61,7 +61,7 @@ export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
 // Alto de una etiqueta: sus líneas de título y una de detalle.
 export const altoEtiqueta = (titulo) => lineas(titulo).length * 15 + 16;
 
-export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(), angosto = false, medio = false, compacto = false, visible = 0, nombresMicros = false } = {}) {
+export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(), angosto = false, medio = false, compacto = false, visible = 0, nombresMicros = false, rango = null } = {}) {
   // Por defecto solo se nombran las macros: cada hoja se toca para ver su micro.
   // Cada macro es una tarjeta junto a su punta; con «Macros y micros», sus micros van dentro.
   const conMicros = Boolean(nombresMicros);
@@ -105,8 +105,9 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   if (!fechas.length) return { proyecto, vacio: true };
   // Unos días de aire antes y después (menos días cuanto más ancho es cada día).
   const aire = Math.max(1, Math.min(4, Math.round(30 / pxDia)));
-  const desde = addDays(fechas[0], -aire);
-  const hasta = addDays(fechas[fechas.length - 1], aire);
+  // rango: el Bosque pone todos los árboles sobre los mismos días.
+  const desde = rango?.desde && rango.desde < addDays(fechas[0], -aire) ? rango.desde : addDays(fechas[0], -aire);
+  const hasta = rango?.hasta && rango.hasta > addDays(fechas[fechas.length - 1], aire) ? rango.hasta : addDays(fechas[fechas.length - 1], aire);
   // El tiempo sube: el último día arriba, el primero abajo.
   const y = (fecha) => M.arriba + diffDays(fecha, hasta) * pxDia;
   const alto = M.arriba + (diffDays(desde, hasta) + 1) * pxDia + M.abajo;

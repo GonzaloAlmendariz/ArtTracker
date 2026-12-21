@@ -292,7 +292,7 @@
 .bosque-detalle-grupo h3 { color: var(--ramas-color); }
 .bosque-detalle-grupo + .bosque-detalle-grupo { margin-top: var(--space-2); }
 .bosque-claro { fill: color-mix(in srgb, var(--ramas-color) 3%, transparent); }
-.bosque-marco .ramas-detalle { z-index: 5; }
+.ramas-marco.es-bosque .ramas-detalle { z-index: 5; }
 /* Días de cada paso (20 dic): eje con topes, como un boxplot. */
 .ramas-paso-eje { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; }
 .ramas-paso-tope { stroke: color-mix(in srgb, var(--ramas-color) 70%, var(--text)); stroke-width: 1.5; stroke-linecap: round; }
@@ -307,3 +307,9 @@
 .ramas-tarjeta-rama { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ramas-tarjeta.es-hecha .ramas-tarjeta-rama { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
 .ramas-tarjeta.is-elegida .ramas-tarjeta-rama { stroke: var(--ramas-color); }
+/* Bosque: cada árbol en su columna, con el mismo dibujo y tarjetas del Árbol. */
+.bosque-tarjetas { position: absolute; top: 0; left: 0; }
+.bosque-columna { overflow: hidden; }
+.bosque-columna.es-impar .bosque-claro { fill: color-mix(in srgb, var(--text) 2%, transparent); }
+.bosque-columna:not(.es-impar) .bosque-claro { fill: transparent; }
+.bosque-divisor { stroke: var(--border); stroke-width: 1; }
