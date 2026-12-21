@@ -512,19 +512,13 @@ export default function Ramas() {
                   </g>
                 );
               })}
-              {/* Bosque (dueño, 21 dic): cada árbol nace de una semilla el día que empieza su proyecto. */}
+              {/* Bosque (dueño, 21 dic): cada árbol empieza con un aro el día que empieza su proyecto, como el aro de la fecha final. */}
               {semilla && (() => {
                 const inicio = a.ramas.map((r) => r.inicio).sort()[0];
                 return (
                   <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz})`}>
                     <title>{inicio ? `Inicio del proyecto, ${fmtLargo(inicio)}` : 'Inicio del proyecto'}</title>
-                    {(() => {
-                      const w = (a.troncoBase ?? 26) / 2;
-                      const forma = (typeof window !== 'undefined' && window.__semilla) || 'aro';
-                      if (forma === 'aro') return <circle className="ramas-final" cx="0" cy="0" r="6" />;
-                      if (forma === 'pie') return <path className="ramas-tramo es-par" d={`M ${-w} -16 C ${-w} -5 ${-w - 4} -1 ${-w - 12} 0 L ${w + 12} 0 C ${w + 4} -1 ${w} -5 ${w} -16 Z`} />;
-                      return <ellipse className="ramas-tramo es-par" cx="0" cy={w * 0.55 + 3} rx={w + 5} ry={w * 0.55} />;
-                    })()}
+                    <circle className="ramas-final" cx="0" cy="0" r="6" />
                     {inicio && <text className="ramas-semilla-fecha" x="0" y="22" textAnchor="middle">{`Inicio ${Number(inicio.slice(8, 10))} ${mesCorto(inicio).toLowerCase()}`}</text>}
                   </g>
                 );
