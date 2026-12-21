@@ -447,3 +447,15 @@ test('/recordar: avisa en Novedades a cada nombrada, solo ella confirma y el dí
   const deAna = (await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json()).novedades;
   assert.ok(!deAna.some((n) => n.id.endsWith('-2026-12-23')), 'Ana ya confirmó');
 });
+
+test('un recordatorio del día sigue pendiente hasta marcarlo como recordado', () => {
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => Date.parse('2026-12-21T15:00:00Z'), nuevoId: () => `m${++n}` });
+  const recordatorio = { items: [{ personaId: 'a', fecha: '2026-12-23' }] };
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'Recuerda la base', recordatorio });
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 1);
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 1, 'pedirlos no los marca');
+  chat.marcarRecordado({ id: 'm1', dia: '2026-12-23' });
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 0);
+  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-22' }).mensajes.length, 0, 'otro día sin nada que venza');
+});

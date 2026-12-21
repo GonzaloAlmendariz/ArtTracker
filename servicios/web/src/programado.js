@@ -187,15 +187,18 @@ export async function recordarDelDia(env, datos, { ahora = Date.now() } = {}) {
   const { mensajes = [] } = await chat.pedir({ op: 'recordatoriosDelDia', dia });
   const nombres = new Map(lista(datos.responsables).map((r) => [r.id, r.nombre]));
   const en = instante.toISOString();
-  const novedades = [];
+  let recordados = 0;
   for (const m of mensajes) {
     const texto = textoDelDia(m.recordatorio, dia, nombres);
-    if (!texto) continue;
-    // eslint-disable-next-line no-await-in-loop
-    await chat.pedir({
-      op: 'publicar', canal: m.canal, texto, aviso: true, respondeA: m.id,
-      autor: { clave: m.autorClave, id: m.autorId ?? null, nombre: m.autorId ? null : (m.autorNombre ?? null) },
-    });
+    if (texto) {
+      // eslint-disable-next-line no-await-in-loop
+      const r = await chat.pedir({
+        op: 'publicar', canal: m.canal, texto, aviso: true, respondeA: m.id,
+        autor: { clave: m.autorClave, id: m.autorId ?? null, nombre: m.autorId ? null : (m.autorNombre ?? null) },
+      });
+      if (r.error) { console.error(`Recordatorio ${m.id} sin publicar (${r.error}).`); continue; }
+    }
+    const novedades = [];
     for (const personaId of m.recordatorio.para) {
       const deHoy = itemsDe(m.recordatorio, personaId).filter((i) => i.fecha === dia);
       if (!deHoy.length || m.recordatorio.confirmaron?.[personaId]) continue;
@@ -206,9 +209,14 @@ export async function recordarDelDia(env, datos, { ahora = Date.now() } = {}) {
         objetivo: { tipo: 'mensaje', id: m.id },
       });
     }
+    // eslint-disable-next-line no-await-in-loop
+    if (novedades.length) await guardarNovedades(bucketDe(env), novedades, { ahora });
+    // Solo ya publicado: si la vuelta se corta antes, sale en la siguiente.
+    // eslint-disable-next-line no-await-in-loop
+    await chat.pedir({ op: 'marcarRecordado', id: m.id, dia });
+    recordados += 1;
   }
-  if (novedades.length) await guardarNovedades(bucketDe(env), novedades, { ahora });
-  return { recordados: mensajes.length };
+  return { recordados };
 }
 
 export async function tareaProgramada(env, opciones = {}) {

@@ -204,7 +204,9 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       return { mensaje: mensajeDe(fila(f.id)) };
     },
     // Los recordatorios con algo que vence `dia` y que hoy aún no se recordaron
-    // (de los últimos 60 días). Se marcan al pedirlos: el cron los publica una vez.
+    // (de los últimos 60 días). El cron marca cada uno con marcarRecordado
+    // después de publicarlo: si algo falla a medias, los demás salen en la
+    // siguiente vuelta.
     recordatoriosDelDia({ dia = '' }) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { error: 'invalido' };
       const desde = ahora() - 60 * 86400000;
@@ -212,8 +214,12 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
         'SELECT * FROM mensajes WHERE recordatorio IS NOT NULL AND borrado_en IS NULL AND en > ? AND (recordado IS NULL OR recordado < ?)',
         desde, dia,
       ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha === dia));
-      for (const f of filas) sql.exec('UPDATE mensajes SET recordado = ? WHERE id = ?', dia, f.id);
       return { mensajes: filas.map((f) => ({ ...mensajeDe(f), autorClave: f.autor_clave })) };
+    },
+    marcarRecordado({ id = '', dia = '' }) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { error: 'invalido' };
+      sql.exec('UPDATE mensajes SET recordado = ? WHERE id = ?', dia, String(id));
+      return { ok: true };
     },
     leido({ lector, canal, hasta = null }) {
       const marca = hasta ? Date.parse(hasta) : ahora();
@@ -371,6 +377,7 @@ export class ChatArtTracker {
       : op === 'reaccionar' ? this.nucleo.reaccionar(args)
       : op === 'confirmar' ? this.nucleo.confirmar(args)
       : op === 'recordatoriosDelDia' ? this.nucleo.recordatoriosDelDia(args)
+      : op === 'marcarRecordado' ? this.nucleo.marcarRecordado(args)
       : op === 'vaciar' ? this.nucleo.vaciar()
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
