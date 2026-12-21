@@ -138,7 +138,12 @@ function conRevisionEnCurso(datos, hoy) {
       // Lo que trae la versión 2 (historial de versiones, tanda 11).
       cambios: 'Rechazos separados por motivo\nPlan de supervisión de la segunda semana',
       // Un archivo de demostración: el visor lo pide a Drive, que dirá que no existe.
-      archivo: { id: 'demo-reporte-calidad-v2', nombre: 'Reporte de control de calidad v2.docx', modificado: a(-1, '17:00') } },
+      archivo: { id: 'demo-reporte-calidad-v2', nombre: 'Reporte de control de calidad v2.docx', modificado: a(-1, '17:00') },
+      // Archivos entregados por la app (lib/adjuntos.js); en la demo se bajan como texto de ejemplo.
+      adjuntos: [
+        { id: 'ad-demorechazos01', nombre: 'Rechazos por motivo.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 186000, subidoEn: a(-1, '17:05') },
+        { id: 'ad-demosupervision', nombre: 'Plan de supervisión semana 2.pdf', tipo: 'application/pdf', bytes: 412000, subidoEn: a(-1, '17:06') },
+      ] },
   ];
   return {
     ...datos,

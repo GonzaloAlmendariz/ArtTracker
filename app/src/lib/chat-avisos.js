@@ -4,6 +4,7 @@
 // observación a la bitácora: …»). Lógica pura: el servidor compara los datos
 // antes y después de cada guardado y publica estas líneas en el chat
 // (servicios/web/src/chat-avisos.js). Sin React.
+import { normalizarAdjuntos } from './adjuntos.js';
 import { ETAPA_ESTUDIO_LABEL, entregableCerrado, entregableEntregado, entregableNoAplica } from './domain.js';
 import { rangoLlano } from './novedades.js';
 import { cicloDe } from './revision.js';
@@ -78,7 +79,13 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
       const rondas = lista(e.rondas).length;
       const rondasAntes = lista(a.rondas).length;
       if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
-        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}`);
+        // Los archivos que subió con la versión van en el mismo aviso: el
+        // equipo del proyecto los ve y descarga desde el chat (21 dic).
+        const archivos = normalizarAdjuntos(lista(e.rondas).at(-1)?.adjuntos);
+        const conArchivos = archivos.length
+          ? ` con ${archivos.length === 1 ? '1 archivo' : `${archivos.length} archivos`}: ${archivos.map((x) => piezaComoTexto('archivo', x.id, x.nombre)).join(' ')}`
+          : '';
+        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}`);
       }
       if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
         sumar(p.id, `${pieza} volvió con observaciones`);

@@ -201,7 +201,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
           <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} label="O un archivo que ya está en Drive" />
           <TextArea label="Nota para coordinación" placeholder="Qué envías o qué cambió (opcional)" value={nota} rows={2} onChange={setNota} />
           <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
-          <p className="acciones-equipo-ayuda">Coordinación la recibe para revisar. Mientras no la empiece, puedes retirarla.</p>
+          <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
           <div className="acciones-equipo-botones">
             <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
             <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />

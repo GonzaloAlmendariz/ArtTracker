@@ -56,3 +56,24 @@
 .subir-archivos-descargar:focus-visible { outline: 0; box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
 /* En pantallas táctiles no se arrastra: solo «Elegir archivos». */
 @media (hover: none) { .subir-archivos-arrastrar { display: none; } }
+
+/* Lo que llegó con una versión (EntregaRecibida): nota y archivos en una caja
+   de tono suave; dentro, los archivos van como renglones separados por una
+   línea fina en vez de cajas sueltas. */
+.entrega-recibida {
+  display: grid; gap: var(--space-2); min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface-paper);
+}
+.entrega-recibida-nota {
+  margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.5;
+  white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty;
+}
+.adjuntos-version[data-compacta] .subir-archivos-lista { gap: 0; }
+.adjuntos-version[data-compacta] .subir-archivos-fila {
+  padding-inline: 0;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  background: transparent;
+}
+.adjuntos-version[data-compacta] .subir-archivos-fila:last-child { padding-bottom: 0; }

@@ -128,15 +128,31 @@ function Etiqueta({ nombre }) {
     : <IconArchivo className="subir-archivos-icono" aria-hidden="true" />;
 }
 
+// Lo que llegó con una versión: la nota de quien la envió y sus archivos, en
+// una sola caja. Para coordinación al revisar (Por revisar y el panel de
+// revisión del producto).
+export function EntregaRecibida({ ronda, quien = null }) {
+  const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
+  const archivos = lista(ronda?.adjuntos);
+  if (!nota && !archivos.length) return null;
+  return (
+    <section className="entrega-recibida" aria-label={quien ? `Lo que envió ${quien}` : 'Lo que llegó'}>
+      <span className="subir-archivos-titulo">{quien ? `Lo que envió ${quien}` : 'Lo que llegó'}</span>
+      {nota && <p className="entrega-recibida-nota">{nota}</p>}
+      <AdjuntosVersion adjuntos={archivos} compacta />
+    </section>
+  );
+}
+
 // Los archivos de una versión, para leerlos y descargarlos.
-export function AdjuntosVersion({ adjuntos, titulo = null }) {
+export function AdjuntosVersion({ adjuntos, titulo = null, compacta = false }) {
   const items = lista(adjuntos);
   if (!items.length) return null;
   // La app de escritorio no comparte origen con el servidor: guarda por el
   // proceso principal, que tiene la sesión (electron/servidor.cjs).
   const escritorio = typeof window !== 'undefined' && window.arttracker?.servidor?.descargarArchivo ? window.arttracker.servidor : null;
   return (
-    <div className="adjuntos-version">
+    <div className="adjuntos-version" data-compacta={compacta || undefined}>
       {titulo && <span className="subir-archivos-titulo">{titulo}</span>}
       <ul className="subir-archivos-lista" aria-label="Archivos entregados">
         {items.map((a) => (

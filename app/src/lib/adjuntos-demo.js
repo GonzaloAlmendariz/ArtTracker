@@ -17,4 +17,6 @@ export async function subirArchivoDemo(archivo) {
   return { ok: true, archivo: { id, nombre, tipo: archivo.type || 'application/octet-stream', bytes: archivo.size, subidoEn: new Date().toISOString() } };
 }
 
-export const urlDemo = (id) => enMemoria.get(id) ?? null;
+// Los archivos de ejemplo de la demo (demo-dataset.js) bajan un texto que lo dice.
+const DE_EJEMPLO = 'data:text/plain;charset=utf-8,' + encodeURIComponent('Archivo de ejemplo de la demo de ArtTracker.');
+export const urlDemo = (id) => enMemoria.get(id) ?? (String(id).startsWith('ad-demo') ? DE_EJEMPLO : null);

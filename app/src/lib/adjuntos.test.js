@@ -47,3 +47,18 @@ test('enviar una versión guarda los archivos y la nota, y llegan al historial y
   const vista = vistaEquipo(d);
   assert.deepEqual(Object.keys(vista.proyectos[0].entregables[0].rondas[0].adjuntos[0]).sort(), ['bytes', 'id', 'nombre', 'subidoEn', 'tipo']);
 });
+
+test('el aviso del chat al mandar una versión lleva sus archivos para bajarlos', async () => {
+  const { avisosDelCambio } = await import('./chat-avisos.js');
+  const { partesDeMensaje, textoLegible } = await import('./chat-piezas.js');
+  const antes = datos();
+  const despues = enviarVersion({
+    proyectoId: 'p1', entregableId: 'e1', personaId: 'r1', fecha: '2026-12-21T17:23:00.000Z',
+    adjuntos: [adj('ad-bbbbbbbbbb'), adj('ad-cccccccccc')],
+  })(antes);
+  const [aviso] = avisosDelCambio(antes, despues, { autor: { nombre: 'Ana' } });
+  assert.equal(aviso.canal, 'p:p1');
+  const archivos = partesDeMensaje(aviso.texto).filter((p) => p.clase === 'archivo');
+  assert.deepEqual(archivos.map((p) => [p.valor, p.texto]), [['ad-bbbbbbbbbb', 'ad-bbbbbbbbbb.xlsx'], ['ad-cccccccccc', 'ad-cccccccccc.xlsx']]);
+  assert.match(textoLegible(aviso.texto), /^Ana mandó #Base para revisar con 2 archivos: ad-bbbbbbbbbb\.xlsx ad-cccccccccc\.xlsx$/);
+});

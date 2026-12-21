@@ -17,6 +17,7 @@ import { cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVer
 import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
 import { IconCita, IconEditar, IconHecha, IconPendiente } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
+import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import './panel-revision.css';
 
 // Las fases en que el panel está abierto.
@@ -137,6 +138,11 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             {conMayuscula(estado)}
             {plazoEquipo && <small>{plazoEquipo}</small>}
           </p>
+        )}
+
+        {/* Lo que llegó con la versión: se revisa aquí mismo, sin bajar al historial. */}
+        {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && ultima && (
+          <EntregaRecibida ronda={ultima} quien={quien(ultima)} />
         )}
 
         {verificar && verificar.observaciones.length > 0 && (
