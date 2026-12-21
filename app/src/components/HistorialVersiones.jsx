@@ -53,7 +53,7 @@ export default function HistorialVersiones({
             <li key={v.n} className="version" data-vigente={v.vigente || undefined}>
               <p className="version-cabeza">
                 <strong>Versión {v.n}</strong>
-                {v.vigente && <span className="version-chip">La última</span>}
+                {v.vigente && versiones.length > 1 && <span className="version-chip">Más reciente</span>}
                 <span className="version-chip" data-tono={v.resultado.tono}>{v.resultado.texto}</span>
                 <time className="tnum" dateTime={v.enviadoEn}>
                   {v.quien ? `${v.quien}, ` : ''}
@@ -63,7 +63,7 @@ export default function HistorialVersiones({
               {editando === v.n ? (
                 <div className="version-editar">
                   <TextArea
-                    label={`Qué cambió en la versión ${v.n}`}
+                    label={v.n === 1 ? 'Descripción de la versión 1' : `Qué cambió en la versión ${v.n}`}
                     placeholder="Una idea por línea"
                     value={borrador}
                     rows={3}
@@ -83,7 +83,7 @@ export default function HistorialVersiones({
                 <>
                   {frases.length > 0
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
-                    : !v.adjuntos.length && <p className="version-sin">{v.n === 1 ? 'Primera versión.' : 'Sin nota de lo que cambió.'}</p>}
+                    : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
                   <AdjuntosVersion adjuntos={v.adjuntos} />
                   {(v.puntualidad || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
@@ -104,7 +104,7 @@ export default function HistorialVersiones({
                       )}
                       {puedeEditar && (
                         <Button
-                          label={v.cambios.length ? 'Editar qué cambió' : 'Anotar qué cambió'}
+                          label={v.n === 1 ? `${v.cambios.length ? 'Editar' : 'Agregar'} descripción` : `${v.cambios.length ? 'Editar' : 'Anotar'} qué cambió`}
                           variant="ghost" size="sm" onClick={() => abrir(v.n)}
                         />
                       )}

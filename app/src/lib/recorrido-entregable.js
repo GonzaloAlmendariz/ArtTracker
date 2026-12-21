@@ -51,7 +51,7 @@ export function resumenPuntualidad(entregable) {
 }
 
 export const textoPuntualidad = ({ dias }) => (dias == null ? null
-  : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} después de lo pactado`);
+  : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} tarde`);
 
 // Tramos para la fila del entregable en el cronograma. `revision`: en tus
 // manos, desde que llegó hasta que lo cerraste (o hasta hoy). `correccion`:
@@ -142,7 +142,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
       titulo: delEquipo && yo && ronda.enviadoPor === yo ? 'Lo enviaste' : quien ? `${quien} lo envió` : recibido ? voz.registrado : voz.entregaron,
       sinHora: Boolean(ronda.llegoSinHora),
       puntualidad: puntualidad.dias == null ? null : { tarde: puntualidad.dias > 0, texto: textoPuntualidad(puntualidad) },
-      detalle: puntualidad.plazo ? `${i === 0 ? 'Fecha pactada' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}` : null,
+      detalle: puntualidad.plazo ? `${i === 0 ? 'Fecha de entrega' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}` : null,
     });
     // Devolver o aprobar sin haberla tomado antes fija la revisión en ese mismo instante.
     if (ronda.revisionDesde && !recibido && ronda.revisionDesde !== ronda.cerradaEn) {
@@ -200,7 +200,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     ? (plazo.vencido ? plazo.texto : `Al cliente el ${fmtCorto(plazo.plazo.fecha)}`)
     : null;
   const ahora = {
-    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha pactada: ${fmtCorto(entregable.fecha)}` : null },
+    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha de entrega: ${fmtCorto(entregable.fecha)}` : null },
     listo: { titulo: voz.listo, detalle: enTusManos },
     revision: { titulo: voz.revision, detalle: enTusManos },
     comentarios: { titulo: 'En corrección', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },

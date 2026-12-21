@@ -41,7 +41,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const rondas = normalizarRondas(entregable.rondas);
   const verificar = observacionesAVerificar(entregable);
   const [observaciones, setObservaciones] = useState(['']);
-  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
+  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados, entregable));
   // La llegada que estás corrigiendo (solo de rondas que registraste tú).
   const [llegada, setLlegada] = useState(null);
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };

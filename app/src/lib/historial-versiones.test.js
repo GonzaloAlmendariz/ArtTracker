@@ -60,7 +60,7 @@ test('el historial va de la versión más reciente a la primera, con lo que camb
   assert.deepEqual(v2.atendidas, { resueltas: 1, total: 2, deRonda: 1 });
   assert.equal(v2.cambioArchivo, 'actualizado');
   assert.deepEqual(v2.resultado, { tono: 'revision', texto: 'Espera revisión' });
-  assert.equal(v2.puntualidad, '1 día después de lo pactado');
+  assert.equal(v2.puntualidad, '1 día tarde');
   assert.equal(v2.tarde, true);
   assert.deepEqual(frasesDeCambio(v2), [
     'Agregué la tabla 3', 'Cambié el orden', 'Responde a las 2 observaciones de la versión 1; 1 verificada', 'El mismo archivo, actualizado el 6 dic',

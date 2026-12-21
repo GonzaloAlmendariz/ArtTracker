@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as mut from './mutators.js';
 import { enviarVersion, retirarEnvio } from './revision-equipo.js';
 import { devolverYAlargar, textoDeDevolucion } from './ronda-con-plazo.js';
-import { bandejaRevision } from './revision.js';
+import { bandejaRevision, plazoCorreccionPorDefecto } from './revision.js';
 import { rangoMicro } from './domain.js';
 
 const PID = 'p1';
@@ -194,4 +194,27 @@ test('lo que va entre la revisión y el envío pasa a después de la revisión 2
   // Si el envío también se alarga, termina el mismo día que él.
   const larga = devolver('22', '2026-12-31')(conFinal('interno'));
   assert.deepEqual([fecha(larga, 'fin'), fecha(larga, 'env')], ['2026-12-31', '2026-12-31']);
+});
+
+// Dueño, 21 dic: se lo mandan hoy, lo revisa mañana y ese mismo día se
+// subsana, porque ese día se envía.
+test('devuelto el día del envío, el plazo es ese mismo día y todo el camino cabe en él', () => {
+  const d = correr(base(), enviar('21'), empezar('22'), devolver('22', null));
+  assert.equal(producto(d).rondas[0].plazoCorreccion, '2026-12-22');
+  const [, , sub, rev2, env] = d.micros;
+  assert.deepEqual([rangoMicro(sub), rev2.fecha, env.fecha], [{ inicio: '2026-12-22', fin: '2026-12-22' }, '2026-12-22', '2026-12-22']);
+  assert.equal(producto(d).fecha, '2026-12-22');
+});
+
+test('el plazo por defecto no pasa de la entrega; vencida, es el día hábil siguiente', () => {
+  assert.equal(plazoCorreccionPorDefecto('2026-12-21', null, { fecha: '2026-12-22' }), '2026-12-22');
+  assert.equal(plazoCorreccionPorDefecto('2026-12-18', null, { fecha: '2026-12-18' }), '2026-12-18');
+  assert.equal(plazoCorreccionPorDefecto('2026-12-23', null, { fecha: '2026-12-22' }), '2026-12-24');
+  assert.equal(plazoCorreccionPorDefecto('2026-12-21', null, { fecha: '2026-12-30' }), '2026-12-22');
+});
+
+test('si la corrección pasa de una entrega al cliente, se avisa antes de devolver', () => {
+  const d = correr(base({ clase: 'cliente' }), enviar('21'), empezar('22'));
+  assert.match(textoDeDevolucion(d, PID, 'e1', '2026-12-23', '2026-12-22'), /\. La entrega al cliente sigue siendo el 22 dic, antes de esa fecha$/);
+  assert.doesNotMatch(textoDeDevolucion(d, PID, 'e1', '2026-12-22', '2026-12-22'), /al cliente/);
 });

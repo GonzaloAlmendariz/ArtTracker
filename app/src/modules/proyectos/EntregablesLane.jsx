@@ -36,7 +36,6 @@ import {
 import {
   IconAgregar,
   IconCerrar,
-  IconCompuerta,
   IconCronograma,
   IconDesplegar,
   IconEliminar,
@@ -389,29 +388,25 @@ export default function EntregablesLane({
                 </span>
               </dd>
             </div>
-            {/* El plazo de la entrega ya está bajo el título (18 dic): esta fila
-                solo aparece cuando corre otro (una corrección) o ninguno. */}
-            {(entregableCerrado(entregable) || !temporal.plazo || temporal.plazo.fecha !== entregable.fecha) && (
-            <div data-vencido={temporal.vencido || undefined}>
-              <dt>Plazo que corre</dt>
-              <dd>
-                {entregableCerrado(entregable) ? (
-                  <strong>Cerrado</strong>
-                ) : temporal.plazo ? (
-                  <>
-                    <strong className="tnum">{fmtSegunAnio(temporal.plazo.fecha, fechaReferencia)}</strong>
-                    <span>{temporal.texto}</span>
-                  </>
-                ) : (
-                  <>
-                    <strong>Ninguno del equipo</strong>
-                    <span>{ciclo.fase === 'visto_bueno'
-                      ? (delEquipo ? 'Ya tiene el visto bueno' : 'Ya tiene tu visto bueno')
-                      : (delEquipo ? 'Lo está revisando coordinación' : 'Lo tienes tú para revisarlo')}</span>
-                  </>
-                )}
-              </dd>
-            </div>
+            {/* El plazo de la entrega ya está bajo el título (18 dic): aquí va la
+                nueva fecha de una corrección o, sin plazo del equipo, quién lo tiene. */}
+            {!entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha && (
+              <div data-vencido={temporal.vencido || undefined}>
+                <dt>Nueva fecha</dt>
+                <dd>
+                  <strong className="tnum">{fmtSegunAnio(temporal.plazo.fecha, fechaReferencia)}</strong>
+                  <span>{temporal.texto}</span>
+                </dd>
+              </div>
+            )}
+            {!entregableCerrado(entregable) && !temporal.plazo && ['listo', 'revision', 'visto_bueno'].includes(ciclo.fase) && (
+              <div>
+                <dt>Lo tiene</dt>
+                <dd>
+                  <strong>{delEquipo ? 'Coordinación' : 'Tú'}</strong>
+                  <span>{ciclo.fase === 'visto_bueno' ? 'Para enviarlo' : 'Para revisarlo'}</span>
+                </dd>
+              </div>
             )}
             {/* Sin rondas y sin fecha de revisión que anunciar, «Sin rondas aún ·
                 Empieza cuando te lo entreguen» no decía nada (18 dic). */}
@@ -443,12 +438,6 @@ export default function EntregablesLane({
               </div>
             )}
           </dl>
-          {!vistaDelEquipo && (entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
-            <p className="entregable-bloqueo">
-              <IconCompuerta aria-hidden="true" />
-              Bloquea el cierre de su {entregable.microId ? 'micro' : 'macro'}
-            </p>
-          )}
           <CaminoEntregable camino={caminoDeEntregable(datosCamino, entregable, fechaReferencia)} nombre={entregable.nombre} className="entregable-camino" />
           <HistorialVersiones
             key={`versiones-${proyecto.id}:${entregable.id}`}

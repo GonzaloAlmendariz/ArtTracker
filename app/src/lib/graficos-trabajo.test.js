@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { caminoDeEntregable, cargaDelEquipo, inicioDeEntregable, personasDeLaCarga, ritmoSemanal } from './graficos-trabajo.js';
+import { caminoDeEntregable, posicionesDelCamino, cargaDelEquipo, inicioDeEntregable, personasDeLaCarga, ritmoSemanal } from './graficos-trabajo.js';
 
 const HOY = '2026-12-16'; // miércoles
 const datos = () => ({
@@ -117,4 +117,13 @@ test('la carga del equipo da días contra capacidad por persona y semana', () =>
   // Con el grupo que mide la carga, solo esas personas.
   const conGrupo = { ...d, gruposEquipo: [{ id: 'g-1', nombre: 'Equipo cuantitativo' }], responsables: d.responsables.map((r) => (r.id === 'r-2' ? { ...r, grupoId: 'g-1' } : r)) };
   assert.deepEqual(personasDeLaCarga(conGrupo).map((p) => p.id), ['r-2']);
+});
+
+test('en la barra, lo que pasa el mismo día se reparte ese día y nada se sale ni se tapa', () => {
+  const lugares = (tramos, desde, hasta) => posicionesDelCamino({ desde, hasta, tramos, marcas: [] }).tramos.map((t) => [Math.round(t.desde), Math.round(t.hasta)]);
+  const t = (tipo, desde, hasta) => ({ tipo, desde, hasta });
+  // Llega el 21, se devuelve el 22 y ese día se corrige.
+  assert.deepEqual(lugares([t('revision', '2026-12-21', '2026-12-22'), t('correccion', '2026-12-22', '2026-12-22')], '2026-12-21', '2026-12-22'), [[0, 50], [50, 100]]);
+  // Revisado y con visto bueno el mismo día, con la entrega al día siguiente.
+  assert.deepEqual(lugares([t('revision', '2026-12-21', '2026-12-21'), t('visto_bueno', '2026-12-21', '2026-12-21')], '2026-12-21', '2026-12-22'), [[0, 25], [25, 50]]);
 });

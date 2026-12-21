@@ -198,6 +198,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Los recordatorios del chat (`/recordar`) también llegan por correo, enviados desde el Gmail de coordinación. Cambia C9 solo para los recordatorios; el resumen diario sigue sin enviarse | 21 dic 2026 | «Y si quiero que los recordatorios les lleguen a su correo? también»; entre un servicio con dominio propio y su Gmail: «me gusta más el segundo porque la app no tiene dominio aún» |
 | Quién hace cada parte de una entrega: el equipo la prepara y resuelve los comentarios; coordinación da el visto bueno y la envía al cliente. Con el visto bueno, al equipo no le queda nada pendiente de ese producto | 21 dic 2026 | «yo suelo enviar las cosas al lciente, ellos se cargar de tnerlas listas y solver mis comentarios y yo darle el viaot bueno» |
 | C10. Una devolución se ve en el Plan como filas propias: se agregan "Subsanación" y "Revisión 2", y el borrador queda hecho | 21 dic 2026 | «ok, merge», a la propuesta de publicarlo con la subsanación como fila propia |
+| Al devolver, la fecha para subsanar no pasa del día en que toca entregar el producto: devuelto ese día, se propone ese mismo día | 21 dic 2026 | «yo le puedo revisar mañana y decirle que subsane cosas, y ese día lo tiene que hacer porque ese día yo tengo que enviarlo» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

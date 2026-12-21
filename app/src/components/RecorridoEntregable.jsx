@@ -24,8 +24,8 @@ export default function RecorridoEntregable({
 }) {
   const { hechos, ahora } = recorridoDeEntregable(entregable, { hoy, nombreDe, delEquipo, yo });
   return (
-    <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Recorrido de ${entregable.nombre}`}>
-      <h4 className="micro-label">Recorrido</h4>
+    <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Historial de ${entregable.nombre}`}>
+      <h4 className="micro-label">Historial</h4>
       <ol className="recorrido-lista">
         {hechos.map((hecho) => {
           const Icono = ICONO[hecho.tipo] ?? IconHistorial;

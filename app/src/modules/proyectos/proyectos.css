@@ -1507,11 +1507,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   white-space: nowrap;
 }
 /* Un resultado abierto de una macro explica la compuerta que impone. */
-.entregable-deadline .entregable-bloqueo {
-  color: var(--warn-fg);
-  font-weight: 600;
-}
-.entregables-rows > li[data-estado="entregado"] .entregable-bloqueo { display: none; }
 .entregables-rows > li[data-vencido] .entregable-deadline small {
   font-weight: 600;
 }
@@ -1670,11 +1665,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-ficha dd.entregable-ficha-personas { display: flex; align-items: center; gap: var(--space-2); }
 .entregable-ficha-personas .people-group:empty { display: none; }
 .entregable-ficha-texto { min-width: 0; display: grid; gap: 2px; }
-.entregable-historial > .entregable-bloqueo {
-  display: flex; align-items: center; gap: var(--space-2);
-  margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600;
-}
-.entregable-historial > .entregable-bloqueo svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .insumos-lane .astryx-empty-state {
   align-self: start;
   padding: var(--space-6) var(--space-4);

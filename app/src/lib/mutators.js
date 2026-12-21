@@ -1419,7 +1419,7 @@ export const devolverConComentarios = ({ proyectoId, entregableId, comentarios =
     .map((texto, i) => ({ id: `o${i + 1}`, texto, estado: 'pendiente' }));
   const texto = String(comentarios ?? '').trim() || lista.map((o) => o.texto).join('\n');
   if (!abierta || !texto) return d;
-  const plazoCorreccion = plazo || plazoCorreccionPorDefecto(fecha.slice(0, 10), feriadosSet(d));
+  const plazoCorreccion = plazo || plazoCorreccionPorDefecto(hoyISO(new Date(fecha)), feriadosSet(d), e);
   const rondas = conRondas(e.rondas, {
     revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: texto, plazoCorreccion, cerradaEn: fecha,
     ...(lista.length ? { observaciones: lista } : {}),

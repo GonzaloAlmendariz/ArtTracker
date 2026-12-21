@@ -32,7 +32,8 @@ test('ciclo completo con tres rondas: listo, revisión, comentarios y visto buen
   assert.equal(cicloDe(entregable(d)).fase, 'revision');
   d = devolverConComentarios({ ...ids, comentarios: 'Ajustar los títulos de las láminas 3 a 5', fecha: '2026-09-30T09:00:00.000Z' })(d);
   let ciclo = cicloDe(entregable(d));
-  assert.deepEqual([ciclo.fase, ciclo.turno, ciclo.ronda, ciclo.plazo], ['comentarios', 'equipo', 1, '2026-10-01']);
+  // La entrega era ese mismo día: el plazo por defecto no pasa de ella (21 dic).
+  assert.deepEqual([ciclo.fase, ciclo.turno, ciclo.ronda, ciclo.plazo], ['comentarios', 'equipo', 1, '2026-09-30']);
   assert.equal(entregable(d).estado, 'en_curso');
   d = reenviarCorregido({ ...ids, enviadoPor: 'r-uli', fecha: '2026-10-01T10:00:00.000Z' })(d);
   d = devolverConComentarios({ ...ids, comentarios: 'Falta la fuente', plazo: '2026-10-05', fecha: '2026-10-01T16:00:00.000Z' })(d);

@@ -32,7 +32,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
   const [observaciones, setObservaciones] = useState(['']);
-  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
+  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados, item.entregable));
   const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
   const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
