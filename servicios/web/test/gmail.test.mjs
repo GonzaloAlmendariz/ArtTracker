@@ -10,6 +10,7 @@ import { crearEnlace, generarToken, hashToken } from '../src/enlaces.js';
 import { URL_TOKEN } from '../src/drive.js';
 import { CLAVE_DRIVE_DUENO, URL_REVOCAR } from '../src/drive-conexion.js';
 import { ALCANCE_GMAIL, CLAVE_GMAIL_DUENO, encabezado, mensajeMime, olvidarTokenGmail, URL_ENVIAR } from '../src/gmail.js';
+import { CLAVE_CALENDARIO_DUENO } from '../src/calendario-google.js';
 import { CLAVE_DATOS } from '../src/datos.js';
 import { r2Falso } from './r2-falso.mjs';
 
@@ -156,6 +157,19 @@ test('desconectar retira el permiso, salvo que Drive use la misma cuenta', async
   await conDrive.pedir('/api/gmail/desconectar', { metodo: 'POST', cookie: conDrive.cookie, cuerpo: {} });
   assert.deepEqual(conDrive.g.revocados, []);
   assert.equal((await (await conDrive.pedir('/api/gmail', { cookie: conDrive.cookie })).json()).conectado, false);
+});
+
+test('desconectar Drive o Calendar no tumba Gmail si usan la misma cuenta', async () => {
+  const { conectar, env, pedir, cookie, g } = await preparar();
+  await conectar();
+  for (const [ruta, clave] of [['drive', CLAVE_DRIVE_DUENO], ['calendario', CLAVE_CALENDARIO_DUENO]]) {
+    await env.DATOS.put(clave, JSON.stringify({ refreshToken: ruta, correo: 'dueno@ejemplo.com' }));
+    assert.equal((await pedir(`/api/${ruta}/desconectar`, { metodo: 'POST', cookie, cuerpo: {} })).status, 200);
+    assert.deepEqual(g.revocados, []);
+    await env.DATOS.put(clave, JSON.stringify({ refreshToken: ruta, correo: 'otra@ejemplo.com' }));
+    await pedir(`/api/${ruta}/desconectar`, { metodo: 'POST', cookie, cuerpo: {} });
+    assert.deepEqual(g.revocados.splice(0), [ruta]);
+  }
 });
 
 test('el asunto no deja colar encabezados y no parte letras', () => {

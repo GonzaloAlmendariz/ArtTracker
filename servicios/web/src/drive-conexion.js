@@ -161,18 +161,36 @@ export async function terminarConexion(request, env, bucket, { fetchImpl = fetch
   return { ok: true, cuenta, por: quien.correo ?? null };
 }
 
+// Google retira de una vez todos los permisos que una cuenta dio a la app: si
+// otra conexión (Drive, Calendar o Gmail) usa la misma cuenta, o no se sabe
+// cuál usa, desconectar una solo la olvida aquí y no revoca en Google.
+export const CLAVES_CONEXION = [CLAVE_DRIVE_DUENO, 'accesos/calendario-dueno.json', 'accesos/gmail-dueno.json'];
+export async function cuentaEnUso(bucket, claveQueSale, correo) {
+  for (const clave of CLAVES_CONEXION.filter((c) => c !== claveQueSale)) {
+    // eslint-disable-next-line no-await-in-loop
+    const objeto = await bucket.get(clave);
+    let c = null;
+    // eslint-disable-next-line no-await-in-loop
+    try { c = objeto ? JSON.parse(await objeto.text()) : null; } catch { /* ilegible: no cuenta */ }
+    if (c?.refreshToken && (!c.correo || !correo || c.correo === correo)) return true;
+  }
+  return false;
+}
+
 // POST /api/drive/desconectar: revoca el permiso en Google y lo olvida aquí
 // (el almacén no borra: se reemplaza por una marca sin token).
 export async function desconectar(bucket, { fetchImpl = fetch } = {}) {
   const c = await conexionGuardada(bucket);
   if (!c) return { ok: true, habia: false };
-  try {
-    await fetchImpl(URL_REVOCAR, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: c.refreshToken }),
-    });
-  } catch { /* si Google no responde, igual se borra aquí */ }
+  if (!(await cuentaEnUso(bucket, CLAVE_DRIVE_DUENO, c.correo))) {
+    try {
+      await fetchImpl(URL_REVOCAR, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: c.refreshToken }),
+      });
+    } catch { /* si Google no responde, igual se borra aquí */ }
+  }
   await bucket.put(CLAVE_DRIVE_DUENO, JSON.stringify({ desconectada: new Date().toISOString(), cuenta: c.correo ?? null }), { httpMetadata: { contentType: 'application/json' } });
   _olvidarToken();
   return { ok: true, habia: true, cuenta: c.correo ?? null };

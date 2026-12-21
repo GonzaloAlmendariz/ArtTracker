@@ -21,9 +21,9 @@
 import { nonceEmitido, nuevoNonce } from './google.js';
 import { URL_TOKEN } from './drive.js';
 import {
-  conexionGuardada, correoDelComprobante, paginaVuelta as paginaVueltaDrive, puedeConectarDrive, URL_AUTORIZAR, URL_REVOCAR,
+  correoDelComprobante, cuentaEnUso, paginaVuelta as paginaVueltaDrive, puedeConectarDrive, URL_AUTORIZAR, URL_REVOCAR,
 } from './drive-conexion.js';
-import { conexionCalendario, correoValido } from './calendario-google.js';
+import { correoValido } from './calendario-google.js';
 
 export const ALCANCE_GMAIL = 'https://www.googleapis.com/auth/gmail.send';
 export const URL_ENVIAR = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
@@ -133,15 +133,12 @@ export async function terminarConexionGmail(request, env, bucket, { fetchImpl = 
   return { ok: true, cuenta, por: quien.correo ?? null };
 }
 
-// POST /api/gmail/desconectar. Google retira de una vez todos los permisos que
-// una cuenta dio a la app: si Drive o Calendar usan esa misma cuenta (o no se
-// sabe cuál usan), solo se olvida aquí para no desconectarlos también.
+// POST /api/gmail/desconectar: revoca en Google (si nadie más usa esa cuenta,
+// ver cuentaEnUso) y lo olvida aquí.
 export async function desconectarGmail(bucket, { fetchImpl = fetch } = {}) {
   const c = await conexionGmail(bucket);
   if (!c) return { ok: true, habia: false };
-  const otras = [await conexionGuardada(bucket), await conexionCalendario(bucket)].filter(Boolean);
-  const compartida = otras.some((o) => !o.correo || !c.correo || o.correo === c.correo);
-  if (!compartida) {
+  if (!(await cuentaEnUso(bucket, CLAVE_GMAIL_DUENO, c.correo))) {
     try {
       await fetchImpl(URL_REVOCAR, {
         method: 'POST',

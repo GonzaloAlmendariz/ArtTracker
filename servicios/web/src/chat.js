@@ -172,7 +172,7 @@ async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, tex
   const conCorreo = para.filter((id) => personas.get(id).correo);
   const enlace = `${origen}/#/equipo/chat?canal=${encodeURIComponent(canal)}`;
   const r = await enviarPorGmail(env, bucketDe(env), conCorreo.map((id) => ({
-    personaId: id, para: personas.get(id).correo, ...correoDeRecordatorio({ recordatorio, personaId: id, texto, datos, enlace }),
+    personaId: id, para: personas.get(id).correo, ...correoDeRecordatorio({ recordatorio, personaId: id, texto, autor: quien.nombre, datos, enlace }),
   })), fetchImpl ? { fetchImpl } : {});
   if (!r) return null; // Gmail sin conectar: queda solo en la app.
   const nombres = (ids) => ids.map((id) => personas.get(id).nombre).join(', ');
