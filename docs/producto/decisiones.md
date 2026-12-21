@@ -123,19 +123,6 @@ nombren a alguien se traducen a roles o ajustes.
 
 - **Estado:** decidida el 15 dic 2026 (ver «Decididas»): no se envían correos.
 
-### C10. Cómo se ve una devolución en el Plan
-
-- **Qué decidir:** si cada devolución con observaciones agrega actividades
-  propias al plan o reabre el borrador.
-- **Por qué importa:** cambia lo que se ve en el Plan y el Gantt, y los datos
-  que quedan de cada vuelta.
-- **Opciones:** (1) filas propias, «Subsanación» y «Revisión 2»; (2) el
-  borrador vuelve a en curso con la fecha nueva.
-- **Sugerencia:** la 1. Construida en `app/src/lib/pasos-del-producto.js`, sin
-  publicar hasta la respuesta.
-- **Frena:** publicar ese cambio.
-- **Estado:** abierta el 21 dic 2026.
-
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en
@@ -210,6 +197,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | «Escribir nota» usa el editor con formato del reporte del día (viñetas, negrita, títulos, casillas; «/ @ $ #» solo si se teclean), con «Proyecto» para poner un encabezado, a dónde irá cada parte a la vista y borrador. Reemplaza el campo de texto plano del 12 dic; el anotador sigue corriendo una sola vez, al guardar | 17 dic 2026 | «Escribir notas aún se ve super rústico, necesitamos mejorar las features de escritura» |
 | Los recordatorios del chat (`/recordar`) también llegan por correo, enviados desde el Gmail de coordinación. Cambia C9 solo para los recordatorios; el resumen diario sigue sin enviarse | 21 dic 2026 | «Y si quiero que los recordatorios les lleguen a su correo? también»; entre un servicio con dominio propio y su Gmail: «me gusta más el segundo porque la app no tiene dominio aún» |
 | Quién hace cada parte de una entrega: el equipo la prepara y resuelve los comentarios; coordinación da el visto bueno y la envía al cliente. Con el visto bueno, al equipo no le queda nada pendiente de ese producto | 21 dic 2026 | «yo suelo enviar las cosas al lciente, ellos se cargar de tnerlas listas y solver mis comentarios y yo darle el viaot bueno» |
+| C10. Una devolución se ve en el Plan como filas propias: se agregan "Subsanación" y "Revisión 2", y el borrador queda hecho | 21 dic 2026 | «ok, merge», a la propuesta de publicarlo con la subsanación como fila propia |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
