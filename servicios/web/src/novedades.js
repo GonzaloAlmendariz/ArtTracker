@@ -103,6 +103,20 @@ export async function guardarNovedades(bucket, novedades, { ahora = Date.now() }
   return guardadas;
 }
 
+// Marca como confirmadas las novedades de un «/recordar» (las que apuntan al
+// mensaje `mensajeId`) en la bandeja de `para`. Nunca lanza.
+export async function marcarConfirmada(bucket, para, mensajeId, en) {
+  try {
+    await actualizarJson(bucket, claveBandeja(para), (previa) => ({
+      novedades: lista(previa?.novedades).map((n) => (n?.tipo === 'recordatorio' && n.objetivo?.id === mensajeId ? { ...n, confirmada: en } : n)),
+    }));
+    return true;
+  } catch (e) {
+    console.error('No se pudo marcar el recordatorio como confirmado:', e);
+    return false;
+  }
+}
+
 // Las novedades de varias bandejas juntas, de la más nueva a la más vieja.
 export async function leerBandejas(bucket, paras) {
   const todas = [];

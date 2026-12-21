@@ -362,6 +362,68 @@
 }
 .chat-observacion-marca svg { display: block; }
 
+/* «/recordar» (21 dic): etiqueta arriba y, debajo del texto, «Te toca» con
+   «Confirmo» para quien lo recibe o quién confirmó para los demás. */
+.chat-recordatorio-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.chat-recordatorio-etiqueta svg { display: block; }
+.chat-recordatorio-mio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 10px);
+  background: var(--surface);
+}
+.chat-recordatorio-que { display: grid; gap: 1px; min-width: 0; font-size: 12px; color: var(--text-soft); }
+.chat-recordatorio-que strong { color: var(--text); font-size: 13px; font-weight: 600; }
+.chat-recordatorio-mio > .astryx-button { flex: none; }
+.chat-recordatorio-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success-fg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chat-recordatorio-ok svg { display: block; }
+.chat-recordatorio-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 11px;
+  color: var(--text-soft);
+}
+.chat-recordatorio-cuenta { font-weight: 600; }
+.chat-recordatorio-persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  color: var(--text);
+  white-space: nowrap;
+}
+.chat-recordatorio-persona[data-confirmado] { background: var(--success-bg); }
+.chat-recordatorio-persona[data-confirmado] svg { display: block; color: var(--success-fg); }
+.chat-recordatorio-falta { color: var(--text-soft); }
+.chat-iniciales[data-tamano="mini"] { width: 1.25rem; height: 1.25rem; font-size: 9px; }
+
 /* Cita del mensaje al que se responde */
 .chat-cita {
   display: grid;
@@ -702,9 +764,12 @@
 /* Sin signo (@ #): la cápsula ya dice que es una pieza; mismos colores que al
    escribir. Al pasar el puntero solo cambia el fondo. */
 button.chat-pieza { min-height: 0; min-width: 0; line-height: inherit; cursor: pointer; }
+.chat-pieza[data-abre] { cursor: pointer; }
+.chat-pieza[data-abre]:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .chat-pieza[data-clase="proyecto"] { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
 .chat-pieza[data-clase="entregable"] { background: var(--surface-subtle, var(--surface-2)); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
-button.chat-pieza:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+button.chat-pieza:hover,
+.chat-pieza[data-abre]:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
 .chat-pieza[data-clase="fecha"] { color: var(--info-fg, var(--text)); background: color-mix(in srgb, var(--info-fg, var(--primary)) 10%, transparent); }
 .chat-globo a { color: var(--primary); overflow-wrap: anywhere; }
 .chat-drive {

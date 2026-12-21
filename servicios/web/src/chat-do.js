@@ -15,6 +15,7 @@
 import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
 import { agruparReacciones, esEmoji, MAX_EMOJIS_POR_MENSAJE } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
+import { recordatorioValido } from '../../../app/src/lib/chat-recordar.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -53,7 +54,20 @@ const comoCita = (f) => ({
   ...(f.borrado_en ? { borrado: true } : { texto: f.texto }),
 });
 
-const comoMensaje = (f, original = null, reacciones = []) => ({
+const leerRecordatorio = (v) => {
+  try { return recordatorioValido(JSON.parse(v)); } catch { return null; }
+};
+// El recordatorio con quién confirmó y cuándo: { para, items, confirmaron: { personaId: iso } }.
+const conConfirmaciones = (f, confirmaciones) => {
+  const r = leerRecordatorio(f.recordatorio);
+  if (!r) return null;
+  const confirmaron = Object.fromEntries(confirmaciones
+    .filter((c) => r.para.includes(c.persona))
+    .map((c) => [c.persona, new Date(c.en).toISOString()]));
+  return { ...r, confirmaron };
+};
+
+const comoMensaje = (f, original = null, reacciones = [], confirmaciones = []) => ({
   id: f.id,
   canal: f.canal,
   en: new Date(f.en).toISOString(),
@@ -67,6 +81,7 @@ const comoMensaje = (f, original = null, reacciones = []) => ({
   ...(f.observacion && f.observacion !== RESERVADA && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
   ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
   ...(reacciones.length && !f.borrado_en ? { reacciones } : {}),
+  ...(f.recordatorio && !f.borrado_en && conConfirmaciones(f, confirmaciones) ? { recordatorio: conConfirmaciones(f, confirmaciones) } : {}),
 });
 
 // El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
@@ -85,6 +100,10 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   if (!columnas.has('aviso')) sql.exec('ALTER TABLE mensajes ADD COLUMN aviso INTEGER');
   // Marca del mensaje: nota, consejo, importante, advertencia o urgente.
   if (!columnas.has('marca')) sql.exec('ALTER TABLE mensajes ADD COLUMN marca TEXT');
+  // «/recordar»: a quién y qué (JSON) y el último día en que se volvió a recordar.
+  if (!columnas.has('recordatorio')) sql.exec('ALTER TABLE mensajes ADD COLUMN recordatorio TEXT');
+  if (!columnas.has('recordado')) sql.exec('ALTER TABLE mensajes ADD COLUMN recordado TEXT');
+  sql.exec('CREATE TABLE IF NOT EXISTS confirmaciones (mensaje TEXT NOT NULL, persona TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (mensaje, persona))');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
   if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
@@ -94,18 +113,22 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
   const reaccionesDe = (id) => agruparReacciones(sql.exec('SELECT emoji, clave, en FROM reacciones WHERE mensaje = ?', id).toArray());
-  const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id));
+  const confirmacionesDe = (f) => (f.recordatorio ? sql.exec('SELECT persona, en FROM confirmaciones WHERE mensaje = ?', f.id).toArray() : []);
+  const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id), confirmacionesDe(f));
 
   return {
     // { canal, autor: { clave, id?, nombre? }, texto, respondeA?, urgente?, marca? } → mensaje o { error }.
     // `marca` (lib/chat-marcas.js) da el tono; «urgente» además cuenta aparte.
     // `respondeA` es el id de un mensaje del mismo canal que no esté borrado.
-    publicar({ canal, autor, texto, respondeA = null, urgente = false, marca = null, aviso = false }) {
+    // `recordatorio` (lib/chat-recordar.js): a quién se le recuerda y qué.
+    publicar({ canal, autor, texto, respondeA = null, urgente = false, marca = null, aviso = false, recordatorio = null }) {
       if (!canalValido(canal)) return { error: 'canal' };
       const limpio = textoLimpio(texto);
       if (!limpio) return { error: 'vacio' };
       if (limpio.length > MAX_TEXTO_CHAT) return { error: 'largo' };
       if (!autor?.clave) return { error: 'autor' };
+      const recuerda = recordatorio == null ? null : recordatorioValido(recordatorio);
+      if (recordatorio != null && !recuerda) return { error: 'recordatorio' };
       if (respondeA != null) {
         const original = typeof respondeA === 'string' ? fila(respondeA) : null;
         if (!original || original.canal !== canal || original.borrado_en) return { error: 'respuesta' };
@@ -117,6 +140,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
         'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente, aviso, marca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, tono === 'urgente' ? 1 : null, aviso === true ? 1 : null, tono,
       );
+      if (recuerda) sql.exec('UPDATE mensajes SET recordatorio = ? WHERE id = ?', JSON.stringify(recuerda), id);
       for (const persona of miembrosDeDirecto(canal) ?? []) {
         sql.exec('INSERT OR IGNORE INTO directos (canal, persona) VALUES (?, ?)', canal, persona);
       }
@@ -148,6 +172,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
     vaciar() {
       const mensajes = sql.exec('SELECT COUNT(*) AS n FROM mensajes').toArray()[0]?.n ?? 0;
       sql.exec('DELETE FROM reacciones');
+      sql.exec('DELETE FROM confirmaciones');
       sql.exec('DELETE FROM lecturas');
       sql.exec('DELETE FROM directos');
       sql.exec('DELETE FROM mensajes');
@@ -167,6 +192,28 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
         sql.exec('INSERT INTO reacciones (mensaje, clave, emoji, en) VALUES (?, ?, ?, ?)', f.id, clave, emoji, ahora());
       }
       return { mensaje: mensajeDe(fila(f.id)) };
+    },
+    // Una persona nombrada en un «/recordar» confirma que lo vio. Solo una vez.
+    confirmar({ id = '', persona = '' }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      const r = leerRecordatorio(f.recordatorio);
+      if (!r) return { error: 'no_es' };
+      if (!r.para.includes(persona)) return { error: 'ajeno' };
+      sql.exec('INSERT OR IGNORE INTO confirmaciones (mensaje, persona, en) VALUES (?, ?, ?)', f.id, persona, ahora());
+      return { mensaje: mensajeDe(fila(f.id)) };
+    },
+    // Los recordatorios con algo que vence `dia` y que hoy aún no se recordaron
+    // (de los últimos 60 días). Se marcan al pedirlos: el cron los publica una vez.
+    recordatoriosDelDia({ dia = '' }) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { error: 'invalido' };
+      const desde = ahora() - 60 * 86400000;
+      const filas = sql.exec(
+        'SELECT * FROM mensajes WHERE recordatorio IS NOT NULL AND borrado_en IS NULL AND en > ? AND (recordado IS NULL OR recordado < ?)',
+        desde, dia,
+      ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha === dia));
+      for (const f of filas) sql.exec('UPDATE mensajes SET recordado = ? WHERE id = ?', dia, f.id);
+      return { mensajes: filas.map((f) => ({ ...mensajeDe(f), autorClave: f.autor_clave })) };
     },
     leido({ lector, canal, hasta = null }) {
       const marca = hasta ? Date.parse(hasta) : ahora();
@@ -322,10 +369,12 @@ export class ChatArtTracker {
       : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
       : op === 'avatares' ? this.nucleo.avatares(args)
       : op === 'reaccionar' ? this.nucleo.reaccionar(args)
+      : op === 'confirmar' ? this.nucleo.confirmar(args)
+      : op === 'recordatoriosDelDia' ? this.nucleo.recordatoriosDelDia(args)
       : op === 'vaciar' ? this.nucleo.vaciar()
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
-    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar') && r.mensaje) {
+    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar' || op === 'confirmar') && r.mensaje) {
       this.repartir({ tipo: op === 'publicar' ? 'mensaje' : op === 'borrar' ? 'borrado' : 'cambio', mensaje: r.mensaje });
     }
     return Response.json({ r });

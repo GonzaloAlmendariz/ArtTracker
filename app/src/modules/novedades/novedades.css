@@ -116,3 +116,33 @@
   border-radius: var(--radius-card);
   background: var(--surface);
 }
+
+/* Un «/recordar» se confirma desde aquí (21 dic): «Confirmo» a la derecha de
+   la fila; el tono de sin leer cubre la fila entera. */
+.novedades-dia li[data-con-accion] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.novedades-dia li[data-con-accion]:has(> .novedad[data-no-leida]) { background: var(--info-bg); }
+.novedades-dia li[data-con-accion] > .novedad[data-no-leida]:not(:hover) { background: transparent; }
+.novedad-accion,
+.novedad-confirmada { margin-inline-end: var(--space-3); }
+.novedad-confirmada {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success-fg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.novedad-confirmada svg { display: block; }
+@media (max-width: 767px) {
+  /* En el teléfono «Confirmo» va bajo el texto: al lado, el texto quedaba en
+     una columna angosta. */
+  .novedades-dia li[data-con-accion] { grid-template-columns: minmax(0, 1fr); }
+  .novedades-dia li[data-con-accion] > .novedad { padding-bottom: var(--space-1); }
+  .novedad-accion,
+  .novedad-confirmada { justify-self: start; margin: 0 0 var(--space-3) calc(var(--space-2) * 2 + var(--space-6)); }
+}

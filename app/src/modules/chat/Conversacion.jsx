@@ -26,6 +26,7 @@ import Emoji from './Emoji.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
 import EspejoEmojis from './EspejoEmojis.jsx';
+import RecordatorioMensaje, { EtiquetaRecordatorio } from './RecordatorioMensaje.jsx';
 import MenuPiezas from './MenuPiezas.jsx';
 import { marcaDeMensaje } from '../../lib/chat-marcas.js';
 
@@ -34,11 +35,12 @@ const SIGNOS = [
   ['@', 'Persona', 'Nombrar a una persona (@)'],
   ['#', 'Proyecto', 'Nombrar un proyecto o entregable (#)'],
   ['$', 'Fecha', 'Poner una fecha ($)'],
-  ['/', 'Pendiente', 'Dejar un pendiente o un estado (/)'],
+  ['/', 'Pendiente', 'Dejar un pendiente, un recordatorio o un estado (/)'],
 ];
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
+  { comando: 'recordar', visible: '/recordar', detalle: 'Recuerda algo: @ a quién, # qué y $ para cuándo' },
   { comando: 'estado', visible: '/estado', detalle: 'Pregunta cómo va el proyecto a quien lo tiene a cargo' },
 ];
 
@@ -50,7 +52,7 @@ export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${q
 
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -325,6 +327,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     citaBorrada={citaBorrada}
                     onResponderEstado={responderEstado}
                     onReaccionar={(e) => reaccionar(m.id, e)}
+                    onConfirmar={() => confirmar(m.id)}
                     onResponder={() => responderA(m)}
                     onObservacion={observacionPosible(m, { canal }).error ? null : () => guardarObservacion(m.id)}
                     onBorrar={() => borrar(m.id)}
@@ -466,7 +469,7 @@ function Reacciones({ reacciones, estado, onAlternar }) {
 
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
-function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onResponder, onObservacion, onBorrar }) {
+function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onResponder, onObservacion, onBorrar }) {
   const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn && !m.provisional);
   const copiar = m.texto && globalThis.navigator?.clipboard
     ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
@@ -479,6 +482,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       data-clave={claveDeMensaje(m)}
       data-borrado={m.borradoEn ? '' : undefined}
       data-marca={marcaDeMensaje(m) ?? undefined}
+      data-recordatorio={m.recordatorio && !m.borradoEn ? '' : undefined}
       data-presionando={presionando || menuAbierto ? '' : undefined}
       data-recien-agregado={recien ? '' : undefined}
       data-provisional={m.provisional ? '' : undefined}
@@ -486,6 +490,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       {...manejadores}
     >
       {!m.borradoEn && <EtiquetaMarca marca={marcaDeMensaje(m)} />}
+      {!m.borradoEn && m.recordatorio && <EtiquetaRecordatorio />}
       {m.respondeA && (
         <button type="button" className="chat-cita" onClick={() => onIr(m.respondeA.id)} aria-label={`Responde a ${nombreDeAutor(m.respondeA, estado)}`}>
           <strong>{nombreDeAutor(m.respondeA, estado)}</strong>
@@ -493,6 +498,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
         </button>
       )}
       {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas} onResponderEstado={onResponderEstado} />}
+      {!m.borradoEn && m.recordatorio && <RecordatorioMensaje recordatorio={m.recordatorio} estado={estado} onConfirmar={onConfirmar} />}
       {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
       {!m.borradoEn && m.reacciones?.length > 0 && (
         <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />

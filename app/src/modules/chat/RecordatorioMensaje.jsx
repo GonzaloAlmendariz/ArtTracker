@@ -1,0 +1,77 @@
+// Lo que lleva un mensaje de «/recordar» (21 dic) debajo del texto:
+//   · a quien se le recuerda: lo suyo y para cuándo, con un solo botón,
+//     «Confirmo»; después, «Confirmaste 10:42»
+//   · a los demás (quien lo mandó incluido): quién confirmó y quién aún no
+import { useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { IconActual, IconRecordatorio } from '../../lib/icons.js';
+import { hoyISO } from '../../lib/domain.js';
+import { horaDeMensaje } from '../../lib/chat.js';
+import { itemsDe, listaDeNombres, paraCuando } from '../../lib/chat-recordar.js';
+import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
+import Avatar from './Avatar.jsx';
+
+export function EtiquetaRecordatorio() {
+  return (
+    <span className="chat-recordatorio-etiqueta">
+      <IconRecordatorio size={12} aria-hidden="true" />
+      Recordatorio
+    </span>
+  );
+}
+
+const nombreDe = (id, estado) => (estado?.yo?.personaId === id
+  ? estado.yo.nombre ?? 'Tú'
+  : (estado?.personas ?? []).find((p) => p.id === id)?.nombre ?? 'Alguien del equipo');
+const primerNombre = (nombre) => String(nombre ?? '').split(/\s+/)[0];
+
+export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar }) {
+  const [enviando, setEnviando] = useState(false);
+  const yo = estado?.yo?.personaId ?? null;
+  const confirmaron = recordatorio?.confirmaron ?? {};
+  const para = recordatorio?.para ?? [];
+  const hoy = hoyISO();
+
+  if (yo && para.includes(yo)) {
+    const mios = itemsDe(recordatorio, yo);
+    const nombres = listaDeNombres(mios.map((i) => i.nombre).filter(Boolean));
+    const fecha = mios.map((i) => i.fecha).filter(Boolean).sort()[0];
+    const cuando = fecha ? paraCuando(fecha, hoy) : '';
+    const que = [nombres, cuando].filter(Boolean).join(' · ');
+    return (
+      <div className="chat-recordatorio-mio" data-confirmado={confirmaron[yo] ? '' : undefined}>
+        <span className="chat-recordatorio-que">
+          <strong>Te toca</strong>
+          {que && <span>{que.charAt(0).toUpperCase() + que.slice(1)}</span>}
+        </span>
+        {confirmaron[yo]
+          ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={confirmaron[yo]}>{horaDeMensaje(confirmaron[yo])}</time></span>
+          : (
+            <Button
+              label="Confirmo"
+              size="sm"
+              variant="primary"
+              isLoading={enviando}
+              onClick={async () => { setEnviando(true); await onConfirmar?.(); setEnviando(false); }}
+            />
+          )}
+      </div>
+    );
+  }
+
+  const listos = para.filter((id) => confirmaron[id]);
+  return (
+    <div className="chat-recordatorio-estado">
+      <span className="chat-recordatorio-cuenta tnum">{listos.length === para.length ? (para.length === 1 ? 'Confirmó' : 'Confirmaron todos') : `Confirmaron ${listos.length} de ${para.length}`}</span>
+      {para.map((id) => (
+        <span key={id} className="chat-recordatorio-persona" data-confirmado={confirmaron[id] ? '' : undefined}>
+          <Avatar nombre={nombreDe(id, estado)} clave={claveDeAvatar({ autorId: id })} tamano="mini" />
+          {primerNombre(nombreDe(id, estado))}
+          {confirmaron[id]
+            ? <><IconActual size={12} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time></>
+            : <span className="chat-recordatorio-falta">aún no</span>}
+        </span>
+      ))}
+    </div>
+  );
+}

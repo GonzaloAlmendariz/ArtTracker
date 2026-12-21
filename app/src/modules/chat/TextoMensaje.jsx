@@ -157,9 +157,21 @@ function TextoConPiezas({ texto, data }) {
           // La vista del equipo no trae la bitácora: la nota va como texto, sin enlace.
           if (p.clase === 'nota' && esVistaDelEquipo(data)) return <span key={i} className="chat-pieza" data-clase="nota">«{p.texto}»</span>;
           return (
-            <button key={i} type="button" className="chat-pieza" data-clase={p.clase} onClick={() => ir(p)} title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}>
+            // Un span y no un botón: un botón no parte su texto entre renglones
+            // y una cápsula larga ocupaba todo el ancho en el teléfono (21 dic).
+            <span
+              key={i}
+              role="button"
+              tabIndex={0}
+              className="chat-pieza"
+              data-abre=""
+              data-clase={p.clase}
+              onClick={() => ir(p)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(p); } }}
+              title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}
+            >
               {p.clase === 'nota' ? `«${p.texto}»` : p.texto}
-            </button>
+            </span>
           );
         })}
       </p>
