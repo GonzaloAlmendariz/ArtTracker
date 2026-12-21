@@ -198,7 +198,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
       {abierto === 'enviar' && (
         <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
           {/* Qué entrega, en sus palabras, antes que los archivos (dueño, 21 dic). */}
-          <TextArea label="Qué entregas" placeholder="Qué es cada archivo y qué cambió desde la versión anterior" value={nota} rows={3} onChange={setNota} />
+          <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={setNota} />
           <SubirArchivos proyecto={proyecto} entregable={entregable} value={adjuntos} onChange={setAdjuntos} onOcupado={setSubiendo} />
           <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} label="O un archivo que ya está en Drive" />
           <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
