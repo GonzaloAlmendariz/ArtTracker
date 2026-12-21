@@ -227,9 +227,9 @@ async function guardarReporte(request, env, token, ahoraMs) {
     const tarea = tareasPorClave.get(respuesta?.clave);
     if (!tarea || !AVANCES.includes(respuesta?.avance)) continue;
     const nota = texto(respuesta.nota, 1000);
-    if (respuesta.avance === 'trabada' && !nota) return error(`Falta indicar qué se espera en «${tarea.titulo}».`, 422);
+    if (respuesta.avance === 'trabada' && !nota) return error(`Falta indicar qué se espera en "${tarea.titulo}".`, 422);
     if (respuesta.avance === 'reprogramada' && !tarea.evento) continue;
-    if (respuesta.avance === 'reprogramada' && !nota) return error(`Falta indicar la nueva fecha de «${tarea.titulo}».`, 422);
+    if (respuesta.avance === 'reprogramada' && !nota) return error(`Falta indicar la nueva fecha de "${tarea.titulo}".`, 422);
     tareas.push({ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId, avance: respuesta.avance, nota });
   }
   const extras = lista(cuerpo.extras).slice(0, 40)

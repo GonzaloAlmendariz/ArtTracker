@@ -159,7 +159,7 @@ test('cierre de campo y rondas solo con verbos en pasado, no con fechas futuras'
   }
 });
 
-test('rondas: «termina la ronda 2 el viernes» no la cierra', () => {
+test('rondas: "termina la ronda 2 el viernes" no la cierra', () => {
   const d0 = datos();
   const p = d0.proyectos[0];
   const fase = p.etapas.at(-1);
@@ -171,7 +171,7 @@ test('rondas: «termina la ronda 2 el viernes» no la cierra', () => {
   assert.ok(ops('Empezamos la ronda 2.').includes('actividad.cambiar_estado'));
 });
 
-test('correo: «el lunes» se lee desde la fecha de envío de la cabecera', () => {
+test('correo: "el lunes" se lee desde la fecha de envío de la cabecera', () => {
   const texto = 'De: Ana\nEnviado el: miércoles, 16 de diciembre de 2026 10:15\nAsunto: Avance\n\nEnviamos el informe el lunes.';
   assert.equal(limpiarCorreo(texto, '2026-12-18').enviado, '2026-12-16');
   const r = anotar({ proyectos: [] }, { texto, tipo: 'correo' }, { hoy: '2026-12-18', ahora: '2026-12-18T12:00:00.000Z' });

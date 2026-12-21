@@ -89,17 +89,17 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
     const clave = `${item.tipo}:${item.id}`;
     const a = lista(d[coleccion(item.tipo)]).find((x) => x.id === item.id);
     const nombre = a?.nombre ?? item.id;
-    if (vistos.has(clave)) { problemas.push(`«${nombre}» aparece dos veces`); continue; }
+    if (vistos.has(clave)) { problemas.push(`"${nombre}" aparece dos veces`); continue; }
     vistos.add(clave);
     if (!a) { problemas.push(`No existe la ${item.tipo} ${item.id}`); continue; }
-    if (!proyectoOperativo(d, a.proyectoId)) { problemas.push(`«${nombre}»: su proyecto está cerrado`); continue; }
-    if (a.estado === 'hecha') { problemas.push(`«${nombre}» ya está cerrada`); continue; }
+    if (!proyectoOperativo(d, a.proyectoId)) { problemas.push(`"${nombre}": su proyecto está cerrado`); continue; }
+    if (a.estado === 'hecha') { problemas.push(`"${nombre}" ya está cerrada`); continue; }
     const motivo = item.motivo?.trim() || null;
 
     if (item.accion === 'mover') {
       const desde = inicioDe(item.tipo, a);
       const dias = item.desde ? diasEntre(desde, item.desde) : item.dias;
-      if (!Number.isInteger(dias) || dias === 0) { problemas.push(`«${nombre}»: indica «dias» (distinto de 0) o «desde»`); continue; }
+      if (!Number.isInteger(dias) || dias === 0) { problemas.push(`"${nombre}": indica "dias" (distinto de 0) o "desde"`); continue; }
       const nuevas = corrida(item.tipo, a, dias);
       const nota = motivo ? { motivo } : {};
       pasos.push(item.tipo === 'micro' ? mut.updMicro(a.id, nuevas, nota) : mut.updMacro(a.id, nuevas, nota));
@@ -110,16 +110,16 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
         : [];
       for (const m of arrastradas) pasos.push(mut.updMicro(m.id, corrida('micro', m, dias), nota));
       const finNuevo = item.tipo === 'micro' ? rangoMicro({ ...a, ...nuevas }).fin : nuevas.fin;
-      lineas.push(`Mover «${nombre}» ${dias > 0 ? `${dias} días más tarde` : `${-dias} días antes`} (termina el ${finNuevo})`
+      lineas.push(`Mover "${nombre}" ${dias > 0 ? `${dias} días más tarde` : `${-dias} días antes`} (termina el ${finNuevo})`
         + `${arrastradas.length ? `, con ${arrastradas.length === 1 ? 'su micro abierta' : `sus ${arrastradas.length} micros abiertas`}` : ''}`
         + `${finNuevo < hoy ? '; sigue vencida' : ''}${motivo ? ` (${motivo})` : ''}`);
       continue;
     }
 
     const { pendientes } = bloqueoFinalizacionActividad(d, item.tipo, a.id);
-    const lista_ = pendientes.map((e) => `«${e.nombre}»`).join(', ');
+    const lista_ = pendientes.map((e) => `"${e.nombre}"`).join(', ');
     if (pendientes.length && !cerrarEntregables) {
-      problemas.push(`«${nombre}» tiene entregables sin entregar (${lista_}): ciérralos o usa cerrarEntregables`);
+      problemas.push(`"${nombre}" tiene entregables sin entregar (${lista_}): ciérralos o usa cerrarEntregables`);
       continue;
     }
     // Con «hecha», sus entregables se dan por entregados. Con «ya no aplica»,
@@ -133,7 +133,7 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
       pasos.push(item.tipo === 'micro'
         ? mut.updMicro(a.id, { estado: 'hecha', noAplica }, motivo ? { motivo } : {})
         : mut.updMacro(a.id, { estado: 'hecha', noAplica }, motivo ? { motivo } : {}));
-      lineas.push(`Cerrar «${nombre}»${conEntregables} como «ya no aplica»${motivo ? ` (${motivo})` : ''}`);
+      lineas.push(`Cerrar "${nombre}"${conEntregables} como "ya no aplica"${motivo ? ` (${motivo})` : ''}`);
       continue;
     }
 
@@ -141,17 +141,17 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
       const activos = new Set(lista(d.responsables).filter((r) => r.estado !== 'retirado').map((r) => r.id));
       const candidatos = item.responsableIds?.length ? item.responsableIds : quienesDe(a);
       const desconocidos = (item.responsableIds ?? []).filter((id) => !activos.has(id));
-      if (desconocidos.length) { problemas.push(`«${nombre}»: personas desconocidas o retiradas (${desconocidos.join(', ')})`); continue; }
+      if (desconocidos.length) { problemas.push(`"${nombre}": personas desconocidas o retiradas (${desconocidos.join(', ')})`); continue; }
       const quienes = candidatos.filter((id) => activos.has(id));
       // Sin nadie conocido se marca hecha sin decir quién: mejor eso que dejar
       // el plan vencido.
       pasos.push(quienes.length
         ? mut.confirmarActividadRealizada({ kind: item.tipo, id: a.id, ejecutor: 'pulso', responsableIds: quienes, confirmadoEn: ctx.ahora })
         : (item.tipo === 'micro' ? mut.updMicro(a.id, { estado: 'hecha' }) : mut.updMacro(a.id, { estado: 'hecha' })));
-      lineas.push(`Marcar «${nombre}»${conEntregables} como hecha`);
+      lineas.push(`Marcar "${nombre}"${conEntregables} como hecha`);
       continue;
     }
-    problemas.push(`«${nombre}»: acción desconocida ${item.accion}`);
+    problemas.push(`"${nombre}": acción desconocida ${item.accion}`);
   }
 
   const producir = (datos) => pasos.reduce((acc, paso) => paso(acc), datos);

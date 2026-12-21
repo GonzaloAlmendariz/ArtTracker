@@ -31,7 +31,7 @@ const conGestion = () => {
     ...p.entregables[0],
     rondas: [{
       n: 1, enviadoEn: '2026-07-20T15:00:00.000Z', enviadoPor: 'r1', resultado: 'con_observaciones', comentarios: 'Revisar la pregunta 4',
-      observaciones: [{ id: 'o1', texto: 'Falta la opción «otro»', estado: 'pendiente', notaPrivada: 'NOTA-CANARIO' }],
+      observaciones: [{ id: 'o1', texto: 'Falta la opción "otro"', estado: 'pendiente', notaPrivada: 'NOTA-CANARIO' }],
       motivoInterno: 'MOTIVO-CANARIO',
     }],
   };
@@ -49,10 +49,10 @@ const clavesDe = (valor, claves = new Set()) => {
 test('ningún campo de gestión aparece en la vista del equipo', () => {
   const vista = vistaEquipo(conGestion());
   const claves = clavesDe(vista);
-  for (const campo of GESTION) assert.equal(claves.has(campo), false, `«${campo}» no debe salir en la vista del equipo`);
+  for (const campo of GESTION) assert.equal(claves.has(campo), false, `"${campo}" no debe salir en la vista del equipo`);
   const texto = JSON.stringify(vista);
   for (const canario of ['987654', 'RIESGO-CANARIO', 'NOTA-CANARIO', 'MOTIVO-CANARIO', 'privado.xlsx', 'calendar.google.com', '@ejemplo.org', 'Paso secreto']) {
-    assert.equal(texto.includes(canario), false, `«${canario}» no debe salir en la vista del equipo`);
+    assert.equal(texto.includes(canario), false, `"${canario}" no debe salir en la vista del equipo`);
   }
 });
 
@@ -65,7 +65,7 @@ test('la vista del equipo trae el trabajo de todos con sus rondas y observacione
   assert.equal(vista.micros.length, d.micros.length);
   const ronda = vista.proyectos[0].entregables[0].rondas[0];
   assert.equal(ronda.comentarios, 'Revisar la pregunta 4');
-  assert.deepEqual(ronda.observaciones, [{ id: 'o1', texto: 'Falta la opción «otro»', estado: 'pendiente' }]);
+  assert.deepEqual(ronda.observaciones, [{ id: 'o1', texto: 'Falta la opción "otro"', estado: 'pendiente' }]);
   assert.deepEqual(vista.ajustes, { espacio: { organizacion: 'Org de prueba', metodologia: 'Pulso', tiposCliente: [{ id: 'interno', nombre: 'Interno' }, { id: 'externo', nombre: 'Externo' }], tiposEntregable: ESPACIO_POR_DEFECTO.tiposEntregable.map((t) => ({ ...t })) }, publico: 'equipo' });
   assert.ok(vista.responsables.every((r) => Object.keys(r).every((k) => ['id', 'nombre', 'iniciales', 'estado'].includes(k))));
 });

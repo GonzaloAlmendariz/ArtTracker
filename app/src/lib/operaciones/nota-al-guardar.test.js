@@ -27,7 +27,7 @@ const datos = () => ({
   ],
   micros: [],
   bitacora: [
-    { id: 'b-imp', proyectoId: 'p-a', tipo: 'decision', fecha: '2026-03-01', texto: 'Se actualizó el cronograma desde «v2.xlsx» (Hoja1): 12 actividades.', importSource: { importId: 'imp-1' } },
+    { id: 'b-imp', proyectoId: 'p-a', tipo: 'decision', fecha: '2026-03-01', texto: 'Se actualizó el cronograma desde "v2.xlsx" (Hoja1): 12 actividades.', importSource: { importId: 'imp-1' } },
     { id: 'b-fun', proyectoId: 'p-a', tipo: 'decision', fecha: '2026-03-01', texto: 'Funciones del proyecto asignadas.\n\n- Ana coordina', origenGobernanza: { tipo: 'formalizacion-asistida' } },
     { id: 'b-yo', proyectoId: 'p-a', tipo: 'decision', fecha: '2026-03-01', texto: 'Se decidió ampliar la muestra.' },
   ],

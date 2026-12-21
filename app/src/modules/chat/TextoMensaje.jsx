@@ -144,7 +144,7 @@ function TextoConPiezas({ texto, data }) {
     const esArchivo = (p) => p?.tipo === 'pieza' && p.clase === 'archivo';
     const ultimo = partes.reduce((n, p, i) => (esArchivo(p) ? i : n), -1);
     const cola = partes.slice(ultimo + 1);
-    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim().replace(/^«([\s\S]*)»$/, '$1') : null;
+    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim().replace(/^[«"]([\s\S]*)[»"]$/, '$1') : null;
     const base = (notaTexto ? partes.slice(0, ultimo + 1) : partes)
       .filter((p) => !(p.tipo === 'texto' && !p.texto.trim()))
       .map((p, i, todas) => (p.tipo === 'texto' && esArchivo(todas[i + 1]) ? { ...p, texto: p.texto.replace(/:\s*$/, '') } : p));

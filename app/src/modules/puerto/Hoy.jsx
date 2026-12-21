@@ -104,7 +104,7 @@ export default function Hoy({ data, hoy, navegar }) {
       },
       mensaje: {
         hecha: elegidos.length === 1 ? 'Se marcó como hecha' : `Se marcaron ${elegidos.length} como hechas`,
-        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como «ya no aplica»`,
+        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como "ya no aplica"`,
         mover: elegidos.length === 1 ? `Se movió al ${fmtCorto(nuevaFecha)}` : `Se movieron ${elegidos.length} al ${fmtCorto(nuevaFecha)}`,
       }[accion],
       uniqueID: 'hoy-lote',

@@ -91,7 +91,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
       ...(['presentada', 'ganada', 'no_ganada'].includes(estado) ? { presentada: true } : {}),
     }),
     colecciones: ['oportunidades'],
-    mensaje: `«${o.nombre || 'La oportunidad'}» pasó a ${(OPORTUNIDAD_ESTADO_LABEL[estado] ?? estado).toLocaleLowerCase('es')}`,
+    mensaje: `"${o.nombre || 'La oportunidad'}" pasó a ${(OPORTUNIDAD_ESTADO_LABEL[estado] ?? estado).toLocaleLowerCase('es')}`,
     uniqueID: 'estado-oportunidad',
   });
 
@@ -253,7 +253,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             {/* Por qué no se puede convertir todavía, a la vista y no solo en
                 el tooltip del botón deshabilitado. */}
             {!seleccionada.proyectoId && seleccionada.estado === 'ganada' && !seleccionada.fechaEntregaEstimada && (
-              <p className="oportunidad-aviso" role="note">Para convertirla en proyecto falta la entrega estimada: usa «Editar».</p>
+              <p className="oportunidad-aviso" role="note">Para convertirla en proyecto falta la entrega estimada: usa "Editar".</p>
             )}
             <MetadataList
               className="oportunidad-expediente"
@@ -290,7 +290,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
               <li><span>02</span><div><strong>Decidir</strong><p>Viabilidad, equipo disponible, riesgos y plazo.</p></div></li>
               <li><span>03</span><div><strong>Convertir</strong><p>Una oportunidad ganada se convierte en proyecto.</p></div></li>
             </ol>
-            <p className="oportunidades-empty-note"><strong>Empieza con «Nueva oportunidad».</strong><span>Registra la solicitud para evaluarla; el proyecto se crea solo si la ganas.</span></p>
+            <p className="oportunidades-empty-note"><strong>Empieza con "Nueva oportunidad".</strong><span>Registra la solicitud para evaluarla; el proyecto se crea solo si la ganas.</span></p>
           </article>
           <figure className="oportunidades-radar" role="img" aria-label="Pasos de una oportunidad: solicitud, viabilidad, propuesta y proyecto">
             <i className="oportunidades-radar-ring radar-ring-outer" aria-hidden="true" />

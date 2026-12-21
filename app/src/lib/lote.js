@@ -79,7 +79,7 @@ export function resumenLote(data, items, cambio) {
   const partes = [];
   if (cambios.length) partes.push(`${quienes || plural(arrastradas, 'micro', 'micros')} ${accion}`);
   if (arrastradas && (macros || micros)) partes.push(`con ${plural(arrastradas, 'micro', 'micros')} de sus macros`);
-  if (omitidas.length) partes.push(`sin cambio: ${omitidas.map((o) => `«${o.nombre}» (${o.motivo})`).join(', ')}`);
+  if (omitidas.length) partes.push(`sin cambio: ${omitidas.map((o) => `"${o.nombre}" (${o.motivo})`).join(', ')}`);
   return {
     aplica: cambios.length > 0,
     cambios: cambios.length,

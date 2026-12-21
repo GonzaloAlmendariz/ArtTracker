@@ -28,5 +28,5 @@ export function destinatariosDeNota(entregable, ronda, yo) {
 export function textoDeAvisoDeNota({ proyectoId, entregable, version, nota, archivo = null }) {
   const pieza = `@[${etiqueta(entregable?.nombre) || 'el entregable'}](entregable:${proyectoId}/${entregable?.id})`;
   const enDrive = urlAbrirEnDrive(archivo);
-  return [`Comenté la versión ${version} de ${pieza}:`, `«${String(nota ?? '').trim()}»`, enDrive].filter(Boolean).join('\n');
+  return [`Comenté la versión ${version} de ${pieza}:`, `"${String(nota ?? '').trim()}"`, enDrive].filter(Boolean).join('\n');
 }

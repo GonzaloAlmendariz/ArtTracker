@@ -101,7 +101,7 @@ export function migrarRumbo(destino, rumbo, {
         informe.personas.porAlias.push({ nombre: p.nombre, como: destinoAlias.nombre });
         continue;
       }
-      informe.errores.push(`Alias de «${p.nombre}»: no existe la persona ${porAlias} en ArtTracker`);
+      informe.errores.push(`Alias de "${p.nombre}": no existe la persona ${porAlias} en ArtTracker`);
     }
     const igual = responsables.find((x) => x.id === p.id) ?? responsables.find((x) => clave(x.nombre) === clave(p.nombre));
     if (igual) { personas.set(p.id, igual.id); informe.personas.emparejadas += 1; continue; }

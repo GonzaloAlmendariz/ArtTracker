@@ -126,16 +126,16 @@ export async function terminarConexion(request, env, bucket, { fetchImpl = fetch
   const estado = url.searchParams.get('state') ?? '';
   const codigo = url.searchParams.get('code') ?? '';
   if (!codigo || !estado || cookieDe(request) !== estado || !(await nonceEmitido(env, estado, ahora))) {
-    return { error: 'La conexión venció o se abrió en otro navegador. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+    return { error: 'La conexión venció o se abrió en otro navegador. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   }
   const clave = `${PREFIJO_DRIVE_PENDIENTE}${estado}`;
   const pendiente = await bucket.get(clave);
-  if (!pendiente) return { error: 'Esa conexión ya se usó. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+  if (!pendiente) return { error: 'Esa conexión ya se usó. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   let quien = {};
   try { quien = JSON.parse(await pendiente.text()); } catch { /* sin datos */ }
   // El almacén no borra: se gasta escribiendo una marca que solo puede existir una vez.
   const gastado = await bucket.put(`${clave}.usado`, '1', { onlyIf: new Headers({ 'if-none-match': '*' }) });
-  if (!gastado) return { error: 'Esa conexión ya se usó. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+  if (!gastado) return { error: 'Esa conexión ya se usó. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   const origen = quien.origen ?? url.origin;
   const r = await fetchImpl(URL_TOKEN, {
     method: 'POST',
@@ -148,7 +148,7 @@ export async function terminarConexion(request, env, bucket, { fetchImpl = fetch
   if (!r.ok) return { error: 'Google no aceptó el canje del permiso. Revisa el secreto GOOGLE_CLIENT_SECRET y la dirección de vuelta del cliente.' };
   const alcances = String(datos.scope ?? '').split(/\s+/);
   if (!alcances.includes(ALCANCE)) {
-    return { error: 'Falta el permiso de Drive: al conectar, marca la casilla «Ver información sobre tus archivos de Google Drive».' };
+    return { error: 'Falta el permiso de Drive: al conectar, marca la casilla "Ver información sobre tus archivos de Google Drive".' };
   }
   const anterior = await conexionGuardada(bucket);
   const refreshToken = typeof datos.refresh_token === 'string' && datos.refresh_token ? datos.refresh_token : anterior?.refreshToken;

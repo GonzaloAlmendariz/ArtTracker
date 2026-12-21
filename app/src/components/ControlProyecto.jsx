@@ -103,7 +103,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
     mutate,
     cambio: mut.updRiesgo(proyecto.id, riesgo.id, patch),
     colecciones: ['proyectos'],
-    mensaje: `«${riesgo.titulo || 'Riesgo'}»: ${detalle}`,
+    mensaje: `"${riesgo.titulo || 'Riesgo'}": ${detalle}`,
     uniqueID: 'cambio-riesgo',
   });
   const [nuevoRiesgo, setNuevoRiesgo] = useState({

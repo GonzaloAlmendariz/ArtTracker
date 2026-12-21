@@ -278,7 +278,7 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
           ? (a.fecha !== f.valor ? { tipo: 'micro', id: a.id, fecha: f.valor } : null)
           : (a.fin !== f.valor ? { tipo: 'macro', id: a.id, ...(f.valor < a.inicio ? { inicio: f.valor } : {}), fin: f.valor } : null);
         if (args) {
-          propuestas.push({ ...base, op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` }, confianza: 'alta', razon: `Nueva fecha para «${a.nombre}»: ${f.valor}` });
+          propuestas.push({ ...base, op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` }, confianza: 'alta', razon: `Nueva fecha para "${a.nombre}": ${f.valor}` });
           continue;
         }
       }
@@ -316,7 +316,7 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
         args: { macroId: macro.id, nombre, fecha: f.valor, ...(persona ? { responsableIds: [persona.id] } : {}) },
         // Casilla o acuerdo con persona y fecha: alta. Frase suelta: media.
         confianza: leida.clase === 'frase' ? 'media' : 'alta',
-        razon: `${persona ? `${persona.nombre}, ` : ''}${f.dicho ? `«${f.dicho}» = ` : ''}${f.valor}, en «${macro.nombre}»`,
+        razon: `${persona ? `${persona.nombre}, ` : ''}${f.dicho ? `"${f.dicho}" = ` : ''}${f.valor}, en "${macro.nombre}"`,
       });
     }
   }

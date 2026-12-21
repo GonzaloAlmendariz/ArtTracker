@@ -417,7 +417,7 @@ export default function Proyectos({
     aplicarConDeshacer({
       toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'convertir-actividad',
       cambio: tipo === 'macro' ? macroAMicro(id) : microAMacro(id),
-      mensaje: tipo === 'macro' ? `«${nombre}» ahora es micro de «${padre?.nombre}»` : `«${nombre}» ahora es una macro`,
+      mensaje: tipo === 'macro' ? `"${nombre}" ahora es micro de "${padre?.nombre}"` : `"${nombre}" ahora es una macro`,
     });
     setFormMacro(null);
     setFormMicro(null);
@@ -434,7 +434,7 @@ export default function Proyectos({
           fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
           conEntregable: conEntregable !== false, semanal: serieSemanal,
         }),
-        mensaje: `${fechasSerieForm.length} entregas de «${campos.nombre.trim()}» creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
+        mensaje: `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
       });
       setFormMicro(null);
       return;
@@ -865,7 +865,7 @@ export default function Proyectos({
                 // Dice qué es una micro y, sobre todo, de qué macro forma parte.
                 const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
                 return macroPadre
-                  ? `Actividad de 1 a 4 días dentro de «${macroPadre.nombre}»`
+                  ? `Actividad de 1 a 4 días dentro de "${macroPadre.nombre}"`
                   : 'Actividad de 1 a 4 días; elige su macro abajo';
               })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} (${proyectoFormMicro.codigo})` : undefined}
@@ -1298,7 +1298,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
       {conversado.estado ? (
           <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
         ) : (
-          <p className="ficha-vacio">Todavía no hay. Escribe «Estado:» en una nota de reunión o de la bitácora y aparece aquí.</p>
+          <p className="ficha-vacio">Todavía no hay. Escribe "Estado:" en una nota de reunión o de la bitácora y aparece aquí.</p>
         )}
         {conversado.compromisosAbiertos.length > 0 ? (
           <div className="ficha-conversado-compromisos">
@@ -1888,7 +1888,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
     let cerrar = null;
     cerrar = toast({
-      body: mensaje ?? `Se movió «${nombre}»`,
+      body: mensaje ?? `Se movió "${nombre}"`,
       uniqueID: 'plan-movida',
       // Tiempo para notar el error y deshacerlo (se pausa con el mouse encima).
       autoHideDuration: DURACION_AVISO,
@@ -2074,7 +2074,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     }
     let cerrar = null;
     cerrar = toast({
-      body: `Se guardó «${patch.nombre ?? actividad.nombre}»`,
+      body: `Se guardó "${patch.nombre ?? actividad.nombre}"`,
       uniqueID: 'plan-edicion-fila',
       autoHideDuration: DURACION_AVISO,
       endContent: (
@@ -2180,7 +2180,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       toast,
       mutate,
       cambio: mut.duplicarActividad(kind, actividad.id),
-      mensaje: `Se creó «${actividad.nombre} (copia)»`,
+      mensaje: `Se creó "${actividad.nombre} (copia)"`,
       uniqueID: 'plan-duplicar',
     });
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -2583,7 +2583,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                           <button key={mi.id} type="button" className="btn-quiet acts-result-pasar"
                             title="Su fecha pasa a ser el fin de esa micro"
                             onClick={() => mutate(mut.updSub(proyecto.id, 'entregables', entregable.id, { microId: mi.id }))}>
-                            Pasar a «{mi.nombre}»
+                            Pasar a "{mi.nombre}"
                           </button>
                         ))}
                       </span>
@@ -2597,7 +2597,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <p className={`celda-vacia acts-fase-vacia ${arrastre?.tipo === 'macro' ? 'is-receptora' : ''}`}>
               {arrastre?.tipo === 'macro'
                 ? 'Suelta aquí para llevar la macro a esta fase'
-                : 'Sin macros en esta fase. Arrastra una aquí o usa «+ Macro».'}
+                : 'Sin macros en esta fase. Arrastra una aquí o usa "+ Macro".'}
             </p>
           )}
         </section>
@@ -2787,8 +2787,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 const movibles = riesgo.porMover.filter((p) => !p.oficial);
                 return (
                   <div><dt>Cadena</dt><dd>
-                    {riesgo.causa.motivo === 'espera' ? `«${riesgo.causa.nombre}» espera una respuesta` : `«${riesgo.causa.nombre}» está atrasada`};
-                    {' '}«{riesgo.nombre}» del {fmtCorto(riesgo.inicio)} {riesgo.margen < 0 ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}` : 'queda sin margen'}.
+                    {riesgo.causa.motivo === 'espera' ? `"${riesgo.causa.nombre}" espera una respuesta` : `"${riesgo.causa.nombre}" está atrasada`};
+                    {' '}"{riesgo.nombre}" del {fmtCorto(riesgo.inicio)} {riesgo.margen < 0 ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}` : 'queda sin margen'}.
                     {movibles.map((p) => (
                       <small key={p.clave} className="acts-inspector-nota tnum">{p.nombre}: pasaría al {fmtCorto(p.inicio)}{p.fin !== p.inicio ? ` al ${fmtCorto(p.fin)}` : ''}</small>
                     ))}
@@ -3074,7 +3074,7 @@ function MarcaFueraDeMacro({ micro, macro }) {
   const { inicio, fin } = rangoMicro(micro);
   if (!macro?.inicio || !macro?.fin || (inicio >= macro.inicio && fin <= macro.fin)) return null;
   return (
-    <span className="acts-fuera-macro" title={`La macro «${macro.nombre}» va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
+    <span className="acts-fuera-macro" title={`La macro "${macro.nombre}" va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
       Fuera de su macro
     </span>
   );
@@ -3087,7 +3087,7 @@ function MarcaFueraDeFase({ macro, fase }) {
   if (!fase?.inicio || !fase?.fin || !macro?.inicio || !macro?.fin) return null;
   if (macro.inicio >= fase.inicio && macro.fin <= fase.fin) return null;
   return (
-    <span className="acts-fuera-macro" title={`La fase «${fase.nombre}» va del ${fmtCorto(fase.inicio)} al ${fmtCorto(fase.fin)}`}>
+    <span className="acts-fuera-macro" title={`La fase "${fase.nombre}" va del ${fmtCorto(fase.inicio)} al ${fmtCorto(fase.fin)}`}>
       Fuera de su fase
     </span>
   );

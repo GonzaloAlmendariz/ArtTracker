@@ -19,7 +19,7 @@ export const AVISO_SIN_PERFIL = 'Elige quién eres en Equipo › Integrantes';
 // registra reuniones y entradas, y no hace falta preguntarlo en cada diálogo.
 // Sin perfil elegido, los diálogos siguen ofreciendo la lista con este aviso.
 export const autorDeRegistro = (data) => miPerfil(data).yo?.id ?? null;
-export const AVISO_QUIEN_REGISTRA = 'Marca «Soy yo» en Equipo, Integrantes, y no se volverá a preguntar.';
+export const AVISO_QUIEN_REGISTRA = 'Marca "Soy yo" en Equipo, Integrantes, y no se volverá a preguntar.';
 
 export const normalizarAlcance = (valor) => (ALCANCES_ENFOQUE.includes(valor) ? valor : 'todo');
 

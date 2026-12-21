@@ -31,8 +31,8 @@ function PhaseOrigin({ activity }) {
   if (activity.phaseManual) return <small>Elegida por ti; se recordará</small>;
   if (activity.phaseSource === 'aprendida') return <small title="La elegiste para esta actividad en una importación anterior">Como la elegiste antes</small>;
   if (!activity.phaseInferred) return <small>Venía en el Excel</small>;
-  if (activity.phaseSource === 'vecinas') return <small title={`Toma la fase de «${activity.phaseNeighbor}», la actividad más cercana en el cronograma`}>Como sus vecinas; revísala</small>;
-  if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Por la palabra «{activity.phaseTerm}»</small>;
+  if (activity.phaseSource === 'vecinas') return <small title={`Toma la fase de "${activity.phaseNeighbor}", la actividad más cercana en el cronograma`}>Como sus vecinas; revísala</small>;
+  if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Por la palabra "{activity.phaseTerm}"</small>;
   return <small className="schedule-phase-sin-pista">Fase por defecto; revísala</small>;
 }
 
@@ -306,7 +306,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos y {plan.stats.deliverables} entregables posibles</span></header>
           {sinPista.length > 0 && (
             <div className="schedule-phase-batch" role="group" aria-label="Cambiar la fase de las actividades en fase por defecto">
-              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en «{sinPista[0].phase}» por defecto</strong>: su nombre no indica la fase</span>
+              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en "{sinPista[0].phase}" por defecto</strong>: su nombre no indica la fase</span>
               <select aria-label="Nueva fase para esas actividades" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
                 <option value="">Elegir fase…</option>
                 {phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}
@@ -364,7 +364,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
             description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}
             value={registrarFeriados} onChange={(valor) => { setRegistrarFeriados(valor); setConfirmed(false); }} /></div>}
           {mode === 'integrate' && desaparecidas.length > 0 && <div><Switch
-            label={desaparecidas.length === 1 ? 'Marcar «ya no aplica» la macro que ya no está en el Excel' : `Marcar «ya no aplica» las ${desaparecidas.length} macros que ya no están en el Excel`}
+            label={desaparecidas.length === 1 ? 'Marcar "ya no aplica" la macro que ya no está en el Excel' : `Marcar "ya no aplica" las ${desaparecidas.length} macros que ya no están en el Excel`}
             description={`${desaparecidas.slice(0, 4).map((item) => item.nombre).join(', ')}${desaparecidas.length > 4 ? '…' : ''}. No se borran: quedan cerradas con esa marca y se pueden reabrir.`}
             value={cerrarDesaparecidas} onChange={(valor) => { setCerrarDesaparecidas(valor); setConfirmed(false); }} /></div>}
           <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.reduce((n, item) => n + (item.serie ? item.serie.fechas.length : item.deliverableCandidate ? 1 : 0), 0)} entregables al final de sus macros o en cada entrega de una serie, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>

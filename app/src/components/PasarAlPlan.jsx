@@ -52,7 +52,7 @@ export default function PasarAlPlan({ data, mutate, compromiso }) {
         const final = { ...propuesta, nombre };
         aplicarConDeshacer({
           toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, final), colecciones: ['macros', 'micros', 'proyectos'],
-          mensaje: `«${final.nombre}» pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
+          mensaje: `"${final.nombre}" pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
           uniqueID: 'acuerdo-al-plan',
         });
         setAbierto(false);

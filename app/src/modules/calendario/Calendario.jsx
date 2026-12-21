@@ -555,7 +555,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
           <ul>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
             const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__arttracker_draft__'));
             const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
-            return `${responsable?.nombre ?? 'Responsable'} ya está en «${otra?.title ?? 'otro evento'}»`;
+            return `${responsable?.nombre ?? 'Responsable'} ya está en "${otra?.title ?? 'otro evento'}"`;
           }))].map((texto) => <li key={texto}>{texto}</li>)}</ul>
         </div>
       </div>}
@@ -1305,7 +1305,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   };
   const marcarPeriodo = (periodo) => {
     mutate(mut.marcarPeriodo(periodo));
-    toast({ body: periodo.id ? `«${periodo.nombre.trim()}» cambió` : `«${periodo.nombre.trim()}» quedó marcado`, uniqueID: 'periodo' });
+    toast({ body: periodo.id ? `"${periodo.nombre.trim()}" cambió` : `"${periodo.nombre.trim()}" quedó marcado`, uniqueID: 'periodo' });
   };
   const quitarPeriodo = (periodo) => {
     aplicarConDeshacer({
@@ -1313,7 +1313,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       mutate,
       cambio: mut.quitarPeriodo(periodo.id),
       siCambioDespues: (d) => mut.marcarPeriodo(periodo)({ ...d, periodos: (d.periodos ?? []).filter((p) => p.id !== periodo.id) }),
-      mensaje: `«${periodo.nombre}» dejó de estar marcado`,
+      mensaje: `"${periodo.nombre}" dejó de estar marcado`,
       uniqueID: 'periodo',
     });
   };
@@ -1733,7 +1733,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       const conEvento = (campos.id ? mut.updEvento(campos.id, campos) : mut.addEvento(campos))(d);
       return moverEntregable ? moverEntregable(conEvento) : conEvento;
     });
-    if (moverEntregable) toast({ body: `El entregable «${entregable.nombre}» pasa al ${fmtCorto(campos.fecha)} con su evento.`, uniqueID: 'evento-entregable' });
+    if (moverEntregable) toast({ body: `El entregable "${entregable.nombre}" pasa al ${fmtCorto(campos.fecha)} con su evento.`, uniqueID: 'evento-entregable' });
     setFormulario(null);
     if (campos.id) setSeleccionId(`evento:${campos.id}`);
   };

@@ -55,7 +55,7 @@ export default function VersionEnDrive({ data, proyecto, entregable }) {
               {ext ? <span className="subir-archivos-ext">{ext}</span> : <span />}
               <span className="subir-archivos-nombre">
                 {f.nombre}
-                {f.renombrado && f.enDrive && <span className="version-en-drive-como">En Drive como «{f.enDrive.nombre}»</span>}
+                {f.renombrado && f.enDrive && <span className="version-en-drive-como">En Drive como "{f.enDrive.nombre}"</span>}
               </span>
               {!drive.lectura ? <span /> : f.enDrive ? (
                 f.enDrive.enlace ? (

@@ -197,8 +197,8 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
       {largas.length > 0 && (
         <p className="equipo-carga-pista">
           {largas.length === 1
-            ? <>«{largas[0].nombre}» cuenta como jornada completa cada día. Si solo se sigue, baja su esfuerzo en el Plan.</>
-            : <>{largas.map((m) => `«${m.nombre}»`).join(' y ').replace(/ y (?=.* y )/g, ', ')} cuentan como jornada completa cada día. Si solo se siguen, baja su esfuerzo en el Plan.</>}
+            ? <>"{largas[0].nombre}" cuenta como jornada completa cada día. Si solo se sigue, baja su esfuerzo en el Plan.</>
+            : <>{largas.map((m) => `"${m.nombre}"`).join(' y ').replace(/ y (?=.* y )/g, ', ')} cuentan como jornada completa cada día. Si solo se siguen, baja su esfuerzo en el Plan.</>}
         </p>
       )}
       <ul className="equipo-tareas">
@@ -313,7 +313,7 @@ function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, o
                 <button type="button" className={`equipo-mi-equipo ${esMiEquipo ? 'equipo-marca-tu' : ''}`.trim()}
                   aria-pressed={esMiEquipo}
                   aria-label={esMiEquipo ? `${grupo.nombre} es tu equipo. Quitar la marca` : `Marcar ${grupo.nombre} como mi equipo`}
-                  title={esMiEquipo ? 'Tu equipo: se usa en los filtros «Mi equipo». Clic para quitar la marca' : 'Usar este grupo en los filtros «Mi equipo»'}
+                  title={esMiEquipo ? 'Tu equipo: se usa en los filtros "Mi equipo". Clic para quitar la marca' : 'Usar este grupo en los filtros "Mi equipo"'}
                   onClick={() => onMiEquipo(esMiEquipo ? null : grupo)}>
                   {esMiEquipo ? 'Tu equipo' : 'Mi equipo'}
                 </button>
@@ -433,7 +433,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                         <strong>{persona.nombre}</strong>
                       </button>
                     ) : <strong>{persona.nombre}</strong>}
-                    {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
+                    {esYo && <em className="equipo-marca-tu" title='Eres tú: se usa en los filtros "Yo" y "Mi equipo"'>Tú</em>}
                     {/* Retiro (U28): ya no es una columna; el estado va junto al
                         nombre y el motivo para no retirar, en el botón Retirar. */}
                     {retirada && <em className="equipo-marca-retirado" title={`${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial`}>Retirado</em>}
@@ -494,7 +494,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 {!retirada && (
                   <button type="button" className="equipo-perfil-btn"
                     aria-label={esYo ? `${persona.nombre} deja de estar marcado como tú` : `Marcar a ${persona.nombre} como tú`}
-                    title={esYo ? 'Quitar la marca «Tú»' : 'Eres tú: se usa en los filtros «Yo» y como quien registra reuniones y entradas'}
+                    title={esYo ? 'Quitar la marca "Tú"' : 'Eres tú: se usa en los filtros "Yo" y como quien registra reuniones y entradas'}
                     onClick={() => onSoyYo(esYo ? null : persona)}>
                     {esYo ? 'No soy yo' : 'Soy yo'}
                   </button>
@@ -566,7 +566,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   };
   const elegirYo = (persona) => cambiarPerfil(
     { responsableId: persona?.id ?? '' },
-    persona ? `Marcaste a ${persona.nombre} como tú. «Yo» ya filtra lo suyo.` : 'Ningún integrante está marcado como tú.',
+    persona ? `Marcaste a ${persona.nombre} como tú. "Yo" ya filtra lo suyo.` : 'Ningún integrante está marcado como tú.',
   );
   const elegirMiEquipo = (grupo) => cambiarPerfil(
     { grupoId: grupo?.id ?? '' },

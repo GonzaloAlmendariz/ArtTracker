@@ -49,7 +49,7 @@ export function fechaDeReferencia(data, hoy) {
     : { desde: addDays(hoy, -DIAS_SIN_REUNION), origen: 'semana', reunionId: null, ...deHoy };
 }
 
-const nombre = (texto) => `«${String(texto ?? '').trim() || 'sin nombre'}»`;
+const nombre = (texto) => `"${String(texto ?? '').trim() || 'sin nombre'}"`;
 const lista = (valor) => (Array.isArray(valor) ? valor.filter((item) => item && typeof item === 'object') : []);
 // Fecha ISO real (no «2026-13-40», que el calendario desbordaría a febrero).
 const DIAS_POR_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];

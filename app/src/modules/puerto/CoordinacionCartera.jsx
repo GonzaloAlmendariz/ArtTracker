@@ -363,9 +363,9 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               Icon={IconDeadline}
               title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
               description={conEnfoque
-                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige «Todo» arriba para ver toda la cartera.`
+                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige "Todo" arriba para ver toda la cartera.`
                 : soloClave
-                ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige «Todo» para ver también macros y micros.'
+                ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige "Todo" para ver también macros y micros.'
                 : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}
             />
           ) : (

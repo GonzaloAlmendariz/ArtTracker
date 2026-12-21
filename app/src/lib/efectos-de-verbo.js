@@ -28,14 +28,14 @@ export function efectosAlRegistrar(linea, data) {
       const item = actividad(data, cita.clase, cita.valor);
       if (!item || item.estado === 'hecha') continue;
       if (efecto === 'iniciar' && item.estado !== 'en_curso') {
-        salida.push({ id, texto: `Pasar «${item.nombre}» a En curso`, aplicar: mut.cambiarEstadoActividadAbierta({ kind: cita.clase, id: item.id, estado: 'en_curso' }) });
+        salida.push({ id, texto: `Pasar "${item.nombre}" a En curso`, aplicar: mut.cambiarEstadoActividadAbierta({ kind: cita.clase, id: item.id, estado: 'en_curso' }) });
       }
       if (efecto === 'coordinar' && linea.personas[0]) {
         const ya = (item.responsableIds ?? []).includes(linea.personas[0]) || item.responsableId === linea.personas[0];
         const persona = (data?.responsables ?? []).find((r) => r.id === linea.personas[0]);
         if (!ya && persona) {
           const cambiar = cita.clase === 'macro' ? mut.updMacro : mut.updMicro;
-          salida.push({ id, texto: `Dejar a ${persona.nombre} a cargo de «${item.nombre}»`, aplicar: cambiar(item.id, { responsableIds: [persona.id] }) });
+          salida.push({ id, texto: `Dejar a ${persona.nombre} a cargo de "${item.nombre}"`, aplicar: cambiar(item.id, { responsableIds: [persona.id] }) });
         }
       }
     }
@@ -43,10 +43,10 @@ export function efectosAlRegistrar(linea, data) {
       const item = entregable(data, linea.proyectoId, cita.valor);
       if (!item || item.noAplica || ['entregado', 'aprobado'].includes(item.estado)) continue;
       if (efecto === 'iniciar' && item.estado === 'pendiente') {
-        salida.push({ id, texto: `Pasar «${item.nombre}» a En curso`, aplicar: mut.updSub(linea.proyectoId, 'entregables', item.id, { estado: 'en_curso' }) });
+        salida.push({ id, texto: `Pasar "${item.nombre}" a En curso`, aplicar: mut.updSub(linea.proyectoId, 'entregables', item.id, { estado: 'en_curso' }) });
       }
       if (efecto === 'revisar' && item.estado !== 'en_revision') {
-        salida.push({ id, texto: `Pasar «${item.nombre}» a En revisión`, aplicar: mut.updSub(linea.proyectoId, 'entregables', item.id, { estado: 'en_revision' }) });
+        salida.push({ id, texto: `Pasar "${item.nombre}" a En revisión`, aplicar: mut.updSub(linea.proyectoId, 'entregables', item.id, { estado: 'en_revision' }) });
       }
     }
   }
@@ -70,14 +70,14 @@ export function efectoAlCumplir(compromiso, data, { hoy, ahora = new Date().toIS
         const responsableIds = delCompromiso.length ? delCompromiso : (item.responsableIds ?? []).filter((id) => equipo.has(id));
         if (!responsableIds.length) continue;
         return {
-          tipo: 'aplicar', etiqueta: `Marcar «${item.nombre}» como hecha`,
+          tipo: 'aplicar', etiqueta: `Marcar "${item.nombre}" como hecha`,
           aplicar: mut.confirmarActividadRealizada({ kind: cita.clase, id: item.id, ejecutor: 'pulso', responsableIds, confirmadoEn: ahora }),
         };
       }
       if (cita.clase === 'entregable') {
         const item = entregable(data, compromiso.proyectoId, cita.valor);
         if (!item || item.noAplica || item.estado === 'entregado') continue;
-        return { tipo: 'aplicar', etiqueta: `Marcar «${item.nombre}» como entregado`, aplicar: mut.updSub(compromiso.proyectoId, 'entregables', item.id, { estado: 'entregado' }) };
+        return { tipo: 'aplicar', etiqueta: `Marcar "${item.nombre}" como entregado`, aplicar: mut.updSub(compromiso.proyectoId, 'entregables', item.id, { estado: 'entregado' }) };
       }
     }
     return null;
@@ -96,7 +96,7 @@ export function efectoAlCumplir(compromiso, data, { hoy, ahora = new Date().toIS
     };
   }
   if (efecto === 'evaluar') {
-    return { tipo: 'decision', etiqueta: 'Anotar la decisión', texto: `**Decisión:** sobre «${compromiso.titulo || compromiso.etiqueta}»: ` };
+    return { tipo: 'decision', etiqueta: 'Anotar la decisión', texto: `**Decisión:** sobre "${compromiso.titulo || compromiso.etiqueta}": ` };
   }
   return null;
 }

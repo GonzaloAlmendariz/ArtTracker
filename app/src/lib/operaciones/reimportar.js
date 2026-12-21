@@ -84,9 +84,9 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
   })).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   const lineas = [
-    ...nuevas.map((n) => `Nueva: «${n.nombre}» (${n.fase}), del ${n.inicio} al ${n.fin}`),
-    ...cambian.map((c) => `Cambia «${c.antes.nombre}»: ${c.campos.map((k) => `${k} ${c.antes[k] ?? '—'} → ${c.despues[k] ?? '—'}`).join('; ')}${c.cerradaYCambia ? ' (ya estaba hecha)' : ''}`),
-    ...desaparecidas.map((x) => `Ya no está: «${x.nombre}»${x.estado === 'hecha' ? ' (hecha)' : !x.deImportacion ? ' (creada a mano: se conserva)' : x.entregablesPendientes ? ' (tiene entregables sin entregar: queda abierta)' : ''}`),
+    ...nuevas.map((n) => `Nueva: "${n.nombre}" (${n.fase}), del ${n.inicio} al ${n.fin}`),
+    ...cambian.map((c) => `Cambia "${c.antes.nombre}": ${c.campos.map((k) => `${k} ${c.antes[k] ?? '—'} → ${c.despues[k] ?? '—'}`).join('; ')}${c.cerradaYCambia ? ' (ya estaba hecha)' : ''}`),
+    ...desaparecidas.map((x) => `Ya no está: "${x.nombre}"${x.estado === 'hecha' ? ' (hecha)' : !x.deImportacion ? ' (creada a mano: se conserva)' : x.entregablesPendientes ? ' (tiene entregables sin entregar: queda abierta)' : ''}`),
   ];
   return {
     proyectoId,
@@ -113,7 +113,7 @@ export function aplicarReimportacion(datos, {
   const cerradas = [];
   const sinCerrar = [];
   if (desaparecidas === 'no_aplica') {
-    const motivo = `Ya no está en el cronograma${plan?.fileName ? ` «${plan.fileName}»` : ''}`.slice(0, 200);
+    const motivo = `Ya no está en el cronograma${plan?.fileName ? ` "${plan.fileName}"` : ''}`.slice(0, 200);
     for (const x of previo.desaparecidas.filter((d) => d.deImportacion && d.estado !== 'hecha')) {
       const r = planResolucion(siguiente, { items: [{ tipo: x.tipo, id: x.id, accion: 'no_aplica', motivo }] }, { hoy, ahora });
       if (r.problemas.length) { sinCerrar.push({ id: x.id, nombre: x.nombre, motivo: r.problemas[0] }); continue; }

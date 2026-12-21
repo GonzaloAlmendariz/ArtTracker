@@ -401,7 +401,7 @@ export function aplicarImportacionCronograma(data, {
     tipo: 'decision',
     fecha: appliedAt.slice(0, 10),
     autorId: authorFor(project),
-    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.${feriadosSumados.agregados.length ? ` Se registraron ${feriadosSumados.agregados.length === 1 ? '1 feriado nacional' : `${feriadosSumados.agregados.length} feriados nacionales`} del periodo.` : ''}`,
+    texto: `Se ${action} el cronograma desde "${plan.fileName}" (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.${feriadosSumados.agregados.length ? ` Se registraron ${feriadosSumados.agregados.length === 1 ? '1 feriado nacional' : `${feriadosSumados.agregados.length} feriados nacionales`} del periodo.` : ''}`,
     importSource: { importId },
   };
 
@@ -480,7 +480,7 @@ export function revertirImportacionCronograma(data, {
     {
       id: uid('b'), proyectoId: projectId, tipo: 'decision', fecha: revertedAt.slice(0, 10),
       autorId: authorFor(project),
-      texto: `Se revirtió la importación de cronograma «${latest.fileName}» (${latest.sheet}).`,
+      texto: `Se revirtió la importación de cronograma "${latest.fileName}" (${latest.sheet}).`,
       importSource: { importId: latest.id, reverted: true },
     },
   ];

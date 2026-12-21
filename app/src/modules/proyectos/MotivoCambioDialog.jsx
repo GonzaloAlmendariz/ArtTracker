@@ -12,7 +12,7 @@ export default function MotivoCambioDialog({ nombre, onClose, onGuardar }) {
   const listo = motivoValido(motivo);
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title={`Motivo del cambio de «${nombre}»`} onClose={onClose} />
+      <AppDialogHeader title={`Motivo del cambio de "${nombre}"`} onClose={onClose} />
       <form className="astryx-dialog-cuerpo form-stack" onSubmit={(event) => { event.preventDefault(); if (listo) onGuardar(motivo); }}>
         <CampoMotivoCambio valor={motivo} onCambio={setMotivo} autoFocus />
         <div className="dialog-actions">

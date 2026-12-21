@@ -93,13 +93,13 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
       aplicarConDeshacer({
         toast, mutate, colecciones: ['proyectos', 'macros', 'micros'], uniqueID: 'lo-que-entregamos',
         cambio: anotarEntregaQueSeRepite({ proyectoId: proyecto.id, ...serie }),
-        mensaje: `${plural(fechasSerie.length, 'entrega', 'entregas')} de «${serie.nombre.trim()}» en la lista y en el cronograma`,
+        mensaje: `${plural(fechasSerie.length, 'entrega', 'entregas')} de "${serie.nombre.trim()}" en la lista y en el cronograma`,
       });
     } else {
       aplicarConDeshacer({
         toast, mutate, colecciones: ['proyectos'], uniqueID: 'lo-que-entregamos',
         cambio: anotarEntregables({ proyectoId: proyecto.id, filas, hoy: hoyISO() }),
-        mensaje: `${plural(filas.length, 'entregable anotado', 'entregables anotados')} en «Lo que entregamos»`,
+        mensaje: `${plural(filas.length, 'entregable anotado', 'entregables anotados')} en "Lo que entregamos"`,
       });
     }
     onCerrar();
@@ -116,7 +116,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
           <>
             <TextArea
               label="Uno por línea"
-              description="Como viene en la propuesta: «Producto 2: Informe final, 15/03». Sin fecha queda por definir; «(interno)» lo marca como interno."
+              description='Como viene en la propuesta: "Producto 2: Informe final, 15/03". Sin fecha queda por definir; "(interno)" lo marca como interno.'
               value={texto} rows={5} onChange={setTexto}
             />
             {filas.length > 0 && (
@@ -186,7 +186,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
     aplicarConDeshacer({
       toast, mutate, colecciones: ['proyectos'], uniqueID: 'lo-que-entregamos',
       cambio: unirAActividad({ proyectoId: proyecto.id, entregableId: e.id, kind, id }),
-      mensaje: `«${e.nombre}» sale de «${actividad?.nombre}»`,
+      mensaje: `"${e.nombre}" sale de "${actividad?.nombre}"`,
     });
     setUniendo(null);
   };
@@ -195,7 +195,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
     aplicarConDeshacer({
       toast, mutate, colecciones: ['proyectos', 'macros'], uniqueID: 'lo-que-entregamos',
       cambio: crearActividadQueLoProduce({ proyectoId: proyecto.id, entregableId: entregable.id, ...campos }),
-      mensaje: `Macro «${campos.nombre.trim() || entregable.nombre}» creada para «${entregable.nombre}»`,
+      mensaje: `Macro "${campos.nombre.trim() || entregable.nombre}" creada para "${entregable.nombre}"`,
     });
     setCreando(null);
   };
@@ -205,8 +205,8 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
       <AppDialogHeader title="Lo que entregamos" subtitle="Une cada entregable con la actividad del plan que lo produce." onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo form-stack">
         {uniendo && (
-          <section className="lo-que-entregamos-paso" aria-label={`Unir «${uniendo.nombre}» a una actividad`}>
-            <Selector label={`¿Qué actividad produce «${uniendo.nombre}»?`} placeholder="Elegir macro o micro"
+          <section className="lo-que-entregamos-paso" aria-label={`Unir "${uniendo.nombre}" a una actividad`}>
+            <Selector label={`¿Qué actividad produce "${uniendo.nombre}"?`} placeholder="Elegir macro o micro"
               options={actividades.map((a) => ({ value: `${a.kind}:${a.id}`, label: `${a.nombre} (${a.detalle})` }))}
               onChange={(v) => v && unir(uniendo, v)} />
             <p className="panel-hint">Su fecha pasa a ser el fin de esa actividad. Una macro con micros no aparece: el entregable va en una de sus micros.</p>
@@ -214,7 +214,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
           </section>
         )}
         {creando && (
-          <section className="lo-que-entregamos-paso" aria-label={`Crear la macro de «${creando.entregable.nombre}»`}>
+          <section className="lo-que-entregamos-paso" aria-label={`Crear la macro de "${creando.entregable.nombre}"`}>
             <TextInput label="Nombre de la macro" value={creando.nombre} onChange={(nombre) => setCreando({ ...creando, nombre })} />
             <span className="lo-que-entregamos-fila">
               {etapas.length > 0 && <Selector label="Fase" value={creando.etapaId ?? undefined}

@@ -36,6 +36,6 @@ export function cambioDeEtapa(proyecto, etapaEstudio, fecha) {
     cambio: estado
       ? (d) => cambiarEstadoProyecto({ proyectoId: proyecto.id, estado, condicionOperativa: proyecto.condicionOperativa, fecha })(etapaCambio(d))
       : etapaCambio,
-    mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}${estado ? ` y a ${estadoCicloProyecto(estado).label}` : ''}`,
+    mensaje: `"${proyecto.nombre}" pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}${estado ? ` y a ${estadoCicloProyecto(estado).label}` : ''}`,
   };
 }

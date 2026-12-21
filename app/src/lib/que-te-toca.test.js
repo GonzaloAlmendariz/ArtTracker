@@ -39,24 +39,24 @@ const datos = () => ({
 
 test('qué te toca hoy, para una persona del equipo: observaciones, atraso y lo que cambió', () => {
   const r = queTeToca(datos(), { personaId: 'ana', hoy: HOY });
-  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['«Cuestionario» volvió con 1 observación']);
+  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['"Cuestionario" volvió con 1 observación']);
   assert.match(r.grupos.revision[0].detalle, /^corregir para el viernes/);
-  assert.deepEqual(r.grupos.atraso.map((x) => x.texto), ['«Informe»', '«Limpieza»']);
+  assert.deepEqual(r.grupos.atraso.map((x) => x.texto), ['"Informe"', '"Limpieza"']);
   assert.equal(r.grupos.atraso[0].detalle, '4 días de atraso');
   assert.equal(r.grupos.atraso[1].detalle, 'debía terminar el 20 jul');
-  assert.deepEqual(r.grupos.cambios.map((x) => x.texto), ['«Cuestionario» volvió con observaciones']);
+  assert.deepEqual(r.grupos.cambios.map((x) => x.texto), ['"Cuestionario" volvió con observaciones']);
   assert.equal(r.frase, '1 producto volvió con observaciones y 2 tienen atraso.');
 });
 
 test('qué te toca hoy, para coordinación: lo enviado espera su revisión y ve los cambios de todos', () => {
   const r = queTeToca(datos(), { personaId: 'coord', hoy: HOY, coordinacion: true });
-  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['«Base limpia»']);
+  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['"Base limpia"']);
   assert.equal(r.grupos.revision[0].detalle, 'de Beto, enviado hoy');
-  assert.equal(r.grupos.cambios[0].texto, 'Beto envió la versión 1 de «Base limpia»');
+  assert.equal(r.grupos.cambios[0].texto, 'Beto envió la versión 1 de "Base limpia"');
   assert.equal(r.grupos.atraso.length, 0);
 });
 
-test('hacia el equipo no se dice «venció», «macro», «micro» ni «entregable»', () => {
+test('hacia el equipo no se dice "venció", "macro", "micro" ni "entregable"', () => {
   const textos = [];
   for (const persona of ['ana', 'beto', 'coord']) {
     const r = queTeToca(datos(), { personaId: persona, hoy: HOY, coordinacion: persona === 'coord' });
@@ -121,7 +121,7 @@ test('lo marcado en curso entra en tu cronograma aunque empiece después de dos 
   assert.ok(informe?.enCurso);
 });
 
-test('la vista del equipo conserva «ya no aplica» y «espera a otro» sin sus motivos', () => {
+test('la vista del equipo conserva "ya no aplica" y "espera a otro" sin sus motivos', () => {
   const d = datos();
   d.proyectos[0].entregables[2].noAplica = { en: '2026-07-19T10:00:00Z', motivo: 'MOTIVO-PRIVADO' };
   d.macros[1].espera = { de: 'Cliente-Privado', que: 'la base', desde: '2026-07-15', hasta: '2026-07-19' };
@@ -173,7 +173,7 @@ test('mi día: lo que espera a otra persona no es atraso, y lo devuelto se ve au
   assert.ok(nombres('hoy').includes('Cuestionario'));
 });
 
-test('mi día: un producto con fecha lejana igual se ve, en «Más adelante»', () => {
+test('mi día: un producto con fecha lejana igual se ve, en "Más adelante"', () => {
   const d = datos();
   d.proyectos[0].entregables.push({ id: 'e5', nombre: 'Tablas finales', fecha: '2026-11-30', estado: 'pendiente', responsableIds: ['ana'] });
   const r = miDia(d, 'ana', HOY);

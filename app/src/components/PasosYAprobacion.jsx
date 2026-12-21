@@ -56,7 +56,7 @@ export function InstruccionesActividad({ actividad, kind, readOnly = false }) {
   ));
   return (
     <section className="detalle-seccion instrucciones-actividad" aria-label="Instrucciones">
-      <h3 className="detalle-rotulo"><IconLista aria-hidden="true" />{deMacro ? <>Instrucciones de la macro <span className="detalle-rotulo-fuente">«{macro.nombre}»</span></> : 'Instrucciones'}</h3>
+      <h3 className="detalle-rotulo"><IconLista aria-hidden="true" />{deMacro ? <>Instrucciones de la macro <span className="detalle-rotulo-fuente">"{macro.nombre}"</span></> : 'Instrucciones'}</h3>
       {libre.map((bloque, i) => <p key={`l${i}`} className="instrucciones-libre">{parrafos(bloque)}</p>)}
       {partes.length > 0 && (
         <dl className="instrucciones-partes">
@@ -154,9 +154,9 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
               )}
               {editando && !lectura && (
                 <span className="pasos-actividad-acciones">
-                  <button type="button" className="btn-ghost" disabled={indice === 0} aria-label={`Subir «${paso.texto}»`}
+                  <button type="button" className="btn-ghost" disabled={indice === 0} aria-label={`Subir "${paso.texto}"`}
                     onClick={() => mutate(mut.moverPaso({ ...base, pasoId: paso.id, hacia: 'arriba' }))}>Subir</button>
-                  <button type="button" className="btn-ghost" aria-label={`Quitar «${paso.texto}»`}
+                  <button type="button" className="btn-ghost" aria-label={`Quitar "${paso.texto}"`}
                     onClick={() => mutate(mut.quitarPaso({ ...base, pasoId: paso.id }))}>Quitar</button>
                 </span>
               )}
@@ -242,7 +242,7 @@ export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly 
     <section className={`detalle-seccion espera-aprobacion${requisito.aviso ? ' is-pendiente' : ''}`} aria-label="Aprobación que espera">
       <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />Antes de empezar</h3>
       <p>
-        <strong>{requisito.aviso ?? `«${requisito.entregable.nombre}» ya está aprobado`}</strong>
+        <strong>{requisito.aviso ?? `"${requisito.entregable.nombre}" ya está aprobado`}</strong>
         {requisito.confirmacion && (
           <span>Se empezó igual{nombreDe(data, requisito.confirmacion.autorId) ? `: lo confirmó ${nombreDe(data, requisito.confirmacion.autorId)}` : ''}{requisito.confirmacion.cuando ? ` el ${fmtLargo(requisito.confirmacion.cuando.slice(0, 10))}` : ''}.</span>
         )}

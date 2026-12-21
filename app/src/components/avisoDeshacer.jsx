@@ -36,8 +36,8 @@ export function accionesRealizacion({ toast, mutate, data }) {
   const nombre = ({ kind, id }) => (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id)?.nombre ?? 'La actividad';
   const con = (cambio, mensaje) => aplicarConDeshacer({ toast, mutate, cambio, mensaje, uniqueID: 'realizacion' });
   return {
-    confirmar: (registro) => con(mut.confirmarActividadRealizada(registro), `«${nombre(registro)}» quedó realizada`),
-    reabrir: (registro) => con(mut.reabrirActividadRealizada(registro), `«${nombre(registro)}» se reabrió`),
-    cambiarEstado: (registro) => con(mut.cambiarEstadoActividadAbierta(registro), `«${nombre(registro)}» pasó a ${(ESTADO_LABEL[registro.estado] ?? registro.estado).toLocaleLowerCase('es')}`),
+    confirmar: (registro) => con(mut.confirmarActividadRealizada(registro), `"${nombre(registro)}" quedó realizada`),
+    reabrir: (registro) => con(mut.reabrirActividadRealizada(registro), `"${nombre(registro)}" se reabrió`),
+    cambiarEstado: (registro) => con(mut.cambiarEstadoActividadAbierta(registro), `"${nombre(registro)}" pasó a ${(ESTADO_LABEL[registro.estado] ?? registro.estado).toLocaleLowerCase('es')}`),
   };
 }

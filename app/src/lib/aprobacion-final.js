@@ -108,7 +108,7 @@ export function requisitoDeActividad(data, actividad) {
     confirmacion,
     // Pendiente: sin aprobar y nadie confirmó empezar igual.
     pendiente: !aprobado && !confirmacion,
-    aviso: aprobado ? null : `Falta aprobar «${entregable.nombre}»`,
+    aviso: aprobado ? null : `Falta aprobar "${entregable.nombre}"`,
   };
 }
 

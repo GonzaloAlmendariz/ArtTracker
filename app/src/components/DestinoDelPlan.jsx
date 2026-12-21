@@ -33,7 +33,7 @@ export function MenuDestino({ data, propuesta, onCambiar }) {
       className="acordado-destino-popover"
       content={montado ? (
         <div className="acordado-destino-menu">
-          <p className="acordado-destino-cab">¿Dónde va «{propuesta.nombre}»?</p>
+          <p className="acordado-destino-cab">¿Dónde va "{propuesta.nombre}"?</p>
           {macros.length > 0 && (
             <>
               <p className="acordado-destino-grupo">Selecciona la macro donde irá la micro</p>

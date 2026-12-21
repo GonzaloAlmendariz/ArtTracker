@@ -30,7 +30,7 @@ export default function VerbosDeAccion({ acciones, onGuardar, onCerrar }) {
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-medium)">
       <AppDialogHeader
         title="Verbos de acción"
-        subtitle="Los que aparecen con «/» al escribir una nota. «Qué hace» decide lo que la app propone con esa línea."
+        subtitle='Los que aparecen con "/" al escribir una nota. "Qué hace" decide lo que la app propone con esa línea.'
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo verbos-accion">

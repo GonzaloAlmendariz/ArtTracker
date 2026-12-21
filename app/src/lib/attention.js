@@ -312,8 +312,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
   for (const riesgo of riesgosDeCascadaCartera(data, hoy)) {
     const { causa } = riesgo;
     const porQue = causa.motivo === 'espera'
-      ? `«${causa.nombre}» espera${causa.espera?.de ? ` a ${causa.espera.de}` : ' una respuesta'}${causa.espera?.hasta ? ` hasta el ${fmtCorto(causa.espera.hasta)}` : ''}`
-      : `«${causa.nombre}» está atrasada`;
+      ? `"${causa.nombre}" espera${causa.espera?.de ? ` a ${causa.espera.de}` : ' una respuesta'}${causa.espera?.hasta ? ` hasta el ${fmtCorto(causa.espera.hasta)}` : ''}`
+      : `"${causa.nombre}" está atrasada`;
     const efecto = riesgo.margen < 0
       ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}`
       : 'queda sin margen';
@@ -323,7 +323,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       proyectoId: riesgo.proyectoId,
       fecha: riesgo.inicio, dias: diffDays(hoy, riesgo.inicio), prioridad: riesgo.margen < 0 ? 'critica' : 'alta',
       titulo: `${riesgo.margen < 0 ? 'Se pasa' : 'Sin margen'}: ${riesgo.nombre}`,
-      detalle: `${porQue}; con eso, «${riesgo.nombre}» del ${fmtCorto(riesgo.inicio)} ${efecto}.`,
+      detalle: `${porQue}; con eso, "${riesgo.nombre}" del ${fmtCorto(riesgo.inicio)} ${efecto}.`,
       actividadMasAtrasada: { kind: primero.kind, id: primero.id, nombre: primero.nombre },
     });
   }

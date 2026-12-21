@@ -51,7 +51,7 @@ export default class LimiteDeSeccion extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error(`La sección «${this.props.seccion ?? 'actual'}» no se pudo abrir:`, error, info?.componentStack ?? '');
+    console.error(`La sección "${this.props.seccion ?? 'actual'}" no se pudo abrir:`, error, info?.componentStack ?? '');
     if (esErrorDeCargaDeModulo(error)) return;
     const comprobar = this.props.comprobarVersion ?? hayVersionNueva;
     void comprobar().then((nueva) => {

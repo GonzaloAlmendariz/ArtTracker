@@ -136,7 +136,7 @@ test('con cuenta de servicio: arma el mapa por número, con etiquetas, faltantes
   assert.equal(drive.llamadas.cuerpos[0].grant_type, 'urn:ietf:params:oauth:grant-type:jwt-bearer');
 });
 
-test('la lectura dura unos minutos; «Actualizar ahora» vuelve a leer y renombrar no rompe el mapa', async () => {
+test('la lectura dura unos minutos; "Actualizar ahora" vuelve a leer y renombrar no rompe el mapa', async () => {
   const { pedir, cookie, proyectoId, drive, arbol } = await preparar(SA);
   await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
   const antes = drive.llamadas.archivos;

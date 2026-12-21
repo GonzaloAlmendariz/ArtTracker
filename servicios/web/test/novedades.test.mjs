@@ -61,7 +61,7 @@ test('asignar un producto deja la novedad a esa persona, no a quien lo hizo', as
   assert.equal(deAna.ok, true);
   assert.equal(deAna.noLeidas, 1);
   assert.equal(deAna.novedades[0].tipo, 'asignado');
-  assert.equal(deAna.novedades[0].texto, 'Te asignaron «Cuestionario»');
+  assert.equal(deAna.novedades[0].texto, 'Te asignaron "Cuestionario"');
   assert.equal(deAna.novedades[0].proyecto, 'Estudio Alfa');
   assert.equal(deAna.preferencias.correoDiario, true);
   assert.equal(deAna.correo.configurado, false);
@@ -158,7 +158,7 @@ test('el resumen diario sale a la hora de inicio, una vez por día y solo con al
   assert.equal(r.enviados, 1, 'solo Ana tiene algo; Luis y coordinación no');
   assert.deepEqual(enviados[0].to, ['ana@ejemplo.org']);
   assert.match(enviados[0].text, /Hola, Ana\./);
-  assert.match(enviados[0].text, /Te asignaron «Cuestionario»/);
+  assert.match(enviados[0].text, /Te asignaron "Cuestionario"/);
   assert.equal((await mandarResumenes(env, guardados, { ahora: alInicio + 600_000, fetchImpl })).enviados, 0, 'una vez por día');
   // Sábado: no se trabaja.
   assert.equal((await mandarResumenes(env, guardados, { ahora: Date.parse('2026-12-19T13:05:00Z'), fetchImpl })).enviados, 0);

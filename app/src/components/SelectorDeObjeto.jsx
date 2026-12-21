@@ -153,7 +153,7 @@ export default function SelectorDeObjeto({
         ))}
         {opciones.length === 0 && (
           <li role="none" className="selector-objeto-vacio">
-            {consulta.trim() ? `Ningún proyecto coincide con «${consulta.trim()}».` : 'Todavía no hay proyectos registrados.'}
+            {consulta.trim() ? `Ningún proyecto coincide con "${consulta.trim()}".` : 'Todavía no hay proyectos registrados.'}
           </li>
         )}
       </ul>

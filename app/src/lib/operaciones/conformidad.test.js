@@ -41,7 +41,7 @@ test('registrar la conformidad con vista previa, y deshacerla', () => {
   const pedido = { op: 'entregable.registrar_conformidad', args: { proyectoId: 'p-1', entregableId: 'd-inf', nota: 'Correo del cliente' } };
   const vista = previsualizar(d, pedido, ctx);
   assert.equal(vista.ok, true, JSON.stringify(vista));
-  assert.equal(vista.resumen, 'Conformidad del cliente para «Informe final» (2026-12-12)');
+  assert.equal(vista.resumen, 'Conformidad del cliente para "Informe final" (2026-12-12)');
   assert.ok(!entregableConConformidad(de(d, 'd-inf')), 'la vista previa no guarda');
 
   const r = aplicar(d, pedido, ctx);

@@ -61,7 +61,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
     const faltaMotivo = movida && pideMotivo(actual, 'macro') && !motivoValido(form.motivo);
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-        <AppDialogHeader title={`Editar fechas de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
+        <AppDialogHeader title={`Editar fechas de "${form.nombre}"`} subtitle={subtitulo} onClose={onClose} />
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
             <AppDateField label="Inicio" value={form.inicio} onChange={(v) => set({ inicio: v ?? '' })} />
@@ -98,7 +98,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
     const faltaMotivo = movida && pideMotivo(actual, 'micro') && !motivoValido(form.motivo);
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-        <AppDialogHeader title={`Editar programación de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
+        <AppDialogHeader title={`Editar programación de "${form.nombre}"`} subtitle={subtitulo} onClose={onClose} />
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
             <AppDateField label="Fecha" value={form.fecha} plazoDe={actual?.responsableIds ?? (actual?.responsableId ? [actual.responsableId] : [])} onChange={(v) => set({ fecha: v ?? '' })} />
@@ -137,7 +137,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-medium)">
       <AppDialogHeader
-        title={`Editar la fase «${form.nombre}»`}
+        title={`Editar la fase "${form.nombre}"`}
         subtitle="Los cambios actualizan las fechas de la fase sin modificar automáticamente sus macros y micros"
         onClose={onClose}
       />

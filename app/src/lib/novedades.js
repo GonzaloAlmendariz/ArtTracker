@@ -107,7 +107,7 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     const quienes = responsablesDeEntregable(e);
     const antesQuienes = a ? responsablesDeEntregable(a) : [];
     const nuevos = quienes.filter((id) => !antesQuienes.includes(id));
-    sumarA(nuevos, { ...base, tipo: 'asignado', texto: `Te asignaron «${nombre}»`, ...(ISO.test(e.fecha ?? '') ? { detalle: `Para el ${fechaLlana(e.fecha)}` } : {}) });
+    sumarA(nuevos, { ...base, tipo: 'asignado', texto: `Te asignaron "${nombre}"`, ...(ISO.test(e.fecha ?? '') ? { detalle: `Para el ${fechaLlana(e.fecha)}` } : {}) });
     if (!a) continue;
     const viejos = quienes.filter((id) => antesQuienes.includes(id));
     const cicloAntes = cicloDe(a);
@@ -116,31 +116,31 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     const rondas = lista(e.rondas).length;
     if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
       sumarA(viejos, {
-        ...base, tipo: 'observaciones', texto: `«${nombre}» volvió con observaciones`,
+        ...base, tipo: 'observaciones', texto: `"${nombre}" volvió con observaciones`,
         ...(ciclo.plazo ? { detalle: `Corregir para el ${fechaLlana(ciclo.plazo)}` } : (ciclo.comentarios ? { detalle: ciclo.comentarios } : {})),
       });
     }
     if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
-      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `«${nombre}» tiene visto bueno` });
+      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `"${nombre}" tiene visto bueno` });
     }
     if (entregableCerrado(e) && !entregableCerrado(a) && ciclo.fase !== 'visto_bueno') {
-      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `«${nombre}» quedó entregado` });
+      sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `"${nombre}" quedó entregado` });
     }
     if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
       sumar(PARA_COORDINACION, {
         ...base, tipo: 'para_revisar',
-        texto: `${autorNombre ?? 'Alguien del equipo'} mandó «${nombre}» para revisar`,
+        texto: `${autorNombre ?? 'Alguien del equipo'} mandó "${nombre}" para revisar`,
         ...(rondas > 1 ? { detalle: `Versión ${rondas}` } : {}),
       });
     }
     if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
-      sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de «${nombre}»`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}` });
+      sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de "${nombre}"`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}` });
     }
     const vistos = new Set(lista(a.conversacion).map((m) => m?.id));
     for (const m of lista(e.conversacion)) {
       if (!m?.id || vistos.has(m.id) || m.borradoEn || !recortar(m.texto, 10)) continue;
       const quien = m.autorId ? nombreDe(despues, m.autorId) : autorNombre;
-      const n = { ...base, tipo: 'comentario', texto: `${quien ?? 'Alguien'} escribió sobre «${nombre}»`, detalle: recortar(m.texto, MAX_DETALLE_NOVEDAD), autor: quien };
+      const n = { ...base, tipo: 'comentario', texto: `${quien ?? 'Alguien'} escribió sobre "${nombre}"`, detalle: recortar(m.texto, MAX_DETALLE_NOVEDAD), autor: quien };
       sumarA(quienes.filter((id) => id !== m.autorId), n);
       sumar(PARA_COORDINACION, n);
     }
@@ -162,14 +162,14 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
       const antesQuienes = a ? responsablesDeActividad(a) : [];
       // Una actividad nueva entera (importar un cronograma) no avisa una por una.
       if (a) {
-        sumarA(quienes.filter((id) => !antesQuienes.includes(id)), { ...base, tipo: 'asignado', texto: `Te asignaron la actividad «${nombreAct(act)}»` });
+        sumarA(quienes.filter((id) => !antesQuienes.includes(id)), { ...base, tipo: 'asignado', texto: `Te asignaron la actividad "${nombreAct(act)}"` });
         // Las micros guardan fecha y días; su fin se calcula (rangoMicro).
         const finDe = (x) => (kind === 'micro' ? (ISO.test(x.fecha ?? '') ? rangoMicro(x).fin : null) : x.fin ?? null);
         const finAntes = finDe(a);
         const fin = finDe(act);
         if (ISO.test(finAntes ?? '') && ISO.test(fin ?? '') && finAntes !== fin && act.estado !== 'hecha') {
           sumarA(quienes.filter((id) => antesQuienes.includes(id)), {
-            ...base, tipo: 'plazo', texto: `Cambió la fecha de «${nombreAct(act)}»`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(finAntes)})`,
+            ...base, tipo: 'plazo', texto: `Cambió la fecha de "${nombreAct(act)}"`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(finAntes)})`,
           });
         }
       }

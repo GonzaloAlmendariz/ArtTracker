@@ -1209,7 +1209,7 @@ export default function Gantt({
       aplicarConDeshacer({
         toast, mutate, cambio: moverFase(fila.proyectoId, fila.id, delta), colecciones: ['macros', 'micros', 'proyectos'],
         uniqueID: 'gantt-arrastre',
-        mensaje: `La fase «${fila.nombre}» se movió ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'día' : 'días'} ${delta > 0 ? 'después' : 'antes'}, con sus macros y micros`,
+        mensaje: `La fase "${fila.nombre}" se movió ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'día' : 'días'} ${delta > 0 ? 'después' : 'antes'}, con sus macros y micros`,
       });
       return;
     }
@@ -1220,17 +1220,17 @@ export default function Gantt({
       if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
       if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
       conDeshacer(fila, mut.updMacro(fila.id, { inicio, fin }), mut.updMacro(fila.id, { inicio: fila.inicio, fin: fila.fin }),
-        `«${fila.nombre}» ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
+        `"${fila.nombre}" ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
     } else {
       if (modo === 'mover') {
         const fecha = addDays(fila.fecha, delta);
         conDeshacer(fila, mut.updMicro(fila.id, { fecha }), mut.updMicro(fila.id, { fecha: fila.fecha }),
-          `«${fila.nombre}» ahora es el ${fmtCorto(fecha)}`);
+          `"${fila.nombre}" ahora es el ${fmtCorto(fecha)}`);
       } else if (modo === 'der') {
         // La micro dura de 1 a 4 días laborables por contrato de dominio
         const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
         conDeshacer(fila, mut.updMicro(fila.id, { dias }), mut.updMicro(fila.id, { dias: fila.dias ?? 1 }),
-          `«${fila.nombre}» ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
+          `"${fila.nombre}" ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
       }
     }
   };
@@ -1379,7 +1379,7 @@ export default function Gantt({
       cambio: plantillaId
         ? aplicarPlantilla({ plantillaId, proyectoId: proyecto.id, inicio, hasta })
         : crearEnCronograma({ tipo: 'fase', proyectoId: proyecto.id, nombre: nombreFase, fechas: { inicio, fin } }),
-      mensaje: plantillaId ? 'Cronograma creado: ajusta nombres, fechas y responsables' : `Fase «${nombreFase}» creada`,
+      mensaje: plantillaId ? 'Cronograma creado: ajusta nombres, fechas y responsables' : `Fase "${nombreFase}" creada`,
     });
     const semanaPasada = addDays(hoy, -7);
     const finDeAno = `${hoy.slice(0, 4)}-12-31`;
@@ -2180,7 +2180,7 @@ export default function Gantt({
               // que termina después que ella (dependencia hacia atrás).
               const paso = f.kind === 'micro' ? tipoDeMicro(f.nombre) : null;
               const claveAtras = rutaCriticaPorProyecto.get(f.proyectoId)?.atras?.get(claveActividadCronograma(f.kind, f.id));
-              const textoAtras = claveAtras ? `Espera a «${nombreDeClave(f.proyectoId, claveAtras)}», que termina después` : '';
+              const textoAtras = claveAtras ? `Espera a "${nombreDeClave(f.proyectoId, claveAtras)}", que termina después` : '';
 
               return (
                 <div key={`${f.kind}-${f.id}`}
@@ -2342,7 +2342,7 @@ export default function Gantt({
                 {ventanasRevision.map((v) => (
                   <span key={`revision-${v.proyectoId}-${v.entregableId}`} className="gantt-ventana-revision"
                     style={{ '--col': v.ini, '--span': v.span, '--p-color': colorPintado(v.color ?? undefined) }}
-                    title={`Revisión de «${v.nombre}» del ${fmtCorto(v.desde)} al ${fmtCorto(v.hasta)}, antes de la entrega al cliente`}
+                    title={`Revisión de "${v.nombre}" del ${fmtCorto(v.desde)} al ${fmtCorto(v.hasta)}, antes de la entrega al cliente`}
                     aria-hidden="true" />
                 ))}
                 {cintaCompromisos.map(({ fecha, items }) => {

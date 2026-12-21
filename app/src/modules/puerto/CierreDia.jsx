@@ -155,7 +155,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
               {tarea.espera.tarde ? 'Sin respuesta' : 'En espera'}{tarea.espera.de ? ` de ${tarea.espera.de}` : ''}
             </span>
           )}
-          {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
+          {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure "${fase}"` : `Macro: ${fase}`}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
@@ -359,7 +359,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
       // Con el nombre, el destino y el entregable que dejó el dueño en el panel.
       onPasar: (final) => aplicarConDeshacer({
         toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, final), colecciones: ['macros', 'micros', 'proyectos'],
-        mensaje: `«${final.nombre}» pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
+        mensaje: `"${final.nombre}" pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
         uniqueID: 'acuerdo-al-plan',
       }),
     };

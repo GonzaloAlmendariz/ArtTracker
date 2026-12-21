@@ -207,7 +207,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
     const sinMotivo = tareas.find((t) => NOTA[t.avance]?.obligatoria && !t.nota);
     if (sinMotivo) {
       const tarea = reporte.tareas.find((t) => t.clave === sinMotivo.clave);
-      setError(`Falta decir qué se espera en «${tarea?.titulo ?? 'una tarea'}».`);
+      setError(`Falta decir qué se espera en "${tarea?.titulo ?? 'una tarea'}".`);
       return;
     }
     const extras = form.extras.map((x) => ({ proyectoId: x.proyectoId || null, nota: x.nota.trim() })).filter((x) => x.nota);

@@ -371,7 +371,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     // Si el plan no deja mover la actividad (fase, reglas), se dice antes de
     // guardar y no se cambia nada.
     if (moverPadre && moverPadre(data) === data) {
-      const razonVisible = `No se puede mover «${vinculada.nombre}» a esa fecha; revísala en el Cronograma.`;
+      const razonVisible = `No se puede mover "${vinculada.nombre}" a esa fecha; revísala en el Cronograma.`;
       setAnuncio(razonVisible);
       toast({ body: razonVisible, uniqueID: 'entregable-fecha' });
       return;
@@ -388,8 +388,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     mutate((d) => mut.fijarCarpetaEntregable({ proyectoId: proyecto.id, entregableId: id, carpeta })(
       mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision }, { motivo })(moverPadre ? moverPadre(d) : d),
     ));
-    setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);
-    if (moverPadre) toast({ body: `Se movió «${vinculada.nombre}» al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
+    setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió "${vinculada.nombre}".` : ''}`);
+    if (moverPadre) toast({ body: `Se movió "${vinculada.nombre}" al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);
   };
   // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
@@ -577,7 +577,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           onConfirm={confirmarCambioEstado}
         >
           {/* Confirmar es el botón: no hace falta decir que nada se guarda antes. */}
-          {`«${cambioEstadoDetalle.entregable.nombre}» pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
+          {`"${cambioEstadoDetalle.entregable.nombre}" pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           {/* Registrarlo abre una ronda: su llegada dice si cumplió con lo pactado. */}
           {pideLlegada && (
             <LlegadaRonda value={llegada} onChange={setLlegada} hoy={hoyISO()} className="llegada-ronda-dialogo" />

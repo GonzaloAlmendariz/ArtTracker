@@ -48,7 +48,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
     toast, mutate,
     cambio: mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: { ...presupuesto, partidas: presupuesto.partidas.filter((item) => item.id !== partida.id) } }),
     colecciones: ['proyectos'],
-    mensaje: `Se eliminó la partida «${partida.concepto || 'sin concepto'}»`,
+    mensaje: `Se eliminó la partida "${partida.concepto || 'sin concepto'}"`,
     uniqueID: 'presupuesto-partida',
   });
   const actualizarPartida = (id, patch) => guardar({ ...presupuesto, partidas: presupuesto.partidas.map((item) => item.id === id ? { ...item, ...patch } : item) });

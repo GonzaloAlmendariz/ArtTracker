@@ -33,7 +33,7 @@ export default function ActivityCompletionControl({
     ? (store.data[kind === 'micro' ? 'micros' : 'macros'] ?? []).find((item) => item.id === actividad.id) ?? null
     : null;
   const inicioBloqueado = guardada && pideConfirmarInicio(store.data, guardada)
-    ? `${requisitoDeActividad(store.data, guardada).aviso}. Para seguir sin ella, usa «Empezar igual» en su detalle.`
+    ? `${requisitoDeActividad(store.data, guardada).aviso}. Para seguir sin ella, usa "Empezar igual" en su detalle.`
     : null;
   const completionBlockedReason = bloqueoPropio || inicioBloqueado;
   const realizacion = leerRealizacionActividad(actividad);
@@ -168,7 +168,7 @@ export default function ActivityCompletionControl({
         >
           <AppDialogHeader
             title={esRealizada ? 'Editar confirmación' : 'Confirmar actividad realizada'}
-            subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} «${actividad.nombre}»`}
+            subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} "${actividad.nombre}"`}
             onClose={() => setAbierto(false)}
           />
           <div className="astryx-dialog-cuerpo activity-completion-dialog">

@@ -420,7 +420,7 @@ const SCRIPT = String.raw`
     t.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
     return t.content.firstChild;
   }
-  // «En espera» se dibuja con el reloj, no con un triángulo de alerta.
+  // "En espera" se dibuja con el reloj, no con un triángulo de alerta.
   function iconoAvance(valor) { return icono(valor === 'trabada' ? 'hora' : valor === 'listo' ? 'aprobado' : valor); }
   function rotulo(nombre, texto) { return el('h2', { clase: 'micro-label' }, [icono(nombre), texto]); }
 
@@ -469,8 +469,8 @@ const SCRIPT = String.raw`
 
   var hoja = null;
   var estado = { proyectos: [], tareas: {}, entregables: {}, enviados: {}, extras: {}, general: '' };
-  // Tarea con producto: su estado es el del producto. «Listo para revisión»
-  // y «Corrección lista» se confirman con un botón, porque avisan en el momento.
+  // Tarea con producto: su estado es el del producto. "Listo para revisión"
+  // y "Corrección lista" se confirman con un botón, porque avisan en el momento.
   var OPCIONES_PRODUCTO = [
     { valor: 'nada', texto: 'Sin avance' },
     { valor: 'avance', texto: 'En avance' },
@@ -566,7 +566,7 @@ const SCRIPT = String.raw`
   function repetidasDe(clave) { return hoja.tareas.filter(function (t) { return t.igualA === clave; }); }
   // Una tarea diaria de un proyecto (por ejemplo, escanear las fichas del día
   // mientras dura el campo) va dentro de ese proyecto; sin proyecto, en
-  // «Tareas diarias».
+  // "Tareas diarias".
   function tareasDe(proyectoId) {
     return propias().filter(function (t) {
       if (t.tipo === 'fija') return Boolean(proyectoId) && t.proyectoId === proyectoId;
@@ -607,7 +607,7 @@ const SCRIPT = String.raw`
     setTimeout(function () { destino.removeAttribute('data-llegada'); }, 1600);
   }
   // El producto de una tarea y dónde está su ciclo. Un aviso enviado desde
-  // aquí cuenta como «listo» aunque la hoja todavía no lo sepa.
+  // aquí cuenta como "listo" aunque la hoja todavía no lo sepa.
   function productoDe(tarea) { return (tarea.entregables || [])[0] || null; }
   function faseDe(tarea) {
     var p = productoDe(tarea);
@@ -635,7 +635,7 @@ const SCRIPT = String.raw`
     var r = estado.tareas[tarea.clave];
     return Boolean(r && r.avance);
   }
-  // «Listo para revisión» elegido pero sin enviar todavía.
+  // "Listo para revisión" elegido pero sin enviar todavía.
   function faltaEnviar() {
     return propias().find(function (t) {
       var r = estado.tareas[t.clave];
@@ -1034,13 +1034,13 @@ const SCRIPT = String.raw`
         tarjeta.setAttribute('data-llegada', '');
         setTimeout(function () { tarjeta.removeAttribute('data-llegada'); }, 1600);
       }
-      mostrarMensaje('Falta enviar a revisión «' + productoDe(sinEnviar).nombre + '».');
+      mostrarMensaje('Falta enviar a revisión "' + productoDe(sinEnviar).nombre + '".');
       return;
     }
     var tareas = hoja.tareas.filter(visible).map(function (t) {
       var r = estado.tareas[t.igualA || t.clave];
       if (!r || !r.avance) return null;
-      // «Listo para revisión» ya avisó por su cuenta; en el reporte es una tarea completada.
+      // "Listo para revisión" ya avisó por su cuenta; en el reporte es una tarea completada.
       return { clave: t.clave, avance: r.avance === 'listo' ? 'terminada' : r.avance, nota: String(r.nota || '').trim(), listo: r.avance === 'listo' };
     }).filter(Boolean);
     var entregablesInformados = [];
@@ -1094,7 +1094,7 @@ const SCRIPT = String.raw`
         var r = porClave[t.clave];
         // Una tarea cuyo producto está con coordinación no trae opción del día.
         if (!r && !enManosDeCoordinacion(t)) return null;
-        // En el reporte guardado, «Listo para revisión» queda como completada.
+        // En el reporte guardado, "Listo para revisión" queda como completada.
         var valor = r ? ((r.listo || (productoDe(t) && r.avance === 'terminada')) ? 'listo' : r.avance) : null;
         var texto = r ? etiquetaDe(t, valor) : (faseDe(t) === 'visto_bueno' ? 'Con visto bueno' : 'En revisión de coordinación');
         return el('li', null, [

@@ -170,7 +170,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
           <>
             {resultado.desdeEnvio && (
               <p className="pegar-anotar-pie">
-                <span>«El lunes», «mañana» y otras fechas así se leyeron desde el {fmtCorto(resultado.fecha)}, el día en que se envió el correo.</span>
+                <span>"El lunes", "mañana" y otras fechas así se leyeron desde el {fmtCorto(resultado.fecha)}, el día en que se envió el correo.</span>
               </p>
             )}
             {resultado.propuestas.length === 0 ? (

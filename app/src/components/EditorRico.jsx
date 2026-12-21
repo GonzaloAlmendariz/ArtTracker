@@ -481,7 +481,7 @@ function anotarCierre({ editor, range, props }) {
 const HERRAMIENTAS_DE_ESCRITURA = Object.freeze([
   { char: '/', nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
   { char: '@', nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
-  { char: '$', nombre: 'Fecha', ayuda: 'Para cuándo: «$ viernes», «$ 18 dic»' },
+  { char: '$', nombre: 'Fecha', ayuda: 'Para cuándo: "$ viernes", "$ 18 dic"' },
   { char: '#', nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
 ]);
 

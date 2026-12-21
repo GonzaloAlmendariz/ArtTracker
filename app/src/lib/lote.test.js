@@ -29,7 +29,7 @@ test('esfuerzo en lote: la macro con micros se omite y se dice por qué', () => 
   const d = base();
   const items = [{ kind: 'macro', id: 'm1' }, { kind: 'macro', id: 'm2' }, { kind: 'micro', id: 'a' }];
   const resumen = resumenLote(d, items, { tipo: 'esfuerzo', esfuerzo: 8 });
-  assert.match(resumen.texto, /^1 macro y 1 micro quedan con esfuerzo 8 de 10 · sin cambio: «Campo» \(su esfuerzo se define en sus micros\)$/);
+  assert.match(resumen.texto, /^1 macro y 1 micro quedan con esfuerzo 8 de 10 · sin cambio: "Campo" \(su esfuerzo se define en sus micros\)$/);
   const siguiente = aplicarLote(items, { tipo: 'esfuerzo', esfuerzo: 8 })(d);
   assert.strictEqual(siguiente.macros[1].esfuerzo, 8);
   assert.strictEqual(siguiente.micros[0].esfuerzo, 8);

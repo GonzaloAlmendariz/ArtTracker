@@ -281,7 +281,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     <div className="resumen-operativo">
       {proyectos.length > 0 && (
         <div className="resumen-barra">
-          <div className="resumen-periodo" role="group" aria-label="Periodo de «Qué pasó»">
+          <div className="resumen-periodo" role="group" aria-label='Periodo de "Qué pasó"'>
             <span className="resumen-barra-rotulo">Qué pasó</span>
             <div className="resumen-periodo-control">
               <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana" title="Una semana más atrás"

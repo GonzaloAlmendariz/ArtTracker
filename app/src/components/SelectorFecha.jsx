@@ -248,7 +248,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
               type="text"
               className="input"
               value={escrito}
-              placeholder="Escribe «viernes», «22», «fin de mes»… y Enter"
+              placeholder='Escribe "viernes", "22", "fin de mes"… y Enter'
               autoComplete="off"
               enterKeyHint="done"
               aria-describedby="sf-escribir-lectura"
@@ -256,7 +256,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
               onKeyDown={teclaEscrito}
             />
             <span id="sf-escribir-lectura" className="sf-escribir-lectura tnum" aria-live="polite">
-              {escrito.trim() && !leida ? 'No la entendí: prueba «viernes», «22» o «15 ene»' : ''}
+              {escrito.trim() && !leida ? 'No la entendí: prueba "viernes", "22" o "15 ene"' : ''}
             </span>
           </label>
         )}

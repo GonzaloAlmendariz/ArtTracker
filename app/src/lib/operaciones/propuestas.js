@@ -25,8 +25,8 @@ export function erroresDeOperaciones(operaciones) {
   const errores = [];
   lista(operaciones).forEach((pedido, i) => {
     const def = CATALOGO[pedido?.op];
-    if (!def) { errores.push(`operaciones[${i}]: no existe «${pedido?.op}»`); return; }
-    if (!esPublica(def)) { errores.push(`operaciones[${i}]: «${def.nombre}» solo se puede hacer desde la app`); return; }
+    if (!def) { errores.push(`operaciones[${i}]: no existe "${pedido?.op}"`); return; }
+    if (!esPublica(def)) { errores.push(`operaciones[${i}]: "${def.nombre}" solo se puede hacer desde la app`); return; }
     const conReferencias = (v) => v && typeof v === 'object' && Number.isInteger(v.$creado);
     const args = Object.fromEntries(Object.entries(pedido.args ?? {}).map(([k, v]) => [k, conReferencias(v) ? 'referencia' : v]));
     for (const e of validarEsquema(def.esquema, conDefectos(def.esquema, args))) errores.push(`operaciones[${i}] (${def.nombre}): ${e}`);

@@ -127,8 +127,8 @@ export function avisosDeArchivos(proyecto, lectura) {
       archivo: ronda.archivo,
       ...lectura1,
       texto: lectura1.estado === 'cambio'
-        ? `«${nombre}» cambió después de enviarse`
-        : `«${nombre}» ya no está en la carpeta del proyecto`,
+        ? `"${nombre}" cambió después de enviarse`
+        : `"${nombre}" ya no está en la carpeta del proyecto`,
     });
   }
   return avisos;

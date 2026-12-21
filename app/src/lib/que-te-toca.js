@@ -131,14 +131,14 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
           const cuando = diaDe(envio?.enviadoEn);
           grupos.revision.push({
             ...base, clave: `revision:${e.id}`, orden: envio?.enviadoEn ?? '',
-            texto: `«${e.nombre}»${ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : ''}`,
+            texto: `"${e.nombre}"${ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : ''}`,
             detalle: [quien && `de ${quien}`, cuando && `enviado ${diaEnFrase(cuando, hoy)}`].filter(Boolean).join(', '),
           });
         } else if (mio && ciclo.fase === 'comentarios') {
           const n = observacionesAbiertas(e);
           grupos.revision.push({
             ...base, clave: `revision:${e.id}`, orden: ciclo.plazo ?? '9999',
-            texto: `«${e.nombre}» volvió con ${contar(n, 'observación', 'observaciones')}`,
+            texto: `"${e.nombre}" volvió con ${contar(n, 'observación', 'observaciones')}`,
             detalle: ciclo.plazo ? `corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'sin plazo de corrección',
           });
         }
@@ -147,7 +147,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
           if (plazo.vencido) {
             grupos.atraso.push({
               ...base, clave: `atraso:${e.id}`, orden: plazo.plazo?.fecha ?? '',
-              texto: `«${e.nombre}»`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
+              texto: `"${e.nombre}"`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
             });
           }
         }
@@ -159,13 +159,13 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
         const enviado = diaDe(r.enviadoEn);
         if (enviado && enviado >= ayer) {
           const quien = r.enviadoPor && r.enviadoPor === personaId ? 'Enviaste' : `${nombreDe(data, r.enviadoPor) ?? 'Se'} envió`;
-          grupos.cambios.push({ ...base, clave: `envio:${e.id}:${r.n}`, orden: r.enviadoEn, texto: `${quien} la versión ${r.n} de «${e.nombre}»`, detalle: diaEnFrase(enviado, hoy) });
+          grupos.cambios.push({ ...base, clave: `envio:${e.id}:${r.n}`, orden: r.enviadoEn, texto: `${quien} la versión ${r.n} de "${e.nombre}"`, detalle: diaEnFrase(enviado, hoy) });
         }
         const cerrada = diaDe(r.cerradaEn);
         if (cerrada && cerrada >= ayer && r.resultado) {
           grupos.cambios.push({
             ...base, clave: `cierre:${e.id}:${r.n}`, orden: r.cerradaEn,
-            texto: r.resultado === 'visto_bueno' ? `«${e.nombre}» recibió el visto bueno` : `«${e.nombre}» volvió con observaciones`,
+            texto: r.resultado === 'visto_bueno' ? `"${e.nombre}" recibió el visto bueno` : `"${e.nombre}" volvió con observaciones`,
             detalle: diaEnFrase(cerrada, hoy),
           });
         }
@@ -173,7 +173,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
       const entrega = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1);
       const entregado = diaDe(entrega?.fecha) ?? (ISO.test(entrega?.fecha ?? '') ? entrega.fecha : null);
       if (entregado && entregado >= ayer && e.estado === 'entregado') {
-        grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `«${e.nombre}» se entregó`, detalle: diaEnFrase(entregado, hoy) });
+        grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `"${e.nombre}" se entregó`, detalle: diaEnFrase(entregado, hoy) });
       }
     }
   }
@@ -186,7 +186,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
     if (esperaAOtro(a)) continue; // espera a otro: no es atraso suyo
     grupos.atraso.push({
       clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
-      texto: `«${a.nombre}»`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
+      texto: `"${a.nombre}"`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
     });
   }
 

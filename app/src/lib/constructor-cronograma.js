@@ -158,7 +158,7 @@ export const moverFase = (proyectoId, etapaId, dias) => (d) => {
   const etapa = d.proyectos.find((p) => p.id === proyectoId)?.etapas?.find((item) => item.id === etapaId);
   if (!etapa || !dias) return d;
   let siguiente = updSub(proyectoId, 'etapas', etapaId, { inicio: addDays(etapa.inicio, dias), fin: addDays(etapa.fin, dias) })(d);
-  const nota = { motivo: `Se movió la fase «${etapa.nombre}»` };
+  const nota = { motivo: `Se movió la fase "${etapa.nombre}"` };
   for (const macro of d.macros.filter((m) => m.proyectoId === proyectoId && m.etapaId === etapaId)) {
     siguiente = updMacro(macro.id, { inicio: addDays(macro.inicio, dias), fin: addDays(macro.fin, dias) }, nota)(siguiente);
     for (const micro of d.micros.filter((mi) => mi.macroId === macro.id)) {
@@ -189,7 +189,7 @@ export function motivoVinculoInvalido(d, origen, destino) {
   const visitadas = new Set();
   let cursor = a.predecesoraClave ?? null;
   while (cursor && !visitadas.has(cursor)) {
-    if (cursor === claveDestino) return `«${a.nombre}» ya va después de «${b.nombre}».`;
+    if (cursor === claveDestino) return `"${a.nombre}" ya va después de "${b.nombre}".`;
     visitadas.add(cursor);
     cursor = porClave(d, cursor)?.predecesoraClave ?? null;
   }

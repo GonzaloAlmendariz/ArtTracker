@@ -1103,7 +1103,7 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha,
   if (!entregable || !fechaIsoValida(fecha)) return d;
   const micro = entregable.microId ? d.micros.find((item) => item.id === entregable.microId) : null;
   const macro = entregable.macroId ? d.macros.find((item) => item.id === entregable.macroId) : null;
-  const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable «${entregable.nombre}»` };
+  const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable "${entregable.nombre}"` };
   if (micro) {
     const fin = rangoMicro(micro).fin;
     return fin === fecha ? d : updMicro(micro.id, { fecha: addDays(micro.fecha, diffDays(fin, fecha)) }, motivo)(d);

@@ -201,7 +201,7 @@ export function actividadesParaEntregable(d, proyectoId) {
     ...macros.filter((m) => !macroTieneMicros(d, m.id)).map((m) => ({ kind: 'macro', id: m.id, nombre: m.nombre, fin: m.fin, detalle: `Macro, termina el ${fmtCorto(m.fin)}` })),
     ...micros.map((m) => {
       const { fin } = rangoMicro(m);
-      return { kind: 'micro', id: m.id, nombre: m.nombre, fin, detalle: `Micro de «${nombreMacro.get(m.macroId) ?? 'su macro'}», termina el ${fmtCorto(fin)}` };
+      return { kind: 'micro', id: m.id, nombre: m.nombre, fin, detalle: `Micro de "${nombreMacro.get(m.macroId) ?? 'su macro'}", termina el ${fmtCorto(fin)}` };
     }),
   ].sort((a, b) => a.fin.localeCompare(b.fin) || a.nombre.localeCompare(b.nombre, 'es'));
 }

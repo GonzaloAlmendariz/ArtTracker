@@ -50,7 +50,7 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
     const tomados = nuevos.slice(0, Math.max(0, lugar));
     const avisos = nuevos.length > tomados.length ? [`Se pueden entregar hasta ${MAX_ADJUNTOS} archivos por versión.`] : [];
     const grandes = tomados.filter((f) => f.size > MAX_BYTES_ADJUNTO);
-    for (const f of grandes) avisos.push(`«${f.name}» pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
+    for (const f of grandes) avisos.push(`"${f.name}" pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
     const aSubir = tomados.filter((f) => f.size <= MAX_BYTES_ADJUNTO);
     setErrores(avisos);
     if (!aSubir.length) return;
