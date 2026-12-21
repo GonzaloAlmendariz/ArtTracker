@@ -6,7 +6,7 @@ import {
   EJECUTORES_REALIZACION,
   leerRealizacionActividad,
 } from '../../lib/activity-completion.js';
-import { IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
+import { IconActual as IconMarcaHecha, IconEnCurso, IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
 import { useEspacio } from '../../lib/use-espacio.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
@@ -114,14 +114,16 @@ export default function ActivityCompletionControl({
       title={compacto ? `${tituloEstado}. ${detalleEstado}` : undefined}
       onClick={abrirConfirmacion}
     >
-      <span className="activity-completion-mark"><IconHecha aria-hidden="true" /></span>
+      <span className="activity-completion-mark">{compacto && esRealizada ? <IconMarcaHecha aria-hidden="true" strokeWidth={3} />
+        : compacto && actividad?.estado === 'en_curso' ? <IconEnCurso aria-hidden="true" /> : <IconHecha aria-hidden="true" />}</span>
       {!compacto && (
         <span className="activity-completion-copy">
           <strong>{tituloEstado}</strong>
           <small title={detalleEstado}>{detalleEstado}</small>
         </span>
       )}
-      {responsablesRegistrados.length > 0 && (
+      {/* En la lista compacta, quién la hizo va en el título, no encima del check. */}
+      {!compacto && responsablesRegistrados.length > 0 && (
         <span className="activity-completion-people" aria-hidden="true">
           {responsablesRegistrados.slice(0, 2).map((responsable) => (
             <i key={responsable.id}>{responsable.iniciales}</i>

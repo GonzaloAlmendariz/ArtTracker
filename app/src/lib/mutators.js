@@ -31,7 +31,7 @@ import {
 } from './project-lifecycle.js';
 import {
   nivelDeEsfuerzo, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, macroTieneMicros, normalizarEtapaEstudio,
-  bloqueoFinalizacionActividad, rangoMicro,
+  bloqueoFinalizacionActividad, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
@@ -1246,6 +1246,44 @@ const conRondas = (rondas, cambio) => rondas.map((r, i) => (i === rondas.length 
 // `archivo` (opcional): el archivo de Drive que se envía, con la fecha de su
 // último cambio (lib/drive-versiones.js); si después cambia, la app avisa.
 // `cambios` (opcional): qué trae esta versión, en palabras de quien la envía.
+// El plan acompaña la revisión (dueño, 21 dic: «¿por qué sale pendiente si
+// ya lo recibí y lo estoy revisando?»). Las micros de la macro del producto,
+// en orden: al enviar una versión, las primeras que son de quien la envió
+// (el borrador) quedan hechas; al empezar la revisión, la siguiente pasa a
+// en curso; con el visto bueno, esa queda hecha. Usa updMicro, así que
+// respeta sus bloqueos (p. ej. una micro con su propio entregable abierto).
+function microsDelProducto(d, proyectoId, e) {
+  const propia = e?.microId ? (d.micros ?? []).find((mi) => mi.id === e.microId) : null;
+  const macroId = e?.macroId ?? propia?.macroId ?? null;
+  const micros = macroId
+    ? (d.micros ?? []).filter((mi) => mi.macroId === macroId && mi.proyectoId === proyectoId)
+    : (propia ? [propia] : []);
+  return [...micros].sort((a, b) => String(rangoMicro(a).inicio ?? '').localeCompare(String(rangoMicro(b).inicio ?? ''))
+    || (a.orden ?? 0) - (b.orden ?? 0));
+}
+function avanzarPlanDelProducto(d, proyectoId, entregableId, paso) {
+  const e = entregableDe(d, proyectoId, entregableId);
+  if (!e) return d;
+  const micros = microsDelProducto(d, proyectoId, e);
+  if (!micros.length) return d;
+  if (paso === 'enviado') {
+    const ronda = (e.rondas ?? []).at(-1);
+    const quienes = new Set(ronda?.enviadoPor ? [ronda.enviadoPor] : responsablesDeEntregable(e));
+    if (!quienes.size) return d;
+    let siguiente = d;
+    for (const mi of micros) {
+      if (!responsablesDeActividad(mi).some((id) => quienes.has(id))) break;
+      if (mi.estado !== 'hecha') siguiente = updMicro(mi.id, { estado: 'hecha' })(siguiente);
+    }
+    return siguiente;
+  }
+  const actual = micros.map((mi) => d.micros.find((x) => x.id === mi.id)).find((mi) => mi && mi.estado !== 'hecha');
+  if (!actual) return d;
+  if (paso === 'revision' && actual.estado === 'pendiente') return updMicro(actual.id, { estado: 'en_curso' })(d);
+  if (paso === 'visto_bueno' && actual.estado === 'en_curso') return updMicro(actual.id, { estado: 'hecha' })(d);
+  return d;
+}
+
 export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '', adjuntos = null }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e || e.estado === 'entregado' || e.estado === 'aprobado' || rondaAbierta(e)) return d;
@@ -1256,7 +1294,7 @@ export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor =
     enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}),
     ...(adjuntosLimpios.length ? { adjuntos: adjuntosLimpios } : {}), ...(nota ? { cambios: nota } : {}),
   }];
-  return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d);
+  return avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d), proyectoId, entregableId, 'enviado');
 };
 export const reenviarCorregido = marcarListoParaRevision;
 
@@ -1276,7 +1314,7 @@ export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().t
   const e = entregableDe(d, proyectoId, entregableId);
   const abierta = e && rondaAbierta(e);
   if (!abierta || abierta.revisionDesde) return d;
-  return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(e.rondas, { revisionDesde: fecha }) })(d);
+  return avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(e.rondas, { revisionDesde: fecha }) })(d), proyectoId, entregableId, 'revision');
 };
 
 // Un producto que llegó fuera del formulario (por correo o en persona): el
@@ -1339,7 +1377,7 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
   const abierta = e && rondaAbierta(e);
   if (!abierta) return d;
   const rondas = conRondas(e.rondas, { revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'visto_bueno', cerradaEn: fecha });
-  return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d);
+  return avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d), proyectoId, entregableId, 'visto_bueno');
 };
 
 // Vuelve a manos del equipo con comentarios y un plazo (1 día hábil si no

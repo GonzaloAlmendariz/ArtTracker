@@ -192,11 +192,11 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
 
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
   const vistoBueno = (item) => aplicarConDeshacer({
-    toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos'],
+    toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
     mensaje: `Visto bueno a «${item.entregable.nombre}»`, uniqueID: 'revision-visto-bueno',
   });
   const recibir = (item) => aplicarConDeshacer({
-    toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos'],
+    toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos', 'micros'],
     mensaje: `«${item.entregable.nombre}» pasa a tu revisión`, uniqueID: 'revision-recibir',
   });
   const devolver = (item, { observaciones, plazo }) => {

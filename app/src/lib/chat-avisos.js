@@ -62,7 +62,7 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
   for (const p of proyectos.values()) {
     const a = proyectosAntes.get(p.id);
     if (a && p.etapaEstudio && a.etapaEstudio !== p.etapaEstudio) {
-      sumar(p.id, `${quien} pasó el proyecto a la etapa «${ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? p.etapaEstudio}»`);
+      sumar(p.id, `${quien} pasó el proyecto a la etapa "${ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? p.etapaEstudio}"`);
     }
   }
 
@@ -88,18 +88,27 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
           : '';
         // Y lo que escribió de su entrega, en una línea aparte.
         const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/\s*\n\s*/g, ' · ').slice(0, 280);
-        const resto = `para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n«${descripcion}»` : ''}`;
+        const resto = `para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n${descripcion}` : ''}`;
         sumar(p.id, `${quien} mandó ${pieza} ${resto}`);
         // También en el canal general, para que todo el equipo vea la entrega
         // (dueño, 21 dic: «que avise que envió los archivos por el chat general»).
         generales.push(`${quien} mandó ${pieza} de ${piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto')} ${resto}`);
       }
-      if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
-        sumar(p.id, `${pieza} volvió con observaciones`);
+      // El camino de la revisión se avisa en el proyecto y en el general
+      // (dueño, 21 dic: «debería salir que ya lo estoy revisando»).
+      const enAmbos = (texto, enGeneral) => { sumar(p.id, texto); generales.push(enGeneral); };
+      const deProyecto = piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto');
+      if (ciclo.fase === 'revision' && cicloAntes.fase === 'listo') {
+        enAmbos(`${quien} está revisando ${pieza}`, `${quien} está revisando ${pieza} de ${deProyecto}`);
       }
-      if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') sumar(p.id, `${pieza} tiene visto bueno`);
+      if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
+        enAmbos(`${pieza} volvió con observaciones`, `${pieza} de ${deProyecto} volvió con observaciones`);
+      }
+      if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
+        enAmbos(`${pieza} tiene visto bueno`, `${pieza} de ${deProyecto} tiene visto bueno`);
+      }
       if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
-      if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como «ya no aplica»`);
+      if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como "ya no aplica"`);
       if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
         sumar(p.id, `Cambió el plazo de ${pieza}: pasó ${rangoLlano(a.fecha, e.fecha)}`);
       }

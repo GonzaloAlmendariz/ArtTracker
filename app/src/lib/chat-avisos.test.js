@@ -14,7 +14,7 @@ test('una nota nueva de la bitácora se avisa con su autor y un enlace a la nota
   const despues = { ...base(), bitacora: [{ id: 'b1', proyectoId: 'p1', tipo: 'observacion', texto: '**Observación:** Los encuestadores 3 y 7 no aplicaron el filtro', autorId: 'r1' }] };
   const [aviso] = avisosDelCambio(antes, despues, { autor: { nombre: 'Coordinación' } });
   assert.equal(aviso.canal, 'p:p1');
-  assert.equal(textoLegible(aviso.texto), 'Ulises agregó una observación a la bitácora: «Los encuestadores 3 y 7 no aplicaron el filtro»');
+  assert.equal(textoLegible(aviso.texto), 'Ulises agregó una observación a la bitácora: "Los encuestadores 3 y 7 no aplicaron el filtro"');
   const pieza = partesDeMensaje(aviso.texto).find((p) => p.tipo === 'pieza');
   assert.equal(pieza.clase, 'nota');
   assert.equal(rutaDeNota(pieza.valor), '/gestion-area/bitacora?modo=diario&proyecto=p1&entrada=b1');
@@ -27,7 +27,7 @@ test('etapa, producto nuevo y plazo movido se avisan; sin cambios, nada', () => 
   despues.proyectos[0].entregables = [{ id: 'e1', nombre: 'Base de datos', fecha: '2026-12-17' }, { id: 'e2', nombre: 'Informe' }];
   const textos = avisosDelCambio(base(), despues, { autor: { nombre: 'Ana' } }).map((a) => textoLegible(a.texto));
   assert.deepEqual(textos, [
-    'Ana pasó el proyecto a la etapa «Procesamiento»',
+    'Ana pasó el proyecto a la etapa "Procesamiento"',
     'Cambió el plazo de #Base de datos: pasó del 10 al 17 de diciembre',
     'Ana agregó el producto #Informe',
   ]);
@@ -55,4 +55,21 @@ test('un producto que «ya no aplica» no se avisa como entregado', () => {
   const textos = avisosDelCambio(antes, despues, { autor: { nombre: 'Ana' } }).map((a) => a.texto);
   assert.ok(!textos.some((t) => t.includes('entregado')), textos.join(' | '));
   assert.ok(textos.some((t) => t.includes('ya no aplica')), textos.join(' | '));
+});
+
+test('empezar a revisar, devolver y dar visto bueno se avisan en el proyecto y en el general', () => {
+  const conRonda = (ronda, estado = 'en_revision') => {
+    const d = base();
+    d.proyectos[0].entregables[0] = { ...d.proyectos[0].entregables[0], estado, rondas: [{ n: 1, enviadoEn: '2026-12-21T10:00:00Z', ...ronda }] };
+    return d;
+  };
+  const listo = conRonda({});
+  const revisando = conRonda({ revisionDesde: '2026-12-21T11:00:00Z' });
+  const empezo = avisosDelCambio(listo, revisando, { autor: { nombre: 'Gonzalo' } });
+  assert.deepEqual(empezo.map((a) => [a.canal, textoLegible(a.texto)]), [
+    ['p:p1', 'Gonzalo está revisando #Base de datos'],
+    ['general', 'Gonzalo está revisando #Base de datos de #Estudio'],
+  ]);
+  const aprobado = conRonda({ revisionDesde: '2026-12-21T11:00:00Z', resultado: 'visto_bueno', cerradaEn: '2026-12-21' }, 'aprobado');
+  assert.deepEqual(avisosDelCambio(revisando, aprobado).map((a) => a.canal), ['p:p1', 'general']);
 });
