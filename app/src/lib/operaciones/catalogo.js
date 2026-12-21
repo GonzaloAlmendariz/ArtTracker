@@ -13,6 +13,7 @@ import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
+import { MAX_ADJUNTOS, normalizarAdjuntos } from '../adjuntos.js';
 import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
@@ -1316,19 +1317,22 @@ const definiciones = [
     nombre: 'equipo.enviar_version',
     grupo: 'entregables',
     titulo: 'Enviar una versión para revisión',
-    descripcion: 'Quien tiene a cargo el producto lo envía para revisión, con el archivo de Drive si lo elige. Abre una ronda nueva.',
+    descripcion: 'Quien tiene a cargo el producto lo envía para revisión, con los archivos que subió por la app, el de Drive si lo elige y una nota. Abre una ronda nueva.',
     publica: false,
     esquema: objeto({
       proyectoId: ID, entregableId: ID,
       archivo: { type: 'object', description: 'Archivo de Drive que se envía (id, nombre, carpeta, modificado, enlace).' },
       pauta: { type: 'array', maxItems: 40, items: { type: 'object' }, description: 'Puntos de la pauta de revisión repasados.' },
+      adjuntos: { type: 'array', maxItems: MAX_ADJUNTOS, items: { type: 'object' }, description: 'Archivos subidos por la app (POST /api/archivos): id, nombre, tipo, bytes.' },
+      cambios: { type: 'string', maxLength: 1000, description: 'Nota para coordinación: qué se envía o qué cambió.' },
     }, ['proyectoId', 'entregableId']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       const personaId = yo(d, ctx) ?? falla('Falta saber quién envía', 'no_permitida');
+      if (Array.isArray(a.adjuntos) && normalizarAdjuntos(a.adjuntos).length !== a.adjuntos.length) falla('Algún archivo no se reconoce; vuelve a subirlo', 'invalida');
       if (e.estado === 'entregado' || e.estado === 'aprobado') falla('Ese producto ya está cerrado', 'conflicto');
       if (e.rondas?.length && !e.rondas.at(-1).resultado) falla('Ya hay una versión esperando revisión', 'conflicto');
-      return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null });
+      return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null, adjuntos: a.adjuntos ?? null, cambios: a.cambios ?? '' });
     },
     resumen: (a, d) => `Enviar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» para revisión`,
   },

@@ -3,6 +3,7 @@
 // devolvió con comentarios lo está corrigiendo el equipo (con los plazos
 // vencidos aparte); y las revisiones de los próximos días se ven antes de
 // que lleguen (lib/revision.js).
+import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -126,6 +127,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
           </div>
         ))}
       </dl>
+      {(grupo === 'esperando' || grupo === 'revisando') && <EntregaRecibida ronda={(entregable.rondas ?? []).at(-1)} quien={item.recibido ? null : quien} />}
       {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
         <figure className="revision-comentarios">
           <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
@@ -293,3 +295,4 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     </ViewGrid>
   );
 }
+

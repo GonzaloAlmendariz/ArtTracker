@@ -25,11 +25,11 @@ export function envioRetirable(entregable, personaId) {
   return abierta.enviadoPor === personaId;
 }
 
-export const enviarVersion = ({ proyectoId, entregableId, personaId, fecha, archivo = null, pauta = null }) => (d) => {
+export const enviarVersion = ({ proyectoId, entregableId, personaId, fecha, archivo = null, pauta = null, adjuntos = null, cambios = '' }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e) return d;
   const estadoAntes = e.estado ?? 'pendiente';
-  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: personaId, fecha, archivo })(d);
+  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: personaId, fecha, archivo, adjuntos, cambios })(d);
   if (abierto === d) return d;
   const nuevo = entregableDe(abierto, proyectoId, entregableId);
   const rondas = nuevo.rondas.map((r, i) => (i === nuevo.rondas.length - 1

@@ -154,6 +154,18 @@ async function exportData(_evt, data) {
   return true;
 }
 
+// Guardar en disco un archivo entregado con una versión (SubirArchivos.jsx).
+async function descargarArchivo(_evt, id, nombre) {
+  const r = await servidor.descargarArchivo(id);
+  if (!r.ok) return { ok: false, error: r.error };
+  const win = BrowserWindow.getFocusedWindow();
+  const limpio = String(nombre ?? '').split(/[\\/]/).pop().replace(/[\u0000-\u001f]/g, '').slice(0, 160) || 'archivo';
+  const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Guardar archivo', defaultPath: limpio });
+  if (canceled || !filePath) return { ok: false, error: 'cancelado' };
+  await writeFile(filePath, r.bytes);
+  return { ok: true };
+}
+
 async function importData() {
   const win = BrowserWindow.getFocusedWindow();
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
@@ -384,6 +396,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:servidor-usar', (_evt, valor) => servidor.usar(valor === true));
     ipcMain.handle('arttracker:servidor-olvidar', () => servidor.olvidar());
     ipcMain.handle('arttracker:servidor-pedir', (_evt, ruta, opciones) => servidor.pedir(ruta, opciones));
+    ipcMain.handle('arttracker:servidor-descargar', descargarArchivo);
     ipcMain.handle('arttracker:servidor-guardar-copia', guardarCopiaServidor);
     ipcMain.handle('arttracker:servidor-leer-copia', async () => copia().leer((await servidor.estado()).url || null));
     ipcMain.handle('arttracker:descargar-respaldo', descargarRespaldo);

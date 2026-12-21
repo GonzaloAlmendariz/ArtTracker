@@ -82,7 +82,7 @@ function resultadoDe(ronda, entregable, esUltima) {
 
 // Las versiones de un entregable, de la más reciente a la primera.
 // nombreDe(id) da el nombre de una persona (o null si ya no está).
-// Cada versión: { n, enviadoEn, sinHora, quien, archivo, cambioArchivo,
+// Cada versión: { n, enviadoEn, sinHora, quien, archivo, cambioArchivo, adjuntos,
 //   cambios: [líneas escritas], atendidas: { resueltas, total, deRonda } | null,
 //   puntualidad: texto | null, tarde, resultado: { tono, texto },
 //   enRevision: texto | null, plazoCorreccion, vigente }
@@ -111,6 +111,8 @@ export function historialDeVersiones(entregable, { nombreDe = () => null } = {})
       enviadoPor: ronda.enviadoPor ?? null,
       archivo: leerArchivo(archivoDe(i)),
       cambioArchivo: cambioDeArchivo(archivoDe(i), archivoDe(i - 1)),
+      // Los archivos que se subieron por la app con esta versión (lib/adjuntos.js).
+      adjuntos: lista(ronda.adjuntos),
       cambios: lineasDeCambios(ronda.cambios),
       atendidas,
       puntualidad: puntualidad.dias == null ? null : textoPuntualidad(puntualidad),

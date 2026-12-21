@@ -1,0 +1,68 @@
+// Archivos entregados por la app junto con una versión (21 dic). Quien tiene
+// a cargo el producto los sube desde su computadora al enviar la versión; el
+// servidor los guarda (servicios/web/src/archivos.js) y la ronda lleva la
+// lista en `adjuntos`:
+//   ronda.adjuntos: [{ id, nombre, tipo, bytes, subidoEn, subidoPor? }]
+// Distinto de ronda.archivo, que apunta a un archivo que ya está en Drive.
+//
+// Lógica pura, compartida por la app y el Worker.
+
+export const ID_ADJUNTO = /^ad-[a-z0-9]{8,32}$/;
+export const MAX_BYTES_ADJUNTO = 20 * 1024 * 1024;
+export const MAX_ADJUNTOS = 12;
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const instante = (v) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v : null);
+
+// Un nombre de archivo que se puede mostrar y usar en la descarga: sin rutas,
+// sin caracteres de control, hasta 160 caracteres.
+export function nombreDeAdjunto(valor) {
+  const base = String(valor ?? '').split(/[\\/]/).pop() ?? '';
+  // eslint-disable-next-line no-control-regex
+  return base.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160);
+}
+
+export function tamanoLegible(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  const mb = n / (1024 * 1024);
+  return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} MB`;
+}
+
+export function normalizarAdjunto(a) {
+  if (!a || typeof a !== 'object' || !ID_ADJUNTO.test(a.id ?? '')) return null;
+  const nombre = nombreDeAdjunto(a.nombre);
+  if (!nombre) return null;
+  const bytes = Number.isFinite(a.bytes) && a.bytes > 0 ? Math.round(a.bytes) : null;
+  return {
+    id: a.id,
+    nombre,
+    ...(typeof a.tipo === 'string' && a.tipo.length <= 120 ? { tipo: a.tipo } : {}),
+    ...(bytes ? { bytes } : {}),
+    ...(instante(a.subidoEn) ? { subidoEn: a.subidoEn } : {}),
+    ...(typeof a.subidoPor === 'string' && a.subidoPor ? { subidoPor: a.subidoPor } : {}),
+  };
+}
+
+// Sin repetidos y con tope.
+export function normalizarAdjuntos(valor) {
+  const vistos = new Set();
+  const salida = [];
+  for (const a of lista(valor)) {
+    const limpio = normalizarAdjunto(a);
+    if (!limpio || vistos.has(limpio.id)) continue;
+    vistos.add(limpio.id);
+    salida.push(limpio);
+    if (salida.length >= MAX_ADJUNTOS) break;
+  }
+  return salida;
+}
+
+export const urlDeAdjunto = (adjunto) => `/api/archivos/${encodeURIComponent(adjunto.id)}`;
+
+// La extensión en mayúsculas para la etiqueta del archivo (XLSX, QMD…).
+export function extensionDe(nombre) {
+  const m = String(nombre ?? '').match(/\.([a-z0-9]{1,6})$/i);
+  return m ? m[1].toUpperCase() : '';
+}

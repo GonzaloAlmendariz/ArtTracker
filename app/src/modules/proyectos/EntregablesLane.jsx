@@ -54,6 +54,7 @@ import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
+import VersionEnDrive from '../../components/VersionEnDrive.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
@@ -290,6 +291,9 @@ export default function EntregablesLane({
         role="group"
         aria-label={`Estados del ${palabra} ${entregable.nombre}; estado actual ${estado.label}`}
       >
+        {/* El equipo no cambia el estado a mano: los pasos se ven como
+            botones que no responden. Le basta el estado de arriba. */}
+        {!delEquipo && (
         <ol className="entregable-stepper">
           {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
             const esActual = paso === entregable.estado;
@@ -321,12 +325,23 @@ export default function EntregablesLane({
             );
           })}
         </ol>
+        )}
         {rondasRevision > 0 && (
           <span className="entregable-rondas">
             <span className="tnum">{rondasRevision}</span> {rondasRevision === 1 ? 'ronda de revisión' : 'rondas de revisión'}
           </span>
         )}
       </div>
+
+      {/* Lo que el equipo hace con su producto va primero: es para lo que entra. */}
+      {revision?.data && edicionEntregable?.id !== entregable.id && (
+        <AccionesDelEquipo data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
+      )}
+
+      {/* Aprobado: la versión final va a Drive (la sube coordinación; aquí se comprueba). */}
+      {revision && !soloLectura && !delEquipo && (ciclo.fase === 'visto_bueno' || ciclo.fase === 'entregado') && (
+        <VersionEnDrive data={revision.data} proyecto={proyecto} entregable={entregable} />
+      )}
 
       {revision && !soloLectura && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
         <PanelRevision
@@ -443,9 +458,6 @@ export default function EntregablesLane({
             perfilId={revision?.data?.ajustes?.miResponsableId || null}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
-          {revision?.data && (
-            <AccionesDelEquipo data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
-          )}
           <RecorridoEntregable
             entregable={entregable}
             hoy={fechaReferencia}

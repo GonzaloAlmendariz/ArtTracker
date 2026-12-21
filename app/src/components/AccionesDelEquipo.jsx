@@ -7,12 +7,14 @@
 //
 // Lectura y edición separadas: el detalle se lee arriba; cada acción es un
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import AppDateField from './AppDateField.jsx';
 import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
+import SubirArchivos from './SubirArchivos.jsx';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { entregableCerrado, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
@@ -63,9 +65,30 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
   const [archivo, setArchivo] = useState(null);
+  const [adjuntos, setAdjuntos] = useState([]);
+  const [subiendo, setSubiendo] = useState(false);
+  const [nota, setNota] = useState('');
   const [marcados, setMarcados] = useState([]);
   const [fecha, setFecha] = useState(null);
   const [motivo, setMotivo] = useState('');
+  // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
+  const [parametros, setParametros] = useSearchParams();
+  const caja = useRef(null);
+  const pideEnviar = parametros.get('enviar') === '1' && parametros.get('entregable') === entregable?.id;
+  const desplazar = useRef(false);
+  useEffect(() => {
+    if (!pideEnviar) return;
+    desplazar.current = true;
+    setAbierto('enviar');
+    setParametros((p) => { const sig = new URLSearchParams(p); sig.delete('enviar'); return sig; }, { replace: true });
+  }, [pideEnviar, setParametros]);
+  useEffect(() => {
+    if (abierto !== 'enviar' || !desplazar.current) return undefined;
+    desplazar.current = false;
+    // Tras la entrada de la sección (sus animaciones mueven el scroll).
+    const t = setTimeout(() => caja.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 450);
+    return () => clearTimeout(t);
+  }, [abierto]);
 
   if (!accion || !esVistaDelEquipo(data) || !personaId) return null;
   const suyo = productoEsDe(data, entregable, personaId);
@@ -91,8 +114,17 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
   const enviar = () => correr('enviar', [{
     op: 'equipo.enviar_version',
-    args: { ...args, ...(archivo ? { archivo } : {}), ...(pauta.length ? { pauta: pautaMarcada(pauta, marcados) } : {}) },
-  }], 'Versión enviada. Coordinación la verá en su bandeja.').then((ok) => { if (ok) { setArchivo(null); setMarcados([]); } });
+    args: {
+      ...args,
+      ...(archivo ? { archivo } : {}),
+      ...(adjuntos.length ? { adjuntos } : {}),
+      ...(nota.trim() ? { cambios: nota.trim() } : {}),
+      ...(pauta.length ? { pauta: pautaMarcada(pauta, marcados) } : {}),
+    },
+  }], adjuntos.length
+    ? `Versión enviada con ${adjuntos.length === 1 ? '1 archivo' : `${adjuntos.length} archivos`}. Coordinación la verá en su bandeja.`
+    : 'Versión enviada. Coordinación la verá en su bandeja.')
+    .then((ok) => { if (ok) { setArchivo(null); setAdjuntos([]); setNota(''); setMarcados([]); } });
   const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
   const pedirPlazo = () => {
     if (!fecha) { setError('Elige la fecha que necesitas.'); return; }
@@ -106,7 +138,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   }], o.atendidaEn ? 'Observación desmarcada.' : 'Marcada como corregida. Coordinación la confirma al revisar.');
 
   return (
-    <section className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
+    <section ref={caja} className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
       <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
 
       {porCorregir && !enEspera && (
@@ -165,11 +197,14 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {abierto === 'enviar' && (
         <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
-          <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} />
+          {/* Qué entrega, en sus palabras, antes que los archivos (dueño, 21 dic). */}
+          <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={setNota} />
+          <SubirArchivos proyecto={proyecto} entregable={entregable} value={adjuntos} onChange={setAdjuntos} onOcupado={setSubiendo} />
+          <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} label="O un archivo que ya está en Drive" />
           <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
-          <p className="acciones-equipo-ayuda">Coordinación la recibe para revisar. Mientras no la empiece, puedes retirarla.</p>
+          <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
           <div className="acciones-equipo-botones">
-            <Button label="Enviar" variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null} onClick={enviar} />
+            <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
             <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
           </div>
         </div>

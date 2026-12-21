@@ -69,3 +69,11 @@
    icono delante, así que el nombre caía en la columna del icono (0 px) y se
    leía una letra por renglón en el iPad. El nombre toma la columna ancha. */
 .hoy-fila.trabajo-sin-productos-fila { grid-template-columns: minmax(0, 1fr); }
+
+/* Un producto propio lleva «Entregar» al final de su fila (21 dic). */
+.mi-dia-fila-entregar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.mi-dia-fila-entregar > .hoy-fila { padding-right: var(--space-3); }
+.mi-dia-fila-entregar > .mi-dia-entregar { margin-right: var(--space-5); }
+@media (max-width: 767px) {
+  .mi-dia-fila-entregar > .mi-dia-entregar { margin-right: var(--space-4); }
+}

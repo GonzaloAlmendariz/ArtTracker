@@ -12,6 +12,7 @@ import { fmtCorto } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
 import VisorVersion from './VisorVersion.jsx';
+import { AdjuntosVersion } from './SubirArchivos.jsx';
 import './historial-versiones.css';
 
 const VISIBLES = 3;
@@ -82,7 +83,8 @@ export default function HistorialVersiones({
                 <>
                   {frases.length > 0
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
-                    : <p className="version-sin">{v.n === 1 ? 'Primera versión.' : 'Sin nota de lo que cambió.'}</p>}
+                    : !v.adjuntos.length && <p className="version-sin">{v.n === 1 ? 'Primera versión.' : 'Sin nota de lo que cambió.'}</p>}
+                  <AdjuntosVersion adjuntos={v.adjuntos} />
                   {(v.puntualidad || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
                       {[

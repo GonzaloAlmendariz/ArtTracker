@@ -176,3 +176,18 @@ test('usar, marcar la sincronización y olvidar la conexión', async () => {
   assert.equal(estado.usar, false);
   assert.equal(archivo(), '{}', 'la cookie se borró');
 });
+
+test('descarga un archivo entregado con la sesión y solo con un id válido', async () => {
+  const { servidor, pedidos } = montar((url) => (url.endsWith('/api/entrar')
+    ? canjeOk(url)
+    : [200, { contenido: 'x' }]));
+  assert.deepEqual(await servidor.descargarArchivo('ad-abcdef1234'), { ok: false, error: 'no_conectado' });
+  await servidor.conectar(ENLACE);
+  assert.deepEqual(await servidor.descargarArchivo('../api/datos'), { ok: false, error: 'ruta_no_permitida' });
+  const r = await servidor.descargarArchivo('ad-abcdef1234');
+  assert.equal(r.ok, true);
+  assert.equal(r.bytes.toString(), '{"contenido":"x"}');
+  const ultimo = pedidos.at(-1);
+  assert.equal(ultimo.url, `${ORIGEN}/api/archivos/ad-abcdef1234`);
+  assert.equal(ultimo.headers.cookie, COOKIE);
+});

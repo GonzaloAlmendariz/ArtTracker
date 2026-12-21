@@ -328,6 +328,24 @@ acepte un miembro de fuera del dominio (pregunta a TI).
    token de refresco vence a los 7 días. Sin verificar, Google muestra un
    aviso al dar el permiso, pero para tu propia cuenta basta con aceptarlo.
 
+## Archivos que se entregan por la app (21 dic 2026)
+
+Al enviar una versión («Enviar versión» en el producto o «Entregar» en Mi
+día), quien la tiene a cargo sube desde su computadora los archivos que
+entrega (base, script, archivo de codificación…), hasta 12 por versión y
+20 MB cada uno, con una nota opcional. Se guardan en el almacén del servidor
+(`archivos/<id>/datos` y `archivos/<id>/contenido`, en base64) y la versión
+lleva la lista en `ronda.adjuntos`. Coordinación los descarga desde Por
+revisar, el detalle del producto y el historial de versiones.
+
+- `POST /api/archivos?proyecto=<id>&entregable=<id>`: cuerpo = los bytes;
+  cabeceras `content-type` y `x-nombre` (con `encodeURIComponent`).
+- `GET /api/archivos/<id>`: siempre como descarga (`application/octet-stream`
+  y `content-disposition: attachment`), nunca se abre dentro de la app.
+- Coordinación puede siempre; el equipo, con la app abierta al equipo y solo
+  en proyectos en que participa. No pide Drive ni ninguna conexión.
+- Lo que pase de 20 MB se sube a Drive y se elige de la lista de abajo.
+
 ## Google Calendar y Meet (invitaciones de reuniones, 18 dic 2026)
 
 Al agendar una reunión (Reuniones › Otra reunión › Agendar reunión, o un

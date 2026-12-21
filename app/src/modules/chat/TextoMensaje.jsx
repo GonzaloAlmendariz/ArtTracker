@@ -15,6 +15,7 @@ import { aCargoDe, esEstado, etiquetaDeEstado, OPCIONES_ESTADO, proyectoDePregun
 import { horaDeMensaje, nombreDeAutor } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
 import { IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
+import { AdjuntosVersion } from '../../components/SubirArchivos.jsx';
 
 export default function TextoMensaje({ texto, canal, mensaje, respuestas, onResponderEstado }) {
   const { data } = useStore();
@@ -133,6 +134,9 @@ function TextoConPiezas({ texto, data }) {
   const irA = useIrA();
   const partes = useMemo(() => partesDeMensaje(texto), [texto]);
   const drives = partes.filter((p) => p.tipo === 'drive');
+  // Archivos entregados por la app que nombra el aviso: se bajan desde aquí.
+  const archivos = useMemo(() => partes.filter((p) => p.tipo === 'pieza' && p.clase === 'archivo' && /^ad-[a-z0-9]{8,32}$/.test(p.valor))
+    .map((p) => ({ id: p.valor, nombre: p.texto })), [partes]);
 
   const ir = (parte) => {
     if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) irA(ruta); return; }
@@ -150,6 +154,7 @@ function TextoConPiezas({ texto, data }) {
           if (p.tipo === 'texto') return <span key={i}><TextoConEmojis texto={p.texto} /></span>;
           if (p.tipo === 'enlace') return <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
+          if (p.clase === 'archivo') return null; // va en la lista de archivos debajo
           if (p.clase === 'persona') return <strong key={i} className="chat-pieza" data-clase="persona">{p.texto}</strong>;
           if (p.clase === 'fecha') return <span key={i} className="chat-pieza" data-clase="fecha">{p.texto}</span>;
           if (p.clase === 'estado') return <span key={i} className="chat-estado-chip" data-opcion={p.valor.split('/')[1]}>{p.texto}</span>;
@@ -175,6 +180,7 @@ function TextoConPiezas({ texto, data }) {
           );
         })}
       </p>
+      {archivos.length > 0 && <AdjuntosVersion adjuntos={archivos} compacta />}
       {drives.map((d, i) => {
         const ctx = contextoDeDrive(d.id, data?.proyectos);
         const Icono = d.clase === 'Carpeta' ? IconCarpetaDrive : IconArchivoDrive;

@@ -51,6 +51,7 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
+import { rutaArchivos } from './archivos.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
@@ -301,6 +302,10 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
   { const deChat = await rutaChat(request, env, usuario, ruta); if (deChat) return deChat; } // chat del equipo (chat.js)
   { const deNovedades = await rutaNovedades(request, env, usuario, ruta); if (deNovedades) return deNovedades; } // bandeja de novedades (novedades.js)
+  { // archivos que se entregan con una versión (archivos.js)
+    const deArchivos = await rutaArchivos(request, env, usuario, ruta, { mismoOrigen, versionVieja, identidadDe });
+    if (deArchivos) return deArchivos;
+  }
 
   if (ruta === '/api/version' && metodo === 'GET') {
     return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });
