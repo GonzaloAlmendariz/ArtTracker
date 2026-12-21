@@ -69,3 +69,19 @@ test('editor: sugiere lo suyo primero y lo que vence en la fecha elegida', () =>
   assert.deepEqual(buscando.map((o) => o.entregableId), ['e1']);
   assert.deepEqual(vencenEse({ proyectos: datos.proyectos, fecha: '2026-12-22', personas: datos.responsables }).map((v) => [v.personaId, v.entregableId]), [['u', 'e1']]);
 });
+
+import { itemsDelEditor, MAX_ITEMS_RECORDATORIO } from './chat-recordar.js';
+
+test('editor: el saludo no cambia a quién ni para cuándo; aprobado sigue abierto; tope de 20', () => {
+  const filas = sumarCosa([], { personaId: 'u', persona: 'Ulises', proyectoId: 'p1', entregableId: 'e1', nombre: 'Forms' });
+  const texto = textoDelEditor({ saludo: 'Hola @[Gabriel](persona:g), ojo con @[22 dic](fecha:2026-12-22)', fecha: '2026-12-23', fechaEtiqueta: '23 dic', filas });
+  assert.match(texto, /^\/recordar Hola Gabriel, ojo con 22 dic\n/);
+  const r = leerRecordatorio(texto, { datos });
+  assert.deepEqual(r.para, ['u']);
+  assert.equal(r.items[0].fecha, '2026-12-23');
+  const aprobado = { proyectos: [{ id: 'p', nombre: 'P', entregables: [{ id: 'a', nombre: 'A', estado: 'aprobado', responsableId: 'u' }] }] };
+  assert.equal(opcionesParaPersona({ proyectos: aprobado.proyectos, personaId: 'u' }).length, 1);
+  let muchas = [];
+  for (let i = 0; i < 30; i += 1) muchas = sumarCosa(muchas, { personaId: `x${i}`, persona: 'X', proyectoId: 'p', entregableId: `e${i}`, nombre: 'E' });
+  assert.equal(itemsDelEditor(muchas), MAX_ITEMS_RECORDATORIO);
+});

@@ -11,6 +11,7 @@
 // la de entrega de cada entregable. Lo usan el servidor y la app. Sin React.
 import { partesDeMensaje, piezaComoTexto } from './chat-piezas.js';
 import { fechaLlana } from './novedades.js';
+import { entregableCerrado } from './domain.js';
 
 export const COMANDO_RECORDAR = /^\s*\/recordar\b\s*/i;
 export const MAX_ITEMS_RECORDATORIO = 20;
@@ -183,14 +184,19 @@ export function lineaDeRecordatorio({ fecha = null, fechaEtiqueta = null, filas 
   return ISO.test(fecha ?? '') ? `Para ${piezaComoTexto('fecha', fecha, fechaEtiqueta ?? fecha)}: ${juntas}` : juntas;
 }
 
-// El mensaje completo: el saludo (opcional) y debajo la línea.
+// El mensaje completo: el saludo (opcional) y debajo la línea. Las piezas del
+// saludo van como texto: a quién, qué y para cuándo los dice solo el editor
+// (una fecha o una persona en el saludo cambiaba el recordatorio).
 export function textoDelEditor({ saludo = '', ...resto }) {
   const linea = lineaDeRecordatorio(resto);
-  const arriba = String(saludo ?? '').trim();
+  const arriba = partesDeMensaje(String(saludo ?? ''))
+    .map((p) => (p.tipo === 'texto' ? p.texto : p.tipo === 'pieza' ? p.texto : p.url ?? ''))
+    .join('').trim();
   return `/recordar ${[arriba, linea].filter(Boolean).join('\n')}`;
 }
 
-const abiertoEnt = (e) => !['aprobado', 'entregado'].includes(e?.estado) && !e?.noAplica;
+// Abierto mientras no se entregó (uno aprobado aún puede faltar enviarlo).
+const abiertoEnt = (e) => !entregableCerrado(e);
 
 // Lo que conviene ofrecer para una persona: sus entregables abiertos (los que
 // vencen en la fecha elegida primero, luego por fecha) y, al buscar, también
@@ -232,8 +238,15 @@ export function vencenEse({ proyectos = [], fecha = null, personas = [] }) {
   return salida;
 }
 
-// Suma una cosa a la persona (creando su fila si falta), sin repetir.
+// Cuántas cosas cuenta el servidor: cada persona sin nada vale una.
+export const itemsDelEditor = (filas) => lista(filas).reduce((n, f) => n + Math.max(lista(f.cosas).length, 1), 0);
+
+// Suma una cosa a la persona (creando su fila si falta), sin repetir y sin
+// pasar de MAX_ITEMS_RECORDATORIO (lo que el servidor guarda).
 export function sumarCosa(filas, { personaId, persona, ...cosa }) {
+  const fila0 = lista(filas).find((f) => f.personaId === personaId);
+  const suma = !fila0 ? 1 : cosa.proyectoId && lista(fila0.cosas).length ? 1 : 0;
+  if (itemsDelEditor(filas) + suma > MAX_ITEMS_RECORDATORIO) return filas;
   const lista2 = lista(filas).map((f) => ({ ...f, cosas: [...lista(f.cosas)] }));
   let fila = lista2.find((f) => f.personaId === personaId);
   if (!fila) { fila = { personaId, nombre: persona, cosas: [] }; lista2.push(fila); }
