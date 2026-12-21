@@ -2027,6 +2027,8 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .acts-inspector-micros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 .acts-inspector-micros li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .acts-inspector-micros li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Una observación se lee entera. */
+.acts-inspector-observaciones li > span { white-space: normal; overflow-wrap: anywhere; }
 .acts-inspector-micros small { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
 
 /* Fase sin macros: zona que invita a crear o a soltar una macro. */

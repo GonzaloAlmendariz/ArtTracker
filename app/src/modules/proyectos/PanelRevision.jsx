@@ -14,7 +14,7 @@ import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
 import { cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
-import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
+import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.js';
 import { IconCita, IconEditar, IconHecha, IconPendiente } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
@@ -47,7 +47,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };
   const nombre = entregable.nombre;
   const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
-  const alargue = devolviendo && plazo ? textoDeAlargue(alargaConLaRonda(data, proyecto.id, entregable.id, plazo)) : null;
+  const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
   const pendientes = verificar && !verificar.soloLectura ? verificar.observaciones.filter((o) => o.estado === 'pendiente').length : 0;
   const ultima = rondas.at(-1);
   const quien = (ronda) => (ronda.enviadoPor ? personaDe(ronda.enviadoPor)?.nombre ?? 'Alguien que ya no está en el equipo' : null);
@@ -67,8 +67,8 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
 
   const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos']) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID });
   const empezar = () => mutate(mut.empezarRevision(ids));
-  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a «${nombre}»`, 'revision-visto-bueno', ['proyectos', 'micros']);
-  const reenviado = () => accion(mut.recibirParaRevision(ids), `«${nombre}» vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
+  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros']);
+  const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
   const marcar = (observacion) => mutate(mut.marcarObservacion({
     ...ids, ronda: verificar.ronda, observacionId: observacion.id, estado: observacion.estado === 'resuelta' ? 'pendiente' : 'resuelta',
   }));
@@ -76,7 +76,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const devolver = () => {
     if (!escritas.length || !plazo) return;
     accion(devolverYAlargar({ ...ids, observaciones: escritas, plazo }),
-      `«${nombre}» vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
+      `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
     cancelarDevolucion();
   };
 

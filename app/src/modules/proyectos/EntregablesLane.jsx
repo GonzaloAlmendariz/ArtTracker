@@ -272,8 +272,9 @@ export default function EntregablesLane({
           </p>
         </header>
         {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
-            para «Lo entregué otro día» o mover la fecha. */}
-        {!soloLectura && !entregableCerrado(entregable) && (() => {
+            para «Lo entregué otro día» o mover la fecha. No mientras se revisa
+            o se corrige (21 dic): ahí toca el visto bueno, no la entrega. */}
+        {!soloLectura && !entregableCerrado(entregable) && !FASES_CON_PANEL.has(ciclo.fase) && (() => {
           const item = {
             clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
             lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
