@@ -111,6 +111,23 @@ export function alargaConLaRonda(data, proyectoId, entregableId, plazo) {
   return { kind: 'macro', id: macro.id, nombre: macro.nombre, fin: plazo, macro: null };
 }
 
+// Lo que va entre la revisión y el envío (una versión final) y quedaría antes
+// de la revisión siguiente: pasa a después de ella, sin pasar del día en que
+// termina el envío, se mueva este o no. Una fecha oficial no se mueve.
+function intermediasMovidas(vuelta, alargue) {
+  if (!vuelta?.antesDelEnvio) return [];
+  const { pasos, revision, siguiente } = vuelta;
+  const tope = alargue?.kind === 'micro' ? alargue.fin : rangoMicro(pasos.at(-1)).fin;
+  return pasos.slice(pasos.indexOf(revision) + 1, -1)
+    .filter((mi) => mi.estado !== 'hecha' && !esOficial(mi) && mi.fecha < siguiente.fecha)
+    .map((mi) => {
+      const seguida = rangoMicro({ ...mi, fecha: siguiente.fecha }).fin <= tope;
+      const fecha = seguida ? siguiente.fecha : inicioParaTerminar(tope, mi.dias ?? 1);
+      return { id: mi.id, nombre: mi.nombre, fecha, fin: rangoMicro({ ...mi, fecha }).fin, antes: mi.fecha };
+    })
+    .filter((mi) => mi.fecha > mi.antes);
+}
+
 export function textoDeAlargue(alargue) {
   if (!alargue) return null;
   if (alargue.kind === 'macro') return `La macro "${alargue.nombre}" se alarga hasta el ${fmtCorto(alargue.fin)}`;
@@ -120,11 +137,13 @@ export function textoDeAlargue(alargue) {
 // Todo lo que cambia en el plan con ese plazo, para decirlo antes de devolver.
 export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = hoyISO()) {
   const vuelta = vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia);
-  const alargue = textoDeAlargue(alargaConLaRonda(data, proyectoId, entregableId, plazo));
-  if (!vuelta) return alargue;
+  const alargue = alargaConLaRonda(data, proyectoId, entregableId, plazo);
+  if (!vuelta) return textoDeAlargue(alargue);
   const { subsanacion, siguiente } = vuelta;
   const nuevas = `Se agregan al plan "${subsanacion.nombre}", hasta el ${fmtCorto(rangoMicro(subsanacion).fin)}, y "${siguiente.nombre}", el ${fmtCorto(siguiente.fecha)}`;
-  return alargue && vuelta.antesDelEnvio ? `${nuevas}. ${alargue}` : nuevas;
+  if (!vuelta.antesDelEnvio) return nuevas;
+  const movidas = intermediasMovidas(vuelta, alargue).map((mi) => textoDeAlargue({ ...mi, kind: 'micro' }));
+  return [nuevas, ...movidas, textoDeAlargue(alargue)].filter(Boolean).join('. ');
 }
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
@@ -144,12 +163,10 @@ export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', o
       ? mut.updMacro(macro.id, { fin: vuelta.siguiente.fecha }, motivo)(conVuelta) : conVuelta;
   }
   const alargue = alargaConLaRonda(conVuelta, proyectoId, entregableId, plazoFinal);
-  if (!alargue) return conVuelta;
-  if (alargue.kind === 'macro') return mut.updMacro(alargue.id, { fin: alargue.fin }, motivo)(conVuelta);
-  // Lo que va entre la revisión y el envío (una versión final) también pasa al plazo.
-  const intermedias = vuelta ? vuelta.pasos.slice(vuelta.pasos.indexOf(vuelta.revision) + 1, -1) : [];
-  const conIntermedias = intermedias.reduce((x, mi) => (mi.estado !== 'hecha' && rangoMicro(mi).fin < plazoFinal
-    ? mut.updMicro(mi.id, { fecha: inicioParaTerminar(plazoFinal, mi.dias ?? 1) }, motivo)(x) : x), conVuelta);
+  const conIntermedias = intermediasMovidas(vuelta, alargue)
+    .reduce((x, mi) => mut.updMicro(mi.id, { fecha: mi.fecha }, motivo)(x), conVuelta);
+  if (!alargue) return conIntermedias;
+  if (alargue.kind === 'macro') return mut.updMacro(alargue.id, { fin: alargue.fin }, motivo)(conIntermedias);
   const conMicro = mut.updMicro(alargue.id, { fecha: alargue.fecha }, motivo)(conIntermedias);
   return alargue.macro ? mut.updMacro(alargue.macro.id, { fin: alargue.macro.fin }, motivo)(conMicro) : conMicro;
 };

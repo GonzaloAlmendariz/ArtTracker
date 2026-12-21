@@ -170,3 +170,28 @@ test('con visto bueno al equipo no le queda nada: enviar al cliente es de coordi
   const c = correr(delEquipo, enviar('21'), devolver('21', '2026-12-22'), enviar('22'), aprobar);
   assert.ok(plan(c).every((linea) => linea.endsWith('hecha')), plan(c).join('; '));
 });
+
+test('lo que va entre la revisión y el envío pasa a después de la revisión 2 aunque el envío no se mueva', () => {
+  const conFinal = (clase) => {
+    const d = base({ clase });
+    d.macros[0].fin = '2026-12-30';
+    d.proyectos[0].entregables[0].fecha = '2026-12-30';
+    d.micros = d.micros.map((mi) => (mi.id === 'env' ? { ...mi, fecha: '2026-12-30', predecesoraClave: 'micro:fin' } : mi));
+    d.micros.push(micro('fin', 'Versión final de la base', '2026-12-23', ['prac'], { predecesoraClave: 'micro:rev' }));
+    return correr(d, enviar('21'), empezar('22'));
+  };
+  const fecha = (d, id) => d.micros.find((mi) => mi.id === id).fecha;
+  for (const clase of ['interno', 'cliente']) {
+    const d = devolver('22', '2026-12-28')(conFinal(clase));
+    assert.equal(d.micros.find((mi) => mi.nombre.startsWith('Revisión 2')).fecha, '2026-12-29');
+    assert.equal(fecha(d, 'fin'), '2026-12-29');
+    assert.equal(fecha(d, 'env'), '2026-12-30');
+  }
+  assert.match(textoDeDevolucion(conFinal('interno'), PID, 'e1', '2026-12-28', '2026-12-22'),
+    /\. La micro "Versión final de la base" pasa a terminar el 29 dic$/);
+  // Con un plazo que no la alcanza, no se mueve.
+  assert.equal(fecha(devolver('22', '2026-12-22')(conFinal('interno')), 'fin'), '2026-12-23');
+  // Si el envío también se alarga, termina el mismo día que él.
+  const larga = devolver('22', '2026-12-31')(conFinal('interno'));
+  assert.deepEqual([fecha(larga, 'fin'), fecha(larga, 'env')], ['2026-12-31', '2026-12-31']);
+});
