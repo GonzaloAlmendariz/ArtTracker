@@ -19,12 +19,12 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import { entregableCerrado, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
-import { productoEsDe } from '../lib/que-te-toca.js';
+import { avisoDeEntrega, productoEsDe } from '../lib/que-te-toca.js';
 import { rondaAbierta } from '../lib/revision.js';
 import { envioRetirable } from '../lib/revision-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
 import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
-import { IconHecha, IconPendiente } from '../lib/icons.js';
+import { IconEstadoPorVencer as IconReloj, IconHecha, IconPendiente } from '../lib/icons.js';
 import './acciones-del-equipo.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -97,6 +97,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const enEspera = Boolean(rondaAbierta(entregable));
   const retirable = envioRetirable(entregable, personaId);
   const porCorregir = rondaPorCorregir(entregable);
+  const aviso = avisoDeEntrega(entregable, hoy);
   const pauta = pautaDeEntregable(data, entregable);
   const args = { proyectoId: proyecto.id, entregableId: entregable.id };
 
@@ -140,6 +141,11 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   return (
     <section ref={caja} className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
       <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
+      {aviso && (
+        <p className="acciones-equipo-plazo" data-vencido={aviso.dias < 0 || undefined}>
+          <IconReloj aria-hidden="true" />{aviso.texto}
+        </p>
+      )}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -204,7 +210,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
           <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
           <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
           <div className="acciones-equipo-botones">
-            <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
+            <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
             <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
           </div>
         </div>
