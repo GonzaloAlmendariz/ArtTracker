@@ -1,8 +1,8 @@
 // Panel de revisión bajo un entregable (dueño, 2 oct 2026: «si voy a revisión
 // se abre algo profesional abajo para ello»). Aparece mientras el producto
-// espera tu revisión, está en tus manos o el equipo lo corrige. A la izquierda,
-// las rondas; a la derecha, lo observado en la última devolución (que verificas
-// punto por punto cuando vuelve) y lo que toca hacer según de quién es el turno.
+// espera tu revisión, está en tus manos o el equipo lo corrige: en qué va, lo
+// que llegó, lo observado en la última devolución (que verificas punto por
+// punto cuando vuelve) y lo que toca hacer según de quién es el turno.
 // Usa el mismo ciclo que Panorama › Por revisar (lib/revision.js).
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -119,7 +119,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
 
         {/* Lo que llegó con la versión: se revisa aquí mismo, sin bajar al historial. */}
         {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && ultima && (
-          <EntregaRecibida ronda={ultima} quien={quien(ultima)} />
+          <EntregaRecibida ronda={ultima} quien={quien(ultima)} plana />
         )}
 
         {verificar && verificar.observaciones.length > 0 && (
@@ -188,11 +188,11 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             </footer>
           </form>
         ) : (
-          <div className="revision-panel-acciones">
+          <div className="revision-panel-acciones" data-principales>
             {ciclo.fase === 'listo' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={empezar} />}
             {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && (
               <>
-                <Button label="Devolver con observaciones" variant="secondary" size="sm" onClick={() => onDevolviendo(true)} />
+                <Button label="Devolver" variant="secondary" size="sm" onClick={() => onDevolviendo(true)} />
                 <Button label={pendientes ? `Dar visto bueno (${pendientes} sin verificar)` : 'Dar visto bueno'} variant="primary" size="sm"
                   icon={<IconHecha aria-hidden="true" />} onClick={vistoBueno} />
               </>

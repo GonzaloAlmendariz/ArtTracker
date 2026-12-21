@@ -131,13 +131,13 @@ function Etiqueta({ nombre }) {
 // Lo que llegó con una versión: la nota de quien la envió y sus archivos, en
 // una sola caja. Para coordinación al revisar (Por revisar y el panel de
 // revisión del producto).
-export function EntregaRecibida({ ronda, quien = null }) {
+export function EntregaRecibida({ ronda, quien = null, plana = false }) {
   const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
   const archivos = lista(ronda?.adjuntos);
   if (!nota && !archivos.length) return null;
   return (
-    <section className="entrega-recibida" aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
-      <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>
+    <section className="entrega-recibida" data-plana={plana || undefined} aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
+      {!plana && <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>}
       {nota && <p className="entrega-recibida-nota">{nota}</p>}
       <AdjuntosVersion adjuntos={archivos} compacta />
     </section>

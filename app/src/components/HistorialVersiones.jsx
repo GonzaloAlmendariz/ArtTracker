@@ -19,7 +19,7 @@ import './historial-versiones.css';
 const VISIBLES = 3;
 
 export default function HistorialVersiones({
-  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
+  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '', soloAnteriores = false,
 }) {
   const [viendo, setViendo] = useState(null);
   const store = useStoreOpcional();
@@ -27,7 +27,9 @@ export default function HistorialVersiones({
   const [editando, setEditando] = useState(null);
   const [borrador, setBorrador] = useState('');
   const [verTodas, setVerTodas] = useState(false);
-  const versiones = historialDeVersiones(entregable, { nombreDe });
+  const todas = historialDeVersiones(entregable, { nombreDe });
+  // La más reciente va primero; se omite si ya se ve en la revisión.
+  const versiones = soloAnteriores ? todas.slice(1) : todas;
   if (!versiones.length) return null;
   const visibles = verTodas ? versiones : versiones.slice(0, VISIBLES);
   const largo = borrador.trim().length;
@@ -46,7 +48,7 @@ export default function HistorialVersiones({
 
   return (
     <section className={`versiones ${className}`.trim()} aria-label={`Versiones de ${entregable.nombre}`}>
-      <h4 className="micro-label">Versiones</h4>
+      <h4 className="micro-label">{soloAnteriores ? (versiones.length > 1 ? 'Versiones anteriores' : 'Versión anterior') : 'Versiones'}</h4>
       <ol className="versiones-lista">
         {visibles.map((v) => {
           const frases = frasesDeCambio(v);
@@ -86,7 +88,7 @@ export default function HistorialVersiones({
                   {frases.length > 0
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
                     : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
-                  <AdjuntosVersion adjuntos={v.adjuntos} />
+                  <AdjuntosVersion adjuntos={v.adjuntos} compacta />
                   {(v.puntualidad || fuera || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
                       {[

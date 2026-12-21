@@ -43,7 +43,7 @@ const ESCENARIOS = {
   async devolver(pagina) {
     await abrirProyecto(pagina, 'insumos-entregables');
     const li = entregable(pagina, 'Reporte de control de calidad');
-    await li.getByRole('button', { name: 'Devolver con observaciones' }).click();
+    await li.getByRole('button', { name: 'Devolver', exact: true }).click();
     await pagina.keyboard.type('Separar los rechazos por motivo');
     await pagina.waitForTimeout(400);
     return { raiz: 'form.devolucion', zona: li.locator('.revision-panel') };

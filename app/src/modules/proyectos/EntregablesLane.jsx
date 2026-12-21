@@ -257,52 +257,55 @@ export default function EntregablesLane({
   const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
   const renderInspector = (entregable) => {
     const { temporal, estado, indiceActual, ciclo } = vistaDe(entregable);
+    const aCargo = responsablesDeEntregable(entregable).map((id) => personaDe(id)).filter(Boolean);
+    const nuevaFecha = !entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha ? temporal.plazo.fecha : null;
+    const avances = avancesDe(proyecto, entregable.id);
+    const avanceDe = entregable.avanceDe ? proyecto.entregables.find((item) => item.id === entregable.avanceDe) : null;
     const conPanel = revision && !soloLectura && !delEquipo && FASES_CON_PANEL.has(ciclo.fase);
     // Con una sola versión, sus archivos ya están arriba (en la revisión o en
     // la versión aprobada). Si apunta a un archivo de Drive, se ve en Versiones.
     const unica = entregable.rondas?.length === 1 ? entregable.rondas[0] : null;
     const yaArriba = Boolean(unica) && !unica.archivo && !soloLectura && !delEquipo && Boolean(revision)
       && ((conPanel && ciclo.fase !== 'comentarios') || (['visto_bueno', 'entregado'].includes(ciclo.fase) && unica.adjuntos?.length > 0));
+    // Con varias, la que se revisa ya está arriba: abajo van solo las anteriores.
+    const enRevisionArriba = conPanel && ciclo.fase !== 'comentarios' && entregable.rondas?.length > 1 && !entregable.rondas.at(-1).archivo;
     return (
       <aside id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
         <header className="entregables-inspector-cabeza">
-          <span className="micro-label">{estado.label}</span>
           <h3>{entregable.nombre}</h3>
-          <p className="tnum">
+          <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
             <time dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
-            {temporal.texto && <span> · {temporal.texto}</span>}
+            {/* Con una nueva fecha de corrección, cuánto falta va con esa fecha. */}
+            {temporal.texto && !nuevaFecha && <span>{temporal.texto}</span>}
+            <span>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno'}</span>
+          </p>
+          {nuevaFecha && (
+            <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
+              <span>Nueva fecha: {fmtSegunAnio(nuevaFecha, fechaReferencia)}</span>
+              {temporal.texto && <span>{temporal.texto}</span>}
+            </p>
+          )}
+          <p className="entregables-inspector-quien">
+            <PeopleGroup people={aCargo} limit={3} empty={null} />
+            <span>
+              {aCargo.map((persona) => persona.nombre).join(', ') || 'Sin responsable'}
+              {entregable.encargadoEntregaId && <small>Lo entrega {personaDe(entregable.encargadoEntregaId)?.nombre ?? 'alguien que ya no está en el equipo'}</small>}
+            </span>
           </p>
         </header>
-        {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
-            para «Lo entregué otro día» o mover la fecha. No mientras se revisa
-            o se corrige (21 dic): ahí toca el visto bueno, no la entrega. */}
-        {!soloLectura && !entregableCerrado(entregable) && !FASES_CON_PANEL.has(ciclo.fase) && (() => {
-          const item = {
-            clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
-            lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
-          };
-          return (
-            <div className="entregables-inspector-rapido hoy-li-rapido">
-              <span className="entregables-inspector-rapido-texto">¿Ya lo entregaste?</span>
-              <AccionesRapidas item={item} ctl={cierreRapido} hoy={hoyCierre} />
-              <FechaRapida item={item} ctl={cierreRapido} hoy={hoyCierre} />
-            </div>
-          );
-        })()}
       <div
         className="entregable-ciclo"
         role="group"
         aria-label={`Estados del ${palabra} ${entregable.nombre}; estado actual ${estado.label}`}
       >
-        {/* El equipo no cambia el estado a mano: los pasos se ven como
-            botones que no responden. Le basta el estado de arriba. */}
-        {!delEquipo && (
+        {/* Una línea con los cinco estados, igual para todos; el equipo la lee
+            y coordinación además cambia el estado desde ella. */}
         <ol className="entregable-stepper">
           {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
             const esActual = paso === entregable.estado;
             return (
               <li key={paso}>
-                {soloLectura ? (
+                {soloLectura || delEquipo ? (
                   <span className="entregable-paso" data-tono={paso} data-actual={esActual || undefined}
                     data-recorrido={indice < indiceActual || undefined} aria-current={esActual ? 'step' : undefined}>
                     {ESTADO_ENTREGABLE[paso].label}
@@ -328,8 +331,24 @@ export default function EntregablesLane({
             );
           })}
         </ol>
-        )}
       </div>
+
+        {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
+            para «Lo entregué otro día» o mover la fecha. No mientras se revisa
+            o se corrige (21 dic): ahí toca el visto bueno, no la entrega. */}
+        {!soloLectura && !entregableCerrado(entregable) && !FASES_CON_PANEL.has(ciclo.fase) && (() => {
+          const item = {
+            clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
+            lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
+          };
+          return (
+            <div className="entregables-inspector-rapido hoy-li-rapido">
+              <span className="entregables-inspector-rapido-texto">¿Ya lo entregaste?</span>
+              <AccionesRapidas item={item} ctl={cierreRapido} hoy={hoyCierre} />
+              <FechaRapida item={item} ctl={cierreRapido} hoy={hoyCierre} />
+            </div>
+          );
+        })()}
 
       {/* Lo que el equipo hace con su producto va primero: es para lo que entra. */}
       {revision?.data && edicionEntregable?.id !== entregable.id && (
@@ -360,59 +379,26 @@ export default function EntregablesLane({
                     role="region"
           aria-label={`Detalle de ${entregable.nombre}`}
         >
-          {/* Detalle de lectura: se lee aquí; editar es el lápiz. La
-              fecha y de dónde sale ya se ven arriba, no se repiten. */}
-          <dl className="entregable-ficha">
-            <div>
-              <dt>Para quién</dt>
-              <dd>
-                <strong>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno'}</strong>
-                <span>{delEquipo
-                  ? (claseDe(entregable) === 'cliente' ? 'Pasa antes por coordinación' : 'Para coordinación')
-                  : (claseDe(entregable) === 'cliente' ? 'Pasa antes por tu revisión' : 'Para tu revisión')}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>A cargo</dt>
-              <dd className="entregable-ficha-personas">
-                <PeopleGroup
-                  people={responsablesDeEntregable(entregable).map((id) => personaDe(id)).filter(Boolean)}
-                  limit={3}
-                  empty={null}
-                />
-                <span className="entregable-ficha-texto">
-                  <strong>{responsablesDeEntregable(entregable).map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ') || 'Sin responsable'}</strong>
-                  {entregable.encargadoEntregaId && <span>Lo entrega {personaDe(entregable.encargadoEntregaId)?.nombre ?? 'alguien que ya no está en el equipo'}</span>}
-                </span>
-              </dd>
-            </div>
-            {/* El plazo de la entrega ya está bajo el título (18 dic): aquí va la
-                nueva fecha de una corrección. */}
-            {!entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha && (
-              <div data-vencido={temporal.vencido || undefined}>
-                <dt>Nueva fecha</dt>
-                <dd>
-                  <strong className="tnum">{fmtSegunAnio(temporal.plazo.fecha, fechaReferencia)}</strong>
-                  <span>{temporal.texto}</span>
-                </dd>
-              </div>
-            )}
-            {entregable.avanceDe && proyecto.entregables.some((item) => item.id === entregable.avanceDe) && (
-              <div>
-                <dt>Avance de</dt>
-                <dd><strong>{proyecto.entregables.find((item) => item.id === entregable.avanceDe).nombre}</strong></dd>
-              </div>
-            )}
-            {avancesDe(proyecto, entregable.id).length > 0 && (
-              <div>
-                <dt>Avances</dt>
-                <dd>
-                  <strong>{resumenDeAvances(avancesDe(proyecto, entregable.id), fechaReferencia)}</strong>
-                  <span>{avancesDe(proyecto, entregable.id).map((item) => item.nombre).join(', ')}</span>
-                </dd>
-              </div>
-            )}
-          </dl>
+          {/* La fecha, para quién es y quién lo hace ya van bajo el título. */}
+          {(avanceDe || avances.length > 0) && (
+            <dl className="entregable-ficha">
+              {avanceDe && (
+                <div>
+                  <dt>Avance de</dt>
+                  <dd><strong>{avanceDe.nombre}</strong></dd>
+                </div>
+              )}
+              {avances.length > 0 && (
+                <div>
+                  <dt>Avances</dt>
+                  <dd>
+                    <strong>{resumenDeAvances(avances, fechaReferencia)}</strong>
+                    <span>{avances.map((item) => item.nombre).join(', ')}</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
           {!yaArriba && (
             <HistorialVersiones
               key={`versiones-${proyecto.id}:${entregable.id}`}
@@ -422,6 +408,7 @@ export default function EntregablesLane({
               mutate={mutate}
               perfilId={revision?.data?.ajustes?.miResponsableId || null}
               nombreDe={(id) => personaDe(id)?.nombre ?? null}
+              soloAnteriores={enRevisionArriba}
             />
           )}
           <ConversacionEntregable
@@ -450,9 +437,9 @@ export default function EntregablesLane({
                 ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null
                   : delEquipo && yo && productoEsDe(revision?.data ?? store?.data, entregable, yo) ? rondaPorCorregir(entregable)?.n ?? null : null}
               />
+              <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
             </div>
           </details>
-          <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
         </div>
       )}

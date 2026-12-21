@@ -142,7 +142,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   if (cerrado && !enEspera && !hecho && !error) return null;
   return (
     <section ref={caja} className="acciones-equipo" aria-labelledby={`acciones-equipo-${entregable.id}`}>
-      <h4 className="micro-label" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
+      <h4 className="sr-only" id={`acciones-equipo-${entregable.id}`}>Acciones</h4>
       {aviso && (
         <p className="acciones-equipo-plazo" data-vencido={aviso.dias < 0 || undefined}>
           <IconReloj aria-hidden="true" />{aviso.texto}
