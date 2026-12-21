@@ -136,8 +136,8 @@ export function EntregaRecibida({ ronda, quien = null }) {
   const archivos = lista(ronda?.adjuntos);
   if (!nota && !archivos.length) return null;
   return (
-    <section className="entrega-recibida" aria-label={quien ? `Lo que envió ${quien}` : 'Lo que llegó'}>
-      <span className="subir-archivos-titulo">{quien ? `Lo que envió ${quien}` : 'Lo que llegó'}</span>
+    <section className="entrega-recibida" aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
+      <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>
       {nota && <p className="entrega-recibida-nota">{nota}</p>}
       <AdjuntosVersion adjuntos={archivos} compacta />
     </section>
