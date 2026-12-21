@@ -4,7 +4,8 @@
 // misma receta: HTML y CSS con los tokens de datos, sin librerías, con una
 // tabla para lectores de pantalla, la cifra en palabras y sin animación.
 // Los datos salen de lib/graficos-trabajo.js.
-import { diffDays, fmtCorto } from '../lib/domain.js';
+import { fmtCorto } from '../lib/domain.js';
+import { posicionesDelCamino } from '../lib/graficos-trabajo.js';
 import './graficos-trabajo.css';
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -36,19 +37,23 @@ export const TRAMOS_CAMINO = Object.freeze({
 // camino: caminoDeEntregable(data, entregable, hoy)
 export function CaminoEntregable({ camino, nombre, className = '' }) {
   if (!camino || !camino.tramos.length) return null;
-  const total = Math.max(1, diffDays(camino.desde, camino.hasta));
-  const pct = (fecha) => Math.min(100, Math.max(0, (diffDays(camino.desde, fecha) / total) * 100));
-  const pos = (fecha) => `${pct(fecha)}%`;
+  const { tramos: lugares, versiones, finDelDia } = posicionesDelCamino(camino);
+  const enHoy = camino.hoy ? finDelDia(camino.hoy) : null;
   // Una etiqueta junto a un borde se alinea hacia adentro para no salirse.
-  const borde = (fecha) => (pct(fecha) < 5 ? 'inicio' : pct(fecha) > 95 ? 'fin' : undefined);
-  const ancho = (t) => `${Math.max(0.8, (Math.max(diffDays(t.desde, t.hasta), 0.5) / total) * 100)}%`;
-  const versiones = camino.marcas.filter((m) => m.tipo === 'version');
+  const borde = (en) => (en < 5 ? 'inicio' : en > 95 ? 'fin' : undefined);
   const pactada = camino.marcas.find((m) => m.tipo === 'pactada');
+  // La entrega que cierra la barra se dice en su extremo; si ya pasó, va como
+  // marca dentro de la barra y con su fecha en la leyenda.
+  const entregaAlFinal = pactada?.fecha === camino.hasta;
+  // Con una sola versión, su número no dice nada.
+  const versionesVisibles = versiones.length > 1 ? versiones : [];
+  const verTextoHoy = camino.hoy && camino.hoy !== camino.hasta && camino.hoy !== camino.desde && versionesVisibles.every((v) => Math.abs(v.en - enHoy) > 8);
+  const diaDelEje = (fecha) => (fecha === camino.hoy ? 'Hoy' : fmtCorto(fecha));
   const usados = Object.keys(TRAMOS_CAMINO).filter((tipo) => camino.dias[tipo] > 0);
   const resumen = `${nombre ? `${nombre}: ` : ''}${usados.map((tipo) => `${TRAMOS_CAMINO[tipo].toLowerCase()} ${dias(camino.dias[tipo])}`).join(', ')}; ${contar(camino.versiones, 'versión', 'versiones')}.`;
   return (
     <figure className={`camino ${className}`.trim()}>
-      <figcaption className="micro-label">Camino</figcaption>
+      <figcaption className="micro-label">Tiempo en cada etapa</figcaption>
       <div className="camino-pista" role="img" aria-label={resumen}>
         {camino.tramos.map((t, i) => (
           <span
@@ -56,36 +61,35 @@ export function CaminoEntregable({ camino, nombre, className = '' }) {
             className="camino-tramo"
             data-tipo={t.tipo}
             data-abierto={t.abierto || undefined}
-            style={{ left: pos(t.desde), width: ancho(t) }}
+            style={{ left: `${lugares[i].desde}%`, width: `${lugares[i].hasta - lugares[i].desde}%` }}
             title={`${TRAMOS_CAMINO[t.tipo]}: del ${fmtCorto(t.desde)} al ${fmtCorto(t.hasta)}${t.abierto ? ' (sigue)' : ''}, ${dias(t.dias)}`}
           />
         ))}
-        {pactada && (
-          <span className="camino-marca is-pactada" style={{ left: pos(pactada.fecha) }} title={`Fecha pactada: ${fmtCorto(pactada.fecha)}`} />
+        {pactada && !entregaAlFinal && (
+          <span className="camino-marca is-pactada" style={{ left: `${finDelDia(pactada.fecha)}%` }} title={`Fecha de entrega: ${fmtCorto(pactada.fecha)}`} />
         )}
-        {camino.hoy && <span className="camino-marca is-hoy" style={{ left: pos(camino.hoy) }} title="Hoy" />}
       </div>
-      <div className="camino-versiones" aria-hidden="true">
-        {versiones.map((v) => (
-          <span key={v.n} className="camino-version" data-borde={borde(v.fecha)} style={{ left: pos(v.fecha) }} title={`Versión ${v.n}: ${fmtCorto(v.fecha)}`}>V{v.n}</span>
+      {(versionesVisibles.length > 0 || verTextoHoy) && <div className="camino-versiones" aria-hidden="true">
+        {versionesVisibles.map((v) => (
+          <span key={v.n} className="camino-version" data-borde={borde(v.en)} style={{ left: `${v.en}%` }} title={`Versión ${v.n}: ${fmtCorto(v.fecha)}`}>V{v.n}</span>
         ))}
-        {camino.hoy && camino.hoy !== camino.hasta && versiones.every((v) => Math.abs(pct(v.fecha) - pct(camino.hoy)) > 8) && (
-          <span className="camino-version is-hoy" data-borde={borde(camino.hoy)} style={{ left: pos(camino.hoy) }}>Hoy</span>
+        {verTextoHoy && (
+          <span className="camino-version is-hoy" data-borde={borde(enHoy)} style={{ left: `${enHoy}%` }}>Hoy</span>
         )}
-      </div>
+      </div>}
       <div className="camino-ejes tnum" aria-hidden="true">
-        <span>{fmtCorto(camino.desde)}</span>
-        <span>{camino.hoy === camino.hasta ? 'Hoy' : fmtCorto(camino.hasta)}</span>
+        <span>{diaDelEje(camino.desde)}</span>
+        <span>{entregaAlFinal ? `Entrega: ${diaDelEje(camino.hasta).toLowerCase()}` : diaDelEje(camino.hasta)}</span>
       </div>
       <ul className="camino-leyenda" aria-hidden="true">
         {usados.map((tipo) => (
           <li key={tipo}><i data-tipo={tipo} />{TRAMOS_CAMINO[tipo]} <span className="tnum">{dias(camino.dias[tipo])}</span></li>
         ))}
-        {pactada && <li><i className="is-pactada" />Fecha pactada <span className="tnum">{fmtCorto(pactada.fecha)}</span></li>}
+        {pactada && !entregaAlFinal && <li><i className="is-pactada" />Fecha de entrega <span className="tnum">{fmtCorto(pactada.fecha)}</span></li>}
       </ul>
       <TablaOculta
-        titulo={`Camino${nombre ? ` de ${nombre}` : ''}`}
-        columnas={['Tramo', 'Desde', 'Hasta', 'Días']}
+        titulo={`Tiempo en cada etapa${nombre ? ` de ${nombre}` : ''}`}
+        columnas={['Etapa', 'Desde', 'Hasta', 'Días']}
         filas={camino.tramos.map((t) => [TRAMOS_CAMINO[t.tipo], fmtCorto(t.desde), t.abierto ? 'Sigue' : fmtCorto(t.hasta), t.dias])}
       />
     </figure>

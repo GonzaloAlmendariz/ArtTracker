@@ -5,7 +5,7 @@
 // antes y después de cada guardado y publica estas líneas en el chat
 // (servicios/web/src/chat-avisos.js). Sin React.
 import { normalizarAdjuntos } from './adjuntos.js';
-import { ETAPA_ESTUDIO_LABEL, entregableCerrado, entregableEntregado, entregableNoAplica } from './domain.js';
+import { ETAPA_ESTUDIO_LABEL, entregableCerrado, entregableEntregado, entregableNoAplica, fmtCorto } from './domain.js';
 import { rangoLlano } from './novedades.js';
 import { cicloDe } from './revision.js';
 import { piezaComoTexto } from './chat-piezas.js';
@@ -102,7 +102,9 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
         enAmbos(`${quien} está revisando ${pieza}`, `${quien} está revisando ${pieza} de ${deProyecto}`);
       }
       if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
-        enAmbos(`${pieza} volvió con observaciones`, `${pieza} de ${deProyecto} volvió con observaciones`);
+        // Con su nueva fecha: puede ser el mismo día (dueño, 21 dic).
+        const volvio = `volvió con observaciones${ciclo.plazo ? `, por corregir hasta el ${fmtCorto(ciclo.plazo)}` : ''}`;
+        enAmbos(`${pieza} ${volvio}`, `${pieza} de ${deProyecto} ${volvio}`);
       }
       if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
         enAmbos(`${pieza} tiene visto bueno`, `${pieza} de ${deProyecto} tiene visto bueno`);

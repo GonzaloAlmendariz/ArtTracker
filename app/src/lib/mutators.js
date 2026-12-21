@@ -1406,7 +1406,7 @@ export const pasarEntregableA = ({ proyectoId, entregableId, estado, fecha = new
   return updSub(proyectoId, 'entregables', entregableId, { estado, ...extra })(d);
 };
 
-// Vuelve a manos del equipo con comentarios y un plazo (1 día hábil si no
+// Vuelve a manos del equipo con comentarios y un plazo (el mismo día si no
 // se indica otro). Con `observaciones` (una por punto) cada una queda
 // pendiente, para verificarla en la ronda siguiente; el comentario de siempre
 // se arma con ellas, una por línea.
@@ -1419,7 +1419,7 @@ export const devolverConComentarios = ({ proyectoId, entregableId, comentarios =
     .map((texto, i) => ({ id: `o${i + 1}`, texto, estado: 'pendiente' }));
   const texto = String(comentarios ?? '').trim() || lista.map((o) => o.texto).join('\n');
   if (!abierta || !texto) return d;
-  const plazoCorreccion = plazo || plazoCorreccionPorDefecto(fecha.slice(0, 10), feriadosSet(d));
+  const plazoCorreccion = plazo || plazoCorreccionPorDefecto(hoyISO(new Date(fecha)), feriadosSet(d));
   const rondas = conRondas(e.rondas, {
     revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: texto, plazoCorreccion, cerradaEn: fecha,
     ...(lista.length ? { observaciones: lista } : {}),

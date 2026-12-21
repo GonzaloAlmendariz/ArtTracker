@@ -43,7 +43,7 @@ export default function ExportarObservaciones({ proyecto, entregable, nombrePunt
     try {
       if (tipo === 'copiar') {
         await copiar(tabla);
-        toast({ body: `Observaciones de la ronda ${tabla.ronda} copiadas como tabla`, uniqueID: 'exportar-observaciones' });
+        toast({ body: `Observaciones a la versión ${tabla.ronda} copiadas como tabla`, uniqueID: 'exportar-observaciones' });
       } else {
         descargar(tabla);
         toast({ body: `Se descargó «${tabla.nombreArchivo}.csv»`, uniqueID: 'exportar-observaciones' });
@@ -54,7 +54,7 @@ export default function ExportarObservaciones({ proyecto, entregable, nombrePunt
   };
   // Con varias rondas, primero la última; las anteriores van debajo.
   const items = rondas.flatMap((r, i) => [
-    ...(rondas.length > 1 ? [{ label: i === 0 ? `Ronda ${r.n} (la última)` : `Ronda ${r.n}`, isDisabled: true }] : []),
+    ...(rondas.length > 1 ? [{ label: i === 0 ? `Versión ${r.n} (más reciente)` : `Versión ${r.n}`, isDisabled: true }] : []),
     { label: 'Copiar como tabla', onClick: () => accion('copiar', r.n) },
     { label: 'Descargar para Excel', onClick: () => accion('descargar', r.n) },
   ]);

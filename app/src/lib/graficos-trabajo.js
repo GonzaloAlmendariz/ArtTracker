@@ -81,6 +81,30 @@ export function caminoDeEntregable(data, entregable, hoy) {
   return { desde, hasta, hoy: entregadoEl ? null : hoy, tramos, marcas, dias, versiones: rondas.length };
 }
 
+// Dónde va cada cosa en la barra, en % de 0 a 100. Cada día ocupa su ancho
+// entero, también el último; si en un mismo día empiezan varios tramos (se
+// devolvió y se corrigió el mismo día), se lo reparten y ninguno tapa a otro.
+export function posicionesDelCamino(camino) {
+  const total = diffDays(camino.desde, camino.hasta) + 1;
+  const pct = (diasDesde) => Math.min(100, Math.max(0, (diasDesde / total) * 100));
+  const { tramos } = camino;
+  const inicios = tramos.map((t) => {
+    const delDia = tramos.filter((otro) => otro.desde === t.desde);
+    return diffDays(camino.desde, t.desde) + delDia.indexOf(t) / delDia.length;
+  });
+  const finDelDia = (fecha) => pct(diffDays(camino.desde, fecha) + 1);
+  const deRevision = inicios.filter((_, i) => tramos[i].tipo === 'revision');
+  return {
+    tramos: tramos.map((t, i) => {
+      const fin = tramos[i + 1]?.desde === t.hasta ? inicios[i + 1] : diffDays(camino.desde, t.hasta) + 1;
+      return { desde: pct(inicios[i]), hasta: pct(fin) };
+    }),
+    versiones: camino.marcas.filter((m) => m.tipo === 'version')
+      .map((m, i) => ({ ...m, en: pct(deRevision[i] ?? diffDays(camino.desde, m.fecha)) })),
+    finDelDia,
+  };
+}
+
 // ── Ritmo semanal de una persona ────────────────────────────────────────────
 
 // Versiones que envió la persona: las que firmó, o las registradas sin

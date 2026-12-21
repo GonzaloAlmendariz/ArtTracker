@@ -103,8 +103,12 @@ export function eventosDeRevision(data) {
   }));
 }
 
-// Plazo de corrección por defecto: un día hábil después de devolverlo.
-export const plazoCorreccionPorDefecto = (fecha, feriados = null) => moverDiasHabiles(fecha, 1, feriados);
+// Plazo de corrección por defecto: el mismo día en que se devuelve (dueño,
+// 21 dic: «ese mismo día él me tiene que entregar eso»); si ese día no se
+// trabaja, el día hábil siguiente. Al devolver se puede elegir otra fecha.
+export function plazoCorreccionPorDefecto(fecha, feriados = null) {
+  return esFinDeSemana(fecha) || feriados?.has(fecha) ? moverDiasHabiles(fecha, 1, feriados) : fecha;
+}
 
 const CAMPOS_RONDA = Object.freeze([
   'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',

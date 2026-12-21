@@ -92,7 +92,7 @@ test('lo registras hoy pero llegó ayer a las 6 p. m.: cumplió con lo pactado',
 });
 
 test('la llegada de una ronda que registraste se corrige después', () => {
-  const registro = a('2026-10-03', '06:51');
+  const registro = a('2026-10-03', '12:51');
   let d = recibirParaRevision({ ...ids, fecha: registro })(base());
   assert.equal(puntualidadDeRonda(e(d), 0).dias, 1);
   d = fijarLlegadaRonda({ ...ids, ronda: 1, dia: '2026-10-02', hora: '18:00' })(d);

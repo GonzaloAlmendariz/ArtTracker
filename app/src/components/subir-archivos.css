@@ -66,6 +66,9 @@
   border: 1px solid var(--border); border-radius: var(--radius-small);
   background: var(--surface-paper);
 }
+/* En el detalle del producto la frase de arriba ya dice quién lo envió: sin
+   caja ni título, solo la nota y los archivos. */
+.entrega-recibida[data-plana] { padding: 0; border: 0; background: none; }
 .entrega-recibida-nota {
   margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.5;
   white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty;

@@ -138,12 +138,16 @@ export function textoDeAlargue(alargue) {
 export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = hoyISO()) {
   const vuelta = vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia);
   const alargue = alargaConLaRonda(data, proyectoId, entregableId, plazo);
-  if (!vuelta) return textoDeAlargue(alargue);
+  // Lo que va al cliente no se mueve solo: si la corrección pasa de esa fecha, se dice.
+  const entregable = data.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
+  const pasada = entregable && esOficial(entregable) && ISO.test(plazo ?? '') && ISO.test(entregable.fecha ?? '') && plazo > entregable.fecha
+    ? `La entrega al cliente sigue siendo el ${fmtCorto(entregable.fecha)}, antes de esa fecha` : null;
+  if (!vuelta) return pasada ?? textoDeAlargue(alargue);
   const { subsanacion, siguiente } = vuelta;
   const nuevas = `Se agregan al plan "${subsanacion.nombre}", hasta el ${fmtCorto(rangoMicro(subsanacion).fin)}, y "${siguiente.nombre}", el ${fmtCorto(siguiente.fecha)}`;
-  if (!vuelta.antesDelEnvio) return nuevas;
+  if (!vuelta.antesDelEnvio) return [nuevas, pasada].filter(Boolean).join('. ');
   const movidas = intermediasMovidas(vuelta, alargue).map((mi) => textoDeAlargue({ ...mi, kind: 'micro' }));
-  return [nuevas, ...movidas, textoDeAlargue(alargue)].filter(Boolean).join('. ');
+  return [nuevas, ...movidas, textoDeAlargue(alargue), pasada].filter(Boolean).join('. ');
 }
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
@@ -152,7 +156,7 @@ export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', o
   const entregable = devuelto.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
   const rondas = entregable?.rondas ?? [];
   const plazoFinal = rondas.at(-1)?.plazoCorreccion ?? plazo;
-  const motivo = { motivo: `Corrección de la ronda ${rondas.length}: nueva entrega el ${fmtCorto(plazoFinal)}` };
+  const motivo = { motivo: `Corrección de la versión ${rondas.length}: nueva entrega el ${fmtCorto(plazoFinal)}` };
   const vuelta = vueltaEnElPlan(devuelto, proyectoId, entregableId, plazoFinal, hoyISO(fecha ? new Date(fecha) : new Date()));
   const conVuelta = vuelta ? agregarVuelta(devuelto, { proyectoId, entregableId, vuelta }) : devuelto;
   // Con la vuelta en el plan, el producto que cuelga de su borrador no se

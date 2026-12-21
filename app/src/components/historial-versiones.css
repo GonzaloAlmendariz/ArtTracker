@@ -1,18 +1,15 @@
 /* Historial de versiones (HistorialVersiones.jsx). Filas simples como la
-   conversación: número, estado y cuándo arriba; lo que cambió debajo. La
-   última versión va con tono de fondo, sin franjas a un lado. */
+   conversación: número, estado y cuándo arriba; lo que cambió debajo. Un
+   filete fino las separa. */
 .versiones { display: grid; gap: var(--space-2); min-width: 0; }
 .versiones > h4 { margin: 0; }
-.versiones-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.versiones-lista { display: grid; margin: 0; padding: 0; list-style: none; }
 .version {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
+  padding: var(--space-2) 0;
 }
-.version[data-vigente] { background: var(--surface-2); }
+.version + .version { border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .version-cabeza {
   display: flex;
   flex-wrap: wrap;
@@ -21,7 +18,7 @@
   margin: 0;
   font-size: var(--text-note);
 }
-.version-cabeza time { margin-left: auto; color: var(--text-soft); }
+.version-cabeza time { flex-basis: 100%; color: var(--text-soft); }
 .version-chip {
   padding: 0 var(--space-1);
   border-radius: var(--radius-small);

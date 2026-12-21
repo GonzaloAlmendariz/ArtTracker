@@ -10,6 +10,7 @@ import { anotarCambiosDeVersion, frasesDeCambio, historialDeVersiones } from '..
 import { cuandoConHora, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../lib/revision.js';
 import { fmtCorto } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../lib/momento-dia.js';
 import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
 import VisorVersion from './VisorVersion.jsx';
 import { AdjuntosVersion } from './SubirArchivos.jsx';
@@ -18,7 +19,7 @@ import './historial-versiones.css';
 const VISIBLES = 3;
 
 export default function HistorialVersiones({
-  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
+  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '', soloAnteriores = false,
 }) {
   const [viendo, setViendo] = useState(null);
   const store = useStoreOpcional();
@@ -26,7 +27,9 @@ export default function HistorialVersiones({
   const [editando, setEditando] = useState(null);
   const [borrador, setBorrador] = useState('');
   const [verTodas, setVerTodas] = useState(false);
-  const versiones = historialDeVersiones(entregable, { nombreDe });
+  const todas = historialDeVersiones(entregable, { nombreDe });
+  // La más reciente va primero; se omite si ya se ve en la revisión.
+  const versiones = soloAnteriores ? todas.slice(1) : todas;
   if (!versiones.length) return null;
   const visibles = verTodas ? versiones : versiones.slice(0, VISIBLES);
   const largo = borrador.trim().length;
@@ -45,15 +48,16 @@ export default function HistorialVersiones({
 
   return (
     <section className={`versiones ${className}`.trim()} aria-label={`Versiones de ${entregable.nombre}`}>
-      <h4 className="micro-label">Versiones</h4>
+      <h4 className="micro-label">{soloAnteriores ? (versiones.length > 1 ? 'Versiones anteriores' : 'Versión anterior') : 'Versiones'}</h4>
       <ol className="versiones-lista">
         {visibles.map((v) => {
           const frases = frasesDeCambio(v);
+          const fuera = !v.sinHora && fueraDeHorario(v.enviadoEn);
           return (
             <li key={v.n} className="version" data-vigente={v.vigente || undefined}>
               <p className="version-cabeza">
                 <strong>Versión {v.n}</strong>
-                {v.vigente && <span className="version-chip">La última</span>}
+                {v.vigente && versiones.length > 1 && <span className="version-chip">Más reciente</span>}
                 <span className="version-chip" data-tono={v.resultado.tono}>{v.resultado.texto}</span>
                 <time className="tnum" dateTime={v.enviadoEn}>
                   {v.quien ? `${v.quien}, ` : ''}
@@ -63,7 +67,7 @@ export default function HistorialVersiones({
               {editando === v.n ? (
                 <div className="version-editar">
                   <TextArea
-                    label={`Qué cambió en la versión ${v.n}`}
+                    label={v.n === 1 ? 'Descripción de la versión 1' : `Qué cambió en la versión ${v.n}`}
                     placeholder="Una idea por línea"
                     value={borrador}
                     rows={3}
@@ -83,12 +87,13 @@ export default function HistorialVersiones({
                 <>
                   {frases.length > 0
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
-                    : !v.adjuntos.length && <p className="version-sin">{v.n === 1 ? 'Primera versión.' : 'Sin nota de lo que cambió.'}</p>}
-                  <AdjuntosVersion adjuntos={v.adjuntos} />
-                  {(v.puntualidad || v.enRevision || v.plazoCorreccion) && (
+                    : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
+                  <AdjuntosVersion adjuntos={v.adjuntos} compacta />
+                  {(v.puntualidad || fuera || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
                       {[
                         v.puntualidad,
+                        fuera && TEXTO_FUERA_DE_HORARIO,
                         v.enRevision && `En revisión ${v.enRevision}`,
                         v.plazoCorreccion && `Nueva fecha: ${fmtCorto(v.plazoCorreccion)}`,
                       ].filter(Boolean).join(' · ')}
@@ -104,7 +109,7 @@ export default function HistorialVersiones({
                       )}
                       {puedeEditar && (
                         <Button
-                          label={v.cambios.length ? 'Editar qué cambió' : 'Anotar qué cambió'}
+                          label={v.n === 1 ? `${v.cambios.length ? 'Editar' : 'Agregar'} descripción` : `${v.cambios.length ? 'Editar' : 'Anotar'} qué cambió`}
                           variant="ghost" size="sm" onClick={() => abrir(v.n)}
                         />
                       )}

@@ -10,6 +10,7 @@
 // - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
 import { fmtCorto, fmtFechaHora, toISO } from './domain.js';
 import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
+import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-dia.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -34,7 +35,8 @@ export function puntualidadDeRonda(entregable, indice) {
   const rondas = normalizarRondas(entregable?.rondas);
   const ronda = rondas[indice];
   const plazo = ronda ? plazoDeRonda(entregable, rondas, indice) : null;
-  const enviado = diaDe(ronda?.enviadoEn);
+  // Registrada sin su hora, solo se sabe el día.
+  const enviado = ronda?.llegoSinHora ? diaDe(ronda.enviadoEn) : diaDeTrabajo(ronda?.enviadoEn);
   if (!plazo || !enviado) return { plazo, dias: null };
   const dias = Math.round((new Date(`${enviado}T12:00:00`) - new Date(`${plazo}T12:00:00`)) / 86400000);
   return { plazo, dias: Math.max(0, dias) };
@@ -51,7 +53,7 @@ export function resumenPuntualidad(entregable) {
 }
 
 export const textoPuntualidad = ({ dias }) => (dias == null ? null
-  : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} después de lo pactado`);
+  : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} tarde`);
 
 // Tramos para la fila del entregable en el cronograma. `revision`: en tus
 // manos, desde que llegó hasta que lo cerraste (o hasta hoy). `correccion`:
@@ -71,18 +73,18 @@ export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
     const puntualidad = puntualidadDeRonda(entregable, i);
     marcas.push({
       tipo: 'envio', fecha: llego, ronda: ronda.n, tarde: Boolean(puntualidad.dias),
-      titulo: `Ronda ${ronda.n}: llegó el ${fmtCorto(llego)}${puntualidad.dias == null ? '' : `, ${textoPuntualidad(puntualidad).toLocaleLowerCase('es')}`}`,
+      titulo: `Versión ${ronda.n}: llegó el ${fmtCorto(llego)}${puntualidad.dias == null ? '' : `, ${textoPuntualidad(puntualidad).toLocaleLowerCase('es')}`}`,
     });
     const abierta = !ronda.resultado;
     const hastaRevision = cierre ?? (cerrado ? llego : hoy);
     tramos.push({
       tipo: 'revision', ronda: ronda.n, desde: llego, hasta: hastaRevision < llego ? llego : hastaRevision, abierto: abierta && !cerrado,
       titulo: abierta
-        ? `Ronda ${ronda.n} ${ronda.revisionDesde ? (delEquipo ? 'en revisión de coordinación' : 'en tu revisión') : (delEquipo ? 'espera la revisión de coordinación' : 'espera tu revisión')} desde el ${fmtCorto(llego)}`
-        : `Ronda ${ronda.n} en ${delEquipo ? 'revisión de coordinación' : 'tu revisión'} del ${fmtCorto(llego)} al ${fmtCorto(cierre)}`,
+        ? `Versión ${ronda.n} ${ronda.revisionDesde ? (delEquipo ? 'en revisión de coordinación' : 'en tu revisión') : (delEquipo ? 'espera la revisión de coordinación' : 'espera tu revisión')} desde el ${fmtCorto(llego)}`
+        : `Versión ${ronda.n} en ${delEquipo ? 'revisión de coordinación' : 'tu revisión'} del ${fmtCorto(llego)} al ${fmtCorto(cierre)}`,
     });
     if (ronda.resultado === 'visto_bueno') {
-      marcas.push({ tipo: 'visto_bueno', fecha: cierre, ronda: ronda.n, titulo: `Visto bueno el ${fmtCorto(cierre)}, ronda ${ronda.n}` });
+      marcas.push({ tipo: 'visto_bueno', fecha: cierre, ronda: ronda.n, titulo: `Visto bueno el ${fmtCorto(cierre)}, versión ${ronda.n}` });
     }
     if (ronda.resultado === 'comentarios') {
       const plazo = ronda.plazoCorreccion;
@@ -93,13 +95,13 @@ export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
       tramos.push({
         tipo: 'correccion', ronda: ronda.n, desde: cierre, hasta: hasta < cierre ? cierre : hasta, abierto: enCurso, vencido,
         titulo: vuelve
-          ? `Corrección de la ronda ${ronda.n} del ${fmtCorto(cierre)} al ${fmtCorto(vuelve)}`
+          ? `Corrección de la versión ${ronda.n} del ${fmtCorto(cierre)} al ${fmtCorto(vuelve)}`
           : `En corrección desde el ${fmtCorto(cierre)}${plazo ? `, nueva fecha el ${fmtCorto(plazo)}` : ''}`,
       });
       if (plazo) {
         marcas.push({
           tipo: 'plazo', fecha: plazo, ronda: ronda.n, vencido,
-          titulo: `Nueva fecha de la ronda ${ronda.n + 1}: ${fmtCorto(plazo)}`,
+          titulo: `Nueva fecha de la versión ${ronda.n + 1}: ${fmtCorto(plazo)}`,
         });
       }
     }
@@ -142,7 +144,11 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
       titulo: delEquipo && yo && ronda.enviadoPor === yo ? 'Lo enviaste' : quien ? `${quien} lo envió` : recibido ? voz.registrado : voz.entregaron,
       sinHora: Boolean(ronda.llegoSinHora),
       puntualidad: puntualidad.dias == null ? null : { tarde: puntualidad.dias > 0, texto: textoPuntualidad(puntualidad) },
-      detalle: puntualidad.plazo ? `${i === 0 ? 'Fecha pactada' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}` : null,
+      // La fecha contra la que llegó solo importa si llegó tarde.
+      detalle: [
+        puntualidad.plazo && puntualidad.dias > 0 && `${i === 0 ? 'Fecha de entrega' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}`,
+        !ronda.llegoSinHora && fueraDeHorario(ronda.enviadoEn) && TEXTO_FUERA_DE_HORARIO,
+      ].filter(Boolean).join(' · ') || null,
     });
     // Devolver o aprobar sin haberla tomado antes fija la revisión en ese mismo instante.
     if (ronda.revisionDesde && !recibido && ronda.revisionDesde !== ronda.cerradaEn) {
@@ -200,7 +206,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     ? (plazo.vencido ? plazo.texto : `Al cliente el ${fmtCorto(plazo.plazo.fecha)}`)
     : null;
   const ahora = {
-    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha pactada: ${fmtCorto(entregable.fecha)}` : null },
+    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha de entrega: ${fmtCorto(entregable.fecha)}` : null },
     listo: { titulo: voz.listo, detalle: enTusManos },
     revision: { titulo: voz.revision, detalle: enTusManos },
     comentarios: { titulo: 'En corrección', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },

@@ -25,6 +25,7 @@ import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.j
 import './revision-productos.css';
 // Con el visto bueno el producto deja la bandeja: sale animado y el foco pasa
 // al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
+import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
 import { salirYAplicar } from '../../lib/salida.js';
 
 
@@ -46,7 +47,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
       >
         <p className="revision-devolver-producto">
           <strong>{item.entregable.nombre}</strong>
-          <span>{item.proyecto.nombre}, ronda {item.ciclo.ronda}</span>
+          <span>{item.proyecto.nombre}, versión {item.ciclo.ronda}</span>
         </p>
         <div className="revision-devolver-comentarios">
           <span className="micro-label">Observaciones</span>
@@ -81,7 +82,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   if (grupo === 'esperando' || grupo === 'revisando') {
     if (item.recibido) datos.push(['Lo recibiste', cuandoConHora(item.enviadoEn, hoy)]);
     else {
-      datos.push(['Llegó', cuandoConHora(item.enviadoEn, hoy)]);
+      datos.push(['Llegó', `${cuandoConHora(item.enviadoEn, hoy)}${fueraDeHorario(item.enviadoEn) ? ` · ${TEXTO_FUERA_DE_HORARIO}` : ''}`]);
       if (quien) datos.push(['Lo envió', quien]);
     }
   } else if (grupo === 'por_enviar') {
@@ -113,10 +114,10 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
     <li className="revision-fila" data-grupo={grupo}>
       <div className="revision-fila-cabeza">
         <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="revision-fila-proyecto" />
-        {(item.clase === 'cliente' || ciclo.ronda > 0) && (
+        {(item.clase === 'cliente' || ciclo.ronda > 1) && (
           <span className="revision-fila-marcas">
             {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-            {ciclo.ronda > 0 && <span className="revision-ronda tnum">Ronda {ciclo.ronda}</span>}
+            {ciclo.ronda > 1 && <span className="revision-ronda tnum">Versión {ciclo.ronda}</span>}
           </span>
         )}
       </div>
@@ -135,7 +136,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
       {(grupo === 'esperando' || grupo === 'revisando') && <EntregaRecibida ronda={(entregable.rondas ?? []).at(-1)} quien={item.recibido ? null : quien} />}
       {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
         <figure className="revision-comentarios">
-          <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
+          <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 1 ? ` a la versión ${ciclo.ronda}` : ''}</figcaption>
           {/* Una por punto, como se escribieron (2 oct 2026). */}
           <ol>{(observacionesAVerificar(entregable)?.observaciones ?? []).map((o) => <li key={o.id}>{o.texto}</li>)}</ol>
         </figure>
@@ -252,14 +253,14 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
               aquí solo cómo viene el ciclo, no qué hacer hoy. */}
           <div className="revision-indicador"
             title={indicadores.conRondas
-              ? `Promedio de rondas de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`
+              ? `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`
               : 'Aún no hay productos revisados'}>
-            <dt>Rondas por producto</dt>
-            <dd className="tnum">{indicadores.rondasPorProducto == null ? 'Sin rondas' : indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</dd>
+            <dt>Versiones por producto</dt>
+            <dd className="tnum">{indicadores.rondasPorProducto == null ? 'Sin versiones' : indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</dd>
           </div>
           {indicadores.sobreLaHora > 0 && (
           <div className="revision-indicador" data-tono="warn"
-            title="Productos cuya primera ronda llegó después del día en que debía empezar su revisión">
+            title="Productos cuya primera versión llegó después del día en que debía empezar su revisión">
             <dt>Llegaron sobre la hora</dt>
             <dd className="tnum">{indicadores.sobreLaHora}</dd>
           </div>

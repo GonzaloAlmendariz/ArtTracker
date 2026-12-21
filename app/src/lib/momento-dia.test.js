@@ -73,3 +73,13 @@ test('un compromiso de una nota toma su momento de lo escrito', () => {
   });
   assert.equal(compromiso.momento, 'mediodia');
 });
+
+test('fuera del horario laboral: de 6:30 p. m. a 6:00 a. m. en Lima', async () => {
+  const { diaDeTrabajo, fueraDeHorario } = await import('./momento-dia.js');
+  assert.deepEqual(
+    ['2026-12-21T23:29:00Z', '2026-12-21T23:30:00Z', '2026-12-22T10:59:00Z', '2026-12-22T11:00:00Z', '2026-12-21T19:48:00Z', null].map(fueraDeHorario),
+    [false, true, true, false, false, false],
+  );
+  assert.equal(diaDeTrabajo('2026-12-22T10:59:00Z'), '2026-12-21');
+  assert.equal(diaDeTrabajo('2026-12-22T11:00:00Z'), '2026-12-22');
+});

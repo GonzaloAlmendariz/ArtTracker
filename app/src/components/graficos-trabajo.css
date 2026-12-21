@@ -17,8 +17,8 @@
 .camino-pista {
   position: relative;
   height: var(--space-3);
-  border-radius: var(--radius-small);
-  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
 }
 .camino-tramo {
   position: absolute;
@@ -26,27 +26,20 @@
   bottom: 0;
   /* 2 px de superficie entre tramos vecinos. */
   box-shadow: 0 0 0 1px var(--surface-paper);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-pill);
   background: var(--camino-elaboracion);
 }
 .camino-tramo[data-tipo="revision"] { background: var(--camino-revision); }
 .camino-tramo[data-tipo="correccion"] { background: var(--camino-correccion); }
 .camino-tramo[data-tipo="visto_bueno"] { background: var(--camino-visto_bueno); }
-/* Lo que sigue corriendo termina abierto: textura en vez de otro color. */
-.camino-tramo[data-abierto] {
-  background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / 0.35) 4px 6px);
-}
 .camino-marca {
   position: absolute;
   top: calc(var(--space-1) * -1);
   bottom: calc(var(--space-1) * -1);
   width: 2px;
   transform: translateX(-1px);
+  border-radius: 1px;
   background: var(--text);
-}
-.camino-marca.is-hoy { background: var(--text-soft); }
-.camino-marca.is-pactada {
-  background: repeating-linear-gradient(to bottom, var(--text) 0 3px, transparent 3px 5px);
 }
 .camino-versiones { position: relative; height: calc(var(--text-micro) * 1.6); }
 .camino-version {
@@ -71,8 +64,8 @@
 .camino-leyenda i.is-pactada {
   width: 2px;
   height: var(--space-3);
-  border-radius: 0;
-  background: repeating-linear-gradient(to bottom, var(--text) 0 3px, transparent 3px 5px);
+  border-radius: 1px;
+  background: var(--text);
 }
 
 .camino-leyenda,

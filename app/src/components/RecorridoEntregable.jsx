@@ -24,8 +24,8 @@ export default function RecorridoEntregable({
 }) {
   const { hechos, ahora } = recorridoDeEntregable(entregable, { hoy, nombreDe, delEquipo, yo });
   return (
-    <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Recorrido de ${entregable.nombre}`}>
-      <h4 className="micro-label">Recorrido</h4>
+    <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Historial de ${entregable.nombre}`}>
+      <h4 className="micro-label">Historial</h4>
       <ol className="recorrido-lista">
         {hechos.map((hecho) => {
           const Icono = ICONO[hecho.tipo] ?? IconHistorial;
@@ -36,7 +36,7 @@ export default function RecorridoEntregable({
               <div className="recorrido-cuerpo">
                 <p className="recorrido-titulo">
                   <strong>{hecho.titulo}</strong>
-                  {hecho.tipo === 'envio' && <span className="recorrido-chip">Ronda {hecho.ronda}</span>}
+                  {hecho.tipo === 'envio' && <span className="recorrido-chip">Versión {hecho.ronda}</span>}
                   {hecho.puntualidad && (
                     <span className="recorrido-chip" data-tono={hecho.puntualidad.tarde ? 'tarde' : 'ok'}>{hecho.puntualidad.texto}</span>
                   )}
@@ -44,7 +44,7 @@ export default function RecorridoEntregable({
                 {hecho.detalle && <p className="recorrido-detalle">{hecho.detalle}</p>}
                 {hecho.enlace && <p className="recorrido-detalle"><a href={hecho.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>}
                 {observaciones && (
-                  <ul className="recorrido-observaciones" aria-label={`Observaciones de la ronda ${hecho.ronda}`}>
+                  <ul className="recorrido-observaciones" aria-label={`Observaciones a la versión ${hecho.ronda}`}>
                     {observaciones.map((observacion) => {
                       const resuelta = observacion.estado === 'resuelta';
                       const Marca = resuelta ? IconHecha : IconPendiente;
