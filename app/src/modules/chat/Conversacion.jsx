@@ -44,7 +44,9 @@ const COMANDOS = [
 
 export { Iniciales };
 
-export const claveBorradorChat = (canal) => `arttracker:borrador-chat:${canal}`;
+// La clave lleva quién escribe: en un mismo navegador, otra persona que entra
+// no ve ni envía lo que dejó la anterior.
+export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${quien ?? 'yo'}:${canal}`;
 
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
@@ -74,22 +76,23 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
 
   // Lo escrito y no enviado queda guardado por conversación (21 dic, dueño:
   // «cuando salgo y regreso todo mi avance se va»): al volver, sigue ahí.
+  const quien = estado.yo?.personaId ?? estado.yo?.nombre ?? null;
   const cargando = useRef(null);
   useEffect(() => {
-    const guardado = canal ? leerBorrador(claveBorradorChat(canal), { campos: ['texto'] }) : null;
-    cargando.current = canal;
+    const guardado = canal ? leerBorrador(claveBorradorChat(canal, quien), { campos: ['texto'] }) : null;
+    cargando.current = `${quien}:${canal}`;
     setTexto(guardado?.texto ?? '');
     setPiezas(Array.isArray(guardado?.piezas) ? guardado.piezas : []);
     setCursor(String(guardado?.texto ?? '').length);
     setRespondiendo(null);
     setMarca(null);
-  }, [canal]);
+  }, [canal, quien]);
   useEffect(() => {
-    // La primera vuelta tras cambiar de conversación todavía trae el texto de
-    // la anterior: no se guarda con la clave de la nueva.
-    if (cargando.current === canal) { cargando.current = null; return; }
-    if (canal) guardarBorrador(claveBorradorChat(canal), { texto, piezas }, { campos: ['texto'] });
-  }, [canal, texto, piezas]);
+    // La primera vuelta tras cambiar de conversación (o de persona) todavía
+    // trae el texto anterior: no se guarda con la clave nueva.
+    if (cargando.current === `${quien}:${canal}`) { cargando.current = null; return; }
+    if (canal) guardarBorrador(claveBorradorChat(canal, quien), { texto, piezas }, { campos: ['texto'] });
+  }, [canal, quien, texto, piezas]);
   const listaRef = useRef(null);
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
