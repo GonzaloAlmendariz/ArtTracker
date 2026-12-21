@@ -688,18 +688,24 @@
 /* — Piezas del mensaje y tarjetas de Drive (tanda 9) — */
 .chat-pieza {
   display: inline;
-  padding: 0 2px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--primary);
+  border-radius: 5px;
+  background: var(--module-soft, var(--primary-soft));
+  color: var(--module-accent, var(--primary));
   font: inherit;
   font-weight: 600;
   cursor: default;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
-button.chat-pieza { min-height: 0; min-width: 0; line-height: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent); text-underline-offset: 2px; }
-button.chat-pieza:hover { background: var(--primary-soft); }
-.chat-pieza[data-clase="fecha"] { color: var(--text); background: color-mix(in srgb, var(--primary) 10%, transparent); font-weight: 500; }
+/* Sin signo (@ #): la cápsula ya dice que es una pieza; mismos colores que al
+   escribir. Al pasar el puntero solo cambia el fondo. */
+button.chat-pieza { min-height: 0; min-width: 0; line-height: inherit; cursor: pointer; }
+.chat-pieza[data-clase="proyecto"] { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+.chat-pieza[data-clase="entregable"] { background: var(--surface-subtle, var(--surface-2)); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+button.chat-pieza:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+.chat-pieza[data-clase="fecha"] { color: var(--info-fg, var(--text)); background: color-mix(in srgb, var(--info-fg, var(--primary)) 10%, transparent); }
 .chat-globo a { color: var(--primary); overflow-wrap: anywhere; }
 .chat-drive {
   display: flex;
@@ -1333,7 +1339,6 @@ button.chat-pieza:hover { background: var(--primary-soft); }
 .chat-campo-capsula[data-clase="fecha"] { --capsula-fondo: color-mix(in srgb, var(--info-fg, var(--primary)) 10%, var(--campo-fondo, var(--surface))); color: var(--info-fg, var(--text)); }
 .chat-campo-capsula[data-clase="proyecto"] { --capsula-fondo: color-mix(in srgb, var(--primary) 10%, var(--campo-fondo, var(--surface))); color: var(--primary); }
 .chat-campo-capsula[data-clase="entregable"] { --capsula-fondo: var(--surface-subtle, var(--surface-2)); color: var(--text); box-shadow: 0 0 0 2px var(--capsula-fondo), 0 0 0 3px var(--border-strong, var(--border)); }
-.chat-campo-signo { opacity: 0.5; }
 .chat-campo-emoji { position: relative; }
 .chat-campo-emoji img {
   position: absolute;

@@ -36,8 +36,8 @@ test('poner la pieza y enviarla enlazada', () => {
   const enCurso = consultaEnCurso('hola @di', 8);
   const [diana] = opcionesDePieza('@', 'di', { personas });
   const r = ponerPieza('hola @di', enCurso, diana);
-  assert.equal(r.texto, 'hola @Diana Rivas ');
-  assert.equal(r.cursor, 18);
+  assert.equal(r.texto, 'hola Diana Rivas ');
+  assert.equal(r.cursor, 17);
   const enviado = textoConPiezas(`${r.texto}revisa esto`, [r.pieza]);
   assert.equal(enviado, 'hola @[Diana Rivas](persona:p1) revisa esto');
   assert.equal(textoConPiezas('ya no está', [r.pieza]), 'ya no está');
@@ -90,4 +90,11 @@ test('una pieza se borra entera con Retroceso o Suprimir', () => {
   assert.deepEqual(borrarPiezaEntera('para @Bruno ', [p], 5, 'Delete'), { texto: 'para  ', cursor: 5 });
   assert.equal(borrarPiezaEntera('para @Bruno ', [p], 12, 'Backspace'), null);
   assert.equal(borrarPiezaEntera('para @Bruno ', [p], 5, 'Backspace'), null);
+});
+
+test('la pieza va sin signo y se busca cerca de donde se puso', () => {
+  const [bruno] = opcionesDePieza('@', 'bru', { personas });
+  const r = ponerPieza('Bruno dijo: @bru', consultaEnCurso('Bruno dijo: @bru', 16), bruno);
+  assert.equal(r.texto, 'Bruno dijo: Bruno ');
+  assert.equal(textoConPiezas(r.texto, [r.pieza]), 'Bruno dijo: @[Bruno](persona:p2) ');
 });

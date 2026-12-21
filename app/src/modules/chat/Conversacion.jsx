@@ -208,6 +208,15 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     campoRef.current = evento.target;
     setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
   };
+  // El cuadro crece con lo escrito hasta su tope (8rem en chat.css); antes se
+  // quedaba en una línea y lo demás se escondía.
+  useLayoutEffect(() => {
+    const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
+    if (!campo) return;
+    campo.style.height = 'auto';
+    const tope = parseFloat(getComputedStyle(campo).maxHeight) || Infinity;
+    campo.style.height = `${Math.min(campo.scrollHeight, tope)}px`;
+  }, [texto]);
   const ultimaClave = lista.length ? claveDeMensaje(lista.at(-1)) : null;
   // Al abrir, salta al final. Con cada mensaje nuevo la lista queda pegada al
   // fondo y lo anterior sube con fluidez (lib/deslizar-mensajes.js), si se

@@ -151,18 +151,14 @@ export default function EspejoEmojis({ texto, piezas = [], children }) {
   );
 }
 
-// El texto en tramos: lo suelto tal cual y cada pieza en su cápsula, con el
-// signo («@», «#», «$») más suave que el nombre.
+// El texto en tramos: lo suelto tal cual y cada pieza en su cápsula.
 function trozos(texto, rangos) {
   const salida = [];
   let desde = 0;
   for (const r of rangos) {
     if (r.desde > desde) salida.push(<span key={`t${desde}`}>{texto.slice(desde, r.desde)}</span>);
-    const visible = texto.slice(r.desde, r.hasta);
     salida.push(
-      <span key={`c${r.desde}`} className="chat-campo-capsula" data-clase={r.clase ?? undefined}>
-        <span className="chat-campo-signo">{visible.slice(0, 1)}</span>{visible.slice(1)}
-      </span>,
+      <span key={`c${r.desde}`} className="chat-campo-capsula" data-clase={r.clase ?? undefined}>{texto.slice(r.desde, r.hasta)}</span>,
     );
     desde = r.hasta;
   }

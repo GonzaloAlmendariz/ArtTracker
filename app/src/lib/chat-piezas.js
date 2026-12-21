@@ -151,19 +151,22 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
 }
 
 // Pone la opción elegida en lugar de lo escrito y la recuerda para el envío.
+// Ya elegida, la pieza queda sin su signo (21 dic, dueño: «una vez ya está
+// mencionado no tiene que tenerlo»): la cápsula dice que es una pieza.
 export function ponerPieza(texto, enCurso, opcion) {
   const antes = String(texto).slice(0, enCurso.desde);
   const despues = String(texto).slice(enCurso.hasta).replace(/^ /, '');
-  const nuevo = `${antes}${opcion.visible} ${despues}`;
+  const visible = opcion.etiqueta ?? opcion.visible;
+  const nuevo = `${antes}${visible} ${despues}`;
   return {
     texto: nuevo,
-    cursor: antes.length + opcion.visible.length + 1,
-    pieza: { visible: opcion.visible, clase: opcion.clase, token: piezaComoTexto(opcion.clase, opcion.valor, opcion.etiqueta) },
+    cursor: antes.length + visible.length + 1,
+    pieza: { visible, clase: opcion.clase, en: antes.length, token: piezaComoTexto(opcion.clase, opcion.valor, opcion.etiqueta) },
   };
 }
 
-// Dónde está cada pieza elegida dentro de lo escrito: la primera vez que
-// aparece su nombre; si se eligieron dos con el mismo nombre (se borró una y
+// Dónde está cada pieza elegida dentro de lo escrito: donde se puso (o la
+// vez más cercana a ese lugar, si lo de antes cambió de largo); si se eligieron dos con el mismo nombre (se borró una y
 // se eligió otra), vale la última; las más largas se buscan primero para que
 // «@Ana María» no quede partida por «@Ana». Lo usan el envío y las cápsulas
 // que se dibujan en el cuadro mientras se escribe.
@@ -174,9 +177,12 @@ export function rangosDePiezas(texto, piezas = []) {
   const ordenadas = [...ultimas.values()].sort((a, b) => b.visible.length - a.visible.length);
   const rangos = [];
   for (const p of ordenadas) {
-    let i = escrito.indexOf(p.visible);
-    while (i >= 0 && rangos.some((r) => i < r.hasta && i + p.visible.length > r.desde)) i = escrito.indexOf(p.visible, i + 1);
-    if (i < 0) continue;
+    const libres = [];
+    for (let j = escrito.indexOf(p.visible); j >= 0; j = escrito.indexOf(p.visible, j + 1)) {
+      if (!rangos.some((r) => j < r.hasta && j + p.visible.length > r.desde)) libres.push(j);
+    }
+    if (!libres.length) continue;
+    const i = Number.isFinite(p.en) ? libres.reduce((a, b) => (Math.abs(b - p.en) < Math.abs(a - p.en) ? b : a)) : libres[0];
     rangos.push({ desde: i, hasta: i + p.visible.length, pieza: p, clase: p.clase ?? /\]\(([a-z]+):/.exec(p.token ?? '')?.[1] ?? null });
   }
   return rangos.sort((a, b) => a.desde - b.desde);
