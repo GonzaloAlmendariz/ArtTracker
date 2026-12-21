@@ -368,6 +368,24 @@ Sin conectar (o en la app de escritorio), el bloque «Invitación» ofrece
 **Abrir en Google Calendar**: abre el evento ya lleno con los invitados y, al
 guardarlo allá, Google pregunta si envía las invitaciones.
 
+## Recordatorios por correo desde Gmail (21 dic 2026)
+
+Cada `/recordar` que envía coordinación también llega por correo a las personas
+nombradas (con el correo que tienen en Equipo), desde el Gmail conectado. Los que
+manda el equipo quedan solo en la app, porque el correo sale a nombre de esa cuenta.
+Si un correo no sale, el recordatorio igual queda en el chat y se avisa a quien lo
+mandó. No usa `correo.js` (resumen diario, apagado) ni necesita dominio.
+Código: `src/gmail.js`; el texto, `correoDeRecordatorio` en `app/src/lib/chat-recordar.js`.
+
+Para activarlo (mismo cliente web de Drive y Calendar):
+
+1. Google Cloud › APIs y servicios › Biblioteca › **Gmail API** › Habilitar.
+2. Google Auth Platform › Acceso a los datos › Agregar o quitar permisos:
+   sumar `https://www.googleapis.com/auth/gmail.send`.
+3. Clientes › el cliente web › URI de redireccionamiento autorizados: sumar
+   `https://<web>/api/gmail/conectar/vuelta`.
+4. En la app: Ajustes › Accesos › Gmail › **Conectar Gmail**.
+
 ## Chat del equipo
 
 El chat (versión 2) vive en otro Durable Object, `CHAT` (`src/chat-do.js`),

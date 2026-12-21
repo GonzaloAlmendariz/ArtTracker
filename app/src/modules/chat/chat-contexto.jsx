@@ -155,7 +155,8 @@ export function useConversacion(canal, { visible = true } = {}) {
       if (local) setMensajes((previo) => ({ ...previo, lista: quitarMensaje(previo.lista, local.id) }));
       return false;
     }
-    setAviso(null);
+    // El recordatorio quedó, pero algún correo no salió: se dice a quién.
+    setAviso(r.avisoCorreo ?? null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [r.mensaje], { deId: local?.id }) } : previo));
     if (!local) alEnviar?.();
     void ctx?.cargarEstado();

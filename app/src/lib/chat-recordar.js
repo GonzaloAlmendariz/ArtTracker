@@ -148,6 +148,60 @@ export function novedadesDeRecordatorio({ recordatorio, mensaje, autor, datos = 
   });
 }
 
+// Lo escrito a mano en el recordatorio, sin las líneas que solo enumeran a
+// quién, qué y para cuándo («Para 23 dic: Ulises Forms y Gabriel Base»).
+const DE_ENLACE = new Set(['para', 'el', 'la', 'los', 'las', 'y', 'e', 'de', 'del', 'a', 'esta', 'estan', 'pendiente', 'pendientes']);
+export function loEscrito(texto) {
+  return sinComando(texto).split('\n').filter((linea) => {
+    const suelto = partesDeMensaje(linea).filter((p) => p.tipo !== 'pieza').map((p) => p.texto ?? p.url ?? '').join(' ');
+    const palabras = suelto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    return palabras.some((p) => !DE_ENLACE.has(p));
+  }).map((linea) => partesDeMensaje(linea).map((p) => (p.tipo === 'texto' || p.tipo === 'pieza' ? p.texto : p.url ?? '')).join('').trim())
+    .join('\n').trim();
+}
+
+const escapar = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// El correo que recibe una persona nombrada (sale del Gmail de coordinación):
+// lo suyo, para cuándo, lo escrito a mano y un enlace al chat. Impersonal y
+// corto. Devuelve { asunto, texto, html }.
+export function correoDeRecordatorio({ recordatorio, personaId, texto = '', datos = null, enlace }) {
+  const mios = itemsDe(recordatorio, personaId);
+  const proyectos = new Map(lista(datos?.proyectos).map((p) => [p.id, p.nombre]));
+  const cosas = mios.filter((i) => i.nombre);
+  const fechas = fechasDe({ items: mios });
+  const una = fechas.length === 1 && mios.every((i) => i.fecha) ? fechas[0] : null;
+  const nombres = listaDeNombres(cosas.map((i) => i.nombre));
+  const asunto = [nombres ? `Recordatorio: ${nombres}` : 'Recordatorio', una ? `para el ${fechaLlana(una)}` : ''].filter(Boolean).join(', ');
+  const entrada = cosas.length
+    ? `${cosas.length === 1 ? 'Está pendiente' : 'Están pendientes'}${una ? ` para el ${fechaLlana(una)}` : ''}:`
+    : una ? `Hay un pendiente para el ${fechaLlana(una)}.` : 'Hay un recordatorio en ArtTracker.';
+  const filas = cosas.map((i) => ({
+    nombre: i.nombre,
+    detalle: [
+      i.entregableId ? proyectos.get(i.proyectoId) : null,
+      !una && i.fecha ? `para el ${fechaLlana(i.fecha)}` : null,
+    ].filter(Boolean).join(', '),
+  }));
+  const escrito = loEscrito(texto);
+  const plano = [
+    entrada,
+    ...filas.map((f) => `- ${f.nombre}${f.detalle ? ` (${f.detalle})` : ''}`),
+    ...(escrito ? ['', escrito] : []),
+    '',
+    `Confirmar en ArtTracker: ${enlace}`,
+    '',
+  ].join('\n');
+  const html = `<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#F4F7F5;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1F2A27">
+<div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #DCE5E0;border-radius:12px;padding:24px;font-size:15px;line-height:1.5">
+<p style="margin:0 0 12px">${escapar(entrada)}</p>
+${filas.length ? `<ul style="margin:0 0 16px;padding-left:20px">${filas.map((f) => `<li style="margin:0 0 6px"><strong>${escapar(f.nombre)}</strong>${f.detalle ? `<br><span style="font-size:13px;color:#5B6B66">${escapar(f.detalle)}</span>` : ''}</li>`).join('')}</ul>
+` : ''}${escrito ? `<p style="margin:0 0 16px">${escapar(escrito).replaceAll('\n', '<br>')}</p>
+` : ''}<p style="margin:20px 0 0"><a href="${escapar(enlace)}" style="display:inline-block;background:#134E4A;color:#FFFFFF;text-decoration:none;padding:8px 14px;border-radius:8px">Confirmar en ArtTracker</a></p>
+</div></body></html>`;
+  return { asunto, texto: plano, html };
+}
+
 // El aviso del día de la fecha en el chat: las personas y lo suyo que vence
 // hoy, como piezas (se ven como cápsulas).
 export function textoDelDia(recordatorio, dia, nombres = new Map()) {
