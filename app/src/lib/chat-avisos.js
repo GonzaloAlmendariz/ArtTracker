@@ -41,6 +41,7 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
   const quien = autor?.nombre || 'Alguien';
   const proyectos = new Map(lista(despues.proyectos).filter((p) => p?.id).map((p) => [p.id, p]));
   const porProyecto = new Map();
+  const generales = [];
   const sumar = (proyectoId, texto) => {
     if (!proyectos.has(proyectoId)) return;
     if (!porProyecto.has(proyectoId)) porProyecto.set(proyectoId, []);
@@ -87,7 +88,11 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
           : '';
         // Y lo que escribió de su entrega, en una línea aparte.
         const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/\s*\n\s*/g, ' · ').slice(0, 280);
-        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n«${descripcion}»` : ''}`);
+        const resto = `para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n«${descripcion}»` : ''}`;
+        sumar(p.id, `${quien} mandó ${pieza} ${resto}`);
+        // También en el canal general, para que todo el equipo vea la entrega
+        // (dueño, 21 dic: «que avise que envió los archivos por el chat general»).
+        generales.push(`${quien} mandó ${pieza} de ${piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto')} ${resto}`);
       }
       if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
         sumar(p.id, `${pieza} volvió con observaciones`);
@@ -110,6 +115,7 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
       for (const texto of textos) salida.push({ canal, texto });
     }
   }
+  for (const texto of generales) salida.push({ canal: 'general', texto });
   return salida;
 }
 

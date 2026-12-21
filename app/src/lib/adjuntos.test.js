@@ -56,8 +56,12 @@ test('el aviso del chat al mandar una versión lleva sus archivos para bajarlos'
     proyectoId: 'p1', entregableId: 'e1', personaId: 'r1', fecha: '2026-12-21T17:23:00.000Z',
     adjuntos: [adj('ad-bbbbbbbbbb'), adj('ad-cccccccccc')], cambios: 'Base limpia\nScript de limpieza',
   })(antes);
-  const [aviso] = avisosDelCambio(antes, despues, { autor: { nombre: 'Ana' } });
-  assert.equal(aviso.canal, 'p:p1');
+  const avisos = avisosDelCambio(antes, despues, { autor: { nombre: 'Ana' } });
+  // Sale en el canal del proyecto y en el general (dueño, 21 dic).
+  assert.deepEqual(avisos.map((a) => a.canal), ['p:p1', 'general']);
+  const [aviso, general] = avisos;
+  assert.equal(partesDeMensaje(general.texto).filter((p) => p.clase === 'archivo').length, 2);
+  assert.ok(partesDeMensaje(general.texto).some((p) => p.clase === 'proyecto' && p.valor === 'p1'));
   const archivos = partesDeMensaje(aviso.texto).filter((p) => p.clase === 'archivo');
   assert.deepEqual(archivos.map((p) => [p.valor, p.texto]), [['ad-bbbbbbbbbb', 'ad-bbbbbbbbbb.xlsx'], ['ad-cccccccccc', 'ad-cccccccccc.xlsx']]);
   assert.match(textoLegible(aviso.texto), /^Ana mandó #Base para revisar con 2 archivos: ad-bbbbbbbbbb\.xlsx ad-cccccccccc\.xlsx\n«Base limpia · Script de limpieza»$/);
