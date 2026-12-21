@@ -2324,6 +2324,8 @@
 .gantt-dia { cursor: pointer; }
 .gantt-dia.is-elegido { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .gantt-dia.is-elegido strong, .gantt-dia.is-elegido span { color: var(--primary); }
+/* Hoy elegido: su número sigue sobre el círculo de color, en el tono que contrasta. */
+.gantt-dia.is-hoy.is-elegido strong { color: var(--on-primary); }
 .gantt-dia-franja {
   position: absolute; top: 0; bottom: 0; box-sizing: border-box;
   left: calc(var(--label-w) + var(--col) * var(--day-w));
