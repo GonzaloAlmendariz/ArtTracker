@@ -1610,4 +1610,11 @@ button.chat-pieza:hover,
 .chat-aviso .adjuntos-version[data-compacta] .subir-archivos-descargar { width: 26px; height: 26px; }
 .chat-aviso .adjuntos-version[data-compacta] .subir-archivos-descargar svg { width: 16px; height: 16px; }
 .chat-aviso time, .chat-aviso > svg { align-self: start; margin-top: 3px; }
+/* Safari mide el alto del aviso con la columna del nombre en cero (el nombre
+   partido letra por letra) y deja los renglones con ese alto: cada archivo
+   quedaba de cientos de píxeles. En fila flexible no pasa. */
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-fila { display: flex; }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-nombre { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-ext,
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-descargar { flex: none; }
 .chat-archivos-nota { color: var(--text-soft) !important; }
