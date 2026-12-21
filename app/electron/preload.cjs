@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('arttracker', {
     usar: (valor) => ipcRenderer.invoke('arttracker:servidor-usar', valor),
     olvidar: () => ipcRenderer.invoke('arttracker:servidor-olvidar'),
     pedir: (ruta, opciones) => ipcRenderer.invoke('arttracker:servidor-pedir', ruta, opciones),
+    descargarArchivo: (id, nombre) => ipcRenderer.invoke('arttracker:servidor-descargar', id, nombre),
     guardarCopia: (datos) => ipcRenderer.invoke('arttracker:servidor-guardar-copia', datos),
     leerCopia: () => ipcRenderer.invoke('arttracker:servidor-leer-copia'),
   },

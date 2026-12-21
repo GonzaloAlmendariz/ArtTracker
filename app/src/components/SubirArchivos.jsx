@@ -5,7 +5,7 @@
 //
 // AdjuntosVersion muestra esa lista en el detalle de una versión, con
 // «Descargar» para coordinación y para quien la envió.
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, extensionDe, tamanoLegible, urlDeAdjunto } from '../lib/adjuntos.js';
 import { urlDemo } from '../lib/adjuntos-demo.js';
@@ -27,6 +27,18 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
   // había cuando empezó.
   const vigente = useRef(listos);
   const pendientes = useRef(0);
+  // Si el formulario se cierra con subidas en curso, lo que llegue después ya
+  // no toca el formulario que se vuelva a abrir.
+  const vivo = useRef(true);
+  const avisarOcupado = useRef(onOcupado);
+  avisarOcupado.current = onOcupado;
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+      if (pendientes.current > 0) avisarOcupado.current?.(false);
+    };
+  }, []);
   vigente.current = listos;
 
   if (!subir) return null;
@@ -47,6 +59,7 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
     pendientes.current += marcas.length;
     onOcupado?.(true);
     const resultados = await Promise.all(aSubir.map((f) => subir(f, { proyectoId: proyecto.id, entregableId: entregable.id })));
+    if (!vivo.current) return;
     const claves = new Set(marcas.map((m) => m.clave));
     setEnCurso((c) => c.filter((m) => !claves.has(m.clave)));
     pendientes.current -= marcas.length;
@@ -119,6 +132,9 @@ function Etiqueta({ nombre }) {
 export function AdjuntosVersion({ adjuntos, titulo = null }) {
   const items = lista(adjuntos);
   if (!items.length) return null;
+  // La app de escritorio no comparte origen con el servidor: guarda por el
+  // proceso principal, que tiene la sesión (electron/servidor.cjs).
+  const escritorio = typeof window !== 'undefined' && window.arttracker?.servidor?.descargarArchivo ? window.arttracker.servidor : null;
   return (
     <div className="adjuntos-version">
       {titulo && <span className="subir-archivos-titulo">{titulo}</span>}
@@ -128,9 +144,16 @@ export function AdjuntosVersion({ adjuntos, titulo = null }) {
             <Etiqueta nombre={a.nombre} />
             <span className="subir-archivos-nombre">{a.nombre}</span>
             {a.bytes ? <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span> : <span />}
-            <a className="subir-archivos-descargar" href={urlDemo(a.id) ?? urlDeAdjunto(a)} download={a.nombre} aria-label={`Descargar ${a.nombre}`}>
-              <IconDescargar aria-hidden="true" />
-            </a>
+            {escritorio ? (
+              <button type="button" className="subir-archivos-descargar" aria-label={`Descargar ${a.nombre}`}
+                onClick={() => { void escritorio.descargarArchivo(a.id, a.nombre); }}>
+                <IconDescargar aria-hidden="true" />
+              </button>
+            ) : (
+              <a className="subir-archivos-descargar" href={urlDemo(a.id) ?? urlDeAdjunto(a)} download={a.nombre} aria-label={`Descargar ${a.nombre}`}>
+                <IconDescargar aria-hidden="true" />
+              </a>
+            )}
           </li>
         ))}
       </ul>

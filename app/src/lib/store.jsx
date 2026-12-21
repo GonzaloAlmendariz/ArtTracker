@@ -534,7 +534,8 @@ export function StoreProvider({ children }) {
       accionDelEquipo: DEMO_EQUIPO || (conServidor && backendRef.current?.equipo) ? accionDelEquipo : null,
       // Subir un archivo para entregarlo con una versión: con servidor; en la
       // demo ?demo=equipo, en memoria del navegador (lib/adjuntos-demo.js).
-      subirArchivo: conServidor && backendRef.current?.subirArchivo ? subirArchivoEstable : (DEMO_EQUIPO ? subirArchivoDemo : null),
+      // No en la app de escritorio: su puente al servidor solo lleva texto.
+      subirArchivo: conServidor && backendRef.current?.subirArchivo && !window.arttracker ? subirArchivoEstable : (DEMO_EQUIPO ? subirArchivoDemo : null),
       leerRutinas,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
