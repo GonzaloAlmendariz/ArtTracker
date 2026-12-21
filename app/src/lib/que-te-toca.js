@@ -227,7 +227,8 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
   const peso = (x) => (x.estado.atraso ? 0 : x.estado.tono === 'espera' ? 1 : x.estado.tono === 'revision' ? 3 : 2);
   productos.sort((x, y) => peso(x) - peso(y) || String(x.fecha ?? '9999').localeCompare(String(y.fecha ?? '9999')));
 
-  const cronograma = actividadesDe(data)
+  const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
+  const abiertasSuyas = actividadesDe(data)
     .filter(({ a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica
       && responsablesDeActividad(a).includes(personaId) && ISO.test(fin ?? '')
       && (a.estado === 'en_curso' || fin < hoy || (inicio ?? fin) <= limite))
@@ -239,10 +240,16 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
       return {
         clave: `${kind}:${a.id}`, kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, inicio, fin,
+        // De qué es: «Borrador» o «Entrega final» se repiten en cada macro.
+        macroId: kind === 'micro' ? a.macroId ?? null : null,
+        detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
         enCurso, atraso: fin < hoy, espera: esperaAOtro(a), texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
       };
     })
     .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
+  // Una macro cuyos pasos ya están en la lista repetía el mismo trabajo.
+  const conPasos = new Set(abiertasSuyas.map((a) => a.macroId).filter(Boolean));
+  const cronograma = abiertasSuyas.filter((a) => a.kind !== 'macro' || !conPasos.has(a.id));
 
   const participa = proyectos
     .map((p) => {
@@ -356,7 +363,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
       : a.enCurso ? (a.fin <= hoy ? 'hoy' : 'curso')
         : grupoDe(a.inicio ?? a.fin, false);
     grupos[grupo].push({
-      clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, proyectoId: a.proyectoId, ruta: a.ruta,
+      clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta,
       orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
     });
@@ -401,6 +408,6 @@ export function fraseMiDia(dia) {
   const c = dia.grupos.curso?.length ?? 0;
   const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
   const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
-  if (partes.length) return h || c ? `${unir(partes)}.` : `${unir(partes)} y nada nuevo para hoy.`;
-  return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
+  if (partes.length) return h || c ? unir(partes) : `${unir(partes)} y nada nuevo para hoy`;
+  return dia.total ? 'Nada para hoy' : 'Nada pendiente por ahora';
 }

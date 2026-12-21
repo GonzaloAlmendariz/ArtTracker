@@ -2401,7 +2401,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
       <div className="acts-cuerpo">
       <ViewRegion
-        eyebrow="Jerarquía"
         title={frente ? 'Iniciativas y pasos' : 'Fases, macros y micros'}
         className="acts-region"
         flush={proyecto.etapas.length > 0 || (frente && macrosSinFase.length > 0)}
@@ -2467,14 +2466,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
-                {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
-                {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
-                {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
-                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
-                {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
                 <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
+                {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
+                {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
+                {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
+                {!esHoja && <HuecoVincular />}
+                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
+                {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
               </div>
               {!estaColapsada(m.id) && (() => {
                 // Lo que se repite va en una sola fila: la serie, con una fecha

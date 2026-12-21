@@ -4,3 +4,7 @@
 .ficha-tu-parte .hoy-fila { width: 100%; }
 .ficha-equipo-fila { cursor: default; grid-template-columns: minmax(0, 1fr) auto; }
 .ficha-equipo-fila:hover { background: transparent; }
+/* La tarjeta mide lo que su lista (21 dic): recortada, la última línea quedaba
+   cortada y el enlace de abajo pegado al borde. */
+.ficha-tu-parte > .view-region-body { overflow: visible; }
+.ficha-tu-parte > .view-region-body > .btn-quiet { margin: var(--space-1) var(--space-3) var(--space-2); }

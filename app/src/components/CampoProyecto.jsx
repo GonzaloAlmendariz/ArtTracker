@@ -6,7 +6,7 @@ import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { ritmoDeCampo } from '../lib/operaciones/campo.js';
-import { fmtCorto, hoyISO } from '../lib/domain.js';
+import { ETAPAS_ESTUDIO, fmtCorto, hoyISO } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
@@ -98,7 +98,8 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
 
   if (!tieneCampo && modo !== 'meta') {
     // Sin meta, el campo lo abre coordinación (el equipo no define metas).
-    if (soloLectura || delEquipo) return null;
+    // Con el campo ya terminado (de supervisión en adelante) no se pregunta.
+    if (soloLectura || delEquipo || ETAPAS_ESTUDIO.indexOf(proyecto.etapaEstudio) > ETAPAS_ESTUDIO.indexOf('campo')) return null;
     return (
       <section className="panel campo-proyecto campo-proyecto--vacio" aria-label="Avance de campo">
         <p>¿Este proyecto tiene campo? Define la meta y anota el avance cuando llegue el reporte.</p>

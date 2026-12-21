@@ -56,6 +56,23 @@ test('pedidosDeLote: hecho y mover para micros, macros y entregables', () => {
   assert.deepEqual(pedidosDeLote(items, 'mover', null), []);
 });
 
+test('un producto en revisión sale una vez en Hoy, con «Revisar», y la agenda no repite la lista', () => {
+  const hoy = '2026-12-21';
+  const micro = (id, nombre, responsableId, estado = 'pendiente') => ({ id, nombre, proyectoId: 'p1', macroId: 'm1', fecha: hoy, dias: 1, estado, responsableIds: [responsableId] });
+  const data = {
+    proyectos: [proyecto([{ id: 'e1', nombre: 'Base limpia', fecha: '2026-12-22', estado: 'en_revision', microId: 'mi3', responsableIds: ['ana'], rondas: [{ n: 1, enviadoPor: 'ana', enviadoEn: '2026-12-21T15:00:00.000Z' }] }])],
+    macros: [{ id: 'm1', nombre: 'Base', proyectoId: 'p1', inicio: hoy, fin: '2026-12-22', estado: 'pendiente' }],
+    micros: [micro('mi1', 'Borrador', 'ana', 'hecha'), micro('mi2', 'Revisión', 'yo'), micro('mi3', 'Envío', 'yo')],
+    responsables: [{ id: 'ana', nombre: 'Ana' }, { id: 'yo', nombre: 'Yo' }], eventos: [],
+  };
+  const r = urgenciasDeHoy(data, hoy);
+  assert.deepEqual(r.grupos.hoy.map((i) => i.titulo).sort(), ['Envío', 'Revisar: Base limpia']);
+  const revisar = r.grupos.hoy.find((i) => i.tipo === 'revision');
+  assert.equal(revisar.accion, 'Revisar');
+  assert.deepEqual(revisar.responsableIds, ['ana']);
+  assert.deepEqual(r.agenda, []);
+});
+
 test('urgenciasDeHoy: una micro vencida va a Atrasado con lote', () => {
   const data = {
     proyectos: [{ id: 'p1', nombre: 'Estudio', estado: 'activo', entregables: [], insumos: [] }],

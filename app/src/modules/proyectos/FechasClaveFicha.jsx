@@ -71,7 +71,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
       {!aprobado && onEditarCampo && (
         <p className="ficha-fechas-sin-aprobacion">
           Sin fecha de aprobación.{' '}
-          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar en «Aprobado el»</button>
+          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar fecha</button>
         </p>
       )}
       {items.length === 0 ? (

@@ -198,3 +198,13 @@ test('mis proyectos: solo donde participa, con su próximo producto y actividad 
   // Sin salud ni carga: nada de eso viaja en la lectura.
   assert.equal(JSON.stringify(r.mios).match(/salud|sobrecarga/), null);
 });
+
+test('Mi día dice de qué macro es cada paso y no repite la macro que los contiene', () => {
+  const macro = { id: 'm1', nombre: 'Base limpia', proyectoId: 'p1', inicio: HOY, fin: '2099-01-01', estado: 'pendiente', responsableIds: ['ana'] };
+  const micro = { id: 'mi1', nombre: 'Borrador', proyectoId: 'p1', macroId: 'm1', fecha: HOY, dias: 1, estado: 'pendiente', responsableIds: ['ana'] };
+  const base = { proyectos: [{ id: 'p1', nombre: 'Estudio', estado: 'ejecucion', etapas: [], entregables: [] }], macros: [macro], micros: [micro], responsables: [{ id: 'ana', nombre: 'Ana' }] };
+  const todo = (d) => Object.values(miDia(d, 'ana', HOY).grupos).flat();
+  assert.deepEqual(todo(base).map((x) => [x.nombre, x.detalle]), [['Borrador', 'Base limpia']]);
+  // Sin pasos abiertos de la persona, la macro sí se ve.
+  assert.deepEqual(todo({ ...base, micros: [] }).map((x) => x.nombre), ['Base limpia']);
+});

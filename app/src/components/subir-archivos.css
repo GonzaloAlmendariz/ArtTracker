@@ -32,7 +32,7 @@
   font-size: var(--text-note);
 }
 .subir-archivos-ext {
-  min-width: 34px; padding: 1px var(--space-1);
+  min-width: 52px; padding: 1px var(--space-1);
   border-radius: var(--radius-small);
   background: var(--surface-mist); color: var(--text-soft);
   font-size: var(--text-micro); font-weight: 700; letter-spacing: .02em; text-align: center;

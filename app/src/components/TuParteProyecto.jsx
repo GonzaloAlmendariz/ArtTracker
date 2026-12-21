@@ -10,6 +10,7 @@ import './tu-parte-proyecto.css';
 
 const TOPE = 5;
 
+const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const unir = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 // La ruta de la pieza, relativa al proyecto (onNavegar ya la antepone).
 const relativa = (ruta) => ruta.replace(/^\/proyectos\/[^/]+\//, '').replace(/^plan-trabajo/, 'cronograma');
@@ -29,6 +30,19 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   if (!espacio) return null;
   const productos = espacio.productos.filter((x) => x.proyectoId === proyecto.id);
   const actividades = espacio.cronograma.filter((a) => a.proyectoId === proyecto.id);
+  // Una sola lista por cuándo toca: lo atrasado, lo que sigue por fecha y, al
+  // final, lo que ya se envió y espera revisión.
+  const filas = [
+    ...productos.map((x) => ({
+      clave: x.id, nombre: x.nombre, detalle: null, ruta: x.ruta, texto: x.estado.texto, tono: x.estado.tono, Icono: IconEntregable,
+      orden: `${x.estado.tono === 'revision' ? 2 : x.estado.atraso ? 0 : 1}${x.fecha ?? '9999'}`,
+    })),
+    ...actividades.slice(0, TOPE).map((a) => ({
+      clave: a.clave, nombre: a.nombre, detalle: a.detalle, ruta: a.ruta, texto: conMayuscula(a.texto),
+      tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente', Icono: a.atraso ? IconEstadoPorVencer : a.enCurso ? IconEnCurso : IconPendiente,
+      orden: `${a.atraso ? 0 : 1}${a.atraso || a.enCurso ? a.fin : a.inicio ?? a.fin}`,
+    })),
+  ].sort((x, y) => x.orden.localeCompare(y.orden));
   const funciones = funcionesDe(proyecto, personaId);
   return (
     <ViewRegion
@@ -42,27 +56,18 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
         <p className="hoy-vacio">Nada tuyo pendiente en este proyecto.</p>
       ) : (
         <ul className="hoy-grupo">
-          {productos.map((x) => (
-            <li key={x.id}>
+          {filas.map(({ Icono, ...x }) => (
+            <li key={x.clave}>
               <button type="button" className="hoy-fila" onClick={() => onNavegar?.(relativa(x.ruta))}>
-                <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
-                <span className="hoy-fila-texto"><strong>{x.nombre}</strong></span>
-                <MarcaEstado tono={x.estado.tono} className="hoy-fila-plazo">{x.estado.texto}</MarcaEstado>
+                <Icono className="hoy-fila-icono" aria-hidden="true" />
+                <span className="hoy-fila-texto">
+                  <strong>{x.nombre}</strong>
+                  {x.detalle && <span className="hoy-fila-linea">{x.detalle}</span>}
+                </span>
+                <MarcaEstado tono={x.tono} className="hoy-fila-plazo">{x.texto}</MarcaEstado>
               </button>
             </li>
           ))}
-          {actividades.slice(0, TOPE).map((a) => {
-            const Icono = a.atraso ? IconEstadoPorVencer : a.enCurso ? IconEnCurso : IconPendiente;
-            return (
-              <li key={a.clave}>
-                <button type="button" className="hoy-fila" onClick={() => onNavegar?.(relativa(a.ruta))}>
-                  <Icono className="hoy-fila-icono" aria-hidden="true" />
-                  <span className="hoy-fila-texto"><strong>{a.nombre}</strong></span>
-                  <MarcaEstado tono={a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente'} className="hoy-fila-plazo">{a.texto}</MarcaEstado>
-                </button>
-              </li>
-            );
-          })}
         </ul>
       )}
       {actividades.length > TOPE && (

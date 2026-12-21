@@ -170,7 +170,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', rapido && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
@@ -194,6 +194,11 @@ export default function Hoy({ data, hoy, navegar }) {
                           : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
                       </button>
                       {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
+                      {item.accion && !rapido && (
+                        <span className="hoy-rapido hoy-rapido--sola">
+                          <button type="button" className="btn-cta hoy-rapido-boton" aria-label={item.titulo} onClick={() => irA(item.ruta)}>{item.accion}</button>
+                        </span>
+                      )}
                       <FechaRapida item={item} ctl={rapida} hoy={hoy} />
                     </li>
                   );

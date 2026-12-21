@@ -37,7 +37,13 @@
 /* El detalle se parte dentro de su propia columna: al bajar entero a la línea
    siguiente empezaba con un «·» suelto (iPad, dic 2026). */
 @media (min-width: 768px) {
-  .hoy-fila-linea { flex-wrap: nowrap; align-items: baseline; }
+  /* Al centro y no por línea de base: la del proyecto era la del ícono y el
+     detalle quedaba 3 px más abajo (21 dic). */
+  .hoy-fila-linea { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); overflow-x: clip; }
+  /* Si el detalle no cabe al lado, baja entero: su «·» queda fuera del borde
+     izquierdo y no se ve. */
+  .hoy-fila-linea > span:has(> .hoy-fila-punto) { margin-left: calc(-1 * var(--space-2)); }
+  .hoy-fila-punto { display: inline-block; width: var(--space-2); }
   /* El proyecto no se encoge salvo pasado el 75 % (nombre muy largo: se elide y su globo lo muestra entero). */
   .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 75%; }
   .hoy-fila-linea > span:last-child { min-width: 0; }
@@ -47,10 +53,11 @@
 /* La hora va sobre el título y no en una columna: en el carril de 300 px
    la columna partía «Todo el / día» y le quitaba ancho a títulos largos. */
 .hoy-agenda-fila { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding: var(--space-2) var(--space-4); }
-.hoy-agenda .hoy-grupo-titulo { padding-inline: var(--space-4); }
+.hoy-agenda :is(.hoy-grupo-titulo, .hoy-vacio) { padding-inline: var(--space-4); }
 .hoy-agenda-hora { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
 .hoy-agenda .hoy-fila-texto small { font-size: var(--text-caption); color: var(--text-soft); }
-.hoy-agenda > .btn-quiet { margin: var(--space-2) var(--space-4) var(--space-1); }
+/* El texto del enlace, a la altura de los títulos: el botón trae su propio aire. */
+.hoy-agenda > .btn-quiet { margin: var(--space-1) var(--space-2) 0; }
 /* Lote de lo atrasado: casilla a la izquierda de la fila, barra de acciones
    bajo el título del grupo. La fila marcada se dice con tono de fondo. */
 .hoy-grupo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-right: var(--space-4); }
@@ -76,7 +83,7 @@
 .hoy-lote-cuenta { align-self: center; margin-right: auto; font-size: var(--text-note); font-weight: 600; color: var(--text); }
 .hoy-lote-nota { flex-basis: 100%; margin: 0; font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-lote-error { flex-basis: 100%; margin: 0; font-size: var(--text-caption); color: var(--danger-fg); }
-button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
+button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: var(--space-2); }
 @media (max-width: 767px) {
   .hoy-cabeza { flex-direction: column; }
   .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
@@ -98,6 +105,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
 .hoy-fila-texto { container: hoy-texto / inline-size; }
 @container hoy-texto (max-width: 560px) {
   .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hoy-fila-linea > span:has(> .hoy-fila-punto) { margin-left: 0; }
   .hoy-fila-linea > .proyecto-identidad { max-width: 100%; align-items: flex-start; }
   /* En su propio renglón el proyecto se parte en vez de cortarse: a 1180 px,
      junto a «Vencida hace 14 días», quedaba «Encuesta de satisfacción ciudad…». */

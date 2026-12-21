@@ -24,6 +24,7 @@ const fechaConDia = (iso) => {
   const texto = new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
+const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
 
 function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
@@ -38,9 +39,9 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
           <strong>{item.nombre}</strong>
-          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} /></span>
+          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{item.detalle}</span>}</span>
         </span>
-        <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{item.texto}</MarcaEstado>
+        <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{conMayuscula(item.texto)}</MarcaEstado>
       </button>
       {conEntregar && (
         <Button label="Entregar" variant={item.urgente ? 'primary' : 'secondary'} size="sm" className="mi-dia-entregar"
