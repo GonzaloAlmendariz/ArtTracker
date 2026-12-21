@@ -85,7 +85,9 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
         const conArchivos = archivos.length
           ? ` con ${archivos.length === 1 ? '1 archivo' : `${archivos.length} archivos`}: ${archivos.map((x) => piezaComoTexto('archivo', x.id, x.nombre)).join(' ')}`
           : '';
-        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}`);
+        // Y lo que escribió de su entrega, en una línea aparte.
+        const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/\s*\n\s*/g, ' · ').slice(0, 280);
+        sumar(p.id, `${quien} mandó ${pieza} para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n«${descripcion}»` : ''}`);
       }
       if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
         sumar(p.id, `${pieza} volvió con observaciones`);
