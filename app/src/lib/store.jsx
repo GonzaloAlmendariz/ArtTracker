@@ -27,6 +27,7 @@ import AvisoServidor from '../components/AvisoServidor.jsx';
 import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
 import { COMO_EQUIPO, esVistaDelEquipo } from './como-equipo.js';
 import { novedadesDeDemo } from './novedades-demo.js';
+import { subirArchivoDemo } from './adjuntos-demo.js';
 
 const LS_KEY = 'arttracker-data';
 // La demo (solo dev, solo navegador) muestra una bandeja de novedades de ejemplo.
@@ -334,6 +335,7 @@ export function StoreProvider({ children }) {
   // Drive tras cada cambio de datos.
   const leerDriveEstable = useCallback((id, opciones) => backendRef.current.drive(id, opciones), []);
   const leerDrive = conServidor && backendRef.current?.drive ? leerDriveEstable : null;
+  const subirArchivoEstable = useCallback((archivo, destino) => backendRef.current.subirArchivo(archivo, destino), []);
   const mutate = useCallback((fn) => setData((d) => {
     const siguiente = fn(d);
     const generacion = d ? adoptados.current.get(d) : undefined;
@@ -474,7 +476,9 @@ export function StoreProvider({ children }) {
       const r = aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
       if (!r.ok) return { ok: false, codigo: r.codigo, error: [].concat(r.errores ?? []).join(' ') || 'No se pudo.' };
       if (demoEquipoCompleto) demoEquipoCompleto = r.datos;
-      const vista = demoEquipoCompleto ? vistaEquipo(r.datos) : r.datos;
+      // Igual que con servidor: la vista se migra antes de mostrarla (sin
+      // migrar le faltan listas como los insumos y la sección se cae).
+      const vista = migrarDatos(demoEquipoCompleto ? vistaEquipo(r.datos) : r.datos);
       latestData.current = vista;
       setData(vista);
       return { ok: true, resultados: r.resultados, datos: vista };
@@ -528,12 +532,15 @@ export function StoreProvider({ children }) {
       chat: conServidor ? backendRef.current?.chat ?? null : null,
       // Lo que el equipo puede hacer (tanda 7): solo con servidor.
       accionDelEquipo: DEMO_EQUIPO || (conServidor && backendRef.current?.equipo) ? accionDelEquipo : null,
+      // Subir un archivo para entregarlo con una versión: con servidor; en la
+      // demo ?demo=equipo, en memoria del navegador (lib/adjuntos-demo.js).
+      subirArchivo: conServidor && backendRef.current?.subirArchivo ? subirArchivoEstable : (DEMO_EQUIPO ? subirArchivoDemo : null),
       leerRutinas,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo, leerRutinas]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas]
   );
   return (
     <StoreCtx.Provider value={value}>

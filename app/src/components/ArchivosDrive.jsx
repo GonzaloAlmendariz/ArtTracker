@@ -133,14 +133,14 @@ function seccionesDeArchivos(archivos) {
 
 // Al registrar que llegó una versión: qué archivo de Drive es. Primero los de
 // la carpeta del entregable. Opcional; sin Drive no se muestra.
-export function ElegirArchivo({ proyecto, entregable, data, value, onChange }) {
+export function ElegirArchivo({ proyecto, entregable, data, value, onChange, label = 'Archivo de esta versión' }) {
   const drive = useLecturaDrive(proyecto);
   const carpeta = carpetaDeEntregable(data, entregable);
   const opciones = useMemo(() => archivosParaEnviar(drive.lectura, { carpeta }), [drive.lectura, carpeta]);
   if (!drive.lectura || !opciones.length) return null;
   return (
     <Selector
-      label="Archivo de esta versión"
+      label={label}
       placeholder="Sin archivo"
       hasClear
       hasSearch

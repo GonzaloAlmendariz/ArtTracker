@@ -3,6 +3,7 @@
 // devolvió con comentarios lo está corrigiendo el equipo (con los plazos
 // vencidos aparte); y las revisiones de los próximos días se ven antes de
 // que lleguen (lib/revision.js).
+import { AdjuntosVersion } from '../../components/SubirArchivos.jsx';
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -126,6 +127,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
           </div>
         ))}
       </dl>
+      {(grupo === 'esperando' || grupo === 'revisando') && <LoQueLlego ronda={(entregable.rondas ?? []).at(-1)} />}
       {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
         <figure className="revision-comentarios">
           <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
@@ -291,5 +293,18 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         />
       )}
     </ViewGrid>
+  );
+}
+
+// La nota y los archivos que llegaron con la versión, para descargarlos sin
+// salir de la bandeja.
+function LoQueLlego({ ronda }) {
+  const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
+  if (!nota && !(ronda?.adjuntos ?? []).length) return null;
+  return (
+    <div className="revision-llego">
+      {nota && <p className="revision-llego-nota">{nota}</p>}
+      <AdjuntosVersion adjuntos={ronda.adjuntos} />
+    </div>
   );
 }

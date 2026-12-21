@@ -8,7 +8,8 @@ import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
-import { IconEnCurso, IconEntregable, IconPendiente, IconEstadoPorVencer } from '../../lib/icons.js';
+import { IconEnCurso, IconEntregable, IconPendiente, IconEstadoPorVencer, IconSubirArchivo } from '../../lib/icons.js';
+import { Button } from '@astryxdesign/core/Button';
 import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
 import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
@@ -25,11 +26,14 @@ const fechaConDia = (iso) => {
 };
 const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
 
-function FilaMiDia({ item, proyecto, navegar }) {
+function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
   const Icono = item.tipo === 'producto' ? ICONO_FILA.producto
     : item.tono === 'por-vencer' ? ICONO_FILA.atraso : item.tono === 'curso' ? ICONO_FILA.curso : ICONO_FILA.pendiente;
+  // Un producto propio se entrega desde aquí: «Entregar» abre su envío con
+  // los archivos (en vez de pasarlos por un chat externo).
+  const conEntregar = entregar && item.tipo === 'producto';
   return (
-    <li>
+    <li className={conEntregar ? 'mi-dia-fila-entregar' : undefined}>
       <button type="button" className="hoy-fila" onClick={() => navegar?.(item.ruta)}>
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
@@ -38,6 +42,12 @@ function FilaMiDia({ item, proyecto, navegar }) {
         </span>
         <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{item.texto}</MarcaEstado>
       </button>
+      {conEntregar && (
+        <Button label="Entregar" variant="secondary" size="sm" className="mi-dia-entregar"
+          icon={<IconSubirArchivo aria-hidden="true" />}
+          aria-label={`Entregar ${item.nombre}`}
+          onClick={() => navegar?.(`${item.ruta}${item.ruta.includes('?') ? '&' : '?'}enviar=1`)} />
+      )}
     </li>
   );
 }
@@ -121,7 +131,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                         <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
                       </div>
                       <ul>
-                        {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} />)}
+                        {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={conRutinas} />)}
                       </ul>
                       {items.length > visibles.length && (
                         <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setAbiertos((a) => ({ ...a, [g.id]: true }))}>

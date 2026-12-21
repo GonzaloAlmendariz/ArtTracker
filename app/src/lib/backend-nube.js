@@ -330,6 +330,28 @@ export function crearBackendNube({
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }
     },
+    // Subir un archivo para entregarlo con una versión (POST /api/archivos;
+    // servicios/web/src/archivos.js). Los bytes van tal cual en el cuerpo.
+    // { ok, archivo } o { ok: false, codigo, error }; nunca lanza.
+    async subirArchivo(archivo, { proyectoId, entregableId }) {
+      const q = `?proyecto=${encodeURIComponent(proyectoId)}&entregable=${encodeURIComponent(entregableId)}`;
+      try {
+        const respuesta = await fetchImpl(url(`/api/archivos${q}`), {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: cabecerasDeEscritura(version, {
+            'content-type': archivo.type || 'application/octet-stream',
+            'x-nombre': encodeURIComponent(archivo.name ?? 'archivo'),
+          }),
+          body: archivo,
+        });
+        if (respuesta.status === 426) { marcarVersionVieja(); return { ok: false, codigo: 'version_vieja', error: new VersionVieja().message }; }
+        const r = await respuesta.json().catch(() => ({}));
+        if (respuesta.ok && r?.archivo) return { ok: true, archivo: r.archivo };
+        return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo subir el archivo.' };
+      } catch {
+        return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+      }
+    },
     // Bandeja de novedades (versión 2, tanda 10; servicios/web/src/novedades.js).
     // Cada llamada responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
     novedades: {

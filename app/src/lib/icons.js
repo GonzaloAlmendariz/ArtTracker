@@ -202,4 +202,9 @@ export {
   BadgeCheck as IconPasoFinal,
   SendHorizontal as IconPasoEnvio,
   TriangleAlert as IconDependenciaAtras,
+  // Archivos entregados por la app (components/SubirArchivos.jsx).
+  Upload as IconSubirArchivo,
+  Download as IconDescargar,
+  File as IconArchivo,
+  X as IconQuitarArchivo,
 } from 'lucide-react';

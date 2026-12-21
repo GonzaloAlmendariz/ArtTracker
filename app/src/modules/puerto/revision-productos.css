@@ -48,7 +48,8 @@
   .revision-grid--1 .revision-fila > .revision-fila-titulo { grid-column: 1; grid-row: 2; }
   .revision-grid--1 .revision-fila > .revision-datos { grid-column: 2; grid-row: 1 / span 2; }
   .revision-grid--1 .revision-fila > .revision-acciones { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
-  .revision-grid--1 .revision-fila > .revision-comentarios { grid-column: 1 / -1; }
+  .revision-grid--1 .revision-fila > .revision-comentarios,
+  .revision-grid--1 .revision-fila > .revision-llego { grid-column: 1 / -1; }
 }
 @media (max-width: 1100px) {
   .revision-grid, .revision-grid--1, .revision-grid--2 { grid-template-columns: minmax(0, 1fr); }
@@ -161,4 +162,11 @@
      derecha con anchos distintos: van una sobre otra, del mismo ancho. */
   .revision-acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .revision-acciones > button { justify-content: center; }
+}
+
+/* Lo que llegó con la versión: la nota de quien la envió y sus archivos. */
+.revision-llego { display: grid; gap: var(--space-1); min-width: 0; }
+.revision-llego-nota {
+  margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.45;
+  white-space: pre-line; overflow-wrap: anywhere;
 }

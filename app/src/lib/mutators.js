@@ -44,6 +44,7 @@ import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos
 import { partirMotivo } from './motivo-cambio.js';
 import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
 import { normalizarArchivo, normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
+import { normalizarAdjuntos } from './adjuntos.js';
 import { camposDeFrente, NATURALEZA_FRENTE } from './frentes.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
 
@@ -1245,13 +1246,15 @@ const conRondas = (rondas, cambio) => rondas.map((r, i) => (i === rondas.length 
 // `archivo` (opcional): el archivo de Drive que se envía, con la fecha de su
 // último cambio (lib/drive-versiones.js); si después cambia, la app avisa.
 // `cambios` (opcional): qué trae esta versión, en palabras de quien la envía.
-export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '' }) => (d) => {
+export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '', adjuntos = null }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e || e.estado === 'entregado' || e.estado === 'aprobado' || rondaAbierta(e)) return d;
   const archivoLimpio = normalizarArchivo(archivo);
+  const adjuntosLimpios = normalizarAdjuntos(adjuntos);
   const nota = textoDeCambios(cambios);
   const rondas = [...(e.rondas ?? []), {
-    enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}), ...(nota ? { cambios: nota } : {}),
+    enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}),
+    ...(adjuntosLimpios.length ? { adjuntos: adjuntosLimpios } : {}), ...(nota ? { cambios: nota } : {}),
   }];
   return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d);
 };

@@ -35,10 +35,10 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
   const estaSemana = lunesDe(hoy);
 
   if (!semanas.length) {
-    return <p className="recorrido-vacio">No hay fechas en el plan con estos filtros.</p>;
+    return <p className="recorrido-semanas-vacio">No hay fechas en el plan con estos filtros.</p>;
   }
   return (
-    <div className="recorrido" role="list" aria-label="Recorrido del plan por semanas">
+    <div className="recorrido-semanas" role="list" aria-label="Recorrido del plan por semanas">
       {anteriores.length > 0 && (
         <button type="button" className="recorrido-anteriores" onClick={() => setVerAnteriores((v) => !v)} aria-expanded={verAnteriores}>
           {verAnteriores ? 'Ocultar las semanas anteriores' : `Ver ${anteriores.length} ${anteriores.length === 1 ? 'semana anterior' : 'semanas anteriores'}`}
@@ -79,7 +79,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
                     <span className="recorrido-dia tnum">{diaCorto(hito.fecha)}</span>
                     <i className="recorrido-marca" aria-hidden="true" />
                     <span className="recorrido-texto">
-                      {hito.tipo === 'micro' && <IconoPaso tipo={tipoDeMicro(hito.nombre)} className="recorrido-paso" />}
+                      {hito.tipo === 'micro' && <IconoPaso tipo={tipoDeMicro(hito.nombre)} className="recorrido-semanas-paso" />}
                       {verbo && <b>{verbo} </b>}
                       <span className="recorrido-nombre">{nombre}</span>
                       {extra && <span className="recorrido-extra">{extra}</span>}

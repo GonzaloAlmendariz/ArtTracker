@@ -1,0 +1,58 @@
+/* Archivos que se entregan con una versión (SubirArchivos.jsx). Una zona para
+   elegir o soltar, y una fila por archivo: etiqueta de tipo, nombre, peso y
+   una acción. Sin franjas ni brillos; el estado se dice con palabra. */
+.subir-archivos,
+.adjuntos-version { display: grid; gap: var(--space-1); min-width: 0; }
+.subir-archivos-titulo { color: var(--text-soft); font-size: var(--text-note); font-weight: 600; }
+.subir-archivos-zona {
+  position: relative;
+  display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr); align-items: center;
+  column-gap: var(--space-2); row-gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border); border-radius: var(--radius-control);
+  background: var(--surface-paper); color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.subir-archivos-zona svg { grid-row: span 2; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.subir-archivos-zona:hover,
+.subir-archivos-zona[data-encima] { border-color: var(--primary-border); background: var(--primary-soft, var(--surface-paper)); }
+.subir-archivos-zona:focus-within { border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.subir-archivos-entrada { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.subir-archivos-accion { font-size: var(--text-note); font-weight: 600; line-height: 1.3; }
+.subir-archivos-nota { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.3; }
+.subir-archivos-lista { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.subir-archivos-fila {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto calc(var(--h-control) - var(--space-2));
+  align-items: center; gap: var(--space-2);
+  min-height: var(--h-control);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  font-size: var(--text-note);
+}
+.subir-archivos-ext {
+  min-width: 34px; padding: 1px var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--surface-mist); color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 700; letter-spacing: .02em; text-align: center;
+}
+.subir-archivos-icono { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.subir-archivos-nombre { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; padding: var(--space-1) 0; }
+.subir-archivos-peso { color: var(--text-soft); font-size: var(--text-micro); white-space: nowrap; }
+.subir-archivos-quitar,
+.subir-archivos-descargar {
+  display: inline-grid; place-items: center;
+  width: calc(var(--h-control) - var(--space-2)); height: calc(var(--h-control) - var(--space-2));
+  border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text-soft);
+  cursor: pointer; text-decoration: none;
+}
+.subir-archivos-quitar svg,
+.subir-archivos-descargar svg { width: var(--icon-standard); height: var(--icon-standard); }
+.subir-archivos-quitar:hover,
+.subir-archivos-descargar:hover { background: var(--surface-mist); color: var(--text); }
+.subir-archivos-quitar:focus-visible,
+.subir-archivos-descargar:focus-visible { outline: 0; box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+/* En pantallas táctiles no se arrastra: solo «Elegir archivos». */
+@media (hover: none) { .subir-archivos-arrastrar { display: none; } }

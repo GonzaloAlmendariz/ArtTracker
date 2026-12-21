@@ -274,6 +274,7 @@ export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor',
 // y para abrirlo en el visor: id, nombre, fecha de cambio y enlace. Google
 // sigue decidiendo quién puede verlo. La carpeta (mapa de gestión) no sale.
 export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
+export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado', 'atendidaEn', 'atendidaPor']);
@@ -287,6 +288,9 @@ const rondaEquipo = (r) => {
   const limpia = elegir(r, CAMPOS_RONDA_EQUIPO);
   if (Array.isArray(r?.observaciones)) limpia.observaciones = r.observaciones.map((o) => elegir(o, CAMPOS_OBSERVACION_EQUIPO));
   if (r?.archivo && typeof r.archivo === 'object') limpia.archivo = elegir(r.archivo, CAMPOS_ARCHIVO_EQUIPO);
+  // Los archivos que se subieron con la versión: quien la envió los vuelve a
+  // ver y descarga (el servidor comprueba que participe en el proyecto).
+  if (Array.isArray(r?.adjuntos) && r.adjuntos.length) limpia.adjuntos = r.adjuntos.map((a) => elegir(a, CAMPOS_ADJUNTO_EQUIPO));
   return limpia;
 };
 
