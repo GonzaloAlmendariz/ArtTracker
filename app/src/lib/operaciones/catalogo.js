@@ -785,6 +785,43 @@ const definiciones = [
     resumen: (a, d) => `Pasos en «${nombreDe(actividad(d, a.tipo, a.id))}»`,
   },
   {
+    nombre: 'actividad.editar_paso',
+    grupo: 'plan',
+    titulo: 'Reescribir un paso de una tarea',
+    descripcion: 'Cambia el texto de un paso de una macro o micro. Si estaba marcado, sigue marcado.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID, texto: TEXTO(200, 'Texto nuevo del paso.') }, ['tipo', 'id', 'pasoId', 'texto']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      const paso = (actual.pasos ?? []).find((item) => item.id === a.pasoId) ?? falla(`No existe el paso ${a.pasoId}`, 'no_encontrado');
+      const texto = a.texto.trim();
+      if (!texto) falla('El paso no puede quedar vacío', 'invalida');
+      if (texto === paso.texto) falla('El paso ya dice eso', 'sin_efecto');
+      return mut.editarPaso({ kind: a.tipo, id: a.id, pasoId: a.pasoId, texto });
+    },
+    resumen: (a, d) => {
+      const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
+      return `Reescribir «${paso?.texto ?? a.pasoId}»`;
+    },
+  },
+  {
+    nombre: 'actividad.quitar_paso',
+    grupo: 'plan',
+    titulo: 'Quitar un paso de una tarea',
+    descripcion: 'Quita un paso de una macro o micro.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID }, ['tipo', 'id', 'pasoId']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      if (!(actual.pasos ?? []).some((item) => item.id === a.pasoId)) falla(`No existe el paso ${a.pasoId}`, 'no_encontrado');
+      return mut.quitarPaso({ kind: a.tipo, id: a.id, pasoId: a.pasoId });
+    },
+    resumen: (a, d) => {
+      const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
+      return `Quitar «${paso?.texto ?? a.pasoId}»`;
+    },
+  },
+  {
     nombre: 'actividad.marcar_paso',
     grupo: 'plan',
     titulo: 'Marcar un paso de una tarea',

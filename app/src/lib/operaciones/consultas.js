@@ -38,6 +38,13 @@ function actividadPublica(d, kind, a) {
   });
 }
 
+// En la ficha de un proyecto, cada actividad trae su nota y sus pasos, para
+// que un agente lea lo que hay antes de reescribirlo.
+const instruccionesPublicas = (a) => quitarVacios({
+  nota: typeof a.nota === 'string' && a.nota.trim() ? a.nota : undefined,
+  pasos: Array.isArray(a.pasos) && a.pasos.length ? a.pasos.map((p) => ({ id: p.id, texto: p.texto, hecho: p.hecho === true })) : undefined,
+});
+
 const entregablePublico = (d, proyectoId, e) => quitarVacios({
   id: e.id, proyectoId, nombre: e.nombre, fecha: e.fecha, estado: e.estado,
   macroId: e.macroId, microId: e.microId, responsables: nombresDe(d, e.responsableIds),
@@ -117,8 +124,9 @@ export function verProyecto(d, proyectoId, { hoy, notas = 15 } = {}) {
     fases: lista(p.etapas).map((e) => quitarVacios({ id: e.id, nombre: e.nombre, inicio: e.inicio, fin: e.fin })),
     macros: acts.filter(([k]) => k === 'macro').map(([k, a]) => ({
       ...actividadPublica(d, k, a),
+      ...instruccionesPublicas(a),
       atrasada: atrasada(k, a, hoy) || undefined,
-      micros: lista(d.micros).filter((m) => m.macroId === a.id).map((m) => ({ ...actividadPublica(d, 'micro', m), atrasada: atrasada('micro', m, hoy) || undefined })),
+      micros: lista(d.micros).filter((m) => m.macroId === a.id).map((m) => ({ ...actividadPublica(d, 'micro', m), ...instruccionesPublicas(m), atrasada: atrasada('micro', m, hoy) || undefined })),
     })),
     entregables: lista(p.entregables).map((e) => entregablePublico(d, p.id, e)),
     insumos: lista(p.insumos).map((i) => quitarVacios({ id: i.id, nombre: i.nombre, de: i.de || undefined, estado: i.estado, esperadoPara: i.esperadoPara, llegoEn: i.llegoEn })),

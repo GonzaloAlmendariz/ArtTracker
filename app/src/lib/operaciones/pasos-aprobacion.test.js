@@ -198,3 +198,23 @@ test('los pasos de una tarea hecha no cambian sin reabrirla', () => {
   assert.equal(mut.marcarPaso({ kind: 'macro', id: 'm-campo', pasoId, hecho: true })(d), d);
   assert.equal(mut.quitarPaso({ kind: 'macro', id: 'm-campo', pasoId })(d), d);
 });
+
+test('pasos: se reescriben sin perder la marca, se quitan, y la ficha del proyecto los muestra con la nota', async () => {
+  const { verProyecto } = await import('./consultas.js');
+  let d = aplicar(datos(), { op: 'actividad.agregar_pasos', args: { tipo: 'micro', id: 'mi-1', pasos: ['Uno', 'Dos'] } }, ctx).datos;
+  const [uno, dos] = d.micros[0].pasos;
+  d = aplicar(d, { op: 'actividad.marcar_paso', args: { tipo: 'micro', id: 'mi-1', pasoId: uno.id } }, ctx).datos;
+  const r = aplicar(d, { op: 'actividad.editar_paso', args: { tipo: 'micro', id: 'mi-1', pasoId: uno.id, texto: 'Uno, dicho de otro modo' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual(r.datos.micros[0].pasos.map((p) => [p.texto, p.hecho]), [['Uno, dicho de otro modo', true], ['Dos', false]]);
+  assert.equal(aplicar(r.datos, { op: 'actividad.editar_paso', args: { tipo: 'micro', id: 'mi-1', pasoId: uno.id, texto: 'Uno, dicho de otro modo' } }, ctx).codigo, 'sin_efecto');
+  assert.equal(aplicar(r.datos, { op: 'actividad.quitar_paso', args: { tipo: 'micro', id: 'mi-1', pasoId: 'nada' } }, ctx).codigo, 'no_encontrado');
+  const q = aplicar(r.datos, { op: 'actividad.quitar_paso', args: { tipo: 'micro', id: 'mi-1', pasoId: dos.id } }, ctx);
+  assert.equal(q.ok, true, JSON.stringify(q));
+  const conNota = aplicar(q.datos, { op: 'actividad.anotar', args: { tipo: 'macro', id: 'm-dis', nota: 'Se debe tener el diseño listo.' } }, ctx).datos;
+  const ficha = verProyecto(conNota, 'p-1', { hoy: ctx.hoy });
+  const dis = ficha.macros.find((m) => m.id === 'm-dis');
+  assert.equal(dis.nota, 'Se debe tener el diseño listo.');
+  assert.deepEqual(dis.micros[0].pasos.map((p) => p.texto), ['Uno, dicho de otro modo']);
+  assert.equal(ficha.macros.find((m) => m.id === 'm-campo').nota, undefined);
+});
