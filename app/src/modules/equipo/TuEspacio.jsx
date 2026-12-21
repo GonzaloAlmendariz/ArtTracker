@@ -31,7 +31,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
     : item.tono === 'por-vencer' ? ICONO_FILA.atraso : item.tono === 'curso' ? ICONO_FILA.curso : ICONO_FILA.pendiente;
   // Un producto propio se entrega desde aquí: «Entregar» abre su envío con
   // los archivos (en vez de pasarlos por un chat externo).
-  const conEntregar = entregar && item.tipo === 'producto';
+  const conEntregar = entregar && item.tipo === 'producto' && item.entregar;
   return (
     <li className={conEntregar ? 'mi-dia-fila-entregar' : undefined}>
       <button type="button" className="hoy-fila" onClick={() => navegar?.(item.ruta)}>
@@ -43,7 +43,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
         <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{item.texto}</MarcaEstado>
       </button>
       {conEntregar && (
-        <Button label="Entregar" variant="secondary" size="sm" className="mi-dia-entregar"
+        <Button label="Entregar" variant={item.urgente ? 'primary' : 'secondary'} size="sm" className="mi-dia-entregar"
           icon={<IconSubirArchivo aria-hidden="true" />}
           aria-label={`Entregar ${item.nombre}`}
           onClick={() => navegar?.(`${item.ruta}${item.ruta.includes('?') ? '&' : '?'}enviar=1`)} />

@@ -72,6 +72,22 @@ export function estadoLlano(entregable, hoy) {
   return { texto: `Para ${diaEnFrase(entregable.fecha, hoy)}`, tono: entregable.estado === 'en_curso' ? 'curso' : 'pendiente', atraso: false };
 }
 
+// El aviso del plazo para quien entrega: el último día, la víspera o lo
+// vencido. null si no hay que entregar nada o el plazo aún está lejos.
+// { dias, texto, corto, correccion }
+export function avisoDeEntrega(entregable, hoy) {
+  if (!entregable || entregableCerrado(entregable)) return null;
+  const fase = cicloDe(entregable).fase;
+  if (fase !== 'elaboracion' && fase !== 'comentarios') return null;
+  const { dias, plazo } = lecturaPlazo(entregable, hoy);
+  if (dias == null || dias > 1) return null;
+  const correccion = plazo?.tipo === 'correccion';
+  const que = correccion ? 'entregar la corrección' : 'entregarlo';
+  if (dias === 0) return { dias, correccion, texto: `Hoy es el último día para ${que}.`, corto: 'Hoy es el último día' };
+  if (dias === 1) return { dias, correccion, texto: `Mañana es el último día para ${que}.`, corto: 'Mañana es el último día' };
+  return { dias, correccion, texto: `El plazo para ${que} venció ${diaEnFrase(plazo.fecha, hoy)}.`, corto: 'Plazo vencido' };
+}
+
 // Observaciones abiertas de la última devolución (las que hay que atender).
 function observacionesAbiertas(entregable) {
   const devuelta = [...lista(entregable?.rondas)].reverse().find((r) => r.resultado === 'comentarios');
@@ -204,7 +220,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
   for (const p of proyectos) {
     for (const e of lista(p.entregables)) {
       if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
-      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id) });
+      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e });
     }
   }
   // Primero lo atrasado, luego lo que vuelve con observaciones, luego por fecha.
@@ -317,9 +333,14 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     // quede lejos. Los productos son pocos: todos se ven, aunque su fecha esté
     // lejos (van a «Más adelante»).
     const vuelta = x.estado.tono === 'espera';
-    grupos[vuelta ? 'hoy' : grupoDe(fecha, x.estado.atraso)].push({
+    const grupo = vuelta ? 'hoy' : grupoDe(fecha, x.estado.atraso);
+    // «Entregar» solo en lo cercano; lo que vence hoy o ya pasó, destacado
+    // (dueño, 21 dic: «avisarles que hoy es el último día para entregarlo»).
+    const aviso = x.entregable ? avisoDeEntrega(x.entregable, hoy) : null;
+    grupos[grupo].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
-      orden: fecha ?? hoy, texto: x.estado.texto, tono: x.estado.tono,
+      orden: fecha ?? hoy, texto: aviso?.dias === 0 ? aviso.corto : x.estado.texto, tono: x.estado.tono,
+      entregar: grupo !== 'despues', urgente: Boolean(aviso && aviso.dias <= 0),
     });
   }
   // Una actividad que se llama igual que un producto del mismo proyecto (la

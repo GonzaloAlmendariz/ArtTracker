@@ -40,3 +40,14 @@
 /* «Marca lo que ya corregiste…» con la cuenta al borde: cuánto falta se lee de un vistazo. */
 .acciones-equipo-cuenta { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .acciones-equipo-cuenta strong { flex: none; color: var(--text); font-weight: 600; }
+
+/* El último día (o la víspera) para entregar: en tono de aviso, arriba. */
+.acciones-equipo-plazo {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--warn-bg); color: var(--warn-fg);
+  font-size: var(--text-note); font-weight: 600; line-height: 1.4;
+}
+.acciones-equipo-plazo svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.acciones-equipo-plazo[data-vencido] { background: var(--danger-bg); color: var(--danger-fg); }
