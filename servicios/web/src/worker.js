@@ -33,6 +33,7 @@
 //   POST /api/enlaces            crea uno (con personaId opcional); el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 //   …    /api/calendario/*      Google Calendar y Meet: conectar, invitar, cancelar (editores; calendario-google.js)
+//   …    /api/gmail/*           Gmail: conectar la cuenta que envía los recordatorios (editores; gmail.js)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { correoCuentaServicio, lecturaDeProyecto, modoDrive } from './drive.js';
 import {
@@ -43,6 +44,10 @@ import {
   borrarCookieCalendario, cancelarEventoGoogle, desconectarCalendario, empezarConexionCalendario, ErrorCalendario, estadoCalendario,
   guardarEventoGoogle, paginaVueltaCalendario, puedeConectarCalendario, RUTA_VUELTA_CALENDARIO, terminarConexionCalendario,
 } from './calendario-google.js';
+import {
+  borrarCookieGmail, desconectarGmail, empezarConexionGmail, estadoGmail, paginaVueltaGmail, puedeConectarGmail, RUTA_VUELTA_GMAIL,
+  terminarConexionGmail,
+} from './gmail.js';
 import { avisarCambio, guardarNovedades, rutaNovedades } from './novedades.js';
 import { tareaProgramada } from './programado.js';
 import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
@@ -300,7 +305,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
-  { const deChat = await rutaChat(request, env, usuario, ruta); if (deChat) return deChat; } // chat del equipo (chat.js)
+  { const deChat = await rutaChat(request, env, usuario, ruta, fetchDrive ? { fetchImpl: fetchDrive } : {}); if (deChat) return deChat; } // chat del equipo (chat.js)
   { const deNovedades = await rutaNovedades(request, env, usuario, ruta); if (deNovedades) return deNovedades; } // bandeja de novedades (novedades.js)
   { // archivos que se entregan con una versión (archivos.js)
     const deArchivos = await rutaArchivos(request, env, usuario, ruta, { mismoOrigen, versionVieja, identidadDe });
@@ -577,6 +582,30 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     return error('No existe esa ruta.', 404);
   }
 
+  // Gmail (gmail.js): la cuenta de coordinación que envía los recordatorios.
+  if (ruta === '/api/gmail' || ruta.startsWith('/api/gmail/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    const bucket = bucketDe(env);
+    if (ruta === '/api/gmail') {
+      if (metodo !== 'GET') return error('Método no permitido.', 405);
+      return json({ ok: true, ...(await estadoGmail(env, bucket)) });
+    }
+    if (ruta !== '/api/gmail/conectar' && ruta !== '/api/gmail/desconectar') return error('No existe esa ruta.', 404);
+    if (metodo !== 'POST') return error('Método no permitido.', 405);
+    if (!mismoOrigen(request)) return error('Solo la propia app puede conectar Gmail.', 403);
+    // Con la web abierta sin sesión, cualquiera podría conectar o quitar la cuenta.
+    if (usuario.abierto) return error('Para conectar Gmail hay que entrar con tu cuenta.', 403);
+    if (!puedeConectarGmail(env)) return error('Falta configurar el cliente de Google (GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET).', 409);
+    if (ruta === '/api/gmail/conectar') {
+      const r = await empezarConexionGmail(request, env, bucket, usuario);
+      return json({ ok: true, url: r.url }, 200, { 'set-cookie': r.cookie });
+    }
+    const r = await desconectarGmail(bucket, fetchDrive ? { fetchImpl: fetchDrive } : {});
+    if (r.habia) await registrarAcceso(env, usuario, { accion: 'gmail_desconectado', objetivo: { tipo: 'gmail', id: r.cuenta ?? 'gmail' }, resumen: `Desconectó Gmail${r.cuenta ? ` (${r.cuenta})` : ''}` });
+    return json({ ok: true });
+  }
+
   // Sesiones abiertas con Google: verlas y cerrarlas (solo coordinación).
   if (ruta === '/api/sesiones' || ruta === '/api/sesiones/cerrar') {
     const bloqueo = soloEditor();
@@ -786,6 +815,21 @@ export function crearWorker({ fetchImpl } = {}) {
           const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': politicaVuelta });
           cabeceras.append('set-cookie', borrarCookieCalendario());
           return new Response(paginaVueltaCalendario(r), { status: r.ok ? 200 : 400, headers: cabeceras });
+        }
+        // Vuelta de Google al conectar Gmail: igual que la de Drive.
+        if (ruta === RUTA_VUELTA_GMAIL) {
+          if (request.method !== 'GET') return error('Método no permitido.', 405);
+          if (!puedeConectarGmail(env)) return error('Falta configurar el cliente de Google.', 404);
+          const r = await terminarConexionGmail(request, env, bucketDe(env), fetchImpl ? { fetchImpl } : {});
+          if (r.ok) {
+            await registrarActividad(bucketDe(env), {
+              quien: { correo: r.por }, canal: 'acceso', accion: 'gmail_conectado', objetivo: { tipo: 'gmail', id: r.cuenta ?? 'gmail' },
+              resumen: `Conectó Gmail${r.cuenta ? ` con ${r.cuenta}` : ''}`,
+            }).catch(() => {});
+          }
+          const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': politicaVuelta });
+          cabeceras.append('set-cookie', borrarCookieGmail());
+          return new Response(paginaVueltaGmail(r), { status: r.ok ? 200 : 400, headers: cabeceras });
         }
         if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta === '/api/entrar-google') {
           return await sesion(request, env, ruta, { fetchImpl });

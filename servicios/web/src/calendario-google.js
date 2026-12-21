@@ -30,7 +30,7 @@
 import { nonceEmitido, nuevoNonce } from './google.js';
 import { URL_TOKEN } from './drive.js';
 import {
-  correoDelComprobante, paginaVuelta as paginaVueltaDrive, puedeConectarDrive, URL_AUTORIZAR, URL_REVOCAR,
+  correoDelComprobante, cuentaEnUso, paginaVuelta as paginaVueltaDrive, puedeConectarDrive, URL_AUTORIZAR, URL_REVOCAR,
 } from './drive-conexion.js';
 import { ZONA_HORARIA } from '../../../app/src/lib/domain.js';
 
@@ -155,13 +155,15 @@ export async function terminarConexionCalendario(request, env, bucket, { fetchIm
 export async function desconectarCalendario(bucket, { fetchImpl = fetch } = {}) {
   const c = await conexionCalendario(bucket);
   if (!c) return { ok: true, habia: false };
-  try {
-    await fetchImpl(URL_REVOCAR, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: c.refreshToken }),
-    });
-  } catch { /* si Google no responde, igual se borra aquí */ }
+  if (!(await cuentaEnUso(bucket, CLAVE_CALENDARIO_DUENO, c.correo))) {
+    try {
+      await fetchImpl(URL_REVOCAR, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: c.refreshToken }),
+      });
+    } catch { /* si Google no responde, igual se borra aquí */ }
+  }
   await bucket.put(CLAVE_CALENDARIO_DUENO, JSON.stringify({ desconectada: new Date().toISOString(), cuenta: c.correo ?? null }), { httpMetadata: { contentType: 'application/json' } });
   olvidarTokenCalendario();
   return { ok: true, habia: true, cuenta: c.correo ?? null };

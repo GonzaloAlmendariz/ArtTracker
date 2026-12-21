@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esRecordar, leerRecordatorio, listaDeNombres, novedadesDeRecordatorio, paraCuando, textoDelDia } from './chat-recordar.js';
+import { correoDeRecordatorio, esRecordar, leerRecordatorio, listaDeNombres, novedadesDeRecordatorio, paraCuando, textoDelDia } from './chat-recordar.js';
 
 const datos = {
   responsables: [{ id: 'u', nombre: 'Ulises Rodas' }, { id: 'g', nombre: 'Gabriel' }, { id: 'x', nombre: 'Ex', estado: 'retirado' }],
@@ -84,4 +84,24 @@ test('editor: el saludo no cambia a quién ni para cuándo; aprobado sigue abier
   let muchas = [];
   for (let i = 0; i < 30; i += 1) muchas = sumarCosa(muchas, { personaId: `x${i}`, persona: 'X', proyectoId: 'p', entregableId: `e${i}`, nombre: 'E' });
   assert.equal(itemsDelEditor(muchas), MAX_ITEMS_RECORDATORIO);
+});
+
+test('el correo lleva lo de esa persona, para cuándo, lo escrito y el enlace', () => {
+  const texto = '/recordar Se debe tener la base limpia para poder revisarla.\nPara @[23 dic](fecha:2026-12-23): @[Ulises](persona:u) @[Forms](entregable:p1/e1) y @[Gabriel](persona:g) @[Base limpia](entregable:p1/e2)';
+  const recordatorio = leerRecordatorio(texto, { datos });
+  const c = correoDeRecordatorio({ recordatorio, personaId: 'g', texto, datos, enlace: 'https://a.b/#/equipo/chat?canal=general' });
+  assert.equal(c.asunto, 'Recordatorio: Base limpia, para el 23 de diciembre');
+  assert.equal(c.texto, 'Está pendiente para el 23 de diciembre:\n- Base limpia (Encuesta)\n\nSe debe tener la base limpia para poder revisarla.\n\nConfirmar en ArtTracker: https://a.b/#/equipo/chat?canal=general\n');
+  assert.ok(!c.html.includes('Forms'), 'lo de otra persona no va');
+});
+
+test('el correo con fechas distintas las dice una por una; sin nada suyo, lo escrito', () => {
+  const varias = leerRecordatorio('/recordar @[Ulises](persona:u) @[Forms](entregable:p1/e1) @[Base limpia](entregable:p1/e2)', { datos });
+  const c = correoDeRecordatorio({ recordatorio: varias, personaId: 'u', datos, enlace: 'x' });
+  assert.equal(c.asunto, 'Recordatorio: Forms y Base limpia');
+  assert.match(c.texto, /^Están pendientes:\n- Forms \(Encuesta, para el 22 de diciembre\)\n- Base limpia \(Encuesta, para el 23 de diciembre\)/);
+  const texto = '/recordar @[Ulises](persona:u) mandar <b>las</b> horas';
+  const s = correoDeRecordatorio({ recordatorio: leerRecordatorio(texto, { datos }), personaId: 'u', texto, datos, enlace: 'x' });
+  assert.match(s.texto, /Ulises mandar <b>las<\/b> horas/);
+  assert.ok(s.html.includes('&lt;b&gt;las'));
 });

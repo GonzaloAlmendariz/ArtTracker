@@ -148,6 +148,89 @@ export function novedadesDeRecordatorio({ recordatorio, mensaje, autor, datos = 
   });
 }
 
+// Lo escrito a mano en el recordatorio, sin las líneas que solo enumeran a
+// quién, qué y para cuándo («Para 23 dic: Ulises Forms y Gabriel Base»).
+const DE_ENLACE = new Set(['para', 'el', 'la', 'los', 'las', 'y', 'e', 'de', 'del', 'a', 'esta', 'estan', 'pendiente', 'pendientes']);
+export function loEscrito(texto) {
+  return sinComando(texto).split('\n').filter((linea) => {
+    const suelto = partesDeMensaje(linea).filter((p) => p.tipo !== 'pieza').map((p) => p.texto ?? p.url ?? '').join(' ');
+    const palabras = suelto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    return palabras.some((p) => !DE_ENLACE.has(p));
+  }).map((linea) => partesDeMensaje(linea).map((p) => (p.tipo === 'texto' || p.tipo === 'pieza' ? p.texto : p.url ?? '')).join('').trim())
+    .join('\n').trim();
+}
+
+const escapar = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const diaDe = (iso) => DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+const HEX = /^#[0-9a-f]{6}$/i;
+
+// La hoja de calendario del correo: mes, día y día de la semana.
+const hojaDeFecha = (iso) => `<table role="presentation" cellpadding="0" cellspacing="0" width="68" style="border-collapse:separate;border:1px solid #CFDDD6;border-radius:12px;background:#FFFFFF;text-align:center">
+<tr><td style="background:#134E4A;color:#FFFFFF;font-size:12px;line-height:16px;font-weight:600;padding:4px 0;border-radius:11px 11px 0 0">${fechaLlana(iso).split(' de ')[1].slice(0, 3)}</td></tr>
+<tr><td style="font-size:28px;line-height:32px;font-weight:700;color:#1F2A27;padding:6px 0 0">${Number(iso.slice(8))}</td></tr>
+<tr><td style="font-size:12px;line-height:16px;color:#5B6B66;padding:0 0 7px">${diaDe(iso)}</td></tr>
+</table>`;
+
+// El correo que recibe una persona nombrada (sale del Gmail de coordinación):
+// lo suyo junto a su fecha, lo escrito a mano y un botón al chat. Impersonal y
+// corto. Va con tablas y estilos en línea, sin imágenes: es lo que respetan
+// Gmail y Outlook. Devuelve { asunto, texto, html }.
+export function correoDeRecordatorio({ recordatorio, personaId, texto = '', autor = null, datos = null, enlace }) {
+  const mios = itemsDe(recordatorio, personaId);
+  const proyectos = new Map(lista(datos?.proyectos).map((p) => [p.id, p]));
+  const cosas = mios.filter((i) => i.nombre);
+  const fechas = fechasDe({ items: mios });
+  const una = fechas.length === 1 && mios.every((i) => i.fecha) ? fechas[0] : null;
+  const nombres = listaDeNombres(cosas.map((i) => i.nombre));
+  const asunto = [nombres ? `Recordatorio: ${nombres}` : 'Recordatorio', una ? `para el ${fechaLlana(una)}` : ''].filter(Boolean).join(', ');
+  const proyectoDe = (i) => (i.entregableId ? proyectos.get(i.proyectoId) ?? null : null);
+  const escrito = loEscrito(texto);
+
+  const entrada = cosas.length
+    ? `${cosas.length === 1 ? 'Está pendiente' : 'Están pendientes'}${una ? ` para el ${fechaLlana(una)}` : ''}:`
+    : una ? `Hay un pendiente para el ${fechaLlana(una)}.` : 'Hay un recordatorio en ArtTracker.';
+  const plano = [
+    entrada,
+    ...cosas.map((i) => {
+      const detalle = [proyectoDe(i)?.nombre, !una && i.fecha ? `para el ${fechaLlana(i.fecha)}` : null].filter(Boolean).join(', ');
+      return `- ${i.nombre}${detalle ? ` (${detalle})` : ''}`;
+    }),
+    ...(escrito ? ['', escrito] : []),
+    '',
+    `Confirmar en ArtTracker: ${enlace}`,
+    '',
+  ].join('\n');
+
+  // Un bloque por fecha, en orden; lo que no tiene fecha, al final.
+  const grupos = [...fechas, null]
+    .map((fecha) => ({ fecha, cosas: cosas.filter((i) => (i.fecha ?? null) === fecha) }))
+    .filter((g) => g.cosas.length || (g.fecha && !cosas.length));
+  const cosaHtml = (i, n) => {
+    const p = proyectoDe(i);
+    const punto = p ? `<span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${HEX.test(p.color ?? '') ? p.color : '#134E4A'};margin-right:7px"></span>` : '';
+    return `<div style="${n ? 'margin-top:14px' : ''}"><div style="font-size:19px;line-height:25px;font-weight:700;color:#1F2A27">${escapar(i.nombre)}</div>${p ? `<div style="font-size:14px;line-height:20px;color:#5B6B66;margin-top:3px">${punto}${escapar(p.nombre)}</div>` : ''}</div>`;
+  };
+  const bloques = grupos.map((g) => `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 24px"><tr>
+${g.fecha ? `<td width="68" valign="top">${hojaDeFecha(g.fecha)}</td><td width="18"></td>` : ''}
+<td valign="middle">${g.cosas.length ? g.cosas.map(cosaHtml).join('') : `<div style="font-size:19px;line-height:25px;font-weight:700;color:#1F2A27">Pendiente para el ${escapar(diaDe(g.fecha))}</div>`}</td>
+</tr></table>`).join('\n');
+  const nota = escrito ? `<div style="margin:0 0 24px;padding:16px 18px;background:#F1F6F3;border-radius:12px;font-size:15px;line-height:23px;color:#1F2A27">${autor ? `<div style="font-size:13px;line-height:18px;font-weight:600;color:#134E4A;margin-bottom:4px">${escapar(autor)}</div>` : ''}${escapar(escrito).replaceAll('\n', '<br>')}</div>` : '';
+
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapar(asunto)}</title></head>
+<body style="margin:0;padding:0;background:#EAF1ED">
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#EAF1ED;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;text-align:left">
+<tr><td style="padding:0 6px 12px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td style="font-size:15px;line-height:20px;font-weight:700;color:#134E4A">ArtTracker</td><td align="right" style="font-size:13px;line-height:20px;color:#5B6B66">Recordatorio</td></tr></table></td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid #D6E2DC;border-radius:16px;padding:26px 24px 24px">
+${bloques}${nota}
+<a href="${escapar(enlace)}" style="display:block;background:#134E4A;color:#FFFFFF;text-align:center;text-decoration:none;font-size:16px;line-height:22px;font-weight:600;padding:12px 16px;border-radius:10px">Confirmar en ArtTracker</a>
+</td></tr></table>
+</td></tr></table></body></html>`;
+  return { asunto, texto: plano, html };
+}
+
 // El aviso del día de la fecha en el chat: las personas y lo suyo que vence
 // hoy, como piezas (se ven como cápsulas).
 export function textoDelDia(recordatorio, dia, nombres = new Map()) {

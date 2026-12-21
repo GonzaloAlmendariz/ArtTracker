@@ -18,6 +18,8 @@ import './accesos-nube.css';
 //     invitaciones de las reuniones (con Meet). GET /api/calendario ·
 //     POST /api/calendario/conectar → {url} · POST /api/calendario/desconectar
 //     (servicios/web/src/calendario-google.js)
+//   · Gmail: la cuenta desde la que salen los recordatorios del chat, con las
+//     mismas rutas en /api/gmail (servicios/web/src/gmail.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
 //     POST /api/claves/<id>/revocar (servicios/web/src/modulos.js)
@@ -432,9 +434,28 @@ function ConexionDrive() {
   );
 }
 
-// Google Calendar: la cuenta desde la que se envían las invitaciones de las
-// reuniones. Mismo gesto que Drive.
-function ConexionCalendario() {
+const CALENDARIO = {
+  id: 'calendario',
+  ruta: '/api/calendario',
+  titulo: 'Google Calendar y Meet',
+  intro: 'Al agendar una reunión, la app crea el evento en este calendario con su enlace de Meet y Google envía la invitación a quienes elijas. Si cambias la hora o la quitas, Google les avisa.',
+  nombre: 'Calendar',
+  conectar: 'Conectar Google Calendar',
+  sinConectar: 'Todavía no está conectado. Sin conectar, cada reunión se puede abrir en Google Calendar ya llena.',
+};
+
+const GMAIL = {
+  id: 'gmail',
+  ruta: '/api/gmail',
+  titulo: 'Gmail',
+  intro: 'Cada recordatorio que envías en el chat también llega por correo, desde esta cuenta. La app solo puede enviar; no lee tus correos.',
+  nombre: 'Gmail',
+  conectar: 'Conectar Gmail',
+  sinConectar: 'Todavía no está conectado. Los recordatorios solo se ven en la app.',
+};
+
+// Una cuenta de Google con un solo permiso (Calendar o Gmail). Mismo gesto que Drive.
+function ConexionGoogle({ tipo }) {
   const [estado, setEstado] = useState(null);
   const [error, setError] = useState(null);
   const [ocupado, setOcupado] = useState(false);
@@ -442,18 +463,18 @@ function ConexionCalendario() {
 
   const cargar = useCallback(async () => {
     try {
-      setEstado(await pedir('/api/calendario'));
+      setEstado(await pedir(tipo.ruta));
       setError(null);
     } catch (e) {
       setError(e.message);
     }
-  }, []);
+  }, [tipo]);
   useEffect(() => { cargar(); }, [cargar]);
 
   const conectar = async () => {
     setOcupado(true);
     try {
-      const { url } = await pedir('/api/calendario/conectar', { method: 'POST', body: '{}' });
+      const { url } = await pedir(`${tipo.ruta}/conectar`, { method: 'POST', body: '{}' });
       window.location.assign(url);
     } catch (e) {
       setError(e.message);
@@ -463,7 +484,7 @@ function ConexionCalendario() {
   const quitar = async () => {
     setOcupado(true);
     try {
-      await pedir('/api/calendario/desconectar', { method: 'POST', body: '{}' });
+      await pedir(`${tipo.ruta}/desconectar`, { method: 'POST', body: '{}' });
       setPorDesconectar(false);
       await cargar();
     } catch (e) {
@@ -476,21 +497,18 @@ function ConexionCalendario() {
   if (!estado && !error) return null;
   let linea;
   if (estado?.conectado) linea = `Conectado${estado.cuenta ? ` con ${estado.cuenta}` : ''}${estado.conectadaEl ? ` desde el ${fecha(estado.conectadaEl)}` : ''}.`;
-  else if (estado?.puedeConectar) linea = 'Todavía no está conectado. Sin conectar, cada reunión se puede abrir en Google Calendar ya llena.';
+  else if (estado?.puedeConectar) linea = tipo.sinConectar;
   else linea = 'Para conectarlo falta configurar el cliente de Google en el servidor (ver la guía de Google).';
 
   return (
-    <section className="accesos" aria-labelledby="accesos-calendario-titulo">
-      <h3 id="accesos-calendario-titulo" className="accesos-titulo">Google Calendar y Meet</h3>
-      <p className="accesos-intro">
-        Al agendar una reunión, la app crea el evento en este calendario con su enlace de Meet y Google envía la
-        invitación a quienes elijas. Si cambias la hora o la quitas, Google les avisa.
-      </p>
+    <section className="accesos" aria-labelledby={`accesos-${tipo.id}-titulo`}>
+      <h3 id={`accesos-${tipo.id}-titulo`} className="accesos-titulo">{tipo.titulo}</h3>
+      <p className="accesos-intro">{tipo.intro}</p>
       {error && <p className="accesos-error" role="alert">{error}</p>}
       {estado && (
         <div className="accesos-fila">
           <span className="accesos-dato">
-            <strong>{estado.conectado ? 'Calendar conectado' : 'Calendar sin conectar'}</strong>
+            <strong>{tipo.nombre} {estado.conectado ? 'conectado' : 'sin conectar'}</strong>
             <small>{linea}</small>
           </span>
           {estado.puedeConectar && (
@@ -502,7 +520,7 @@ function ConexionCalendario() {
             ) : (
               <span className="accesos-acciones">
                 <Button
-                  label={estado.conectado ? 'Cambiar de cuenta' : 'Conectar Google Calendar'}
+                  label={estado.conectado ? 'Cambiar de cuenta' : tipo.conectar}
                   variant={estado.conectado ? 'ghost' : 'primary'}
                   size="sm"
                   isDisabled={ocupado}
@@ -523,7 +541,8 @@ export default function AccesosNube() {
     <>
       <SesionesGoogle />
       <ConexionDrive />
-      <ConexionCalendario />
+      <ConexionGoogle tipo={CALENDARIO} />
+      <ConexionGoogle tipo={GMAIL} />
       <SeccionAcceso tipo={ENLACES} />
       <SeccionAcceso tipo={CLAVES} />
     </>

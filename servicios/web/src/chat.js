@@ -18,7 +18,9 @@
 //   POST /api/chat/avatar          { rasgos } guarda (null: quita) tu avatar de píxeles
 //   POST /api/chat/recordar        { canal, texto, respondeA?, marca? }
 //                                  «/recordar …»: avisa a cada persona
-//                                  nombrada (Novedades) y publica el mensaje
+//                                  nombrada (Novedades; por correo si lo manda
+//                                  coordinación y Gmail está conectado,
+//                                  gmail.js) y publica el mensaje
 //   POST /api/chat/confirmar       { mensajeId } «Confirmo» de un recordatorio
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
@@ -45,8 +47,9 @@ import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
 import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
-import { esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
+import { correoDeRecordatorio, esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
 import { guardarNovedades, marcarConfirmada } from './novedades.js';
+import { enviarPorGmail } from './gmail.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -153,8 +156,35 @@ async function cuerpoJson(request) {
   try { return JSON.parse((await request.text()) || '{}'); } catch { return null; }
 }
 
+const POR_QUE_NO_SALIO = {
+  credencial: 'El permiso de Gmail venció o se retiró: se vuelve a conectar en Ajustes › Accesos.',
+  api_apagada: 'Falta activar la Gmail API en Google Cloud.',
+  google: 'Gmail no respondió.',
+};
+
+// El recordatorio también por correo, desde el Gmail de coordinación. Solo
+// los que manda coordinación con su sesión: el correo sale a su nombre.
+// Devuelve lo que conviene avisarle a quien lo mandó (o null).
+async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, texto, canal, origen, fetchImpl }) {
+  if (!usuario?.editor || usuario.abierto || !bucketDe(env)) return null;
+  const personas = new Map(activas(datos).map((r) => [r.id, r]));
+  const para = recordatorio.para.filter((id) => id !== quien.personaId && personas.has(id));
+  const conCorreo = para.filter((id) => personas.get(id).correo);
+  const enlace = `${origen}/#/equipo/chat?canal=${encodeURIComponent(canal)}`;
+  const r = await enviarPorGmail(env, bucketDe(env), conCorreo.map((id) => ({
+    personaId: id, para: personas.get(id).correo, ...correoDeRecordatorio({ recordatorio, personaId: id, texto, autor: quien.nombre, datos, enlace }),
+  })), fetchImpl ? { fetchImpl } : {});
+  if (!r) return null; // Gmail sin conectar: queda solo en la app.
+  const nombres = (ids) => ids.map((id) => personas.get(id).nombre).join(', ');
+  const sinCorreo = para.filter((id) => !personas.get(id).correo);
+  return [
+    r.fallidos.length ? `El recordatorio quedó en el chat, pero no salió por correo a ${nombres(r.fallidos)}. ${POR_QUE_NO_SALIO[r.motivo] ?? 'Conviene revisar su correo en Equipo.'}` : null,
+    sinCorreo.length ? `Sin correo en Equipo: ${nombres(sinCorreo)}.` : null,
+  ].filter(Boolean).join(' ') || null;
+}
+
 // Responde las rutas /api/chat/*; null si la ruta no es suya.
-export async function rutaChat(request, env, usuario, ruta) {
+export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) {
   if (ruta !== '/api/chat' && !ruta.startsWith('/api/chat/')) return null;
   if (!env.CHAT) return falla(503, 'chat_no_disponible', 'El chat todavía no está disponible en este servidor.');
   const metodo = request.method;
@@ -303,7 +333,8 @@ export async function rutaChat(request, env, usuario, ruta) {
       canalRuta: `/equipo/chat?canal=${encodeURIComponent(canal)}`, en,
     }).filter((n) => n.para !== quien.personaId);
     if (novedades.length && bucketDe(env)) await guardarNovedades(bucketDe(env), novedades);
-    return json({ ok: true, mensaje: publicado.mensaje });
+    const avisoCorreo = await recordarPorCorreo({ env, usuario, quien, datos, recordatorio, texto, canal, origen: url.origin, fetchImpl });
+    return json({ ok: true, mensaje: publicado.mensaje, ...(avisoCorreo ? { avisoCorreo } : {}) });
   }
   if (ruta === '/api/chat/confirmar') {
     const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
