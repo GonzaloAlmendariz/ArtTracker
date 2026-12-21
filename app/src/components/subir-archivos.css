@@ -77,3 +77,36 @@
   background: transparent;
 }
 .adjuntos-version[data-compacta] .subir-archivos-fila:last-child { padding-bottom: 0; }
+
+/* La versión aprobada en Drive (VersionEnDrive.jsx): caja suave; si falta
+   algo, el tono de aviso va en el fondo, nunca en un borde lateral. */
+.version-en-drive {
+  display: grid; gap: var(--space-2); min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface-paper);
+}
+.version-en-drive[data-falta] { background: var(--warning-soft); }
+.version-en-drive-cabeza { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.version-en-drive-icono { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.version-en-drive-icono[data-tono="ok"] { color: var(--success-fg); }
+.version-en-drive-titulo { font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.version-en-drive-motivo { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.version-en-drive-lista { gap: 0; }
+.version-en-drive-fila {
+  padding-inline: 0;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  background: transparent;
+}
+.version-en-drive-fila .subir-archivos-ext { width: 44px; }
+.version-en-drive-como { display: block; color: var(--text-soft); font-size: var(--text-micro); }
+.version-en-drive-estado {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: transparent;
+  color: var(--text-soft); font: inherit; font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+}
+.version-en-drive-estado[data-tono="ok"] { color: var(--success-fg); }
+button.version-en-drive-estado { cursor: pointer; border-radius: var(--radius-small); }
+button.version-en-drive-estado:focus-visible { outline: 0; box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.version-en-drive-estado svg { width: 1em; height: 1em; }
+.version-en-drive-pie { display: flex; flex-wrap: wrap; gap: var(--space-2); }

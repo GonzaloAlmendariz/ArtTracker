@@ -54,6 +54,7 @@ import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
+import VersionEnDrive from '../../components/VersionEnDrive.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
@@ -335,6 +336,11 @@ export default function EntregablesLane({
       {/* Lo que el equipo hace con su producto va primero: es para lo que entra. */}
       {revision?.data && edicionEntregable?.id !== entregable.id && (
         <AccionesDelEquipo data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
+      )}
+
+      {/* Aprobado: la versión final va a Drive (la sube coordinación; aquí se comprueba). */}
+      {revision && !soloLectura && !delEquipo && (ciclo.fase === 'visto_bueno' || ciclo.fase === 'entregado') && (
+        <VersionEnDrive data={revision.data} proyecto={proyecto} entregable={entregable} />
       )}
 
       {revision && !soloLectura && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
