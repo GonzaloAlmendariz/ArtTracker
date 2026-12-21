@@ -93,7 +93,7 @@ function Regla({ arbol, elegido, onDia }) {
 }
 
 // El hombro de una rama: del tronco al codo, de 7 px al grueso de la rama.
-function hombro(r, g = 3.5) {
+function hombro(r, g = 3.5, piso = Infinity) {
   // Unión de la rama con el tronco: dos curvas cóncavas que abren el trazo
   // donde toca el tronco, como una rama de verdad (dueño, 20 dic: la cuña
   // triangular se veía «geometría forzada»).
@@ -101,7 +101,10 @@ function hombro(r, g = 3.5) {
   const l = r.lado;
   const f = g * 2.2; // cuánto se abre
   const w = 1.3; // medio grosor del trazo
-  return `M ${x - l} ${y - w - f} Q ${x} ${y - w} ${x + l * f} ${y - w} L ${x + l * f} ${y + w} Q ${x} ${y + w} ${x - l} ${y + w + f} Z`;
+  // Junto al pie del tronco la curva de abajo no asoma bajo el tronco: se corta en su base.
+  const abajo = Math.min(f, piso - y - w);
+  const cierre = abajo > 0.5 ? `Q ${x} ${y + w} ${x - l} ${y + w + abajo}` : `L ${x - l} ${y + w}`;
+  return `M ${x - l} ${y - w - f} Q ${x} ${y - w} ${x + l * f} ${y - w} L ${x + l * f} ${y + w} ${cierre} Z`;
 }
 
 // Una hoja: almendra que sale de la rama hacia afuera y hacia arriba.
@@ -468,7 +471,7 @@ export default function Ramas() {
                 return (
                   <g key={r.id} className={`ramas-rama ${estado} ${elegido?.id === r.id ? 'is-elegida' : ''}`.trim()} style={{ '--orden': i }}>
                     {/* Donde la rama toca el tronco, una unión curva. */}
-                    <path className="ramas-rama-hombro" d={hombro(r, a.angosto ? 2.4 : 3.5)} />
+                    <path className="ramas-rama-hombro" d={hombro(r, a.angosto ? 2.4 : 3.5, a.raiz)} />
                     <path className="ramas-rama-trazo" d={d} pathLength="1" />
                     <g {...propsPieza(r, null, a.proyecto.id)}>
                       <path className="ramas-rama-zona" d={d} />
@@ -513,27 +516,16 @@ export default function Ramas() {
               {semilla && (() => {
                 const inicio = a.ramas.map((r) => r.inicio).sort()[0];
                 return (
-                  <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz - 1}) scale(${Math.max(0.7, (a.troncoBase ?? 26) / 26)})`}>
+                  <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz})`}>
                     <title>{inicio ? `Inicio del proyecto, ${fmtLargo(inicio)}` : 'Inicio del proyecto'}</title>
-                    {/* Tierra, raicillas y la semilla abierta de la que brota el tallo. */}
-                    <path className="ramas-semilla-tierra" d="M -74 46 C -56 26 -26 20 0 20 C 26 20 56 26 74 46 Q 0 54 -74 46 Z" />
-                    <g className="ramas-semilla-raices">
-                      <path d="M 0 32 C 2 40 -3 48 1 60" />
-                      <path className="es-fina" d="M -5 33 C -13 37 -20 40 -30 45" />
-                      <path className="es-fina" d="M 5 33 C 13 38 22 40 31 47" />
-                      <path className="es-fina" d="M 0 44 C -5 48 -9 52 -12 58" />
-                      <path className="es-fina" d="M 1 46 C 6 49 10 53 13 59" />
-                    </g>
-                    <ellipse className="ramas-semilla-germen" cx="0" cy="22" rx="9" ry="12" />
-                    <g transform="rotate(-10 -6 22)">
-                      <path className="ramas-semilla-cascara" d="M -6 7 C -17 5 -38 9 -38 21 C -38 32 -21 36 -6 34 C -9 26 -9 15 -6 7 Z" />
-                      <path className="ramas-semilla-veta" d="M -14 11 C -25 13 -31 18 -30 25" />
-                    </g>
-                    <g transform="rotate(10 6 22)">
-                      <path className="ramas-semilla-cascara es-luz" d="M 6 7 C 17 5 38 9 38 21 C 38 32 21 36 6 34 C 9 26 9 15 6 7 Z" />
-                      <path className="ramas-semilla-veta" d="M 14 11 C 25 13 31 18 30 25" />
-                    </g>
-                    <path className="ramas-tramo es-par ramas-semilla-tallo" d="M -13 -1 L 13 -1 C 9 6 6 13 4 24 L -4 24 C -6 13 -9 6 -13 -1 Z" />
+                    {(() => {
+                      const w = (a.troncoBase ?? 26) / 2;
+                      const forma = (typeof window !== 'undefined' && window.__semilla) || 'aro';
+                      if (forma === 'aro') return <circle className="ramas-final" cx="0" cy="0" r="6" />;
+                      if (forma === 'pie') return <path className="ramas-tramo es-par" d={`M ${-w} -16 C ${-w} -5 ${-w - 4} -1 ${-w - 12} 0 L ${w + 12} 0 C ${w + 4} -1 ${w} -5 ${w} -16 Z`} />;
+                      return <ellipse className="ramas-tramo es-par" cx="0" cy={w * 0.55 + 3} rx={w + 5} ry={w * 0.55} />;
+                    })()}
+                    {inicio && <text className="ramas-semilla-fecha" x="0" y="22" textAnchor="middle">{`Inicio ${Number(inicio.slice(8, 10))} ${mesCorto(inicio).toLowerCase()}`}</text>}
                   </g>
                 );
               })()}
