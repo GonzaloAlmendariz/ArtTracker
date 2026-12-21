@@ -12,8 +12,9 @@ import { proyectoAprobado, proyectoFinalizado, proyectosOperativos } from './pro
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const PRECAMPO = ETAPAS_ESTUDIO.indexOf('precampo');
 
-const actividadEmpezada = (actividad, inicio, hoy) => ['en_curso', 'hecha'].includes(actividad.estado)
-  || Boolean(inicio && inicio <= hoy);
+// Lo cerrado como «ya no aplica» queda «hecha» con `noAplica`: no es trabajo.
+const actividadEmpezada = (actividad, inicio, hoy) => !actividad.noAplica
+  && (['en_curso', 'hecha'].includes(actividad.estado) || Boolean(inicio && inicio <= hoy));
 
 export function proyectoEnMarcha(data, proyecto, hoy = hoyISO()) {
   if (!proyecto || proyectoFinalizado(proyecto)) return false;
@@ -22,7 +23,7 @@ export function proyectoEnMarcha(data, proyecto, hoy = hoyISO()) {
   const delProyecto = (item) => item?.proyectoId === proyecto.id;
   return lista(data?.macros).some((macro) => delProyecto(macro) && actividadEmpezada(macro, macro.inicio, hoy))
     || lista(data?.micros).some((micro) => delProyecto(micro) && actividadEmpezada(micro, micro.fecha, hoy))
-    || lista(proyecto.entregables).some((entregable) => entregable?.estado && entregable.estado !== 'pendiente');
+    || lista(proyecto.entregables).some((entregable) => entregable?.estado && !entregable.noAplica && entregable.estado !== 'pendiente');
 }
 
 export const proyectosEnMarcha = (data, hoy = hoyISO()) => proyectosOperativos(data?.proyectos)

@@ -24,6 +24,10 @@ test('una actividad empezada lo pone en marcha aunque no figure aprobado', () =>
   assert.equal(enMarcha(conPlan(() => ({ micros: [{ id: 'n', proyectoId: 'otro', fecha: '2026-12-01', estado: 'hecha' }] }))), false);
 });
 
+test('lo cerrado como «ya no aplica» no cuenta como empezado', () => {
+  assert.equal(enMarcha(conPlan((id) => ({ micros: [{ id: 'n', proyectoId: id, fecha: '2026-12-01', estado: 'hecha', noAplica: { en: HOY } }] }))), false);
+});
+
 test('también la etapa del estudio, un entregable en curso o la aprobación', () => {
   const con = (campos) => { const data = nuevo(); return { ...data, proyectos: [{ ...data.proyectos[0], ...campos }] }; };
   assert.equal(enMarcha(con({ etapaEstudio: 'campo' })), true);
