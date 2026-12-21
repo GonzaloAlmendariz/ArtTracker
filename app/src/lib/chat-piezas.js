@@ -94,7 +94,7 @@ const puntaje = (etiqueta, aguja) => {
 
 // Opciones del menú para cada disparador.
 //   @ personas · # proyectos y entregables · $ fechas
-export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null } = {}) {
+export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null, dentroDe = null } = {}) {
   const aguja = normalizar(consulta);
   if (disparador === '@') {
     return lista(personas)
@@ -105,18 +105,40 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
   }
   if (disparador === '#') {
     const activos = lista(proyectos).filter((p) => p?.id && p?.nombre && !p.archivado);
+    const conEntregables = (p) => lista(p.entregables).some((e) => e?.id && e?.nombre);
+    const entregableComoOpcion = (p, e) => ({
+      clase: 'entregable', valor: `${p.id}/${e.id}`, etiqueta: e.nombre, detalle: `Entregable · ${p.nombre}`, proyectoId: p.id,
+      visible: `#${e.nombre}`,
+    });
+    // Dentro de un proyecto (21 dic, dueño: «que la selección del proyecto
+    // sea más sencilla y que dentro de eso se pueda escoger mejor el
+    // entregable»): primero el proyecto entero y debajo todos sus entregables.
+    if (dentroDe) {
+      const p = activos.find((x) => x.id === dentroDe);
+      if (!p) return [];
+      const propio = coincide(p.nombre, aguja) || !aguja
+        ? [{ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Todo el proyecto', visible: `#${p.nombre}` }]
+        : [];
+      const suyos = lista(p.entregables).filter((e) => e?.id && e?.nombre && coincide(e.nombre, aguja))
+        .sort((a, b) => (aguja ? puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja) : 0))
+        .map((e) => entregableComoOpcion(p, e));
+      return [...propio, ...suyos];
+    }
+    // Sin escribir nada: solo los proyectos (el del canal primero); cada uno
+    // se abre para elegir su entregable.
+    if (!aguja) {
+      return [...activos]
+        .sort((a, b) => (a.id === proyectoId ? -1 : b.id === proyectoId ? 1 : 0))
+        .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p) }));
+    }
     const deProyectos = activos.filter((p) => coincide(p.nombre, aguja) || coincide(p.codigo ?? '', aguja))
-      .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, orden: puntaje(p.nombre, aguja) }));
+      .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p), orden: puntaje(p.nombre, aguja) }));
     // Los entregables del proyecto del canal van primero.
     const deEntregables = activos.flatMap((p) => lista(p.entregables)
       .filter((e) => e?.id && e?.nombre && coincide(e.nombre, aguja))
-      .map((e) => ({
-        clase: 'entregable', valor: `${p.id}/${e.id}`, etiqueta: e.nombre, detalle: `Entregable · ${p.nombre}`,
-        visible: `#${e.nombre}`, orden: puntaje(e.nombre, aguja) + (p.id === proyectoId ? -0.5 : 0.5),
-      })));
-    return [...deProyectos, ...deEntregables]
-      .sort((a, b) => a.orden - b.orden)
-      .slice(0, MAX_OPCIONES)
+      .map((e) => ({ ...entregableComoOpcion(p, e), orden: puntaje(e.nombre, aguja) + (p.id === proyectoId ? -0.5 : 0.5) })));
+    return [...deProyectos.sort((a, b) => a.orden - b.orden), ...deEntregables.sort((a, b) => a.orden - b.orden)]
+      .slice(0, MAX_OPCIONES + 2)
       .map(({ orden, ...o }) => o);
   }
   if (disparador === '$') {
@@ -136,28 +158,51 @@ export function ponerPieza(texto, enCurso, opcion) {
   return {
     texto: nuevo,
     cursor: antes.length + opcion.visible.length + 1,
-    pieza: { visible: opcion.visible, token: piezaComoTexto(opcion.clase, opcion.valor, opcion.etiqueta) },
+    pieza: { visible: opcion.visible, clase: opcion.clase, token: piezaComoTexto(opcion.clase, opcion.valor, opcion.etiqueta) },
   };
 }
 
-// Al enviar: cada pieza elegida que sigue en el texto pasa a su forma
-// enlazada (la primera vez que aparece; si se borró, queda como texto).
-export function textoConPiezas(texto, piezas = []) {
-  let salida = String(texto ?? '');
-  // Si se eligieron dos piezas con el mismo nombre (se borró una y se eligió
-  // otra), vale la última elegida.
+// Dónde está cada pieza elegida dentro de lo escrito: la primera vez que
+// aparece su nombre; si se eligieron dos con el mismo nombre (se borró una y
+// se eligió otra), vale la última; las más largas se buscan primero para que
+// «@Ana María» no quede partida por «@Ana». Lo usan el envío y las cápsulas
+// que se dibujan en el cuadro mientras se escribe.
+export function rangosDePiezas(texto, piezas = []) {
+  const escrito = String(texto ?? '');
   const ultimas = new Map();
   for (const p of lista(piezas)) if (p?.visible) ultimas.set(p.visible, p);
   const ordenadas = [...ultimas.values()].sort((a, b) => b.visible.length - a.visible.length);
-  const usadas = [];
+  const rangos = [];
   for (const p of ordenadas) {
-    const i = salida.indexOf(p.visible);
+    let i = escrito.indexOf(p.visible);
+    while (i >= 0 && rangos.some((r) => i < r.hasta && i + p.visible.length > r.desde)) i = escrito.indexOf(p.visible, i + 1);
     if (i < 0) continue;
-    const marca = `\u0000${usadas.length}\u0000`;
-    usadas.push(p.token);
-    salida = salida.slice(0, i) + marca + salida.slice(i + p.visible.length);
+    rangos.push({ desde: i, hasta: i + p.visible.length, pieza: p, clase: p.clase ?? /\]\(([a-z]+):/.exec(p.token ?? '')?.[1] ?? null });
   }
-  return salida.replace(/\u0000(\d+)\u0000/g, (_, n) => usadas[Number(n)]);
+  return rangos.sort((a, b) => a.desde - b.desde);
+}
+
+// Al enviar: cada pieza elegida que sigue en el texto pasa a su forma
+// enlazada (si se borró, queda como texto).
+export function textoConPiezas(texto, piezas = []) {
+  const escrito = String(texto ?? '');
+  let salida = '';
+  let desde = 0;
+  for (const r of rangosDePiezas(escrito, piezas)) {
+    salida += escrito.slice(desde, r.desde) + r.pieza.token;
+    desde = r.hasta;
+  }
+  return salida + escrito.slice(desde);
+}
+
+// Una pieza se borra entera, como en el editor de notas: Retroceso justo
+// después de ella (o dentro) o Suprimir justo antes. Devuelve el texto y el
+// cursor nuevos, o null si la tecla no toca ninguna pieza.
+export function borrarPiezaEntera(texto, piezas, cursor, tecla) {
+  const r = rangosDePiezas(texto, piezas).find((x) => (tecla === 'Backspace' ? cursor > x.desde && cursor <= x.hasta : cursor >= x.desde && cursor < x.hasta));
+  if (!r) return null;
+  const escrito = String(texto ?? '');
+  return { texto: escrito.slice(0, r.desde) + escrito.slice(r.hasta), cursor: r.desde };
 }
 
 // A quiénes nombra un mensaje (para avisarles más adelante).

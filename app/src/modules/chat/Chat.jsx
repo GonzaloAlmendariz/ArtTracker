@@ -44,21 +44,6 @@ function useAltoVisible(ref, activo) {
 
 const esAncha = () => Boolean(globalThis.matchMedia?.('(min-width: 768px)').matches);
 
-// Qué hace cada símbolo al escribir, en una línea corta: la tecla y su uso.
-const SIMBOLOS = [
-  ['@', 'persona'],
-  ['#', 'proyecto o entregable'],
-  ['$', 'fecha'],
-  ['/', 'pendiente o estado'],
-];
-function LeyendaSimbolos() {
-  return (
-    <ul className="chat-nota chat-simbolos" aria-label="Símbolos al escribir">
-      {SIMBOLOS.map(([s, que]) => <li key={s}><kbd>{s}</kbd>{que}</li>)}
-    </ul>
-  );
-}
-
 export default function Chat({ canal: canalUrl = null, onCanal }) {
   const ctx = useChat();
   const convRef = useRef(null);
@@ -110,7 +95,6 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
               </span>
             </header>
             <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} />
-            <LeyendaSimbolos />
           </section>
         )}
       </div>

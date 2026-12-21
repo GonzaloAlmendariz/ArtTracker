@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   consultaEnCurso, contextoDeDrive, enlaceDeDrive, opcionesDePieza, partesDeMensaje, personasNombradas,
-  ponerPieza, textoConPiezas, textoLegible,
+  borrarPiezaEntera, ponerPieza, rangosDePiezas, textoConPiezas, textoLegible,
 } from './chat-piezas.js';
 
 const personas = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }, { id: 'p3', nombre: 'Andrés Díaz' }];
@@ -72,4 +72,22 @@ test('con dos piezas del mismo nombre vale la última elegida', () => {
 
 test('la vista previa de un /tarea dice «Pendiente:» sin la pieza de enlace', () => {
   assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar @Ana');
+});
+
+test('rangos de piezas: dónde se dibuja cada cápsula y el nombre más largo primero', () => {
+  const ana = { visible: '@Ana', clase: 'persona', token: '@[Ana](persona:a)' };
+  const anaMaria = { visible: '@Ana María', token: '@[Ana María](persona:am)' };
+  const texto = 'hola @Ana María y @Ana';
+  const rangos = rangosDePiezas(texto, [ana, anaMaria]);
+  assert.deepEqual(rangos.map((r) => [r.desde, r.hasta, r.clase]), [[5, 15, 'persona'], [18, 22, 'persona']]);
+  assert.equal(textoConPiezas(texto, [ana, anaMaria]), 'hola @[Ana María](persona:am) y @[Ana](persona:a)');
+  assert.deepEqual(rangosDePiezas('nada', [ana]), []);
+});
+
+test('una pieza se borra entera con Retroceso o Suprimir', () => {
+  const p = { visible: '@Bruno', clase: 'persona', token: '@[Bruno](persona:p2)' };
+  assert.deepEqual(borrarPiezaEntera('para @Bruno ', [p], 11, 'Backspace'), { texto: 'para  ', cursor: 5 });
+  assert.deepEqual(borrarPiezaEntera('para @Bruno ', [p], 5, 'Delete'), { texto: 'para  ', cursor: 5 });
+  assert.equal(borrarPiezaEntera('para @Bruno ', [p], 12, 'Backspace'), null);
+  assert.equal(borrarPiezaEntera('para @Bruno ', [p], 5, 'Backspace'), null);
 });

@@ -5,8 +5,16 @@
 // el mismo lugar que en el cuadro, y sobre ese lugar se dibuja el Fluent con
 // el fondo del cuadro para tapar el del sistema. El resto queda transparente:
 // el cursor, la selección y el texto siguen siendo los del cuadro.
+//
+// Cápsulas (21 dic, dueño: «la redacción de mensajes no hace que las cosas
+// tengan contenedores elegantes, cosas que en el redactor de notas sí»): con
+// alguna @persona, #proyecto o $fecha elegida, una segunda copia va DEBAJO del
+// cuadro: pone el fondo de su caja y dibuja todo el texto, cada pieza en su
+// cápsula de color; el cuadro queda con fondo y letra transparentes, pero
+// sigue siendo el que recibe el cursor y la selección. Nada cambia de ancho: la cápsula es solo fondo.
 import { useLayoutEffect, useRef } from 'react';
 import { partirEmojis, rutaDeEmoji } from '../../lib/emoji-dibujo.js';
+import { rangosDePiezas } from '../../lib/chat-piezas.js';
 
 const COPIAR = [
   'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent',
@@ -24,11 +32,79 @@ function fondoDe(el) {
   return 'var(--surface)';
 }
 
-export default function EspejoEmojis({ texto, children }) {
+// Mismo lugar, misma letra y mismos cortes de línea que el cuadro.
+function calcar(espejo, campo, caja, estilo) {
+  for (const p of COPIAR) espejo.style[p] = estilo[p];
+  const rc = campo.getBoundingClientRect();
+  const rb = caja.getBoundingClientRect();
+  espejo.style.left = `${rc.left - rb.left}px`;
+  espejo.style.top = `${rc.top - rb.top}px`;
+  espejo.style.width = `${rc.width}px`;
+  espejo.style.height = `${rc.height}px`;
+  // Barra de desplazamiento del cuadro (si no flota): el espejo reserva el
+  // mismo hueco a la derecha para que las líneas corten en el mismo sitio.
+  const bordes = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
+  const barra = Math.max(0, campo.offsetWidth - campo.clientWidth - bordes);
+  espejo.style.paddingRight = `${parseFloat(estilo.paddingRight) + barra}px`;
+  espejo.scrollTop = campo.scrollTop;
+}
+
+export default function EspejoEmojis({ texto, piezas = [], children }) {
   const cajaRef = useRef(null);
   const espejoRef = useRef(null);
+  const fondoRef = useRef(null);
   const partes = partirEmojis(texto);
   const conEmojis = partes.some((p) => p.emoji);
+  const rangos = rangosDePiezas(texto, piezas);
+  const conCapsulas = rangos.length > 0;
+
+  useLayoutEffect(() => {
+    const caja = cajaRef.current;
+    const fondo = fondoRef.current;
+    const campo = caja?.querySelector('textarea');
+    if (!conCapsulas || !caja || !fondo || !campo) return undefined;
+    const ajustar = () => {
+      // La letra del cuadro se lee con las cápsulas apagadas: con ellas es
+      // transparente.
+      caja.removeAttribute('data-capsulas');
+      const estilo = getComputedStyle(campo);
+      const marco = campo.closest('.astryx-textarea') ?? campo;
+      const estiloMarco = getComputedStyle(marco);
+      fondo.style.setProperty('--campo-fondo', fondoDe(campo));
+      fondo.style.setProperty('--campo-letra', estilo.color);
+      fondo.style.borderRadius = estiloMarco.borderRadius;
+      calcar(fondo, campo, caja, estilo);
+      // La copia ocupa toda la caja del campo y pone su fondo; el texto entra
+      // con el mismo margen que tiene dentro del cuadro.
+      const rc = campo.getBoundingClientRect();
+      const rm = marco.getBoundingClientRect();
+      const rb = caja.getBoundingClientRect();
+      const px = (v) => parseFloat(v) || 0;
+      fondo.style.borderWidth = '0px';
+      fondo.style.left = `${rm.left - rb.left}px`;
+      fondo.style.top = `${rm.top - rb.top}px`;
+      fondo.style.width = `${rm.width}px`;
+      fondo.style.height = `${rm.height}px`;
+      fondo.style.paddingLeft = `${rc.left - rm.left + px(estilo.borderLeftWidth) + px(estilo.paddingLeft)}px`;
+      fondo.style.paddingTop = `${rc.top - rm.top + px(estilo.borderTopWidth) + px(estilo.paddingTop)}px`;
+      fondo.style.paddingRight = `${rm.right - rc.right + px(estilo.borderRightWidth) + px(fondo.style.paddingRight)}px`;
+      caja.setAttribute('data-capsulas', '');
+    };
+    ajustar();
+    const seguir = () => { fondo.scrollTop = campo.scrollTop; };
+    campo.addEventListener('input', ajustar);
+    campo.addEventListener('scroll', seguir);
+    campo.addEventListener('focus', ajustar);
+    campo.addEventListener('blur', ajustar);
+    const vigia = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(ajustar) : null;
+    vigia?.observe(campo);
+    return () => {
+      campo.removeEventListener('scroll', seguir); campo.removeEventListener('input', ajustar);
+      campo.removeEventListener('focus', ajustar); campo.removeEventListener('blur', ajustar);
+      vigia?.disconnect();
+      caja.removeAttribute('data-capsulas');
+    };
+  });
 
   useLayoutEffect(() => {
     const caja = cajaRef.current;
@@ -37,20 +113,10 @@ export default function EspejoEmojis({ texto, children }) {
     if (!conEmojis || !caja || !espejo || !campo) return undefined;
     const ajustar = () => {
       const estilo = getComputedStyle(campo);
-      for (const p of COPIAR) espejo.style[p] = estilo[p];
-      const rc = campo.getBoundingClientRect();
-      const rb = caja.getBoundingClientRect();
-      espejo.style.left = `${rc.left - rb.left}px`;
-      espejo.style.top = `${rc.top - rb.top}px`;
-      espejo.style.width = `${rc.width}px`;
-      espejo.style.height = `${rc.height}px`;
-      // Barra de desplazamiento del cuadro (si no flota): el espejo reserva el
-      // mismo hueco a la derecha para que las líneas corten en el mismo sitio.
-      const bordes = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
-      const barra = Math.max(0, campo.offsetWidth - campo.clientWidth - bordes);
-      espejo.style.paddingRight = `${parseFloat(estilo.paddingRight) + barra}px`;
-      espejo.style.setProperty('--campo-fondo', fondoDe(campo));
-      espejo.scrollTop = campo.scrollTop;
+      calcar(espejo, campo, caja, estilo);
+      // Con cápsulas la caja del campo es transparente: su fondo lo pone la copia.
+      const conFondo = caja.hasAttribute('data-capsulas') && fondoRef.current?.style.getPropertyValue('--campo-fondo');
+      espejo.style.setProperty('--campo-fondo', conFondo || fondoDe(campo));
     };
     ajustar();
     const seguir = () => { espejo.scrollTop = campo.scrollTop; };
@@ -63,6 +129,12 @@ export default function EspejoEmojis({ texto, children }) {
 
   return (
     <div ref={cajaRef} className="chat-campo">
+      {conCapsulas && (
+        <div ref={fondoRef} className="chat-campo-fondo" aria-hidden="true">
+          {trozos(texto, rangos)}
+          {texto.endsWith('\n') ? ' ' : null}
+        </div>
+      )}
       {children}
       {conEmojis && (
         <div ref={espejoRef} className="chat-campo-espejo" aria-hidden="true">
@@ -77,4 +149,23 @@ export default function EspejoEmojis({ texto, children }) {
       )}
     </div>
   );
+}
+
+// El texto en tramos: lo suelto tal cual y cada pieza en su cápsula, con el
+// signo («@», «#», «$») más suave que el nombre.
+function trozos(texto, rangos) {
+  const salida = [];
+  let desde = 0;
+  for (const r of rangos) {
+    if (r.desde > desde) salida.push(<span key={`t${desde}`}>{texto.slice(desde, r.desde)}</span>);
+    const visible = texto.slice(r.desde, r.hasta);
+    salida.push(
+      <span key={`c${r.desde}`} className="chat-campo-capsula" data-clase={r.clase ?? undefined}>
+        <span className="chat-campo-signo">{visible.slice(0, 1)}</span>{visible.slice(1)}
+      </span>,
+    );
+    desde = r.hasta;
+  }
+  if (desde < texto.length) salida.push(<span key={`t${desde}`}>{texto.slice(desde)}</span>);
+  return salida;
 }
