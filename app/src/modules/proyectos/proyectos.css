@@ -2375,3 +2375,10 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 /* Resumen › Equipo y funciones: quiénes son, con avatar y nombre (18 dic). */
 .ficha-equipo-personas { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
 .ficha-equipo-personas li { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-note); color: var(--text); }
+/* La entrega del equipo dentro del detalle de la micro o macro. */
+.acts-inspector-entrega dd { display: grid; gap: var(--space-2); justify-items: start; }
+.acts-inspector-entrega .entrega-recibida { justify-self: stretch; }
+.acts-inspector-entrega .entrega-recibida { padding: 0; border: 0; background: transparent; }
+.acts-inspector-entrega .entrega-recibida > .subir-archivos-titulo { display: none; }
+.acts-inspector-entrega .subir-archivos-peso { display: none; }
+.acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 calc(var(--h-control) - var(--space-2)); }

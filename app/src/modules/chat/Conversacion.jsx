@@ -319,7 +319,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
               marcaDia,
               <li key={claveDeMensaje(primero)} className="chat-aviso" data-mensaje-id={primero.id} data-clave={claveDeMensaje(primero)}>
                 <IconHistorial size={14} aria-hidden="true" />
-                <TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} />
+                {/* Una sola celda: el texto y, debajo, sus archivos (no columnas sueltas). */}
+                <div className="chat-aviso-cuerpo"><TextoMensaje texto={primero.texto} canal={canal} mensaje={primero} /></div>
                 <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
                 {primero.reacciones?.length > 0 && <Reacciones reacciones={primero.reacciones} estado={estado} onAlternar={(e) => reaccionar(primero.id, e)} />}
                 <SelectorEmoji etiqueta="Reaccionar" rapidas marcadas={misReacciones(primero, estado)} onElegir={(e) => reaccionar(primero.id, e)} alignment="center" className="chat-aviso-reaccionar">

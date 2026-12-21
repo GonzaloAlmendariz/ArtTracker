@@ -1595,3 +1595,19 @@ button.chat-pieza:hover,
   .chat-recordar-quitar { grid-column: 3; grid-row: 1; }
   .chat-recordar-buscar { font-size: 16px; }
 }
+
+/* Aviso con archivos (una entrega): texto arriba y, debajo, la lista en
+   renglones bajos, dentro de la misma celda. */
+.chat-aviso-cuerpo { display: grid; gap: var(--space-1); min-width: 0; }
+.chat-aviso-cuerpo p { white-space: pre-line; }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-fila {
+  min-height: 0;
+  padding-block: 2px;
+  gap: var(--space-2);
+}
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-nombre { padding: 0; font-size: var(--text-note); }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-ext { min-width: 44px; }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-descargar { width: 26px; height: 26px; }
+.chat-aviso .adjuntos-version[data-compacta] .subir-archivos-descargar svg { width: 16px; height: 16px; }
+.chat-aviso time, .chat-aviso > svg { align-self: start; margin-top: 3px; }
+.chat-archivos-nota { color: var(--text-soft) !important; }

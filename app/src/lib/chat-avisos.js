@@ -94,10 +94,19 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
         // (dueño, 21 dic: «que avise que envió los archivos por el chat general»).
         generales.push(`${quien} mandó ${pieza} de ${piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto')} ${resto}`);
       }
-      if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
-        sumar(p.id, `${pieza} volvió con observaciones`);
+      // El camino de la revisión se avisa en el proyecto y en el general
+      // (dueño, 21 dic: «debería salir que ya lo estoy revisando»).
+      const enAmbos = (texto, enGeneral) => { sumar(p.id, texto); generales.push(enGeneral); };
+      const deProyecto = piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto');
+      if (ciclo.fase === 'revision' && cicloAntes.fase === 'listo') {
+        enAmbos(`${quien} está revisando ${pieza}`, `${quien} está revisando ${pieza} de ${deProyecto}`);
       }
-      if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') sumar(p.id, `${pieza} tiene visto bueno`);
+      if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
+        enAmbos(`${pieza} volvió con observaciones`, `${pieza} de ${deProyecto} volvió con observaciones`);
+      }
+      if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
+        enAmbos(`${pieza} tiene visto bueno`, `${pieza} de ${deProyecto} tiene visto bueno`);
+      }
       if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
       if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como «ya no aplica»`);
       if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {

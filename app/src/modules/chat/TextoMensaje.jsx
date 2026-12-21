@@ -137,6 +137,19 @@ function TextoConPiezas({ texto, data }) {
   // Archivos entregados por la app que nombra el aviso: se bajan desde aquí.
   const archivos = useMemo(() => partes.filter((p) => p.tipo === 'pieza' && p.clase === 'archivo' && /^ad-[a-z0-9]{8,32}$/.test(p.valor))
     .map((p) => ({ id: p.valor, nombre: p.texto })), [partes]);
+  // Con archivos, la frase termina antes de ellos (sin «:» colgando) y la
+  // descripción que sigue va debajo de la lista, en su propia línea.
+  const { visibles, nota } = useMemo(() => {
+    if (!archivos.length) return { visibles: partes, nota: null };
+    const esArchivo = (p) => p?.tipo === 'pieza' && p.clase === 'archivo';
+    const ultimo = partes.reduce((n, p, i) => (esArchivo(p) ? i : n), -1);
+    const cola = partes.slice(ultimo + 1);
+    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim() : null;
+    const base = (notaTexto ? partes.slice(0, ultimo + 1) : partes)
+      .filter((p) => !(p.tipo === 'texto' && !p.texto.trim()))
+      .map((p, i, todas) => (p.tipo === 'texto' && esArchivo(todas[i + 1]) ? { ...p, texto: p.texto.replace(/:\s*$/, '') } : p));
+    return { visibles: base, nota: notaTexto || null };
+  }, [partes, archivos.length]);
 
   const ir = (parte) => {
     if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) irA(ruta); return; }
@@ -150,7 +163,7 @@ function TextoConPiezas({ texto, data }) {
   return (
     <>
       <p>
-        {partes.map((p, i) => {
+        {visibles.map((p, i) => {
           if (p.tipo === 'texto') return <span key={i}><TextoConEmojis texto={p.texto} /></span>;
           if (p.tipo === 'enlace') return <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
@@ -181,6 +194,7 @@ function TextoConPiezas({ texto, data }) {
         })}
       </p>
       {archivos.length > 0 && <AdjuntosVersion adjuntos={archivos} compacta />}
+      {nota && <p className="chat-archivos-nota"><TextoConEmojis texto={nota} /></p>}
       {drives.map((d, i) => {
         const ctx = contextoDeDrive(d.id, data?.proyectos);
         const Icono = d.clase === 'Carpeta' ? IconCarpetaDrive : IconArchivoDrive;

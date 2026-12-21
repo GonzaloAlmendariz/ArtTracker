@@ -51,6 +51,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
+import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
@@ -2253,6 +2254,19 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     ? entregablesDeMacro(proyecto, itemInspeccion?.id)
     : [];
   const pendientesInspeccion = entregablesInspeccion.filter((item) => !entregableCerrado(item));
+  // Lo último que el equipo entregó (nota y archivos) de los productos de
+  // esta micro o su macro: se ve también desde el Plan (dueño, 21 dic).
+  const entregasInspeccion = (() => {
+    if (inspeccion?.kind !== 'micro' && inspeccion?.kind !== 'macro') return [];
+    const macroId = inspeccion.kind === 'macro' ? itemInspeccion?.id : itemInspeccion?.macroId;
+    const vistos = new Map();
+    for (const e of [...entregablesDeMicro(proyecto, inspeccion.kind === 'micro' ? itemInspeccion?.id : null), ...entregablesDeMacro(proyecto, macroId),
+      ...(macroId ? micros.filter((mi) => mi.macroId === macroId).flatMap((mi) => entregablesDeMicro(proyecto, mi.id)) : [])]) {
+      if (e?.id && !vistos.has(e.id)) vistos.set(e.id, e);
+    }
+    return [...vistos.values()].map((e) => ({ entregable: e, ronda: (e.rondas ?? []).at(-1) ?? null }))
+      .filter(({ ronda }) => ronda && ((ronda.adjuntos ?? []).length || String(ronda.cambios ?? '').trim()));
+  })();
   const macrosFaseInspeccion = inspeccion?.kind === 'etapa'
     ? macros.filter((item) => item.etapaId === itemInspeccion?.id)
     : [];
@@ -2804,6 +2818,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 <small className="acts-inspector-aviso">Arrástrala a una macro en el plan para ubicarla en una fase y en el cronograma</small></dd></div>}
               {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}
                 {avisoFueraDeMacro && <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small>}</dd></div>}
+              {entregasInspeccion.map(({ entregable, ronda }) => (
+                <div key={`entrega-${entregable.id}`} className="acts-inspector-entrega"><dt>{(() => { const quien = data.responsables.find((r) => r.id === ronda.enviadoPor)?.nombre; return `${quien ? `Entrega de ${quien}` : 'Entrega'}, versión ${ronda.n ?? (entregable.rondas ?? []).length}`; })()}</dt><dd>
+                  <EntregaRecibida ronda={ronda} />
+                  <button type="button" className="btn-ghost acts-inspector-accion"
+                    onClick={() => onAbrirEntregables?.(entregable.id)}>
+                    {ronda.resultado ? 'Abrir el entregable' : 'Abrir para revisar'}
+                  </button>
+                </dd></div>
+              ))}
               {inspeccion.kind === 'macro' && <div><dt>Contiene</dt><dd>
                 {(() => {
                   // Qué contiene la macro, a la vista: sus micros por nombre y fecha.

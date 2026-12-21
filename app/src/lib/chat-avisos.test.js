@@ -56,3 +56,20 @@ test('un producto que «ya no aplica» no se avisa como entregado', () => {
   assert.ok(!textos.some((t) => t.includes('entregado')), textos.join(' | '));
   assert.ok(textos.some((t) => t.includes('ya no aplica')), textos.join(' | '));
 });
+
+test('empezar a revisar, devolver y dar visto bueno se avisan en el proyecto y en el general', () => {
+  const conRonda = (ronda, estado = 'en_revision') => {
+    const d = base();
+    d.proyectos[0].entregables[0] = { ...d.proyectos[0].entregables[0], estado, rondas: [{ n: 1, enviadoEn: '2026-12-21T10:00:00Z', ...ronda }] };
+    return d;
+  };
+  const listo = conRonda({});
+  const revisando = conRonda({ revisionDesde: '2026-12-21T11:00:00Z' });
+  const empezo = avisosDelCambio(listo, revisando, { autor: { nombre: 'Gonzalo' } });
+  assert.deepEqual(empezo.map((a) => [a.canal, textoLegible(a.texto)]), [
+    ['p:p1', 'Gonzalo está revisando #Base de datos'],
+    ['general', 'Gonzalo está revisando #Base de datos de #Estudio'],
+  ]);
+  const aprobado = conRonda({ revisionDesde: '2026-12-21T11:00:00Z', resultado: 'visto_bueno', cerradaEn: '2026-12-21' }, 'aprobado');
+  assert.deepEqual(avisosDelCambio(revisando, aprobado).map((a) => a.canal), ['p:p1', 'general']);
+});
