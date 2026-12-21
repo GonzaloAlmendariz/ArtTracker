@@ -293,10 +293,15 @@ export default function Ramas() {
   // todos sobre los mismos días y una sola regla.
   const arbolesBosque = useMemo(() => {
     if (vista !== 'bosque') return [];
-    const primeros = proyectos.map((p) => arbolDelProyecto(data, p.id, { pxDia: PX_BOSQUE, hoy, compacto: true })).filter((a) => a && !a.vacio);
+    // El mismo árbol de la vista Árbol con «Macros y micros» (tarjetas a la
+    // medida, cada micro en su día). Todos comparten la escala: la del
+    // proyecto que más la necesita.
+    const opciones = (pxDia, extra) => ({ pxDia, hoy, nombresMicros: true, ...extra });
+    const primeros = proyectos.map((p) => arbolDelProyecto(data, p.id, opciones(PX_BOSQUE))).filter((a) => a && !a.vacio);
     if (!primeros.length) return [];
+    const px = Math.max(PX_BOSQUE, ...primeros.map((a) => pxDiaParaMicros(data, a.proyecto.id)));
     const rangoComun = { desde: primeros.map((a) => a.desde).sort()[0], hasta: primeros.map((a) => a.hasta).sort().at(-1) };
-    return primeros.map((a) => arbolDelProyecto(data, a.proyecto.id, { pxDia: PX_BOSQUE, hoy, compacto: true, rango: rangoComun }));
+    return primeros.map((a) => arbolDelProyecto(data, a.proyecto.id, opciones(px, { rango: rangoComun })));
   }, [vista, proyectos, data, hoy]);
   const bosque = useMemo(() => {
     if (!arbolesBosque.length) return null;
@@ -431,7 +436,7 @@ export default function Ramas() {
   };
 
   // El dibujo de un árbol (ramas, tronco, fases): lo usan el Árbol y el Bosque.
-  const dibujo = (a) => (
+  const dibujo = (a, { semilla = false } = {}) => (
     <>
               {/* Semanas y meses: líneas tenues detrás de todo. */}
               {a.lunes.map((l) => <line key={l.fecha} className="ramas-semana" x1={a.regla} x2={a.ancho} y1={l.y} y2={l.y} />)}
@@ -504,6 +509,17 @@ export default function Ramas() {
                   </g>
                 );
               })}
+              {/* Bosque (dueño, 21 dic): cada árbol nace de una semilla el día que empieza su proyecto. */}
+              {semilla && (() => {
+                const inicio = a.ramas.map((r) => r.inicio).sort()[0];
+                return (
+                  <g className="ramas-semilla" transform={`translate(${a.troncoX} ${a.raiz + 9})`}>
+                    <title>{inicio ? `Inicio del proyecto, ${fmtLargo(inicio)}` : 'Inicio del proyecto'}</title>
+                    <line className="ramas-semilla-suelo" x1="-34" x2="34" y1="9" y2="9" />
+                    <path className="ramas-semilla-grano" d="M -10 0 C -10 -6 -3 -8 0 -8 C 3 -8 10 -6 10 0 C 10 5 4 7 0 7 C -4 7 -10 5 -10 0 Z" transform="rotate(-12) scale(1.55 1.3)" />
+                  </g>
+                );
+              })()}
               {/* La fecha final: un aro en el tronco; su nombre va en la regla, donde nada lo cruza. */}
               {a.final && <circle className="ramas-final" cx={a.troncoX} cy={a.final.y} r="6"><title>{`Fecha final, ${fmtLargo(a.final.fecha)}`}</title></circle>}
     </>
@@ -611,7 +627,7 @@ export default function Ramas() {
         ) : (
           <div className="ramas-marco es-bosque" style={{ '--ramas-color': 'var(--accent, #134E4A)', '--ramas-regla-ancho': `${bosque.regla}px` }}>
             <div className="ramas-lienzo" ref={lienzoRef} onClick={() => setElegido(null)}>
-              <div className="bosque-cabezas" style={{ width: bosque.ancho }}>
+              <div className="bosque-cabezas" style={{ width: bosque.ancho, '--bosque-regla': `${bosque.regla}px` }}>
                 <span className="bosque-cabeza-regla" style={{ width: bosque.regla }} />
                 {bosque.columnas.map(({ a, x, ancho }) => (
                   <button key={a.proyecto.id} type="button" className="bosque-cabeza" title={`Abrir el árbol de ${a.proyecto.nombre}`}
@@ -647,7 +663,7 @@ export default function Ramas() {
                     <svg key={a.proyecto.id} x={x} y="0" width={ancho} height={bosque.alto} viewBox={`${a.regla} ${-bosque.D} ${ancho} ${bosque.alto}`}
                       className={`bosque-columna ${i % 2 ? 'es-impar' : ''}`.trim()} style={{ '--ramas-color': colorPintado(a.proyecto.color ?? '#134E4A') }}>
                       <rect className="bosque-claro" x={a.regla} y={-bosque.D} width={ancho} height={bosque.alto} />
-                      {dibujo(a)}
+                      {dibujo(a, { semilla: true })}
                     </svg>
                   ))}
                   {bosque.columnas.slice(1).map(({ a, x }) => <line key={`div:${a.proyecto.id}`} className="bosque-divisor" x1={x} x2={x} y1="0" y2={bosque.alto} />)}

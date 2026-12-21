@@ -313,3 +313,10 @@
 .bosque-columna.es-impar .bosque-claro { fill: color-mix(in srgb, var(--text) 2%, transparent); }
 .bosque-columna:not(.es-impar) .bosque-claro { fill: transparent; }
 .bosque-divisor { stroke: var(--border); stroke-width: 1; }
+
+/* Semilla del Bosque: donde nace cada árbol (inicio del proyecto). */
+.ramas-semilla { pointer-events: auto; }
+.ramas-semilla-suelo { stroke: color-mix(in srgb, var(--ramas-color) 35%, var(--border)); stroke-width: 1.5; stroke-linecap: round; }
+.ramas-semilla-grano { fill: color-mix(in srgb, var(--ramas-color) 78%, #5b3a1e); stroke: var(--surface-paper); stroke-width: 1.5; }
+/* El nombre del proyecto queda a la vista al deslizar de lado (no se esconde bajo la regla). */
+.bosque-cabeza > * { position: sticky; left: calc(var(--bosque-regla, 88px) + 10px); justify-self: start; max-width: 100%; }
