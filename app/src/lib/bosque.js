@@ -16,13 +16,13 @@ import { arbolDelProyecto, proyectosConArbol } from './ramas.js';
 export const MEDIDAS_BOSQUE = {
   regla: 76, // la misma regla del árbol
   arriba: 24, abajo: 24,
-  borde: 16, // aire dentro de cada columna
-  salida: 16, // del tronco al primer carril
-  carril: 22, // entre una rama y la siguiente
-  guia: 22, // de la última rama a la columna de nombres
-  margen: 14, // entre un proyecto y el siguiente
-  nombres: 200, // ancho mínimo de la columna de nombres
-  nombresMax: 300,
+  borde: 20, // aire dentro de cada columna
+  salida: 24, // del tronco al primer carril
+  carril: 30, // entre una rama y la siguiente
+  guia: 36, // de la última rama a la columna de nombres
+  margen: 20, // entre un proyecto y el siguiente
+  nombres: 250, // ancho mínimo de la columna de nombres
+  nombresMax: 340,
   linea: 14, // alto de una línea del nombre
 };
 
