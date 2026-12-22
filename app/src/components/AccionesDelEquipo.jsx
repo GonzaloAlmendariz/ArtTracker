@@ -78,10 +78,12 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const desplazar = useRef(false);
   useEffect(() => {
     if (!pideEnviar) return;
-    desplazar.current = true;
-    setAbierto('enviar');
+    // El enlace también llega por correo y se puede abrir tarde: con la versión
+    // ya enviada o el producto cerrado, solo se muestra el producto.
+    const admite = !rondaAbierta(entregable) && !entregableCerrado(entregable) && !['entregado', 'aprobado'].includes(entregable.estado);
+    if (admite) { desplazar.current = true; setAbierto('enviar'); }
     setParametros((p) => { const sig = new URLSearchParams(p); sig.delete('enviar'); return sig; }, { replace: true });
-  }, [pideEnviar, setParametros]);
+  }, [pideEnviar, setParametros, entregable]);
   useEffect(() => {
     if (abierto !== 'enviar' || !desplazar.current) return undefined;
     desplazar.current = false;

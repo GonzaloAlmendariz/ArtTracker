@@ -213,7 +213,7 @@ test('devolver avisa con el plazo y el enlace a quien envió la entrega, no a qu
   assert.equal(g.enviados.length, 1);
   assert.match(g.enviados[0], /^To: ana@ejemplo\.com\r\n/);
   const texto = parte(g.enviados[0], 'text/plain');
-  assert.match(texto, /Dueño dejó 1 observación, por corregir para el 22 de diciembre\.\n/);
+  assert.match(texto, /Dueño dejó 1 observación, por corregir para el martes 22 de diciembre\.\n/);
   assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
 });
 

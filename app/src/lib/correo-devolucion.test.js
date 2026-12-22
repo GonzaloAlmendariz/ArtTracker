@@ -35,7 +35,17 @@ test('el correo es corto: qué volvió, para cuándo y dónde leer las observaci
   const d = devolucionVigente(datos(), 'p1', 'e1');
   const c = correoDeDevolucion({ ...d, proyecto: { ...d.proyecto, nombre: 'Estudio <b>' }, autor: 'Eva', enlace: 'https://x.pe/#/p' });
   assert.equal(c.asunto, 'Observaciones: Base limpia, para el 23 de diciembre');
-  assert.equal(c.texto, 'Base limpia (Estudio <b>)\nEva dejó 2 observaciones, por corregir para el 23 de diciembre.\n\nVer las observaciones: https://x.pe/#/p\n');
+  assert.match(c.texto, /^Base limpia \(Estudio <b>, versión 1\)\nEva dejó 2 observaciones, por corregir para el miércoles 23 de diciembre\.\n/);
+  assert.match(c.texto, /Enviar versión corregida: https:\/\/x\.pe\/#\/p\?enviar=1\n/);
+  assert.match(c.texto, /action=TEMPLATE&text=Entregar%3A\+Base\+limpia&dates=20261223%2F20261224/);
+  assert.match(c.texto, /en este mismo correo\.\n$/);
   assert.ok(!c.html.includes('Revisar p30'));
   assert.ok(c.html.includes('Estudio &lt;b&gt;') && c.html.includes('#336699'));
+});
+
+test('sin plazo no hay hoja de fecha ni calendario', () => {
+  const c = correoDeDevolucion({ ...devolucionVigente(datos(), 'p1', 'e1'), plazo: null, enlace: 'https://x.pe/#/p?entregable=e1' });
+  assert.ok(!c.html.includes('calendar.google.com') && !c.texto.includes('calendario'));
+  assert.match(c.texto, /Hay 2 observaciones\.\n/);
+  assert.ok(c.html.includes('?entregable=e1&amp;enviar=1'));
 });
