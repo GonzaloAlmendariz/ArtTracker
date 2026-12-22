@@ -157,7 +157,7 @@ export const paginaVueltaGmail = ({ ok, cuenta, error }) => paginaVueltaDrive({
   ok, cuenta, error,
   titulo: ok ? 'Gmail conectado' : 'Gmail no se conectó',
   texto: ok
-    ? `Listo: los recordatorios del chat y las entregas que devuelves también llegan por correo${cuenta ? `, desde ${cuenta}` : ''}. La app no puede leer tus correos.`
+    ? `Listo: los recordatorios del chat y lo que devuelves o apruebas también llegan por correo${cuenta ? `, desde ${cuenta}` : ''}. La app no puede leer tus correos.`
     : error,
 });
 
@@ -208,10 +208,11 @@ export function encabezado(texto) {
   return tramos.map((t) => `=?UTF-8?B?${base64(t)}?=`).join('\r\n ');
 }
 
-export function mensajeMime({ para, asunto, texto, html }) {
+export function mensajeMime({ para, responderA = null, asunto, texto, html }) {
   const corte = `at_${crypto.randomUUID().replaceAll('-', '')}`;
   return [
     `To: ${para}`,
+    ...(correoValido(responderA) ? [`Reply-To: ${responderA.trim()}`] : []),
     `Subject: ${encabezado(asunto)}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${corte}"`,
@@ -239,7 +240,7 @@ export const POR_QUE_NO_SALIO = {
 };
 
 // Manda un correo por persona. Nunca lanza: lo avisado ya está en la
-// app. `correos`: [{ personaId, para, asunto, texto, html }]. Devuelve null si
+// app. `correos`: [{ personaId, para, responderA?, asunto, texto, html }]. Devuelve null si
 // Gmail no está conectado, o { enviados: [personaId], fallidos: [personaId], motivo? }.
 export async function enviarPorGmail(env, bucket, correos, { fetchImpl = fetch, ahora = Date.now() } = {}) {
   const fallan = (motivo) => ({ enviados: [], fallidos: correos.map((c) => c.personaId), motivo });

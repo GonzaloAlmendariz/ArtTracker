@@ -389,6 +389,12 @@ ver las observaciones y enviar la versión corregida. Va a quien la envió y a q
 de guardar y dice si salió; si falla, el aviso queda en pantalla con "Reintentar".
 Dar el visto bueno manda otro igual de corto (`tipo: 'visto_bueno'`): dice que su
 parte ya terminó. Sale al cerrarse el aviso con "Deshacer".
+Cuando alguien del equipo envía una versión, coordinación recibe otro (`avisarEntrega`):
+quién envió, cuántas observaciones corrigió, cuántos archivos y lo que escribió de su
+entrega. Lo manda el servidor después de guardar, sin que coordinación tenga la app
+abierta; va al correo de su persona en Equipo o, si no tiene, a la cuenta de Gmail
+conectada, y responderlo le escribe a quien envió. Si no sale, el envío queda igual y
+el aviso está en Novedades, en el chat y en pantalla.
 Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`
 y `app/src/lib/correo-devolucion.js`.
 

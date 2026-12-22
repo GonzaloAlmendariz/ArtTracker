@@ -4,12 +4,15 @@
 // (dueño, 22 dic: «mucho más sencillo ya que estamos describiendo todo en los
 // comentarios»). Y el del visto bueno (dueño,
 // 22 dic: «o tiene que subsanar o ya acabó su chamba en ese lado y ya puede
-// respirar tranquilo»). Salen del Gmail de coordinación (servicios/web/src/devoluciones.js). Sin React.
+// respirar tranquilo»). Y el que recibe coordinación cuando el equipo envía una
+// versión (dueño, 22 dic: «a mí tendría que llegar […] cuando ellos o envían su
+// borrador […] o envían una versión subsanada»). Salen del Gmail de coordinación (servicios/web/src/devoluciones.js). Sin React.
 import { colorSeguro, diaDe, escapar, hojaDeFecha, marcoDeCorreo } from './correo-html.js';
 import { responsablesDeEntregable } from './domain.js';
 import { enlaceNuevoEnGoogleCalendar } from './google-calendar.js';
-import { fechaLlana } from './novedades.js';
-import { cicloDe, observacionesAVerificar } from './revision.js';
+import { normalizarAdjuntos } from './adjuntos.js';
+import { correccionLlana, fechaLlana } from './novedades.js';
+import { cicloDe, correccionEnviada, observacionesAVerificar } from './revision.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -115,5 +118,55 @@ ${recorrido(pasos, pasos.length - 1, true)}
     asunto,
     texto: [`${nombre} (${proyecto.nombre}, versión ${ronda})`, `${titular}. ${cierre}`, '', `Ver la entrega: ${enlace}`, ''].join('\n'),
     html: marcoDeCorreo({ asunto, etiqueta: 'Visto bueno', cuerpo, boton: 'Ver la entrega', enlace, previo: `${titular}. ${cierre}` }),
+  };
+}
+
+const MAX_DESCRIPCION = 280;
+
+// La versión que acaba de enviar el equipo, para quien la revisa.
+// → { proyecto, entregable, ronda, correccion, descripcion, archivos }; null si
+// ya no está por revisar.
+export function entregaRecibida(datos, proyectoId, entregableId) {
+  const proyecto = lista(datos?.proyectos).find((p) => p?.id === proyectoId);
+  const entregable = lista(proyecto?.entregables).find((e) => e?.id === entregableId);
+  if (!entregable || cicloDe(entregable).fase !== 'listo') return null;
+  const ultima = entregable.rondas.at(-1);
+  const descripcion = String(ultima.cambios ?? '').trim();
+  return {
+    proyecto,
+    entregable,
+    ronda: entregable.rondas.length,
+    correccion: correccionEnviada(entregable),
+    descripcion: descripcion.length > MAX_DESCRIPCION ? `${descripcion.slice(0, MAX_DESCRIPCION).trimEnd()}…` : descripcion,
+    archivos: normalizarAdjuntos(ultima.adjuntos).length || (ultima.archivo ? 1 : 0),
+  };
+}
+
+// El que recibe quien revisa. → { asunto, texto, html }
+export function correoDeEntregaRecibida({ proyecto, entregable, ronda, correccion, descripcion, archivos, autor = null, puedeResponder = false, enlace }) {
+  const nombre = entregable.nombre || 'Entrega';
+  const quien = autor ?? 'El equipo';
+  const asunto = `${correccion ? 'Versión corregida' : 'Por revisar'}: ${nombre}`;
+  const titular = correccion ? `${quien} envió la versión corregida` : `${quien} envió ${ronda > 1 ? 'una nueva versión' : 'su versión'}`;
+  const datos = [
+    correccion && correccion.marcadas !== null ? correccionLlana(correccion) : null,
+    archivos ? (archivos === 1 ? '1 archivo' : `${archivos} archivos`) : null,
+  ].filter(Boolean).join(', ');
+  const pie = puedeResponder && autor ? `Al responder este correo le escribes a ${autor}.` : '';
+  const pasos = correccion ? ['Observaciones', 'Corregida', 'Tu revisión', 'Visto bueno'] : ['Enviada', 'Tu revisión', 'Visto bueno'];
+  const cuerpo = `${encabezado(proyecto, nombre, ronda)}
+${recorrido(pasos, pasos.length - 2)}
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 20px;background:#F1F6F3;border-radius:12px;border-collapse:separate"><tr>
+<td style="padding:16px"><div style="font-size:16px;line-height:22px;font-weight:700;color:#1F2A27">${escapar(titular)}</div>${datos ? `<div style="font-size:14px;line-height:20px;color:#3D4B46;margin-top:2px">${datos}</div>` : ''}${descripcion ? `<div style="font-size:14px;line-height:21px;color:#1F2A27;margin-top:10px">${escapar(descripcion).replace(/\r?\n/g, '<br>')}</div>` : ''}</td>
+</tr></table>`;
+  return {
+    asunto,
+    texto: [
+      `${nombre} (${proyecto.nombre}, versión ${ronda})`, `${titular}${datos ? `: ${datos}` : ''}.`, ...(descripcion ? ['', descripcion] : []),
+      '', `Revisar la entrega: ${enlace}`, ...(pie ? ['', pie] : []), '',
+    ].join('\n'),
+    html: marcoDeCorreo({
+      asunto, etiqueta: 'Por revisar', cuerpo, boton: 'Revisar la entrega', enlace, previo: `${titular}${datos ? `: ${datos}` : ''}.`, pie,
+    }),
   };
 }

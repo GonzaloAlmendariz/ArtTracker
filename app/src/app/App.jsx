@@ -33,6 +33,7 @@ import {
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
   IconSecTuEspacio, IconSecTrabajoEquipo, IconSecPruebaEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
+import { useAvisoDeEntregas } from '../components/useAvisoDeEntregas.jsx';
 import { useNovedadesSinLeer } from '../lib/novedades-sin-leer.js';
 import {
   NAVIGATION_MODULES,
@@ -488,7 +489,7 @@ function contextoDePathname(pathname) {
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false } = useStore();
   // Novedades sin leer: el número junto a «Novedades» en la C del riel.
-  const novedadesSinLeer = useNovedadesSinLeer(novedades);
+  const novedadesSinLeer = useNovedadesSinLeer(novedades, useAvisoDeEntregas({ data, navegar: useIrA() }));
   useSincronizarReporte(data, mutate);
   // El servidor ya no acepta guardados de esta copia de la app (426): un solo
   // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».

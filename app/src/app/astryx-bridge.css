@@ -118,13 +118,15 @@
   0%, 45% { opacity: 1; }
   100% { opacity: .35; }
 }
-[data-toast-id]:has([role="status"]) > div {
+/* Un aviso que se queda hasta cerrarlo (data-aviso-fijo) no se desvanece. */
+[data-toast-id]:has([role="status"]):not(:where(:has([data-aviso-fijo]))) > div {
   animation: aviso-se-desvanece var(--dur-aviso) linear forwards;
 }
 [data-toast-id]:has([role="status"]):hover > div,
 [data-toast-id]:has([role="status"]):focus-within > div {
   animation: none;
 }
+[data-aviso-fijo] small { display: block; margin-top: 2px; font-size: var(--text-note); color: inherit; opacity: .85; }
 @media (prefers-reduced-motion: reduce) {
   [data-toast-id]:has([role="status"]) > div { animation: none; }
 }

@@ -8,11 +8,17 @@
 // y a quién va se leen de lo guardado, nunca del pedido. `solo`: ids de quienes
 // faltaron, para reintentar sin repetirle el correo a los demás. Solo
 // coordinación con su sesión: el correo sale a su nombre.
+//
+// Y el correo a coordinación cuando el equipo envía una versión (avisarEntrega):
+// lo manda el servidor tras guardar el envío, sin que coordinación tenga la app abierta.
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
-import { enviarPorGmail, POR_QUE_NO_SALIO } from './gmail.js';
+import { rolDeUsuario } from './equipo.js';
+import { conexionGmail, enviarPorGmail, POR_QUE_NO_SALIO } from './gmail.js';
+import { correoValido } from './calendario-google.js';
 import { personaDelDueno, quienEs } from '../../../app/src/lib/identidad.js';
-import { correoDeDevolucion, correoDeVistoBueno, devolucionVigente, vistoBuenoVigente } from '../../../app/src/lib/correo-devolucion.js';
+import { correoDeDevolucion, correoDeEntregaRecibida, correoDeVistoBueno, devolucionVigente, entregaRecibida, vistoBuenoVigente } from '../../../app/src/lib/correo-devolucion.js';
+import { novedadesDelCambio } from '../../../app/src/lib/novedades.js';
 import { rutaProducto } from '../../../app/src/lib/que-te-toca.js';
 
 const json = (cuerpo, estado = 200) => new Response(JSON.stringify(cuerpo), {
@@ -70,4 +76,38 @@ export async function rutaDevoluciones(request, env, usuario, ruta, { fetchImpl 
     faltan: personas.filter((p) => !enviados.has(p.id)).map((p) => ({ id: p.id, nombre: p.nombre })),
     ...(porque ? { porque } : {}),
   });
+}
+
+// Tras un guardado del equipo: un correo a coordinación por cada versión que
+// acaba de enviar. Va a la persona de coordinación en Equipo o, si no tiene
+// correo, a la cuenta de Gmail conectada. Nunca lanza: el aviso ya está en
+// Novedades y en el chat.
+export async function avisarEntrega(env, antes, despues, usuario, { origen, fetchImpl } = {}) {
+  try {
+    if (!antes || !despues || usuario?.abierto || rolDeUsuario(usuario) === 'coordinacion') return null;
+    const yo = quienEs(despues, usuario);
+    const entregas = novedadesDelCambio(antes, despues, { autor: { personaId: yo.personaId, rol: 'equipo' } })
+      .filter((n) => n.tipo === 'para_revisar')
+      .map((n) => entregaRecibida(despues, n.proyectoId, n.objetivo.id))
+      .filter(Boolean);
+    if (!entregas.length) return null;
+    const bucket = bucketDe(env);
+    const conexion = await conexionGmail(bucket);
+    if (!conexion) return null;
+    const editores = String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 1);
+    const duenoId = personaDelDueno(despues, editores);
+    const para = despues.responsables.find((r) => r.id === duenoId)?.correo || conexion.correo;
+    if (!para) return null;
+    return await enviarPorGmail(env, bucket, entregas.map((entrega) => ({
+      personaId: duenoId ?? 'coordinacion',
+      para,
+      responderA: yo.correo,
+      ...correoDeEntregaRecibida({
+        ...entrega, autor: yo.nombre, puedeResponder: correoValido(yo.correo), enlace: `${origen}/#${rutaProducto(entrega.proyecto.id, entrega.entregable.id)}`,
+      }),
+    })), fetchImpl ? { fetchImpl } : {});
+  } catch (e) {
+    console.error('No se pudo avisar por correo de la entrega:', e);
+    return null;
+  }
 }
