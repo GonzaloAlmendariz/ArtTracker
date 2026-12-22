@@ -170,3 +170,57 @@ dialog.dialogo-saliente {
     details::details-content { transition: none; }
   }
 }
+
+/* 5. «Hecho» se ve (22 dic 2026): el botón tocado se llena de su color y el
+ *    visto se traza de izquierda a derecha; después la fila sale. */
+[data-cumplido] {
+  position: relative;
+  transition: none !important;
+  color: transparent !important;
+  background: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+  animation: boton-cumplido var(--dur-base) var(--ease-out);
+}
+[data-cumplido] > * { visibility: hidden; }
+[data-cumplido]::after {
+  content: "";
+  position: absolute; inset: 0; margin: auto;
+  /* Pisa el área táctil invisible que algunos botones llevan en ::after. */
+  width: 7px; height: 12px;
+  min-width: 0; min-height: 0;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  translate: 0 -2px;
+  rotate: 45deg;
+  animation: visto-traza var(--dur-base) var(--ease-std) backwards;
+}
+[data-saliendo]:has([data-cumplido]) { animation-delay: var(--dur-base); }
+@keyframes boton-cumplido { from { scale: .94; } 60% { scale: 1.03; } }
+/* Primero el tramo corto (abajo a la izquierda), luego el largo. */
+@keyframes visto-traza {
+  from { clip-path: inset(100% 100% 0 0); }
+  40% { clip-path: inset(calc(100% - 2px) 0 0 0); }
+  to { clip-path: inset(0); }
+}
+
+/* 6. Una cifra que cambia rueda (components/CifraViva.jsx). */
+.cifra-viva { display: inline-grid; overflow: clip; }
+.cifra-viva > span { grid-area: 1 / 1; animation: cifra-entra var(--dur-pop) var(--ease-out) backwards; }
+.cifra-viva > span[aria-hidden] { opacity: 0; animation-name: cifra-sale; }
+.cifra-viva { --cifra-paso: 100%; }
+.cifra-viva[data-sentido="baja"] { --cifra-paso: -100%; }
+@keyframes cifra-entra { from { opacity: 0; transform: translateY(var(--cifra-paso)); } }
+@keyframes cifra-sale { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(calc(var(--cifra-paso) * -1)); } }
+
+/* 7. De claro a oscuro (main.jsx): las dos pantallas se funden. Lo de adentro
+ *    cambia de una vez, sin que cada caja siga su propia transición. */
+:root[data-fundiendo-tema] *, :root[data-fundiendo-tema] *::before, :root[data-fundiendo-tema] *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-pop); }
+
+/* 8. Lo que se abre dentro de una lista (fecha, acciones de lo elegido). */
+.hoy-rapido-fecha, .hoy-lote { animation: recien-llega var(--dur-base) var(--ease-out) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cumplido], [data-cumplido]::after, .cifra-viva > span,
+  .hoy-rapido-fecha, .hoy-lote { animation: none; }
+}

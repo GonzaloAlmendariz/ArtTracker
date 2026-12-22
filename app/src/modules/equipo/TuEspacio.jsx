@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
@@ -8,6 +8,7 @@ import { GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.j
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
 import { IconEnCurso, IconEntregable, IconPendiente, IconEstadoPorVencer, IconSubirArchivo } from '../../lib/icons.js';
 import { Button } from '@astryxdesign/core/Button';
@@ -35,7 +36,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
   // los archivos (en vez de pasarlos por un chat externo).
   const conEntregar = entregar && item.tipo === 'producto' && item.entregar;
   return (
-    <li className={conEntregar ? 'mi-dia-fila-entregar' : undefined}>
+    <li data-pieza={item.clave} className={conEntregar ? 'mi-dia-fila-entregar' : undefined}>
       <button type="button" className="hoy-fila" onClick={() => navegar?.(item.ruta)}>
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
@@ -77,6 +78,8 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
   const dia = useMemo(() => miDia(data, personaId, hoy), [data, personaId, hoy]);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [abiertos, setAbiertos] = useState({});
+  const listaRef = useRef(null);
+  const claveLista = GRUPOS_MI_DIA.map((g) => `${g.id}:${Boolean(abiertos[g.id])}:${(dia.grupos[g.id] ?? []).map((i) => i.clave).join()}`).join('|');
   // Pregunta semanal y reporte del día (tanda 12): solo en la vista del
   // equipo, de la persona de la sesión (en la demo, la elegida).
   const conRutinas = equipo && Boolean(accionDelEquipo) && Boolean(persona);
@@ -121,7 +124,8 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                   <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
                 </div>
               )}
-              <section className="panel hoy-principal mi-dia-lista" aria-label="Lo que te toca">
+              <section ref={listaRef} key={personaId} className="panel hoy-principal mi-dia-lista" aria-label="Lo que te toca">
+                <Reacomodo clave={claveLista} raiz={listaRef} piezas=".hoy-grupo-cabeza, .hoy-grupo > ul > li, .hoy-grupo-mas" />
                 <div className="mi-dia-indicadores"><IndicadoresDeGrupos label="Cuánto te toca" grupos={GRUPOS_MI_DIA} porGrupo={dia.grupos} /></div>
                 {GRUPOS_MI_DIA.map((g) => {
                   const items = dia.grupos[g.id];

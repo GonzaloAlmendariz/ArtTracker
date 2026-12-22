@@ -131,3 +131,61 @@ test('enviar con un archivo que no se reconoce falla y no abre la ronda', async 
   const leidos = await (await pedir(env, '/api/datos')).json();
   assert.equal(leidos.proyectos[0].entregables[0].rondas, undefined);
 });
+
+test('una entrega se baja completa en un zip, con los mismos permisos', async () => {
+  const env = await preparar();
+  const uno = new Uint8Array(3000).map((_, i) => i % 256);
+  const a = (await (await subir(env, ANA, uno, { nombre: 'base.xlsx' })).json()).archivo;
+  const b = (await (await subir(env, ANA, new Uint8Array([9, 8, 7]), { nombre: 'base.xlsx' })).json()).archivo;
+  const ruta = `/api/archivos/zip?ids=${a.id},${b.id}&nombre=${encodeURIComponent('1er entregable: base')}`;
+  const r = await pedir(env, ruta, { correo: ANA });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition'), /filename="1er entregable base\.zip"/);
+  const zip = Buffer.from(await r.arrayBuffer());
+  assert.equal(zip.length, Number(r.headers.get('content-length')));
+  assert.equal(zip.readUInt32LE(0), 0x04034b50);
+  assert.ok(zip.includes(Buffer.from(uno)));
+  assert.ok(zip.includes('base (2).xlsx'), 'el nombre repetido no pisa al primero');
+
+  assert.equal((await pedir(env, ruta, { correo: BETO })).status, 403);
+  const deBeto = (await (await subir(env, BETO, new Uint8Array([1]), { proyecto: 'p2', entregable: 'e2' })).json()).archivo;
+  assert.equal((await pedir(env, `/api/archivos/zip?ids=${a.id},${deBeto.id}`, { correo: ANA })).status, 403, 'basta uno ajeno para negarlo');
+  assert.equal((await pedir(env, '/api/archivos/zip')).status, 400);
+  assert.equal((await pedir(env, `/api/archivos/zip?ids=${a.id},ad-noexiste000`)).status, 404);
+  assert.equal((await pedir(env, `/api/archivos/zip?ids=${Array.from({ length: 13 }, (_, i) => `ad-abcdefgh${i}`).join(',')}`)).status, 400);
+});
+
+test('una clave que lee ve las entregas y las baja, pero no sube; queda registrado', async () => {
+  const env = await preparar();
+  const { archivo } = await (await subir(env, ANA, new Uint8Array([1, 2, 3]))).json();
+  const otro = (await (await subir(env, ANA, new Uint8Array([4]), { nombre: 'script.qmd' })).json()).archivo;
+  await pedir(env, '/api/equipo/operaciones', {
+    metodo: 'POST', correo: ANA,
+    cuerpo: { operaciones: [{ op: 'equipo.enviar_version', args: { proyectoId: 'p1', entregableId: 'e1', adjuntos: [archivo, otro], cambios: 'Base y script' } }] },
+  });
+  const { clave } = await (await pedir(env, '/api/claves', { metodo: 'POST', cuerpo: { nombre: 'Agente', alcance: ['leer'] } })).json();
+  const conClave = (ruta, opciones = {}) => worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, { headers: { authorization: `Bearer ${clave}` }, ...opciones }), env);
+
+  const [entrega, ...resto] = await (await conClave('/api/v1/entregas')).json();
+  assert.equal(resto.length, 0);
+  assert.equal(entrega.enviadoPor, 'Ana');
+  assert.equal(entrega.resultado, null);
+  assert.deepEqual(entrega.archivos.map((x) => x.nombre), ['base_limpia.xlsx', 'script.qmd']);
+  assert.deepEqual(await (await conClave('/api/v1/entregas?proyecto=p2')).json(), []);
+
+  const uno = await conClave(entrega.archivos[0].url);
+  assert.deepEqual(new Uint8Array(await uno.arrayBuffer()), new Uint8Array([1, 2, 3]));
+  const zip = await conClave(entrega.zip);
+  assert.equal(zip.status, 200);
+  assert.match(zip.headers.get('content-disposition'), /Base\.zip/);
+  await zip.arrayBuffer();
+
+  assert.equal((await conClave(`/api/v1/archivos/${archivo.id}`, { method: 'DELETE' })).status, 405);
+  assert.equal((await conClave('/api/v1/archivos?proyecto=p1&entregable=e1', { method: 'POST', body: '{}' })).status, 403);
+  for (const ruta of ['/api/v1/entregas', entrega.archivos[0].url, entrega.zip]) {
+    const r = await worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`), env);
+    assert.equal(r.status, 401);
+  }
+  const { actividad } = await (await pedir(env, '/api/actividad')).json();
+  assert.ok(actividad.some((x) => x.accion === 'archivo_descargado' && x.quien?.nombre === 'Agente'));
+});

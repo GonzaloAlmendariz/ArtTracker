@@ -906,7 +906,7 @@
   :root[data-theme="dark"] .app-shell .seg-switch button.is-active {
     background: color-mix(in srgb, var(--text) 20%, var(--surface));
   }
-  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item:hover { background: transparent; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item:not(.active):hover { background: transparent; }
 
   /* Nombre corto en el teléfono; el completo queda para lectores de
      pantalla y en el título del botón. */

@@ -309,7 +309,7 @@ for (const completionContract of [
   'EJECUTORES_REALIZACION.CLIENTE',
   'role="radio"',
   'Responsables que lo realizaron',
-  'Confirmar realizado',
+  'Marcar como hecha',
   'Marcar en curso',
   'Volver a pendiente',
 ]) {

@@ -315,28 +315,26 @@
 .app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
 .app-main .astryx-button.ghost.con-cuerpo,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-e1);
+  border: 1px solid transparent;
+  background: var(--boton-tono);
+  color: var(--brand-primary);
+  box-shadow: none;
   font-weight: var(--control-weight);
 }
 .app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost:hover,
 .app-main .astryx-button.ghost.con-cuerpo:hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
-  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
-  background: var(--surface);
-  box-shadow: var(--shadow-low);
+  background: var(--boton-tono-encima);
 }
 /* Secundario de Astryx (17 dic): salía como píldora gris rellena junto a
  * los .btn-ghost de la app («Editar reporte», «Exportar», «Marcar leídas»).
  * Mismo cuerpo que el secundario de la app, dentro y fuera de los diálogos. */
 .astryx-button.secondary:not(:disabled) {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-e1);
+  border: 1px solid transparent;
+  background: var(--boton-tono);
+  color: var(--brand-primary);
+  box-shadow: none;
   font-weight: var(--control-weight);
 }
 /* Alto fijo de Astryx (28/32 px) con relleno vertical de 8 px: el renglón
@@ -344,9 +342,7 @@
    texto a 3 px del borde. El texto ya va centrado por flex. */
 .astryx-button.secondary { padding-block: 0; }
 .astryx-button.secondary:not(:disabled):hover {
-  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
-  background: var(--surface);
-  box-shadow: var(--shadow-low);
+  background: var(--boton-tono-encima);
 }
 /* Los «⋯» de fila: sin caja, pero con el alto del botón vecino y un fondo
  * suave al pasar, para que se lean como tocables. */

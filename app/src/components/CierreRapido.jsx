@@ -9,7 +9,7 @@ import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
 import { salirYAplicar } from '../lib/salida.js';
-import { IconMas } from '../lib/icons.js';
+import { IconActual, IconMas, IconMoverFecha, IconNoAplica, IconOtroDia } from '../lib/icons.js';
 import './cierre-rapido.css';
 
 // Cerrar de un toque (dic 2026, pedido del dueño: la app quedó atrás porque
@@ -56,7 +56,7 @@ export function useCierreRapido({ data, hoy }) {
           ? `"${item.titulo}" ya no aplica`
           : `"${item.titulo}" ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
       uniqueID: `rapido-${item.clave}`,
-    }), { parecido: '.hoy-rapido-boton' });
+    }), { parecido: '.hoy-rapido-boton', boton: accion === 'hecha' && desde?.matches?.('.hoy-rapido-boton') ? desde : null });
   };
 
   return { cerrar, enFila, setEnFila, errorFila, soloLectura };
@@ -69,13 +69,13 @@ export function AccionesRapidas({ item, ctl, hoy }) {
       <span className="hoy-rapido">
         <button type="button" className="btn-ghost hoy-rapido-boton" onClick={(evento) => ctl.cerrar(item, { desde: evento.currentTarget })}
           aria-label={`Conformidad recibida: ${item.titulo}`}>
-          Conformidad recibida
+          <IconActual aria-hidden="true" /> Conformidad recibida
         </button>
         <DropdownMenu
           placement="below"
           hasChevron={false}
           button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
-          items={[{ label: 'La recibí otro día…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }]}
+          items={[{ label: 'La recibí otro día…', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }]}
         />
       </span>
     );
@@ -85,16 +85,16 @@ export function AccionesRapidas({ item, ctl, hoy }) {
     <span className="hoy-rapido">
       <button type="button" className="btn-ghost hoy-rapido-boton" onClick={(evento) => ctl.cerrar(item, { desde: evento.currentTarget })}
         aria-label={`${textoRapido(item)}: ${item.titulo}`}>
-        {textoRapido(item)}
+        <IconActual aria-hidden="true" /> {textoRapido(item)}
       </button>
       <DropdownMenu
         placement="below"
         hasChevron={false}
         button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
         items={[
-          ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
-          { label: 'Mover fecha…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
-          ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
+          ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día…', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
+          { label: 'Mover fecha…', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
+          ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', icon: <IconNoAplica aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
         ]}
       />
     </span>

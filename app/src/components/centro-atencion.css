@@ -70,7 +70,7 @@
 .atencion-responsable-avatares .avatar { margin-left: calc(var(--space-2) * -1); box-shadow: 0 0 0 2px var(--surface); }
 .atencion-responsable-avatares .avatar:first-child { margin-left: 0; }
 .atencion-sin-dueno { color: var(--danger-fg); font-size: var(--text-micro); }
-.atencion-card > aside .icon-btn { border: 1px solid var(--border); background: var(--surface); }
+.atencion-card > aside .icon-btn { background: var(--boton-tono); color: var(--brand-primary); }
 
 /* Región lateral: explicación de la señal seleccionada (raíl inspector). */
 .atencion-detalle-cuerpo { --atencion-color: var(--primary); display: grid; align-content: start; gap: var(--space-3); }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
@@ -6,6 +6,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
@@ -20,7 +21,7 @@ import {
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
-  IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
+  IconActividades, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
 } from '../../lib/icons.js';
 import QueTeToca from '../equipo/QueTeToca.jsx';
 import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
@@ -38,7 +39,8 @@ const SOLO_CAMBIOS = GRUPOS_QUE_TE_TOCA.filter((g) => g.id === 'cambios');
 // Lo atrasado se puede marcar de a varios y cerrarse o moverse en un paso
 // (con deshacer): el plan desactualizado fue lo que hizo dejar la app.
 const ICONO_TIPO = {
-  actividad: IconPendiente,
+  // El círculo vacío parecía una casilla y no respondía al clic.
+  actividad: IconActividades,
   espera: IconEstadoEspera,
   revision: IconEstadoRevision,
   entregable: IconEntregable,
@@ -86,6 +88,14 @@ export default function Hoy({ data, hoy, navegar }) {
   const todasMarcadas = conLote.length > 0 && elegidos.length === conLote.length;
   const marcarTodas = () => setMarcadas(todasMarcadas ? new Set() : new Set(conLote.map((i) => i.clave)));
 
+  // Al cerrar, mover o abrir algo, el resto de la lista se desliza a su lugar.
+  const listaRef = useRef(null);
+  const claveLista = [
+    ...GRUPOS_URGENCIA.map((g) => `${g.id}:${r.grupos[g.id].map((i) => i.clave).join()}`),
+    conformidades.map((i) => i.clave).join(), [...verTodo].join(), verConformidades,
+    elegidos.length > 0, moviendo, rapida.enFila?.clave,
+  ].join('|');
+
   const aplicar = (accion) => {
     const pedidos = pedidosDeLote(elegidos, accion, nuevaFecha);
     if (!pedidos.length) return;
@@ -117,7 +127,8 @@ export default function Hoy({ data, hoy, navegar }) {
 
   return (
     <div className="hoy hoy-lectura lista-lectura">
-      <section className="panel hoy-principal" aria-label="Lo que hay que atender">
+      <section ref={listaRef} className="panel hoy-principal" aria-label="Lo que hay que atender">
+        <Reacomodo clave={claveLista} raiz={listaRef} piezas=".hoy-grupo-cabeza, .hoy-lote, .hoy-grupo > ul > li, .hoy-grupo-mas" />
         <header className="hoy-cabeza">
           <IndicadoresDeGrupos label="Cuánto hay por atender" grupos={GRUPOS_URGENCIA} porGrupo={r.grupos} />
           <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
@@ -167,12 +178,12 @@ export default function Hoy({ data, hoy, navegar }) {
               )}
               <ul>
                 {items.slice(0, tope).map((item) => {
-                  const Icono = ICONO_TIPO[item.tipo] ?? IconPendiente;
+                  const Icono = ICONO_TIPO[item.tipo] ?? IconActividades;
                   const quien = responsable(item.responsableIds);
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
@@ -221,7 +232,7 @@ export default function Hoy({ data, hoy, navegar }) {
               {campoEnRiesgo.map((c) => (
                 <li key={c.proyectoId}>
                   <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(c.proyectoId)}/ficha`)}>
-                    <IconPendiente className="hoy-fila-icono" aria-hidden="true" />
+                    <IconUbicacion className="hoy-fila-icono" aria-hidden="true" />
                     <span className="hoy-fila-texto">
                       <strong>{textoEstadoCampo(c)}</strong>
                       <span className="hoy-fila-linea">

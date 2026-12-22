@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import Reacomodo from '../../components/Reacomodo.jsx';
+import { useRelevo } from '../../lib/use-relevo.js';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { mapaConfigurado } from '../../lib/drive-mapa.js';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -184,6 +186,8 @@ export default function EntregablesLane({
   const porOmision = entregablesOrdenados.find((item) => FASES_CON_PANEL.has(cicloDe(item).fase))
     ?? siguienteEntregable ?? entregablesOrdenados[0] ?? null;
   const seleccionadoId = proyecto.entregables.some((item) => item.id === elegidoId) ? elegidoId : porOmision?.id ?? null;
+  const inspectorRef = useRef(null);
+  useRelevo(inspectorRef, seleccionadoId);
   const formularioCreacionRef = useFormularioVisible(creandoEntregable);
   useEditorEntregableVisible({
     entregableId: idEdicionActiva,
@@ -270,7 +274,7 @@ export default function EntregablesLane({
     // Con varias, la que se revisa ya está arriba: abajo van solo las anteriores.
     const enRevisionArriba = conPanel && ciclo.fase !== 'comentarios' && entregable.rondas?.length > 1 && !entregable.rondas.at(-1).archivo;
     return (
-      <aside id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
+      <aside ref={inspectorRef} id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
         <header className="entregables-inspector-cabeza">
           <h3>{entregable.nombre}</h3>
           <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
@@ -628,6 +632,10 @@ export default function EntregablesLane({
           aria-label={`${vistaDelEquipo ? 'Productos' : 'Entregables'} por fase y actividad`}
           onScroll={medirScrollEntregables}
         >
+          <Reacomodo
+            clave={`${secciones.map((s) => `${s.clave}:${s.grupos.map((g) => g.entregables.map((e) => e.id).join()).join('/')}`).join('|')}|${idEdicionActiva ?? ''}`}
+            raiz="#lista-entregables" piezas=".entregables-fase, .entregables-actividad, .entregables-rows > li"
+          />
           {secciones.map((seccion) => {
             const cantidad = seccion.grupos.reduce((total, grupo) => total + grupo.entregables.length, 0);
             const tituloSeccion = seccion.sinActividad ? 'Sin actividad vinculada' : seccion.etapa?.nombre ?? 'Sin fase';

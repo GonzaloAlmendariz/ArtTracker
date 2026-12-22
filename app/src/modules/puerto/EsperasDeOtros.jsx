@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
@@ -38,7 +39,7 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
   if (equipo) datos.push(['A cargo de', equipo]);
   const titulo = ['compromiso', 'insumo'].includes(item.kind) ? item.que : item.destraba;
   return (
-    <li className="revision-fila" data-grupo={grupo}>
+    <li className="revision-fila" data-grupo={grupo} data-pieza={item.id}>
       <div className="revision-fila-cabeza">
         {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="revision-fila-proyecto" />}
         <span className="revision-ronda">{{ compromiso: 'Compromiso de una nota', insumo: 'Insumo por recibir', macro: 'Macro' }[item.kind] ?? 'Micro'}</span>
@@ -125,6 +126,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
 
   return (
     <ViewGrid template={vacio ? undefined : 'rows-band-main'} className="revision-page esperas-page">
+      <Reacomodo clave={[tarde, esperando, llegaron].map((lista) => lista.map((i) => i.id).join()).join('|')} raiz=".esperas-page" piezas=".revision-grupo > h3, .revision-fila" />
       {!vacio && <div className="view-toolbar revision-banda">
         <Indicadores label="Resumen de lo que se espera de otros" items={[
           { valor: tarde.length, etiqueta: 'Sin respuesta a tiempo', tono: 'danger' },

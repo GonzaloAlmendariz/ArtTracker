@@ -119,7 +119,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
 
         {/* Lo que llegó con la versión: se revisa aquí mismo, sin bajar al historial. */}
         {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && ultima && (
-          <EntregaRecibida ronda={ultima} quien={quien(ultima)} plana />
+          <EntregaRecibida producto={entregable.nombre} ronda={ultima} quien={quien(ultima)} plana />
         )}
 
         {verificar && verificar.observaciones.length > 0 && (

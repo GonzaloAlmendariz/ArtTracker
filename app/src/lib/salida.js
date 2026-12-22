@@ -4,7 +4,10 @@
 // no se pierde: pasa a la fila siguiente (o a la anterior si era la última),
 // para seguir marcando con el teclado o el lector de pantalla.
 
-const DURACION_SALIDA = 200; // --dur-base, movimiento.css (fila-sale)
+// Primero se traza el visto en el botón tocado; luego la fila sale
+// (movimiento.css, boton-cumplido y fila-sale: --dur-base cada uno).
+const DURACION_VISTO = 200;
+const DURACION_SALIDA = 200;
 
 function reducirMovimiento() {
   return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -23,8 +26,9 @@ export function vecinaEnfocable(fila, parecido = null) {
 
 // Marca la fila como saliente, espera la animación y luego aplica el cambio.
 // Sin fila (acción desde un menú) o con movimiento reducido, aplica al momento.
+// `boton`: el que se tocó; muestra un visto antes de que la fila salga.
 // `parecido`: selector del control al que pasa el foco en la fila vecina.
-export function salirYAplicar(fila, aplicar, { parecido = null } = {}) {
+export function salirYAplicar(fila, aplicar, { parecido = null, boton = null } = {}) {
   if (!fila) { aplicar(); return; }
   if (fila.hasAttribute('data-saliendo')) return; // doble toque
   const destino = vecinaEnfocable(fila, parecido);
@@ -37,5 +41,6 @@ export function salirYAplicar(fila, aplicar, { parecido = null } = {}) {
   };
   if (reducirMovimiento()) { terminar(); return; }
   fila.setAttribute('data-saliendo', '');
-  globalThis.setTimeout(terminar, DURACION_SALIDA);
+  boton?.setAttribute?.('data-cumplido', '');
+  globalThis.setTimeout(terminar, boton ? DURACION_VISTO + DURACION_SALIDA : DURACION_SALIDA);
 }

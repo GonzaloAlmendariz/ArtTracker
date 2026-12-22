@@ -95,8 +95,11 @@
   --color-shadow: rgb(0 0 0 / 48%);
 }
 
-:root[data-theme="dark"] .btn-ghost,
-:root[data-theme="dark"] .cal-arrow-group,
+/* En oscuro la opción activa es más clara que su pista, no más hundida. */
+:root[data-theme="dark"] .seg-switch-pildora,
+:root[data-theme="dark"] .seg-switch:not(.con-pildora) button.is-active {
+  background: color-mix(in srgb, var(--text) 16%, var(--surface));
+}
 :root[data-theme="dark"] .cal-search,
 :root[data-theme="dark"] .gantt-zoom {
   background: color-mix(in srgb, var(--surface-ice) 88%, transparent);

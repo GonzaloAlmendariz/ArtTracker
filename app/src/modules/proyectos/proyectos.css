@@ -524,7 +524,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(var(--column-context) - var(--space-3)), 1fr));
   gap: var(--space-3);
+  align-items: start;
 }
+/* Cada campo mide su columna: con el ancho propio del navegador, «Cliente»
+   tapaba a «Tipo de cliente», y los de una fila quedaban a distinta altura. */
+.ficha-grid :is(.input, .select) { width: 100%; min-width: 0; }
 .ficha-propuesta { grid-column: 1 / -1; }
 /* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
    valores como texto. El vacío se dice, no se deja en blanco. */
