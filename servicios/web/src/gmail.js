@@ -14,7 +14,8 @@
 //   GET  /api/gmail/conectar/vuelta     vuelta de Google (sin sesión)
 //   POST /api/gmail/desconectar
 //
-// El envío no tiene ruta propia: lo hace POST /api/chat/recordar (chat.js).
+// Envían POST /api/chat/recordar (chat.js) y POST /api/devoluciones/correo
+// (devoluciones.js).
 // En Google Cloud hay que activar la Gmail API, sumar el permiso gmail.send y
 // la dirección de vuelta (ver LEEME).
 
@@ -156,7 +157,7 @@ export const paginaVueltaGmail = ({ ok, cuenta, error }) => paginaVueltaDrive({
   ok, cuenta, error,
   titulo: ok ? 'Gmail conectado' : 'Gmail no se conectó',
   texto: ok
-    ? `Listo: cada recordatorio del chat también llega por correo${cuenta ? `, enviado desde ${cuenta}` : ''}. La app no puede leer tus correos.`
+    ? `Listo: los recordatorios del chat y las entregas que devuelves también llegan por correo${cuenta ? `, desde ${cuenta}` : ''}. La app no puede leer tus correos.`
     : error,
 });
 
@@ -230,8 +231,15 @@ export function mensajeMime({ para, asunto, texto, html }) {
   ].join('\r\n');
 }
 
-// Manda un correo por persona. Nunca lanza: el recordatorio ya está en el
-// chat. `correos`: [{ personaId, para, asunto, texto, html }]. Devuelve null si
+// Por qué no salió un correo, para decírselo a quien lo mandó.
+export const POR_QUE_NO_SALIO = {
+  credencial: 'El permiso de Gmail venció o se retiró: se vuelve a conectar en Ajustes › Accesos.',
+  api_apagada: 'Falta activar la Gmail API en Google Cloud.',
+  google: 'Gmail no respondió.',
+};
+
+// Manda un correo por persona. Nunca lanza: lo avisado ya está en la
+// app. `correos`: [{ personaId, para, asunto, texto, html }]. Devuelve null si
 // Gmail no está conectado, o { enviados: [personaId], fallidos: [personaId], motivo? }.
 export async function enviarPorGmail(env, bucket, correos, { fetchImpl = fetch, ahora = Date.now() } = {}) {
   const fallan = (motivo) => ({ enviados: [], fallidos: correos.map((c) => c.personaId), motivo });
@@ -253,7 +261,7 @@ export async function enviarPorGmail(env, bucket, correos, { fetchImpl = fetch, 
         });
         if (r.ok) return { id: c.personaId };
         const detalle = await r.text().catch(() => '');
-        console.error('Gmail no envió el recordatorio:', r.status, detalle.slice(0, 300));
+        console.error('Gmail no envió el correo:', r.status, detalle.slice(0, 300));
         if (r.status === 401) { olvidarTokenGmail(); return { id: c.personaId, motivo: 'credencial' }; }
         return { id: c.personaId, motivo: /accessNotConfigured|SERVICE_DISABLED/i.test(detalle) ? 'api_apagada' : 'google' };
       } catch (e) {
@@ -268,7 +276,7 @@ export async function enviarPorGmail(env, bucket, correos, { fetchImpl = fetch, 
       ...(malos.length ? { motivo: malos[0].motivo } : {}),
     };
   } catch (e) {
-    console.error('No se pudieron enviar los recordatorios por correo:', e);
+    console.error('No se pudieron enviar los correos:', e);
     return fallan('google');
   }
 }

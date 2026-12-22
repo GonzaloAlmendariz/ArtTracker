@@ -352,6 +352,24 @@ export function crearBackendNube({
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }
     },
+    // El correo a quien corrige una entrega devuelta (POST
+    // /api/devoluciones/correo; servicios/web/src/devoluciones.js). Va después
+    // de los guardados en curso: el servidor lee la devolución de lo guardado.
+    // { ok, enviados: [nombre], faltan: [{ id, nombre }], porque } o { ok: false, codigo, error }; nunca lanza.
+    async correoDeDevolucion(pedido) {
+      await cadena.catch(() => {});
+      try {
+        const respuesta = await fetchImpl(url('/api/devoluciones/correo'), {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true,
+          headers: cabecerasDeEscritura(version), body: JSON.stringify(pedido),
+        });
+        const r = await respuesta.json().catch(() => ({}));
+        if (respuesta.ok && r?.ok) return r;
+        return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'El servidor no respondió.' };
+      } catch {
+        return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+      }
+    },
     // Bandeja de novedades (versión 2, tanda 10; servicios/web/src/novedades.js).
     // Cada llamada responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
     novedades: {

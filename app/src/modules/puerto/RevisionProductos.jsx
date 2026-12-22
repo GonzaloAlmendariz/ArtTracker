@@ -11,6 +11,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
+import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
@@ -206,6 +207,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const ids = (item) => ({ proyectoId: item.proyecto.id, entregableId: item.entregable.id });
 
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
+  const avisarPorCorreo = useCorreoDeDevolucion();
   const vistoBueno = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
     mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno',
@@ -224,6 +226,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
       toast, mutate, cambio: devolverYAlargar({ ...ids(item), observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `"${item.entregable.nombre}" vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
     });
+    avisarPorCorreo({ ...ids(item), ronda: item.ciclo.ronda });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
   const acciones = { hoy, data, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onAbrir: abrir };
