@@ -8,6 +8,11 @@
 //        cuerpo = los bytes del archivo; cabeceras content-type y
 //        x-nombre (el nombre, con encodeURIComponent). Responde { ok, archivo }.
 //   GET  /api/archivos/<id>   el archivo, siempre como descarga.
+//   GET  /api/archivos/zip?ids=<id>,<id>&nombre=<nombre>   varios en un .zip.
+//
+// Con clave de API que pueda leer (solo lectura; ver docs/tecnico/api.md):
+//   GET  /api/v1/entregas?proyecto=<id>   las versiones que traen archivos.
+//   GET  /api/v1/archivos/<id> y /api/v1/archivos/zip?…   como arriba.
 //
 // Quién puede: coordinación (quien edita) siempre; alguien del equipo solo con
 // la app abierta al equipo y en proyectos en que participa (las mismas reglas
@@ -21,7 +26,9 @@ import { leer } from './datos.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import { participaEn, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
-import { ID_ADJUNTO, MAX_BYTES_ADJUNTO, nombreDeAdjunto, tamanoLegible } from '../../../app/src/lib/adjuntos.js';
+import { ID_ADJUNTO, MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, nombreDeAdjunto, tamanoLegible, urlDeZip } from '../../../app/src/lib/adjuntos.js';
+import { normalizarRondas } from '../../../app/src/lib/revision.js';
+import { nombreDeZip, nombresUnicos, pedazosDeZip, tamanoDeZip } from '../../../app/src/lib/zip.js';
 import { registrarActividad } from './actividad.js';
 
 export const PREFIJO_ARCHIVOS = 'archivos/';
@@ -127,28 +134,139 @@ export async function rutaArchivos(request, env, usuario, ruta, {
     return json({ ok: true, archivo });
   }
 
-  const m = ruta.match(/^\/api\/archivos\/([^/]+)$/);
-  if (!m || !ID_ADJUNTO.test(m[1])) return error('No existe ese archivo.', 404);
   if (request.method !== 'GET') return error('Método no permitido.', 405);
-  const meta = await bucket.get(`${PREFIJO_ARCHIVOS}${m[1]}/datos`);
-  if (!meta) return error('No existe ese archivo.', 404);
-  const archivo = JSON.parse(await meta.text());
-  const { problema } = await permiso(env, usuario, datos, archivo.proyectoId, identidadDe);
-  if (problema) return problema;
-  const contenido = await bucket.get(`${PREFIJO_ARCHIVOS}${m[1]}/contenido`);
-  if (!contenido) return error('El archivo ya no está en el servidor.', 404);
-  const bytes = deBase64(await contenido.text());
-  const ascii = archivo.nombre.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
-  return new Response(bytes, {
+  const permitir = async (archivo) => (await permiso(env, usuario, datos, archivo.proyectoId, identidadDe)).problema ?? null;
+  return bajar(bucket, new URL(request.url), ruta.slice('/api/archivos/'.length), permitir);
+}
+
+// ── Descargas ──────────────────────────────────────────────────────────────
+const datosDeArchivo = async (bucket, id) => {
+  const meta = ID_ADJUNTO.test(id) ? await bucket.get(`${PREFIJO_ARCHIVOS}${id}/datos`) : null;
+  return meta ? JSON.parse(await meta.text()) : null;
+};
+async function bytesDe(bucket, id) {
+  const contenido = await bucket.get(`${PREFIJO_ARCHIVOS}${id}/contenido`);
+  return contenido ? deBase64(await contenido.text()) : null;
+}
+
+// Siempre como descarga y nunca interpretado en la página: un HTML subido no
+// corre con la sesión de la app.
+function descarga(cuerpo, nombre, largo) {
+  const ascii = nombre.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+  return new Response(cuerpo, {
     status: 200,
     headers: {
       ...CABECERAS,
-      // Siempre como descarga y nunca interpretado en la página: un HTML
-      // subido no corre con la sesión de la app.
       'content-type': 'application/octet-stream',
-      'content-disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(archivo.nombre)}`,
+      'content-disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nombre)}`,
       'content-security-policy': "default-src 'none'; sandbox",
-      'content-length': String(bytes.length),
+      'content-length': String(largo),
     },
   });
+}
+
+// que: el id de un archivo o «zip». permitir(archivo): null si puede bajarlo;
+// si no, la respuesta de error.
+async function bajar(bucket, url, que, permitir) {
+  const enZip = que === 'zip';
+  const ids = enZip ? [...new Set((url.searchParams.get('ids') ?? '').split(',').filter(Boolean))] : [que];
+  if (!ids.length) return error('Faltan los archivos (ids).', 400);
+  if (ids.length > MAX_ADJUNTOS) return error(`Se pueden bajar hasta ${MAX_ADJUNTOS} archivos a la vez.`, 400);
+  const archivos = [];
+  for (const id of ids) {
+    // eslint-disable-next-line no-await-in-loop
+    const archivo = await datosDeArchivo(bucket, id);
+    if (!archivo) return error('No existe ese archivo.', 404);
+    // eslint-disable-next-line no-await-in-loop
+    const problema = await permitir(archivo);
+    if (problema) return problema;
+    archivos.push(archivo);
+  }
+  if (!enZip) {
+    const bytes = await bytesDe(bucket, archivos[0].id);
+    if (!bytes) return error('El archivo ya no está en el servidor.', 404);
+    return descarga(bytes, archivos[0].nombre, bytes.length);
+  }
+  const nombres = nombresUnicos(archivos.map((a) => a.nombre));
+  const entradas = archivos.map((a, i) => ({ id: a.id, nombre: nombres[i], bytes: a.bytes, fecha: a.subidoEn }));
+  const largo = tamanoDeZip(entradas);
+  return descarga(enFlujo(pedazosDeZip(entradas, async (e) => {
+    const bytes = await bytesDe(bucket, e.id);
+    if (!bytes) throw new Error(`"${e.nombre}" ya no está en el servidor`);
+    return bytes;
+  }), largo), nombreDeZip(url.searchParams.get('nombre')), largo);
+}
+
+// El zip sale de a un archivo, sin juntarlos en memoria (12 de 20 MB no caben
+// en el Worker). Si algo falla a mitad, la descarga se corta y el navegador la
+// da por fallida, porque el tamaño ya se anunció.
+function enFlujo(pedazos, largo) {
+  const flujo = new ReadableStream({
+    async pull(control) {
+      try {
+        const { value, done } = await pedazos.next();
+        if (done) control.close(); else control.enqueue(value);
+      } catch (e) {
+        console.error('No se pudo armar el zip:', e);
+        control.error(e);
+      }
+    },
+    async cancel() { await pedazos.return(); },
+  });
+  // Cloudflare solo respeta content-length en un flujo de largo fijo.
+  if (typeof FixedLengthStream === 'undefined') return flujo;
+  const fijo = new FixedLengthStream(largo);
+  flujo.pipeTo(fijo.writable).catch(() => {});
+  return fijo.readable;
+}
+
+// ── Con clave de API ───────────────────────────────────────────────────────
+// Las versiones que traen archivos, la más reciente primero.
+export function entregasConArchivos(datos, { proyectoId = null, base = '/api/v1' } = {}) {
+  const nombreDe = new Map((datos?.responsables ?? []).map((r) => [r.id, r.nombre]));
+  const entregas = [];
+  for (const p of datos?.proyectos ?? []) {
+    if (proyectoId && p.id !== proyectoId) continue;
+    for (const e of p.entregables ?? []) {
+      for (const r of normalizarRondas(e.rondas)) {
+        if (!r.adjuntos?.length) continue;
+        entregas.push({
+          proyectoId: p.id, proyecto: p.nombre, entregableId: e.id, entregable: e.nombre, version: r.n,
+          enviadoEn: r.enviadoEn ?? null, enviadoPor: nombreDe.get(r.enviadoPor) ?? null,
+          resultado: r.resultado ?? null, descripcion: r.cambios ?? '',
+          archivos: r.adjuntos.map(({ id, nombre, bytes }) => ({ id, nombre, bytes, url: `${base}/archivos/${id}` })),
+          zip: urlDeZip(r.adjuntos, e.nombre).replace('/api', base),
+        });
+      }
+    }
+  }
+  return entregas.sort((a, b) => String(b.enviadoEn ?? '').localeCompare(String(a.enviadoEn ?? '')));
+}
+
+// null si la ruta no es suya. Solo lectura: con clave no se sube nada.
+export async function rutaArchivosV1(request, env, ruta, { autenticar }) {
+  const deArchivo = ruta.match(/^\/api\/v1\/archivos\/([^/]+)$/);
+  if (ruta !== '/api/v1/entregas' && !deArchivo) return null;
+  const fallo = (estado, codigo, mensaje) => json({ ok: false, codigo, errores: [mensaje] }, estado);
+  const clave = await autenticar(request);
+  if (!clave) return fallo(401, 'sin_clave', 'Falta una clave válida (Authorization: Bearer at_…)');
+  if (request.method !== 'GET') return fallo(405, 'metodo', 'Método no permitido');
+  if (!(clave.alcance ?? []).includes('leer')) return fallo(403, 'no_permitida', 'La clave no permite leer');
+  const bucket = bucketDe(env);
+  const url = new URL(request.url);
+  if (!deArchivo) {
+    const leido = await leer(bucket);
+    return json(entregasConArchivos(leido ? JSON.parse(leido.texto) : null, { proyectoId: url.searchParams.get('proyecto') }));
+  }
+  const bajados = [];
+  const respuesta = await bajar(bucket, url, deArchivo[1], async (archivo) => { bajados.push(archivo); return null; });
+  // Queda registrado qué clave bajó qué.
+  if (respuesta.ok) {
+    await registrarActividad(bucket, {
+      quien: { nombre: clave.nombre }, canal: 'api', accion: 'archivo_descargado',
+      objetivo: { tipo: 'entregable', id: bajados[0].entregableId },
+      resumen: `Descargó ${bajados.map((a) => `"${a.nombre}"`).join(', ')}`,
+    }).catch(() => {});
+  }
+  return respuesta;
 }

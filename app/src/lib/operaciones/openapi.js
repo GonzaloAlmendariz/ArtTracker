@@ -53,6 +53,15 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
     '/conformidad': lectura('Esperando conformidad', 'Entregables entregados que esperan la conformidad del cliente, lo más antiguo primero (entregadoEl, diasEsperando). Se registra con POST /operaciones/entregable.registrar_conformidad.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/campo': lectura('Avance de campo', 'Proyectos en curso con meta o registros de campo: total, meta, porcentaje, efectivas por día (general y de los últimos 7 días), días sin avance, proyección al cierre y si llega al fin del campo. Lo detenido o atrasado primero. Se registra con POST /operaciones/campo.registrar_avance.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/vencidos': lectura('Vencido sin cerrar', 'Macros y micros vencidas sin cerrar de los proyectos en curso, lo más atrasado primero, con sus entregables pendientes. Se resuelven con POST /operaciones/vencidos.resolver.', [param('proyecto', 'Id del proyecto (opcional).')]),
+    '/entregas': lectura('Entregas con archivos', 'Versiones enviadas con archivos, la más reciente primero, con el enlace de cada archivo y el del zip.', [param('proyecto', 'Id del proyecto (opcional).')]),
+    '/archivos/{id}': {
+      get: {
+        summary: 'Un archivo entregado',
+        description: 'Los bytes del archivo, como descarga. Con id = zip y ?ids=a,b, varios en un .zip.',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, param('ids', 'Solo con zip: hasta 12 ids separados por comas.'), param('nombre', 'Solo con zip: nombre del archivo.')],
+        responses: { 200: { description: 'El archivo', content: { 'application/octet-stream': {} } }, 401: ERROR, 403: ERROR, 404: ERROR },
+      },
+    },
     '/operaciones': lectura('Catálogo de operaciones', 'Operaciones que se pueden pedir, con su esquema de entrada.'),
     '/lote': {
       post: {

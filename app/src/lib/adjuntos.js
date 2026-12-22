@@ -61,6 +61,9 @@ export function normalizarAdjuntos(valor) {
 
 export const urlDeAdjunto = (adjunto) => `/api/archivos/${encodeURIComponent(adjunto.id)}`;
 
+// Todos los archivos de una versión en un .zip (servicios/web/src/archivos.js).
+export const urlDeZip = (adjuntos, nombre) => `/api/archivos/zip?ids=${adjuntos.map((a) => encodeURIComponent(a.id)).join(',')}&nombre=${encodeURIComponent(nombre)}`;
+
 // La extensión en mayúsculas para la etiqueta del archivo (XLSX, QMD…).
 export function extensionDe(nombre) {
   const m = String(nombre ?? '').match(/\.([a-z0-9]{1,6})$/i);

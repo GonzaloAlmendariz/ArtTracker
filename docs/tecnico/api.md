@@ -43,6 +43,11 @@ otra colección o elimine algo.
 Las lecturas son **proyecciones** con lista blanca de campos: nunca el JSON
 crudo, nunca secretos ni módulos opcionales.
 
+Desde el 22 dic 2026 (pedido del dueño), una clave con alcance `leer` también
+baja los **archivos entregados** con cada versión, de todos los proyectos. Es
+solo lectura: con clave no se suben, cambian ni borran archivos, y cada
+descarga queda en el registro de actividad con el nombre de la clave.
+
 ## Claves
 
 Cada conexión usa una **clave personal revocable** (`at_…`) con alcance
@@ -76,6 +81,9 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 | `GET /conformidad?proyecto=` | Entregables entregados que esperan la conformidad del cliente (`entregadoEl`, `diasEsperando`) |
 | `GET /campo?proyecto=` | Avance de campo: efectivas contra la meta, ritmo por día, días sin avance y proyección al cierre |
 | `GET /vencidos?proyecto=` | Macros y micros vencidas sin cerrar, lo más atrasado primero, con sus entregables pendientes |
+| `GET /entregas?proyecto=` | Versiones enviadas con archivos, la más reciente primero: quién, descripción, `resultado` (`null` = en revisión), `archivos` (`id`, `nombre`, `bytes`, `url`) y `zip` |
+| `GET /archivos/{id}` | Un archivo entregado, como descarga |
+| `GET /archivos/zip?ids=a,b&nombre=` | Varios archivos (hasta 12) en un `.zip` |
 | `GET /operaciones` | Catálogo público con esquemas |
 | `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
 | `POST /lote` | `{ "operaciones": [{ "op", "args" }] }`: todo o nada |

@@ -136,7 +136,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
           </div>
         ))}
       </dl>
-      {(grupo === 'esperando' || grupo === 'revisando') && <EntregaRecibida ronda={(entregable.rondas ?? []).at(-1)} quien={item.recibido ? null : quien} />}
+      {(grupo === 'esperando' || grupo === 'revisando') && <EntregaRecibida producto={entregable.nombre} ronda={(entregable.rondas ?? []).at(-1)} quien={item.recibido ? null : quien} />}
       {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
         <figure className="revision-comentarios">
           <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 1 ? ` a la versión ${ciclo.ronda}` : ''}</figcaption>
