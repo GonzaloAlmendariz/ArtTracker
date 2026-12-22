@@ -388,7 +388,7 @@ ver las observaciones y enviar la versión corregida. Va a quien la envió y a q
 (menos a quien devuelve). La app lo pide a `POST /api/devoluciones/correo` después
 de guardar y dice si salió; si falla, el aviso queda en pantalla con "Reintentar".
 Dar el visto bueno manda otro igual de corto (`tipo: 'visto_bueno'`): dice que su
-parte ya terminó. Espera unos segundos por si se deshace.
+parte ya terminó. Sale al cerrarse el aviso con "Deshacer".
 Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`
 y `app/src/lib/correo-devolucion.js`.
 

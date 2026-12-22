@@ -40,22 +40,29 @@ export function useCorreoDeDevolucion() {
   };
 }
 
-// El visto bueno se da con un toque y se puede deshacer: su correo espera a que
-// pase ese momento. Si la página se cierra antes, sale en ese instante.
-const ESPERA = DURACION_AVISO + 2000;
+// El visto bueno se da con un toque y se puede deshacer: su correo sale cuando
+// el aviso con «Deshacer» se cierra (el mouse encima lo detiene), cuando otro
+// visto bueno lo reemplaza o si la página se cierra antes.
+let enEspera = null;
 
 export function useCorreoDeVistoBueno() {
   const avisar = useCorreoDeDevolucion();
   const enviar = useStoreOpcional()?.correoDeDevolucion ?? null;
-  // Devuelve cómo cancelarlo, para «Deshacer».
-  return function programar(ids) {
-    if (!enviar) return () => {};
+  // { salir, cancelar }: al cerrarse el aviso y al deshacer. Solo cuenta el primero.
+  return function preparar(ids) {
+    if (!enviar) return { salir() {}, cancelar() {} };
+    enEspera?.salir();
     const pedido = { ...ids, tipo: 'visto_bueno' };
-    let espera = null;
-    const cancelar = () => { clearTimeout(espera); window.removeEventListener('pagehide', alCerrar); };
-    const alCerrar = () => { cancelar(); enviar(pedido, { yaMismo: true }); };
-    espera = setTimeout(() => { cancelar(); avisar(pedido); }, ESPERA);
-    window.addEventListener('pagehide', alCerrar);
-    return cancelar;
+    const una = (hacer) => () => {
+      if (enEspera !== este) return;
+      enEspera = null;
+      window.removeEventListener('pagehide', alIrse);
+      hacer();
+    };
+    const este = { salir: una(() => avisar(pedido)), cancelar: una(() => {}) };
+    const alIrse = una(() => enviar(pedido, { yaMismo: true }));
+    enEspera = este;
+    window.addEventListener('pagehide', alIrse);
+    return este;
   };
 }

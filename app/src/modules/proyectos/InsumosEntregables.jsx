@@ -18,7 +18,7 @@ import ArchivosDrive, { ElegirArchivo } from '../../components/ArchivosDrive.jsx
 import PautaRevision from '../../components/PautaRevision.jsx';
 import { anotarPautaEnRonda, pautaDeEntregable, pautaMarcada } from '../../lib/pautas-revision.js';
 import LoQueEntregamos from './LoQueEntregamos.jsx';
-import { useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
+import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
@@ -408,7 +408,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     setCambiosVersion('');
     setCambioEstado({ id: entregable.id, a: estadoDestino });
   };
-  const correoDeVistoBueno = useCorreoDeVistoBueno();
+  const avisarPorCorreo = useCorreoDeDevolucion();
   const confirmarCambioEstado = () => {
     if (!cambioEstado) return;
     const entregable = proyecto.entregables.find((item) => item.id === cambioEstado.id);
@@ -433,7 +433,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
         return mut.darVistoBueno(ids)(abierta && rondaAbierta(abierta) ? d : recibir(d));
       });
       // Con el visto bueno a la versión abierta o, si no la había, a la que se registra ahora.
-      correoDeVistoBueno({ ...ids, ronda: (entregable.rondas?.length ?? 0) + (rondaAbierta(entregable) ? 0 : 1) });
+      avisarPorCorreo({ ...ids, tipo: 'visto_bueno', ronda: (entregable.rondas?.length ?? 0) + (rondaAbierta(entregable) ? 0 : 1) });
     } else mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));
     setAnuncio(`${entregable.nombre}: ${ESTADO_ENTREGABLE[cambioEstado.a].label}.`);
     setCambioEstado(null);

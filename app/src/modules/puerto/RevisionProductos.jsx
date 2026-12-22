@@ -209,12 +209,11 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const avisarPorCorreo = useCorreoDeDevolucion();
   const correoDeVistoBueno = useCorreoDeVistoBueno();
   const vistoBueno = (item) => {
-    let cancelarCorreo = null;
+    const correo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
     aplicarConDeshacer({
       toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
-      mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: () => cancelarCorreo?.(),
+      mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: correo.cancelar, alCerrar: correo.salir,
     });
-    cancelarCorreo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
   };
   const entregado = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { estado: 'entregado' }), colecciones: ['proyectos', 'micros'],
