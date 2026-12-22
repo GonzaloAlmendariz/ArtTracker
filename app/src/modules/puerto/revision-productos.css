@@ -149,6 +149,10 @@
 [data-estado="hecha"] > .revision-etapa-marca { border-color: var(--primary); background: var(--primary); }
 [data-estado="actual"] > .revision-etapa-marca { border-color: var(--primary); background: var(--primary-soft); }
 [data-estado="actual"] > .revision-etapa-marca::after { content: ""; width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--primary); }
+/* Lo que aún no se decide: signo de pregunta y línea cortada. */
+[data-estado="por-definir"] > .revision-etapa-marca { border-style: dashed; border-color: var(--text-faint); color: var(--text-soft); font-size: var(--text-caption); font-weight: 700; line-height: 1; }
+.revision-etapas > li[data-estado="por-definir"]::before,
+.revision-etapas > li[data-estado="por-definir"] + li::before { height: 0; border-top: 2px dashed var(--border); background: none; }
 .revision-etapa-texto { display: grid; min-width: 0; font-size: var(--text-caption); line-height: 1.35; }
 .revision-etapa-texto strong { color: var(--text-soft); font-weight: 600; }
 .revision-etapa-texto small { color: var(--text-soft); font-size: inherit; }
@@ -188,6 +192,8 @@
   .revision-etapas { grid-auto-flow: row; gap: var(--space-2); }
   .revision-etapas > li { grid-template-columns: var(--space-5) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 0; }
   .revision-etapas > li + li::before { top: auto; right: auto; bottom: 100%; left: calc(var(--space-5) / 2 - 1px); width: 2px; height: var(--space-2); }
+  .revision-etapas > li[data-estado="por-definir"]::before,
+  .revision-etapas > li[data-estado="por-definir"] + li::before { width: 0; height: var(--space-2); border-top: 0; border-left: 2px dashed var(--border); }
   .revision-etapa-texto { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
 }
 .revision-version > .revision-vacio { padding: 0; color: var(--text-soft); font-size: var(--text-note); }

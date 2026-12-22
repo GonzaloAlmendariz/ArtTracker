@@ -38,7 +38,7 @@ export function estadoDelCiclo(entregable, hoy) {
 }
 
 // Las etapas hasta la entrega: { id, nombre, cuando, estado: hecha | actual |
-// pendiente }. Con más de dos versiones empieza en la penúltima; las
+// pendiente | por-definir }. Con más de dos versiones empieza en la penúltima; las
 // anteriores se leen en sus rondas.
 export function etapasDelCiclo(entregable, hoy) {
   const ciclo = cicloDe(entregable);
@@ -58,8 +58,14 @@ export function etapasDelCiclo(entregable, hoy) {
   }
   const aprobado = ciclo.fase === 'visto_bueno';
   const aprobada = aprobado ? rondas.at(-1)?.cerradaEn : null;
+  // Hasta que lo decidas, la versión que se revisa puede cerrar el ciclo o abrir
+  // otra ronda (dueño, 22 dic 2026: «el salto entre la versión 2 y el visto
+  // bueno no está confirmado del todo todavía»).
+  const enJuego = ciclo.fase === 'comentarios' ? ciclo.ronda + 1 : ciclo.ronda;
   etapas.push(
-    { id: 'visto-bueno', nombre: 'Visto bueno', cuando: aprobada ? dia(aprobada) : null, estado: aprobado ? 'hecha' : 'pendiente' },
+    aprobado
+      ? { id: 'visto-bueno', nombre: 'Visto bueno', cuando: aprobada ? dia(aprobada) : null, estado: 'hecha' }
+      : { id: 'visto-bueno', nombre: '¿Visto bueno?', cuando: `O más observaciones y versión ${enJuego + 1}`, estado: 'por-definir' },
     { id: 'entrega', nombre: 'Entrega', cuando: ISO.test(entregable?.fecha ?? '') ? conMayuscula(corta(entregable.fecha, hoy)) : null, estado: aprobado ? 'actual' : 'pendiente' },
   );
   return etapas;

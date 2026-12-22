@@ -11,15 +11,17 @@ const resumen = (e) => etapasDelCiclo(e, HOY).map((x) => `${x.nombre}:${x.estado
 
 test('devuelto: la etapa actual es la subsanación y sigue la versión 2', () => {
   const e = { estado: 'en_curso', fecha: '2026-12-23', rondas: [devuelta(1)] };
-  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Subsanación:actual', 'Versión 2:pendiente', 'Visto bueno:pendiente', 'Entrega:pendiente']);
+  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Subsanación:actual', 'Versión 2:pendiente', '¿Visto bueno?:por-definir', 'Entrega:pendiente']);
   assert.equal(etapasDelCiclo(e, HOY)[2].cuando, 'Hasta hoy');
+  assert.equal(etapasDelCiclo(e, HOY)[4].cuando, 'O más observaciones y versión 3');
   assert.equal(estadoDelCiclo(e, HOY).texto, 'En subsanación');
   assert.equal(estadoDelCiclo(e, '2026-12-23').texto, 'Subsanación atrasada');
 });
 
 test('la versión subsanada llega y pasa a tu revisión', () => {
   const e = { estado: 'en_revision', fecha: '2026-12-23', rondas: [devuelta(1), abierta(2)] };
-  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Versión 2:hecha', 'Tu revisión:actual', 'Visto bueno:pendiente', 'Entrega:pendiente']);
+  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Versión 2:hecha', 'Tu revisión:actual', '¿Visto bueno?:por-definir', 'Entrega:pendiente']);
+  assert.equal(etapasDelCiclo(e, HOY)[4].cuando, 'O más observaciones y versión 3');
 });
 
 test('con tres versiones solo salen las dos últimas; aprobado, toca la entrega', () => {

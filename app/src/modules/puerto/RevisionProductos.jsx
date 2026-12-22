@@ -118,7 +118,7 @@ function Etapas({ entregable, hoy }) {
     <ol className="revision-etapas" aria-label="Etapas de la revisión">
       {etapasDelCiclo(entregable, hoy).map((etapa) => (
         <li key={etapa.id} data-estado={etapa.estado} aria-current={etapa.estado === 'actual' ? 'step' : undefined}>
-          <span className="revision-etapa-marca" aria-hidden="true">{etapa.estado === 'hecha' && <IconActual />}</span>
+          <span className="revision-etapa-marca" aria-hidden="true">{etapa.estado === 'hecha' ? <IconActual /> : etapa.estado === 'por-definir' ? '?' : null}</span>
           <span className="revision-etapa-texto">
             <strong>{etapa.nombre}</strong>
             {etapa.cuando && <small className="tnum">{etapa.cuando}</small>}
@@ -405,9 +405,12 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         <ViewGrid className="revision-mesa">
           {enCurso > 0 && (
             <div className="revision-mesa-principal">
-              <RegionRevision title="Tu responsabilidad" label="Productos bajo tu responsabilidad" acciones={acciones}
-                grupos={[['esperando', bandeja.esperando], ['revisando', bandeja.revisando], ['por_enviar', bandeja.por_enviar]]} />
-              <RegionRevision title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" acciones={acciones}
+              {/* De quién es el turno, dicho por lo que falta hacer (dueño, 22 dic). */}
+              <RegionRevision title="Pendiente de tu revisión" label="Productos pendientes de tu revisión" acciones={acciones}
+                grupos={[['esperando', bandeja.esperando], ['revisando', bandeja.revisando]]} />
+              <RegionRevision title="Pendiente de tu envío" label="Productos con visto bueno, pendientes de tu envío" acciones={acciones}
+                grupos={[['por_enviar', bandeja.por_enviar]]} />
+              <RegionRevision title="En manos del equipo" label="Productos que el equipo está corrigiendo" acciones={acciones}
                 grupos={[['vencidas', bandeja.vencidas], ['corrigiendo', bandeja.corrigiendo]]} />
             </div>
           )}
