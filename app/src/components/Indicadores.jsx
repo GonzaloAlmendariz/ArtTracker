@@ -1,3 +1,4 @@
+import CifraViva from './CifraViva.jsx';
 import './indicadores.css';
 
 // Cifras con su rótulo, una junto a otra, en vez de una frase que las cuente
@@ -10,7 +11,7 @@ export default function Indicadores({ items, label, enLinea = false }) {
       {visibles.map((item) => (
         <div key={item.etiqueta} data-tono={item.valor ? item.tono : undefined}>
           <dt>{item.etiqueta}</dt>
-          <dd className="tnum">{item.valor}</dd>
+          <dd className="tnum"><CifraViva valor={item.valor} /></dd>
         </div>
       ))}
     </dl>

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { navigationPath } from '../app/navigation.js';
 import { corrimientoDeTira } from '../lib/tira-pestanas.js';
 import { etiquetaCorta, MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
+import { salirDePestanas, viajar } from '../lib/pestana-viajera.js';
 import './pestanas-destino.css';
 
 // El shell deja aquí las pestañas del destino actual; PageHeader las dibuja en
@@ -36,6 +37,10 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
     const items = enlaces.map((enlace) => ({ inicio: enlace.getBoundingClientRect().left - origen, ancho: enlace.offsetWidth }));
     tira.scrollLeft = corrimientoDeTira({ items, activa, anchoVisible: tira.clientWidth, actual: tira.scrollLeft });
   }, [pathname]);
+  // La marca de la activa viaja desde la pestaña anterior (22 dic).
+  const grupo = `${destino?.titulo ?? ''}|${comoModo}`;
+  useLayoutEffect(() => { viajar(ref.current, grupo); }, [pathname, grupo]);
+  useEffect(() => () => salirDePestanas(grupo), [grupo]);
   // Revisión estética 16 dic, punto 11: la última pestaña quedaba cortada a
   // media palabra («Fu») sin señal de que la tira sigue. Un borde que se
   // desvanece del lado donde hay más pestañas lo dice.

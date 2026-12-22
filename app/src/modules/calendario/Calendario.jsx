@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
 import { cancelarEnGoogleCalendar } from '../../lib/google-calendar.js';
+import PasoDePeriodo from '../../components/PasoDePeriodo.jsx';
 import { useLocation } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
@@ -1896,6 +1897,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // toma su lugar y al cerrar vuelve la lectura.
   const hojaDetalle = detalleEnHoja && seleccionado && !formulario && !reprogramacion && !cancelacion && !logistica && !eventoEliminar && !efectoAlCumplir.dialogo;
 
+  // Mes, semana o día que se ve: al cambiar, la vista se desliza hacia ese lado.
+  const periodoDeVista = vista === 'mes' ? inicioMes(ancla) : vista === 'semana' ? rangoSemana[0] : ancla;
+
   return (
     <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
       <PageHeader
@@ -2082,6 +2086,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               onAbrirPropietario={abrirPropietarioConflicto}
             />
           ) : <>
+          <PasoDePeriodo vista={vista} periodo={periodoDeVista} raiz=".cal-canvas" piezas=".cal-month-cuerpo, .cal-week, .cal-dayview, .cal-agenda" titulo=".cal-periodo" />
           {enTelefono && <TiraSemana dias={rangoSemana} ancla={ancla} conteo={conteoSemana} onElegir={elegirDiaTira} />}
           {vista === 'mes' && <div className="cal-month">
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>

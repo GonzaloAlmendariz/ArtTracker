@@ -26,6 +26,7 @@ import './revision-productos.css';
 // Con el visto bueno el producto deja la bandeja: sale animado y el foco pasa
 // al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
 import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { salirYAplicar } from '../../lib/salida.js';
 
 
@@ -113,7 +114,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((item) => item.id === entregable.avanceDe) : null;
   if (formal) datos.push(['Avance de', formal.nombre]);
   return (
-    <li className="revision-fila" data-grupo={grupo}>
+    <li className="revision-fila" data-grupo={grupo} data-pieza={entregable.id}>
       <div className="revision-fila-cabeza">
         <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="revision-fila-proyecto" />
         {(item.clase === 'cliente' || ciclo.ronda > 1) && (
@@ -171,7 +172,7 @@ function Grupo({ id, titulo, items, vacio, sinTitulo = false, ...props }) {
       <h3 className={sinTitulo ? 'sr-only' : 'micro-label'}>{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
       {items.length ? (
         <ul className="revision-lista">
-          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary' })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onEntregado={() => props.onEntregado(item)} onAbrir={() => props.onAbrir(item)} />)}
+          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => props.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary', boton: evento?.currentTarget ?? null })} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onEntregado={() => props.onEntregado(item)} onAbrir={() => props.onAbrir(item)} />)}
         </ul>
       ) : <p className="revision-vacio">{vacio}</p>}
     </section>
@@ -229,6 +230,9 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length + bandeja.por_enviar.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
   const vacio = !tuResponsabilidad && !delEquipo && !bandeja.proximas.length;
+  // Un producto que pasa a otro grupo viaja hasta él; los demás se acomodan.
+  const claveBandeja = ['esperando', 'revisando', 'por_enviar', 'vencidas', 'corrigiendo', 'proximas']
+    .map((id) => bandeja[id].map((i) => i.entregable.id).join()).join('|');
   // Las cifras del ciclo salen cuando dicen algo: más de una versión en
   // promedio o productos que llegaron tarde a revisión (21 dic).
   const hayMetricas = indicadores.rondasPorProducto > 1 || indicadores.sobreLaHora > 0;
@@ -236,6 +240,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
 
   return (
     <ViewGrid template={hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
+      <Reacomodo clave={claveBandeja} raiz=".revision-page" piezas=".revision-grupo > h3, .revision-fila" />
       {hayMetricas && (
       <div className="view-toolbar revision-banda" aria-label="Resumen de la revisión de productos">
         <dl className="revision-metricas">
