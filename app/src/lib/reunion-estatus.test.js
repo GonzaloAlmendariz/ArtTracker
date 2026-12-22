@@ -27,15 +27,15 @@ const datos = (proyectos, extra = {}) => ({
   ...extra,
 });
 
-test('el recorrido separa aprobados de los que aún no tienen fecha de aprobación', () => {
+test('el recorrido separa los proyectos en marcha de los que aún no empiezan', () => {
   const data = datos([
     proyecto('a', { fechaAprobacion: '2026-06-01' }),
     proyecto('b'),
     proyecto('c', { fechaAprobacion: '2026-06-01', estado: 'finalizado' }),
   ]);
-  const { aprobados, sinAprobar } = proyectosDelRecorrido(data);
-  assert.deepEqual(aprobados.map((item) => item.id), ['a']);
-  assert.deepEqual(sinAprobar.map((item) => item.id), ['b']);
+  const { enMarcha, porEmpezar } = proyectosDelRecorrido(data);
+  assert.deepEqual(enMarcha.map((item) => item.id), ['a']);
+  assert.deepEqual(porEmpezar.map((item) => item.id), ['b']);
 });
 
 test('plazo compacto', () => {
@@ -166,7 +166,7 @@ test('una serie ya programada se reconoce y no se ofrece duplicarla', () => {
   assert.equal(eventoEstatusSemanal(cancelado), null);
 });
 
-test('se proponen como participantes quienes coordinan proyectos aprobados y siguen activos', () => {
+test('se proponen como participantes quienes coordinan proyectos en marcha y siguen activos', () => {
   const coordina = (responsableId) => ({ responsableId, responsabilidad: 'coordina' });
   const data = datos([
     proyecto('a', { fechaAprobacion: '2026-06-01', asignaciones: [coordina('r-1'), coordina('r-3')] }),
@@ -211,7 +211,7 @@ test('reunión según la estructura: preside la jefa, participa el equipo cuanti
   assert.strictEqual(equipo.preside.nombre, 'Laura');
   assert.deepStrictEqual(equipo.integrantes.map((p) => p.id), ['analista', 'kamila']);
   const recorrido = proyectosDelRecorrido(data, { equipo });
-  assert.deepStrictEqual(recorrido.aprobados.map((p) => p.id), ['p-cuanti']);
+  assert.deepStrictEqual(recorrido.enMarcha.map((p) => p.id), ['p-cuanti']);
   assert.deepStrictEqual(recorrido.otros.map((p) => p.id), ['p-cuali']);
   assert.deepStrictEqual(participantesSugeridos(data), ['jefa', 'analista', 'kamila']);
 });
@@ -219,7 +219,7 @@ test('reunión según la estructura: preside la jefa, participa el equipo cuanti
 test('sin perfil ni estructura, la reunión recorre todo como antes', () => {
   const data = { ...conEstructura(), ajustes: {} };
   assert.strictEqual(equipoDeLaReunion(data), null);
-  assert.strictEqual(proyectosDelRecorrido(data).aprobados.length, 2);
+  assert.strictEqual(proyectosDelRecorrido(data).enMarcha.length, 2);
   assert.deepStrictEqual(proyectosDelRecorrido(data).otros, []);
 });
 

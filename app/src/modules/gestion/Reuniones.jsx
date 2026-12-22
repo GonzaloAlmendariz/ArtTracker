@@ -1,6 +1,6 @@
 // Reuniones — Contrato de Armonía v1.0.0 (arquetipo Workbench). Subtab propia
 // de las reuniones del área. Hoy: la reunión de estatus de proyectos (semanal,
-// los lunes), con una banda de resumen sobre los proyectos aprobados revisados
+// los lunes), con una banda de resumen sobre los proyectos en marcha revisados
 // en la última y el historial como región principal.
 //
 // La reunión no es una entrada de bitácora. Aquí se registra y se lee completa;
@@ -25,7 +25,7 @@ import { AnilloDistribucion, LeyendaDistribucion } from '../../components/grafic
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconNuevoEvento, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
-import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
+import { etiquetaProgramacion, eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
@@ -80,7 +80,6 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const hoy = hoyISO();
   const pasadas = agendadas.filter((evento) => evento.fecha < hoy).length;
   const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
-  const sinAprobar = useMemo(() => proyectosDelRecorrido(data).sinAprobar.length, [data]);
 
   const resumen = useMemo(() => resumenReuniones(data), [data]);
   const pendientes = useMemo(() => proyectosSinCubrir(data), [data]);
@@ -113,7 +112,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const persona = (id) => data.responsables.find((item) => item.id === id);
 
   const cubiertos = resumen.cubiertosUltima;
-  const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosAprobados - cubiertos, 0) : resumen.proyectosAprobados;
+  const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosEnMarcha - cubiertos, 0) : resumen.proyectosEnMarcha;
   const reparto = [
     { nombre: 'Revisados', valor: cubiertos, color: 'var(--success)' },
     { nombre: 'No revisados', valor: sinCubrir, color: 'var(--dato-resto)' },
@@ -168,7 +167,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           <section
             className="gestion-band"
             aria-label={resumen.ultima
-              ? `Proyectos aprobados revisados en la última reunión de estatus: ${resumen.coberturaUltima ?? 0}%`
+              ? `Proyectos en marcha revisados en la última reunión de estatus: ${resumen.coberturaUltima ?? 0}%`
               : 'Todavía no hay reuniones registradas'}
           >
             <section className={`panel gestion-readout${resumen.ultima ? '' : ' gestion-readout--sin-anillo'}`} aria-label="Resumen de la reunión de estatus">
@@ -177,14 +176,14 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               {resumen.ultima && (
               <div className="gestion-readout-ring">
                 <AnilloDistribucion
-                  titulo="Proyectos aprobados revisados en la última reunión"
+                  titulo="Proyectos en marcha revisados en la última reunión"
                   centro={cubiertos}
                   // «0 proyectos» con 4 sin revisar se leía como que no había
                   // proyectos (17 dic): el centro dice cuántos se revisaron.
                   centroEtiqueta={cubiertos === 1 ? 'revisado' : 'revisados'}
                   partes={reparto}
                 />
-                <LeyendaDistribucion label="Proyectos aprobados revisados en la última reunión" items={reparto} />
+                <LeyendaDistribucion label="Proyectos en marcha revisados en la última reunión" items={reparto} />
               </div>
               )}
               <div className="gestion-readout-primary">
@@ -210,9 +209,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 )}
                 <small>
                   {resumen.ultima
-                    ? `${cubiertos} de ${contar(resumen.proyectosAprobados, 'proyecto aprobado', 'proyectos aprobados')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota`
+                    ? `${cubiertos} de ${contar(resumen.proyectosEnMarcha, 'proyecto en marcha', 'proyectos en marcha')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota`
                     : 'Registra la primera reunión de estatus para empezar el seguimiento'}
-                  {sinAprobar > 0 && `. ${sinAprobar === 1 ? 'No se cuenta 1 proyecto sin aprobar' : `No se cuentan ${sinAprobar} proyectos sin aprobar`}`}
                 </small>
               </div>
               {/* «Cartera completa» antes de la primera reunión era falso (17 dic). */}
@@ -221,11 +219,11 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 <span>
                   {/* Antes de la primera reunión no hay «última» (18 dic). */}
                   <span className="micro-label">{resumen.ultima ? 'Sin nota en la última reunión' : 'Para la primera reunión'}</span>
-                  <strong>{pendientes.length === 0 ? 'Cartera completa' : `${pendientes.length} por conversar`}</strong>
+                  <strong>{pendientes.length === 0 ? 'Todos revisados' : `${pendientes.length} por conversar`}</strong>
                 </span>
                 {pendientes.length === 0 ? (
                   <p className="reuniones-pendientes-vacio">
-                    Se revisaron todos los proyectos aprobados.
+                    Se revisaron todos los proyectos en marcha.
                   </p>
                 ) : (
                   <>
@@ -374,16 +372,16 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">1</span>
                     <span>
-                      <strong>Recorre los proyectos aprobados</strong>
+                      <strong>Recorre los proyectos en marcha</strong>
                       <span>Cada lunes, marca los que se conversaron. Los que no tuvieron novedades quedan sin
-                      marcar y no generan registro; los que aún no se aprueban esperan en un grupo aparte.</span>
+                      marcar y no generan registro; los que aún no empiezan esperan en un grupo aparte.</span>
                     </span>
                   </li>
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">2</span>
                     <span>
                       <strong>Escribe estado, acuerdos y próximos pasos</strong>
-                      <span>Junto a cada nota ves sus fechas clave y sus alertas; «Añadir a la nota» las trae como tema.</span>
+                      <span>Junto a cada nota ves sus fechas clave y sus alertas; "Añadir a la nota" las trae como tema.</span>
                       {/* D5: los atajos, como leyenda y no dentro de una frase de 224 letras. */}
                       <span className="reuniones-atajos" aria-label="Atajos al escribir">
                         <span><kbd>@</kbd>persona</span>
