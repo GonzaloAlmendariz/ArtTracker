@@ -116,6 +116,8 @@ test('la cápsula de una fecha dice el mismo día que se movió en el plan', () 
   // Termina el 22 de enero y empieza el 25 de diciembre.
   assert.deepEqual(dia('La supervisión de campo termina el 28.'), ['fin', '2027-01-28', '2027-01-28']);
   assert.deepEqual(dia('La supervisión de campo ya no empieza el 25 sino el 28.'), ['ini', '2026-12-28', '2026-12-28']);
+  // Un encargo sin fecha no tiene cápsula que corregir.
+  assert.doesNotThrow(() => leerNota(taller, 'de la supervisión no hay q hacer nada todavia, eso es recien en enero', { base }));
 });
 
 test('lo gris que sigue sale del plan', () => {
