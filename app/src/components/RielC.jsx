@@ -458,8 +458,8 @@ export default function RielC({
             className={({ isActive }) => `riel-c-item ${isActive || tambien ? 'active' : ''}`}
             onClick={alElegir}
             aria-label={aviso
-              ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
-              : conteo ? `${s.titulo} · ${conteo.texto}` : undefined}
+              ? `${s.titulo}, ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
+              : conteo ? `${s.titulo}, ${conteo.texto}` : undefined}
           >
             {contenido}
           </NavLink>

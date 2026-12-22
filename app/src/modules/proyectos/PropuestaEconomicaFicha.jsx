@@ -65,7 +65,7 @@ export default function PropuestaEconomicaFicha({ data, proyecto, onNavegar }) {
         </ol>
       )}
       {propuesta.desdeOportunidad && (
-        <small className="ficha-economica-origen">Tomado de la oportunidad «{propuesta.oportunidadNombre}».</small>
+        <small className="ficha-economica-origen">Tomado de la oportunidad "{propuesta.oportunidadNombre}".</small>
       )}
       {onNavegar && <QuietAction onClick={() => onNavegar('presupuesto')}>Abrir presupuesto</QuietAction>}
     </ViewRegion>

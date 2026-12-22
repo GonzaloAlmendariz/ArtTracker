@@ -143,7 +143,7 @@ export function frasesDeCambio(version) {
       ? `Atiende ${cuales} de la versión ${deRonda}`
       : `Atiende ${resueltas} de ${contar(total, 'observación', 'observaciones')} de la versión ${deRonda}`);
   }
-  const nombre = version.archivo?.nombre ? `«${version.archivo.nombre}»` : 'el archivo';
+  const nombre = version.archivo?.nombre ? `"${version.archivo.nombre}"` : 'el archivo';
   if (version.cambioArchivo === 'otro') frases.push(`Otro archivo: ${nombre}`);
   if (version.cambioArchivo === 'actualizado' && version.archivo?.modificado) frases.push(`El mismo archivo, actualizado el ${fmtCorto(diaDe(version.archivo.modificado))}`);
   if (version.cambioArchivo === 'mismo') frases.push('El mismo archivo, sin cambios en Drive');

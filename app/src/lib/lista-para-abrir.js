@@ -24,14 +24,14 @@ export function listaParaAbrir(data, servidor = null) {
       estado: !sabe ? 'por_confirmar' : servidor.accesoAbierto ? 'falta' : 'listo',
       texto: 'La dirección de la web pide iniciar sesión',
       ayuda: sabe && servidor.accesoAbierto
-        ? 'Hoy la web está abierta: cualquiera con la dirección entra y edita. Para cerrarla, crea la variable del repositorio ACCESO_ABIERTO con el valor «no» y vuelve a publicar.'
+        ? 'Hoy la web está abierta: cualquiera con la dirección entra y edita. Para cerrarla, crea la variable del repositorio ACCESO_ABIERTO con el valor "no" y vuelve a publicar.'
         : 'Con la web cerrada, cada persona entra con su cuenta y ve solo lo del equipo.',
       bloquea: true,
     },
     {
       id: 'google',
       estado: !sabe ? 'por_confirmar' : servidor.google ? 'listo' : 'falta',
-      texto: '«Entrar con Google» está configurado',
+      texto: '"Entrar con Google" está configurado',
       ayuda: 'Hace falta el identificador de la app en Google Cloud (variable GOOGLE_CLIENT_ID del repositorio).',
       bloquea: true,
     },
@@ -39,7 +39,7 @@ export function listaParaAbrir(data, servidor = null) {
       id: 'google-equipo',
       estado: !sabe ? 'por_confirmar' : servidor.googleEquipo ? 'listo' : 'falta',
       texto: 'El equipo puede entrar con Google',
-      ayuda: 'Se enciende con la variable del repositorio GOOGLE_EQUIPO con el valor «si». Sin ella, solo entra coordinación.',
+      ayuda: 'Se enciende con la variable del repositorio GOOGLE_EQUIPO con el valor "si". Sin ella, solo entra coordinación.',
       bloquea: true,
     },
     {

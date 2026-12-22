@@ -41,7 +41,7 @@ test('un agente deja una propuesta; nada se aplica hasta aceptarla', () => {
   assert.equal(previsualizar(r.datos, { op: 'propuestas.aceptar', args: { id: p.id } }, api).codigo, 'no_permitida');
   const vista = previsualizar(r.datos, { op: 'propuestas.aceptar', args: { id: p.id } }, app);
   assert.equal(vista.ok, true, JSON.stringify(vista));
-  assert.deepEqual(vista.detalle, ['«Informe preliminar» al 2026-12-19 (Pedido del cliente)']);
+  assert.deepEqual(vista.detalle, ['"Informe preliminar" al 2026-12-19 (Pedido del cliente)']);
   const ok = aplicar(r.datos, { op: 'propuestas.aceptar', args: { id: p.id } }, app);
   assert.equal(ok.datos.proyectos[0].entregables[0].fecha, '2026-12-19');
   assert.equal(ok.datos.propuestas[0].estado, 'aceptada');
@@ -166,7 +166,7 @@ test('lector programado: pista de proyecto e idExterno sin duplicados', () => {
   assert.equal(nuevo.evidencia.idExterno, 'msg-003');
 });
 
-test('aceptar desde la sesión web firma las notas con la persona de la sesión, no con «Mi perfil»', () => {
+test('aceptar desde la sesión web firma las notas con la persona de la sesión, no con "Mi perfil"', () => {
   const d = { ...datos(), responsables: [
     { id: 'r-1', nombre: 'Persona Uno', rol: 'analista' },
     { id: 'r-2', nombre: 'Persona Dos', rol: 'analista' },
@@ -182,7 +182,7 @@ test('aceptar desde la sesión web firma las notas con la persona de la sesión,
     assert.equal(ok.ok, true, JSON.stringify(ok));
     return ok.datos.bitacora.find((n) => n.texto === 'Acuerdo con el cliente').autorId;
   };
-  assert.equal(autor(app), 'r-1', 'en la app local firma «Mi perfil»');
+  assert.equal(autor(app), 'r-1', 'en la app local firma "Mi perfil"');
   assert.equal(autor({ ...api, canal: 'sesion', autorId: 'r-2' }), 'r-2');
   assert.equal(autor({ ...api, canal: 'sesion' }), null, 'sin persona en la sesión, sin autor');
 });

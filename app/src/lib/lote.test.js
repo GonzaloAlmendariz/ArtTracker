@@ -29,7 +29,7 @@ test('esfuerzo en lote: la macro con micros se omite y se dice por qué', () => 
   const d = base();
   const items = [{ kind: 'macro', id: 'm1' }, { kind: 'macro', id: 'm2' }, { kind: 'micro', id: 'a' }];
   const resumen = resumenLote(d, items, { tipo: 'esfuerzo', esfuerzo: 8 });
-  assert.match(resumen.texto, /^1 macro y 1 micro quedan con esfuerzo 8 de 10 · sin cambio: «Campo» \(su esfuerzo se define en sus micros\)$/);
+  assert.match(resumen.texto, /^1 macro y 1 micro quedan con esfuerzo 8 de 10, sin cambio: "Campo" \(su esfuerzo se define en sus micros\)$/);
   const siguiente = aplicarLote(items, { tipo: 'esfuerzo', esfuerzo: 8 })(d);
   assert.strictEqual(siguiente.macros[1].esfuerzo, 8);
   assert.strictEqual(siguiente.micros[0].esfuerzo, 8);
@@ -45,7 +45,7 @@ test('mover en lote: la macro arrastra sus micros no seleccionadas y nada se mue
   assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-07-04', '2026-07-13']);
   assert.deepStrictEqual(siguiente.micros.map((mi) => mi.fecha), ['2026-07-05', '2026-07-09']);
   assert.strictEqual(siguiente.macros[1].inicio, '2026-07-11');
-  assert.match(resumenLote(d, items, { tipo: 'mover', dias: -2 }).texto, /^1 macro y 1 micro se mueven 2 días antes · con 1 micro de sus macros$/);
+  assert.match(resumenLote(d, items, { tipo: 'mover', dias: -2 }).texto, /^1 macro y 1 micro se mueven 2 días antes, con 1 micro de sus macros$/);
 });
 
 test('lote vacío o sin efecto no cambia nada', () => {

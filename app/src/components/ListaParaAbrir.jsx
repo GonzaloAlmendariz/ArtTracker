@@ -64,7 +64,7 @@ export function PersonasEnPrueba({ data, onCambio }) {
   return (
     <CheckboxList
       label="Quiénes prueban primero"
-      description="Sus medidas se ven con «Ver las medidas de la prueba»."
+      description='Sus medidas se ven con "Ver las medidas de la prueba".'
       density="compact"
       value={espacio.personasPrueba.filter((id) => activas.some((r) => r.id === id))}
       onChange={onCambio}

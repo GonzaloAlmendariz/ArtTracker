@@ -122,7 +122,7 @@ function Personas({ ids, nombres, personas, conNombre = true }) {
   if (!lista.length) return null;
   return (
     <span className="ramas-personas" title={(nombres ?? lista.map((r) => r.nombre)).join(', ')}>
-      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>
+      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} dibujo={false} />)}</span>
       {conNombre && <span className="ramas-personas-nombre">{primerNombre(lista[0].nombre)}{lista.length > 1 && ` +${lista.length - 1}`}</span>}
     </span>
   );
@@ -230,7 +230,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
                   <span className="ramas-micro-detalle">
                     {quien && (
                       <span className="ramas-micro-quien" title={(h.quienes ?? [quien.nombre]).join(', ')}>
-                        <Avatar resp={quien} title={quien.nombre} />
+                        <Avatar resp={quien} title={quien.nombre} dibujo={false} />
                         {nombreCabe && <span>{primerNombre(quien.nombre)}{h.quienesIds.length > 1 && ` +${h.quienesIds.length - 1}`}</span>}
                       </span>
                     )}
@@ -547,7 +547,7 @@ export default function Ramas() {
                           <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...macro, macroNombre: null, proyectoId: proyecto?.id }); }}>
                             <time dateTime={macro.inicio}>{rango(macro.inicio, macro.fin)}</time>
                             <span className="ramas-detalle-micro-nombre es-macro">{macro.nombre}</span>
-                            <small>{[vista === 'bosque' && proyecto?.nombre, 'macro', macro.quienes?.join(' y ')].filter(Boolean).join(' · ')}</small>
+                            <small>{[vista === 'bosque' && proyecto?.nombre, 'macro', macro.quienes?.join(' y ')].filter(Boolean).join(', ')}</small>
                           </button>
                         </li>,
                         ...hojas.map((h) => (
@@ -555,7 +555,7 @@ export default function Ramas() {
                             <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: macro?.nombre ?? null, proyectoId: proyecto?.id }); }}>
                               <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
                               <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
-                              <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha'].filter(Boolean).join(' · ')}</small>
+                              <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha'].filter(Boolean).join(', ')}</small>
                             </button>
                           </li>
                         )),
@@ -575,7 +575,7 @@ export default function Ramas() {
                   </dd></div>
                 )}
                 {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Atrasada' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
-                {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre} · {fmtLargo(elegido.entrega.fecha)}</dd></div>}
+                {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre}, {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}
               </dl>}
               {elegido.kind === 'macro' && elegido.hojas?.length > 0 && (
@@ -587,7 +587,7 @@ export default function Ramas() {
                         <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: elegido.nombre, proyectoId: elegido.proyectoId }); }}>
                           <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
                           <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
-                          <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha', h.atrasada && 'atrasada'].filter(Boolean).join(' · ')}</small>
+                          <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha', h.atrasada && 'atrasada'].filter(Boolean).join(', ')}</small>
                         </button>
                       </li>
                     ))}
@@ -603,7 +603,7 @@ export default function Ramas() {
       <PageHeader
         eyebrow={antetituloDe('calendario', 'ramas') ?? 'Fechas'}
         title="Vista de árbol"
-        meta={vista === 'bosque' ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} en marcha` : arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'} · ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'} · ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
+        meta={vista === 'bosque' ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} en marcha` : arbol && !arbol.vacio ? `${arbol.tramos.length} ${arbol.tramos.length === 1 ? 'fase' : 'fases'}, ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'}, ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.hojasDelTronco.filter((h) => h.kind === 'micro').length} micros` : undefined}
       />
       {proyectos.length > 0 && (
         <section className="page-frame-toolbar view-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">
@@ -637,7 +637,7 @@ export default function Ramas() {
                     style={{ left: x, width: ancho, '--ramas-color': colorPintado(a.proyecto.color ?? '#134E4A') }}
                     onClick={(e) => { e.stopPropagation(); setVista('arbol'); elegirProyecto(a.proyecto.id); }}>
                     <strong>{a.proyecto.nombre}</strong>
-                    <span>{rango(a.ramas.map((r) => r.inicio).sort()[0] ?? a.desde, a.final?.fecha ?? a.ramas.map((r) => r.fin).sort().at(-1) ?? a.hasta)} · {a.ramas.length} {a.ramas.length === 1 ? 'macro' : 'macros'}</span>
+                    <span>{rango(a.ramas.map((r) => r.inicio).sort()[0] ?? a.desde, a.final?.fecha ?? a.ramas.map((r) => r.fin).sort().at(-1) ?? a.hasta)}, {a.ramas.length} {a.ramas.length === 1 ? 'macro' : 'macros'}</span>
                   </button>
                 ))}
               </div>

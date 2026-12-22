@@ -103,11 +103,11 @@ export async function rutaArchivos(request, env, usuario, ruta, {
     nombre = nombreDeAdjunto(nombre);
     if (!nombre) return error('Falta el nombre del archivo.', 400);
     const anunciado = Number(request.headers.get('content-length') ?? 0);
-    const demasiado = () => error(`«${nombre}» pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`, 413, 'muy_grande');
+    const demasiado = () => error(`"${nombre}" pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`, 413, 'muy_grande');
     if (anunciado > MAX_BYTES_ADJUNTO) return demasiado();
     const bytes = new Uint8Array(await request.arrayBuffer());
     if (bytes.length > MAX_BYTES_ADJUNTO) return demasiado();
-    if (!bytes.length) return error(`«${nombre}» está vacío.`, 400);
+    if (!bytes.length) return error(`"${nombre}" está vacío.`, 400);
     const archivo = {
       id: nuevoId(),
       nombre,
@@ -122,7 +122,7 @@ export async function rutaArchivos(request, env, usuario, ruta, {
     await registrarActividad(bucket, {
       quien: { correo: yo?.correo ?? usuario.correo ?? null, personaId: yo?.personaId ?? null, nombre: yo?.nombre ?? null },
       canal: 'sesion', accion: 'archivo_subido', objetivo: { tipo: 'entregable', id: entregableId },
-      resumen: `Subió «${nombre}» (${tamanoLegible(bytes.length)})`,
+      resumen: `Subió "${nombre}" (${tamanoLegible(bytes.length)})`,
     }).catch(() => {});
     return json({ ok: true, archivo });
   }

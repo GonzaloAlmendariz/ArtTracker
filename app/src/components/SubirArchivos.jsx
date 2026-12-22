@@ -50,7 +50,7 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
     const tomados = nuevos.slice(0, Math.max(0, lugar));
     const avisos = nuevos.length > tomados.length ? [`Se pueden entregar hasta ${MAX_ADJUNTOS} archivos por versión.`] : [];
     const grandes = tomados.filter((f) => f.size > MAX_BYTES_ADJUNTO);
-    for (const f of grandes) avisos.push(`«${f.name}» pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
+    for (const f of grandes) avisos.push(`"${f.name}" pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
     const aSubir = tomados.filter((f) => f.size <= MAX_BYTES_ADJUNTO);
     setErrores(avisos);
     if (!aSubir.length) return;
@@ -92,7 +92,7 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
         />
         <IconSubirArchivo aria-hidden="true" />
         <span className="subir-archivos-accion">Elegir archivos</span>
-        <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí · </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
+        <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí, </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
       </label>
       {(listos.length > 0 || enCurso.length > 0) && (
         <ul className="subir-archivos-lista" aria-label="Archivos de esta versión">

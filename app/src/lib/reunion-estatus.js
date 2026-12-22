@@ -106,7 +106,7 @@ const recortar = (texto) => (texto.length > LARGO_MAXIMO_TEMA
 // tiene título propio, así que se nombra por lo que dice la entrada.
 function textoDeTema(alerta, proyecto) {
   if (alerta.tipo === 'bitacora') {
-    const prefijo = `${proyecto?.nombre ?? 'Proyecto'} · `;
+    const prefijo = `${proyecto?.nombre ?? 'Proyecto'}, `;
     const cuerpo = String(alerta.detalle ?? '').startsWith(prefijo)
       ? alerta.detalle.slice(prefijo.length)
       : String(alerta.detalle ?? '');

@@ -22,7 +22,7 @@ test('proyecta avisos recurrentes en hora Lima dentro de una ventana segura', ()
     '2026-07-27T13:45:00.000Z',
     '2026-08-03T13:45:00.000Z',
   ]);
-  assert.match(avisos[0].body, /09:00–09:45 · PULSO-01 · Revisar riesgos/);
+  assert.match(avisos[0].body, /09:00–09:45, PULSO-01, Revisar riesgos/);
 });
 
 test('ignora eventos cancelados o sin aviso y programa todo el día a las nueve', () => {

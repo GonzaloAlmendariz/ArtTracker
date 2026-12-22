@@ -100,7 +100,7 @@ export default function SelectorDeObjeto({
 
   const estado = proyecto ? estadoCicloProyecto(proyecto.estado).label : null;
   const etiquetaDisparador = proyecto
-    ? `Proyecto: ${proyecto.codigo} · ${proyecto.nombre}. Cambiar de proyecto`
+    ? `Proyecto: ${proyecto.codigo}, ${proyecto.nombre}. Cambiar de proyecto`
     : 'Elegir un proyecto';
 
   const contenido = (
@@ -143,7 +143,7 @@ export default function SelectorDeObjeto({
                   <IconoProyecto proyecto={item} size="compacto" />
                   <span className="selector-objeto-opcion-copy">
                     <strong>{item.nombre}</strong>
-                    <small className="tnum">{item.codigo}{item.cliente ? ` · ${item.cliente}` : ''}</small>
+                    <small className="tnum">{item.codigo}{item.cliente ? `, ${item.cliente}` : ''}</small>
                   </span>
                   {item.id === proyecto?.id && <IconActual className="selector-objeto-actual" aria-hidden="true" />}
                 </li>
@@ -153,7 +153,7 @@ export default function SelectorDeObjeto({
         ))}
         {opciones.length === 0 && (
           <li role="none" className="selector-objeto-vacio">
-            {consulta.trim() ? `Ningún proyecto coincide con «${consulta.trim()}».` : 'Todavía no hay proyectos registrados.'}
+            {consulta.trim() ? `Ningún proyecto coincide con "${consulta.trim()}".` : 'Todavía no hay proyectos registrados.'}
           </li>
         )}
       </ul>
@@ -189,13 +189,13 @@ export default function SelectorDeObjeto({
       className={`selector-objeto ${compacto ? 'is-compacto' : ''} ${proyecto ? '' : 'is-vacio'}`.trim()}
       style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
       aria-label={etiquetaDisparador}
-      title={compacto && proyecto ? `${proyecto.codigo} · ${proyecto.nombre}` : undefined}
+      title={compacto && proyecto ? `${proyecto.codigo}, ${proyecto.nombre}` : undefined}
     >
       {proyecto ? <IconoProyecto proyecto={proyecto} size={compacto ? 'estandar' : 'compacto'} /> : <IconBuscar aria-hidden="true" />}
       {!compacto && (
         <span className="selector-objeto-copy">
           <strong>{proyecto ? proyecto.nombre : 'Elige un proyecto'}</strong>
-          <small className="tnum">{proyecto ? `${proyecto.codigo} · ${estado}` : `${proyectos.length} disponibles`}</small>
+          <small className="tnum">{proyecto ? `${proyecto.codigo}, ${estado}` : `${proyectos.length} disponibles`}</small>
         </span>
       )}
       {!compacto && <IconCambiarObjeto aria-hidden="true" className="selector-objeto-chevron" />}

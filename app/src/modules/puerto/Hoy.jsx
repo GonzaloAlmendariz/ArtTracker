@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -11,6 +12,7 @@ import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { Avatar, QuietAction } from '../../components/ui.jsx';
+import { nombreCorto } from '../../lib/team-management.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import {
@@ -104,7 +106,7 @@ export default function Hoy({ data, hoy, navegar }) {
       },
       mensaje: {
         hecha: elegidos.length === 1 ? 'Se marcó como hecha' : `Se marcaron ${elegidos.length} como hechas`,
-        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como «ya no aplica»`,
+        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como "ya no aplica"`,
         mover: elegidos.length === 1 ? `Se movió al ${fmtCorto(nuevaFecha)}` : `Se movieron ${elegidos.length} al ${fmtCorto(nuevaFecha)}`,
       }[accion],
       uniqueID: 'hoy-lote',
@@ -115,9 +117,9 @@ export default function Hoy({ data, hoy, navegar }) {
 
   return (
     <div className="hoy hoy-lectura lista-lectura">
-      <section className="panel hoy-principal" aria-labelledby="hoy-frase">
+      <section className="panel hoy-principal" aria-label="Lo que hay que atender">
         <header className="hoy-cabeza">
-          <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
+          <IndicadoresDeGrupos label="Cuánto hay por atender" grupos={GRUPOS_URGENCIA} porGrupo={r.grupos} />
           <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
             <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
           </button>
@@ -128,13 +130,13 @@ export default function Hoy({ data, hoy, navegar }) {
           if (!items.length) return null;
           const enLote = g.id === 'atrasado' && puedeLote;
           const tope = verTodo.has(g.id) ? items.length : TOPE;
-          // Con un solo grupo, la frase de arriba ya dice su nombre y su cuenta
-          // («9 para esta semana» sobre «Esta semana 9»); el título se omite.
+          // Con un solo grupo, el indicador de arriba ya dice su nombre y su
+          // cuenta; el título se omite.
           const unico = gruposVisibles === 1 && !enLote;
           return (
             <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>
               <div className={unico ? 'hoy-grupo-cabeza sr-only' : 'hoy-grupo-cabeza'}>
-                <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
+                <h2 className="hoy-grupo-titulo">{g.titulo}</h2>
                 {enLote && (
                   <button type="button" className="btn-quiet hoy-grupo-accion" onClick={marcarTodas}>
                     {todasMarcadas ? 'Quitar la selección' : 'Seleccionar todo'}
@@ -170,7 +172,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', rapido && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
@@ -184,16 +186,21 @@ export default function Hoy({ data, hoy, navegar }) {
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
                             {(item.detalle || quien === 'tú') && (
-                              <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(' · ')}</span>
+                              <span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(', ')}</span>
                             )}
                           </span>
                         </span>
-                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <Avatar resp={quien} title={quien.nombre} />}</span>
+                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreCorto(quien, data.responsables)}</span></>}</span>
                         {item.aviso
                           ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
                           : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
                       </button>
                       {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
+                      {item.accion && !rapido && (
+                        <span className="hoy-rapido hoy-rapido--sola">
+                          <button type="button" className="btn-cta hoy-rapido-boton" aria-label={item.titulo} onClick={() => irA(item.ruta)}>{item.accion}</button>
+                        </span>
+                      )}
                       <FechaRapida item={item} ctl={rapida} hoy={hoy} />
                     </li>
                   );
@@ -219,7 +226,7 @@ export default function Hoy({ data, hoy, navegar }) {
                       <strong>{textoEstadoCampo(c)}</strong>
                       <span className="hoy-fila-linea">
                         <ProyectoIdentidad proyecto={proyectoDe(c.proyectoId)} mostrarCodigo={false} />
-                        <span>· {c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
+                        <span>{c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
                       </span>
                     </span>
                     <span className="hoy-fila-quien" aria-hidden="true" />
@@ -246,7 +253,7 @@ export default function Hoy({ data, hoy, navegar }) {
                       <strong>{item.titulo}</strong>
                       <span className="hoy-fila-linea">
                         <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                        <span>· {item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
+                        <span>{item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
                       </span>
                     </span>
                     <span className="hoy-fila-quien" aria-hidden="true" />

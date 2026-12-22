@@ -175,7 +175,7 @@ function SeccionAcceso({ tipo }) {
         <>
           {nuevo && (
             <div className="accesos-nueva" role="status">
-              <strong>{tipo.queCopiar === 'enlace' ? 'Enlace' : 'Clave'} «{nuevo.nombre}»: cópialo ahora, no se vuelve a mostrar</strong>
+              <strong>{tipo.queCopiar === 'enlace' ? 'Enlace' : 'Clave'} "{nuevo.nombre}": cópialo ahora, no se vuelve a mostrar</strong>
               <code className="accesos-codigo">{nuevo.valor}</code>
               <span className="accesos-acciones">
                 <Button label={copiado ? 'Copiado' : tipo.copiar} variant="primary" size="sm" onClick={copiar} />
@@ -324,7 +324,7 @@ function SesionesGoogle() {
               <li key={p.correo} className="accesos-fila">
                 <span className="accesos-dato">
                   <strong>{p.nombre || p.correo}</strong>
-                  <small>{[p.nombre && p.correo, detalle(p)].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.nombre && p.correo, detalle(p)].filter(Boolean).join(', ')}</small>
                 </span>
                 {porCerrar === p.correo ? (
                   <span className="accesos-acciones">

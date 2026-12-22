@@ -390,10 +390,10 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
     tareas.push({ ...original, clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null });
   }
   const sinMotivo = tareas.find((t) => (t.avance === 'trabada' || t.avance === 'reprogramada') && !t.nota);
-  if (sinMotivo) return { error: `Falta decir qué se espera en «${sinMotivo.titulo}».` };
+  if (sinMotivo) return { error: `Falta decir qué se espera en "${sinMotivo.titulo}".` };
   if (hoja.obligatorio) {
     const falta = hoja.tareas.find((t) => !vistas.has(t.clave) && !t.igualA);
-    if (falta) return { error: `Falta el estado de «${falta.titulo}».` };
+    if (falta) return { error: `Falta el estado de "${falta.titulo}".` };
   }
   const extras = lista(entrada.extras).slice(0, 40)
     .map((x) => ({ proyectoId: proyectosValidos.has(x?.proyectoId) ? x.proyectoId : null, nota: texto(x?.nota, 1500) }))

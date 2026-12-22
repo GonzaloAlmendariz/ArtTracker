@@ -240,7 +240,7 @@ export function ultimasDecisionesDeProyecto(data, proyectoId, { limite = 3 } = {
 export function origenDeDecision(item, fmt = (fecha) => fecha) {
   if (item?.origen === 'acta') return `Acta del ${fmt(item.fecha)}`;
   if (item?.reunion?.tipo === 'sesion' && item.reunion.titulo) {
-    return `Reunión particular «${item.reunion.titulo}» del ${fmt(item.reunion.fecha ?? item.fecha)}`;
+    return `Reunión particular "${item.reunion.titulo}" del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   }
   if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;

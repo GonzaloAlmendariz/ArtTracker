@@ -49,7 +49,7 @@ export function fechaDeReferencia(data, hoy) {
     : { desde: addDays(hoy, -DIAS_SIN_REUNION), origen: 'semana', reunionId: null, ...deHoy };
 }
 
-const nombre = (texto) => `«${String(texto ?? '').trim() || 'sin nombre'}»`;
+const nombre = (texto) => `"${String(texto ?? '').trim() || 'sin nombre'}"`;
 const lista = (valor) => (Array.isArray(valor) ? valor.filter((item) => item && typeof item === 'object') : []);
 // Fecha ISO real (no «2026-13-40», que el calendario desbordaría a febrero).
 const DIAS_POR_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -424,7 +424,7 @@ export function gruposDelResumen(proyectos, orden, hoy) {
   return grupos;
 }
 
-// La cartera: todos los proyectos no finalizados (pausados incluidos), la frase de apertura y lo de cada
+// La cartera: todos los proyectos no finalizados (pausados incluidos), sus indicadores y lo de cada
 // uno.
 // Lo que no depende del periodo ni del orden (datos normalizados, plan de
 // capacidad, alertas y salud de cada proyecto) se guarda por objeto de datos y
@@ -459,55 +459,34 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad, saludes }));
   const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
-  const partes = [
-    conteo.estable && `${conteo.estable} ${conteo.estable === 1 ? 'va bien' : 'van bien'}`,
-    conteo.vigilado && `${conteo.vigilado} con observaciones`,
-    conteo.comprometido && `${conteo.comprometido} en riesgo`,
-    conteo.critico && `${conteo.critico} en situación crítica`,
-    conteo.pausa && `${conteo.pausa} ${conteo.pausa === 1 ? 'está' : 'están'} en pausa`,
-  ].filter(Boolean);
-  const listaPartes = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
-  // Todo lo que pasó en la cartera, no solo lo terminado: la apertura resume
-  // las mismas líneas que muestra «Qué pasó» en cada proyecto.
+  // Todo lo que pasó en la cartera, no solo lo terminado: los indicadores
+  // cuentan las mismas líneas que muestra «Qué pasó» en cada proyecto.
   const hechos = proyectos.flatMap((p) => p.paso.items);
   const contar = (filtro) => hechos.filter(filtro).length;
   const entregables = (cambio) => contar((h) => h.tipo === 'entregable' && h.cambio === cambio);
-  const plural = (n, uno, varios) => n && `${n} ${n === 1 ? uno : varios}`;
-  const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica', pausa: 'están en pausa' };
-  const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica', pausa: 'está en pausa' };
-  const nivelUnico = partes.length === 1 ? Object.keys(conteo).find((nivel) => conteo[nivel] === proyectos.length) : null;
-  // «A tu cargo» y no «en curso»: los pausados también cuentan. Es un
-  // titular: sin punto final.
-  const apertura = proyectos.length === 0
-    ? 'No tienes proyectos a tu cargo'
-    : proyectos.length === 1
-      ? `Tienes 1 proyecto a tu cargo y ${unoSolo[proyectos[0].salud.nivel]}`
-      : nivelUnico
-        ? `Tienes ${proyectos.length} proyectos a tu cargo y ${proyectos.length === 2 ? 'ambos' : 'todos'} ${todosIgual[nivelUnico]}`
-        : `Tienes ${proyectos.length} proyectos a tu cargo: ${listaPartes}`;
-  const piezas = [
-    plural(contar((h) => h.tipo === 'terminado'), 'actividad terminada', 'actividades terminadas'),
-    plural(entregables('entregado'), 'entrega', 'entregas'),
-    plural(entregables('aprobado'), 'entregable aprobado', 'entregables aprobados'),
-    plural(entregables('en_revision'), 'entregable enviado a revisión', 'entregables enviados a revisión'),
-    plural(entregables('en_curso') + entregables('pendiente') + entregables('otro'), 'cambio en entregables', 'cambios en entregables'),
-    plural(contar((h) => h.tipo === 'etapa'), 'cambio de etapa', 'cambios de etapa'),
-    plural(contar((h) => h.tipo === 'fecha'), 'fecha movida', 'fechas movidas'),
+  // Indicadores (dueño, 22 dic): cifra y rótulo, no una frase; un cero no se muestra.
+  const cifra = (valor, etiqueta, tono) => (valor ? { valor, etiqueta, tono } : null);
+  const estado = [
+    { valor: proyectos.length, etiqueta: 'Proyectos' },
+    cifra(conteo.estable, 'Van bien', 'ok'),
+    cifra(conteo.vigilado, 'Con observaciones', 'warn'),
+    cifra(conteo.comprometido, 'En riesgo', 'danger'),
+    cifra(conteo.critico, 'En situación crítica', 'danger'),
+    cifra(conteo.pausa, 'En pausa'),
   ].filter(Boolean);
-  const desdeTexto = piezas.length > 1 ? `${piezas.slice(0, -1).join(', ')} y ${piezas.at(-1)}` : piezas[0] ?? '';
+  const movimientos = [
+    cifra(contar((h) => h.tipo === 'terminado'), 'Actividades terminadas'),
+    cifra(entregables('entregado'), 'Entregas'),
+    cifra(entregables('aprobado'), 'Entregables aprobados'),
+    cifra(entregables('en_revision'), 'Enviados a revisión'),
+    cifra(entregables('en_curso') + entregables('pendiente') + entregables('otro'), 'Cambios en entregables'),
+    cifra(contar((h) => h.tipo === 'etapa'), 'Cambios de etapa'),
+    cifra(contar((h) => h.tipo === 'fecha'), 'Fechas movidas'),
+  ].filter(Boolean);
   return {
     hoy,
     referencia,
-    apertura,
-    // En el teléfono las casillas de salud van justo debajo y ya dicen el
-    // reparto: el titular se queda con el total.
-    aperturaCorta: proyectos.length > 1 && !nivelUnico ? `Tienes ${proyectos.length} proyectos a tu cargo` : apertura,
-    // Mismo punto de partida que dicen los bloques («desde la reunión del …»).
-    avanceDesde: desdeTexto
-      ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}`
-      : null,
-    // Lo mismo sin el «Desde el …»: la vista lo dice junto al periodo.
-    movimientos: desdeTexto || null,
+    indicadores: { estado, movimientos },
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };

@@ -63,7 +63,7 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
   const proyecto = pista ?? (correo.nuevo ? null : proyectoNombradoEn(datos, asunto) ?? proyectoNombradoEn(datos, cuerpo));
   if (!proyecto) {
     if (correo.nuevo || (asunto && NUEVO.test(normalizar(asunto)))) {
-      return [{ origen: 'correo', tipo: 'nuevo_proyecto', resumen: `Posible proyecto nuevo: «${asunto}»`.slice(0, 300), operaciones: [], evidencia: evidencia(frases(cuerpo)[0] ?? '') }];
+      return [{ origen: 'correo', tipo: 'nuevo_proyecto', resumen: `Posible proyecto nuevo: "${asunto}"`.slice(0, 300), operaciones: [], evidencia: evidencia(frases(cuerpo)[0] ?? '') }];
     }
     return [];
   }
@@ -87,14 +87,14 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
       if (!p) continue;
       vistos.add(e.id);
       const operaciones = [{ op: p.op, args: p.args }, ...lista(p.acompana).map(({ op, args }) => ({ op, args }))];
-      salida.push({ origen: 'correo', tipo: 'operaciones', proyectoId: proyecto.id, resumen: `Conformidad del cliente para «${e.nombre}»`, operaciones, evidencia: evidencia(f) });
+      salida.push({ origen: 'correo', tipo: 'operaciones', proyectoId: proyecto.id, resumen: `Conformidad del cliente para "${e.nombre}"`, operaciones, evidencia: evidencia(f) });
       continue;
     }
     if ((ENVIO.test(n) || ENVIADO.test(n)) && e.estado !== 'entregado') {
       vistos.add(e.id);
       salida.push({
         origen: 'correo', tipo: 'operaciones', proyectoId: proyecto.id,
-        resumen: `«${e.nombre}» se entregó el ${fecha}`,
+        resumen: `"${e.nombre}" se entregó el ${fecha}`,
         operaciones: [{ op: 'entregable.cambiar_estado', args: { proyectoId: proyecto.id, entregableId: e.id, estado: 'entregado' } }],
         evidencia: evidencia(f),
       });

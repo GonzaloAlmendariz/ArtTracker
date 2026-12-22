@@ -650,7 +650,7 @@ export default function EntregablesLane({
                         <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{(vistaDelEquipo ? { macro: 'Actividad', micro: 'Actividad', serie: 'Serie' } : { macro: 'Macro', micro: 'Micro', serie: 'Serie' })[grupo.tipo]}</span>
                         {/* Una macro cuyo entregable se llama igual: el nombre ya está en la fila. */}
                         {!(grupo.tipo === 'macro' && macroRepetidaEn(grupo.actividad.nombre, grupo.entregables)) && <strong>{grupo.actividad.nombre}</strong>}
-                        {grupo.tipo !== 'macro' && grupo.macro && !macroRepetidaEn(grupo.macro.nombre, grupo.entregables) && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} «{grupo.macro.nombre}»</small>}
+                        {grupo.tipo !== 'macro' && grupo.macro && !macroRepetidaEn(grupo.macro.nombre, grupo.entregables) && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} "{grupo.macro.nombre}"</small>}
                       </p>
                     )}
                     <ol

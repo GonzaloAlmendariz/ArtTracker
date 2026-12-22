@@ -163,15 +163,15 @@ test('nota.registrar: vista previa sin cambiar datos y aplicar con registro', ()
   const pedido = { op: 'nota.registrar', args: { proyectoId: p.id, texto: 'El cliente confirmó la muestra', tipo: 'decision' }, motivo: 'correo del 21 jul' };
   const vista = previsualizar(d, pedido, ctx);
   assert.equal(vista.ok, true);
-  assert.deepEqual(vista.lineas, ['Crea nota «El cliente confirmó la muestra»']);
+  assert.deepEqual(vista.lineas, ['Crea nota "El cliente confirmó la muestra"']);
   assert.equal(vista.datos, undefined);
   const r = aplicar(d, pedido, ctx);
   assert.equal(r.ok, true);
   const nota = r.datos.bitacora.find((n) => n.id === r.id);
   assert.equal(nota.fecha, HOY);
   assert.equal(nota.tipo, 'decision');
-  assert.ok(d.ajustes.miResponsableId, 'la demo tiene «Mi perfil»');
-  assert.equal(nota.autorId, null, 'por la API, «Mi perfil» no firma: sin autorId la nota queda sin autor');
+  assert.ok(d.ajustes.miResponsableId, 'la demo tiene "Mi perfil"');
+  assert.equal(nota.autorId, null, 'por la API, "Mi perfil" no firma: sin autorId la nota queda sin autor');
   assert.deepEqual(r.registro, {
     op: 'nota.registrar', args: pedido.args, motivo: 'correo del 21 jul', autor: 'clave-prueba', canal: 'api', en: ctx.ahora,
     resumen: r.resumen, objetivo: { tipo: 'bitacora', id: r.id },
@@ -290,7 +290,7 @@ test('reloj: el día de Lima, no el del servidor', () => {
   assert.equal(diaEnZona(new Date('2026-07-23T05:30:00Z')), '2026-07-23');
 });
 
-test('cartera mínima sin «Mi perfil»: la nota se registra sin autor', async () => {
+test('cartera mínima sin "Mi perfil": la nota se registra sin autor', async () => {
   const { migrarDatos } = await import('../domain.js');
   const d = migrarDatos({ version: 8, responsables: [], proyectos: [{ id: 'p1', nombre: 'Prueba' }], macros: [], micros: [], bitacora: [] });
   const r = aplicar(d, { op: 'nota.registrar', args: { proyectoId: 'p1', texto: 'hola' } }, ctx);
@@ -306,7 +306,7 @@ test('un proyecto cerrado responde conflicto con mensaje claro', () => {
   assert.match(r.errores[0], /está cerrado/);
 });
 
-test('autoría: «Mi perfil» firma solo en la app local; en el servidor firma la persona del contexto', () => {
+test('autoría: "Mi perfil" firma solo en la app local; en el servidor firma la persona del contexto', () => {
   const d = datos();
   const p = d.proyectos[0];
   const perfil = d.ajustes.miResponsableId;
@@ -317,9 +317,9 @@ test('autoría: «Mi perfil» firma solo en la app local; en el servidor firma l
     assert.equal(r.ok, true, JSON.stringify(r));
     return r.datos.bitacora.find((n) => n.id === r.id).autorId;
   };
-  assert.equal(autorDe({ canal: 'interfaz' }), perfil, 'la app local usa «Mi perfil»');
-  assert.equal(autorDe({ canal: 'anotador' }), perfil, '«Pegar y anotar» en la app también');
-  assert.equal(autorDe({ canal: 'interfaz', autorId: otra }), otra, 'la persona del contexto gana a «Mi perfil»');
+  assert.equal(autorDe({ canal: 'interfaz' }), perfil, 'la app local usa "Mi perfil"');
+  assert.equal(autorDe({ canal: 'anotador' }), perfil, '"Pegar y anotar" en la app también');
+  assert.equal(autorDe({ canal: 'interfaz', autorId: otra }), otra, 'la persona del contexto gana a "Mi perfil"');
   for (const canal of ['sesion', 'api', 'mcp', 'otro']) {
     assert.equal(autorDe({ canal }), null, `${canal}: sin autorId no hay autor`);
     assert.equal(autorDe({ canal, autorId: otra }), otra, `${canal}: firma la persona de la sesión`);
@@ -336,7 +336,7 @@ test('autoría: «Mi perfil» firma solo en la app local; en el servidor firma l
   assert.equal(a.datos.bitacora.find((n) => n.id === a.id).autorId, tercera, 'api: el argumento sigue valiendo');
 });
 
-test('reunion.registrar por la sesión web firma con la persona, nunca con «Mi perfil»', () => {
+test('reunion.registrar por la sesión web firma con la persona, nunca con "Mi perfil"', () => {
   const d = datos();
   const perfil = d.ajustes.miResponsableId;
   const otra = d.responsables.find((r) => r.estado !== 'retirado' && r.id !== perfil).id;

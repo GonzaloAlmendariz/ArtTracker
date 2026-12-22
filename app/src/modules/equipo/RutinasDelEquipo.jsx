@@ -207,7 +207,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
     const sinMotivo = tareas.find((t) => NOTA[t.avance]?.obligatoria && !t.nota);
     if (sinMotivo) {
       const tarea = reporte.tareas.find((t) => t.clave === sinMotivo.clave);
-      setError(`Falta decir qué se espera en «${tarea?.titulo ?? 'una tarea'}».`);
+      setError(`Falta decir qué se espera en "${tarea?.titulo ?? 'una tarea'}".`);
       return;
     }
     const extras = form.extras.map((x) => ({ proyectoId: x.proyectoId || null, nota: x.nota.trim() })).filter((x) => x.nota);
@@ -236,8 +236,8 @@ function ReporteDialog({ reporte, enviar, onClose }) {
                     <span className="rutina-tarea-titulo">
                       <strong>{t.titulo}</strong>
                       <small>
-                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(' · ')}
-                        {t.anterior && <> · Antes: {etiquetaAvance(t, t.anterior.avance)}</>}
+                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(', ')}
+                        {t.anterior && <>, antes: {etiquetaAvance(t, t.anterior.avance)}</>}
                       </small>
                     </span>
                     <div className="rutina-opciones" role="group" aria-label={`Estado de ${t.titulo}`}>

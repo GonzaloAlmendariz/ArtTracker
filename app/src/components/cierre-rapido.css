@@ -12,6 +12,15 @@
   background: var(--surface-subtle);
 }
 .hoy-rapido-error { margin: 0; padding: 0 var(--space-3) var(--space-2); }
+/* iPad y PC: «Hecho», «Entregado» y «Revisar» miden lo mismo, así fechas y
+   avatares caen en la misma columna en todos los grupos (21 dic). «Revisar»
+   no lleva «⋯»: deja su lugar libre. */
+@media (min-width: 768px) {
+  .hoy-rapido-boton { min-width: calc(10.5 * var(--space-2)); justify-content: center; }
+  .hoy-rapido--sola { padding-inline-end: calc(var(--space-2) + var(--space-1) + var(--size-control-compact)); }
+  .hoy-rapido--sola > .hoy-rapido-boton { height: calc(4 * var(--space-2)); }
+  .hoy-li-rapido .hoy-fila-fecha { min-width: calc(6 * var(--space-2)); text-align: right; }
+}
 /* iPhone (tanda 4): el botón baja a la última línea de la fila, junto al
    aviso de plazo, y el texto usa todo el ancho (antes el proyecto se partía
    en dos líneas por el botón a la derecha). */
@@ -23,6 +32,7 @@
   .hoy-li-rapido > .hoy-rapido { grid-column: -2; grid-row: 2; align-self: end; position: relative; padding-block-end: var(--space-2); }
   .hoy-li-rapido > .hoy-rapido-fecha, .hoy-li-rapido > .hoy-rapido-error { grid-row: auto; }
   .hoy-li-rapido .hoy-rapido { gap: 0; padding-inline-end: var(--space-1); }
+  .hoy-li-rapido .hoy-rapido--sola { padding-inline-end: var(--space-4); }
   /* El aviso (20 px) queda centrado con el botón táctil (44 px) y nunca pasa
      por debajo: se le reserva el ancho de «Entregado» y ⋯; si no cabe, se
      parte en dos líneas. Sin aviso, la fila deja libre la línea del botón. */

@@ -107,7 +107,7 @@ export function rangoDe(params, { ahora = Date.now() } = {}) {
     for (let i = 0; i < 6; i += 1) desde = diaAnterior(desde);
   }
   if (!DIA.test(desde) || Number.isNaN(Date.parse(desde))) return { error: 'desde: usa AAAA-MM-DD.' };
-  if (desde > hasta) return { error: '«desde» va antes de «hasta».' };
+  if (desde > hasta) return { error: '"desde" va antes de "hasta".' };
   const dias = (Date.parse(hasta) - Date.parse(desde)) / 86400000 + 1;
   if (dias > DIAS_MAXIMOS) return { error: `Pide como mucho ${DIAS_MAXIMOS} días.` };
   const pedido = Number.parseInt(params.get('limite') ?? '', 10);

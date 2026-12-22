@@ -68,11 +68,11 @@ test('los temas sugeridos salen de las alertas del proyecto, sin su nombre y com
     { id: 'x1', tipo: 'entregable', prioridad: 'critica', proyectoId: 'a', titulo: 'Entregable vencido: Informe final', detalle: '' },
     { id: 'x2', tipo: 'proyecto', prioridad: 'alta', proyectoId: 'a', titulo: 'Fecha final próxima: Proyecto a', detalle: '' },
     { id: 'x3', tipo: 'gobernanza', prioridad: 'alta', proyectoId: 'a', titulo: 'Coordinación sin asignar: Proyecto a', detalle: '' },
-    { id: 'x4', tipo: 'bitacora', prioridad: 'media', proyectoId: 'a', titulo: 'Seguimiento abierto en bitácora', detalle: 'Proyecto a · Confirmar **muestra** con el cliente' },
+    { id: 'x4', tipo: 'bitacora', prioridad: 'media', proyectoId: 'a', titulo: 'Seguimiento abierto en bitácora', detalle: 'Proyecto a, Confirmar **muestra** con el cliente' },
     { id: 'x5', tipo: 'riesgo', prioridad: 'media', proyectoId: 'a', titulo: 'Riesgo expuesto: Retraso de campo', detalle: '' },
     { id: 'x6', tipo: 'actividad', prioridad: 'media', proyectoId: 'a', titulo: '2 macros o micros fuera de fecha', detalle: '' },
     { id: 'x7', tipo: 'carga', prioridad: 'critica', proyectoId: null, titulo: 'Sobrecarga semanal: Ana', detalle: '' },
-    { id: 'x8', tipo: 'entregable', prioridad: 'alta', proyectoId: 'b', titulo: 'Entregable próximo · Base', detalle: '' },
+    { id: 'x8', tipo: 'entregable', prioridad: 'alta', proyectoId: 'b', titulo: 'Entregable próximo, Base', detalle: '' },
   ];
   const temas = temasSugeridosPorProyecto(datos([proyecto('a'), proyecto('b')]), HOY, { atenciones });
   const deA = temas.get('a');

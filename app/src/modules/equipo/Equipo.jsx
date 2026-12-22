@@ -157,7 +157,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
         </div>
         {todas.length > 0 && <div className="equipo-work-distribution">
           <PillApilada partes={distribucion} size="compact"
-            titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
+            titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas, ${conteo('en_curso')} en curso, ${conteo('pendiente')} pendientes`} />
           {/* La barra es el estado de sus actividades, no la carga: sin esta
               línea, toda gris se leía como «sobrecarga apagada». */}
           <small className="equipo-work-leyenda tnum" aria-hidden="true">
@@ -166,7 +166,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
               conteo('hecha') > 0 && `${conteo('hecha')} ${conteo('hecha') === 1 ? 'hecha' : 'hechas'}`,
               conteo('en_curso') > 0 && `${conteo('en_curso')} en curso`,
               conteo('pendiente') > 0 && `${conteo('pendiente')} ${conteo('pendiente') === 1 ? 'pendiente' : 'pendientes'}`,
-            ].filter(Boolean).join(' · ')}
+            ].filter(Boolean).join(', ')}
           </small>
         </div>}
         {medible ? (
@@ -197,8 +197,8 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
       {largas.length > 0 && (
         <p className="equipo-carga-pista">
           {largas.length === 1
-            ? <>«{largas[0].nombre}» cuenta como jornada completa cada día. Si solo se sigue, baja su esfuerzo en el Plan.</>
-            : <>{largas.map((m) => `«${m.nombre}»`).join(' y ').replace(/ y (?=.* y )/g, ', ')} cuentan como jornada completa cada día. Si solo se siguen, baja su esfuerzo en el Plan.</>}
+            ? <>"{largas[0].nombre}" cuenta como jornada completa cada día. Si solo se sigue, baja su esfuerzo en el Plan.</>
+            : <>{largas.map((m) => `"${m.nombre}"`).join(' y ').replace(/ y (?=.* y )/g, ', ')} cuentan como jornada completa cada día. Si solo se siguen, baja su esfuerzo en el Plan.</>}
         </p>
       )}
       <ul className="equipo-tareas">
@@ -285,7 +285,7 @@ function metaDirectorio(responsables) {
   const partes = [];
   if (activos > 0) partes.push(`${activos} ${activos === 1 ? 'activo' : 'activos'}`);
   if (retirados > 0) partes.push(`${retirados} ${retirados === 1 ? 'retirado' : 'retirados'}`);
-  return partes.length ? partes.join(' · ') : null;
+  return partes.length ? partes.join(', ') : null;
 }
 
 function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
@@ -313,7 +313,7 @@ function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, o
                 <button type="button" className={`equipo-mi-equipo ${esMiEquipo ? 'equipo-marca-tu' : ''}`.trim()}
                   aria-pressed={esMiEquipo}
                   aria-label={esMiEquipo ? `${grupo.nombre} es tu equipo. Quitar la marca` : `Marcar ${grupo.nombre} como mi equipo`}
-                  title={esMiEquipo ? 'Tu equipo: se usa en los filtros «Mi equipo». Clic para quitar la marca' : 'Usar este grupo en los filtros «Mi equipo»'}
+                  title={esMiEquipo ? 'Tu equipo: se usa en los filtros "Mi equipo". Clic para quitar la marca' : 'Usar este grupo en los filtros "Mi equipo"'}
                   onClick={() => onMiEquipo(esMiEquipo ? null : grupo)}>
                   {esMiEquipo ? 'Tu equipo' : 'Mi equipo'}
                 </button>
@@ -415,7 +415,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
             operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
             operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
             operativas.compromisos && contar(operativas.compromisos, 'compromiso de bitácora', 'compromisos de bitácora'),
-          ].filter(Boolean).join(' · ');
+          ].filter(Boolean).join(', ');
           const sePuedeRetirar = operativas.total === 0;
           const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
           const esYo = perfil.yo?.id === persona.id;
@@ -433,7 +433,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                         <strong>{persona.nombre}</strong>
                       </button>
                     ) : <strong>{persona.nombre}</strong>}
-                    {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
+                    {esYo && <em className="equipo-marca-tu" title='Eres tú: se usa en los filtros "Yo" y "Mi equipo"'>Tú</em>}
                     {/* Retiro (U28): ya no es una columna; el estado va junto al
                         nombre y el motivo para no retirar, en el botón Retirar. */}
                     {retirada && <em className="equipo-marca-retirado" title={`${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial`}>Retirado</em>}
@@ -481,10 +481,10 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 {comprometidos.length > 0 && (
                   <em
                     className={vencidosDe(comprometidos).length ? 'equipo-badge-vencido' : 'equipo-badge-compromiso'}
-                    title={comprometidos.map((item) => `${item.fecha ? `${fmtCorto(item.fecha)} · ` : 'sin fecha · '}${item.etiqueta}`).join('\n')}
+                    title={comprometidos.map((item) => `${item.fecha ? `${fmtCorto(item.fecha)}, ` : 'sin fecha, '}${item.etiqueta}`).join('\n')}
                   >
                     {comprometidos.length} {comprometidos.length === 1 ? 'compromiso' : 'compromisos'}
-                    {vencidosDe(comprometidos).length > 0 && ` · ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
+                    {vencidosDe(comprometidos).length > 0 && `, ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
                   </em>
                 )}
                 </div>
@@ -494,7 +494,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 {!retirada && (
                   <button type="button" className="equipo-perfil-btn"
                     aria-label={esYo ? `${persona.nombre} deja de estar marcado como tú` : `Marcar a ${persona.nombre} como tú`}
-                    title={esYo ? 'Quitar la marca «Tú»' : 'Eres tú: se usa en los filtros «Yo» y como quien registra reuniones y entradas'}
+                    title={esYo ? 'Quitar la marca "Tú"' : 'Eres tú: se usa en los filtros "Yo" y como quien registra reuniones y entradas'}
                     onClick={() => onSoyYo(esYo ? null : persona)}>
                     {esYo ? 'No soy yo' : 'Soy yo'}
                   </button>
@@ -566,7 +566,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   };
   const elegirYo = (persona) => cambiarPerfil(
     { responsableId: persona?.id ?? '' },
-    persona ? `Marcaste a ${persona.nombre} como tú. «Yo» ya filtra lo suyo.` : 'Ningún integrante está marcado como tú.',
+    persona ? `Marcaste a ${persona.nombre} como tú. "Yo" ya filtra lo suyo.` : 'Ningún integrante está marcado como tú.',
   );
   const elegirMiEquipo = (grupo) => cambiarPerfil(
     { grupoId: grupo?.id ?? '' },

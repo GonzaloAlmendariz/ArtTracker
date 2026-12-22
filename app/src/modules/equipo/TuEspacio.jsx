@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useStore } from '../../lib/store.jsx';
 import { hoyISO } from '../../lib/domain.js';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
-import { fraseMiDia, GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
+import { GRUPOS_MI_DIA, miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
@@ -24,6 +25,7 @@ const fechaConDia = (iso) => {
   const texto = new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
+const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const ICONO_FILA = { producto: IconEntregable, curso: IconEnCurso, pendiente: IconPendiente, atraso: IconEstadoPorVencer };
 
 function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
@@ -38,9 +40,9 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
           <strong>{item.nombre}</strong>
-          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} /></span>
+          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span>{item.detalle}</span>}</span>
         </span>
-        <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{item.texto}</MarcaEstado>
+        <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{conMayuscula(item.texto)}</MarcaEstado>
       </button>
       {conEntregar && (
         <Button label="Entregar" variant={item.urgente ? 'primary' : 'secondary'} size="sm" className="mi-dia-entregar"
@@ -119,8 +121,8 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                   <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
                 </div>
               )}
-              <section className="panel hoy-principal mi-dia-lista" aria-labelledby="mi-dia-frase">
-                <p id="mi-dia-frase" className="mi-dia-frase">{fraseMiDia(dia)}</p>
+              <section className="panel hoy-principal mi-dia-lista" aria-label="Lo que te toca">
+                <div className="mi-dia-indicadores"><IndicadoresDeGrupos label="Cuánto te toca" grupos={GRUPOS_MI_DIA} porGrupo={dia.grupos} /></div>
                 {GRUPOS_MI_DIA.map((g) => {
                   const items = dia.grupos[g.id];
                   if (!items.length) return null;
@@ -128,7 +130,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                   return (
                     <section key={g.id} className="hoy-grupo" data-grupo={`mi-dia-${g.id}`} aria-label={g.titulo}>
                       <div className="hoy-grupo-cabeza">
-                        <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
+                        <h2 className="hoy-grupo-titulo">{g.titulo}</h2>
                       </div>
                       <ul>
                         {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={conRutinas} />)}

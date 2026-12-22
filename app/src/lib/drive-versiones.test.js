@@ -67,7 +67,7 @@ test('la versión enviada guarda su archivo y avisa si cambió después', () => 
   despues.carpetas[1].archivos[0].modificado = '2026-10-09T09:00:00.000Z';
   const [aviso] = avisosDeArchivos(d.proyectos[0], despues);
   assert.equal(aviso.estado, 'cambio');
-  assert.equal(aviso.texto, '«Informe v1.docx» cambió después de enviarse');
+  assert.equal(aviso.texto, '"Informe v1.docx" cambió después de enviarse');
   assert.equal(aviso.modificadoAhora, '2026-10-09T09:00:00.000Z');
 
   const sinArchivo = structuredClone(lectura);

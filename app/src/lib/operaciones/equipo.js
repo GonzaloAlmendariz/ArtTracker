@@ -46,7 +46,7 @@ export function participaEn(datos, proyecto, personaId) {
 // null si puede; si no, el motivo en una frase.
 export function permisoDelEquipo(datos, personaId, pedido) {
   const op = pedido?.op;
-  if (!OPERACIONES_EQUIPO.includes(op)) return `«${op}» no está entre lo que el equipo puede hacer.`;
+  if (!OPERACIONES_EQUIPO.includes(op)) return `"${op}" no está entre lo que el equipo puede hacer.`;
   if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
   const args = pedido.args ?? {};
   if (op === 'equipo.enviar_reporte') return null;

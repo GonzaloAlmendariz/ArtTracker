@@ -70,8 +70,8 @@ async function main() {
       anotar(r.status !== 200, `sin login, ${ruta} no entrega datos`, `HTTP ${r.status}`);
     }
     const entrar = await pedir('/entrar');
-    if (alAccess(entrar)) anotar(true, 'sin login, Access pide el correo antes de «Entrar»', `HTTP ${entrar.status}`);
-    else anotar(entrar.status === 200 && /Entrar/.test(await entrar.text()), 'sin login, /entrar muestra la pantalla «Entrar»', `HTTP ${entrar.status}`);
+    if (alAccess(entrar)) anotar(true, 'sin login, Access pide el correo antes de "Entrar"', `HTTP ${entrar.status}`);
+    else anotar(entrar.status === 200 && /Entrar/.test(await entrar.text()), 'sin login, /entrar muestra la pantalla "Entrar"', `HTTP ${entrar.status}`);
   }
 
   // Enlace personal → cookie de sesión.

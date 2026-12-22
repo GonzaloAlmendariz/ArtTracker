@@ -19,7 +19,7 @@ export const PASOS_PRIMERA_ENTRADA = Object.freeze([
   },
   {
     titulo: 'Dónde ver las observaciones',
-    texto: 'Cuando una versión vuelve con observaciones, aparece en «Hoy» y en Novedades; dentro del producto, punto por punto.',
+    texto: 'Cuando una versión vuelve con observaciones, aparece en "Hoy" y en Novedades; dentro del producto, punto por punto.',
   },
 ]);
 

@@ -148,7 +148,7 @@ export default function PruebaEquipo() {
               <EmptyState
                 Icon={IconEquipo}
                 title="Todavía nadie está en prueba"
-                description="Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › «Quiénes prueban primero»; la sugerencia es dos personas durante dos semanas."
+                description='Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › "Quiénes prueban primero"; la sugerencia es dos personas durante dos semanas.'
               />
             </ViewRegion>
           ) : (

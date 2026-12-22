@@ -64,7 +64,7 @@ export function aplicarAtajoGuardar(raiz) {
   const accion = boton.textContent.trim();
   if (campo) {
     campo.focus();
-    return { resultado: 'falta', texto: `Falta completar «${rotuloDe(campo)}» para «${accion}».` };
+    return { resultado: 'falta', texto: `Falta completar "${rotuloDe(campo)}" para "${accion}".` };
   }
-  return { resultado: 'falta', texto: `Todavía no se puede «${accion}»: revisa los datos del formulario.` };
+  return { resultado: 'falta', texto: `Todavía no se puede "${accion}": revisa los datos del formulario.` };
 }

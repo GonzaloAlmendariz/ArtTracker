@@ -269,7 +269,7 @@ test('compromisosHorizonte suma la fecha final y los controles Pulso como fechas
   assert.equal(vencido.id, 'planificacion');
   assert.equal(vencido.clave, true);
   assert.equal(vencido.responsableId, 'r-ana');
-  assert.equal(vencido.nombre, 'Control · Planificación inicial');
+  assert.equal(vencido.nombre, 'Control: Planificación inicial');
   // Control abierto sin responsable: próximo, sin responsable inventado.
   const campo = horizonte.proximos.find((i) => i.kind === 'control');
   assert.equal(campo.id, 'campo');

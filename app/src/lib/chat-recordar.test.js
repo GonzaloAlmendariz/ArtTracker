@@ -42,7 +42,7 @@ test('frases: lista de nombres, para cuándo, novedad y aviso del día', () => {
   const r = leerRecordatorio('/recordar @[Ulises](persona:u) @[Forms](entregable:p1/e1)', { datos });
   const [n] = novedadesDeRecordatorio({ recordatorio: r, mensaje: { id: 'm1' }, autor: 'Gonzalo', datos, canalRuta: '/equipo/chat', en: '2026-12-21T10:00:00Z' });
   assert.equal(n.texto, 'Gonzalo te recuerda');
-  assert.equal(n.detalle, 'Forms · para el 22 de diciembre');
+  assert.equal(n.detalle, 'Forms, para el 22 de diciembre');
   assert.equal(n.proyecto, 'Encuesta');
   assert.equal(textoDelDia(r, '2026-12-22', new Map([['u', 'Ulises Rodas']])), 'Vence hoy: @[Ulises Rodas](persona:u) @[Forms](entregable:p1/e1)');
   assert.equal(textoDelDia(r, '2026-12-23'), null);

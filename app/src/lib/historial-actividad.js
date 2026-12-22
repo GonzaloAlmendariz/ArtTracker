@@ -155,7 +155,7 @@ export function lineasDeHistorial(actividad, { nombrePersona = (id) => id, fmtFe
       partes.push({ etiqueta: 'Hora límite', antes: momento(de('momento')), ahora: momento(a('momento')) });
     }
     if (porCampo.has('espera')) partes.push({ etiqueta: 'Espera', antes: de('espera') ?? 'sin espera', ahora: a('espera') ?? 'sin espera' });
-    if (porCampo.has('nombre')) partes.push({ etiqueta: 'Nombre', antes: `«${de('nombre')}»`, ahora: `«${a('nombre')}»` });
+    if (porCampo.has('nombre')) partes.push({ etiqueta: 'Nombre', antes: `"${de('nombre')}"`, ahora: `"${a('nombre')}"` });
     return {
       cuando: entrada.cuando,
       autor: entrada.autorId ? nombrePersona(entrada.autorId) : null,

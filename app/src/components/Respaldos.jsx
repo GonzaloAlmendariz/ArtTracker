@@ -126,7 +126,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
         <div className="rec-assurance" role="note">
           <IconControl aria-hidden="true" />
           <span><strong>Recuperación protegida.</strong> ArtTracker revisa cada respaldo antes de mostrarlo y guarda los datos actuales antes de restaurar.</span>
-          <span className="rec-retention tnum">14 respaldos diarios · 5 copias previas</span>
+          <span className="rec-retention tnum">14 respaldos diarios, 5 copias previas</span>
         </div>
 
         {!recuperacionDisponible && (

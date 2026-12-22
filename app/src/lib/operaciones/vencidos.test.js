@@ -40,7 +40,7 @@ test('vencidos.resolver: vista previa por actividad y sin tocar datos', () => {
   assert.equal(vista.detalle.length, 3);
   assert.match(vista.detalle[0], /como hecha$/);
   assert.match(vista.detalle[1], /60 días más tarde .*\(Acordado por correo\)$/);
-  assert.match(vista.detalle[2], /«ya no aplica» \(El cliente lo retiró\)$/);
+  assert.match(vista.detalle[2], /"ya no aplica" \(El cliente lo retiró\)$/);
   assert.equal(listarVencidos(d, { hoy: HOY }).total, listarVencidos(datos(), { hoy: HOY }).total);
 });
 
@@ -101,7 +101,7 @@ test('vencidos.resolver: con entregables pendientes pide cerrarEntregables y no 
   assert.equal(ok.datos[conEntregable.tipo === 'micro' ? 'micros' : 'macros'].find((a) => a.id === conEntregable.id).estado, 'hecha');
 });
 
-test('vencidos.resolver: «ya no aplica» marca sus entregables sin darlos por entregados', () => {
+test('vencidos.resolver: "ya no aplica" marca sus entregables sin darlos por entregados', () => {
   const d = datos();
   const conEntregable = listarVencidos(d, { hoy: HOY }).items.find((i) => i.entregablesPendientes.length);
   const pedido = resolver([{ tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica', motivo: 'Lo retiró el cliente' }]);

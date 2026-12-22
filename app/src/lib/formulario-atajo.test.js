@@ -48,7 +48,7 @@ test('con el botón apagado, lleva el foco al campo que falta y lo dice', () => 
   const r = aplicarAtajoGuardar(raiz([texto, proyecto], [guardar]));
   assert.equal(guardar.clics, 0);
   assert.equal(proyecto.enfocado, true, 'el obligatorio va antes que el primer vacío');
-  assert.equal(r.texto, 'Falta completar «Proyecto» para «Registrar entrada».');
+  assert.equal(r.texto, 'Falta completar "Proyecto" para "Registrar entrada".');
 });
 
 test('sin obligatorios declarados, el primer campo vacío', () => {

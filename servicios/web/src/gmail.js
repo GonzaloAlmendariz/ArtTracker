@@ -89,7 +89,7 @@ export async function empezarConexionGmail(request, env, bucket, usuario, { ahor
   return { url: url.href, cookie: cookieGmail(nonce) };
 }
 
-const OTRA_VEZ = 'Vuelve a pulsar «Conectar Gmail» en Ajustes.';
+const OTRA_VEZ = 'Vuelve a pulsar "Conectar Gmail" en Ajustes.';
 
 // GET /api/gmail/conectar/vuelta?code&state → { ok, cuenta } o { error }.
 export async function terminarConexionGmail(request, env, bucket, { fetchImpl = fetch, ahora = Date.now() } = {}) {
@@ -120,7 +120,7 @@ export async function terminarConexionGmail(request, env, bucket, { fetchImpl = 
   const datos = await r.json().catch(() => ({}));
   if (!r.ok) return { error: 'Google no aceptó el canje del permiso. Revisa el secreto GOOGLE_CLIENT_SECRET y la dirección de vuelta del cliente.' };
   if (!String(datos.scope ?? '').split(/\s+/).includes(ALCANCE_GMAIL)) {
-    return { error: 'Falta el permiso de Gmail: al conectar, marca la casilla «Enviar correos electrónicos en tu nombre».' };
+    return { error: 'Falta el permiso de Gmail: al conectar, marca la casilla "Enviar correos electrónicos en tu nombre".' };
   }
   const anterior = await conexionGmail(bucket);
   const refreshToken = typeof datos.refresh_token === 'string' && datos.refresh_token ? datos.refresh_token : anterior?.refreshToken;

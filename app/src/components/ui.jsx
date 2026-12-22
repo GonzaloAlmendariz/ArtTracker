@@ -18,6 +18,8 @@ import {
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
 import { ISOTIPO } from '../lib/marca.js';
 import { colorPintado } from '../lib/colorProyecto.js';
+import { useStoreOpcional } from '../lib/store.jsx';
+import { tonoDePersona } from '../lib/tono-persona.js';
 import { usePixelesDe } from './pixeles-de-persona.js';
 import { DibujoPixeles } from '../modules/chat/Avatar.jsx';
 
@@ -28,17 +30,20 @@ export function abrirEnlace(url) {
   else window.open(url, '_blank', 'noopener');
 }
 
-// La persona: sus iniciales sobre el tono de su rol. Con `dibujo`, el avatar
-// que dibujó en el chat (si tiene). Dueño, 20 dic: en el calendario y el árbol
-// van las iniciales, que entran en cualquier espacio; el dibujo va en los
-// detalles y en el cronograma, donde hay sitio.
-export function Avatar({ resp, title, dibujo = false }) {
+// La persona: el avatar que dibujó en el chat o, si no tiene, sus iniciales
+// sobre un tono propio, el mismo del cronograma (dueño, 22 dic: «GA» y «GO» se
+// confundían). Con `dibujo={false}` van solo las iniciales: así se ven en el
+// calendario y el árbol (dueño, 20 dic), que tienen poco sitio.
+export function Avatar({ resp, title, dibujo = true }) {
   const rol = ROL_LABEL[resp.rol] ? resp.rol : 'sin_definir';
   const pixelesDe = usePixelesDe();
   const px = dibujo ? pixelesDe(resp.id) : null;
+  const indice = useStoreOpcional()?.data?.responsables?.findIndex((r) => r.id === resp.id) ?? -1;
+  const conTono = !px && indice >= 0;
   return (
     <span
-      className={`avatar avatar--rol-${rol} ${px ? 'avatar--dibujo' : ''}`.trim()}
+      className={`avatar avatar--rol-${rol} ${px ? 'avatar--dibujo' : ''}${conTono ? 'avatar--tono' : ''}`.trim()}
+      style={conTono ? { '--persona-tono': tonoDePersona(indice) } : undefined}
       title={title ?? `${resp.nombre}, ${ROL_LABEL[rol]}`}
     >
       {px ? <DibujoPixeles px={px} /> : resp.iniciales}
@@ -63,14 +68,13 @@ export function ModuleHeading({ eyebrow, title, description, Icon, className = '
 // objeto (código y nombre del proyecto, con su color); título = la sección.
 // A la derecha, como mucho una línea de estado y una acción principal. Los
 // indicadores no van aquí: son la primera región de la superficie.
-// Un meta de texto «a · b · c» se dibuja como cifras: cada tramo es una
-// cifra y, si empieza con número, ese número va destacado.
+// Un meta de texto que es solo conteos ("3 abiertas, 2 cerradas") se dibuja
+// como cifras: cada tramo, con su número destacado.
 export function metaComoCifras(meta) {
-  if (typeof meta !== 'string' || !meta.includes(' · ')) return meta;
-  const items = meta.split(' · ').map((tramo) => {
-    const m = tramo.match(/^([\d.,]+%?(?:\s+de\s+[\d.,]+)?)\s+(.+)$/);
-    return m ? { valor: m[1], etiqueta: m[2] } : { etiqueta: tramo };
-  });
+  if (typeof meta !== 'string' || !meta.includes(', ')) return meta;
+  const tramos = meta.split(', ').map((tramo) => tramo.match(/^([\d.,]+%?(?:\s+de\s+[\d.,]+)?)\s+(.+)$/));
+  if (!tramos.every(Boolean)) return meta;
+  const items = tramos.map((m) => ({ valor: m[1], etiqueta: m[2] }));
   return <Cifras items={items} />;
 }
 
@@ -554,7 +558,7 @@ export function HeatmapTable({ caption, children, className = '' }) {
 export function ChipRol({ resp }) {
   return (
     <span className={`chip chip--rol-${resp.rol}`}>
-      {resp.iniciales} · {ROL_LABEL[resp.rol]}
+      {resp.iniciales}, {ROL_LABEL[resp.rol]}
     </span>
   );
 }

@@ -92,7 +92,7 @@ export default function GanttEntregableInspector({
           <dd>
             {macro || micro ? <>
               <strong>{micro ? micro.nombre : macro.nombre}</strong>
-              <span>{[micro ? `Micro de la macro «${macro?.nombre ?? 'sin macro'}»` : 'Macro', etapa ? `fase «${etapa.nombre}»` : null].filter(Boolean).join(', ')}</span>
+              <span>{[micro ? `Micro de la macro "${macro?.nombre ?? 'sin macro'}"` : 'Macro', etapa ? `fase "${etapa.nombre}"` : null].filter(Boolean).join(', ')}</span>
             </> : <strong>Sin actividad vinculada</strong>}
           </dd>
         </div>

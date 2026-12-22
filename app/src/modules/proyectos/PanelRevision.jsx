@@ -85,7 +85,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const plazoEquipo = ciclo.fase === 'comentarios' && verificar?.plazo ? `El equipo lo corrige hasta ${diaEnFrase(verificar.plazo, hoy)}` : null;
   const detalleEstado = ciclo.fase === 'comentarios' ? plazoEquipo
     : [rondas.length > 1 && `Versión ${rondas.length}`, llegoTarde && textoPuntualidad(puntualidad),
-      ciclo.fase === 'listo' && ultima && !ultima.llegoSinHora && fueraDeHorario(ultima.enviadoEn) && TEXTO_FUERA_DE_HORARIO].filter(Boolean).join(' · ') || null;
+      ciclo.fase === 'listo' && ultima && !ultima.llegoSinHora && fueraDeHorario(ultima.enviadoEn) && TEXTO_FUERA_DE_HORARIO].filter(Boolean).join(', ') || null;
 
   return (
     <section className="revision-panel" aria-label={`Revisión de ${nombre}`} data-fase={ciclo.fase}>
@@ -144,7 +144,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                         aria-label={`${observacion.texto}: ${resuelta ? 'resuelta' : 'por verificar'}`}>
                         <Icono aria-hidden="true" />
                         <span>{observacion.texto}</span>
-                        <small>{resuelta ? 'Resuelta' : atendida ? `Por verificar · ${atendida}` : 'Por verificar'}</small>
+                        <small>{resuelta ? 'Resuelta' : atendida ? `Por verificar, ${atendida}` : 'Por verificar'}</small>
                       </button>
                     ) : (
                       <span className="revision-panel-observacion">

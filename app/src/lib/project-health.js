@@ -132,7 +132,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   if (Math.max(penalizacionVencimientos, penalizacionBrecha) > 0) {
     const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'compromiso vencido' : 'compromisos vencidos'}`;
     agregarFactor(factores, {
-      id: 'ejecucion', label: 'Ejecución frente al plan',
+      id: 'ejecucion', label: 'Va por detrás del plan',
       valor: avance.esperado === null ? `${vencimientos} vencidos` : `−${avance.brecha} pp`,
       penalizacion: Math.max(penalizacionVencimientos, penalizacionBrecha),
       detalle: avance.esperado === null
@@ -143,14 +143,14 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   }
 
   agregarFactor(factores, {
-    id: 'plazo', label: 'Plazo contractual', valor: diasPlazo == null ? 'Sin fecha' : diasPlazo,
+    id: 'plazo', label: 'Fecha final vencida', valor: diasPlazo == null ? 'Sin fecha' : diasPlazo,
     penalizacion: diasPlazo != null && diasPlazo < 0 ? Math.min(30, 20 + Math.abs(diasPlazo) / 2) : 0,
     detalle: `${Math.abs(diasPlazo ?? 0)} ${Math.abs(diasPlazo ?? 0) === 1 ? 'día' : 'días'} fuera del cierre previsto.`,
     accion: planRecuperacion('plazo').accion,
   });
 
   agregarFactor(factores, {
-    id: 'riesgos', label: 'Exposición de riesgos', valor: riesgosAltos.length,
+    id: 'riesgos', label: 'Riesgos altos abiertos', valor: riesgosAltos.length,
     penalizacion: Math.min(20, riesgosAltos.length * 10),
     detalle: `${riesgosAltos.length} ${riesgosAltos.length === 1 ? 'riesgo alto permanece abierto' : 'riesgos altos permanecen abiertos'}.`,
     accion: planRecuperacion('riesgos').accion,
@@ -165,16 +165,16 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     detalle: `La fecha final se movió ${postergacionFinal} ${postergacionFinal === 1 ? 'día' : 'días'} frente al plan aprobado.`,
     accion: planRecuperacion('linea-base').accion,
   } : {
-    id: 'linea-base', label: 'Desviación de línea base', valor: lineaBase.maxAtraso,
+    id: 'linea-base', label: 'Fechas atrasadas frente al plan aprobado', valor: lineaBase.maxAtraso,
     penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2 + postergacionFinal * 0.8) : 0,
-    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}; máximo +${lineaBase.maxAtraso} d.`,
+    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}; la mayor, ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}.`,
     accion: planRecuperacion('linea-base').accion,
   });
 
   agregarFactor(factores, {
     id: 'capacidad', label: 'Sobrecarga del equipo', valor: capacidad.maxExceso,
     penalizacion: Math.min(12, capacidad.maxExceso * 2 + Math.max(0, capacidad.personas - 1)),
-    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'responsable participa' : 'responsables participan'} en semanas sobre capacidad; pico +${capacidad.maxExceso} d.`,
+    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'persona tiene' : 'personas tienen'} semanas con más trabajo del que cabe; la mayor, ${capacidad.maxExceso} ${capacidad.maxExceso === 1 ? 'día' : 'días'} de más.`,
     accion: planRecuperacion('capacidad').accion,
   });
 
@@ -187,7 +187,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
 
   const tieneEquipo = (proyecto.responsableIds ?? []).length > 0 || (proyecto.asignaciones ?? []).length > 0;
   agregarFactor(factores, {
-    id: 'gobernanza', label: 'Conducción sin asignar', valor: 0, penalizacion: tieneEquipo ? 0 : 10,
+    id: 'gobernanza', label: 'Sin equipo asignado', valor: 0, penalizacion: tieneEquipo ? 0 : 10,
     detalle: 'El proyecto no tiene un equipo responsable registrado.',
     accion: planRecuperacion('gobernanza').accion,
   });

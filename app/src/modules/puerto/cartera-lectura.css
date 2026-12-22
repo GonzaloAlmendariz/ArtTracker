@@ -16,10 +16,12 @@
 .cartera-medidas[open] > summary { border-bottom: var(--border-width) solid var(--border); }
 .cartera-medidas .coordinacion-medidas { grid-template-rows: none; padding: var(--space-3); gap: var(--space-3); }
 @media (max-width: 1099px) { .cartera-medidas .coordinacion-medidas { grid-template-columns: minmax(0, 1fr); } }
-.cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
-.cartera-frase p { margin: 0; }
-.cartera-frase-titular { font-size: var(--text-section); font-weight: 600; color: var(--text); }
-.cartera-frase-detalle { font-size: var(--text-note); color: var(--text-soft); }
+.cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.cartera-movimientos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-width: 0; }
+.cartera-movimientos-rotulo { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+@media (max-width: 767px) { .cartera-movimientos { width: 100%; padding-top: var(--space-3); border-top: var(--border-width) solid var(--border); } }
+.cartera-avance-texto { display: flex; justify-content: space-between; gap: var(--space-2); }
+.cartera-avance-esperado { color: var(--warn-fg); }
 .cartera-tabla { grid-area: tabla; padding: var(--space-2) 0 0; }
 .cartera-tabla ul, .cartera-fechas ul { list-style: none; margin: 0; padding: 0; }
 .cartera-fila {
@@ -39,6 +41,8 @@ button.cartera-fila { cursor: pointer; }
 button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-tabla li { border-top: 1px solid var(--border); }
+/* La primera de «Trabajo interno» ya tiene la línea de su grupo encima. */
+.cartera-tabla .cartera-frentes li:first-child { border-top: 0; }
 .cartera-cabeza { padding-block: var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
 .cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
 .cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; }

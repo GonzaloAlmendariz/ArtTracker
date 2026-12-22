@@ -126,16 +126,16 @@ export async function terminarConexion(request, env, bucket, { fetchImpl = fetch
   const estado = url.searchParams.get('state') ?? '';
   const codigo = url.searchParams.get('code') ?? '';
   if (!codigo || !estado || cookieDe(request) !== estado || !(await nonceEmitido(env, estado, ahora))) {
-    return { error: 'La conexión venció o se abrió en otro navegador. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+    return { error: 'La conexión venció o se abrió en otro navegador. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   }
   const clave = `${PREFIJO_DRIVE_PENDIENTE}${estado}`;
   const pendiente = await bucket.get(clave);
-  if (!pendiente) return { error: 'Esa conexión ya se usó. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+  if (!pendiente) return { error: 'Esa conexión ya se usó. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   let quien = {};
   try { quien = JSON.parse(await pendiente.text()); } catch { /* sin datos */ }
   // El almacén no borra: se gasta escribiendo una marca que solo puede existir una vez.
   const gastado = await bucket.put(`${clave}.usado`, '1', { onlyIf: new Headers({ 'if-none-match': '*' }) });
-  if (!gastado) return { error: 'Esa conexión ya se usó. Vuelve a pulsar «Conectar Drive» en Ajustes.' };
+  if (!gastado) return { error: 'Esa conexión ya se usó. Vuelve a pulsar "Conectar Drive" en Ajustes.' };
   const origen = quien.origen ?? url.origin;
   const r = await fetchImpl(URL_TOKEN, {
     method: 'POST',
@@ -148,7 +148,7 @@ export async function terminarConexion(request, env, bucket, { fetchImpl = fetch
   if (!r.ok) return { error: 'Google no aceptó el canje del permiso. Revisa el secreto GOOGLE_CLIENT_SECRET y la dirección de vuelta del cliente.' };
   const alcances = String(datos.scope ?? '').split(/\s+/);
   if (!alcances.includes(ALCANCE)) {
-    return { error: 'Falta el permiso de Drive: al conectar, marca la casilla «Ver información sobre tus archivos de Google Drive».' };
+    return { error: 'Falta el permiso de Drive: al conectar, marca la casilla "Ver información sobre tus archivos de Google Drive".' };
   }
   const anterior = await conexionGuardada(bucket);
   const refreshToken = typeof datos.refresh_token === 'string' && datos.refresh_token ? datos.refresh_token : anterior?.refreshToken;
@@ -206,7 +206,7 @@ export function paginaVuelta({ ok, cuenta, error, titulo: tituloPropio, texto: t
   const texto = textoPropio ?? (ok
     ? `Listo: la app ya puede ver los nombres y carpetas de Drive${cuenta ? ` con la cuenta ${cuenta}` : ''}. Nunca lee el contenido de los archivos.`
     : error);
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)} · ArtTracker</title>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)} - ArtTracker</title>
 <style>body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f3f6f2;color:#1f2a24}main{max-width:26rem;padding:2rem;background:#fff;border:1px solid #d9e0da;border-radius:12px}h1{font-size:1.25rem;margin:0 0 .5rem}a{display:inline-block;margin-top:1rem;padding:.6rem 1rem;border-radius:8px;background:#2f5d46;color:#fff;text-decoration:none}</style>
 </head><body><main><h1>${escapar(titulo)}</h1><p>${escapar(texto)}</p><a href="/">Volver a ArtTracker</a></main></body></html>`;
 }

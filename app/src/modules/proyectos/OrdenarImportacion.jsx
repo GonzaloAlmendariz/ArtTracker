@@ -26,16 +26,16 @@ function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, bloqueada, o
     <span className="schedule-ordenar-asa" aria-hidden="true">{(movible || esMicro) && <IconArrastrar />}</span>
     <span className="schedule-ordenar-nombre">
       <strong>{fila.name}</strong>
-      <small>{esMicro ? 'Micro' : 'Macro'}{fila.nueva ? ', agregada aquí' : ''} · {fila.phase}</small>
+      <small>{esMicro ? 'Micro' : 'Macro'}{fila.nueva ? ', agregada aquí' : ''}, {fila.phase}</small>
     </span>
     <Fechas fila={fechas} />
-    <select aria-label={`Dónde va «${fila.name}»`} value={padreKey ?? COMO_MACRO}
+    <select aria-label={`Dónde va "${fila.name}"`} value={padreKey ?? COMO_MACRO}
       disabled={!esMicro && !movible}
       title={esMicro || movible ? undefined : bloqueada ? 'En el proyecto ya tiene micros o tareas que se repiten: queda como macro'
         : demasiadoLargaParaMicro(fila) ? `Dura más de ${MAX_DIAS_MICRO} días hábiles: queda como macro` : undefined}
       onChange={(event) => onMover(fila.key, event.target.value || null)}>
       <option value={COMO_MACRO}>Es macro</option>
-      {destinosValidos.map((g) => <option key={g.macro.key} value={g.macro.key}>{`Micro de «${g.macro.name}»`}</option>)}
+      {destinosValidos.map((g) => <option key={g.macro.key} value={g.macro.key}>{`Micro de "${g.macro.name}"`}</option>)}
     </select>
     {onQuitar ? <button type="button" className="btn-ghost schedule-ordenar-quitar" onClick={() => onQuitar(fila.key)}>Quitar</button> : <span />}
   </div>;

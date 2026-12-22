@@ -34,11 +34,11 @@ export function propuestaDeConformidad(e, proyectoId, fecha, deDonde = '') {
   if (!e || e.noAplica || e.conformidad?.en) return null;
   const conformidad = { op: 'entregable.registrar_conformidad', args: { proyectoId, entregableId: e.id, fecha, ...(deDonde ? { nota: deDonde.slice(0, 300) } : {}) } };
   if (e.estado === 'entregado') {
-    return { ...conformidad, proyectoId, confianza: 'media', razon: `El cliente dio conformidad a «${e.nombre}»` };
+    return { ...conformidad, proyectoId, confianza: 'media', razon: `El cliente dio conformidad a "${e.nombre}"` };
   }
   return {
     op: 'entregable.cambiar_estado', args: { proyectoId, entregableId: e.id, estado: 'entregado' }, proyectoId, confianza: 'media',
-    razon: `El cliente dio conformidad a «${e.nombre}»: se da por entregado`,
+    razon: `El cliente dio conformidad a "${e.nombre}": se da por entregado`,
     acompana: [conformidad],
   };
 }
@@ -200,7 +200,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
     }
     if (CAMPO_CERRADO.test(c.original)) {
       const campo = macroDeCampo(datos, c.proyectoId, fecha);
-      if (campo) propuestas.push({ op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: campo.id }, linea: c.original, proyectoId: c.proyectoId, confianza: 'media', razon: `Se cerró el campo: «${campo.nombre}»` });
+      if (campo) propuestas.push({ op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: campo.id }, linea: c.original, proyectoId: c.proyectoId, confianza: 'media', razon: `Se cerró el campo: "${campo.nombre}"` });
     }
     const refs = referencias(linea);
     const actividades = refs.filter((r) => r.clase === 'macro' || r.clase === 'micro');
@@ -218,7 +218,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
           propuestas.push({
             op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` },
             linea: c.original, proyectoId: c.proyectoId, confianza: 'alta',
-            razon: `Nueva fecha para «${act.nombre}»: ${nueva}`, marcaMover: `${clase}:${act.id}`,
+            razon: `Nueva fecha para "${act.nombre}": ${nueva}`, marcaMover: `${clase}:${act.id}`,
           });
         }
       }
@@ -303,7 +303,7 @@ export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto
     const r = aplicar(estado, pedido, ctx);
     if (!r.ok) { descartadas.push({ ...pedido, errores: r.errores }); continue; }
     r.creados.filter((c) => c.coleccion === 'bitacora').forEach((c) => notasCreadas.set(c.proyectoId, { id: c.id, indice }));
-    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: avisosFecha.length ? 'media' : 'alta', razon: avisosFecha.length ? avisosFecha.join(' · ') : 'Registrar lo escrito como nota', marcada: true });
+    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: avisosFecha.length ? 'media' : 'alta', razon: avisosFecha.length ? avisosFecha.join(', ') : 'Registrar lo escrito como nota', marcada: true });
     estado = r.datos;
     indice += 1;
   }

@@ -1157,7 +1157,7 @@ export function derivarEventosCalendario(data) {
         todoElDia: true,
         proyectoId: proyecto.id,
         responsableIds: responsablesDeEntregable(entregable),
-        descripcion: `Entregable · ${proyecto.nombre}`,
+        descripcion: `Entregable de ${proyecto.nombre}`,
         color: proyecto.color,
         estado: entregable.estado,
         ...(entregable.clase === 'cliente' ? { alCliente: true } : {}),
@@ -1213,7 +1213,7 @@ export function derivarEventosCalendario(data) {
       proyectoId: macro.proyectoId,
       responsableIds: responsablesDeActividad(macro),
       descripcion: entregables.length
-        ? `Macro del cronograma · ${entregables.length} ${entregables.length === 1 ? 'entregable vinculado' : 'entregables vinculados'}`
+        ? `Macro del cronograma, ${entregables.length} ${entregables.length === 1 ? 'entregable vinculado' : 'entregables vinculados'}`
         : 'Macro del cronograma',
       color: colorProyecto(macro.proyectoId),
       estado: macro.estado,
@@ -1247,7 +1247,7 @@ export function derivarEventosCalendario(data) {
       proyectoId: micro.proyectoId,
       responsableIds: responsablesDeActividad(micro),
       descripcion: entregables.length
-        ? `Micro del cronograma · ${entregables.length} ${entregables.length === 1 ? 'entregable vinculado' : 'entregables vinculados'}`
+        ? `Micro del cronograma, ${entregables.length} ${entregables.length === 1 ? 'entregable vinculado' : 'entregables vinculados'}`
         : 'Micro del cronograma',
       color: colorProyecto(micro.proyectoId),
       estado: micro.estado,

@@ -51,7 +51,7 @@ const minutosTrigger = (minutos) => {
 };
 
 export function generarCalendarioICS(eventos, {
-  nombre = 'ArtTracker · Agenda operativa',
+  nombre = 'ArtTracker, Agenda operativa',
   ahora = new Date(),
   proyectos = [],
   responsables = [],

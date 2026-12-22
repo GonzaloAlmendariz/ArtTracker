@@ -42,7 +42,7 @@ test('una versión mandada por el equipo llega a coordinación, nunca a quien la
   const despues = base({ rondas: [{ n: 1, enviadoEn: EN, enviadoPor: 'r1' }] });
   const n = novedadesDelCambio(antes, despues, { autor: { personaId: 'r1', rol: 'equipo' }, en: EN });
   assert.deepEqual(n.map((x) => [x.para, x.tipo]), [[PARA_COORDINACION, 'para_revisar']]);
-  assert.equal(n[0].texto, 'Ana mandó «Informe» para revisar');
+  assert.equal(n[0].texto, 'Ana mandó "Informe" para revisar');
   // Si lo hace coordinación, no se avisa a sí misma.
   assert.equal(novedadesDelCambio(antes, despues, coordinacion).length, 0);
 });
@@ -106,11 +106,11 @@ test('agrupar por día con Hoy y Ayer', () => {
 
 test('el resumen del día: asunto, saludo, enlaces y vacío', () => {
   const d = base({ fecha: '2026-12-01' });
-  const r = resumenDelDia(d, { personaId: 'r1', nombre: 'Ana Ruiz', hoy: '2026-12-15', urlApp: 'https://app.ejemplo.org/', novedades: [{ texto: 'Te asignaron «X»', ruta: '/a', proyecto: 'Estudio Alfa' }] });
+  const r = resumenDelDia(d, { personaId: 'r1', nombre: 'Ana Ruiz', hoy: '2026-12-15', urlApp: 'https://app.ejemplo.org/', novedades: [{ texto: 'Te asignaron "X"', ruta: '/a', proyecto: 'Estudio Alfa' }] });
   assert.equal(r.vacio, false);
   assert.match(r.asunto, /1 pendiente y 1 novedad/);
   assert.match(r.texto, /Hola, Ana\./);
-  assert.match(r.texto, /Con atraso: «Informe»/);
+  assert.match(r.texto, /Con atraso: "Informe"/);
   assert.match(r.html, /href="https:\/\/app\.ejemplo\.org\/a"/);
   const vacio = resumenDelDia(base({ fecha: '2026-12-30' }), { personaId: 'r1', hoy: '2026-12-15' });
   assert.equal(vacio.vacio, true);

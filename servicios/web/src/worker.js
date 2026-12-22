@@ -471,7 +471,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
       if (!r.ok) return error(r.error, r.estado);
       await registrarAcceso(env, usuario, {
         accion: 'clave_creada', objetivo: { tipo: 'clave', id: r.datos.id },
-        resumen: `Clave de API «${r.datos.nombre}» (${r.datos.alcance.join(', ')})`,
+        resumen: `Clave de API "${r.datos.nombre}" (${r.datos.alcance.join(', ')})`,
       });
       return json({ ok: true, clave: r.clave, datos: r.datos }, 201);
     }
@@ -479,7 +479,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     if (revocar && metodo === 'POST') {
       const r = await revocarClave(bucketDe(env), decodeURIComponent(revocar[1]));
       if (!r.ok) return error(r.error, r.estado);
-      await registrarAcceso(env, usuario, { accion: 'clave_revocada', objetivo: { tipo: 'clave', id: r.datos.id }, resumen: `Revocó la clave «${r.datos.nombre}»` });
+      await registrarAcceso(env, usuario, { accion: 'clave_revocada', objetivo: { tipo: 'clave', id: r.datos.id }, resumen: `Revocó la clave "${r.datos.nombre}"` });
       return json({ ok: true, datos: r.datos });
     }
     return error('Método no permitido.', 405);
@@ -610,7 +610,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   if (ruta === '/api/sesiones' || ruta === '/api/sesiones/cerrar') {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
-    if (!googleActivo(env)) return error('«Entrar con Google» no está configurado.', 404);
+    if (!googleActivo(env)) return error('"Entrar con Google" no está configurado.', 404);
     const bucket = bucketDe(env);
     if (ruta === '/api/sesiones' && metodo === 'GET') {
       const datos = (await datosDe(bucket))?.datos ?? null;
@@ -662,7 +662,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
       if (!r.ok) return error(r.error, 400);
       await registrarAcceso(env, usuario, {
         accion: 'enlace_creado', objetivo: { tipo: 'enlace', id: r.enlace.id },
-        resumen: `Enlace de ${r.enlace.editor ? 'edición' : 'consulta'} para «${r.enlace.nombre}»`,
+        resumen: `Enlace de ${r.enlace.editor ? 'edición' : 'consulta'} para "${r.enlace.nombre}"`,
       });
       return json({ ok: true, enlace: r.enlace, url: `${new URL(request.url).origin}/entrar#${r.token}` }, 201);
     }
@@ -670,7 +670,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     if (revocar && metodo === 'POST') {
       const r = await revocarEnlace(bucketDe(env), decodeURIComponent(revocar[1]));
       if (!r.ok) return error(r.error, 404);
-      await registrarAcceso(env, usuario, { accion: 'enlace_revocado', objetivo: { tipo: 'enlace', id: r.enlace.id }, resumen: `Revocó el enlace de «${r.enlace.nombre}»` });
+      await registrarAcceso(env, usuario, { accion: 'enlace_revocado', objetivo: { tipo: 'enlace', id: r.enlace.id }, resumen: `Revocó el enlace de "${r.enlace.nombre}"` });
       return json({ ok: true, enlace: r.enlace });
     }
     return error('Método no permitido.', 405);
@@ -693,7 +693,7 @@ async function sesion(request, env, ruta, { fetchImpl } = {}) {
     return json({ ok: true }, 200, { 'set-cookie': cerrarSesion() });
   }
   if (ruta === '/api/entrar-google') {
-    if (!googleActivo(env)) return error('«Entrar con Google» no está configurado.', 404);
+    if (!googleActivo(env)) return error('"Entrar con Google" no está configurado.', 404);
     const bucket = bucketDe(env);
     const leerDatos = async () => (await datosDe(bucket))?.datos ?? null;
     const r = await entrarConGoogle(request, env, bucket, leerDatos, fetchImpl ? { fetchImpl } : {});

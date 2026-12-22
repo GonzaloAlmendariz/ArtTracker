@@ -106,7 +106,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
     aplicarConDeshacer({
       toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'espera-llego',
       cambio: mut.llegoLaRespuesta({ kind: item.kind, id: item.actividadId, fecha: hoy }),
-      mensaje: `Llegó la respuesta${item.de ? ` de ${item.de}` : ''}: «${item.destraba}» sigue su curso`,
+      mensaje: `Llegó la respuesta${item.de ? ` de ${item.de}` : ''}: "${item.destraba}" sigue su curso`,
     });
   };
   const abrir = (item) => {
@@ -146,7 +146,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
           <EmptyState
             Icon={IconSecEsperas}
             title="No esperas nada de nadie"
-            description="Cuando una macro o micro espere a alguien de fuera, falte un insumo o una nota diga «Esperando», aparecerá aquí."
+            description='Cuando una macro o micro espere a alguien de fuera, falte un insumo o una nota diga "Esperando", aparecerá aquí.'
           />
         </ViewRegion>
       ) : (

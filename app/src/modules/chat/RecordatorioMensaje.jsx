@@ -37,7 +37,7 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
     const nombres = listaDeNombres(mios.map((i) => i.nombre).filter(Boolean));
     const fecha = mios.map((i) => i.fecha).filter(Boolean).sort()[0];
     const cuando = fecha ? paraCuando(fecha, hoy) : '';
-    const que = [nombres, cuando].filter(Boolean).join(' · ');
+    const que = [nombres, cuando].filter(Boolean).join(', ');
     return (
       <div className="chat-recordatorio-mio" data-confirmado={confirmaron[yo] ? '' : undefined}>
         <span className="chat-recordatorio-que">

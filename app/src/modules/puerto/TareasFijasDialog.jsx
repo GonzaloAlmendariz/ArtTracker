@@ -53,7 +53,7 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
       toast, mutate,
       cambio: mut.retirarTareaFija(fija.id, hoy),
       colecciones: ['tareasFijas', 'cierresDia'],
-      mensaje: `«${fija.titulo}» ya no se pregunta a ${persona?.nombre ?? 'esta persona'}`,
+      mensaje: `"${fija.titulo}" ya no se pregunta a ${persona?.nombre ?? 'esta persona'}`,
       uniqueID: 'tarea-fija',
     });
   };
@@ -75,14 +75,14 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
               <li key={fija.id} data-editando={form.id === fija.id || undefined}>
                 <span className="tareas-fijas-copia">
                   <strong>{fija.titulo}</strong>
-                  <small>{[textoDiasFija(fija.dias), nombreProyecto(fija.proyectoId), fija.macroId ? `mientras dure «${nombreMacro(fija.macroId) ?? 'su macro'}»` : null].filter(Boolean).join(', ')}</small>
+                  <small>{[textoDiasFija(fija.dias), nombreProyecto(fija.proyectoId), fija.macroId ? `mientras dure "${nombreMacro(fija.macroId) ?? 'su macro'}"` : null].filter(Boolean).join(', ')}</small>
                 </span>
                 <IconButton
-                  label={`Editar «${fija.titulo}»`}
+                  label={`Editar "${fija.titulo}"`}
                   Icon={IconEditar}
                   onClick={() => setForm({ id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '', macroId: fija.macroId ?? '' })}
                 />
-                <IconButton label={`Quitar «${fija.titulo}»`} Icon={IconEliminar} danger onClick={() => quitar(fija)} />
+                <IconButton label={`Quitar "${fija.titulo}"`} Icon={IconEliminar} danger onClick={() => quitar(fija)} />
               </li>
             ))}
           </ul>

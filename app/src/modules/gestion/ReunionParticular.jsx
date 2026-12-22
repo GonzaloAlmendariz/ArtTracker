@@ -346,7 +346,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const faltaParaRegistrar = !tituloValido
     ? 'Escribe el título de la reunión'
     : pendientesSinProyecto.length
-      ? `Selecciona el proyecto de «${pendientesSinProyecto[0].titulo}» o borra sus líneas`
+      ? `Selecciona el proyecto de "${pendientesSinProyecto[0].titulo}" o borra sus líneas`
     : proyectoIds.length === 0
       ? 'Marca el proyecto del que se habla'
       : notas.length === 0

@@ -7,23 +7,23 @@
   gap: var(--space-2) var(--space-4);
   padding: var(--space-1) var(--space-3);
 }
+/* La banda de Esperas. */
 .revision-banda-dia { min-width: 0; display: flex; align-items: center; gap: var(--space-2); margin: 0; min-height: var(--size-control-standard); color: var(--text-soft); font-size: var(--text-note); }
 .revision-banda-dia > svg {
   width: var(--icon-standard); height: var(--icon-standard); flex: none;
   color: var(--success-fg, var(--primary));
 }
-.revision-metricas { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0 0 0 auto; }
+.revision-metricas { display: flex; flex-wrap: wrap; align-items: stretch; margin: 0; }
 .revision-metricas > div {
   min-width: var(--grid-module); display: grid; align-content: center; gap: 1px;
   padding-inline: var(--space-3); border-left: 1px solid var(--border);
 }
+.revision-banda-dia + .revision-metricas { margin-left: auto; }
 .revision-metricas dt { color: var(--text-faint); font-size: var(--text-micro); }
 .revision-metricas dd { margin: 0; font-size: var(--text-note); font-weight: 600; }
 .revision-metricas [data-tono="warn"] dd { color: var(--warn-fg); }
 .revision-metricas [data-tono="danger"] dd { color: var(--danger-fg); }
-/* Los indicadores internos se separan de lo que hay que hacer hoy. */
-.revision-metricas > .revision-indicador { background: var(--surface-2); }
-.revision-metricas > div:not(.revision-indicador) + .revision-indicador { margin-left: var(--space-2); }
+.revision-metricas > div:first-child { padding-left: 0; border-left: 0; }
 
 /* Cada región mide lo que dice (H-3 enmendada, dic 2026): estiradas al alto
    de la pantalla quedaban tres tarjetas casi vacías. Se desplaza la vista. */
@@ -141,7 +141,7 @@
 
 /* En el teléfono los dos indicadores van a todo el ancho bajo la fecha. */
 @media (max-width: 767px) {
-  .revision-metricas { margin-left: 0; flex: 1 1 100%; }
+  .revision-metricas { flex: 1 1 100%; }
   .revision-metricas > div { flex: 1 1 0; }
   /* La barra es plana en el teléfono: las cifras quedaban sueltas bajo la
      fecha, con un filete a la izquierda y medio fondo gris. Van en su caja. */
@@ -150,9 +150,7 @@
     border: 1px solid var(--border); border-radius: var(--radius-card);
     background: var(--surface-paper);
   }
-  .revision-metricas > div { padding-block: var(--space-2); }
-  .revision-metricas > div:first-child { border-left: 0; }
-  .revision-metricas > div:not(.revision-indicador) + .revision-indicador { margin-left: 0; }
+  .revision-metricas > div, .revision-metricas > div:first-child { padding: var(--space-2) var(--space-3); }
   /* Cuatro cifras en una fila de 390 px partían cada rótulo en tres líneas
      («Sin / respuesta / a tiempo»): van en dos filas de dos. */
   .revision-metricas:has(> div:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -164,3 +162,5 @@
   .revision-acciones > button { justify-content: center; }
 }
 
+/* La cuenta queda a la derecha del título también en el teléfono. */
+.revision-page .view-region-head { flex-wrap: nowrap; }

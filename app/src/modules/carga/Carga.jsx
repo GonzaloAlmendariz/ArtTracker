@@ -236,8 +236,8 @@ export default function Carga({
                       </header>
                       <h3 title={sugerencia.tareaNombre}>{sugerencia.tareaNombre}</h3>
                       <p>{esReasignacion
-                        ? <>{responsable?.nombre ?? 'Responsable'} → <strong>{sugerencia.responsableDestinoNombre}</strong> · fechas sin cambio</>
-                        : <>{responsable?.nombre ?? 'Responsable'} · {fmtCorto(sugerencia.original.inicio)}–{fmtCorto(sugerencia.original.fin)} → <strong>{fmtCorto(sugerencia.propuesta.inicio)}–{fmtCorto(sugerencia.propuesta.fin)}</strong></>}</p>
+                        ? <>{responsable?.nombre ?? 'Responsable'} → <strong>{sugerencia.responsableDestinoNombre}</strong>, fechas sin cambio</>
+                        : <>{responsable?.nombre ?? 'Responsable'}, {fmtCorto(sugerencia.original.inicio)}–{fmtCorto(sugerencia.original.fin)} → <strong>{fmtCorto(sugerencia.propuesta.inicio)}–{fmtCorto(sugerencia.propuesta.fin)}</strong></>}</p>
                     </div>
                     <dl className="carga-plan-cifras">
                       <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${contar(sugerencia.desplazamientoDias, 'día', 'días')}`}</dd></div>
@@ -312,7 +312,7 @@ export default function Carga({
                 </strong>
                 <p className="tnum">
                   {detallePropuesta.esReasignacion
-                    ? `${fmtCorto(propuestaPendiente.original.inicio)}–${fmtCorto(propuestaPendiente.original.fin)} · fechas sin cambio`
+                    ? `${fmtCorto(propuestaPendiente.original.inicio)}–${fmtCorto(propuestaPendiente.original.fin)}, fechas sin cambio`
                     : `${fmtCorto(propuestaPendiente.propuesta.inicio)}–${fmtCorto(propuestaPendiente.propuesta.fin)}`}
                 </p>
               </section>

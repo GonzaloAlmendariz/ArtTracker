@@ -79,9 +79,9 @@ function ElementoLista({ texto, etiqueta, onGuardar, onQuitar, onSubir, onBajar 
       <TextInput label={etiqueta} isLabelHidden size="sm" value={valor} onChange={setValor} onBlur={confirmar}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
       <span className="espacio-lista-acciones">
-        {onSubir && <Button label={`Subir «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↑</span>} isDisabled={!onSubir.puede} onClick={onSubir.hacer} />}
-        {onBajar && <Button label={`Bajar «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↓</span>} isDisabled={!onBajar.puede} onClick={onBajar.hacer} />}
-        <Button label={`Quitar «${texto}»`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">×</span>} onClick={onQuitar} />
+        {onSubir && <Button label={`Subir "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↑</span>} isDisabled={!onSubir.puede} onClick={onSubir.hacer} />}
+        {onBajar && <Button label={`Bajar "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↓</span>} isDisabled={!onBajar.puede} onClick={onBajar.hacer} />}
+        <Button label={`Quitar "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">×</span>} onClick={onQuitar} />
       </span>
     </li>
   );
@@ -264,7 +264,7 @@ function SeccionEquipo({ data, espacio, guardar, onCerrar }) {
 function SeccionOrganizacion({ espacio, guardar }) {
   return (
     <Grupo titulo="Nombres">
-      <Fila titulo="Organización" ayuda="En «Realizado por» y en quien confirma.">
+      <Fila titulo="Organización" ayuda='En "Realizado por" y en quien confirma.'>
         <CampoTexto label="Nombre de la organización" valor={espacio.organizacion} onGuardar={(organizacion) => guardar({ organizacion })} />
       </Fila>
       <Fila titulo="Metodología" ayuda="En los controles por etapa e indicadores.">
@@ -400,7 +400,7 @@ function SeccionPlantillas({ data, espacio, guardar, mutate }) {
       <Grupo titulo="Pasos tipo">
         {pasosTipo.length
           ? pasosTipo.map((tipo) => <PasoTipo key={tipo.id} tipo={tipo} mutate={mutate} />)
-          : <span className="espacio-vacio">Se crean desde los pasos de una tarea, con «Guardar como pasos tipo».</span>}
+          : <span className="espacio-vacio">Se crean desde los pasos de una tarea, con "Guardar como pasos tipo".</span>}
       </Grupo>
     </>
   );

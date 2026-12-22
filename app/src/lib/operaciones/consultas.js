@@ -254,14 +254,14 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     ? [[`**${titulo}**${total > items.length ? ` (${items.length} de ${total})` : ''}`, ...items.map((x) => `- ${linea(x)}`)].join('\n')]
     : []);
   const lineas = [
-    `# Resumen de la mañana · ${fechaCorta(hoy)}`,
+    `# Resumen de la mañana, ${fechaCorta(hoy)}`,
     ...seccion('Hoy en la agenda', datos.agendaDeHoy, (e) => `${e.horaInicio ? `${e.horaInicio} ` : ''}${e.titulo}${e.proyectoId ? ` (${proyecto.get(e.proyectoId) ?? ''})` : ''}`, datos.agendaDeHoy.length),
     ...seccion('Atrasado', datos.atrasadas, (a) => `${a.nombre} (${proyecto.get(a.proyectoId) ?? ''}), vencía el ${fechaCorta(a.fin)}`, datos.totales.atrasadas),
     ...seccion('Esperas vencidas', datos.esperasVencidas, (e) => `${e.que ?? 'Respuesta'}${e.de ? ` de ${e.de}` : ''} (${proyecto.get(e.proyectoId) ?? ''}), debía llegar el ${fechaCorta(e.hasta)}`, datos.totales.esperasVencidas),
     ...seccion('Entregas de la semana', datos.entregasDeLaSemana, (e) => `${fechaCorta(e.fecha)}: ${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}, ${(ESTADO_ENTREGABLE_LABEL[e.estado] ?? e.estado).toLowerCase()})`, datos.totales.entregasDeLaSemana),
     ...seccion('Esperando conformidad del cliente', datos.esperandoConformidad, (e) => `${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}), entregado el ${fechaCorta(e.entregadoEl)}`, datos.totales.esperandoConformidad),
     ...seccion('Campo', datos.campo, (c) => `${proyecto.get(c.proyectoId) ?? c.proyecto}: ${lineaDeCampo(c, fechaCorta)}`, datos.totales.campo),
-    ...seccion('Acuerdos recientes', acuerdosRecientes, (n) => `${fechaCorta(n.fecha)} · ${proyecto.get(n.proyectoId) ?? ''}: ${n.extracto}`, acuerdosRecientes.length),
+    ...seccion('Acuerdos recientes', acuerdosRecientes, (n) => `${fechaCorta(n.fecha)}, ${proyecto.get(n.proyectoId) ?? ''}: ${n.extracto}`, acuerdosRecientes.length),
   ];
   const texto = lineas.length > 1 ? lineas.join('\n\n') : `${lineas[0]}\n\nNada atrasado, nada vencido y sin entregas esta semana.`;
   return { ...datos, texto };

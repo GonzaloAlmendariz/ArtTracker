@@ -203,7 +203,7 @@ test('un compromiso de reunión vencido pide atención a su dueño y lleva al ca
       texto: [
         '- [ ] Enviar la base @[Ana](persona:r-1) @[18 ago](fecha:2026-08-18)',
         '- [ ] Testear saltos @[Equipo](responsable:equipo) @[Esta semana](plazo:esta-semana)',
-        '- [ ] Verificar comunicados @[Ana](persona:r-1) @[18 ago](fecha:2026-08-18) @[Listo · 18 ago](estado:listo@2026-08-18)',
+        '- [ ] Verificar comunicados @[Ana](persona:r-1) @[18 ago](fecha:2026-08-18) @[Listo, 18 ago](estado:listo@2026-08-18)',
         '- [ ] Revisar el instrumento sin fecha',
       ].join('\n'),
     }],

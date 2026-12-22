@@ -106,7 +106,7 @@ export async function empezarConexionCalendario(request, env, bucket, usuario, {
   return { url: url.href, cookie: cookieCalendario(nonce) };
 }
 
-const OTRA_VEZ = 'Vuelve a pulsar «Conectar Google Calendar» en Ajustes.';
+const OTRA_VEZ = 'Vuelve a pulsar "Conectar Google Calendar" en Ajustes.';
 
 // GET /api/calendario/conectar/vuelta?code&state → { ok, cuenta } o { error }.
 export async function terminarConexionCalendario(request, env, bucket, { fetchImpl = fetch, ahora = Date.now() } = {}) {
@@ -138,7 +138,7 @@ export async function terminarConexionCalendario(request, env, bucket, { fetchIm
   if (!r.ok) return { error: 'Google no aceptó el canje del permiso. Revisa el secreto GOOGLE_CLIENT_SECRET y la dirección de vuelta del cliente.' };
   const alcances = String(datos.scope ?? '').split(/\s+/);
   if (!alcances.includes(ALCANCE_CALENDARIO)) {
-    return { error: 'Falta el permiso de Calendar: al conectar, marca la casilla «Ver y editar eventos en todos tus calendarios».' };
+    return { error: 'Falta el permiso de Calendar: al conectar, marca la casilla "Ver y editar eventos en todos tus calendarios".' };
   }
   const anterior = await conexionCalendario(bucket);
   const refreshToken = typeof datos.refresh_token === 'string' && datos.refresh_token ? datos.refresh_token : anterior?.refreshToken;

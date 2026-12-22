@@ -44,7 +44,7 @@ const HORA = { type: 'string', format: 'time', description: 'Hora HH:MM, 24 hora
 const TEXTO = (max, descripcion) => ({ type: 'string', minLength: 1, maxLength: max, ...(descripcion ? { description: descripcion } : {}) });
 const IDS = { type: 'array', items: ID, maxItems: 20, description: 'Ids de personas del equipo (opcional).' };
 const TIPO_ACTIVIDAD = { type: 'string', enum: ['macro', 'micro'], description: 'macro: actividad del cronograma; micro: paso de 1 a 4 días dentro de una macro.' };
-const MOTIVO = { type: 'string', maxLength: 200, description: 'Por qué cambia (queda en el historial), p. ej. «Acordado por correo con el cliente».' };
+const MOTIVO = { type: 'string', maxLength: 200, description: 'Por qué cambia (queda en el historial), p. ej. "Acordado por correo con el cliente".' };
 const ENLACE = { type: 'string', maxLength: 600, pattern: '^https?://', description: 'Enlace al correo donde se acordó el cambio (lo pide un cambio al cronograma oficial).' };
 const CONFIRMAR = { type: 'boolean', description: 'true para empezar igual aunque falte la aprobación que esta actividad espera (queda anotado quién confirmó).' };
 const CAMBIOS = { type: 'string', maxLength: MAX_TEXTO_CAMBIOS, description: 'Qué trae esta versión, una idea por línea (queda en su historial de versiones).' };
@@ -66,7 +66,7 @@ const objeto = (properties, required = []) => ({ type: 'object', additionalPrope
 // ── Búsquedas con error claro ──────────────────────────────────────────────
 const proyecto = (d, id, { enCurso = true } = {}) => {
   const hallado = (d.proyectos ?? []).find((p) => p.id === id) ?? falla(`No existe el proyecto ${id}`, 'no_encontrado');
-  if (enCurso && !proyectoOperativo(hallado)) falla(`El proyecto «${hallado.nombre}» está cerrado: no admite cambios`, 'conflicto');
+  if (enCurso && !proyectoOperativo(hallado)) falla(`El proyecto "${hallado.nombre}" está cerrado: no admite cambios`, 'conflicto');
   return hallado;
 };
 const actividad = (d, tipo, id) => (d[tipo === 'macro' ? 'macros' : 'micros'] ?? []).find((a) => a.id === id)
@@ -140,13 +140,13 @@ const definiciones = [
       const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
       return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor });
     },
-    resumen: (a, d) => `Nota de ${a.tipo} en «${nombreDe(proyecto(d, a.proyectoId))}»`,
+    resumen: (a, d) => `Nota de ${a.tipo} en "${nombreDe(proyecto(d, a.proyectoId))}"`,
   },
   {
     nombre: 'reunion.registrar',
     grupo: 'notas',
     titulo: 'Registrar una reunión',
-    descripcion: 'Registra una reunión con una nota por proyecto. Con «titulo» es una reunión particular (con el cliente, con campo); sin título, la reunión de estatus del área.',
+    descripcion: 'Registra una reunión con una nota por proyecto. Con "titulo" es una reunión particular (con el cliente, con campo); sin título, la reunión de estatus del área.',
     esquema: objeto({
       fecha: DIA,
       titulo: { type: 'string', maxLength: 160 },
@@ -160,7 +160,7 @@ const definiciones = [
       notas.forEach((n) => proyecto(d, n.proyectoId));
       return mut.addEntradasReunion({ fecha: fecha ?? ctx.hoy, autorId: yo(d, ctx), notas, titulo: titulo ?? '', fuente: fuente ?? '' });
     },
-    resumen: (a) => `${a.titulo ? `Reunión «${a.titulo}»` : 'Reunión de estatus'} con ${a.notas.length} nota(s)`,
+    resumen: (a) => `${a.titulo ? `Reunión "${a.titulo}"` : 'Reunión de estatus'} con ${a.notas.length} nota(s)`,
   },
   {
     nombre: 'acuerdo.seguimiento',
@@ -216,7 +216,7 @@ const definiciones = [
         ...origenValido(d, a.origen),
       });
     },
-    resumen: (a) => `Macro «${a.nombre}» del ${a.inicio} al ${a.fin}`,
+    resumen: (a) => `Macro "${a.nombre}" del ${a.inicio} al ${a.fin}`,
   },
   // Fases (20 dic): ordenar un proyecto por etapas seguidas sin pisarse. Una
   // fase se crea o se corrige con «fase.definir»; las macros pasan de fase con
@@ -226,7 +226,7 @@ const definiciones = [
     nombre: 'fase.definir',
     grupo: 'plan',
     titulo: 'Crear o corregir una fase',
-    descripcion: 'Crea una fase del proyecto o, con «faseId», cambia su nombre y fechas. Las fases quedan ordenadas por su inicio.',
+    descripcion: 'Crea una fase del proyecto o, con "faseId", cambia su nombre y fechas. Las fases quedan ordenadas por su inicio.',
     esquema: objeto({ proyectoId: ID, faseId: ID, nombre: TEXTO(120), inicio: DIA, fin: DIA }, ['proyectoId', 'nombre', 'inicio', 'fin']),
     construir: (a, d) => {
       const p = proyecto(d, a.proyectoId);
@@ -240,7 +240,7 @@ const definiciones = [
         return mut.reordenarEtapas(a.proyectoId, orden)(r);
       };
     },
-    resumen: (a) => `${a.faseId ? 'Corregir' : 'Crear'} la fase «${a.nombre}» del ${a.inicio} al ${a.fin}`,
+    resumen: (a) => `${a.faseId ? 'Corregir' : 'Crear'} la fase "${a.nombre}" del ${a.inicio} al ${a.fin}`,
   },
   {
     nombre: 'fase.quitar',
@@ -252,12 +252,12 @@ const definiciones = [
     construir: (a, d) => {
       const p = proyecto(d, a.proyectoId);
       const fase = (p.etapas ?? []).find((e) => e.id === a.faseId) ?? falla(`No existe la fase ${a.faseId}`, 'no_encontrado');
-      if (fase.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la fase se llama «${fase.nombre}»`, 'conflicto');
+      if (fase.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la fase se llama "${fase.nombre}"`, 'conflicto');
       const macros = (d.macros ?? []).filter((m) => m.proyectoId === a.proyectoId && m.etapaId === a.faseId);
       if (macros.length) falla(`La fase todavía tiene ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'}: pásalas a otra fase primero`, 'conflicto');
       return mut.delSub(a.proyectoId, 'etapas', a.faseId);
     },
-    resumen: (a) => `Quitar la fase «${a.nombre}»`,
+    resumen: (a) => `Quitar la fase "${a.nombre}"`,
   },
   {
     nombre: 'macro.cambiar_fase',
@@ -272,7 +272,7 @@ const definiciones = [
       if (macro.etapaId === a.etapaId) falla('La macro ya está en esa fase', 'sin_efecto');
       return mut.updMacro(macro.id, { etapaId: a.etapaId });
     },
-    resumen: (a, d) => `Pasar «${nombreDe(actividad(d, 'macro', a.id))}» a la fase «${(proyecto(d, actividad(d, 'macro', a.id).proyectoId).etapas ?? []).find((e) => e.id === a.etapaId)?.nombre ?? a.etapaId}»`,
+    resumen: (a, d) => `Pasar "${nombreDe(actividad(d, 'macro', a.id))}" a la fase "${(proyecto(d, actividad(d, 'macro', a.id).proyectoId).etapas ?? []).find((e) => e.id === a.etapaId)?.nombre ?? a.etapaId}"`,
   },
   {
     nombre: 'micro.crear',
@@ -295,7 +295,7 @@ const definiciones = [
         ...origenValido(d, a.origen),
       });
     },
-    resumen: (a, d) => `Micro «${a.nombre}» el ${a.fecha} en «${nombreDe(actividad(d, 'macro', a.macroId))}»`,
+    resumen: (a, d) => `Micro "${a.nombre}" el ${a.fecha} en "${nombreDe(actividad(d, 'macro', a.macroId))}"`,
   },
   {
     nombre: 'actividad.mover',
@@ -315,16 +315,16 @@ const definiciones = [
       const actual = actividad(d, a.tipo, a.id);
       const nota = notaDeCambio(a);
       if (a.tipo === 'micro') {
-        if (!a.fecha) falla('Una micro se mueve con «fecha»');
+        if (!a.fecha) falla('Una micro se mueve con "fecha"');
         return mut.updMicro(actual.id, { fecha: a.fecha }, nota);
       }
-      if (!a.inicio && !a.fin) falla('Una macro se mueve con «inicio» y/o «fin»');
+      if (!a.inicio && !a.fin) falla('Una macro se mueve con "inicio" y/o "fin"');
       const inicio = a.inicio ?? actual.inicio;
       const fin = a.fin ?? actual.fin;
       if (inicio > fin) falla('El inicio no puede ser posterior al fin');
       return mut.updMacro(actual.id, { inicio, fin }, nota);
     },
-    resumen: (a, d) => `Mover «${nombreDe(actividad(d, a.tipo, a.id))}»${a.motivo ? ` (${a.motivo})` : ''}`,
+    resumen: (a, d) => `Mover "${nombreDe(actividad(d, a.tipo, a.id))}"${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
     nombre: 'actividad.renombrar',
@@ -339,7 +339,7 @@ const definiciones = [
       if (nombre === actual.nombre) falla('La actividad ya se llama así', 'sin_efecto');
       return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nombre });
     },
-    resumen: (a, d) => `Renombrar «${nombreDe(actividad(d, a.tipo, a.id))}» como «${a.nombre.trim()}»`,
+    resumen: (a, d) => `Renombrar "${nombreDe(actividad(d, a.tipo, a.id))}" como "${a.nombre.trim()}"`,
   },
   {
     nombre: 'actividad.anotar',
@@ -353,7 +353,7 @@ const definiciones = [
       if (nota === (actual.nota ?? '').trim()) falla('La actividad ya tiene esa nota', 'sin_efecto');
       return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { nota });
     },
-    resumen: (a, d) => `${a.nota.trim() ? 'Instrucciones en' : 'Quitar instrucciones de'} «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `${a.nota.trim() ? 'Instrucciones en' : 'Quitar instrucciones de'} "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'actividad.asignar',
@@ -369,7 +369,7 @@ const definiciones = [
       if (antes === [...ids].sort().join(',')) falla('La actividad ya tiene esos responsables', 'sin_efecto');
       return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] });
     },
-    resumen: (a, d) => `Cambiar quién hace «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `Cambiar quién hace "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   // Dependencias (20 dic): una actividad espera a otra del mismo proyecto (fin
   // a inicio). La predecesora tiene que terminar a más tardar el día en que
@@ -378,7 +378,7 @@ const definiciones = [
     nombre: 'actividad.depender',
     grupo: 'plan',
     titulo: 'Definir de qué depende una actividad',
-    descripcion: 'Hace que una macro o micro espere a otra del mismo proyecto (fin a inicio). La predecesora debe terminar a más tardar el día en que empieza esta. Sin «predecesoraId», quita la dependencia.',
+    descripcion: 'Hace que una macro o micro espere a otra del mismo proyecto (fin a inicio). La predecesora debe terminar a más tardar el día en que empieza esta. Sin "predecesoraId", quita la dependencia.',
     esquema: objeto({
       tipo: TIPO_ACTIVIDAD,
       id: ID,
@@ -392,7 +392,7 @@ const definiciones = [
         if (!actual.predecesoraClave) falla('La actividad no depende de nada', 'sin_efecto');
         return actualizar(actual.id, { predecesoraClave: null });
       }
-      if (!a.predecesoraTipo) falla('Indica «predecesoraTipo» (macro o micro)', 'invalida');
+      if (!a.predecesoraTipo) falla('Indica "predecesoraTipo" (macro o micro)', 'invalida');
       const previa = actividad(d, a.predecesoraTipo, a.predecesoraId);
       if (previa.proyectoId !== actual.proyectoId) falla('La predecesora tiene que ser del mismo proyecto', 'invalida');
       const clave = `${a.predecesoraTipo}:${previa.id}`;
@@ -401,7 +401,7 @@ const definiciones = [
       if (actual.predecesoraClave === clave) falla('La actividad ya depende de esa', 'sin_efecto');
       const finPrevia = a.predecesoraTipo === 'micro' ? rangoMicro(previa).fin : previa.fin;
       const inicioActual = a.tipo === 'micro' ? actual.fecha : actual.inicio;
-      if (finPrevia > inicioActual) falla(`«${nombreDe(previa)}» termina el ${finPrevia}, después de que empiece «${nombreDe(actual)}» (${inicioActual})`, 'conflicto');
+      if (finPrevia > inicioActual) falla(`"${nombreDe(previa)}" termina el ${finPrevia}, después de que empiece "${nombreDe(actual)}" (${inicioActual})`, 'conflicto');
       const porClave = new Map([
         ...(d.macros ?? []).map((m) => [`macro:${m.id}`, m.predecesoraClave ?? null]),
         ...(d.micros ?? []).map((m) => [`micro:${m.id}`, m.predecesoraClave ?? null]),
@@ -414,8 +414,8 @@ const definiciones = [
       return actualizar(actual.id, { predecesoraClave: clave });
     },
     resumen: (a, d) => (a.predecesoraId
-      ? `«${nombreDe(actividad(d, a.tipo, a.id))}» espera a «${nombreDe(actividad(d, a.predecesoraTipo ?? 'macro', a.predecesoraId))}»`
-      : `«${nombreDe(actividad(d, a.tipo, a.id))}» ya no depende de otra`),
+      ? `"${nombreDe(actividad(d, a.tipo, a.id))}" espera a "${nombreDe(actividad(d, a.predecesoraTipo ?? 'macro', a.predecesoraId))}"`
+      : `"${nombreDe(actividad(d, a.tipo, a.id))}" ya no depende de otra`),
   },
   {
     nombre: 'proyecto.ajustar',
@@ -426,20 +426,20 @@ const definiciones = [
     esquema: objeto({ proyectoId: ID, deadline: DIA, etapaEstudio: { type: 'string', enum: [...ETAPAS_ESTUDIO], description: 'Etapa del estudio' } }, ['proyectoId']),
     construir: (a, d, ctx) => {
       const p = proyecto(d, a.proyectoId);
-      if (!a.deadline && !a.etapaEstudio) falla('Indica «deadline» o «etapaEstudio»', 'invalida');
+      if (!a.deadline && !a.etapaEstudio) falla('Indica "deadline" o "etapaEstudio"', 'invalida');
       const pasos = [];
       if (a.deadline && a.deadline !== p.deadline) pasos.push(mut.updProyecto(p.id, { deadline: a.deadline }));
       if (a.etapaEstudio && a.etapaEstudio !== p.etapaEstudio) pasos.push(mut.cambiarEtapaEstudio({ proyectoId: p.id, etapaEstudio: a.etapaEstudio, fecha: ctx.hoy }));
       if (!pasos.length) falla('El proyecto ya tiene esos valores', 'sin_efecto');
       return (datos) => pasos.reduce((r, paso) => paso(r), datos);
     },
-    resumen: (a, d) => `Ajustar «${nombreDe(proyecto(d, a.proyectoId))}»${a.deadline ? ` (cierre ${a.deadline})` : ''}${a.etapaEstudio ? ` (etapa ${a.etapaEstudio})` : ''}`,
+    resumen: (a, d) => `Ajustar "${nombreDe(proyecto(d, a.proyectoId))}"${a.deadline ? ` (cierre ${a.deadline})` : ''}${a.etapaEstudio ? ` (etapa ${a.etapaEstudio})` : ''}`,
   },
   {
     nombre: 'actividad.cambiar_estado',
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
-    descripcion: 'Pasa una macro o micro abierta a «en_curso» o la devuelve a «pendiente». Para terminarla, usar actividad.marcar_hecha.',
+    descripcion: 'Pasa una macro o micro abierta a "en_curso" o la devuelve a "pendiente". Para terminarla, usar actividad.marcar_hecha.',
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, estado: { type: 'string', enum: ['pendiente', 'en_curso'] }, confirmarSinAprobacion: CONFIRMAR }, ['tipo', 'id', 'estado']),
     construir: (a, d, ctx) => {
       const actual = actividad(d, a.tipo, a.id);
@@ -449,13 +449,13 @@ const definiciones = [
       }
       return mut.cambiarEstadoActividadAbierta({ kind: a.tipo, id: a.id, estado: a.estado });
     },
-    resumen: (a, d) => `«${nombreDe(actividad(d, a.tipo, a.id))}» → ${a.estado}`,
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" → ${a.estado}`,
   },
   {
     nombre: 'actividad.marcar_hecha',
     grupo: 'plan',
     titulo: 'Marcar una actividad como hecha',
-    descripcion: 'Confirma que una macro o micro se realizó. ejecutor «pulso» (el equipo, con quiénes la hicieron) o «cliente».',
+    descripcion: 'Confirma que una macro o micro se realizó. ejecutor "pulso" (el equipo, con quiénes la hicieron) o "cliente".',
     esquema: objeto({
       tipo: TIPO_ACTIVIDAD,
       id: ID,
@@ -468,7 +468,7 @@ const definiciones = [
       if (actual.estado === 'hecha') falla('La actividad ya está hecha', 'conflicto');
       // Lo que impide cerrarla se dice antes de tocar nada (ni siquiera empezarla).
       const bloqueo = bloqueoFinalizacionActividad(d, a.tipo, a.id);
-      if (bloqueo.bloqueada) falla(`No se puede cerrar: ${bloqueo.pendientes.map((e) => `«${e.nombre}»`).join(', ')} sigue sin entregar`, 'conflicto');
+      if (bloqueo.bloqueada) falla(`No se puede cerrar: ${bloqueo.pendientes.map((e) => `"${e.nombre}"`).join(', ')} sigue sin entregar`, 'conflicto');
       const sinAprobacion = exigirAprobacionOConfirmar(d, a.tipo, actual, a.confirmarSinAprobacion);
       const quienes = a.ejecutor === 'cliente' ? [] : personasValidas(d, a.responsableIds?.length ? a.responsableIds
         : (actual.responsableIds?.length ? actual.responsableIds : [yo(d, ctx)].filter(Boolean)));
@@ -478,13 +478,13 @@ const definiciones = [
       const empezar = mut.empezarSinAprobacion({ kind: a.tipo, id: a.id, cuando: ctx.ahora, autorId: yo(d, ctx) ?? null });
       return (datos) => hecha(empezar(datos));
     },
-    resumen: (a, d) => `Marcar «${nombreDe(actividad(d, a.tipo, a.id))}» como hecha`,
+    resumen: (a, d) => `Marcar "${nombreDe(actividad(d, a.tipo, a.id))}" como hecha`,
   },
   {
     nombre: 'actividad.reabrir',
     grupo: 'plan',
     titulo: 'Reabrir una actividad hecha',
-    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha (o cerrada como «ya no aplica»).',
+    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha (o cerrada como "ya no aplica").',
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
     construir: (a, d) => {
       if (actividad(d, a.tipo, a.id).estado !== 'hecha') falla('La actividad no está hecha', 'conflicto');
@@ -492,14 +492,14 @@ const definiciones = [
       const sinMarca = quitarNoAplica(a.tipo, a.id);
       return (datos) => sinMarca(reabrir(datos));
     },
-    resumen: (a, d) => `Reabrir «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `Reabrir "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
 
   {
     nombre: 'vencidos.resolver',
     grupo: 'plan',
     titulo: 'Poner al día lo vencido',
-    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables: con «hecha» da por entregados sus entregables pendientes; con «no_aplica» les pone la misma marca (no cuentan como pendientes ni como entregados).',
+    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta "vencidos"). Por cada una: "hecha" (se hizo), "mover" (se corre "dias" días o empieza en "desde", con la misma duración; una macro arrastra sus micros abiertas) o "no_aplica" (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables: con "hecha" da por entregados sus entregables pendientes; con "no_aplica" les pone la misma marca (no cuentan como pendientes ni como entregados).',
     esquema: objeto({
       items: {
         type: 'array', minItems: 1, maxItems: 300,
@@ -507,8 +507,8 @@ const definiciones = [
           tipo: TIPO_ACTIVIDAD,
           id: ID,
           accion: { type: 'string', enum: ACCIONES_VENCIDOS },
-          dias: { type: 'integer', minimum: -365, maximum: 365, description: 'Para «mover»: días a correr (positivo = más tarde).' },
-          desde: { ...DIA, description: 'Para «mover», en vez de «dias»: nuevo día de inicio (AAAA-MM-DD).' },
+          dias: { type: 'integer', minimum: -365, maximum: 365, description: 'Para "mover": días a correr (positivo = más tarde).' },
+          desde: { ...DIA, description: 'Para "mover", en vez de "dias": nuevo día de inicio (AAAA-MM-DD).' },
           motivo: MOTIVO,
           responsableIds: IDS,
         }, ['tipo', 'id', 'accion']),
@@ -546,7 +546,7 @@ const definiciones = [
       const espera = { de: a.de, que: a.que, desde: ctx.hoy, ...(a.hasta ? { hasta: a.hasta } : {}) };
       return a.tipo === 'macro' ? mut.updMacro(a.id, { espera }) : mut.updMicro(a.id, { espera });
     },
-    resumen: (a, d) => `«${nombreDe(actividad(d, a.tipo, a.id))}» espera ${a.que} de ${a.de}`,
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" espera ${a.que} de ${a.de}`,
   },
   {
     nombre: 'espera.cerrar',
@@ -559,7 +559,7 @@ const definiciones = [
       if (!actual.espera || actual.espera.llegoEn) falla('La actividad no tiene una espera abierta', 'conflicto');
       return mut.llegoLaRespuesta({ kind: a.tipo, id: a.id, fecha: a.fecha ?? ctx.hoy });
     },
-    resumen: (a, d) => `Llegó lo que esperaba «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `Llegó lo que esperaba "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'insumo.registrar',
@@ -571,7 +571,7 @@ const definiciones = [
       proyecto(d, a.proyectoId);
       return mut.addInsumo(a.proyectoId, a.nombre.trim(), { de: a.de ?? '', esperadoPara: a.esperadoPara ?? null });
     },
-    resumen: (a) => `Insumo «${a.nombre}»${a.de ? ` de ${a.de}` : ''}`,
+    resumen: (a) => `Insumo "${a.nombre}"${a.de ? ` de ${a.de}` : ''}`,
   },
   {
     nombre: 'insumo.recibir',
@@ -583,7 +583,7 @@ const definiciones = [
       if (insumo(d, a.proyectoId, a.insumoId).estado === 'recibido') falla('El insumo ya está recibido', 'conflicto');
       return mut.updSub(a.proyectoId, 'insumos', a.insumoId, { estado: 'recibido', llegoEn: a.fecha ?? ctx.hoy });
     },
-    resumen: (a, d) => `Recibido «${nombreDe(insumo(d, a.proyectoId, a.insumoId))}»`,
+    resumen: (a, d) => `Recibido "${nombreDe(insumo(d, a.proyectoId, a.insumoId))}"`,
   },
 
   // Entregables
@@ -603,7 +603,7 @@ const definiciones = [
         responsableIds: personasValidas(d, a.responsableIds ?? []),
       });
     },
-    resumen: (a) => `Entregable «${a.nombre}»`,
+    resumen: (a) => `Entregable "${a.nombre}"`,
   },
   {
     nombre: 'entregable.renombrar',
@@ -618,13 +618,13 @@ const definiciones = [
       if (nombre === e.nombre) falla('El entregable ya se llama así', 'sin_efecto');
       return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { nombre });
     },
-    resumen: (a, d) => `Renombrar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» como «${a.nombre.trim()}»`,
+    resumen: (a, d) => `Renombrar "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" como "${a.nombre.trim()}"`,
   },
   {
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
-    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. «entregado» = enviado al cliente.',
+    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente.',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
@@ -633,13 +633,13 @@ const definiciones = [
       const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
-    resumen: (a, d) => `«${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» → ${a.estado}`,
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" → ${a.estado}`,
   },
   {
     nombre: 'entregable.registrar_conformidad',
     grupo: 'entregables',
     titulo: 'Registrar la conformidad del cliente',
-    descripcion: 'Anota que el cliente dio su conformidad a un entregable ya entregado: el día (por omisión, hoy en Lima) y, si se quiere, de dónde salió (p. ej. «Correo del 3 dic»). Se deshace con entregable.quitar_conformidad.',
+    descripcion: 'Anota que el cliente dio su conformidad a un entregable ya entregado: el día (por omisión, hoy en Lima) y, si se quiere, de dónde salió (p. ej. "Correo del 3 dic"). Se deshace con entregable.quitar_conformidad.',
     esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, nota: { type: 'string', maxLength: 300 } }, ['proyectoId', 'entregableId']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
@@ -649,20 +649,20 @@ const definiciones = [
       const nota = a.nota?.trim();
       return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: { en: a.fecha ?? ctx.hoy, ...(nota ? { nota } : {}) } });
     },
-    resumen: (a, d, ctx) => `Conformidad del cliente para «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» (${a.fecha ?? ctx.hoy})`,
+    resumen: (a, d, ctx) => `Conformidad del cliente para "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" (${a.fecha ?? ctx.hoy})`,
   },
   {
     nombre: 'entregable.quitar_conformidad',
     grupo: 'entregables',
     titulo: 'Quitar la conformidad del cliente',
-    descripcion: 'Deshace una conformidad registrada por error: el entregable vuelve a «entregado, esperando conformidad».',
+    descripcion: 'Deshace una conformidad registrada por error: el entregable vuelve a "entregado, esperando conformidad".',
     esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
     construir: (a, d) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (!e.conformidad?.en) falla('El entregable no tiene conformidad registrada', 'conflicto');
       return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: null });
     },
-    resumen: (a, d) => `Quitar la conformidad de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Quitar la conformidad de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'entregable.comentar',
@@ -675,7 +675,7 @@ const definiciones = [
       if (!String(a.texto ?? '').trim()) falla('El mensaje está vacío', 'invalida');
       return comentarEntregable({ proyectoId: a.proyectoId, entregableId: e.id, texto: a.texto, autorId: yo(d, ctx), fecha: ctx.ahora ?? new Date().toISOString() });
     },
-    resumen: (a, d) => `Mensaje en «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Mensaje en "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'entregable.mover_fecha',
@@ -688,13 +688,13 @@ const definiciones = [
       if (e.fecha === a.fecha) falla('El entregable ya tiene esa fecha', 'conflicto');
       // El enlace viaja con el motivo; sin motivo, con el mismo texto que pone
       // la actividad por omisión, para que no se pierda.
-      const base = a.motivo?.trim() || (a.enlace ? `Fecha del entregable «${e.nombre}»` : '');
+      const base = a.motivo?.trim() || (a.enlace ? `Fecha del entregable "${e.nombre}"` : '');
       const motivo = base && a.enlace ? `${base}\n${a.enlace.trim()}` : base;
       return e.macroId || e.microId
         ? mut.moverFinDeActividadDeEntregable(a.proyectoId, a.entregableId, a.fecha, motivo)
         : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha }, notaDeCambio(a));
     },
-    resumen: (a, d) => `«${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
     nombre: 'entregable.recibir',
@@ -708,7 +708,7 @@ const definiciones = [
         proyectoId: a.proyectoId, entregableId: a.entregableId, fecha: ctx.ahora, llegoEl: a.llegoEl ?? null, llegoA: a.llegoA ?? null, cambios: a.cambios ?? '',
       });
     },
-    resumen: (a, d) => `Recibir «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» para revisión`,
+    resumen: (a, d) => `Recibir "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" para revisión`,
   },
   {
     nombre: 'entregable.anotar_cambios',
@@ -722,10 +722,10 @@ const definiciones = [
     }, ['proyectoId', 'entregableId', 'version', 'cambios']),
     construir: (a, d) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
-      if (!normalizarRondas(e.rondas).some((r) => r.n === a.version)) falla(`«${e.nombre}» no tiene la versión ${a.version}`, 'no_encontrado');
+      if (!normalizarRondas(e.rondas).some((r) => r.n === a.version)) falla(`"${e.nombre}" no tiene la versión ${a.version}`, 'no_encontrado');
       return anotarCambiosDeVersion({ proyectoId: a.proyectoId, entregableId: e.id, n: a.version, cambios: a.cambios });
     },
-    resumen: (a, d) => `Qué cambió en la versión ${a.version} de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Qué cambió en la versión ${a.version} de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'entregable.visto_bueno',
@@ -737,7 +737,7 @@ const definiciones = [
       entregable(d, a.proyectoId, a.entregableId);
       return mut.darVistoBueno({ proyectoId: a.proyectoId, entregableId: a.entregableId, fecha: ctx.ahora });
     },
-    resumen: (a, d) => `Visto bueno a «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Visto bueno a "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'entregable.devolver',
@@ -753,7 +753,7 @@ const definiciones = [
       entregable(d, a.proyectoId, a.entregableId);
       return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
-    resumen: (a, d) => `Devolver «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» con ${a.observaciones.length} observación(es)`,
+    resumen: (a, d) => `Devolver "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" con ${a.observaciones.length} observación(es)`,
   },
 
   // Pasos marcables y pasos que esperan una aprobación (tanda 4)
@@ -784,7 +784,7 @@ const definiciones = [
       caben(pasosDesdeTextos(a.pasos).length);
       return mut.agregarPasos({ kind: a.tipo, id: a.id, textos: a.pasos });
     },
-    resumen: (a, d) => `Pasos en «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `Pasos en "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'actividad.editar_paso',
@@ -803,7 +803,7 @@ const definiciones = [
     },
     resumen: (a, d) => {
       const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
-      return `Reescribir «${paso?.texto ?? a.pasoId}»`;
+      return `Reescribir "${paso?.texto ?? a.pasoId}"`;
     },
   },
   {
@@ -820,7 +820,7 @@ const definiciones = [
     },
     resumen: (a, d) => {
       const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
-      return `Quitar «${paso?.texto ?? a.pasoId}»`;
+      return `Quitar "${paso?.texto ?? a.pasoId}"`;
     },
   },
   {
@@ -839,7 +839,7 @@ const definiciones = [
     },
     resumen: (a, d) => {
       const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
-      return `${a.hecho === false ? 'Desmarcar' : 'Marcar'} «${paso?.texto ?? a.pasoId}»`;
+      return `${a.hecho === false ? 'Desmarcar' : 'Marcar'} "${paso?.texto ?? a.pasoId}"`;
     },
   },
   {
@@ -857,8 +857,8 @@ const definiciones = [
     resumen: (a, d) => {
       const actual = actividad(d, a.tipo, a.id);
       return a.entregableId
-        ? `«${nombreDe(actual)}» espera que se apruebe «${nombreDe(entregable(d, actual.proyectoId, a.entregableId))}»`
-        : `«${nombreDe(actual)}» ya no espera una aprobación`;
+        ? `"${nombreDe(actual)}" espera que se apruebe "${nombreDe(entregable(d, actual.proyectoId, a.entregableId))}"`
+        : `"${nombreDe(actual)}" ya no espera una aprobación`;
     },
   },
   {
@@ -881,7 +881,7 @@ const definiciones = [
         anotadaPor: yo(d, ctx) ?? null,
       });
     },
-    resumen: (a, d, ctx) => `Aprobación final de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»${quienAprueba(d, proyecto(d, a.proyectoId)) ? ` por ${quienAprueba(d, proyecto(d, a.proyectoId)).nombre}` : ''} (${a.fecha ?? ctx?.hoy ?? 'hoy'})`,
+    resumen: (a, d, ctx) => `Aprobación final de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"${quienAprueba(d, proyecto(d, a.proyectoId)) ? ` por ${quienAprueba(d, proyecto(d, a.proyectoId)).nombre}` : ''} (${a.fecha ?? ctx?.hoy ?? 'hoy'})`,
   },
   {
     nombre: 'entregable.quitar_aprobacion_final',
@@ -894,7 +894,7 @@ const definiciones = [
       if (!e.aprobacionFinal?.en) falla('El entregable no tiene aprobación final registrada', 'conflicto');
       return mut.quitarAprobacionFinal(a.proyectoId, e.id);
     },
-    resumen: (a, d) => `Quitar la aprobación final de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Quitar la aprobación final de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
 
   // Agenda
@@ -925,7 +925,7 @@ const definiciones = [
         descripcion: a.descripcion ?? '', ubicacion: a.ubicacion ?? '', enlace: a.enlace ?? '',
       });
     },
-    resumen: (a) => `Evento «${a.titulo}» el ${a.fecha}${a.horaInicio ? ` a las ${a.horaInicio}` : ''}`,
+    resumen: (a) => `Evento "${a.titulo}" el ${a.fecha}${a.horaInicio ? ` a las ${a.horaInicio}` : ''}`,
   },
   {
     nombre: 'evento.reprogramar',
@@ -939,7 +939,7 @@ const definiciones = [
       if (Boolean(a.horaInicio) !== Boolean(a.horaFin)) falla('Indica hora de inicio y de fin, o ninguna');
       return mut.updEvento(a.id, { fecha: a.fecha, ...(a.horaInicio ? { horaInicio: a.horaInicio, horaFin: a.horaFin } : {}) });
     },
-    resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
+    resumen: (a, d) => `Reprogramar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}" al ${a.fecha}`,
   },
 
   {
@@ -955,7 +955,7 @@ const definiciones = [
       if (descripcion === (evento.descripcion ?? '').trim()) falla('El evento ya tiene ese detalle', 'sin_efecto');
       return mut.updEvento(a.id, { descripcion });
     },
-    resumen: (a, d) => `Detalle de «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}»`,
+    resumen: (a, d) => `Detalle de "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}"`,
   },
 
   // ── Bandeja de propuestas ────────────────────────────────────────────────
@@ -963,7 +963,7 @@ const definiciones = [
     nombre: 'propuestas.crear',
     grupo: 'propuestas',
     titulo: 'Dejar una propuesta en la bandeja',
-    descripcion: 'Deja en la bandeja de propuestas cambios que la persona revisará: un resumen, las operaciones del catálogo que se harían (no se aplican ahora) y de dónde salen (asunto, fecha y enlace del correo, por ejemplo). Para lo que se lee en correos o lo que un agente sugiere. tipo «nuevo_proyecto» avisa de un proyecto que aún no existe (sin operaciones).',
+    descripcion: 'Deja en la bandeja de propuestas cambios que la persona revisará: un resumen, las operaciones del catálogo que se harían (no se aplican ahora) y de dónde salen (asunto, fecha y enlace del correo, por ejemplo). Para lo que se lee en correos o lo que un agente sugiere. tipo "nuevo_proyecto" avisa de un proyecto que aún no existe (sin operaciones).',
     esquema: objeto({
       origen: { type: 'string', enum: ORIGENES_PROPUESTA, default: 'agente' },
       tipo: { type: 'string', enum: TIPOS_PROPUESTA, default: 'operaciones' },
@@ -1046,7 +1046,7 @@ const definiciones = [
     nombre: 'cronograma.reimportar',
     grupo: 'plan',
     titulo: 'Reimportar el cronograma',
-    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como «ya no aplica» lo importado antes que ya no aparece (salvo lo que tiene entregables sin entregar, que queda abierto). Solo desde la app.',
+    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como "ya no aplica" lo importado antes que ya no aparece (salvo lo que tiene entregables sin entregar, que queda abierto). Solo desde la app.',
     publica: false,
     esquema: objeto({
       proyectoId: ID,
@@ -1081,18 +1081,18 @@ const definiciones = [
     nombre: 'campo.registrar_avance',
     grupo: 'campo',
     titulo: 'Registrar avance de campo',
-    descripcion: 'Anota las efectivas (encuestas, entrevistas, casos) de un día. Da «efectivas» (lo hecho ese día) o «acumulado» (el total a la fecha; la app resta lo ya registrado). «segmento» es opcional (zona, estrato, cuota). Por omisión, el día es hoy en Lima. Se ve el ritmo con la consulta «campo».',
+    descripcion: 'Anota las efectivas (encuestas, entrevistas, casos) de un día. Da "efectivas" (lo hecho ese día) o "acumulado" (el total a la fecha; la app resta lo ya registrado). "segmento" es opcional (zona, estrato, cuota). Por omisión, el día es hoy en Lima. Se ve el ritmo con la consulta "campo".',
     esquema: objeto({
       proyectoId: ID,
       fecha: DIA,
       efectivas: { type: 'integer', minimum: 0, maximum: 100000, description: 'Lo hecho ese día.' },
-      acumulado: { type: 'integer', minimum: 0, maximum: 1000000, description: 'Total a la fecha (del segmento, si se indica). Usar en vez de «efectivas».' },
-      segmento: { type: 'string', maxLength: 80, description: 'Zona, estrato o cuota (opcional), p. ej. «Lima Sur».' },
+      acumulado: { type: 'integer', minimum: 0, maximum: 1000000, description: 'Total a la fecha (del segmento, si se indica). Usar en vez de "efectivas".' },
+      segmento: { type: 'string', maxLength: 80, description: 'Zona, estrato o cuota (opcional), p. ej. "Lima Sur".' },
       nota: { type: 'string', maxLength: 300 },
     }, ['proyectoId']),
     construir: (a, d, ctx) => {
       const p = proyecto(d, a.proyectoId);
-      if ((a.efectivas == null) === (a.acumulado == null)) falla('Indica «efectivas» o «acumulado», uno de los dos');
+      if ((a.efectivas == null) === (a.acumulado == null)) falla('Indica "efectivas" o "acumulado", uno de los dos');
       const fecha = a.fecha ?? ctx.hoy;
       if (fecha > ctx.hoy) falla('El avance de campo no puede ser de un día futuro');
       const segmento = a.segmento?.trim() || null;
@@ -1110,7 +1110,7 @@ const definiciones = [
       const p = (d.proyectos ?? []).find((x) => x.id === a.proyectoId);
       const fecha = a.fecha ?? ctx.hoy;
       const n = a.acumulado != null ? a.acumulado - acumuladoHasta(p, fecha, a.segmento?.trim() || null) : a.efectivas;
-      return `Campo de «${nombreDe(p)}»: ${n} ${p?.campo?.unidad || 'efectivas'} el ${fecha}${a.segmento ? ` (${a.segmento.trim()})` : ''}`;
+      return `Campo de "${nombreDe(p)}": ${n} ${p?.campo?.unidad || 'efectivas'} el ${fecha}${a.segmento ? ` (${a.segmento.trim()})` : ''}`;
     },
   },
   {
@@ -1137,8 +1137,8 @@ const definiciones = [
       return definirCampo(p.id, { meta: a.meta, ...(unidad ? { unidad } : {}), ...(a.inicio ? { inicio: a.inicio } : {}), ...(a.fin ? { fin: a.fin } : {}) });
     },
     resumen: (a, d) => (a.meta
-      ? `Meta de campo de «${nombreDe(proyecto(d, a.proyectoId))}»: ${a.meta} ${a.unidad?.trim() || 'efectivas'}`
-      : `Quitar la meta de campo de «${nombreDe(proyecto(d, a.proyectoId))}»`),
+      ? `Meta de campo de "${nombreDe(proyecto(d, a.proyectoId))}": ${a.meta} ${a.unidad?.trim() || 'efectivas'}`
+      : `Quitar la meta de campo de "${nombreDe(proyecto(d, a.proyectoId))}"`),
   },
   {
     nombre: 'campo.quitar_registro',
@@ -1164,7 +1164,7 @@ const definiciones = [
     nombre: 'bitacora.separar_automaticas',
     grupo: 'notas',
     titulo: 'Pasar lo automático a un historial aparte',
-    descripcion: 'Saca de la bitácora las entradas que la app escribió sola (importación del cronograma, funciones del equipo) y las guarda en un historial aparte, sin borrarlas. Con «devolver» vuelven a la bitácora. Solo desde la app.',
+    descripcion: 'Saca de la bitácora las entradas que la app escribió sola (importación del cronograma, funciones del equipo) y las guarda en un historial aparte, sin borrarlas. Con "devolver" vuelven a la bitácora. Solo desde la app.',
     publica: false,
     esquema: objeto({ proyectoId: ID, devolver: { type: 'boolean', default: false } }),
     construir: (a, d, ctx) => {
@@ -1194,7 +1194,7 @@ const definiciones = [
     destructiva: true,
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
     construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id) : mut.delMicro(a.id); },
-    resumen: (a, d) => `Eliminar «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+    resumen: (a, d) => `Eliminar "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   // Única baja que un agente puede pedir: una macro sin avance, confirmada con
   // su nombre exacto. Con «conMicros» se lleva también sus micros y los
@@ -1205,7 +1205,7 @@ const definiciones = [
     nombre: 'macro.retirar',
     grupo: 'plan',
     titulo: 'Quitar una macro sin avance',
-    descripcion: 'Quita del plan una macro que no empezó. Sin «conMicros» solo quita macros vacías; con «conMicros: true» se lleva sus micros y entregables si ninguno empezó. Pide su nombre exacto como confirmación.',
+    descripcion: 'Quita del plan una macro que no empezó. Sin "conMicros" solo quita macros vacías; con "conMicros: true" se lleva sus micros y entregables si ninguno empezó. Pide su nombre exacto como confirmación.',
     publica: true,
     retira: ['macros', 'micros', 'entregables'],
     esquema: objeto({
@@ -1215,15 +1215,15 @@ const definiciones = [
     }, ['id', 'nombre']),
     construir: (a, d) => {
       const { macro, micros, entregables } = partesDeMacro(d, a.id);
-      if (macro.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la macro se llama «${macro.nombre}»`, 'conflicto');
-      if (!a.conMicros && micros.length) falla('La macro tiene micros: pide «conMicros» o quítala desde la app', 'conflicto');
-      if (!a.conMicros && entregables.length) falla('La macro tiene entregables: pide «conMicros» o quítala desde la app', 'conflicto');
+      if (macro.nombre.trim() !== a.nombre.trim()) falla(`El nombre no coincide: la macro se llama "${macro.nombre}"`, 'conflicto');
+      if (!a.conMicros && micros.length) falla('La macro tiene micros: pide "conMicros" o quítala desde la app', 'conflicto');
+      if (!a.conMicros && entregables.length) falla('La macro tiene entregables: pide "conMicros" o quítala desde la app', 'conflicto');
       const empezada = (x) => (x.estado ?? 'pendiente') !== 'pendiente' || (x.pasos ?? []).some((paso) => paso.hecho);
       if (empezada(macro)) falla('La macro ya tiene avance: quítala desde la app', 'conflicto');
       const micro = micros.find(empezada);
-      if (micro) falla(`La micro «${micro.nombre}» ya tiene avance: quítala desde la app`, 'conflicto');
+      if (micro) falla(`La micro "${micro.nombre}" ya tiene avance: quítala desde la app`, 'conflicto');
       const entregable = entregables.find((e) => (e.estado ?? 'pendiente') !== 'pendiente' || (e.rondas ?? []).length || (e.versiones ?? []).length);
-      if (entregable) falla(`El entregable «${entregable.nombre}» ya tiene avance: quítalo desde la app`, 'conflicto');
+      if (entregable) falla(`El entregable "${entregable.nombre}" ya tiene avance: quítalo desde la app`, 'conflicto');
       return (datos) => {
         let r = datos;
         for (const e of entregables) r = mut.delSub(macro.proyectoId, 'entregables', e.id)(r);
@@ -1231,13 +1231,13 @@ const definiciones = [
         return mut.delMacro(macro.id)(r);
       };
     },
-    resumen: (a, d) => `Quitar la macro «${nombreDe(actividad(d, 'macro', a.id))}»`,
+    resumen: (a, d) => `Quitar la macro "${nombreDe(actividad(d, 'macro', a.id))}"`,
     detalle: (a, d) => {
       const { macro: m, micros, entregables } = partesDeMacro(d, a.id);
       return [
         `Tenía: del ${m.inicio} al ${m.fin}, responsables ${(m.responsableIds ?? []).join(', ') || 'ninguno'}`,
-        ...micros.map((mi) => `Micro «${mi.nombre}» del ${mi.fecha}`),
-        ...entregables.map((e) => `Entregable «${e.nombre}»`),
+        ...micros.map((mi) => `Micro "${mi.nombre}" del ${mi.fecha}`),
+        ...entregables.map((e) => `Entregable "${e.nombre}"`),
       ];
     },
   },
@@ -1259,7 +1259,7 @@ const definiciones = [
     nombre: 'periodo.marcar',
     grupo: 'agenda',
     titulo: 'Marcar un periodo o una fecha',
-    descripcion: 'Marca un periodo (por ejemplo, «Baja carga» del 21 de diciembre al 10 de enero) o una fecha para tener presente (inicio sin fin). Se ve sombreado en el Calendario, el Cronograma y la Vista de árbol; no cambia días laborables ni plazos. Con id, cambia uno existente.',
+    descripcion: 'Marca un periodo (por ejemplo, "Baja carga" del 21 de diciembre al 10 de enero) o una fecha para tener presente (inicio sin fin). Se ve sombreado en el Calendario, el Cronograma y la Vista de árbol; no cambia días laborables ni plazos. Con id, cambia uno existente.',
     esquema: objeto({
       id: ID,
       nombre: TEXTO(80),
@@ -1272,7 +1272,7 @@ const definiciones = [
       if (a.fin && a.fin < a.inicio) falla('El fin debe ser igual o posterior al inicio');
       return mut.marcarPeriodo({ id: a.id ?? null, nombre: a.nombre, inicio: a.inicio, fin: a.fin ?? a.inicio, nota: a.nota ?? '' });
     },
-    resumen: (a) => `Marcar «${a.nombre}» ${a.fin && a.fin !== a.inicio ? `del ${a.inicio} al ${a.fin}` : `el ${a.inicio}`}`,
+    resumen: (a) => `Marcar "${a.nombre}" ${a.fin && a.fin !== a.inicio ? `del ${a.inicio} al ${a.fin}` : `el ${a.inicio}`}`,
   },
   {
     nombre: 'periodo.quitar',
@@ -1285,7 +1285,7 @@ const definiciones = [
       if (!(d.periodos ?? []).some((p) => p.id === a.id)) falla(`No existe el periodo ${a.id}`, 'no_encontrado');
       return mut.quitarPeriodo(a.id);
     },
-    resumen: (a, d) => `Quitar «${nombreDe((d.periodos ?? []).find((p) => p.id === a.id))}»`,
+    resumen: (a, d) => `Quitar "${nombreDe((d.periodos ?? []).find((p) => p.id === a.id))}"`,
   },
   {
     nombre: 'evento.eliminar',
@@ -1299,7 +1299,7 @@ const definiciones = [
       if (!(d.eventos ?? []).some((e) => e.id === a.id)) falla(`No existe el evento ${a.id}`, 'no_encontrado');
       return mut.delEvento(a.id);
     },
-    resumen: (a, d) => `Eliminar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}»`,
+    resumen: (a, d) => `Eliminar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}"`,
   },
   {
     nombre: 'entregable.eliminar',
@@ -1310,7 +1310,7 @@ const definiciones = [
     destructiva: true,
     esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
     construir: (a, d) => { entregable(d, a.proyectoId, a.entregableId); return mut.delSub(a.proyectoId, 'entregables', a.entregableId); },
-    resumen: (a, d) => `Eliminar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Eliminar "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   // ── Lo que hace el equipo (tanda 7; lista en operaciones/equipo.js) ──────
   // No públicas: solo la sesión de la app. Firman con la persona de la sesión.
@@ -1335,7 +1335,7 @@ const definiciones = [
       if (e.rondas?.length && !e.rondas.at(-1).resultado) falla('Ya hay una versión esperando revisión', 'conflicto');
       return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null, adjuntos: a.adjuntos ?? null, cambios: a.cambios ?? '' });
     },
-    resumen: (a, d) => `Enviar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» para revisión`,
+    resumen: (a, d) => `Enviar "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" para revisión`,
   },
   {
     nombre: 'equipo.retirar_envio',
@@ -1350,7 +1350,7 @@ const definiciones = [
       if (!envioRetirable(e, personaId)) falla('Solo se retira tu último envío mientras nadie lo empezó a revisar', 'conflicto');
       return retirarEnvio({ proyectoId: a.proyectoId, entregableId: e.id, personaId });
     },
-    resumen: (a, d) => `Retirar el envío de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `Retirar el envío de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'equipo.marcar_atendida',
@@ -1371,7 +1371,7 @@ const definiciones = [
       if (Boolean(o.atendidaEn) === (a.atendida !== false)) falla(a.atendida !== false ? 'Ya estaba marcada como atendida' : 'No estaba marcada como atendida', 'sin_efecto');
       return marcarAtendida({ proyectoId: a.proyectoId, entregableId: e.id, observacionId: a.observacionId, ronda: a.ronda ?? null, personaId, atendida: a.atendida !== false, fecha: ctx.ahora });
     },
-    resumen: (a, d) => `${a.atendida === false ? 'Desmarcar' : 'Marcar atendida'} una observación de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+    resumen: (a, d) => `${a.atendida === false ? 'Desmarcar' : 'Marcar atendida'} una observación de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
   {
     nombre: 'equipo.pedir_plazo',
@@ -1387,14 +1387,14 @@ const definiciones = [
       const quien = ctx.autor ?? 'Alguien del equipo';
       return agregarPropuesta({
         id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
-        resumen: `${quien} pide mover «${e.nombre}» al ${a.fecha}: ${a.motivo.trim()}`,
+        resumen: `${quien} pide mover "${e.nombre}" al ${a.fecha}: ${a.motivo.trim()}`,
         proyectoId: a.proyectoId,
         operaciones: [{ op: 'entregable.mover_fecha', args: { proyectoId: a.proyectoId, entregableId: e.id, fecha: a.fecha, motivo: a.motivo.trim() } }],
         evidencia: {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
         ...(yo(d, ctx) ? { autorId: yo(d, ctx) } : {}),
       });
     },
-    resumen: (a, d) => `Pedir mover «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» al ${a.fecha}`,
+    resumen: (a, d) => `Pedir mover "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}`,
   },
   // ── Versión 2, tanda 12: pregunta semanal y reporte diario en la app ─────
   {
@@ -1415,7 +1415,7 @@ const definiciones = [
       if (a.estado === 'trabada' && !String(a.nota ?? '').trim()) falla('Cuenta en una línea qué la tiene trabada', 'invalida');
       return guardarRespuestaSemana({ semana: vigente.semana, proyectoId: a.proyectoId, personaId, estado: a.estado, nota: a.nota ?? '', en: ctx.ahora });
     },
-    resumen: (a, d) => `Responder cómo va «${nombreDe((d.proyectos ?? []).find((p) => p.id === a.proyectoId))}» esta semana`,
+    resumen: (a, d) => `Responder cómo va "${nombreDe((d.proyectos ?? []).find((p) => p.id === a.proyectoId))}" esta semana`,
   },
   {
     nombre: 'equipo.enviar_reporte',

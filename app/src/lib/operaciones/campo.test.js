@@ -24,7 +24,7 @@ test('registrar efectivas o acumulado: la app resta lo ya registrado', () => {
   let d = datos();
   const vista = previsualizar(d, { op: 'campo.registrar_avance', args: { proyectoId: 'p-1', fecha: '2026-12-10', efectivas: 40 } }, ctx);
   assert.equal(vista.ok, true, JSON.stringify(vista));
-  assert.equal(vista.resumen, 'Campo de «Estudio ficticio»: 40 efectivas el 2026-12-10');
+  assert.equal(vista.resumen, 'Campo de "Estudio ficticio": 40 efectivas el 2026-12-10');
   assert.equal(d.proyectos[0].campoRegistros, undefined, 'la vista previa no guarda');
 
   d = registrar(d, { fecha: '2026-12-10', efectivas: 40 }).datos;

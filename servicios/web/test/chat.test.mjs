@@ -414,7 +414,7 @@ test('/recordar: avisa en Novedades a cada nombrada, solo ella confirma y el dí
   const nov = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
   const suya = nov.novedades.find((n) => n.tipo === 'recordatorio');
   assert.equal(suya.texto, 'Coordinación te recuerda');
-  assert.equal(suya.detalle, 'Estudio Alfa · para el 23 de diciembre');
+  assert.equal(suya.detalle, 'Estudio Alfa, para el 23 de diciembre');
   assert.equal(suya.objetivo.id, mensaje.id);
 
   const ajena = await pedir(env, '/api/chat/confirmar', { correo: 'eva@ejemplo.org', metodo: 'POST', cuerpo: { mensajeId: mensaje.id } });
@@ -441,7 +441,7 @@ test('/recordar: avisa en Novedades a cada nombrada, solo ella confirma y el dí
   const lista = (await (await pedir(env, '/api/chat/mensajes?canal=general')).json()).mensajes;
   const aviso = lista.at(-1);
   assert.equal(aviso.aviso, true);
-  assert.match(aviso.texto, /^Vence hoy: @\[Ana\]\(persona:r1\) @\[Estudio Alfa\]\(proyecto:p1\) · @\[Luis\]\(persona:r2\)$/);
+  assert.match(aviso.texto, /^Vence hoy: @\[Ana\]\(persona:r1\) @\[Estudio Alfa\]\(proyecto:p1\), @\[Luis\]\(persona:r2\)$/);
   const deLuis = (await (await pedir(env, '/api/novedades', { correo: 'luis@ejemplo.org' })).json()).novedades;
   assert.ok(deLuis.some((n) => n.texto === 'Recordatorio para hoy'));
   const deAna = (await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json()).novedades;

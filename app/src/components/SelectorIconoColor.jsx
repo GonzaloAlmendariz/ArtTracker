@@ -87,7 +87,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
         </div>
         {!catalogo && <p className="pers-vacio" role="status">Preparando el catálogo de iconos…</p>}
         {catalogo && query && resultados.length === 0 && (
-          <p className="pers-vacio">Nada con «{query}». Prueba con otro término, también en inglés.</p>
+          <p className="pers-vacio">Nada con "{query}". Prueba con otro término, también en inglés.</p>
         )}
       </section>
     </>

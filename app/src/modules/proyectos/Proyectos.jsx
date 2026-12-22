@@ -55,7 +55,7 @@ import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
-import { cicloDe, lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
+import { cicloDe } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
@@ -417,7 +417,7 @@ export default function Proyectos({
     aplicarConDeshacer({
       toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'convertir-actividad',
       cambio: tipo === 'macro' ? macroAMicro(id) : microAMacro(id),
-      mensaje: tipo === 'macro' ? `«${nombre}» ahora es micro de «${padre?.nombre}»` : `«${nombre}» ahora es una macro`,
+      mensaje: tipo === 'macro' ? `"${nombre}" ahora es micro de "${padre?.nombre}"` : `"${nombre}" ahora es una macro`,
     });
     setFormMacro(null);
     setFormMicro(null);
@@ -434,7 +434,7 @@ export default function Proyectos({
           fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
           conEntregable: conEntregable !== false, semanal: serieSemanal,
         }),
-        mensaje: `${fechasSerieForm.length} entregas de «${campos.nombre.trim()}» creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
+        mensaje: `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
       });
       setFormMicro(null);
       return;
@@ -484,7 +484,11 @@ export default function Proyectos({
 
   const tituloSeccion = (vistaDelEquipo && NOMBRE_PARA_EL_EQUIPO[`proyectos:${seccionVisible}`])
     || (SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen');
-  const estadoProyecto = proyecto && esFrenteInterno
+  // En Resumen, la etapa, el avance y la fecha final están justo debajo: el
+  // encabezado no las repite (22 dic).
+  const estadoProyecto = proyecto && !esFrenteInterno && seccionVisible === 'ficha'
+    ? null
+    : proyecto && esFrenteInterno
     ? <Cifras items={[
       { etiqueta: 'Trabajo interno' },
       proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
@@ -865,7 +869,7 @@ export default function Proyectos({
                 // Dice qué es una micro y, sobre todo, de qué macro forma parte.
                 const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
                 return macroPadre
-                  ? `Actividad de 1 a 4 días dentro de «${macroPadre.nombre}»`
+                  ? `Actividad de 1 a 4 días dentro de "${macroPadre.nombre}"`
                   : 'Actividad de 1 a 4 días; elige su macro abajo';
               })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} (${proyectoFormMicro.codigo})` : undefined}
@@ -1298,7 +1302,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
       {conversado.estado ? (
           <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
         ) : (
-          <p className="ficha-vacio">Todavía no hay. Escribe «Estado:» en una nota de reunión o de la bitácora y aparece aquí.</p>
+          <p className="ficha-vacio">Todavía no hay. Escribe "Estado:" en una nota de reunión o de la bitácora y aparece aquí.</p>
         )}
         {conversado.compromisosAbiertos.length > 0 ? (
           <div className="ficha-conversado-compromisos">
@@ -1383,12 +1387,11 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
-        {/* El porcentaje ya está en el encabezado («0% de avance»): aquí va
-            solo la barra, para leerlo de un vistazo, y solo con algo hecho
-            (una barra vacía repite el 0 %). */}
-        {progresoProyecto(data, proyecto.id) > 0 && (
+        {/* La barra, solo con algo hecho: vacía repite el 0 %. */}
+        {!esFrente(proyecto) && (
           <div className="ficha-cabecera-progreso">
-            <Progress pct={progresoProyecto(data, proyecto.id)} />
+            {progresoProyecto(data, proyecto.id) > 0 && <Progress pct={progresoProyecto(data, proyecto.id)} />}
+            <span className="tnum">{progresoProyecto(data, proyecto.id)} % de avance</span>
           </div>
         )}
         {/* Enlaces externos como acciones de primera clase del expediente.
@@ -1575,20 +1578,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             meta={(macros.length + micros.length) > 0 ? <span className="tnum">{actividadesAbiertas.length} abiertas</span> : null}
             className="ficha-resumen-card"
           >
-            {/* Sin nada hecho la barra era toda gris (18 dic): aparece con la primera. */}
-            {(macros.length + micros.length) > actividadesAbiertas.length && (
-              <div className="ficha-resumen-medidor">
-                <span className="micro-label">Avance del plan</span>
-                <PillApilada
-                  size="compact"
-                  titulo="Actividades hechas frente a abiertas"
-                  partes={[
-                    { nombre: 'Hechas', valor: Math.max(0, macros.length + micros.length - actividadesAbiertas.length), color: 'var(--success)' },
-                    { nombre: 'Abiertas', valor: actividadesAbiertas.length, color: 'var(--dato-resto)' },
-                  ]}
-                />
-              </div>
-            )}
             {proyecto.etapas.length === 0 ? (
               <p className="ficha-resumen-alerta">Crea la primera fase para empezar.</p>
             ) : proximoHito ? (
@@ -1637,17 +1626,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     </MarcaEstado>
                   ))}
                 </div>}
-                {siguienteEntregable ? (
-                  <p className="ficha-resumen-hito">
-                    <span className="micro-label">Próximo {palabraProducto}</span>
-                    <strong>{siguienteEntregable.nombre}</strong>
-                    {/* En tu revisión no corre plazo del equipo: se dice en qué va. */}
-                    <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {(lecturaPlazo(siguienteEntregable, hoy).texto
-                      ?? textoDeProducto(siguienteEntregable, hoy, { delEquipo: vistaDelEquipo })).toLocaleLowerCase('es')}</small>
-                  </p>
-                ) : (
-                  <p>Todos los {palabraProducto}s se entregaron.</p>
-                )}
+                {/* El próximo ya encabeza «Fechas clave», con su fecha y su plazo. */}
+                {!siguienteEntregable && <p>Todos los {palabraProducto}s se entregaron.</p>}
               </>
             )}
             {!finalizado && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>{vistaDelEquipo ? 'Ver los productos' : 'Abrir Entregables'}</QuietAction>}
@@ -1888,7 +1868,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
     let cerrar = null;
     cerrar = toast({
-      body: mensaje ?? `Se movió «${nombre}»`,
+      body: mensaje ?? `Se movió "${nombre}"`,
       uniqueID: 'plan-movida',
       // Tiempo para notar el error y deshacerlo (se pausa con el mouse encima).
       autoHideDuration: DURACION_AVISO,
@@ -2074,7 +2054,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     }
     let cerrar = null;
     cerrar = toast({
-      body: `Se guardó «${patch.nombre ?? actividad.nombre}»`,
+      body: `Se guardó "${patch.nombre ?? actividad.nombre}"`,
       uniqueID: 'plan-edicion-fila',
       autoHideDuration: DURACION_AVISO,
       endContent: (
@@ -2180,7 +2160,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       toast,
       mutate,
       cambio: mut.duplicarActividad(kind, actividad.id),
-      mensaje: `Se creó «${actividad.nombre} (copia)»`,
+      mensaje: `Se creó "${actividad.nombre} (copia)"`,
       uniqueID: 'plan-duplicar',
     });
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -2401,7 +2381,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
       <div className="acts-cuerpo">
       <ViewRegion
-        eyebrow="Jerarquía"
         title={frente ? 'Iniciativas y pasos' : 'Fases, macros y micros'}
         className="acts-region"
         flush={proyecto.etapas.length > 0 || (frente && macrosSinFase.length > 0)}
@@ -2467,14 +2446,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
-                {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
-                {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
-                {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
-                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
-                {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
                 <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
+                {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
+                {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
+                {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
+                {!esHoja && <HuecoVincular />}
+                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
+                {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
               </div>
               {!estaColapsada(m.id) && (() => {
                 // Lo que se repite va en una sola fila: la serie, con una fecha
@@ -2583,7 +2563,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                           <button key={mi.id} type="button" className="btn-quiet acts-result-pasar"
                             title="Su fecha pasa a ser el fin de esa micro"
                             onClick={() => mutate(mut.updSub(proyecto.id, 'entregables', entregable.id, { microId: mi.id }))}>
-                            Pasar a «{mi.nombre}»
+                            Pasar a "{mi.nombre}"
                           </button>
                         ))}
                       </span>
@@ -2597,7 +2577,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <p className={`celda-vacia acts-fase-vacia ${arrastre?.tipo === 'macro' ? 'is-receptora' : ''}`}>
               {arrastre?.tipo === 'macro'
                 ? 'Suelta aquí para llevar la macro a esta fase'
-                : 'Sin macros en esta fase. Arrastra una aquí o usa «+ Macro».'}
+                : 'Sin macros en esta fase. Arrastra una aquí o usa "+ Macro".'}
             </p>
           )}
         </section>
@@ -2787,8 +2767,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 const movibles = riesgo.porMover.filter((p) => !p.oficial);
                 return (
                   <div><dt>Cadena</dt><dd>
-                    {riesgo.causa.motivo === 'espera' ? `«${riesgo.causa.nombre}» espera una respuesta` : `«${riesgo.causa.nombre}» está atrasada`};
-                    {' '}«{riesgo.nombre}» del {fmtCorto(riesgo.inicio)} {riesgo.margen < 0 ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}` : 'queda sin margen'}.
+                    {riesgo.causa.motivo === 'espera' ? `"${riesgo.causa.nombre}" espera una respuesta` : `"${riesgo.causa.nombre}" está atrasada`};
+                    {' '}"{riesgo.nombre}" del {fmtCorto(riesgo.inicio)} {riesgo.margen < 0 ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}` : 'queda sin margen'}.
                     {movibles.map((p) => (
                       <small key={p.clave} className="acts-inspector-nota tnum">{p.nombre}: pasaría al {fmtCorto(p.inicio)}{p.fin !== p.inicio ? ` al ${fmtCorto(p.fin)}` : ''}</small>
                     ))}
@@ -3074,7 +3054,7 @@ function MarcaFueraDeMacro({ micro, macro }) {
   const { inicio, fin } = rangoMicro(micro);
   if (!macro?.inicio || !macro?.fin || (inicio >= macro.inicio && fin <= macro.fin)) return null;
   return (
-    <span className="acts-fuera-macro" title={`La macro «${macro.nombre}» va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
+    <span className="acts-fuera-macro" title={`La macro "${macro.nombre}" va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
       Fuera de su macro
     </span>
   );
@@ -3087,7 +3067,7 @@ function MarcaFueraDeFase({ macro, fase }) {
   if (!fase?.inicio || !fase?.fin || !macro?.inicio || !macro?.fin) return null;
   if (macro.inicio >= fase.inicio && macro.fin <= fase.fin) return null;
   return (
-    <span className="acts-fuera-macro" title={`La fase «${fase.nombre}» va del ${fmtCorto(fase.inicio)} al ${fmtCorto(fase.fin)}`}>
+    <span className="acts-fuera-macro" title={`La fase "${fase.nombre}" va del ${fmtCorto(fase.inicio)} al ${fmtCorto(fase.fin)}`}>
       Fuera de su fase
     </span>
   );

@@ -59,7 +59,7 @@ test('reimportar: diff previo con nuevas, cambios (antes y después) y desaparec
   assert.ok(p.lineas.some((l) => /creada a mano: se conserva/.test(l)));
 });
 
-test('reimportar: no duplica, conserva estado e ids y cierra lo desaparecido como «ya no aplica»', () => {
+test('reimportar: no duplica, conserva estado e ids y cierra lo desaparecido como "ya no aplica"', () => {
   const d = base();
   const pedido = { op: 'cronograma.reimportar', args: { proyectoId: 'p-1', plan: V2, desaparecidas: 'no_aplica' } };
   const vista = previsualizar(d, pedido, ctx);

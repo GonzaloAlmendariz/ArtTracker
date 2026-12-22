@@ -100,12 +100,12 @@ export function lineasDeCambios(diff) {
   const lineas = [];
   for (const [coleccion, cambios] of Object.entries(diff?.colecciones ?? {})) {
     const nombre = nombreDe(coleccion);
-    for (const item of cambios.creados) lineas.push(`Crea ${nombre} «${item.nombre ?? item.id}»`);
+    for (const item of cambios.creados) lineas.push(`Crea ${nombre} "${item.nombre ?? item.id}"`);
     for (const item of cambios.modificados) {
       const detalle = item.campos.map((c) => `${c.campo}: ${valorLegible(c.antes)} → ${valorLegible(c.despues)}`).join('; ');
-      lineas.push(`Cambia ${nombre} «${item.nombre ?? item.id}»${detalle ? ` (${detalle})` : ''}`);
+      lineas.push(`Cambia ${nombre} "${item.nombre ?? item.id}"${detalle ? ` (${detalle})` : ''}`);
     }
-    for (const item of cambios.eliminados) lineas.push(`Elimina ${nombre} «${item.nombre ?? item.id}»`);
+    for (const item of cambios.eliminados) lineas.push(`Elimina ${nombre} "${item.nombre ?? item.id}"`);
   }
   return lineas;
 }

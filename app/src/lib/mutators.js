@@ -1103,7 +1103,7 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha,
   if (!entregable || !fechaIsoValida(fecha)) return d;
   const micro = entregable.microId ? d.micros.find((item) => item.id === entregable.microId) : null;
   const macro = entregable.macroId ? d.macros.find((item) => item.id === entregable.macroId) : null;
-  const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable «${entregable.nombre}»` };
+  const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable "${entregable.nombre}"` };
   if (micro) {
     const fin = rangoMicro(micro).fin;
     return fin === fecha ? d : updMicro(micro.id, { fecha: addDays(micro.fecha, diffDays(fin, fecha)) }, motivo)(d);
@@ -2072,7 +2072,7 @@ export const addEntradasReunion = ({ fecha, autorId, notas, reunionId = null, ar
     .filter(Boolean);
   if (!entradas.length) return d;
   const textoNuevoPorProyecto = new Map(entradas.map((entrada) => [entrada.proyectoId, entrada.texto]));
-  const pieza = referenciaComoTexto('estado', `arrastrado@${fecha}`, `Arrastrado · ${fmtCorto(fecha)}`);
+  const pieza = referenciaComoTexto('estado', `arrastrado@${fecha}`, `Arrastrado, ${fmtCorto(fecha)}`);
   const porEntrada = new Map();
   for (const arrastre of Array.isArray(arrastres) ? arrastres : []) {
     const original = d.bitacora.find((entrada) => entrada.id === arrastre?.entradaId);
@@ -2157,12 +2157,12 @@ export const activarPlanRecuperacion = ({ proyectoId, factorId, puntaje, accion,
     ...d,
     bitacora: [...(d.bitacora ?? []), {
       id: bitacoraId, proyectoId, tipo: 'decision', fecha, autorId: responsableId,
-      texto: `Plan de recuperación activado · ${plan.label}: ${accionLimpia}`,
+      texto: `Plan de recuperación activado (${plan.label}): ${accionLimpia}`,
       seguimientoEstado: 'en_seguimiento', seguimientoFecha: revision,
       seguimientoResponsableId: responsableId, origenSalud,
     }],
     eventos: [...(d.eventos ?? []), {
-      id: eventoId, titulo: `Control de recuperación · ${proyecto.codigo || proyecto.nombre}`,
+      id: eventoId, titulo: `Control de recuperación: ${proyecto.codigo || proyecto.nombre}`,
       tipo: 'recordatorio', fecha: revision, horaInicio: '', horaFin: '', proyectoId,
       responsableIds: responsableId ? [responsableId] : [], descripcion: accionLimpia,
       ubicacion: '', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '',

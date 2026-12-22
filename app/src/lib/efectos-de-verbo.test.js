@@ -19,7 +19,7 @@ test('al registrar: elaborar pasa lo citado a En curso, revisar pone el entregab
   const [revisar] = efectosAlRegistrar(fila('revisar', [{ clase: 'entregable', valor: 'd-1' }]), data);
   assert.equal(revisar.aplicar(data).proyectos[0].entregables[0].estado, 'en_revision');
   const [coordinar] = efectosAlRegistrar(fila('coordinar', [{ clase: 'macro', valor: 'ma-1' }]), data);
-  assert.equal(coordinar.texto, 'Dejar a Beto a cargo de «Campo»');
+  assert.equal(coordinar.texto, 'Dejar a Beto a cargo de "Campo"');
   assert.deepEqual(coordinar.aplicar(data).macros[0].responsableIds, ['r-2']);
   assert.deepEqual(efectosAlRegistrar(fila('hacer', [{ clase: 'macro', valor: 'ma-1' }]), data), []);
 });
@@ -34,7 +34,7 @@ test('al cumplir: finalizar propone cerrar lo citado, enviar deja la espera y ev
   ].join('\n') }];
   const [cerrar, enviar, evaluar, entregar] = compromisosDeEntrada(data.bitacora[0]);
   const hecho = efectoAlCumplir(cerrar, data, { hoy: '2026-09-29', ahora: '2026-09-29T18:00:00.000Z' });
-  assert.equal(hecho.etiqueta, 'Marcar «Campo» como hecha');
+  assert.equal(hecho.etiqueta, 'Marcar "Campo" como hecha');
   assert.equal(hecho.aplicar(data).macros[0].estado, 'hecha');
   const espera = efectoAlCumplir(enviar, data, { hoy: '2026-09-29' });
   const conEspera = espera.aplicar(data).bitacora[0].texto.split('\n');
@@ -45,7 +45,7 @@ test('al cumplir: finalizar propone cerrar lo citado, enviar deja la espera y ev
   assert.equal(efectoAlCumplir(entregar, data, { hoy: '2026-09-29' }).aplicar(data).proyectos[0].entregables[0].estado, 'entregado');
 });
 
-test('cumplir dos veces un «enviar» no duplica la espera', () => {
+test('cumplir dos veces un "enviar" no duplica la espera', () => {
   const data = base();
   data.bitacora = [{ id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', tipo: 'reunion', autorId: 'r-1', texto: '- [x] @[Ana](persona:r-1) @[Enviar](accion:enviar) la base' }];
   const [compromiso] = compromisosDeEntrada(data.bitacora[0]);

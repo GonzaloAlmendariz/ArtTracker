@@ -140,7 +140,7 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
     const activos = lista(proyectos).filter((p) => p?.id && p?.nombre && !p.archivado);
     const conEntregables = (p) => lista(p.entregables).some((e) => e?.id && e?.nombre);
     const entregableComoOpcion = (p, e) => ({
-      clase: 'entregable', valor: `${p.id}/${e.id}`, etiqueta: e.nombre, detalle: `Entregable · ${p.nombre}`, proyectoId: p.id,
+      clase: 'entregable', valor: `${p.id}/${e.id}`, etiqueta: e.nombre, detalle: `Entregable de ${p.nombre}`, proyectoId: p.id,
       visible: `#${e.nombre}`,
     });
     // Dentro de un proyecto (21 dic, dueño: «que la selección del proyecto
@@ -167,7 +167,7 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
       .slice(0, MAX_OPCIONES)
       .map(({ p, e }) => ({
         ...entregableComoOpcion(p, e),
-        detalle: [e.fecha ? `Vence el ${fmtCorto(e.fecha)}` : null, p.nombre].filter(Boolean).join(' · '),
+        detalle: [e.fecha ? `Vence el ${fmtCorto(e.fecha)}` : null, p.nombre].filter(Boolean).join(', '),
         grupo: fechasDichas.size === 1 && fechasDichas.has(e.fecha) ? `Vencen el ${fmtCorto(e.fecha)}` : 'De las personas nombradas',
       }));
     const yaPuestos = new Set(encajan.map((o) => o.valor));

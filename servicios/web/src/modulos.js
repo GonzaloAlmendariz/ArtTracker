@@ -84,7 +84,7 @@ export async function listarClaves(bucket) {
 
 export async function crearClave(bucket, { nombre, alcance, creadaPor }) {
   const limpio = String(nombre ?? '').trim().slice(0, 80);
-  if (!limpio) return { ok: false, estado: 400, error: 'Ponle un nombre a la clave (p. ej. «Claude en el iPhone»).' };
+  if (!limpio) return { ok: false, estado: 400, error: 'Ponle un nombre a la clave (p. ej. "Claude en el iPhone").' };
   const permisos = ALCANCES.find((a) => JSON.stringify(a) === JSON.stringify(alcance)) ?? ['leer'];
   const { clave, hash } = await generarClave();
   const nueva = {

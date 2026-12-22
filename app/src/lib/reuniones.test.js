@@ -369,7 +369,7 @@ test('arrastrar un pendiente a la sesión siguiente deja el original marcado y n
     notas: [{ proyectoId: 'p-1', texto: [
       '- [ ] Mapeo del comparativo @[Ana](persona:r-1)',
       '- [ ] Revisar la base',
-      '- [ ] Verificar comunicados @[Listo · 17 ago](estado:listo@2026-08-17)',
+      '- [ ] Verificar comunicados @[Listo, 17 ago](estado:listo@2026-08-17)',
     ].join('\n') }],
   })(base());
   const original = estado.bitacora[0];
@@ -390,7 +390,7 @@ test('arrastrar un pendiente a la sesión siguiente deja el original marcado y n
   const [viejo, nuevo] = estado.bitacora;
   assert.equal(
     viejo.texto.split('\n')[0],
-    '- [ ] Mapeo del comparativo @[Ana](persona:r-1) @[Arrastrado · 24 ago](estado:arrastrado@2026-08-24)',
+    '- [ ] Mapeo del comparativo @[Ana](persona:r-1) @[Arrastrado, 24 ago](estado:arrastrado@2026-08-24)',
   );
   // El que se borró de la nota nueva no se marca: sigue abierto donde estaba.
   assert.equal(viejo.texto.split('\n')[1], '- [ ] Revisar la base');
@@ -559,8 +559,8 @@ test('propuestasDeAcuerdos: solo propone lo que compromete a alguien y sigue abi
     '**Decisión:** ampliar la muestra @[Renzo](persona:r-1)',
     '**Decisión:** @[Preparar](accion:preparar) la muestra nueva @[Renzo](persona:r-1)',
     '- [x] Revisar guía @[Kamila](persona:r-2)',
-    '- [ ] Revisar base @[Kamila](persona:r-2) @[Listo · 26 set](estado:listo@2026-09-26)',
-    '- [ ] Revisar tabla @[Kamila](persona:r-2) @[Arrastrado · 26 set](estado:arrastrado@2026-09-26)',
+    '- [ ] Revisar base @[Kamila](persona:r-2) @[Listo, 26 set](estado:listo@2026-09-26)',
+    '- [ ] Revisar tabla @[Kamila](persona:r-2) @[Arrastrado, 26 set](estado:arrastrado@2026-09-26)',
     '- [ ] Codificar abiertas @[Kamila](persona:r-2) @[Esperando](estado:esperando)',
   ].join('\n');
   const nombres = propuestasDeAcuerdos(texto, {}, '2026-09-25').map((propuesta) => propuesta.nombre);

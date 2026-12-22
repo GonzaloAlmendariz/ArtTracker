@@ -87,7 +87,7 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
           ? ` con ${archivos.length === 1 ? '1 archivo' : `${archivos.length} archivos`}: ${archivos.map((x) => piezaComoTexto('archivo', x.id, x.nombre)).join(' ')}`
           : '';
         // Y lo que escribió de su entrega, en una línea aparte.
-        const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/\s*\n\s*/g, ' · ').slice(0, 280);
+        const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/([.,;:!?])?\s*\n\s*/g, (_, signo) => (signo ? `${signo} ` : ', ')).slice(0, 280);
         const resto = `para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n${descripcion}` : ''}`;
         sumar(p.id, `${quien} mandó ${pieza} ${resto}`);
         // También en el canal general, para que todo el equipo vea la entrega

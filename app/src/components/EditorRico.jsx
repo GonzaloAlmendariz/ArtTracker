@@ -482,7 +482,7 @@ function anotarCierre({ editor, range, props }) {
 const HERRAMIENTAS_DE_ESCRITURA = Object.freeze([
   { char: '/', Icon: IconTeclaBarra, nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
   { char: '@', Icon: IconTeclaPersona, nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
-  { char: '$', Icon: IconTeclaFecha, nombre: 'Fecha', ayuda: 'Para cuándo: «$ viernes», «$ 18 dic»' },
+  { char: '$', Icon: IconTeclaFecha, nombre: 'Fecha', ayuda: 'Para cuándo: "$ viernes", "$ 18 dic"' },
   { char: '#', Icon: IconTeclaPlan, nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
 ]);
 

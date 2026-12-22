@@ -121,14 +121,14 @@ const rangoTexto = (evento) => {
 // espacio real entre ellas para que el lector de pantalla no las pegue.
 function Piezas({ items }) {
   return items.filter(Boolean).map((texto, indice) => (
-    <Fragment key={indice}>{indice > 0 && '\u00a0· '}<span className="cal-pieza">{texto}</span></Fragment>
+    <Fragment key={indice}>{indice > 0 && ', '}<span className="cal-pieza">{texto}</span></Fragment>
   ));
 }
 // Tooltip de un evento: una línea por dato.
-// «Tablas de Acreditación · Entrega final»: una micro dice de qué macro es.
-const nombreDeEvento = (evento) => (evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo);
+// "Tablas de Acreditación: Entrega final": una micro dice de qué macro es.
+const nombreDeEvento = (evento) => (evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo);
 const tituloDeEvento = (evento, fuente, estado) => [
-  evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo,
+  evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo,
   rangoTexto(evento),
   evento.quienes?.length ? evento.quienes.join(', ') : null,
   `${fuente}. ${estado}`,
@@ -280,7 +280,7 @@ function QuienEnPildora({ evento }) {
   const extra = (evento.quienes?.length ?? 0) - 1;
   return (
     <small className="cal-event-quien">
-      {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} />}
+      {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} dibujo={false} />}
       <span className="cal-event-quien-nombre">{evento.quienes[0]}{extra > 0 && ` +${extra}`}</span>
     </small>
   );
@@ -321,7 +321,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
       {evento.horaInicio && <time className="tnum">{evento.horaInicio}</time>}
       {/* La micro primero (es lo que distingue en una celda angosta) y luego
           de qué macro es, más suave: «Entrega final · Tablas de Acreditación». */}
-      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro"> · {evento.macroNombre}</span>}</span>
+      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro">, {evento.macroNombre}</span>}</span>
       {evento.quienes?.length > 0 && <QuienEnPildora evento={evento} />}
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
@@ -555,7 +555,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
           <ul>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
             const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__arttracker_draft__'));
             const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
-            return `${responsable?.nombre ?? 'Responsable'} ya está en «${otra?.title ?? 'otro evento'}»`;
+            return `${responsable?.nombre ?? 'Responsable'} ya está en "${otra?.title ?? 'otro evento'}"`;
           }))].map((texto) => <li key={texto}>{texto}</li>)}</ul>
         </div>
       </div>}
@@ -1029,7 +1029,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
     <DetailPanel
       className="cal-inspector"
       eyebrow={<span className="cal-kind" style={{ '--event-color': colorPintado(evento.color) }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
-      title={esFechaFinal ? proyecto.nombre : evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo}
+      title={esFechaFinal ? proyecto.nombre : evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo}
       onClose={onClose}
     >
 
@@ -1305,7 +1305,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   };
   const marcarPeriodo = (periodo) => {
     mutate(mut.marcarPeriodo(periodo));
-    toast({ body: periodo.id ? `«${periodo.nombre.trim()}» cambió` : `«${periodo.nombre.trim()}» quedó marcado`, uniqueID: 'periodo' });
+    toast({ body: periodo.id ? `"${periodo.nombre.trim()}" cambió` : `"${periodo.nombre.trim()}" quedó marcado`, uniqueID: 'periodo' });
   };
   const quitarPeriodo = (periodo) => {
     aplicarConDeshacer({
@@ -1313,7 +1313,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       mutate,
       cambio: mut.quitarPeriodo(periodo.id),
       siCambioDespues: (d) => mut.marcarPeriodo(periodo)({ ...d, periodos: (d.periodos ?? []).filter((p) => p.id !== periodo.id) }),
-      mensaje: `«${periodo.nombre}» dejó de estar marcado`,
+      mensaje: `"${periodo.nombre}" dejó de estar marcado`,
       uniqueID: 'periodo',
     });
   };
@@ -1733,7 +1733,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       const conEvento = (campos.id ? mut.updEvento(campos.id, campos) : mut.addEvento(campos))(d);
       return moverEntregable ? moverEntregable(conEvento) : conEvento;
     });
-    if (moverEntregable) toast({ body: `El entregable «${entregable.nombre}» pasa al ${fmtCorto(campos.fecha)} con su evento.`, uniqueID: 'evento-entregable' });
+    if (moverEntregable) toast({ body: `El entregable "${entregable.nombre}" pasa al ${fmtCorto(campos.fecha)} con su evento.`, uniqueID: 'evento-entregable' });
     setFormulario(null);
     if (campos.id) setSeleccionId(`evento:${campos.id}`);
   };

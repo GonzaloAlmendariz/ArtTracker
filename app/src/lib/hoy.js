@@ -4,6 +4,7 @@
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
 import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro } from './domain.js';
 import { bandejaRevision } from './revision.js';
+import { pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 import { esperandoConformidad } from './operaciones/consultas.js';
@@ -110,12 +111,19 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       fecha: item.ciclo.plazo ?? null, aviso: 'Plazo vencido', tono: 'vencido', ruta: '/panorama/revisiones',
     });
   }
+  // El paso «Revisión» del plan es este mismo trabajo: no se lista dos veces.
+  const yaEnRevision = new Set();
   for (const item of [...bandeja.esperando, ...bandeja.revisando]) {
+    const paso = pasoDeRevision(pasosDelProducto(data, item.proyecto.id, item.entregable), item.entregable);
+    if (paso) yaEnRevision.add(paso.id);
+    const atraso = item.entregable.fecha && item.entregable.fecha < hoy ? diffDays(item.entregable.fecha, hoy) : 0;
     poner('hoy', {
       clave: `entregable:${item.id}`, tipo: 'revision', proyectoId: item.proyecto.id,
       titulo: `Revisar: ${item.entregable.nombre}`,
-      detalle: item.ciclo.fase === 'listo' ? 'espera tu revisión' : 'en tu revisión',
-      fecha: item.entregable.fecha ?? null, aviso: 'En tu revisión', tono: 'revision', ruta: '/panorama/revisiones',
+      detalle: item.ciclo.ronda > 1 ? `versión ${item.ciclo.ronda}` : null,
+      fecha: item.entregable.fecha ?? null,
+      aviso: atraso ? `Atrasada ${atraso} ${atraso === 1 ? 'día' : 'días'}` : null, tono: atraso ? 'vencido' : 'revision',
+      responsableIds: [item.enviadoPor].filter(Boolean), accion: 'Revisar', ruta: '/panorama/revisiones',
     });
   }
 
@@ -149,7 +157,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
   for (const [kind, coleccion] of [['micro', data?.micros], ['macro', data?.macros]]) {
     for (const a of lista(coleccion)) {
-      if (!operativos.has(a.proyectoId) || a.estado === 'hecha' || esperaActiva(a)) continue;
+      if (!operativos.has(a.proyectoId) || a.estado === 'hecha' || esperaActiva(a) || yaEnRevision.has(a.id)) continue;
       const { inicio, fin } = kind === 'micro' && a.fecha ? rangoMicro(a) : { inicio: a.inicio, fin: a.fin };
       if (!fin) continue;
       let grupo = null;
@@ -177,25 +185,16 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   const porFecha = (a, b) => String(a.fecha ?? '9999').localeCompare(String(b.fecha ?? '9999')) || a.titulo.localeCompare(b.titulo, 'es');
   for (const g of Object.values(grupos)) g.sort(porFecha);
 
-  const n = (id) => grupos[id].length;
-  const partes = [];
-  // Es el título de la lista: cifra y cuándo, sin «cosa» ni punto final.
-  if (n('atrasado')) partes.push(contar(n('atrasado'), 'atrasada', 'atrasadas'));
-  if (n('hoy')) partes.push(contar(n('hoy'), 'para hoy', 'para hoy'));
-  if (n('semana')) partes.push(contar(n('semana'), 'para esta semana', 'para esta semana'));
-  const frase = partes.length
-    ? `${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' y ' : ''}${partes.at(-1)}`
-    : 'Nada atrasado ni para hoy. Buen momento para adelantar.';
-
-  return { hoy, frase, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
+  return { hoy, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
 }
 
-// Agenda del día: eventos del calendario y actividades de un solo día.
+// Agenda del día: eventos y reuniones del calendario. Las actividades y los
+// entregables de hoy ya están en la lista de al lado (21 dic 2026).
 export function agendaDelDia(data, hoy = hoyISO()) {
   if (!data?.proyectos) return [];
   return derivarEventosCalendario(data)
     .filter((e) => e.estado !== 'cancelado' && e.fechaInicio <= hoy && hoy <= e.fechaFin
-      && (e.sourceKind === 'evento' || e.fechaInicio === e.fechaFin))
+      && !['macro', 'micro', 'etapa', 'entregable'].includes(e.sourceKind) && (e.sourceKind === 'evento' || e.fechaInicio === e.fechaFin))
     .sort((a, b) => Number(b.todoElDia) - Number(a.todoElDia) || String(a.horaInicio).localeCompare(String(b.horaInicio)))
     .map((e) => ({ id: e.id, titulo: e.titulo, hora: e.todoElDia ? null : e.horaInicio, proyectoId: e.proyectoId, tipo: e.tipo }));
 }

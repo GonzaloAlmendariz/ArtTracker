@@ -383,8 +383,8 @@ export default function Bitacora({
                   Icon={IconBitacora}
                   title={filtroTipo !== 'todos' || filtroProyecto !== 'todos' ? 'Nada por aquí con estos filtros' : 'Todavía no hay entradas'}
                   description={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
-                    ? 'Ajusta el proyecto o el tipo, quita los filtros o usa «Escribir nota».'
-                    : 'Usa «Escribir nota» para anotar la primera.'}
+                    ? 'Ajusta el proyecto o el tipo, quita los filtros o usa "Escribir nota".'
+                    : 'Usa "Escribir nota" para anotar la primera.'}
                   actions={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
                     ? <button type="button" className="btn-ghost" onClick={() => { setFiltroTipo('todos'); setFiltroProyecto('todos'); }}>Quitar filtros</button>
                     : null}
@@ -456,7 +456,7 @@ export default function Bitacora({
       {seccion === 'registro' && eliminando && entradaEditable(eliminando) && (
         <ConfirmActionDialog
           title="Eliminar entrada"
-          subtitle="Bitácora · entrada manual"
+          subtitle="Entrada manual"
           tone="destructive"
           confirmLabel="Eliminar entrada"
           restoreFocusRef={registrarRef}

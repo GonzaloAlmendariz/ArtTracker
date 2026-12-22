@@ -104,12 +104,12 @@ test('un paso que espera una aprobación avisa y pide confirmar para empezar igu
   assert.equal(esperar.ok, true, JSON.stringify(esperar));
   const d = ida(esperar.datos);
   const requisito = requisitoDeActividad(d, macro(d, 'm-campo'));
-  assert.equal(requisito.aviso, 'Falta aprobar «Instrumento»');
+  assert.equal(requisito.aviso, 'Falta aprobar "Instrumento"');
   assert.equal(requisito.pendiente, true);
 
   const sinConfirmar = aplicar(d, { op: 'actividad.cambiar_estado', args: { tipo: 'macro', id: 'm-campo', estado: 'en_curso' } }, ctx);
   assert.equal(sinConfirmar.codigo, 'conflicto');
-  assert.match(sinConfirmar.error ?? sinConfirmar.mensaje ?? JSON.stringify(sinConfirmar), /Falta aprobar «Instrumento»/);
+  assert.match(sinConfirmar.error ?? sinConfirmar.mensaje ?? JSON.stringify(sinConfirmar), /Falta aprobar \\?"Instrumento/);
 
   const igual = aplicar(d, { op: 'actividad.cambiar_estado', args: { tipo: 'macro', id: 'm-campo', estado: 'en_curso', confirmarSinAprobacion: true } }, ctx);
   assert.equal(igual.ok, true, JSON.stringify(igual));
@@ -177,7 +177,7 @@ test('mover un entregable vinculado con solo el enlace lo conserva', () => {
   assert.equal(r.ok, true, JSON.stringify(r));
   const ultimo = macro(r.datos, 'm-campo').historial.at(-1);
   assert.equal(ultimo.enlace, 'https://mail.example.com/hilo/2');
-  assert.equal(ultimo.motivo, 'Fecha del entregable «Instrumento»');
+  assert.equal(ultimo.motivo, 'Fecha del entregable "Instrumento"');
 });
 
 test('si los pasos no caben, no se agrega ninguno', () => {

@@ -74,7 +74,7 @@ test('aplicar el ciclo crea macros con carpeta, entregables en su carpeta y camp
   const campo = d.macros.find((m) => m.nombre === 'Campo');
   const aprobado = proyecto.entregables.find((e) => e.nombre === 'Instrumento aprobado');
   assert.deepEqual(campo.esperaAprobacion, { entregableId: aprobado.id });
-  assert.equal(requisitoDeActividad(d, campo).aviso, 'Falta aprobar «Instrumento aprobado»');
+  assert.equal(requisitoDeActividad(d, campo).aviso, 'Falta aprobar "Instrumento aprobado"');
   // Cada paso va después del anterior.
   assert.ok(d.macros.slice(1).every((m) => m.predecesoraClave));
 });

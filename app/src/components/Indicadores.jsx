@@ -1,0 +1,29 @@
+import './indicadores.css';
+
+// Cifras con su rótulo, una junto a otra, en vez de una frase que las cuente
+// (dueño, 22 dic 2026). `tono`: ok, warn o danger.
+export default function Indicadores({ items, label, enLinea = false }) {
+  const visibles = items.filter(Boolean);
+  if (!visibles.length) return null;
+  return (
+    <dl className={enLinea ? 'indicadores' : 'indicadores indicadores--rejilla'} aria-label={label}>
+      {visibles.map((item) => (
+        <div key={item.etiqueta} data-tono={item.valor ? item.tono : undefined}>
+          <dt>{item.etiqueta}</dt>
+          <dd className="tnum">{item.valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// Lo de una lista agrupada (Hoy, Mi día): cuánto hay en cada grupo. La cuenta
+// se lee aquí y no se repite en el título de cada grupo.
+export function IndicadoresDeGrupos({ grupos, porGrupo, label }) {
+  const items = grupos.map((g) => {
+    const valor = porGrupo[g.id]?.length ?? 0;
+    return valor > 0 && { valor, etiqueta: g.titulo, tono: g.id === 'atrasado' ? 'danger' : undefined };
+  }).filter(Boolean);
+  if (!items.length) return <p className="indicadores-vacio">Nada pendiente</p>;
+  return <Indicadores items={items} label={label} enLinea />;
+}

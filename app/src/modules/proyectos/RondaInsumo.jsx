@@ -16,7 +16,7 @@ import { nombreDeRonda, planDeRonda, rondaBase, siguienteNumero } from '../../li
 export function textoDelInsumo(insumo, data) {
   if (insumo.estado === 'recibido') {
     const ronda = insumo.rondaMacroId ? data.macros.find((m) => m.id === insumo.rondaMacroId) : null;
-    return [insumo.llegoEn ? `Llegó el ${fmtCorto(insumo.llegoEn)}` : 'Recibido', ronda ? `abrió «${ronda.nombre}»` : null].filter(Boolean).join(', ');
+    return [insumo.llegoEn ? `Llegó el ${fmtCorto(insumo.llegoEn)}` : 'Recibido', ronda ? `abrió "${ronda.nombre}"` : null].filter(Boolean).join(', ');
   }
   const texto = [insumo.de ? `De ${insumo.de}` : null, insumo.esperadoPara ? `esperado para el ${fmtCorto(insumo.esperadoPara)}` : 'sin fecha esperada']
     .filter(Boolean).join(', ');
@@ -64,7 +64,7 @@ export function AbrirRondaDialog({ data, proyecto, insumo = null, onAbrir, onCer
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title="Abrir la ronda"
-        subtitle={insumo ? `Llegó «${insumo.nombre}»` : 'Elige la ronda que se copia'}
+        subtitle={insumo ? `Llegó "${insumo.nombre}"` : 'Elige la ronda que se copia'}
         onClose={onCerrar} />
       <form className="astryx-dialog-cuerpo form-stack"
         onSubmit={(event) => { event.preventDefault(); if (listo) onAbrir({ macroBaseId, nombre: nombre.trim(), llegada }); }}>

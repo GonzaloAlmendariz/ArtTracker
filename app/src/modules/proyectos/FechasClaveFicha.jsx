@@ -45,7 +45,6 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
   const personaDe = (id) => (data.responsables ?? []).find((persona) => persona.id === id);
   const vencidas = items.filter((item) => item.estado === 'vencida').length;
-  const proxima = items.find((item) => item.estado === 'proxima');
   const abrir = (item) => {
     const { seccion, query, campo } = item.destino;
     if (campo) enfocarCampo(campo);
@@ -54,12 +53,12 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   const tituloFila = (item) => {
     const { seccion, campo } = item.destino;
     const tipo = TIPO_LABEL[item.tipo];
-    if (campo) return `${tipo}: editar «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» en Datos del proyecto`;
+    if (campo) return `${tipo}: editar "${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}" en Datos del proyecto`;
     return `${tipo}: abrir ${item.titulo} en ${SECCION_LABEL[seccion] ?? 'su sección'}`;
   };
   const meta = vencidas > 0
     ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
-    : proxima ? (proxima.dias === 0 ? 'Próxima hoy' : `Próxima en ${contar(proxima.dias, 'día', 'días')}`) : null;
+    : null;
 
   return (
     <ViewRegion
@@ -71,7 +70,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
       {!aprobado && onEditarCampo && (
         <p className="ficha-fechas-sin-aprobacion">
           Sin fecha de aprobación.{' '}
-          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar en «Aprobado el»</button>
+          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar fecha</button>
         </p>
       )}
       {items.length === 0 ? (

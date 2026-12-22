@@ -19,7 +19,7 @@ export const AVISO_SIN_PERFIL = 'Elige quién eres en Equipo › Integrantes';
 // registra reuniones y entradas, y no hace falta preguntarlo en cada diálogo.
 // Sin perfil elegido, los diálogos siguen ofreciendo la lista con este aviso.
 export const autorDeRegistro = (data) => miPerfil(data).yo?.id ?? null;
-export const AVISO_QUIEN_REGISTRA = 'Marca «Soy yo» en Equipo, Integrantes, y no se volverá a preguntar.';
+export const AVISO_QUIEN_REGISTRA = 'Marca "Soy yo" en Equipo, Integrantes, y no se volverá a preguntar.';
 
 export const normalizarAlcance = (valor) => (ALCANCES_ENFOQUE.includes(valor) ? valor : 'todo');
 
@@ -137,7 +137,7 @@ export function porRevisar(data, { alcance = 'todo', proyectoId = null, hoy = ho
       if (control?.estado !== 'en_revision') continue;
       items.push({
         id: `control:${proyecto.id}:${control.id}`, tipo: 'control',
-        titulo: `Control · ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`, proyectoId: proyecto.id,
+        titulo: `Control: ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`, proyectoId: proyecto.id,
         responsableIds: control.responsableId ? [control.responsableId] : coordinadoresDeProyecto(proyecto),
         fecha: control.fechaObjetivo || null, dias: plazo(control.fechaObjetivo),
         destino: ruta(proyecto.id, 'control-riesgos', `?control=${encodeURIComponent(control.id)}`),

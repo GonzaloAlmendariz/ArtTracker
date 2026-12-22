@@ -58,9 +58,9 @@ function invadeLoPrivado(diff, retira = null, camposProyecto = null) {
 function ejecutar(datos, pedido, ctxEntrada) {
   const ctx = contextoCompleto(ctxEntrada);
   const def = CATALOGO[pedido?.op];
-  if (!def) return { error: respuestaError('desconocida', `No existe la operación «${pedido?.op}»`) };
+  if (!def) return { error: respuestaError('desconocida', `No existe la operación "${pedido?.op}"`) };
   if (CANALES_EXTERNOS.has(ctx.canal) && !esPublica(def)) {
-    return { error: respuestaError('no_permitida', `«${def.nombre}» solo se puede hacer desde la app`) };
+    return { error: respuestaError('no_permitida', `"${def.nombre}" solo se puede hacer desde la app`) };
   }
   const args = conDefectos(def.esquema, pedido.args ?? {});
   const errores = validarEsquema(def.esquema, args);

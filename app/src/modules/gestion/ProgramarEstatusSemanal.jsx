@@ -56,7 +56,7 @@ export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProg
       >
         <p className="estatus-programar-titulo">
           <strong>{TITULO_REUNION_ESTATUS}</strong>
-          <span>{repeticion} · desde el {fmtLargo(fecha)} por un año</span>
+          <span>{repeticion}, desde el {fmtLargo(fecha)} por un año</span>
         </p>
         <div className="estatus-programar-horario">
           <AppDateField
@@ -80,7 +80,7 @@ export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProg
         )}
         <fieldset className="estatus-participantes">
           <legend>
-            Participantes <span className="tnum">· {responsableIds.length} de {personas.length}</span>
+            Participantes <span className="tnum">{responsableIds.length} de {personas.length}</span>
           </legend>
           <div>
             {personas.map((persona) => {

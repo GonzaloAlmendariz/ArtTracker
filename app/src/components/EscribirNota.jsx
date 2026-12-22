@@ -297,7 +297,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                       <input type="checkbox" checked={marcadas.has(p.id)} onChange={() => alternar(p.id)} />
                       <span className="pegar-anotar-dato">
                         <strong>{fechas(p.resumen)}</strong>
-                        {p.lineas?.length > 0 && <span className="pegar-anotar-lineas">{p.lineas.map(lineaLegible).join(' · ')}</span>}
+                        {p.lineas?.length > 0 && <span className="pegar-anotar-lineas">{p.lineas.map(lineaLegible).join(', ')}</span>}
                         {p.razon && <small>{fechas(p.razon)}</small>}
                         {p.linea && <q className="pegar-anotar-fuente">{p.linea}</q>}
                       </span>

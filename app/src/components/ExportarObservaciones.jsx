@@ -46,10 +46,10 @@ export default function ExportarObservaciones({ proyecto, entregable, nombrePunt
         toast({ body: `Observaciones a la versión ${tabla.ronda} copiadas como tabla`, uniqueID: 'exportar-observaciones' });
       } else {
         descargar(tabla);
-        toast({ body: `Se descargó «${tabla.nombreArchivo}.csv»`, uniqueID: 'exportar-observaciones' });
+        toast({ body: `Se descargó "${tabla.nombreArchivo}.csv"`, uniqueID: 'exportar-observaciones' });
       }
     } catch {
-      toast({ body: 'No se pudo copiar. Prueba con «Descargar para Excel».', uniqueID: 'exportar-observaciones' });
+      toast({ body: 'No se pudo copiar. Prueba con "Descargar para Excel".', uniqueID: 'exportar-observaciones' });
     }
   };
   // Con varias rondas, primero la última; las anteriores van debajo.

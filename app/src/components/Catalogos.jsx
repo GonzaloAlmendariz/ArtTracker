@@ -89,7 +89,7 @@ export default function Catalogos({ data, mutate, onCerrar }) {
     mutate(deshacible.aplicar);
     setEliminada({
       deshacible,
-      mensaje: `Se eliminó «${categoria.nombre}»${afectados.size ? `; ${afectados.size} ${afectados.size === 1 ? 'proyecto quedó' : 'proyectos quedaron'} sin categoría` : ''}.`,
+      mensaje: `Se eliminó "${categoria.nombre}"${afectados.size ? `; ${afectados.size} ${afectados.size === 1 ? 'proyecto quedó' : 'proyectos quedaron'} sin categoría` : ''}.`,
     });
   };
 

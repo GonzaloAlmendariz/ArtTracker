@@ -63,11 +63,11 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const entrada = interpretarEntrada(texto, personas);
     let fechas = null;
     let responsable = entrada.responsable;
-    let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado «${entrada.mencionSinPersona}»` : '';
+    let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
       fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null });
       const companera = destino.paralelaA && !dibujo ? proyecto.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
-      if (companera) aviso = `En paralelo con «${companera.nombre}»`;
+      if (companera) aviso = `En paralelo con "${companera.nombre}"`;
     } else if (destino.tipo === 'macro') {
       const etapa = proyecto.etapas.find((item) => item.id === destino.etapaId);
       fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId), duracion: entrada.duracion, dibujo, hoy });
@@ -77,7 +77,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
         fechas = fechasNuevaMicro({ macro, microsMacro: data.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy });
         responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
         if (fechas?.recortada) aviso = 'Una micro dura hasta 4 días hábiles';
-        else if (fechas && (fechas.inicio < macro.inicio || fechas.fin > macro.fin)) aviso = `La macro «${macro.nombre}» se alargará`;
+        else if (fechas && (fechas.inicio < macro.inicio || fechas.fin > macro.fin)) aviso = `La macro "${macro.nombre}" se alargará`;
       }
     }
     if (!fechas) return null;
@@ -120,7 +120,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const tipoTexto = destino.tipo === 'fase' ? 'Fase' : destino.tipo === 'macro' ? 'Macro' : 'Micro';
     aplicarConDeshacer({
       toast, mutate, cambio: crearYRecordar, colecciones: COLECCIONES, uniqueID: 'gantt-construir',
-      mensaje: `${tipoTexto} «${previa.nombre}» creada del ${fmtCorto(previa.fechas.inicio)} al ${fmtCorto(previa.fechas.fin)}`,
+      mensaje: `${tipoTexto} "${previa.nombre}" creada del ${fmtCorto(previa.fechas.inicio)} al ${fmtCorto(previa.fechas.fin)}`,
     });
     setBorrador((actual) => ({ ...actual, texto: '', dibujo: null }));
     return true;
@@ -242,13 +242,13 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     aplicarConDeshacer({
       toast, mutate, cambio: vincularEnCronograma({ origen, destino }), uniqueID: 'gantt-construir',
       mensaje: conflicto
-        ? `«${nombre(destino)}» va después de «${nombre(origen)}», pero hoy empieza antes de que termine`
-        : `«${nombre(destino)}» va después de «${nombre(origen)}»`,
+        ? `"${nombre(destino)}" va después de "${nombre(origen)}", pero hoy empieza antes de que termine`
+        : `"${nombre(destino)}" va después de "${nombre(origen)}"`,
       acciones: conflicto ? [{
         label: 'Mover a continuación',
         onClick: () => aplicarConDeshacer({
           toast, mutate, cambio: moverAContinuacion({ origen, destino }), colecciones: COLECCIONES, uniqueID: 'gantt-construir',
-          mensaje: `«${nombre(destino)}» ahora empieza al terminar «${nombre(origen)}»`,
+          mensaje: `"${nombre(destino)}" ahora empieza al terminar "${nombre(origen)}"`,
         }),
       }] : [],
     });
@@ -258,7 +258,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const nombre = (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id)?.nombre ?? '';
     aplicarConDeshacer({
       toast, mutate, cambio: quitarVinculo({ kind, id }), uniqueID: 'gantt-construir',
-      mensaje: `«${nombre}» ya no espera a otra actividad`,
+      mensaje: `"${nombre}" ya no espera a otra actividad`,
     });
   };
 
@@ -322,12 +322,12 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       const conMicros = fila.kind === 'macro' && data.micros.some((mi) => mi.macroId === fila.id);
       const conEntregables = (proyectoFila?.entregables ?? []).some((item) => item[fila.kind === 'macro' ? 'macroId' : 'microId'] === fila.id);
       if (conMicros || conEntregables) {
-        aviso(`«${fila.nombre}» tiene ${conMicros ? 'micros' : 'entregables'}: quítala desde Editar en su detalle`);
+        aviso(`"${fila.nombre}" tiene ${conMicros ? 'micros' : 'entregables'}: quítala desde Editar en su detalle`);
         return true;
       }
       aplicarConDeshacer({
         toast, mutate, cambio: fila.kind === 'macro' ? mut.delMacro(fila.id) : mut.delMicro(fila.id),
-        colecciones: COLECCIONES, uniqueID: 'gantt-construir', mensaje: `«${fila.nombre}» se quitó del cronograma`,
+        colecciones: COLECCIONES, uniqueID: 'gantt-construir', mensaje: `"${fila.nombre}" se quitó del cronograma`,
       });
       return true;
     }
@@ -339,7 +339,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       }
       aplicarConDeshacer({
         toast, mutate, cambio: mut.duplicarActividad(fila.kind, fila.id), uniqueID: 'gantt-construir',
-        mensaje: `«${fila.nombre}» duplicada`,
+        mensaje: `"${fila.nombre}" duplicada`,
       });
       return true;
     }

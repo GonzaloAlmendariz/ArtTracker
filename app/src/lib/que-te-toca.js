@@ -131,14 +131,14 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
           const cuando = diaDe(envio?.enviadoEn);
           grupos.revision.push({
             ...base, clave: `revision:${e.id}`, orden: envio?.enviadoEn ?? '',
-            texto: `«${e.nombre}»${ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : ''}`,
+            texto: `"${e.nombre}"${ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : ''}`,
             detalle: [quien && `de ${quien}`, cuando && `enviado ${diaEnFrase(cuando, hoy)}`].filter(Boolean).join(', '),
           });
         } else if (mio && ciclo.fase === 'comentarios') {
           const n = observacionesAbiertas(e);
           grupos.revision.push({
             ...base, clave: `revision:${e.id}`, orden: ciclo.plazo ?? '9999',
-            texto: `«${e.nombre}» volvió con ${contar(n, 'observación', 'observaciones')}`,
+            texto: `"${e.nombre}" volvió con ${contar(n, 'observación', 'observaciones')}`,
             detalle: ciclo.plazo ? `corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'sin plazo de corrección',
           });
         }
@@ -147,7 +147,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
           if (plazo.vencido) {
             grupos.atraso.push({
               ...base, clave: `atraso:${e.id}`, orden: plazo.plazo?.fecha ?? '',
-              texto: `«${e.nombre}»`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
+              texto: `"${e.nombre}"`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
             });
           }
         }
@@ -159,13 +159,13 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
         const enviado = diaDe(r.enviadoEn);
         if (enviado && enviado >= ayer) {
           const quien = r.enviadoPor && r.enviadoPor === personaId ? 'Enviaste' : `${nombreDe(data, r.enviadoPor) ?? 'Se'} envió`;
-          grupos.cambios.push({ ...base, clave: `envio:${e.id}:${r.n}`, orden: r.enviadoEn, texto: `${quien} la versión ${r.n} de «${e.nombre}»`, detalle: diaEnFrase(enviado, hoy) });
+          grupos.cambios.push({ ...base, clave: `envio:${e.id}:${r.n}`, orden: r.enviadoEn, texto: `${quien} la versión ${r.n} de "${e.nombre}"`, detalle: diaEnFrase(enviado, hoy) });
         }
         const cerrada = diaDe(r.cerradaEn);
         if (cerrada && cerrada >= ayer && r.resultado) {
           grupos.cambios.push({
             ...base, clave: `cierre:${e.id}:${r.n}`, orden: r.cerradaEn,
-            texto: r.resultado === 'visto_bueno' ? `«${e.nombre}» recibió el visto bueno` : `«${e.nombre}» volvió con observaciones`,
+            texto: r.resultado === 'visto_bueno' ? `"${e.nombre}" recibió el visto bueno` : `"${e.nombre}" volvió con observaciones`,
             detalle: diaEnFrase(cerrada, hoy),
           });
         }
@@ -173,7 +173,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
       const entrega = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1);
       const entregado = diaDe(entrega?.fecha) ?? (ISO.test(entrega?.fecha ?? '') ? entrega.fecha : null);
       if (entregado && entregado >= ayer && e.estado === 'entregado') {
-        grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `«${e.nombre}» se entregó`, detalle: diaEnFrase(entregado, hoy) });
+        grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `"${e.nombre}" se entregó`, detalle: diaEnFrase(entregado, hoy) });
       }
     }
   }
@@ -186,7 +186,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
     if (esperaAOtro(a)) continue; // espera a otro: no es atraso suyo
     grupos.atraso.push({
       clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
-      texto: `«${a.nombre}»`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
+      texto: `"${a.nombre}"`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
     });
   }
 
@@ -227,7 +227,8 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
   const peso = (x) => (x.estado.atraso ? 0 : x.estado.tono === 'espera' ? 1 : x.estado.tono === 'revision' ? 3 : 2);
   productos.sort((x, y) => peso(x) - peso(y) || String(x.fecha ?? '9999').localeCompare(String(y.fecha ?? '9999')));
 
-  const cronograma = actividadesDe(data)
+  const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
+  const abiertasSuyas = actividadesDe(data)
     .filter(({ a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica
       && responsablesDeActividad(a).includes(personaId) && ISO.test(fin ?? '')
       && (a.estado === 'en_curso' || fin < hoy || (inicio ?? fin) <= limite))
@@ -239,10 +240,16 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
       return {
         clave: `${kind}:${a.id}`, kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, inicio, fin,
+        // De qué es: «Borrador» o «Entrega final» se repiten en cada macro.
+        macroId: kind === 'micro' ? a.macroId ?? null : null,
+        detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
         enCurso, atraso: fin < hoy, espera: esperaAOtro(a), texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
       };
     })
     .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
+  // Una macro cuyos pasos ya están en la lista repetía el mismo trabajo.
+  const conPasos = new Set(abiertasSuyas.map((a) => a.macroId).filter(Boolean));
+  const cronograma = abiertasSuyas.filter((a) => a.kind !== 'macro' || !conPasos.has(a.id));
 
   const participa = proyectos
     .map((p) => {
@@ -356,7 +363,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
       : a.enCurso ? (a.fin <= hoy ? 'hoy' : 'curso')
         : grupoDe(a.inicio ?? a.fin, false);
     grupos[grupo].push({
-      clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, proyectoId: a.proyectoId, ruta: a.ruta,
+      clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta,
       orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
     });
@@ -392,15 +399,4 @@ export function misProyectos(data, personaId, hoy) {
   }).sort((x, y) => String(x.fechaFinal ?? '9999').localeCompare(String(y.fechaFinal ?? '9999')));
   const otros = trabajoDelEquipo(data, hoy, { personaId }).filter((g) => !suyos.has(g.proyecto.id));
   return { mios, otros };
-}
-
-// Una frase que se lee de un vistazo: «1 con atraso, 2 para hoy y 3 en curso».
-export function fraseMiDia(dia) {
-  const a = dia.grupos.atrasado.length;
-  const h = dia.grupos.hoy.length;
-  const c = dia.grupos.curso?.length ?? 0;
-  const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
-  const unir = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0]);
-  if (partes.length) return h || c ? `${unir(partes)}.` : `${unir(partes)} y nada nuevo para hoy.`;
-  return dia.total ? 'Nada para hoy; abajo, lo que viene.' : 'Nada pendiente por ahora.';
 }

@@ -114,7 +114,7 @@ function textoFase(proyecto, etapa, hoy) {
   if (etapa) return etapa.inicio > hoy ? `Próxima: ${etapa.nombre}` : etapa.nombre;
   if (proyecto.etapas.length === 0) return 'Sin fases definidas';
   const ultima = proyecto.etapas.reduce((a, b) => (b.fin > a.fin ? b : a));
-  return `${ultima.nombre} · terminó ${fmtCorto(ultima.fin)}`;
+  return `${ultima.nombre}, terminó ${fmtCorto(ultima.fin)}`;
 }
 
 export default function Puerto({
@@ -212,7 +212,7 @@ export default function Puerto({
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         // Vistas por rol (16 dic, A4): las cifras de la cartera, una sola vez.
-        meta={seccion === 'vista-general' ? <Cifras items={[
+        meta={seccion === 'vista-general' && enfoqueGeneral !== 'resumen' ? <Cifras items={[
           stats.activos > 0 && { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
           moduloActivo(data.ajustes, 'equipo') && stats.sobrecargados > 0 && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
           stats.proximo
@@ -227,7 +227,7 @@ export default function Puerto({
         ) : null}
       />
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} sobrecargados={moduloActivo(data.ajustes, 'equipo') ? stats.sobrecargados : 0} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
@@ -358,7 +358,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
                     quitaba el ancho que el nombre necesita. */}
                 <div className="proyecto-card-nombre">
                   <strong>{p.nombre}</strong>
-                  <span className="proyecto-card-sub"><ChipEstadoProyecto proyecto={p} data={data} /><span className="tnum">{p.codigo} · {p.cliente}</span></span>
+                  <span className="proyecto-card-sub"><ChipEstadoProyecto proyecto={p} data={data} /><span className="tnum">{p.codigo}, {p.cliente}</span></span>
                 </div>
             </span>
             <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong title={textoFase(p, etapa, hoy)}>{textoFase(p, etapa, hoy)}</strong></span>
@@ -376,7 +376,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
             </span>
             {estadoDicho && (
               <small className="puerto-row-estado">
-                <b>Último estado</b> {estadoDicho.texto} <span className="tnum">· {fmtCorto(estadoDicho.fecha)}</span>
+                <b>Último estado</b> {estadoDicho.texto} <span className="tnum">({fmtCorto(estadoDicho.fecha)})</span>
               </small>
             )}
           </button>
@@ -403,7 +403,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
                   aria-label={`Primer registro de salud: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
                 >
                   <span className="puerto-health-first-track" aria-hidden="true"><i className="puerto-health-first-dot" /></span>
-                  <small>Primer registro{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
+                  <small>Primer registro{serieSalud[0] ? `, ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
                 </div>
               )}
             </div>
@@ -414,7 +414,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
                 formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
                 sinBaseTexto="Sin registro anterior"
               />
-              <span>{salud.factoresActivos} factores en contra{conEquipo ? ` · ${salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga` : ''}</span>
+              <span>{salud.factoresActivos} factores en contra{conEquipo ? `, ${salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga` : ''}</span>
             </footer>
           </section>
           <dl className="puerto-cifras" aria-label="Cifras de la cartera">
@@ -424,7 +424,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
             </div>
             <div><dt>Entregables en 30 días</dt><dd className="tnum">{stats.entregables30}</dd></div>
             {conEquipo && <div data-tono={stats.sobrecargados > 0 ? 'danger' : undefined}><dt>Sobrecarga esta semana</dt><dd className="tnum">{stats.sobrecargados}</dd></div>}
-            {conPresupuesto && <div><dt>Presupuesto ejecutado · {stats.presupuesto.moneda}</dt><dd className="tnum">{FORMATO_MONEDA.format(stats.presupuesto.ejecutado)}</dd></div>}
+            {conPresupuesto && <div><dt>Presupuesto ejecutado ({stats.presupuesto.moneda})</dt><dd className="tnum">{FORMATO_MONEDA.format(stats.presupuesto.ejecutado)}</dd></div>}
           </dl>
         </aside>
       </ViewGrid>
@@ -452,7 +452,7 @@ function FechasClaveInicio({ data, hoy, abrirProyecto, navegar }) {
     <ViewRegion
       eyebrow="Próximos 30 días"
       title="Fechas clave"
-      meta={`${horizonte.vencidos.length ? `${horizonte.vencidos.length} fuera de fecha · ` : ''}${horizonte.en7} en 7 días · ${horizonte.en30} en 30 días`}
+      meta={`${horizonte.vencidos.length ? `${horizonte.vencidos.length} fuera de fecha, ` : ''}${horizonte.en7} en 7 días, ${horizonte.en30} en 30 días`}
       flush
       className="coord-horizonte-region"
       bodyClassName="coord-horizonte"
@@ -602,7 +602,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
           <span className="micro-label">Proyectos por etapa</span>
           <strong>{vivos.length} {vivos.length === 1 ? 'proyecto activo' : 'proyectos activos'}</strong>
         </div>
-        <p><strong>Etapas del estudio</strong><span>{readOnly ? 'Solo lectura. Abre un proyecto para cambiar su etapa.' : 'Ordenadas por urgencia · arrastra o usa el menú para mover'}</span></p>
+        <p><strong>Etapas del estudio</strong><span>{readOnly ? 'Solo lectura. Abre un proyecto para cambiar su etapa.' : 'Ordenadas por urgencia, arrastra o usa el menú para mover'}</span></p>
       </header>
       <KanbanBoard className="pipeline" label="Proyectos por etapa">
       {columnas.map((col) => (
@@ -659,7 +659,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                     <strong>{p.nombre}</strong>
                   </span>
                   <div className="pipeline-card-context">
-                    <span className="tnum pipeline-card-meta" title={`${p.codigo} · ${p.cliente || '—'}`}>{p.codigo} · {p.cliente || '—'}</span>
+                    <span className="tnum pipeline-card-meta" title={`${p.codigo}, ${p.cliente || '—'}`}>{p.codigo}, {p.cliente || '—'}</span>
                     <div className="pipeline-card-status">
                       <ChipEstadoProyecto proyecto={p} data={data} siempre />
                       <ChipDeadline proyecto={p} />

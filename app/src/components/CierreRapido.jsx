@@ -49,12 +49,12 @@ export function useCierreRapido({ data, hoy }) {
         return !esConformidad && dia && dia !== hoy ? fecharCierre(res.datos, item, dia) : res.datos;
       },
       mensaje: esConformidad
-        ? `Conformidad de «${item.titulo}» anotada${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`
+        ? `Conformidad de "${item.titulo}" anotada${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`
         : accion === 'mover'
-        ? `«${item.titulo}» pasó al ${fmtCorto(fecha)}`
+        ? `"${item.titulo}" pasó al ${fmtCorto(fecha)}`
         : accion === 'no_aplica'
-          ? `«${item.titulo}» ya no aplica`
-          : `«${item.titulo}» ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
+          ? `"${item.titulo}" ya no aplica`
+          : `"${item.titulo}" ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
       uniqueID: `rapido-${item.clave}`,
     }), { parecido: '.hoy-rapido-boton' });
   };

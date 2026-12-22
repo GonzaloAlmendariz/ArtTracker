@@ -13,7 +13,7 @@ export function origenAutomatico(entrada) {
   if (entrada.importSource?.importId) return 'cronograma';
   if (entrada.origenGobernanza) return 'funciones';
   const texto = String(entrada.texto ?? '');
-  if (/^Se (?:creó|actualizó|reemplazó) el cronograma desde «/.test(texto) || /^Se revirtió la importación de cronograma «/.test(texto)) return 'cronograma';
+  if (/^Se (?:creó|actualizó|reemplazó) el cronograma desde [«"]/.test(texto) || /^Se revirtió la importación de cronograma [«"]/.test(texto)) return 'cronograma';
   if (/^Funciones del proyecto (?:asignadas|actualizadas)\./.test(texto)) return 'funciones';
   return null;
 }

@@ -79,7 +79,7 @@ export function useLlegada({ avisar } = {}) {
       if (terminado) return;
       terminado = true;
       observador.disconnect();
-      avisar?.(destacar.nombre ? `No encontré «${destacar.nombre}» en esta vista.` : 'No encontré el elemento en esta vista.');
+      avisar?.(destacar.nombre ? `No encontré "${destacar.nombre}" en esta vista.` : 'No encontré el elemento en esta vista.');
       limpiarEstado();
     }, ESPERA_MAXIMA_MS);
     return () => { terminado = true; observador?.disconnect(); window.clearTimeout(tope); };

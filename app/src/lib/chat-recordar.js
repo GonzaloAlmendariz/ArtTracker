@@ -132,7 +132,7 @@ export function novedadesDeRecordatorio({ recordatorio, mensaje, autor, datos = 
     const proyecto = proyectoIds.length === 1 ? proyectos.get(proyectoIds[0]) : null;
     // La fecha va escrita entera: «para hoy» dejaría de ser cierto mañana.
     const cuando = fechas.length ? `para el ${fechaLlana(fechas[0])}` : '';
-    const detalle = [listaDeNombres(nombres), cuando].filter(Boolean).join(' · ');
+    const detalle = [listaDeNombres(nombres), cuando].filter(Boolean).join(', ');
     return {
       id: `recordar-${mensaje.id}-${personaId}`,
       en,
@@ -247,7 +247,7 @@ export function textoDelDia(recordatorio, dia, nombres = new Map()) {
       ? piezaComoTexto('entregable', `${i.proyectoId}/${i.entregableId}`, i.nombre)
       : piezaComoTexto('proyecto', i.proyectoId, i.nombre))),
   ].join(' '));
-  return `Vence hoy: ${partes.join(' · ')}`;
+  return `Vence hoy: ${partes.join(', ')}`;
 }
 
 // ── Editor de «/recordar» (21 dic, dueño: «sigue sin habilitarse un editor

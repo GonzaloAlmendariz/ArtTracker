@@ -4,7 +4,7 @@
 // «Va bien» o «No va bien» con el porqué. Una tarjeta por persona, cada una
 // con su propio scroll (arquetipo Workbench).
 import { useEffect, useMemo, useState } from 'react';
-import { ESTADO_ENTREGABLE_LABEL, contar, fmtCorto } from '../../lib/domain.js';
+import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
 import {
   ESTADO_CIERRE_LABEL, ajustesCierreDia, esDiaDeCierre, historialDeTarea, indiceDeCierres,
   registroDe, resumenDelCierre, tareasDelCierre, textoDiasFija, ultimoRegistroPrevio,
@@ -118,8 +118,8 @@ function AvancePersona({ revisadas, total }) {
   const completa = revisadas === total;
   const pulso = usePulsoAlCambiar(revisadas);
   return (
-    <span className="cierre-persona-avance tnum" data-completa={completa || undefined} data-estado-cambia={pulso ? '' : undefined}>
-      {completa ? 'Todo revisado' : `${revisadas} de ${contar(total, 'revisada', 'revisadas')}`}
+    <span className="cierre-persona-avance tnum" title={`${revisadas} de ${total} ${total === 1 ? 'revisada' : 'revisadas'}`} data-completa={completa || undefined} data-estado-cambia={pulso ? '' : undefined}>
+      {completa ? 'Todo revisado' : <>{revisadas} de {total}<span className="cierre-persona-avance-palabra"> {total === 1 ? 'revisada' : 'revisadas'}</span></>}
     </span>
   );
 }
@@ -155,7 +155,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
               {tarea.espera.tarde ? 'Sin respuesta' : 'En espera'}{tarea.espera.de ? ` de ${tarea.espera.de}` : ''}
             </span>
           )}
-          {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
+          {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure "${fase}"` : `Macro: ${fase}`}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
@@ -359,7 +359,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
       // Con el nombre, el destino y el entregable que dejó el dueño en el panel.
       onPasar: (final) => aplicarConDeshacer({
         toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, final), colecciones: ['macros', 'micros', 'proyectos'],
-        mensaje: `«${final.nombre}» pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
+        mensaje: `"${final.nombre}" pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
         uniqueID: 'acuerdo-al-plan',
       }),
     };

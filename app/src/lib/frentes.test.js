@@ -67,7 +67,7 @@ test('las iniciativas cuentan sus pasos hechos y lo que dejaron', () => {
   assert.equal(iniciativas[1].producto, 'Guía escrita');
   const resumen = resumenDeFrente(d, 'f');
   assert.deepEqual(resumen, { total: 2, enCurso: 1, terminadas: 1 });
-  assert.equal(textoResumenFrente(resumen), '1 iniciativa en curso · 1 terminada');
+  assert.equal(textoResumenFrente(resumen), '1 iniciativa en curso, 1 terminada');
   assert.equal(textoResumenFrente({ enCurso: 0, terminadas: 0 }), 'Sin iniciativas todavía');
 });
 

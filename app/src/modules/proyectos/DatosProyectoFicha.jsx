@@ -93,7 +93,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
   };
   const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
   const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
-  // Plegada por defecto: tres datos a la vista y el resto a un clic (frente B).
+  // Plegada por defecto: código, cliente y fecha final ya se leen arriba.
   const plegada = !abierta && !verTodo;
 
   return (
@@ -114,17 +114,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
         </>
       )}
     >
-      {plegada ? (
-        <dl className="ficha-grid ficha-datos-lectura">
-          <Dato etiqueta="Código">{proyecto.codigo}</Dato>
-          {frente ? <Dato etiqueta="Clase">Frente interno</Dato> : <>
-            <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
-            <Dato etiqueta="Fecha final">
-              {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
-            </Dato>
-          </>}
-        </dl>
-      ) : !abierta ? (
+      {plegada ? null : !abierta ? (
         <dl className="ficha-grid ficha-datos-lectura">
           <Dato etiqueta="Nombre" doble>{proyecto.nombre}</Dato>
           <Dato etiqueta="Código">{proyecto.codigo}</Dato>
@@ -168,7 +158,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" value={borrador.categoriaId} onChange={set('categoriaId')}>
             <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
           </select></div>
-          {!frenteBorrador && <div className="field"><label>Etapa del estudio</label><span>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Sin etapa'}</span><small className="panel-hint">Se cambia desde «Cambiar etapa», arriba en la ficha.</small></div>}
+          {!frenteBorrador && <div className="field"><label>Etapa del estudio</label><span>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Sin etapa'}</span><small className="panel-hint">Se cambia desde "Cambiar etapa", arriba en la ficha.</small></div>}
           {!frenteBorrador && <>
           <div className="field"><label htmlFor="f-deadline">Fecha final</label><SelectorFecha id="f-deadline" etiqueta="Fecha final" valor={borrador.deadline || null} invalido={!borrador.deadline} onCambio={(v) => setBorrador((actual) => ({ ...actual, deadline: v ?? '' }))} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
           <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>

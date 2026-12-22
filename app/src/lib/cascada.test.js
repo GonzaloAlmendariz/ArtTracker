@@ -39,7 +39,7 @@ test('la alerta dice qué se pasa y por qué', () => {
   const alerta = calcularAtenciones(base(), '2026-10-02', { ahora: null }).find((i) => i.tipo === 'cascada');
   assert.equal(alerta.titulo, 'Se pasa: Capacitación del equipo de campo');
   assert.equal(alerta.prioridad, 'critica');
-  assert.equal(alerta.detalle, '«Aprobación del equipo investigador» espera a Equipo investigador hasta el 5 oct; con eso, «Capacitación del equipo de campo» del 7 oct se pasa 1 día hábil.');
+  assert.equal(alerta.detalle, '"Aprobación del equipo investigador" espera a Equipo investigador hasta el 5 oct; con eso, "Capacitación del equipo de campo" del 7 oct se pasa 1 día hábil.');
   assert.equal(alerta.target.path, '/proyectos/p-sa/plan-trabajo?actividad=macro%3Am-impresion');
 });
 
@@ -57,7 +57,7 @@ test('sin atraso no hay alerta', () => {
   assert.deepEqual(riesgosDeCascada(llego, 'p-sa', '2026-10-02'), []);
 });
 
-test('«Mover a continuación» corre lo interno y no toca lo oficial', () => {
+test('"Mover a continuación" corre lo interno y no toca lo oficial', () => {
   const movido = moverCadenaAContinuacion({ proyectoId: 'p-sa', clave: 'macro:m-capacitacion', hoy: '2026-10-02' })(base());
   const impresion = movido.macros.find((m) => m.id === 'm-impresion');
   assert.deepEqual([impresion.inicio, impresion.fin], ['2026-10-06', '2026-10-07']);

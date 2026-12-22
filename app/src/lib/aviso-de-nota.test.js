@@ -20,5 +20,5 @@ test('el aviso lleva la pieza del entregable, la nota y el enlace al archivo', (
     proyectoId: 'p-1', entregable: { id: 'e-1', nombre: 'Informe [final]' }, version: 2, nota: ' Corregir la tabla 2 ',
     archivo: { id: 'abcdefghij12', nombre: 'Informe.docx' },
   });
-  assert.equal(texto, 'Comenté la versión 2 de @[Informe [final](entregable:p-1/e-1):\n«Corregir la tabla 2»\nhttps://drive.google.com/file/d/abcdefghij12/view');
+  assert.equal(texto, 'Comenté la versión 2 de @[Informe [final](entregable:p-1/e-1):\n"Corregir la tabla 2"\nhttps://drive.google.com/file/d/abcdefghij12/view');
 });

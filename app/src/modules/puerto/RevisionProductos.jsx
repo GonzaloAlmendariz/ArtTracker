@@ -82,8 +82,10 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   if (grupo === 'esperando' || grupo === 'revisando') {
     if (item.recibido) datos.push(['Lo recibiste', cuandoConHora(item.enviadoEn, hoy)]);
     else {
-      datos.push(['Llegó', `${cuandoConHora(item.enviadoEn, hoy)}${fueraDeHorario(item.enviadoEn) ? ` · ${TEXTO_FUERA_DE_HORARIO}` : ''}`]);
-      if (quien) datos.push(['Lo envió', quien]);
+      datos.push(['Llegó', `${cuandoConHora(item.enviadoEn, hoy)}${fueraDeHorario(item.enviadoEn) ? `, ${TEXTO_FUERA_DE_HORARIO}` : ''}`]);
+      // Con nota o archivos, la caja de abajo ya dice de quién es la entrega.
+      const envio = (entregable.rondas ?? []).at(-1);
+      if (quien && !envio?.adjuntos?.length && !envio?.cambios?.trim?.()) datos.push(['Lo envió', quien]);
     }
   } else if (grupo === 'por_enviar') {
     const cerrada = (entregable.rondas ?? []).at(-1)?.cerradaEn;
@@ -144,7 +146,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
       {(grupo === 'esperando' || grupo === 'revisando') && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
           {grupo === 'esperando' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={onEmpezar} />}
-          <Button label="Devolver con observaciones" variant="secondary" size="sm" onClick={onDevolver} />
+          <Button label="Devolver" variant="secondary" size="sm" onClick={onDevolver} />
           <Button label="Dar visto bueno" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
         </div>
       )}
@@ -181,7 +183,7 @@ function RegionRevision({ title, label, vacio, grupos, acciones }) {
   if (!conItems.length) return null;
   // Una región de un solo grupo no repite cabecera: el grupo pasa a ser la
   // descripción de la región y su cuenta va a la derecha del título.
-  const unico = grupos.length === 1 ? grupos[0] : null;
+  const unico = conItems.length === 1 ? conItems[0] : null;
   return (
     <ViewRegion title={title} label={label} flush bodyClassName="revision-region-cuerpo"
       description={unico?.titulo} meta={unico ? <span className="tnum">{unico.items.length}</span> : undefined}>
@@ -227,27 +229,15 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length + bandeja.por_enviar.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
   const vacio = !tuResponsabilidad && !delEquipo && !bandeja.proximas.length;
-  const hayMetricas = indicadores.conRondas > 0 || indicadores.sobreLaHora > 0;
-  const alDia = vacio ? null
-    : !tuResponsabilidad && !delEquipo ? 'Nada espera tu revisión y el equipo no tiene correcciones pendientes.'
-      : !tuResponsabilidad ? 'Nada espera tu revisión.'
-        : !delEquipo ? 'El equipo no tiene correcciones pendientes.' : null;
+  // Las cifras del ciclo salen cuando dicen algo: más de una versión en
+  // promedio o productos que llegaron tarde a revisión (21 dic).
+  const hayMetricas = indicadores.rondasPorProducto > 1 || indicadores.sobreLaHora > 0;
   const regiones = [tuResponsabilidad, delEquipo, bandeja.proximas.length].filter(Boolean).length;
 
   return (
-    <ViewGrid template={alDia || hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
-      {/* La fecha ya la dice Hoy (18 dic): la banda solo aparece para decir que
-          un lado está al día, o con las cifras de cómo viene el ciclo. Las
-          regiones sin productos no se dibujan (eran tarjetas con una frase). */}
-      {(alDia || hayMetricas) && (
+    <ViewGrid template={hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
+      {hayMetricas && (
       <div className="view-toolbar revision-banda" aria-label="Resumen de la revisión de productos">
-        {alDia && (
-          <p className="revision-banda-dia">
-            <IconHecha aria-hidden="true" />
-            <span>{alDia}</span>
-          </p>
-        )}
-        {hayMetricas && (
         <dl className="revision-metricas">
           {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
               aquí solo cómo viene el ciclo, no qué hacer hoy. */}
@@ -266,7 +256,6 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           </div>
           )}
         </dl>
-        )}
       </div>
       )}
 

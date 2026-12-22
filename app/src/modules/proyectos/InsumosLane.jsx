@@ -120,7 +120,7 @@ export default function InsumosLane({
                       mutate,
                       cambio: mut.updSub(proyecto.id, 'insumos', insumo.id, { estado }),
                       colecciones: ['proyectos'],
-                      mensaje: `«${insumo.nombre}» quedó ${estado}`,
+                      mensaje: `"${insumo.nombre}" quedó ${estado}`,
                       uniqueID: 'estado-insumo',
                     });
                     setAnuncio(`${insumo.nombre}: ${estado === 'recibido' ? 'recibido' : 'pendiente'}.`);
@@ -254,7 +254,7 @@ export default function InsumosLane({
             aplicarConDeshacer({
               toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'abrir-ronda',
               cambio: mut.abrirRonda({ proyectoId: proyecto.id, macroBaseId, nombre, llegada, insumoId: abriendo.id }),
-              mensaje: `«${nombre}» abierta con los pasos de la ronda anterior`,
+              mensaje: `"${nombre}" abierta con los pasos de la ronda anterior`,
             });
             setAbriendo(null);
           }} />

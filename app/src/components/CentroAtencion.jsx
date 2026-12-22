@@ -352,7 +352,7 @@ export default function CentroAtencion({
           <ViewRegion
             eyebrow="Por prioridad"
             title="Alertas"
-            meta={`${filtrados.length} de ${todas.length} · ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'} · ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
+            meta={`${filtrados.length} de ${todas.length}, ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'}, ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
             flush
             center={filtrados.length === 0 && revisar.length === 0}
             bodyClassName="atencion-cola"

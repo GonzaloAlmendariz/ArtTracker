@@ -48,7 +48,7 @@ function TarjetaTarea({ texto, canal }) {
       </p>
       <strong className="chat-tarea-titulo">{tarea.titulo ?? sinEnlace.replace(/^\s*\/tarea\s*/i, '')}</strong>
       <p className="chat-tarea-datos">
-        {[tarea.personaNombre, tarea.fechaEtiqueta, proyecto?.nombre].filter(Boolean).join(' · ') || 'Sin responsable ni fecha'}
+        {[tarea.personaNombre, tarea.fechaEtiqueta, proyecto?.nombre].filter(Boolean).join(', ') || 'Sin responsable ni fecha'}
       </p>
       <span className="chat-tarea-acciones">
         {puedeMarcar && (
@@ -144,7 +144,7 @@ function TextoConPiezas({ texto, data }) {
     const esArchivo = (p) => p?.tipo === 'pieza' && p.clase === 'archivo';
     const ultimo = partes.reduce((n, p, i) => (esArchivo(p) ? i : n), -1);
     const cola = partes.slice(ultimo + 1);
-    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim().replace(/^«([\s\S]*)»$/, '$1') : null;
+    const notaTexto = cola.length === 1 && cola[0].tipo === 'texto' ? cola[0].texto.trim().replace(/^[«"]([\s\S]*)[»"]$/, '$1') : null;
     const base = (notaTexto ? partes.slice(0, ultimo + 1) : partes)
       .filter((p) => !(p.tipo === 'texto' && !p.texto.trim()))
       .map((p, i, todas) => (p.tipo === 'texto' && esArchivo(todas[i + 1]) ? { ...p, texto: p.texto.replace(/:\s*$/, '') } : p));
@@ -199,13 +199,13 @@ function TextoConPiezas({ texto, data }) {
         const ctx = contextoDeDrive(d.id, data?.proyectos);
         const Icono = d.clase === 'Carpeta' ? IconCarpetaDrive : IconArchivoDrive;
         const titulo = ctx?.nombre ?? (ctx?.entregable ? `${ctx.entregable}${ctx.version ? `, versión ${ctx.version}` : ''}` : `${d.clase} de Drive`);
-        const detalle = ctx ? [ctx.entregable && ctx.nombre ? `${ctx.entregable}${ctx.version ? `, versión ${ctx.version}` : ''}` : null, ctx.proyecto].filter(Boolean).join(' · ') : 'Abrir en Drive';
+        const detalle = ctx ? [ctx.entregable && ctx.nombre ? `${ctx.entregable}${ctx.version ? `, versión ${ctx.version}` : ''}` : null, ctx.proyecto].filter(Boolean).join(', ') : 'Abrir en Drive';
         return (
           <a key={`${d.id}-${i}`} className="chat-drive" href={d.url} target="_blank" rel="noreferrer noopener">
             <Icono aria-hidden="true" />
             <span>
               <strong>{titulo}</strong>
-              <small>{d.clase} · {detalle}</small>
+              <small>{d.clase}, {detalle}</small>
             </span>
           </a>
         );

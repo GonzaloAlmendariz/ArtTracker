@@ -610,9 +610,9 @@ test('la decisión de una reunión particular llega al Registro con su origen', 
   assert.equal(decision.texto, 'ampliar la muestra a 1200 casos');
   assert.equal(decision.reunion.tipo, 'sesion');
   assert.equal(decision.reunion.titulo, 'Muestra con el cliente');
-  assert.equal(origenDeDecision(decision), 'Reunión particular «Muestra con el cliente» del 2026-09-25');
+  assert.equal(origenDeDecision(decision), 'Reunión particular "Muestra con el cliente" del 2026-09-25');
   const fmt = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
-  assert.equal(origenDeDecision(decision, fmt), 'Reunión particular «Muestra con el cliente» del 25/09');
+  assert.equal(origenDeDecision(decision, fmt), 'Reunión particular "Muestra con el cliente" del 25/09');
 });
 
 test('leerMarcasDeResumen: las teclas del editor escritas a mano se leen como pistas', async () => {

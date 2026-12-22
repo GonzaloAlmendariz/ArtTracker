@@ -108,7 +108,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         </div>
         {lectura && (
           <aside className="asignaciones-readonly" role="status">
-            Proyecto finalizado · las funciones quedan en solo lectura. Reabre el proyecto desde Cierre para cambiarlas.
+            Proyecto finalizado: las funciones quedan en solo lectura. Reabre el proyecto desde Cierre para cambiarlas.
           </aside>
         )}
       </header>

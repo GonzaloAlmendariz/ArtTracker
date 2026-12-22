@@ -210,7 +210,7 @@ export function paginaEntrar({ google = null, enlaces = true } = {}) {
   const conGoogle = Boolean(google?.clienteId && /^[0-9a-f]+$/.test(String(google?.nonce ?? '')));
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>ArtTracker · Entrar</title>
+<meta name="robots" content="noindex"><title>Entrar - ArtTracker</title>
 <style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f5f2;color:#222}
 input{width:100%;box-sizing:border-box;font:inherit;padding:.6rem;margin:.75rem 0;border:1px solid #ccc;border-radius:8px}
 button{font:inherit;padding:.55rem 1rem;border:0;border-radius:8px;background:#222;color:#fff}
