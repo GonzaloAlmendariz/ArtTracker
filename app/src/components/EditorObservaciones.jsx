@@ -14,7 +14,9 @@ export default function EditorObservaciones({ value, onChange, autoFocus = false
   const enfocar = useRef(autoFocus ? 0 : null);
   useEffect(() => {
     if (enfocar.current == null) return;
-    campos.current[enfocar.current]?.focus();
+    const campo = campos.current[enfocar.current];
+    campo?.focus();
+    campo?.setSelectionRange(campo.value.length, campo.value.length); // Safari lo deja al inicio
     enfocar.current = null;
   });
   // Lo último que se pegó repartido, para poder dejarlo en una sola.
@@ -67,22 +69,25 @@ export default function EditorObservaciones({ value, onChange, autoFocus = false
           // eslint-disable-next-line react/no-array-index-key
           <li key={indice} data-vacia={!texto.trim() || undefined}>
             <span className="observaciones-n tnum" aria-hidden="true">{indice + 1}</span>
-            <textarea
-              ref={(nodo) => { campos.current[indice] = nodo; }}
-              rows={1}
-              enterKeyHint="next"
-              maxLength={MAX_TEXTO_OBSERVADO}
-              onPaste={(evento) => pegar(evento, indice)}
-              value={texto}
-              aria-label={`Observación ${indice + 1}`}
-              placeholder={indice === 0 ? 'Primera observación' : 'Otra observación'}
-              onChange={(evento) => cambiar(indice, evento.target.value)}
-              onKeyDown={(evento) => {
-                // ⌘↵ / Ctrl+↵ es «guardar» en el diálogo (DialogoFormulario): no agrega fila.
-                if (evento.key === 'Enter' && !evento.shiftKey && !evento.metaKey && !evento.ctrlKey) { evento.preventDefault(); siguiente(indice); }
-                if (evento.key === 'Backspace' && !texto && indice > 0) { evento.preventDefault(); quitar(indice); }
-              }}
-            />
+            {/* La copia del texto da el alto: Safari anterior a 26 no ajusta el campo solo. */}
+            <span className="observaciones-texto" data-texto={texto}>
+              <textarea
+                ref={(nodo) => { campos.current[indice] = nodo; }}
+                rows={1}
+                enterKeyHint="next"
+                maxLength={MAX_TEXTO_OBSERVADO}
+                onPaste={(evento) => pegar(evento, indice)}
+                value={texto}
+                aria-label={`Observación ${indice + 1}`}
+                placeholder={indice === 0 ? 'Primera observación' : 'Otra observación'}
+                onChange={(evento) => cambiar(indice, evento.target.value)}
+                onKeyDown={(evento) => {
+                  // ⌘↵ / Ctrl+↵ es «guardar» en el diálogo (DialogoFormulario): no agrega fila.
+                  if (evento.key === 'Enter' && !evento.shiftKey && !evento.metaKey && !evento.ctrlKey) { evento.preventDefault(); siguiente(indice); }
+                  if (evento.key === 'Backspace' && !texto && indice > 0) { evento.preventDefault(); quitar(indice); }
+                }}
+              />
+            </span>
             {texto.trim() && (
               <button type="button" className="observaciones-quitar" aria-label={`Quitar la observación ${indice + 1}`} onClick={() => quitar(indice)}>
                 <IconCerrar aria-hidden="true" />

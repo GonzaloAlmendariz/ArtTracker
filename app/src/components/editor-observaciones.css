@@ -37,9 +37,16 @@
   transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 .observaciones-editor li[data-vacia] .observaciones-n { background: var(--surface-subtle); color: var(--text-faint); }
-/* Cada observación envuelve su texto: nunca se corta. */
+/* Cada observación envuelve su texto: nunca se corta. El campo y una copia
+   invisible de su texto comparten celda, y la copia da el alto. */
+.observaciones-texto { display: grid; min-width: 0; }
+.observaciones-texto::after { content: attr(data-texto) ' '; visibility: hidden; white-space: pre-wrap; }
+.observaciones-texto::after,
+.observaciones-texto > textarea { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.observaciones-texto > textarea { overflow: hidden; }
+.observaciones-texto::after,
 .observaciones-editor textarea {
-  field-sizing: content;
+  box-sizing: border-box;
   min-height: var(--h-control);
   width: 100%;
   resize: none;
