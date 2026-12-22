@@ -46,3 +46,19 @@ test('lo que queda y estaba fuera de la pantalla no se anima', () => {
   const a = el();
   assert.deepEqual(planDeReacomodo(new Map([['a', caja(a, 1200)]]), new Map([['a', caja(a, 1160)]]), { alto: 900 }), []);
 });
+
+test('lo que viene de otra columna aparece en su lugar, sin cruzar', () => {
+  const nueva = el();
+  const plan = planDeReacomodo(new Map([['a', caja(el(), 0, 40, 300)]]), new Map([['a', caja(nueva, 0, 40, 600)]]));
+  assert.deepEqual(plan, [{ el: nueva, llega: true }]);
+});
+
+test('una fila que se abre espera a que las de abajo le dejen lugar; su grupo no', () => {
+  const grupo = el();
+  const [abierta, otra] = [el(grupo), el(grupo)];
+  const plan = planDeReacomodo(
+    new Map([['g', caja(grupo, 0, 80)], ['a', caja(abierta, 0)], ['b', caja(otra, 40)]]),
+    new Map([['g', caja(grupo, 0, 200)], ['a', caja(abierta, 0, 160)], ['b', caja(otra, 160)]]),
+  );
+  assert.deepEqual(plan, [{ el: abierta, llega: true }, { el: otra, x: 0, y: -120 }]);
+});

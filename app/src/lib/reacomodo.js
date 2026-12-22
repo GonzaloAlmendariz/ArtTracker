@@ -26,14 +26,30 @@ export function medirPiezas(raiz, selector) {
   return medidas;
 }
 
-// Qué hace cada pieza: deslizarse {x, y}, o llegar si no estaba. Una pieza
-// dentro de otra descuenta lo que ya la mueve su contenedor.
+// Más que esto hacia un lado es otra columna: cruzarla recortaría la fila en el
+// borde de cada caja.
+const OTRA_COLUMNA = 80;
+// Una fila que crece más que esto se abrió (por ejemplo, para editarla).
+const SE_ABRIO = 40;
+
+// Qué hace cada pieza: deslizarse {x, y}, o llegar si no estaba, si viene de
+// otra columna o si se abrió. Una pieza dentro de otra descuenta lo que ya la
+// mueve su contenedor.
 export function planDeReacomodo(antes, despues, { alto = Infinity } = {}) {
   const plan = [];
   const corrimiento = new Map();
   for (const [clave, d] of despues) {
     const a = antes.get(clave);
-    corrimiento.set(d.el, a ? { x: a.left - d.left, y: a.top - d.top } : null);
+    const sigue = a && Math.abs(a.left - d.left) < OTRA_COLUMNA;
+    corrimiento.set(d.el, sigue ? { x: a.left - d.left, y: a.top - d.top } : null);
+  }
+  const contenedores = new Set();
+  for (const { el } of despues.values()) {
+    for (let p = el.parentElement; p; p = p.parentElement) if (corrimiento.has(p)) contenedores.add(p);
+  }
+  for (const [clave, d] of despues) {
+    const a = antes.get(clave);
+    if (a && !contenedores.has(d.el) && d.height - a.height > SE_ABRIO) corrimiento.set(d.el, null);
   }
   for (const [clave, d] of despues) {
     let padre = d.el.parentElement;
