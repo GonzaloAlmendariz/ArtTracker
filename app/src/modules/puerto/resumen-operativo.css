@@ -191,6 +191,12 @@
     grid-template-areas: "chev nombre nombre" ". etapa cierre" ". avance avance";
   }
   .resumen-abrir { align-self: start; margin-top: var(--space-2); }
+  /* Mi orden: las flechas bajan a su renglón; al costado dejaban el nombre en
+     tres líneas. El agarre sobra: al tacto se ordena con las flechas. */
+  .resumen-orden { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; padding: 0 var(--space-3) var(--space-3); }
+  .resumen-agarre { display: none; }
+  .resumen-orden + .resumen-proyecto-titulo { grid-column: 1 / 3; grid-row: 1; }
+  .resumen-orden + .resumen-proyecto-titulo .resumen-proyecto-cabeza { padding-left: var(--space-4); }
   /* Ícono y nombre juntos; código y salud en el renglón de abajo. */
   .resumen-proyecto-nombre { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .resumen-proyecto-etiquetas { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }

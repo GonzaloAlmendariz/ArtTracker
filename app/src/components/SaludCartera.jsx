@@ -113,10 +113,10 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
       && ['requiere_accion', 'en_seguimiento'].includes(entrada.seguimientoEstado));
     return (
       <ViewGrid template="rows-band-main" className="salud-workbench">
-        <section className="view-toolbar salud-banda" aria-label={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}>
+        <section className="view-toolbar salud-banda" aria-label={`Salud de los proyectos: ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}>
           <div className="salud-banda-copy">
             <span className="micro-label">Pronóstico de las próximas 4 semanas</span>
-            <strong>Salud de cartera</strong>
+            <strong>Salud de los proyectos</strong>
           </div>
           <AnilloAvance
             className="salud-cartera-score"
@@ -126,7 +126,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             total={sinProyectos ? 0 : 100}
             centro={sinProyectos ? '—' : undefined}
             de={sinProyectos ? null : '/100'}
-            ariaLabel={sinProyectos ? 'Salud de cartera sin proyectos activos' : `Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
+            ariaLabel={sinProyectos ? 'Sin proyectos activos' : `Salud de los proyectos: ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
           />
           <div className="salud-cartera-distribucion" aria-label="Distribución de salud por proyecto">
             {ESTADOS.map((estado) => (
@@ -143,11 +143,17 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
           </div>
           {!sinProyectos && (
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
-            <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
-            <span>
-              <small>{tendencia.ultimo ? `Vs. ${fmtCorto(tendencia.ultimo.fecha)}` : 'Sin histórico'}</small>
-              <strong className="tnum">{tendencia.delta == null ? 'Primer registro' : tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
-            </span>
+            {/* Sin un registro anterior no hay tendencia que dibujar (22 dic: una
+                raya suelta y «Sin histórico» bajaban la barra a dos renglones). */}
+            {tendencia.ultimo && tendencia.delta != null && (
+              <>
+                <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
+                <span>
+                  <small>Desde el {fmtCorto(tendencia.ultimo.fecha)}</small>
+                  <strong className="tnum">{tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
+                </span>
+              </>
+            )}
             <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro de hoy' : 'Guardar registro de hoy'}</button>
           </div>
           )}

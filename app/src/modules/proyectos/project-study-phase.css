@@ -62,7 +62,7 @@
   font-weight: 600;
   line-height: 1.05;
 }
-.study-phase-position small { color: var(--text-soft); font-size: var(--text-caption); }
+.study-phase-position small { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 
 /* Permanencia vs. umbral: pista = mayor valor real, tick = umbral (21/30 d). */
 .study-phase-dwell {

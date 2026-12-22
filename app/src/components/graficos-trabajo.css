@@ -166,3 +166,11 @@
 .carga-equipo-sobre { font-size: var(--text-micro); font-weight: 500; }
 :root[data-theme="dark"] .carga-equipo-celda[data-nivel="3"] { color: var(--text); }
 .ritmo-leyenda i[data-nivel="sobre"] { border: 1px solid var(--warn); }
+
+/* iPhone: las seis semanas caben sin desplazarse de lado (la última quedaba
+   cortada en el borde de la tarjeta). */
+@media (max-width: 559px) {
+  .carga-equipo-fila { grid-template-columns: minmax(3.25rem, 1.3fr) repeat(var(--carga-semanas, 6), minmax(0, 1fr)); }
+  .carga-equipo-persona { padding-right: var(--space-1); }
+  .carga-equipo-celda { padding-inline: 0; font-size: var(--text-caption); }
+}

@@ -27,7 +27,7 @@ export const MODULOS_OPCIONALES = Object.freeze([
   Object.freeze({
     id: 'indicadores',
     titulo: 'Indicadores y oportunidades',
-    descripcion: 'Indicadores de la cartera, oportunidades y los datos que les faltan.',
+    descripcion: 'Indicadores de los proyectos, oportunidades y los datos que les faltan.',
     secciones: Object.freeze(['panorama:indicadores', 'gestion-area:cobertura-datos']),
     alertas: Object.freeze(['oportunidad']),
   }),

@@ -27,7 +27,7 @@
 .salud-cartera-distribucion span[data-estado="critico"] i { background: var(--danger); }
 .salud-cartera-distribucion small { color: var(--text-faint); font-size: var(--text-micro); }
 .salud-cartera-distribucion strong { font-size: var(--text-micro); }
-.salud-tendencia { --trend-color: var(--text-faint); margin-left: auto; display: grid; grid-template-columns: calc(var(--row-tall) + 2px) auto auto; align-items: center; gap: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+.salud-tendencia { --trend-color: var(--text-faint); margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 .salud-tendencia[data-direccion="mejora"] { --trend-color: var(--success); }
 .salud-tendencia[data-direccion="deterioro"] { --trend-color: var(--danger); }
 .salud-tendencia .mini-linea-tendencia { width: calc(var(--row-tall) + 2px); height: var(--h-chip); overflow: visible; }
@@ -43,6 +43,8 @@
 /* Fila implícita clampada: hermanas de igual altura, desborde interno (H-3). */
 .salud-layout { grid-auto-rows: minmax(0, 1fr); }
 .salud-proyectos-scroll { display: grid; align-content: start; }
+/* El área de toque de la flecha pasa del borde y abría una barra de lado. */
+.view-region-body.salud-proyectos-scroll { overflow-x: hidden; }
 .salud-proyectos { display: grid; }
 .salud-proyecto { --salud-color: var(--primary); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--space-8) - 2px); border-bottom: 1px solid var(--border); }
 .salud-proyecto:last-child { border-bottom: 0; }
@@ -162,6 +164,14 @@
   .salud-proyecto-identidad { grid-column: 1; grid-row: 1; }
   .salud-proyecto-estado { grid-column: 2; grid-row: 1; }
   .salud-proyecto-senal { grid-column: 1 / -1; grid-row: 2; }
+  /* La flecha mide 44 px al tacto: su columna también, o la lista se desplaza de lado. */
+  .salud-proyecto { grid-template-columns: minmax(0, 1fr) auto; }
+}
+/* iPhone: el puntaje baja a su renglón y el nombre usa todo el ancho (partía en tres). */
+@media (max-width: 559px) {
+  .salud-proyecto-resumen { grid-template-columns: minmax(0, 1fr); }
+  .salud-proyecto-estado { grid-column: 1; grid-row: 2; grid-template-columns: auto auto; justify-content: start; }
+  .salud-proyecto-senal { grid-row: 3; }
 }
 
 /* iPad de pie (18 dic): lista y detalle apilados se repartían el alto a

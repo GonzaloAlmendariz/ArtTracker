@@ -306,11 +306,11 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
   if (proyectos.length === 0) {
     return (
       <ViewGrid className="puerto-resumen-vacia">
-        <ViewRegion center flat label="Cartera sin proyectos">
+        <ViewRegion center flat label="Sin proyectos">
           <EmptyState
             variant="brand"
-            title="La cartera está en calma"
-            description="Cuando registres tu primer proyecto, aquí verás el estado de la cartera."
+            title="Aún no hay proyectos"
+            description="Cuando registres tu primer proyecto, aquí verás cómo va."
           />
         </ViewRegion>
       </ViewGrid>
@@ -383,16 +383,16 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
         );
       })}
         </ViewRegion>
-        <aside className="puerto-lateral" aria-label="Salud y cifras de la cartera">
-          <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel.toLocaleLowerCase('es')}`}>
+        <aside className="puerto-lateral" aria-label="Salud y cifras de los proyectos">
+          <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de los proyectos: ${salud.puntaje} de 100, ${salud.nivelSaludLabel.toLocaleLowerCase('es')}`}>
             <header>
-              <span><span className="micro-label">Resumen</span><h3 className="section-title">Salud de cartera</h3></span>
+              <span><span className="micro-label">Resumen</span><h3 className="section-title">Salud de los proyectos</h3></span>
               <i>{salud.nivelSaludLabel}</i>
             </header>
             <div className="puerto-health-reading">
               <span className="puerto-health-score"><strong className="tnum">{salud.puntaje}</strong><small>/100</small></span>
               {serieSalud.length > 1 ? (
-                <MiniSparkline serie={serieSalud} label="Tendencia registrada de salud de cartera" tone={tonoSalud} />
+                <MiniSparkline serie={serieSalud} label="Tendencia de la salud de los proyectos" tone={tonoSalud} />
               ) : (
                 /* Un solo corte no es una tendencia: se marca la primera
                    observación como punto deliberado, con guía sutil y etiqueta,
@@ -417,7 +417,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
               <span>{salud.factoresActivos} factores en contra{conEquipo ? `, ${salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga` : ''}</span>
             </footer>
           </section>
-          <dl className="puerto-cifras" aria-label="Cifras de la cartera">
+          <dl className="puerto-cifras" aria-label="Cifras de los proyectos">
             <div>
               <dt>Actividades en curso{stats.atrasadas > 0 && <small>{stats.atrasadas} {stats.atrasadas === 1 ? 'pendiente ya vencida' : 'pendientes ya vencidas'}</small>}</dt>
               <dd className="tnum">{stats.enCurso}</dd>
