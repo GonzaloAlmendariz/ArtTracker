@@ -1,0 +1,204 @@
+// Lo que se guarda al terminar una nota: la nota de cada proyecto tal como se
+// escribió, los cambios del plan que se vieron correr al lado (con la frase
+// como motivo, dueño, 22 dic: "Basta la frase escrita") y, junto a la nota, qué
+// cambió. Devuelve los pedidos para `aplicarLote`; no guarda nada por su cuenta.
+import { aplicarLote } from '../operaciones/index.js';
+import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
+import { aIso } from './dias.js';
+import { textoDeLineas } from './documento.js';
+import { lecturasDe } from './nota.js';
+
+export const LARGO_DE_NOTA = 3000;
+const CTX = { canal: 'interfaz' };
+const enUnaLinea = (t, tope = 200) => {
+  const limpio = String(t ?? '').replace(/\s+/g, ' ').replace(/^[-*•]\s+/, '').trim();
+  return limpio.length > tope ? `${limpio.slice(0, tope - 1).trimEnd()}…` : limpio;
+};
+
+// Las líneas de cada proyecto. Un renglón que solo nombra el proyecto separa y
+// no se guarda: la nota ya queda en ese proyecto.
+function lineasPorProyecto(documento, nota) {
+  const partesDe = documento.lineas.map((linea) => nota.partes.filter((p) => p.i >= linea.i && p.i <= linea.i + linea.l));
+  const porProyecto = new Map();
+  documento.lineas.forEach((linea, n) => {
+    const partes = partesDe[n];
+    const pid = partes.at(-1)?.pid ?? nota.partes.at(-1)?.pid;
+    if (!pid) return;
+    const cab = partes.find((p) => p.cab);
+    const resto = cab ? nota.texto.slice(cab.i + cab.t.length, linea.i + linea.l) : '';
+    if (!porProyecto.has(pid)) porProyecto.set(pid, new Set());
+    if (!cab || resto.trim()) porProyecto.get(pid).add(n);
+  });
+  return porProyecto;
+}
+
+// El tipo con que la nota se ve en los registros de siempre. Quien escribe no
+// lo elige: sale de lo que la nota dice.
+export function tipoDeNota(lecturas) {
+  const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
+  if (hay('dec')) return 'decision';
+  if (hay('riesgo')) return 'dificultad';
+  if (hay('mover', 'fin', 'ini', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend')) return 'avance';
+  return hay('espera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
+}
+
+// Dónde va un pendiente con fecha: en la actividad que nombra la frase; si no,
+// en la que está en marcha ese día, primero la de su responsable.
+function macroDePendiente(plan, lecturas, x) {
+  const nombrada = lecturas.map((y) => y.frase === x.frase && y.op.t && plan.t.find((t) => t.id === y.op.t)).find(Boolean);
+  const macroDe = (t) => (t?.madre ? plan.t.find((y) => y.id === t.madre) : t);
+  const abiertas = plan.t.filter((t) => t.kind === 'macro' && !t.hecho && !t.conHora);
+  const dia = x.op.v;
+  const quien = [].concat(x.op.r).filter(Boolean)[0];
+  const cubre = abiertas.filter((t) => t.a <= dia && dia <= t.b).sort((a, b) => (a.b - a.a) - (b.b - b.a));
+  const candidatas = [
+    macroDe(nombrada),
+    cubre.find((t) => quien && t.rs.includes(quien)),
+    ...cubre,
+    ...abiertas.filter((t) => t.b >= dia).sort((a, b) => a.a - b.a),
+    abiertas.at(-1),
+  ];
+  return candidatas.find((t) => t && !t.hecho) ?? null;
+}
+
+// Los pedidos de un proyecto, con la frase de la que sale cada uno.
+function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
+  const { base } = taller.de(pid);
+  const ids = new Map(base.personas.map((p) => [p.n, p.id]));
+  const plan = taller.conCambios(base, lecturas.map((x) => ({ op: x.op })));
+  const origen = { entradaId: { $creado: indiceNota } };
+  const pedidos = [];
+  const cambios = [];
+  const pide = (op, args, nombre) => pedidos.push({ op, args, nombre });
+  const fraseDe = (n) => enUnaLinea(lecturas[n]?.frase, 300);
+  const anota = (que, t, n, mas = {}) => cambios.push({
+    que, ...(t?.kind ? { kind: t.kind, id: t.ref } : t?.tipo === 'insumo' ? { kind: 'insumo', id: t.ref } : t?.tipo === 'micro' ? { kind: 'micro', id: t.ref } : {}),
+    ...(t?.n ? { nombre: t.n } : {}), ...mas, frase: fraseDe(n),
+  });
+
+  for (const t of plan.t) {
+    const movida = [...t.h].reverse().find((h) => h.de);
+    if (movida && (t.a !== t.a0 || t.b !== t.b0)) {
+      const motivo = enUnaLinea(lecturas[movida.n]?.frase);
+      const donde = t.kind === 'micro' ? { fecha: aIso(t.a) } : { ...(t.a !== t.a0 ? { inicio: aIso(t.a) } : {}), ...(t.b !== t.b0 ? { fin: aIso(t.b) } : {}) };
+      pide('actividad.mover', { tipo: t.kind, id: t.ref, ...donde, ...(motivo ? { motivo } : {}), origen }, t.n);
+      const soloInicio = t.b === t.b0;
+      anota(soloInicio ? 'inicio' : 'fecha', t, movida.n, {
+        de: aIso(soloInicio ? t.a0 : t.b0), a: aIso(soloInicio ? t.a : t.b), ...(movida.por ? { arrastre: true } : {}),
+      });
+    }
+    const otra = [...t.h].reverse().find((h) => h.r);
+    if (otra && t.r !== t.r0) {
+      const responsableIds = t.rs.map((n) => ids.get(n)).filter(Boolean);
+      if (responsableIds.length) {
+        pide('actividad.asignar', { tipo: t.kind, id: t.ref, responsableIds, motivo: enUnaLinea(lecturas[otra.n]?.frase), origen }, t.n);
+        anota('responsable', t, otra.n, { ...(t.r0 ? { de: t.r0 } : {}), a: t.rs.join(', ') });
+      }
+    }
+  }
+
+  lecturas.forEach((x, n) => {
+    const { op } = x;
+    const t = op.t && plan.t.find((y) => y.id === op.t);
+    const antes = op.t && base.t.find((y) => y.id === op.t);
+    const suelto = op.id && [...base.e, ...base.p].find((y) => y.id === op.id);
+    if (op.o === 'ini' && op.v <= taller.hoy && t && !antes.hecho) {
+      if (!antes.empezo) pide('actividad.cambiar_estado', { tipo: t.kind, id: t.ref, estado: 'en_curso' }, t.n);
+      anota('empezo', t, n);
+    } else if (op.o === 'hecho' && t && !antes.hecho) {
+      pide('actividad.marcar_hecha', { tipo: t.kind, id: t.ref }, t.n);
+      anota('hecha', t, n);
+    } else if (op.o === 'hechop' && suelto) {
+      pide('actividad.marcar_hecha', { tipo: 'micro', id: suelto.ref }, suelto.n);
+      anota('hecha', suelto, n);
+    } else if (op.o === 'llego' && suelto) {
+      if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);
+      else pide('espera.cerrar', { tipo: suelto.kind, id: suelto.ref }, suelto.n);
+      anota('llego', suelto, n);
+    } else if (op.o === 'cambia' && suelto && op.v && op.v !== suelto.v) {
+      const dia = aIso(op.v);
+      if (suelto.tipo === 'insumo') pide('insumo.reprogramar', { proyectoId: pid, insumoId: suelto.ref, esperadoPara: dia }, suelto.n);
+      else if (suelto.tipo === 'micro') pide('actividad.mover', { tipo: 'micro', id: suelto.ref, fecha: dia, motivo: enUnaLinea(x.frase), origen }, suelto.n);
+      else pide('espera.registrar', { tipo: suelto.kind, id: suelto.ref, de: suelto.deQuien, que: enUnaLinea(suelto.n, 160), hasta: dia }, suelto.n);
+      anota('fecha', suelto, n, { ...(suelto.v ? { de: aIso(suelto.v) } : {}), a: dia });
+    } else if (op.o === 'espera') {
+      pide('insumo.registrar', { proyectoId: pid, nombre: enUnaLinea(op.q), ...(op.de ? { de: op.de.slice(0, 80) } : {}), ...(op.v ? { esperadoPara: aIso(op.v) } : {}) }, op.q);
+      anota('espera', { n: op.q }, n, { ...(op.de ? { de: op.de } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+    } else if (op.o === 'pend') {
+      const quienes = [].concat(op.r).filter(Boolean);
+      const responsableIds = quienes.map((q) => ids.get(q)).filter(Boolean);
+      const macro = op.v && macroDePendiente(plan, lecturas, x);
+      if (macro) pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
+      anota('pendiente', { n: op.q }, n, { ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+    } else if (op.o === 'dec') anota('decision', { n: op.q }, n);
+    else if (op.o === 'riesgo' && t) anota('riesgo', t, n);
+    else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);
+    else if (op.o === 'quiza' && t) anota('quizas', t, n, t.quiza ? { a: aIso(t.quiza) } : {});
+    else if (op.o === 'sobre' && t) anota('nombrada', t, n);
+  });
+  // Un pendiente sin día no cabe en el plan: la nota queda por atender.
+  const sinDia = lecturas.filter((x) => x.op.o === 'pend' && !x.op.v);
+  if (sinDia.length) {
+    const quien = sinDia.map((x) => ids.get([].concat(x.op.r)[0])).find(Boolean) ?? null;
+    pide('acuerdo.seguimiento', { entradaId: { $creado: indiceNota }, estado: 'requiere_accion', responsableId: quien }, null);
+  }
+  return { pedidos, cambios };
+}
+
+// { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
+// `fuera`: lo que las reglas del plan no dejan hacer (una actividad con su
+// entregable sin entregar no se da por terminada). La nota se guarda igual.
+export function pedidosDeNota({ data, taller, doc, documento, nota, hoy }) {
+  const lineas = lineasPorProyecto(documento, nota);
+  const notas = [];
+  for (const [pid, numeros] of lineas) {
+    const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
+    if (!texto) continue;
+    const lecturas = lecturasDe(nota, pid);
+    notas.push({ proyectoId: pid, texto, tipo: tipoDeNota(lecturas), lecturas });
+  }
+  const vacio = { pedidos: [], notas: [], fuera: [] };
+  if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };
+  const larga = notas.find((n) => n.texto.length > LARGO_DE_NOTA);
+  if (larga) return { ...vacio, error: 'La nota es muy larga para un solo proyecto: divídela en dos.' };
+
+  const fecha = aIso(hoy);
+  const pedidos = notas.map(({ proyectoId, texto, tipo }) => ({ op: 'nota.registrar', args: { proyectoId, texto, tipo, fecha } }));
+  let ensayo = aplicarLote(data, pedidos, CTX);
+  if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };
+  const fuera = [];
+  notas.forEach((n, i) => {
+    const { pedidos: suyos, cambios } = cambiosDelProyecto(taller, n.proyectoId, n.lecturas, i);
+    // Unas esperan a otras (el paso cabe cuando su macro ya se alargó): se
+    // intentan hasta que ninguna más entra. Las que no, quedan dichas.
+    let faltan = suyos;
+    for (let avanza = true; avanza && faltan.length;) {
+      avanza = false;
+      const quedan = [];
+      for (const p of faltan) {
+        const limpio = { op: p.op, args: p.args };
+        const prueba = aplicarLote(ensayo.datos, [{ ...limpio, args: conIds(p.args, ensayo.resultados) }], CTX);
+        if (!prueba.ok) { quedan.push({ ...p, codigo: prueba.codigo, motivo: prueba.errores?.join('; ') ?? '' }); continue; }
+        pedidos.push(limpio);
+        ensayo = { ...ensayo, datos: prueba.datos };
+        avanza = true;
+      }
+      faltan = quedan;
+    }
+    fuera.push(...faltan.map(({ op, args, nombre, motivo, codigo }) => ({ op, id: args.id ?? null, tipo: args.tipo ?? null, nombre, motivo, codigo })));
+    const noEntraron = (c) => faltan.some((f) => f.args.id && f.args.id === c.id && f.args.tipo === c.kind
+      && ({ hecha: 'actividad.marcar_hecha', fecha: 'actividad.mover', inicio: 'actividad.mover', responsable: 'actividad.asignar', empezo: 'actividad.cambiar_estado' })[c.que] === f.op);
+    const plan = cambios.map((c) => (noEntraron(c) ? { ...c, que: 'nombrada' } : c)).slice(0, MAX_CAMBIOS_DE_NOTA);
+    if (plan.length) pedidos.push({ op: 'nota.anotar_plan', args: { entradaId: { $creado: i }, plan } });
+  });
+  return { pedidos, notas: notas.map(({ lecturas: _l, ...n }) => n), fuera };
+}
+
+// Los ids ya creados en el ensayo, en lugar de { $creado: n }.
+function conIds(valor, resultados) {
+  if (Array.isArray(valor)) return valor.map((v) => conIds(v, resultados));
+  if (!valor || typeof valor !== 'object') return valor;
+  if (Number.isInteger(valor.$creado)) return resultados[valor.$creado]?.creados?.[0]?.id;
+  return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, conIds(v, resultados)]));
+}
+
