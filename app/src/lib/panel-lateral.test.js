@@ -13,7 +13,7 @@ test('el plazo de cada proyecto se dice en días', () => {
 });
 
 test('la línea de detalle junta código y plazo', () => {
-  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026 · entrega en 7 días');
+  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026, entrega en 7 días');
   assert.equal(detalleDeProyecto({ codigo: 'SAT-2026' }, '2026-12-13'), 'SAT-2026');
   assert.equal(detalleDeProyecto({}, '2026-12-13'), null);
 });
@@ -31,7 +31,9 @@ test('el atajo de nota no sale para quien solo consulta', () => {
 test('el panel dibuja cifras, detalle por proyecto y siempre «Todos los proyectos»', () => {
   const jsx = readFileSync(new URL('../components/BarraSuperior.jsx', import.meta.url), 'utf8');
   assert.match(jsx, /panel-lateral-cifras/);
-  assert.match(jsx, /detalleDeProyecto/);
+  // La fila (nombre y detalle) es la misma en el panel y en la hoja para cambiar.
+  assert.match(jsx, /<FilaProyecto /);
+  assert.match(readFileSync(new URL('../components/CambiarProyecto.jsx', import.meta.url), 'utf8'), /detalleDeProyecto\(proyecto/);
   assert.match(jsx, /atajosDelPanel/);
   assert.doesNotMatch(jsx, /\{abiertoId && \(/);
 });

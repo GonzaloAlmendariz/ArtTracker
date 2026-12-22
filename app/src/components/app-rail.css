@@ -20,6 +20,7 @@
      riel. La sección activa es una píldora clara sin borde encima. */
   --riel-c-tinte: color-mix(in srgb, var(--brand-primary) 9%, var(--riel-fondo-b));
   --riel-c-pildora: var(--surface-paper);
+  --riel-c-seccion: color-mix(in srgb, var(--brand-primary) 11%, var(--surface-paper));
   width: var(--sidebar-w-collapsed);
   align-items: center;
   gap: var(--space-2);
@@ -34,6 +35,7 @@
   --riel-fondo-b: var(--surface-mist);
   --riel-c-tinte: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-ice));
   --riel-c-pildora: color-mix(in srgb, var(--brand-primary) 16%, var(--surface-ice));
+  --riel-c-seccion: color-mix(in srgb, var(--brand-primary) 24%, var(--surface-ice));
 }
 .app-rail > :not(.riel-superficie, .riel-c) { position: relative; z-index: 1; }
 
@@ -149,7 +151,7 @@
   scrollbar-width: none;
 }
 .riel-c-lista::-webkit-scrollbar { display: none; }
-.riel-c-lista > li:not(.riel-c-indicador) { position: relative; z-index: 1; }
+.riel-c-lista > li:not(.riel-c-indicador, .riel-c-bloque) { position: relative; z-index: 1; }
 /* El Popover del selector envuelve su disparador: que ocupe la fila. Su capa
    ([popover]) también cuelga de esta fila y debe conservar su display nativo:
    cerrada, el navegador la oculta. */
@@ -352,7 +354,36 @@
    hasta llenar su caja. */
 .riel-c-proyecto .riel-c-icono { width: var(--icon-large); height: var(--icon-large); margin-inline: calc(var(--space-1) / -2); }
 .riel-c-proyecto .riel-c-icono .icono-proyecto { flex: none; }
-.riel-c.is-expandida .riel-c-sub .riel-c-item { padding-left: calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2 + var(--space-4)); }
+/* El proyecto abierto y sus secciones van en un bloque propio (Gonzalo, 22 dic
+   2026, opción A); los demás quedan debajo, en «Cambiar a». Dentro del bloque
+   no hace falta sangría: los iconos quedan en una sola columna y no se corren
+   al plegar o abrir la C. */
+.riel-c-bloque {
+  position: absolute; z-index: 0;
+  left: var(--space-1); right: var(--space-1); top: 0;
+  border-radius: var(--radius-control);
+  background: var(--riel-c-pildora);
+  box-shadow: var(--shadow-e1);
+  pointer-events: none;
+  transition: top var(--dur-panel) var(--ease-out), height var(--dur-panel) var(--ease-out);
+}
+.riel-c-indicador.en-bloque { background: var(--riel-c-seccion); }
+.riel-c-lista.is-asentada .riel-c-item { animation: none; }
+/* El nombre de un proyecto aprovecha el margen que la sección deja libre. */
+.riel-c-proyecto .riel-c-texto { max-width: calc(var(--riel-c-texto-max) + var(--space-2)); }
+/* «Cambiar a» guarda su alto con la C plegada, para que los iconos no salten
+   al abrirla; en su lugar queda una raya corta. */
+.riel-c-cambiar { position: relative; padding-top: var(--space-3); }
+.riel-c:not(.is-expandida) .riel-c-cambiar { opacity: 1; height: auto; padding: var(--space-3) var(--space-3) var(--space-1); }
+.riel-c-cambiar > span { transition: opacity var(--dur-fast) var(--ease-std); }
+.riel-c:not(.is-expandida) .riel-c-cambiar > span { opacity: 0; }
+.riel-c-cambiar::after {
+  content: ""; position: absolute; left: var(--space-3); top: calc(50% + var(--space-1));
+  width: calc(var(--riel-c-ancho) - var(--space-3) * 2); height: 1px;
+  background: var(--border-strong);
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease-std);
+}
+.riel-c:not(.is-expandida) .riel-c-cambiar::after { opacity: 1; }
 .riel-c-conteo {
   margin-left: auto; flex: none;
   min-width: var(--h-badge); padding: 0 var(--space-1);
@@ -371,6 +402,12 @@
 /* La píldora deja 2 px por lado al riel: con 12 px, «Calendario» (57 px)
    desbordaba su fondo de 56 px (captura del dueño, 12 dic). */
 .rail-modulo.con-etiqueta { width: calc(var(--sidebar-w-collapsed) - var(--space-1)); padding-inline: var(--space-1); }
+
+/* Al dedo, cada fila de la C mide 44 px (en el teléfono acostado no hay alto
+   para eso y sigue en 36). */
+@media (pointer: coarse) and (min-width: 768px) and (min-height: 501px) {
+  .app-rail { --riel-c-fila: calc(var(--h-cta) + var(--space-2)); }
+}
 
 /* Teléfono acostado (17 dic 2026): con 390 px de alto el riel medía 585 y
    toda la página se desplazaba con él; al abrir Hoy se veía a media lista.

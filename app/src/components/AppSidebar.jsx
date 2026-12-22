@@ -25,11 +25,13 @@ import { useChat } from '../modules/chat/chat-contexto.jsx';
 // proyectos), y los demás grupos con más de una sección.
 export const tieneC = (m) => Boolean(m) && (m.conProyectos || m.id === 'proyectos' || (m.secciones?.length ?? 0) > 1);
 
+const pantallaTactil = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
   onBuscar, onAtajos, onKit, onRespaldos, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
-  onAjustes, onPersonas, cFija = false, cRecogida = false, onRecoger,
+  onAjustes, onPersonas, cFija = false, angosta = false, cRecogida = false, onRecoger,
 }) {
   const navigate = useNavigate();
   const railRef = useRef(null);
@@ -44,6 +46,19 @@ export function AppSidebar({
   // Un grupo con una sola sección (p. ej. Chat) no necesita la C: el grupo ya
   // es la puerta.
   const abierta = rielVisible && Boolean(moduloC) && tieneC(moduloC);
+
+  // iPad de pie: la C va en iconos y ahí no hay puntero que pasar para leer los
+  // nombres. Tocar el grupo los muestra sobre el contenido; tocar fuera, elegir
+  // una sección o volver a tocar el grupo la deja otra vez en iconos.
+  const [conNombres, setConNombres] = useState(false);
+  const nombresAlTocar = () => angosta && pantallaTactil();
+  useEffect(() => {
+    if (!conNombres) return undefined;
+    const alTocar = (event) => { if (!railRef.current?.contains(event.target)) setConNombres(false); };
+    document.addEventListener('pointerdown', alTocar, true);
+    return () => document.removeEventListener('pointerdown', alTocar, true);
+  }, [conNombres]);
+  useEffect(() => { if (!angosta) setConNombres(false); }, [angosta]);
 
   const anclaDe = useCallback(
     (id) => railRef.current?.querySelector(`.rail-nav [data-module-id="${id}"]`) ?? null,
@@ -115,7 +130,12 @@ export function AppSidebar({
                   onClick={() => {
                     // Un módulo no navega: muestra sus secciones en la C (o, si
                     // ya las muestra, las oculta). Se navega al elegir una.
-                    if (!tieneC(m)) { setModuloMostrado(m.id); if (m.path) navigate(m.path); return; }
+                    if (!tieneC(m)) { setConNombres(false); setModuloMostrado(m.id); if (m.path) navigate(m.path); return; }
+                    if (mostrado && nombresAlTocar()) {
+                      if (!rielVisible) onRielVisible?.(true);
+                      setConNombres(!rielVisible || !conNombres);
+                      return;
+                    }
                     if (mostrado) {
                       // Recogida en iconos: el clic la vuelve a abrir con nombres.
                       if (rielVisible && cRecogida) { onRecoger?.(false); return; }
@@ -123,6 +143,7 @@ export function AppSidebar({
                       return;
                     }
                     onRecoger?.(false);
+                    setConNombres(nombresAlTocar());
                     setModuloMostrado(m.id);
                     if (!rielVisible) onRielVisible?.(true);
                     // Núcleo simple: el grupo también abre su última sección
@@ -203,8 +224,9 @@ export function AppSidebar({
         // Al elegir una sección la C se recoge en sus iconos (no desaparece):
         // al pasar el puntero muestra los nombres y un clic en el grupo la
         // vuelve a dejar abierta.
-        onElegido={() => onRecoger?.(true)}
+        onElegido={() => { setConNombres(false); onRecoger?.(true); }}
         fija={cFija}
+        conNombres={conNombres}
       />
     </aside>
   );

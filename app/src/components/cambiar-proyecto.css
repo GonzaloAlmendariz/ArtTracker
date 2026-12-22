@@ -1,0 +1,58 @@
+/* Cambiar de proyecto en el teléfono (CambiarProyecto.jsx): el nombre del
+   proyecto como botón y la hoja que sube desde abajo. Las filas son las del
+   panel lateral (barra-inferior.css). */
+@media (max-width: 767px) {
+  .proyecto-boton {
+    flex: 0 1 100%;
+    min-width: 0;
+    min-height: var(--toque-minimo);
+    margin-bottom: var(--space-1);
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit; text-align: start;
+    cursor: pointer;
+  }
+  .proyecto-boton:active { background: var(--primary-soft); }
+  .proyecto-boton > .icono-proyecto { flex: none; }
+  .proyecto-boton-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .proyecto-boton-texto strong { font-size: var(--text-section); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+  .proyecto-boton-texto small { color: var(--text-faint); font-size: var(--text-caption); font-weight: 500; }
+  .proyecto-boton-flecha { flex: none; width: var(--space-5); height: var(--space-5); color: var(--text-soft); }
+
+  .hoja-proyectos {
+    position: fixed; inset: auto 0 0;
+    width: 100%; max-width: none;
+    max-height: 85dvh;
+    margin: 0; padding: 0;
+    border: 1px solid var(--border); border-bottom: 0;
+    border-radius: var(--radius-overlay) var(--radius-overlay) 0 0;
+    background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow-high);
+    overflow: hidden;
+  }
+  .hoja-proyectos[open] { animation: hoja-proyectos-sube var(--dur-panel) var(--ease-out); }
+  .hoja-proyectos::backdrop { background: var(--color-overlay); animation: panel-lateral-velo var(--dur-panel) var(--ease-out); }
+  .hoja-proyectos-cuerpo { display: flex; flex-direction: column; max-height: inherit; }
+  /* El abierto queda fijo arriba; se desliza solo la lista de los demás. */
+  .hoja-proyectos-abierto { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-3) var(--space-2); }
+  .hoja-proyectos-abierto > .panel-lateral-fila { flex: 1; min-width: 0; width: auto; padding-inline: var(--space-3); border-radius: var(--radius-panel); }
+  .hoja-proyectos-abierto > .barra-superior-boton { flex: none; }
+  .hoja-proyectos-lista {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0 var(--space-1) calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+  .hoja-proyectos-lista h3 {
+    margin: 0; padding: var(--space-2) var(--space-5) var(--space-1);
+    color: var(--text-faint); font-size: var(--text-caption); font-weight: 600;
+  }
+  .hoja-proyectos-lista > .panel-lateral-fila:active { background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .hoja-proyectos-todos { margin-top: var(--space-2); border-top: 1px solid var(--border); }
+}
+@keyframes hoja-proyectos-sube { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hoja-proyectos[open], .hoja-proyectos::backdrop { animation: none; }
+}

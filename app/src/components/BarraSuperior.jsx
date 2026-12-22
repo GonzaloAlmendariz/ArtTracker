@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import IconoProyecto from './IconoProyecto.jsx';
+import { FilaProyecto } from './CambiarProyecto.jsx';
 import {
   IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconSecBitacora, IconTema,
 } from '../lib/icons.js';
 import {
-  atajosDelPanel, cifrasDelPanel, detalleDeProyecto, herramientasDelPanel, proyectosDelPanel,
+  atajosDelPanel, cambiarDeProyecto, cifrasDelPanel, herramientasDelPanel, proyectosDelPanel,
 } from '../lib/barra-telefono.js';
-import { hoyISO } from '../lib/domain.js';
 
 const ICONO_HERRAMIENTA = { personas: IconEquipo };
 const ICONO_ATAJO = { nota: IconSecBitacora };
@@ -37,29 +36,17 @@ export default function BarraSuperior({
 
   const cerrarY = (accion) => () => { setAbierto(false); accion?.(); };
   const { fijados, activos, frentes } = objeto ? proyectosDelPanel(objeto) : { fijados: [], activos: [], frentes: [] };
+  const { abierto: actual, otros } = objeto ? cambiarDeProyecto(objeto) : { abierto: null, otros: [] };
   const herramientas = herramientasDelPanel({ conPersonas: Boolean(onPersonas) });
   const accionDe = { personas: onPersonas };
   const abiertoId = objeto?.proyecto?.id ?? null;
   const todos = objeto?.proyectos ?? [];
   const cifras = cifrasDelPanel({ proyectos: todos, esperas });
   const atajos = atajosDelPanel({ soloLectura });
-  const hoy = hoyISO();
   const publicacion = typeof __PUBLICACION__ === 'undefined' ? null : __PUBLICACION__;
 
   const filaProyecto = (p) => (
-    <button
-      key={p.id}
-      type="button"
-      className={`panel-lateral-fila ${p.id === abiertoId ? 'is-actual' : ''}`.trim()}
-      aria-current={p.id === abiertoId ? 'page' : undefined}
-      onClick={cerrarY(() => objeto.onSeleccionar(p.id))}
-    >
-      <span className="panel-lateral-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
-      <span className="panel-lateral-texto">
-        <strong>{p.nombre}</strong>
-        {detalleDeProyecto(p, hoy) && <small className="tnum">{detalleDeProyecto(p, hoy)}</small>}
-      </span>
-    </button>
+    <FilaProyecto key={p.id} proyecto={p} actual={p.id === abiertoId} onElegir={cerrarY(() => objeto.onSeleccionar(p.id))} />
   );
 
   return (
@@ -100,14 +87,27 @@ export default function BarraSuperior({
               </dl>
             </header>
             <nav className="panel-lateral-lista" aria-label="Más de ArtTracker">
-              {(fijados.length > 0 || activos.length > 0 || frentes.length > 0) && (
+              {(actual || otros.length > 0) && (
                 <section className="panel-lateral-grupo" aria-label="Proyectos">
-                  {fijados.length > 0 && <h3>Fijados</h3>}
-                  {fijados.map(filaProyecto)}
-                  {activos.length > 0 && <h3>{fijados.length > 0 ? 'Activos' : 'Proyectos'}</h3>}
-                  {activos.map(filaProyecto)}
-                  {frentes.length > 0 && <h3>Trabajo interno</h3>}
-                  {frentes.map(filaProyecto)}
+                  {/* Como la C de escritorio: el abierto arriba y los demás en
+                      «Cambiar a», con el último visitado primero. */}
+                  {actual ? (
+                    <>
+                      <h3>Proyecto abierto</h3>
+                      {filaProyecto(actual)}
+                      {otros.length > 0 && <h3>Cambiar a</h3>}
+                      {otros.map(filaProyecto)}
+                    </>
+                  ) : (
+                    <>
+                      {fijados.length > 0 && <h3>Fijados</h3>}
+                      {fijados.map(filaProyecto)}
+                      {activos.length > 0 && <h3>{fijados.length > 0 ? 'Activos' : 'Proyectos'}</h3>}
+                      {activos.map(filaProyecto)}
+                      {frentes.length > 0 && <h3>Trabajo interno</h3>}
+                      {frentes.map(filaProyecto)}
+                    </>
+                  )}
                   {/* La lista tiene tope: al final, el camino a todos. */}
                   <button type="button" className="panel-lateral-fila" onClick={cerrarY(() => navigate('/panorama/vista-general'))}>
                     <span className="panel-lateral-icono"><IconProyectos aria-hidden="true" /></span>
@@ -155,7 +155,7 @@ export default function BarraSuperior({
               </button>
               {publicacion?.fecha && (
                 <p className="panel-lateral-version">
-                  Publicado {publicacion.fecha}{publicacion.commit ? ` · ${publicacion.commit}` : ''}
+                  Publicado {publicacion.fecha}{publicacion.commit ? ` (${publicacion.commit})` : ''}
                 </p>
               )}
             </footer>
