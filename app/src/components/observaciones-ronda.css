@@ -1,0 +1,21 @@
+/* Observaciones de una ronda (ObservacionesRonda.jsx). El ancho de lectura se
+   limita para que el texto justificado no abra huecos. */
+.observaciones-ronda { display: grid; gap: var(--space-4); min-width: 0; max-width: 78ch; font-size: var(--text-note); line-height: 1.5; }
+.observaciones-ronda > p { margin: 0; font-size: inherit; line-height: inherit; color: var(--text); overflow-wrap: anywhere; }
+.observaciones-ronda ol { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.observaciones-ronda li,
+.observaciones-ronda label { display: grid; grid-template-columns: var(--space-5) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.observaciones-ronda li:has(> label) { display: block; }
+.observaciones-ronda label { cursor: pointer; }
+.observaciones-ronda input { margin-top: 0; border-radius: var(--radius-compact); }
+.observaciones-numero {
+  display: grid; place-items: center;
+  width: var(--space-5); height: var(--space-5);
+  border-radius: 50%;
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 600; line-height: 1;
+}
+.observaciones-ronda .texto-observacion { gap: var(--space-1); line-height: 1.5; }
+.observaciones-ronda .texto-observacion-detalle { color: var(--text); }
+.observaciones-ronda small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.observaciones-ronda small[data-tono="success"] { color: var(--success-fg); }

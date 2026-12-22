@@ -145,11 +145,33 @@ function conRevisionEnCurso(datos, hoy) {
         { id: 'ad-demosupervision', nombre: 'Plan de supervisión semana 2.pdf', tipo: 'application/pdf', bytes: 412000, subidoEn: a(-1, '17:06') },
       ] },
   ];
+  // Y uno devuelto en su primera ronda, escrito de corrido como antes de
+  // separar el mensaje de la lista: Por revisar reconoce cada parte.
+  const devueltas = [
+    'Hola, Carla. Muy buen trabajo con la limpieza. Están todos los casos y no hay duplicados.',
+    'Lo que falta es básicamente completar la codificación. Considero que lo mejor sería tomar en cuenta los códigos que ya usamos en la ronda anterior y aplicar ese criterio también en las preguntas nuevas.',
+    'Hay algunas preguntas que solo tienen una o dos respuestas. Ahí creo que no hace falta crear códigos nuevos, se puede usar una opción que ya exista.',
+    'También hay algunas respuestas que creo que sería mejor cambiar:',
+    'En el caso 1015, la relación con el titular quedaría mejor como "Otro pariente"',
+    'En el caso 1080, considero que sería "Esposa", porque el comentario dice que respondió ella',
+    'Por último, faltaría quitar los nombres y teléfonos de la base.',
+    'Cuando termines, me mandas la base corregida. Si tuvieras alguna duda me avisas.',
+  ];
+  const devuelto = {
+    id: 'demo-base-codificada', nombre: 'Base limpia y codificada con su libro de códigos', fecha: addDays(hoy, 3),
+    estado: 'en_curso', responsableIds: [kamila.id],
+    rondas: [{
+      n: 1, enviadoEn: a(-1, '16:20'), enviadoPor: kamila.id, revisionDesde: a(0, '08:30'), resultado: 'comentarios',
+      comentarios: devueltas.join('\n'), observaciones: devueltas.map((texto, i) => ({ id: `o${i + 1}`, texto, estado: 'pendiente' })),
+      plazoCorreccion: addDays(hoy, 1), cerradaEn: a(0, '09:40'),
+      adjuntos: [{ id: 'ad-demobaselimpia1', nombre: 'Base limpia.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 240000, subidoEn: a(-1, '16:18') }],
+    }],
+  };
   return {
     ...datos,
     proyectos: datos.proyectos.map((p) => (p.id !== sat.id ? p : {
       ...p,
-      entregables: (p.entregables ?? []).map((e) => (/^Reporte de control de calidad/.test(e.nombre) ? { ...e, estado: 'en_revision', rondas } : e)),
+      entregables: [...(p.entregables ?? []).map((e) => (/^Reporte de control de calidad/.test(e.nombre) ? { ...e, estado: 'en_revision', rondas } : e)), devuelto],
     })),
   };
 }

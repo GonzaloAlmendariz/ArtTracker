@@ -1,7 +1,7 @@
 /* Observación con su detalle y mensaje de la devolución (TextoObservacion.jsx). */
 .texto-observacion { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
 .texto-observacion-enunciado { font-weight: 600; }
-.texto-observacion-detalle { color: var(--text-soft); font-weight: 400; white-space: pre-line; }
+.texto-observacion-detalle { color: var(--text-soft); font-weight: 400; }
 .mensaje-devolucion {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -10,6 +10,11 @@
   color: var(--text);
   font-size: var(--text-note);
   line-height: 1.45;
-  white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* Un párrafo de otro se distingue por el aire entre los dos; las viñetas van
+   más juntas y con sangría. */
+.parrafo { display: block; text-align: justify; text-wrap: wrap; hyphens: auto; -webkit-hyphens: auto; }
+.parrafo + .parrafo { margin-top: var(--space-2); }
+.parrafo[data-vineta] { display: list-item; margin-left: var(--space-4); list-style: disc outside; }
+.parrafo[data-vineta] + .parrafo[data-vineta] { margin-top: var(--space-1); }

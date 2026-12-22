@@ -95,7 +95,7 @@
  * (los pasos del entregable recortan su contenido; las observaciones van una
  * pegada a la otra) suben al alto de toque de su pantalla. */
 @media (pointer: coarse) {
-  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name, .cal-feriado-trigger) { min-height: var(--h-cta); }
+  .app-shell :is(.entregable-paso, .entregable-name, .insumo-name, .cal-feriado-trigger) { min-height: var(--h-cta); }
   .app-shell .cal-export-btn { min-width: var(--h-cta); justify-content: center; }
   /* Cierre del día: «Va bien», «No va bien», «Llegó la respuesta» medían 29
      px junto a botones de 36; son la respuesta principal de cada fila. */
@@ -192,7 +192,7 @@
   /* La barra del cronograma en el teléfono deja min-width: 0 a sus hijos. */
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--toque-minimo); }
-  .app-shell :is(.entregable-paso, .revision-panel-observaciones li > button, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
+  .app-shell :is(.entregable-paso, .entregable-name, .insumo-name) { min-height: var(--toque-minimo); }
   .app-shell .equipo-nombre-espacio { min-width: var(--toque-minimo); }
   /* «Fijar» queda solo con icono bajo 1100 px: en el teléfono, cuadrado de 44. */
   .app-shell .proy-fijar { width: var(--toque-minimo); }

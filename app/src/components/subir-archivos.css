@@ -82,7 +82,12 @@
   margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.5;
   white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty;
 }
-.adjuntos-version[data-compacta] .subir-archivos-lista { gap: 0; }
+/* En columna flexible: en Safari, una cuadrícula dentro de otra no volvía a
+   medir el renglón de un nombre en dos líneas y pisaba al siguiente. */
+.adjuntos-version[data-compacta] .subir-archivos-lista { display: flex; flex-direction: column; gap: 0; }
+.adjuntos-version[data-compacta] .subir-archivos-fila { display: flex; }
+.adjuntos-version[data-compacta] .subir-archivos-nombre { flex: 1 1 0; }
+.adjuntos-version[data-compacta] :is(.subir-archivos-ext, .subir-archivos-peso, .subir-archivos-descargar, .subir-archivos-icono) { flex: none; }
 .adjuntos-version[data-compacta] .subir-archivos-fila {
   padding-inline: 0;
   border: 0; border-top: 1px solid var(--border); border-radius: 0;
