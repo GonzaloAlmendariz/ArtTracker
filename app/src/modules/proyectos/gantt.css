@@ -2275,7 +2275,6 @@
   transform: rotate(-45deg);
 }
 .gantt-inspector-mas[open] > summary::before { transform: rotate(45deg); }
-.gantt-inspector-mas > summary:hover { color: var(--text); }
 .gantt-inspector-mas > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .gantt-inspector-mas > div { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
 
