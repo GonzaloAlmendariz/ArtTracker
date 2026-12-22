@@ -56,6 +56,8 @@ const LIMITE_TEXTO = 9000;
 const VARIAS = 3;
 const CTX = { canal: 'interfaz' };
 const SALIDA_DEL_MENU = 360;
+// Lo gris sale en una pausa corta; a mitad de una palabra rápida distrae.
+const PAUSA_ANTES_DE_OFRECER = 170;
 const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha, fin: IconSecCalendario };
 const conMenuAbierto = (linea) => /(?:^|\s)[@#$/][^@#$/\n]{0,28}$/.test(linea);
 const ultimaFrase = (linea) => {
@@ -145,8 +147,27 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       const linea = nota.texto.slice(nota.texto.lastIndexOf('\n', cursor - 1) + 1, cursor).replace(/^- /, '');
       const ofrece = view.hasFocus() && !view.composing && selection.empty && puente.callado !== puente.firma
         && linea.trim() && !nota.texto.slice(cursor).trim() && !conMenuAbierto(linea);
-      puente.sugerida = ofrece ? sigue(ultimaFrase(linea), donde) : '';
-      setLeido({ estado, cursor, donde, firma: puente.firma, sugerida: puente.sugerida, pos: selection.from });
+      const sugerida = ofrece ? sigue(ultimaFrase(linea), donde) : '';
+      // Si se teclea lo mismo que estaba en gris, sigue a la vista.
+      const continua = sugerida && puente.mostrada && puente.mostrada.endsWith(sugerida) && nota.texto.startsWith(puente.mostradaEn);
+      window.clearTimeout(puente.esperaGris);
+      puente.mostrarYa = null;
+      const mostrar = (gris) => {
+        puente.sugerida = gris;
+        if (gris && !continua) { puente.mostrada = gris; puente.mostradaEn = nota.texto; }
+        setLeido({ estado, cursor, donde, firma: puente.firma, sugerida: gris, pos: selection.from });
+      };
+      if (!sugerida) puente.mostrada = '';
+      mostrar(continua ? sugerida : '');
+      if (sugerida && !continua) {
+        puente.mostrarYa = () => {
+          window.clearTimeout(puente.esperaGris);
+          puente.mostrarYa = null;
+          if (!view.isDestroyed) mostrar(sugerida);
+          return true;
+        };
+        puente.esperaGris = window.setTimeout(puente.mostrarYa, PAUSA_ANTES_DE_OFRECER);
+      }
     },
   });
   const extensiones = useMemo(() => [
@@ -219,13 +240,26 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const incompletos = activas.filter((x) => x.op.o === 'pend' && (![].concat(x.op.r ?? []).length || !x.op.v));
   const faltantes = useMemo(() => new Map(incompletos.map((x) => [x.op.id, { quien: ![].concat(x.op.r ?? []).length, cuando: !x.op.v, lectura: x }])), [incompletos]);
   // Lo que falta se ofrece al cerrar la frase, no mientras se escribe.
-  const incompleto = incompletos.length && !leido.estado.tecleando
-    ? enElCursor(incompletos) : null;
+  const tecleando = Boolean(leido?.estado.tecleando);
+  const incompletoAhora = incompletos.length && !tecleando ? enElCursor(incompletos) : null;
   // Si lo que viene detrás se corre o no con el cambio que se acaba de escribir.
-  const deLoQueSigue = useMemo(() => (obra && activas.length && !leido.estado.tecleando
+  const deLoQueSigueAhora = useMemo(() => (obra && activas.length && !tecleando
     ? opcionesDeLoQueSigue({ taller, base: obra.base, lecturas, texto: nota.texto, cerca: enElCursor(activas) }) : []),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [taller, obra, lecturas, nota, leido]);
+  // Mientras se teclea quedan los botones de la última pausa: no aparecen y
+  // desaparecen con cada palabra. Al tocarlos se vuelve a leer la nota.
+  const ofertas = useRef({ incompleto: null, deLoQueSigue: [], pid: null });
+  if (!tecleando || ofertas.current.pid !== pid) ofertas.current = { incompleto: incompletoAhora, deLoQueSigue: deLoQueSigueAhora, pid };
+  const incompleto = hayTexto ? incompletos.find((x) => x.clave === ofertas.current.incompleto?.clave) ?? null : null;
+  const deLoQueSigue = hayTexto && activas.length ? ofertas.current.deLoQueSigue : [];
+  const decirLoQueSigue = (clave) => {
+    const actual = lecturaDe(editor).nota;
+    const suyas = lecturasDe(actual, pid);
+    const opcion = opcionesDeLoQueSigue({ taller, base: obra.base, lecturas: suyas, texto: actual.texto, cerca: enElCursor(suyas.filter((x) => x.op.o !== 'sobre')) }).find((o) => o.clave === clave);
+    if (opcion) reemplazar(editor.view, opcion.poner, { cursor: 'final' });
+    enfocar();
+  };
 
   const notas = useMemo(() => (data.bitacora ?? [])
     .map((n, i) => ({ n, i }))
@@ -379,19 +413,47 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const [lugar, setLugar] = useState(null);
   const sugerida = leido?.sugerida ?? '';
   useLayoutEffect(() => {
-    if (!sugerida || !editor || editor.isDestroyed || !hoja.current) { setLugar(null); return; }
-    const caja = hoja.current.getBoundingClientRect();
-    const c = editor.view.coordsAtPos(leido.pos);
-    // La letra va al medio de su renglón: lo gris empieza donde el renglón.
-    const renglon = parseFloat(getComputedStyle(editor.view.dom).lineHeight) || c.bottom - c.top;
-    setLugar({ top: (c.top + c.bottom - renglon) / 2 - caja.top, sangria: Math.min(c.right - caja.left, caja.width - 4) });
+    if (!sugerida || !editor || editor.isDestroyed || !hoja.current) { setLugar(null); return undefined; }
+    const medir = () => {
+      if (editor.isDestroyed || !hoja.current) return null;
+      const caja = hoja.current.getBoundingClientRect();
+      const c = editor.view.coordsAtPos(leido.pos);
+      // La letra va al medio de su renglón: lo gris empieza donde el renglón.
+      const renglon = parseFloat(getComputedStyle(editor.view.dom).lineHeight) || c.bottom - c.top;
+      return { top: (c.top + c.bottom - renglon) / 2 - caja.top, sangria: Math.min(c.right - caja.left, caja.width - 4) };
+    };
+    setLugar(medir());
+    // Lo que se acaba de entender todavía se está abriendo: lo gris va con el cursor.
+    const hasta = performance.now() + 320;
+    let cuadro = requestAnimationFrame(function seguirCursor() {
+      const ahora = medir();
+      if (!ahora) return;
+      setLugar((l) => (l && Math.abs(l.top - ahora.top) < 0.5 && Math.abs(l.sangria - ahora.sangria) < 0.5 ? l : ahora));
+      if (performance.now() < hasta) cuadro = requestAnimationFrame(seguirCursor);
+    });
+    return () => cancelAnimationFrame(cuadro);
   }, [sugerida, leido, editor]);
   useLayoutEffect(() => {
     const el = hoja.current;
     if (!el) return;
     const f = fantasmaRef.current;
-    el.style.minHeight = lugar && f ? `${f.offsetTop + f.offsetHeight}px` : '';
+    // Más alto que lo escrito solo si lo gris baja a otro renglón.
+    el.style.minHeight = '';
+    if (lugar && f && f.offsetTop + f.offsetHeight > el.offsetHeight) el.style.minHeight = `${f.offsetTop + f.offsetHeight}px`;
   }, [lugar]);
+
+  // La tarjeta de la nota crece con el texto y no se encoge mientras se escribe:
+  // lo de abajo se queda en su sitio aunque entren y salgan botones.
+  const alto = useRef({ ancho: 0, alto: 0 });
+  useLayoutEffect(() => {
+    const tarjeta = hoja.current?.closest('.np-hoja');
+    if (!tarjeta) return;
+    if (!hayTexto || alto.current.ancho !== tarjeta.offsetWidth) tarjeta.style.minHeight = '';
+    const mide = tarjeta.offsetHeight;
+    if (hayTexto && alto.current.ancho === tarjeta.offsetWidth) alto.current.alto = Math.max(alto.current.alto, mide);
+    else alto.current = { ancho: tarjeta.offsetWidth, alto: mide };
+    if (hayTexto) tarjeta.style.minHeight = `${alto.current.alto}px`;
+  });
 
   // ── Hilos de la frase a su barra ────────────────────────────────────────
   const medirHilos = () => {
@@ -522,7 +584,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
               {deLoQueSigue.length > 0 && (
                 <div className="np-falta">
                   {deLoQueSigue.map((o) => (
-                    <button key={o.clave} type="button" title={o.nombres.join(', ')} onClick={() => { reemplazar(editor.view, o.poner, { cursor: 'final' }); enfocar(); }}>
+                    <button key={o.clave} type="button" title={o.nombres.join(', ')} onClick={() => decirLoQueSigue(o.clave)}>
                       {o.clave === 'igual' ? <IconSecCalendario aria-hidden="true" /> : <IconFijar aria-hidden="true" />}{o.texto}
                     </button>
                   ))}

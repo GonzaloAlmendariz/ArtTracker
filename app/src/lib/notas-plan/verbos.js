@@ -194,6 +194,8 @@ export const VB = new Map();
   }
 }
 const CLIT = /^([a-zñ]{2,}(?:ar|er|ir|ando|iendo))((?:me|te|se|nos|le|les|lo|la|los|las){1,2})$/;
+// "atrasarse", "mandarme": infinitivo conocido con su pronombre.
+export const conPronombre = (w) => VB.has(w.match(CLIT)?.[1]);
 export const formas = (w) => {
   let l = VB.get(w);
   if (l) return l;

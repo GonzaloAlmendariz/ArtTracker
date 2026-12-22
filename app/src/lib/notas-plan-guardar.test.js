@@ -111,7 +111,13 @@ test('lo gris que sigue sale del plan', () => {
   const { base, completar } = taller.de(proyecto('DIG-2026').id);
   assert.equal(completar.sigue(base, 'El diseño de instrumento'), ' termina el 12 de enero');
   assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa '), '2 días');
+  assert.equal(completar.sigue(base, 'El diseño de instrumento se atra'), 'sa');
   assert.equal(completar.sigue(base, 'Hay q'), 'ue ');
+  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa 2 d'), 'ías');
+  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa una se'), 'mana');
+  // El porqué y la fecha son de quien escribe.
+  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa porque '), '');
+  assert.equal(completar.sigue(base, 'Falta revisar el instrumento para el '), '');
   assert.equal(completar.sigue(base, 'Terminamos '), 'el diseño de instrumento');
   assert.equal(completar.sigue(base, ''), '');
   assert.ok(completar.rapidas(base).length > 0);

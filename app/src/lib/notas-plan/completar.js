@@ -39,13 +39,29 @@ export function crearCompletar({ hoy, esHabil, lector, equipo }) {
       const cual = cerca.find((x) => x.startsWith(mes) && x !== mes);
       return cual ? cual.slice(mes.length) : '';
     }
+    // "2 d", "una se": días o semanas.
+    const medida = z.match(/\b(\d+|un|una|dos|tres|cuatro|cinco|seis)\s+([a-zñ]+)$/);
+    if (medida) {
+      const una = /^(?:1|un|una)$/.test(medida[1]);
+      const cual = (medida[1] === 'una' ? ['semana'] : una ? ['día', 'semana'] : ['días', 'semanas']).find((x) => nor(x).startsWith(medida[2]) && nor(x) !== medida[2]);
+      return cual ? cual.slice(medida[2].length) : '';
+    }
+    // El porqué es de quien escribe: ahí solo se terminan los nombres.
+    const porque = /\b(?:porque|ya que|debido a|por)\s[^.;]*$/.test(z);
+    // "El campo se atra": lo que le pasa a una actividad.
+    const pasa = !porque && z.match(/\bse ([a-zñ]{2,})$/)?.[1];
+    if (pasa) {
+      const varias = plural(acts(z, p).at(-1)?.t.c ?? '');
+      const cual = (varias ? ['atrasan', 'adelantan', 'mantienen'] : ['atrasa', 'adelanta', 'mantiene']).find((x) => x.startsWith(pasa) && x !== pasa);
+      return cual ? cual.slice(pasa.length) : '';
+    }
     const palabra = z.match(/(?:^|[\s@#])([a-zñ]{2,})$/)?.[1];
     if (palabra) {
-      const posibles = [...quienes(p), ...p.t.filter((t) => !t.madre).map((t) => min(t.c)), ...enEspera(p).map((e) => min(e.n)), ...FINALES];
-      const cual = posibles.find((x) => nor(x).startsWith(palabra) && x.length - palabra.length > 1);
+      const nombres = [...quienes(p), ...p.t.filter((t) => !t.madre).map((t) => min(t.c)), ...enEspera(p).map((e) => min(e.n))];
+      const cual = [...(palabra.length > 2 ? nombres : []), ...(!porque && (palabra.length > 2 || palabra === 'se') ? FINALES : [])].find((x) => nor(x).startsWith(palabra) && x.length - palabra.length > 1);
       return cual ? cual.slice(palabra.length) : '';
     }
-    if (!/\s$/.test(linea)) return '';
+    if (!/\s$/.test(linea) || porque) return '';
 
     const y = z.trimEnd();
     const ultima = y.split(/\s+/).at(-1);
@@ -68,7 +84,6 @@ export function crearCompletar({ hoy, esHabil, lector, equipo }) {
     if (/\b(mas|antes)$/.test(y) && !actividad) return `para ${conArticulo(enCurso.c)}`;
     if (/se (atrasan?|adelantan?)$/.test(y)) return '2 días';
     if (/\b(terminan?|pasan?|quedan?) (el|al|para el)$/.test(y) && actividad) return dicho(mas(Math.max(actividad.b, hoy), 2));
-    if (/\bpara el$|\bhasta el$/.test(y)) return dicho(mas(hoy, 4));
     const esperado = enEspera(p)[0];
     if (/^(ya )?(llego|llegaron|nos llego)$/.test(y) && esperado) return conArticulo(esperado.n);
     if (/^(terminamos|ya esta listo|se termino)$/.test(y)) {
@@ -81,7 +96,7 @@ export function crearCompletar({ hoy, esHabil, lector, equipo }) {
       return `${plural(actividad.c) ? 'terminan' : 'termina'} el ${dicho(mas(Math.max(actividad.b, hoy), 2))}`;
     }
     const encargo = nuestros.length && new RegExp(`(?:${nuestros.map((n) => escapar(nor(n))).join('|')})\\s+(?:${OBLIGA}\\s+)?${INFINITIVO}(?:\\s+\\S+){2,}$`);
-    if (encargo && encargo.test(y) && !fechas(z).length && !/^(el|la|los|las|de|para|a|en|con|y)$/.test(ultima)) return `para el ${dicho(mas(hoy, 4))}`;
+    if (encargo && encargo.test(y) && !fechas(z).length && !/^(el|la|los|las|de|para|a|en|con|y)$/.test(ultima)) return 'para el ';
     return '';
   }
 

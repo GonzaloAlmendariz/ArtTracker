@@ -62,7 +62,7 @@
 .np-proyecto-listo { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 
 /* ── La nota ──────────────────────────────────────────────────────────────── */
-.np-hoja { position: relative; padding: var(--space-4); transition: border-color var(--dur-base) var(--ease-std); }
+.np-hoja { position: relative; display: flex; flex-direction: column; padding: var(--space-4); transition: border-color var(--dur-base) var(--ease-std); }
 .np-hoja:focus-within { border-color: color-mix(in srgb, var(--np-color) 52%, var(--border)); }
 .np-hoja > .aviso-borrador { margin-bottom: var(--space-3); }
 .np-lienzo { position: relative; min-height: calc(var(--row-tall) * 2); cursor: text; }
@@ -79,7 +79,10 @@
   border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-2);
   color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); text-indent: 0; vertical-align: 2px;
 }
-@media (pointer: coarse) { .np-lo-que-sigue { z-index: 2; pointer-events: auto; } }
+@media (pointer: coarse) {
+  .np-lo-que-sigue { z-index: 2; pointer-events: auto; }
+  .np-lo-que-sigue kbd { display: none; }
+}
 
 /* Cápsulas: lo que se entendió, dibujado sobre lo escrito. */
 .np-cap {
@@ -88,15 +91,19 @@
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
   background: color-mix(in srgb, var(--np-color) 13%, var(--surface));
   color: color-mix(in srgb, var(--np-color) 82%, var(--ink));
-  font-weight: 500; white-space: nowrap; cursor: pointer;
+  font-weight: 500; cursor: pointer;
   transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
-.np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-arrive); }
+/* Lo que se entiende se abre paso poco a poco: el cursor no salta. */
+.np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-out) backwards; }
+.np-cap.es-nueva::before { animation: np-abre-icono var(--dur-pop) var(--ease-out) backwards; }
 .np-cap:is(.np-cap--per, .np-cap--ver, .np-cap--cab)::before {
   content: ""; display: inline-block; width: var(--icon-standard); height: var(--icon-standard);
   margin-right: var(--space-1); vertical-align: -2.5px; background: currentColor;
   -webkit-mask: var(--np-icono) center / contain no-repeat; mask: var(--np-icono) center / contain no-repeat;
 }
+/* Un nombre, una fecha o unos días no se parten; una actividad larga sí. */
+.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur) { white-space: nowrap; }
 .np-cap.np-cap--per { background: var(--surface-deep); color: var(--text); }
 .np-cap.np-cap--per.con-cara::before {
   width: var(--space-5); height: var(--space-5); border-radius: 50%; vertical-align: -5px;
@@ -151,7 +158,7 @@
   .np-falta button:hover { border-color: color-mix(in srgb, var(--np-color) 42%, var(--border)); }
   .np-rapidas button:hover { background: var(--boton-tono-encima); }
 }
-.np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+.np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }
 .np-pie .btn-cta { flex: none; margin-left: auto; }
 .np-aviso { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); animation: np-sube var(--dur-panel) var(--ease-out); }
@@ -374,6 +381,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 }
 /* En una laptop baja el plan de siempre entra completo. */
 @media (max-height: 760px) and (min-width: 768px) {
+  .np-puntos button { padding-block: var(--space-1); }
   .np-cifras { padding-block: var(--space-3) var(--space-1); }
   .np-grupo, .np-fila--decisiones { margin-top: var(--space-2); }
   .np-gantt { padding-bottom: var(--space-2); }
@@ -414,7 +422,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 @keyframes np-sube { from { opacity: 0; translate: 0 var(--space-2); } }
 @keyframes np-cuenta { from { opacity: 0; translate: 0 calc(var(--space-2) * -1); } }
 @keyframes np-cae { from { opacity: 0; translate: 0 calc(var(--space-6) * -1); scale: .7; } }
-@keyframes np-cuaja { from { background-color: transparent; } }
+@keyframes np-cuaja { from { padding-inline: 0; background-color: transparent; } }
+@keyframes np-abre-icono { from { width: 0; margin-right: 0; opacity: 0; } }
 @keyframes np-crece { from { transform: scaleX(0); } }
 @keyframes np-baja { to { opacity: 0; translate: 0 var(--space-4); } }
 @keyframes np-abre { from { min-height: 0; height: 0; opacity: 0; } to { height: var(--np-alto); } }

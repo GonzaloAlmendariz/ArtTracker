@@ -1,6 +1,6 @@
 // Palabras: sin tildes, con prisa y con errores. "la codificasion se atraza"
 // se lee como "la codificacion se atrasa"; el texto de la nota no se toca.
-import { VB } from './verbos.js';
+import { conPronombre, VB } from './verbos.js';
 import { BIEN } from './palabras-comunes.js';
 import { dia, MESES } from './dias.js';
 
@@ -40,7 +40,10 @@ const ABR = {
   dias: 'dias',
   dia: 'dia',
   info: 'informe',
+  codif: 'codificacion',
   mñn: 'manana',
+  mñana: 'manana',
+  mana: 'manana',
   mañana: 'manana',
   año: 'ano',
   d: 'de',
@@ -124,7 +127,7 @@ const errorDeTeclado = (w, c, largo, cambiaLetra) =>
 
 export function corrige(w, { nombres = [], claves = [] } = {}) {
   if (Object.hasOwn(ABR, w)) return ABR[w];
-  if (w.length < 5 || VB.has(w) || BIEN.has(w) || nombres.includes(w) || claves.includes(w)) return w;
+  if (w.length < 5 || VB.has(w) || conPronombre(w) || BIEN.has(w) || nombres.includes(w) || claves.includes(w)) return w;
   const general = haciaElTrabajo(w);
   if (!general.errores) return general.palabra;
   return (

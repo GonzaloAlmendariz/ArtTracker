@@ -86,6 +86,10 @@ export function crearFechas({ hoy, esHabil }) {
       (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2] }),
     ],
     [
+      `${PRE}${ME}\\s+(\\d{1,2})(?=\\s*(?:[.,;:)]|$|y\\b|con\\b|para\\b))`,
+      (m, c) => (+m[3] > 31 ? null : { v: enMes(+m[3], mesN(m[2]), c.pas) }),
+    ],
+    [
       `${PRE}(?:${DS}\\.?,?\\s+)?(\\d{1,2})[/-](\\d{1,2})(?:[/-]\\d{2,4})?(?!\\d)`,
       (m, c) => (+m[4] > 12 || !+m[4] || +m[3] > 31 ? null : { v: enMes(+m[3], m[4] - 1, c.pas, 30), dd: m[2] }),
     ],

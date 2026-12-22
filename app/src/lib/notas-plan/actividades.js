@@ -16,7 +16,7 @@ const SINONIMOS = [
   ['limpieza', 'depuracion', 'base'],
   ['cuestionario', 'instrumento'],
   ['instrumento', 'cuestionario'],
-  ['envio', 'entrega final', 'entrega'],
+  ['envio', 'entrega final', 'entregable final', 'entrega'],
   ['entrega', 'envio'],
   ['piloto', 'prueba piloto'],
 ];

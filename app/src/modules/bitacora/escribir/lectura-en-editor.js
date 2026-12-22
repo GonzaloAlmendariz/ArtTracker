@@ -15,6 +15,9 @@ import { colorPintado } from '../../../lib/colorProyecto.js';
 export const CLAVE_LECTURA = new PluginKey('lecturaDeNota');
 const PAUSA_DE_PALABRA = 420;
 const DURA_EL_NACER = 420;
+// Al dictar, el teléfono reemplaza lo dicho varias veces: hasta que calla no se
+// redibuja la nota, para no cortarle el dictado.
+const PAUSA_AL_DICTAR = 700;
 const PIXELES_POR_DIA = 15;
 
 export const lecturaDe = (editor) => (editor && !editor.isDestroyed ? CLAVE_LECTURA.getState(editor.state) : null);
@@ -47,14 +50,21 @@ const TONO_DE_TIPO = {
 };
 const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
 
+// La frase donde se está escribiendo se dibuja sin adornos que ensanchen el
+// texto: el icono y el tono del tipo, y el día de una fecha, entran al pasar a otra.
+const juntoA = (texto, c, cursor) => cursor != null && c.i <= cursor && /^\s*(?:d(?:e(?:\s+\p{L}*)?)?)?$/u.test(texto.slice(c.i + c.l, Math.max(cursor, c.i + c.l)));
+
 function decorar(doc, estado, puente) {
-  const { documento, nota, nacidas, jala } = estado;
+  const { documento, nota, nacidas, jala, escribiendo, tecleando } = estado;
   const ahora = Date.now();
+  const frase = escribiendo == null ? null : nota.lecturas.find((x) => escribiendo >= x.ini && escribiendo <= x.fin && !/[.;!?\n]\s*$/.test(nota.texto.slice(x.ini, escribiendo)));
   const fijas = documento.lineas.flatMap((l) => l.partes.filter((p) => p.fija));
   const proyectoDe = (id) => puente.taller.proyectos.find((p) => p.id === id)?.proyecto;
   const decos = [];
   for (const c of nota.capsulas) {
     if (fijas.some((p) => c.i < p.i + p.l && p.i < c.i + c.l)) continue;
+    // Un nombre toma su forma al terminar la palabra, no en la última letra.
+    if (tecleando && c.k !== 'cab' && c.i + c.l === tecleando[0] + tecleando[1] && !nacidas.has(claveDe(nota.texto, c))) continue;
     const desde = aPosicion(documento, c.i);
     const hasta = aPosicion(documento, c.i + c.l, true);
     if (hasta <= desde) continue;
@@ -65,11 +75,12 @@ function decorar(doc, estado, puente) {
     if (c.k === 'per') icono = puente.iconoDePersona(c.pid, c.v);
     else if (c.k === 'cab') icono = `proyecto-${c.v}`;
     else if (c.k === 'ver') {
-      if (SIN_ICONO.has(c.v)) clases.push('es-texto');
+      const enCurso = frase && c.i >= frase.ini && c.i < frase.fin;
+      if (SIN_ICONO.has(c.v) || enCurso) clases.push('es-texto');
       else icono = `tipo-${c.v}`;
-      if (TONO_DE_TIPO[c.v]) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
+      if (TONO_DE_TIPO[c.v] && !enCurso) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
     } else if (c.k === 'fec') {
-      const lado = fechaAlLado(nota.texto, c, { corta, conDia });
+      const lado = !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });
       if (lado) { attrs['data-fecha'] = lado.texto; if (lado.ojo) clases.push('es-aviso'); }
     }
     if (icono?.startsWith('persona-')) clases.push('con-cara');
@@ -84,17 +95,19 @@ function decorar(doc, estado, puente) {
 }
 const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
-function leer(doc, previo, { puente, tecleando, anclas, jala, documento = null }) {
+function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, documento = null, sinDibujar = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
   const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas });
   const ahora = Date.now();
   const nacidas = new Map();
   for (const c of nota.capsulas) {
     const clave = claveDe(nota.texto, c);
+    // La palabra que se está terminando todavía no se dibuja.
+    if (tecleando && previo && !previo.nacidas.has(clave) && c.i + c.l === tecleando[0] + tecleando[1]) continue;
     nacidas.set(clave, previo ? previo.nacidas.get(clave) ?? ahora : 0);
   }
-  const estado = { documento: leido, nota, tecleando, anclas, jala, nacidas };
-  return { ...estado, deco: decorar(doc, estado, puente) };
+  const estado = { documento: leido, nota, tecleando, anclas, jala, nacidas, escribiendo };
+  return { ...estado, deco: sinDibujar ? previo.deco.map(sinDibujar, doc) : decorar(doc, estado, puente), porDibujar: Boolean(sinDibujar) };
 }
 
 // ── Cambiar el texto desde fuera ────────────────────────────────────────────
@@ -163,7 +176,8 @@ export const LecturaDeNota = Extension.create({
     };
     const conPalabraCorregida = () => { corregirAntes(this.editor.view, puente()); return false; };
     return {
-      Tab: () => aceptar(false),
+      // Antes de la pausa, Tab enseña lo que viene; nunca pone algo que no se vio.
+      Tab: () => aceptar(false) || Boolean(puente()?.mostrarYa?.()),
       ArrowRight: () => aceptar(true),
       'Mod-Enter': () => { puente()?.guardar(); return true; },
       'Alt-ArrowUp': () => correrFecha(1),
@@ -194,14 +208,31 @@ export const LecturaDeNota = Extension.create({
           const tecleando = tr.docChanged && !meta && !deHistoria
             ? palabraEnCurso(documento.texto, aTexto(documento, tr.selection.from))
             : meta?.quieto || tr.docChanged ? null : previo.tecleando;
-          return leer(state.doc, previo, { puente: puente(), tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, documento });
+          const p = puente();
+          const escribiendo = meta?.alSalir || vacio ? null
+            : tr.docChanged && !meta && !deHistoria ? aTexto(documento, tr.selection.from) : tr.docChanged ? null : previo.escribiendo;
+          const dictando = tr.docChanged && !meta && Date.now() - (p.dictando ?? 0) < PAUSA_AL_DICTAR;
+          return leer(state.doc, previo, { puente: p, tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, escribiendo, documento, sinDibujar: dictando ? tr.mapping : null });
         },
       },
       props: {
         decorations(state) { return CLAVE_LECTURA.getState(state).deco; },
         handleDOMEvents: {
           focus: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
-          blur: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
+          blur: (view) => {
+            requestAnimationFrame(() => {
+              if (view.isDestroyed) return;
+              if (CLAVE_LECTURA.getState(view.state).escribiendo != null) view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, alSalir: true }).setMeta('addToHistory', false));
+              puente()?.alLeer(view);
+            });
+            return false;
+          },
+          // Más de una letra de golpe sin ser un pegado: dictado o el teclado del teléfono.
+          beforeinput: (_view, evento) => {
+            const p = puente();
+            if (p && (evento.inputType === 'insertDictationResult' || (evento.inputType === 'insertText' && (evento.data?.length ?? 0) > 1))) p.dictando = Date.now();
+            return false;
+          },
           pointerdown: (view, evento) => tomarCapsula(view, evento, puente()),
           mousedown: (view, evento) => {
             const c = capsulaEn(view, evento.target);
@@ -220,10 +251,10 @@ export const LecturaDeNota = Extension.create({
             const estado = CLAVE_LECTURA.getState(v.state);
             if (estado === CLAVE_LECTURA.getState(antes) && antes.selection.eq(v.state.selection)) return;
             window.clearTimeout(espera);
-            if (estado.tecleando) {
+            if (estado.tecleando || estado.porDibujar) {
               espera = window.setTimeout(() => {
                 if (!v.isDestroyed && !v.composing) v.dispatch(v.state.tr.setMeta(CLAVE_LECTURA, { quieto: true }).setMeta('addToHistory', false));
-              }, PAUSA_DE_PALABRA);
+              }, estado.porDibujar ? PAUSA_AL_DICTAR : PAUSA_DE_PALABRA);
             }
             puente()?.alLeer(v);
           },
