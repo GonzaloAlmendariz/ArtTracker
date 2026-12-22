@@ -382,8 +382,8 @@ Si un correo no sale, el recordatorio igual queda en el chat y se avisa a quien 
 mandó. No usa `correo.js` (resumen diario, apagado) ni necesita dominio.
 Código: `src/gmail.js`; el texto, `correoDeRecordatorio` en `app/src/lib/chat-recordar.js`.
 
-Devolver una entrega con observaciones también manda un correo, con las
-observaciones y el plazo, a quien la envió y a quienes tienen el producto a cargo
+Devolver una entrega con observaciones también manda un correo corto, con
+el plazo y un botón a las observaciones, a quien la envió y a quienes tienen el producto a cargo
 (menos a quien devuelve). La app lo pide a `POST /api/devoluciones/correo` después
 de guardar y dice si salió; si falla, el aviso queda en pantalla con "Reintentar".
 Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`

@@ -31,12 +31,11 @@ test('sin una devolución vigente no hay correo', () => {
   assert.equal(devolucionVigente(datos(), 'p1', 'otro'), null);
 });
 
-test('el correo dice qué volvió, para cuándo y las observaciones, escapadas', () => {
-  const c = correoDeDevolucion({ ...devolucionVigente(datos(), 'p1', 'e1'), autor: 'Eva', enlace: 'https://x.pe/#/p' });
+test('el correo es corto: qué volvió, para cuándo y dónde leer las observaciones', () => {
+  const d = devolucionVigente(datos(), 'p1', 'e1');
+  const c = correoDeDevolucion({ ...d, proyecto: { ...d.proyecto, nombre: 'Estudio <b>' }, autor: 'Eva', enlace: 'https://x.pe/#/p' });
   assert.equal(c.asunto, 'Observaciones: Base limpia, para el 23 de diciembre');
-  assert.match(c.texto, /Base limpia \(Estudio Alfa\) volvió con observaciones, por corregir para el 23 de diciembre\./);
-  assert.match(c.texto, /Observaciones de Eva:\n1\. Falta <b>una<\/b> hoja\n2\. Revisar p30/);
-  assert.ok(c.html.includes('Falta &lt;b&gt;una&lt;/b&gt; hoja'));
-  assert.ok(!c.html.includes('<b>una'));
-  assert.ok(c.html.includes('#336699'));
+  assert.equal(c.texto, 'Base limpia (Estudio <b>)\nEva dejó 2 observaciones, por corregir para el 23 de diciembre.\n\nVer las observaciones: https://x.pe/#/p\n');
+  assert.ok(!c.html.includes('Revisar p30'));
+  assert.ok(c.html.includes('Estudio &lt;b&gt;') && c.html.includes('#336699'));
 });
