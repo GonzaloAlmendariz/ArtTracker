@@ -1,6 +1,8 @@
+import BotonProyecto, { ProyectosContext } from './CambiarProyecto.jsx';
+import { useEnTelefono } from '../lib/use-en-telefono.js';
 import { EtiquetaPestana, useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
 import { MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
 import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
@@ -109,6 +111,8 @@ export function PageHeader({ eyebrow: antetitulo, objeto = null, title, meta, ac
   // grandes las secciones están en la C del riel.
   const pestanas = usePestanasDestino();
   const modos = useModosDeTitulo();
+  const enTelefono = useEnTelefono();
+  const conCambio = Boolean(useContext(ProyectosContext)) && enTelefono;
   // En el celular (dueño, 12 dic): antetítulo, pestañas y título decían lo
   // mismo dos veces («Calendario · Calendario | Cruces · Cruces»). Lo que ya
   // dice una pestaña no se repite: esas piezas se marcan y el CSS del celular
@@ -128,10 +132,16 @@ export function PageHeader({ eyebrow: antetitulo, objeto = null, title, meta, ac
         <span className={`page-header-eyebrow ${pestanas ? 'con-pestanas' : ''}`.trim()}>
           {objeto ? (
             <>
-              <IconoProyecto proyecto={objeto} size="micro" />
-              <span className="page-header-objeto">
-                <span className="page-header-codigo tnum">{objeto.codigo}</span> {objeto.nombre}
-              </span>
+              {/* En el teléfono el nombre es el botón para cambiar de
+                  proyecto; en iPad y PC eso vive en la C del riel. */}
+              {conCambio ? <BotonProyecto proyecto={objeto} /> : (
+                <>
+                  <IconoProyecto proyecto={objeto} size="micro" />
+                  <span className="page-header-objeto">
+                    <span className="page-header-codigo tnum">{objeto.codigo}</span> {objeto.nombre}
+                  </span>
+                </>
+              )}
               {pestanas}
             </>
           ) : (

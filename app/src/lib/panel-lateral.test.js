@@ -31,7 +31,9 @@ test('el atajo de nota no sale para quien solo consulta', () => {
 test('el panel dibuja cifras, detalle por proyecto y siempre «Todos los proyectos»', () => {
   const jsx = readFileSync(new URL('../components/BarraSuperior.jsx', import.meta.url), 'utf8');
   assert.match(jsx, /panel-lateral-cifras/);
-  assert.match(jsx, /detalleDeProyecto/);
+  // La fila (nombre y detalle) es la misma en el panel y en la hoja para cambiar.
+  assert.match(jsx, /<FilaProyecto /);
+  assert.match(readFileSync(new URL('../components/CambiarProyecto.jsx', import.meta.url), 'utf8'), /detalleDeProyecto\(proyecto/);
   assert.match(jsx, /atajosDelPanel/);
   assert.doesNotMatch(jsx, /\{abiertoId && \(/);
 });
