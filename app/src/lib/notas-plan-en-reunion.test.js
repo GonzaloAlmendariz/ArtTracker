@@ -10,7 +10,7 @@ import { filasDelPlan } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { crearLector } from './notas-plan/lector.js';
 import { opcionesDeLoQueSigue } from './notas-plan/lo-que-sigue.js';
-import { crearTaller, leerNota } from './notas-plan/nota.js';
+import { crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 import { crearPlan } from './notas-plan/plan.js';
 import { EQUIPO, esHabil, HOY, PROYECTOS, YO } from './notas-plan/pruebas/plan-de-prueba.js';
 
@@ -118,7 +118,7 @@ test('lo que sigue se mantiene: solo se guarda el cambio dicho', () => {
 test('un punto escrito por alguien encabeza lo que se decide de él', () => {
   const taller = crearTaller(data, { hoy: deIso(dia) });
   const temas = ['Reforzar Lima Sur o mover el cierre'];
-  const de = (texto) => leerNota(taller, texto, { base: pid, temas }).lecturas.filter((x) => x.op.o !== 'sobre').map((x) => [x.op.o, x.op.q]);
+  const de = (texto) => leerNota(taller, texto, { base: pid, temas }).lecturas.map(loLeido).filter((op) => op.o !== 'sobre').map((op) => [op.o, op.q]);
   assert.deepEqual(de('Reforzar Lima Sur o mover el cierre: se contratan dos encuestadores más'), [['dec', 'Se contratan dos encuestadores más']]);
   assert.deepEqual(de('Reforzar Lima Sur o mover el cierre: se contratan dos encuestadores. El trabajo de campo se atrasa una semana.'), [['mover', undefined], ['dec', 'Se contratan dos encuestadores']]);
   assert.deepEqual(de('Reforzar Lima Sur o mover el cierre: el trabajo de campo pasa al 20 de enero.').map(([o]) => o), ['fin']);

@@ -9,8 +9,12 @@ export const nor = (t) => t.toLowerCase().replace(/[áéíóúüàèìòù]/g, (
 export const may = (t) => t.charAt(0).toUpperCase() + t.slice(1),
   min = (t) => (/^[A-ZÁÉÍÓÚ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 export const larga = (n) => dia(n).getUTCDate() + ' de ' + MESES[dia(n).getUTCMonth()];
+const DE_LA = /^(?:matriz|imagen|red|clave|fase|serie|sede|tesis|sintesis|sintaxis|parte)$/;
+const DE_EL = /^(?:mapa|programa|esquema|problema|tema|sistema|diagrama|cronograma|dia)$/;
 export const art = (n) => {
   const w = nor(n).split(' ')[0];
+  if (DE_LA.test(w)) return 'la';
+  if (DE_EL.test(w)) return 'el';
   return /(os|es)$/.test(w) && !/(ciones|bases)$/.test(w)
     ? 'los'
     : /(as|ciones|bases)$/.test(w)

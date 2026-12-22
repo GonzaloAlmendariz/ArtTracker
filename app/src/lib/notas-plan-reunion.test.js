@@ -10,7 +10,7 @@ import { aIso, corta, crearCalendario, deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
 import { cifrasDelPlan, filasDelPlan } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
-import { crearTaller, fraseDeTerminada, leerNota } from './notas-plan/nota.js';
+import { crearTaller, fraseDeTerminada, leerNota, loLeido } from './notas-plan/nota.js';
 import { cambiosDesdeReunion, planEntonces, reunionEnCurso } from './notas-plan/reunion.js';
 
 const HOY = '2026-12-22';
@@ -107,7 +107,7 @@ test('marcar una actividad escribe una frase que se entiende, se llame como se l
   for (const { id } of taller.proyectos) {
     for (const t of taller.de(id).base.t.filter((x) => !x.hecho)) {
       const { lecturas } = leerNota(taller, fraseDeTerminada(taller, id, t), { base: id });
-      assert.ok(lecturas.some((x) => x.op.t === t.id && ['hecho', 'hechop'].includes(x.op.o)), `${t.n}: ${fraseDeTerminada(taller, id, t)}`);
+      assert.ok(lecturas.map(loLeido).some((op) => op.t === t.id && ['hecho', 'hechop'].includes(op.o)), `${t.n}: ${fraseDeTerminada(taller, id, t)}`);
     }
   }
 });

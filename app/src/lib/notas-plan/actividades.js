@@ -21,7 +21,7 @@ const SINONIMOS = [
   ['piloto', 'prueba piloto'],
 ];
 // Palabras del nombre que no dicen de qué actividad se trata.
-const VACIAS = new Set(
+export const VACIAS = new Set(
   'para sobre desde hasta este esta cada todo toda segun entre hacia como versión version final finales primer primera segundo segunda tercer tercera nuevo nueva parte partes etapa fase trabajo proceso equipo proyecto actividad tarea semana dias inicio cierre plan general varios varias proxima ultima'.split(
     ' ',
   ),
@@ -38,13 +38,13 @@ const ORDINAL = {
   5: 'quint[oa]|5to|5ta|5',
 };
 
-const raizDe = (w) =>
+export const raizDe = (w) =>
   w
     .replace(/(?:ciones|cion)$/, 'c')
     .replace(/(?:es|s)$/, '')
     .replace(/[aeo]$/, '')
     .slice(0, 8);
-const palabrasDe = (nombre) => (nor(nombre).match(/[a-zñ]{3,}/g) ?? []).filter((w) => w.length > 3 || w === 'ppt');
+export const palabrasDe = (nombre) => (nor(nombre).match(/[a-zñ]{3,}/g) ?? []).filter((w) => w.length > 3 || w === 'ppt');
 const conPlural = (w) =>
   /cion(?:es)?$/.test(w)
     ? w.replace(/(?:es)?$/, '(?:es)?')

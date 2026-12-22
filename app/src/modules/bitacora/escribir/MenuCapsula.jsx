@@ -8,7 +8,7 @@ import {
   IconAnterior, IconAyuda, IconEntidad, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconSiguiente, IconSoloTexto,
 } from '../../../lib/icons.js';
 import { con, may } from '../../../lib/notas-plan/palabras.js';
-import { dia, dow, enDias, MES, MESES } from '../../../lib/notas-plan/dias.js';
+import { corta, dia, dow, enDias, MES, MESES } from '../../../lib/notas-plan/dias.js';
 import { ICONO_DE_TIPO } from './rotulos.jsx';
 
 const TIPOS = [['pend', IconSeleccionar, 'Pendiente'], ['espera', IconSecEsperas, 'En espera'], ['dec', IconSecDecisiones, 'Decisión']];
@@ -85,7 +85,7 @@ export default function MenuCapsula({ menu, alElegir, alCerrar, hoy, esHabil, po
         );
       })}
       {clase === 'actividad' && menu.actividades.map((t) => (
-        <Opcion key={t.id} activa={capsula.v === t.id} alElegir={() => elegir('actividad', t)}><i className="np-punto" aria-hidden="true" /><span>{t.n}</span></Opcion>
+        <Opcion key={t.id} activa={capsula?.v === t.id} alElegir={() => elegir('actividad', t)}><i className="np-punto" aria-hidden="true" /><span>{t.n}</span>{menu.deLaPregunta && <span className="np-opcion-dia tnum">{corta(t.b)}</span>}</Opcion>
       ))}
       {clase === 'fecha' && (
         <>

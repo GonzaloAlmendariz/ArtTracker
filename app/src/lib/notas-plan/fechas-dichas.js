@@ -83,11 +83,11 @@ export function crearFechas({ hoy, esHabil }) {
   const FE = [
     [
       `${PRE}(?:${DS}\\.?,?\\s+)?${NN}(?:ro|er|°|º)?\\s+(?:de\\s+)?${ME}(?:\\.?\\s+(?:de\\s+|del\\s+)?20\\d\\d)?`,
-      (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2] }),
+      (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2], conMes: true }),
     ],
     [
       `${PRE}${ME}\\s+(\\d{1,2})(?=\\s*(?:[.,;:)]|$|y\\b|con\\b|para\\b))`,
-      (m, c) => (+m[3] > 31 ? null : { v: enMes(+m[3], mesN(m[2]), c.pas) }),
+      (m, c) => (+m[3] > 31 ? null : { v: enMes(+m[3], mesN(m[2]), c.pas), conMes: true }),
     ],
     [
       `${PRE}(?:${DS}\\.?,?\\s+)?(\\d{1,2})[/-](\\d{1,2})(?:[/-]\\d{2,4})?(?!\\d)`,
@@ -277,7 +277,9 @@ export function crearFechas({ hoy, esHabil }) {
     for (const [re, fn] of FE)
       for (const m of z.matchAll(re)) {
         if (!m[0].trim() || !libre(m.index, m[0].length)) continue;
-        const q = fn(m, ctx);
+        // "Al 25 de enero, o el 26": el mes que se acaba de decir vale para el que sigue.
+        const dicho = r.filter((x) => x.conMes && x.ti < m.index).sort((x, y) => x.ti - y.ti).at(-1);
+        const q = fn(m, dicho ? { ...ctx, mes: dia(dicho.v).getUTCMonth() } : ctx);
         if (!q || q.v == null) continue;
         const pre = m[1] || '',
           d0 = /^(hace|(para )?(en|dentro|de a))/.test(pre) ? 0 : pre.length;

@@ -29,7 +29,7 @@ function trazar(svg, trazos, pares) {
     g.classList.add('se-va');
     window.setTimeout(() => g.remove(), 200);
   }
-  for (const { clave, grupo, x0, y0, x1, y1, tono, tenue } of lista) {
+  for (const { clave, grupo, x0, y0, x1, y1, tono, tenue, punteado } of lista) {
     let g = trazos.get(clave);
     if (!g) {
       g = document.createElementNS(NS, 'g');
@@ -48,6 +48,7 @@ function trazar(svg, trazos, pares) {
     const r = Math.max(0, Math.min(9, Math.abs(dy) / 2, x - x0, x1 - x));
     g.style.setProperty('--np-tono', tono);
     g.classList.toggle('es-tenue', Boolean(tenue));
+    g.classList.toggle('es-punteado', Boolean(punteado));
     g.children[0].setAttribute('d', Math.abs(dy) < 1
       ? `M${x0} ${y0}H${x1}`
       : `M${x0} ${y0}H${x - r}Q${x} ${y0} ${x} ${y0 + s * r}V${y1 - s * r}Q${x} ${y1} ${x + r} ${y1}H${x1}`);
@@ -56,7 +57,7 @@ function trazar(svg, trazos, pares) {
 }
 
 // `medir()` devuelve los pares ya medidos ({ clave, grupo, x0, y0, x1, y1,
-// tono, tenue }), respecto de la ventana.
+// tono, tenue, punteado }), respecto de la ventana.
 export default function Hilos({ medir }) {
   const svgRef = useRef(null);
   const trazos = useRef(new Map());

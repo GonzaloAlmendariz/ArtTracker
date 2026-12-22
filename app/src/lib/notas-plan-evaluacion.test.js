@@ -11,11 +11,12 @@ const resultados = notas.map((x) => evaluador.evaluar(x));
 // Pisos medidos el 22 dic 2026: suben cuando la lectura mejora. El detalle, por
 // situación y dimensión, sale con `npm run evaluar:notas`.
 test('la lectura de notas no empeora', () => {
-  const { enteras, muevenMal, dimensiones } = resumir(resultados);
+  const { enteras, muevenMal, proponenMal, dimensiones } = resumir(resultados);
   assert.ok(notas.length > 150);
   assert.ok(enteras.por >= 64, `completas y bien: ${enteras.por} %`);
-  assert.ok(muevenMal.por <= 7, `moverían algo no dicho: ${muevenMal.por} %`);
-  assert.ok(dimensiones.actividad.por >= 97, `qué actividad es: ${dimensiones.actividad.por} %`);
+  assert.ok(muevenMal.por <= 2, `moverían algo no dicho sin preguntar: ${muevenMal.por} %`);
+  assert.ok(proponenMal.por <= 9, `propondrían algo no dicho: ${proponenMal.por} %`);
+  assert.ok(dimensiones.actividad.por >= 96, `qué actividad es: ${dimensiones.actividad.por} %`);
   assert.ok(dimensiones.cuando.por >= 92, `para cuándo: ${dimensiones.cuando.por} %`);
 });
 

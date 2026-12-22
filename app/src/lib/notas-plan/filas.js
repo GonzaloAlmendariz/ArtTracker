@@ -32,6 +32,7 @@ export function ventanaDelPlan(filas, { hoy, planDeHoy = null }) {
 const haceDias = (k) => `hace ${enDias(k)}`;
 export function estadoEnPalabras(f, { hoy }) {
   if (f.estado === 'hecha') return 'Terminada';
+  if (f.porConfirmar) return 'Por confirmar';
   if (f.quiza) return `Tal vez hasta el ${corta(f.quiza)}`;
   if (f.sigue) return `Sigue hasta ${f.sigue}`;
   if (f.b < hoy) return `Vencida ${haceDias(hoy - f.b)}`;
@@ -56,7 +57,7 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
     const f = {
       id: t.id, tipo, kind: t.kind, ref: t.ref, n: t.n, a: t.a, b: t.b, a0, b0,
       corrida: t.b === b0 ? 0 : dif(b0, t.b), hito: Boolean(t.hito), quiza: t.quiza && t.quiza !== t.b ? t.quiza : null,
-      sigue: (!t.hecho && t.abierta) || null, riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
+      porConfirmar: Boolean(t.porConfirmar), sigue: (!t.hecho && t.abierta) || null, riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
       estado: t.hecho ? 'hecha' : t.a <= hoy || t.empezo ? 'curso' : 'vendra',
     };
     return {

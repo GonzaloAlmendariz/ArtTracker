@@ -4,6 +4,22 @@ La app lee lo que se escribe en Notas y propone cambios en el plan
 (`app/src/lib/notas-plan/`). Son reglas, sin IA ni red. Para saber qué tan bien
 lee, se compara con lo que entendería una persona del equipo.
 
+## Qué se aplica y qué se pregunta
+
+Lo obvio cambia el plan al guardar. Lo demás se propone, se ve en el plan como
+posible y solo cuenta al confirmarlo, con Tab o con un toque
+(`notas-plan/por-confirmar.js`). Se pregunta cuando:
+
+- la frase no nombra la actividad ("Mañana se entrega"), o varias se llaman así;
+- nombra más de una actividad o más de una fecha;
+- se corrige, duda o habla en pasado ("no, al 22", "creo que", "iba a ser");
+- mueve una fecha más de diez días hábiles, o termina algo que no empezó;
+- trae palabras que no se entendieron.
+
+Las opciones, tres como máximo, se achican con lo que ya se sabe: lo que se entrega
+ese día, de quién se habla (en la frase o antes) y las palabras usadas. Al
+confirmar, el nombre de la actividad se escribe en la nota.
+
 ```bash
 cd app
 npm run evaluar:notas                  # todo
@@ -16,8 +32,9 @@ npm run evaluar:notas -- --notas otras.jsonl --planes otra-cartera.js
 
 - **Completas y bien**: la nota se leyó entera y sin errores.
 - **A medias**: faltó algo; lo que falta queda como texto y el plan no cambia.
-- **Moverían algo no dicho**: al guardar, el plan quedaría distinto de lo que dice
-  la nota. Es el error que importa.
+- **Cambian algo no dicho**: al guardar, sin haber preguntado, el plan quedaría
+  distinto de lo que dice la nota. Es el error que importa.
+- **Proponen algo no dicho**: la primera opción de una pregunta no es la correcta.
 
 Y por dimensión: si se da cuenta, qué actividad es, qué pasó, para cuándo, quién,
 en qué otro proyecto y si inventa algo.
@@ -35,13 +52,37 @@ una nota nueva. Si se corrige con ella, hay que escribir otra.
 
 ## Resultado del 22 dic 2026 (480 notas)
 
-| | Antes | Después de corregir | Un modelo de lenguaje pequeño |
-|---|---|---|---|
-| Notas vistas al corregir: completas y bien | 39 % | 85 % | |
-| Notas nuevas: completas y bien | 34 % | 44 % | 94 % |
-| Notas nuevas: moverían algo no dicho | 22 % | 17 % | 3 % |
+| | Antes | Reglas corregidas | Preguntando lo que no es obvio | Un modelo de lenguaje pequeño |
+|---|---|---|---|---|
+| Notas vistas al corregir: completas y bien | 39 % | 85 % | 86 % | |
+| Notas nuevas: completas y bien | 34 % | 44 % | 50 % | 94 % |
+| Notas nuevas: cambian algo no dicho | 22 % | 17 % | 1 % | 3 % |
 
-Corregir regla por regla arregla lo visto y ayuda poco con lo nuevo. Cuando las
-reglas y el modelo coinciden en qué cambia (128 de 233 notas), ninguna movió algo
-que no se dijo. Sumar un modelo es decisión del dueño (C13 en
-`docs/producto/decisiones.md`).
+Las 233 notas nuevas reciben 107 preguntas, en 98 notas. En 75 la opción correcta
+está entre las que se muestran, y en 64 es la primera. "Completas y bien" cuenta la
+primera opción como confirmada. Las señales de duda se eligieron mirando también
+estas notas, así que la próxima medida necesita textos nuevos.
+
+## Aprender de muchos textos, sin depender de un modelo
+
+La app no usa ningún modelo de lenguaje al leer (C13 en
+`docs/producto/decisiones.md`). Lo que sí se probó es que aprenda de notas ya
+resueltas: un clasificador pequeño, que cabe en la app y funciona sin internet,
+dice qué pasa en la nota (cambia una fecha, terminó algo, es un encargo…).
+
+| Notas con las que aprende | Acierto en notas nuevas (F1) |
+|---|---|
+| 60 | 0,45 |
+| 120 | 0,54 |
+| 247 | 0,64 |
+| 433 | 0,70 |
+| Las reglas de hoy | 0,66 |
+| Las reglas y 433 notas juntas | 0,76 |
+
+Hasta 247, aprende solo de las notas `dev`; con 433 suma cuatro quintos de la
+reserva y se mide en el quinto que falta.
+
+Corregir regla por regla arregla lo visto y ayuda poco con lo nuevo; con más textos,
+en cambio, el acierto sigue subiendo. Cuando las reglas y lo aprendido coinciden en
+que algo cambia, aciertan 92 de cada 100 veces; las reglas solas, 82. Falta reunir más
+textos y medir con notas que no se hayan mirado antes de sumarlo a la app.

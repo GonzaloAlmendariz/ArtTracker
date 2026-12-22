@@ -117,7 +117,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   const movida = actividad && (fila.a !== fila.a0 || fila.b !== fila.b0);
   const estira = movida && fila.a === fila.a0 && !fila.hito;
   const cola = quiza
-    ? [Math.min(fila.b, quiza) + 1, Math.max(fila.b, quiza), 'es-duda']
+    ? [Math.min(fila.b, quiza) + 1, Math.max(fila.b, quiza), fila.porConfirmar ? 'es-duda es-propuesta' : 'es-duda']
     : estira ? [Math.min(fila.b0, fila.b) + 1, Math.max(fila.b0, fila.b), fila.b < fila.b0 ? 'es-menos' : 'es-mas'] : null;
   // Sin fecha firme, lo que se corrió se va perdiendo: debajo no queda la barra.
   const hastaAntes = sigue && cola?.[2] === 'es-mas';
@@ -144,7 +144,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
           {(fila.de || fila.dice || fila.riesgo || micros) && (
             <small>
               {fila.de && <span>{fila.de}</span>}
-              {fila.dice && <span className={tarde || quiza || sigue ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
+              {fila.dice && <span className={!fila.porConfirmar && (tarde || quiza || sigue) ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
               {fila.riesgo && <span className="es-aviso"><IconRiesgo aria-hidden="true" />Problema</span>}
               {micros && <span>{micros}<IconDesplegar className="np-abre" data-abierta={fila.abierta || undefined} aria-hidden="true" /></span>}
             </small>

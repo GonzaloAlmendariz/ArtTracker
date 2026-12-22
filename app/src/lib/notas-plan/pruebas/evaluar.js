@@ -9,7 +9,7 @@
 // `o` guarda otras lecturas igual de válidas.
 import { aIso, crearCalendario, deIso } from '../dias.js';
 import { nor } from '../palabras.js';
-import { crearTaller, leerNota } from '../nota.js';
+import { crearTaller, leerNota, loLeido } from '../nota.js';
 import { calendarioDe } from '../desde-datos.js';
 import { carteraDePrueba, HOY } from './planes-de-evaluacion.js';
 
@@ -118,14 +118,24 @@ export function crearEvaluador(data = carteraDePrueba()) {
 
   return {
     taller,
-    leer: (nota) => leerNota(taller, nota.t, { base: nota.p }).lecturas.map(dicha).filter(Boolean),
+    dicha,
+    // Lo que entiende, también lo que pregunta antes de mover el plan.
+    leer: (nota) => leerNota(taller, nota.t, { base: nota.p }).lecturas.map((x) => dicha({ ...x, op: loLeido(x) })).filter(Boolean),
+    // Lo que cambiaría sin preguntar, y las preguntas con sus opciones.
+    sinPreguntar: (nota) => leerNota(taller, nota.t, { base: nota.p }).lecturas.map(dicha).filter(Boolean),
+    preguntas: (nota) => leerNota(taller, nota.t, { base: nota.p }).lecturas.filter((x) => x.op.o === 'duda').map((x) => x.opciones.map((op) => dicha({ ...x, op }))),
     // Lo que respondió otro lector, dicho igual que lo esperado.
     deRespuesta: (nota, e) => e.map((x) => { const y = esperada(x, nota.p); return { ...y, a: y.as[0] ?? null, k: x.k ?? null }; }).filter((y) => {
       const t = y.a && taller.de(y.p)?.base.t.find((z) => clave(z.id) === `${y.p}.${y.a}`);
       return !(t && ((y.q === 'fecha' && y.v === t.b) || (y.q === 'inicio' && y.v === t.a)));
     }),
-    evaluar(nota, leido = this.leer(nota)) {
-      const juzgar = (e) => { const r = conEsta(nota, e, leido); return { ...r, nota, leido, costo: r.muevenMal.length * 100 + r.demas.length * 10 + r.mal.length * 5 + r.falta.length * 4 }; };
+    evaluar(nota, dado = null) {
+      const leido = dado ?? this.leer(nota);
+      const directo = dado ?? this.sinPreguntar(nota);
+      const juzgar = (e) => {
+        const r = conEsta(nota, e, leido);
+        return { ...r, nota, leido, sinPreguntar: conEsta(nota, e, directo).muevenMal, costo: r.muevenMal.length * 100 + r.demas.length * 10 + r.mal.length * 5 + r.falta.length * 4 };
+      };
       return [nota.e, ...(nota.o ?? [])].map(juzgar).reduce((a, b) => (b.costo < a.costo ? b : a));
     },
   };
@@ -142,8 +152,10 @@ export function resumir(resultados) {
   return {
     notas: resultados.length,
     enteras: contar(resultados, (r) => r.bien),
-    // Al guardar, el plan quedaría con algo que la nota no dijo.
-    muevenMal: contar(resultados, (r) => r.muevenMal.length > 0),
+    // El plan quedaría con algo que la nota no dijo, sin haberlo preguntado.
+    muevenMal: contar(resultados, (r) => r.sinPreguntar.length > 0),
+    // Lo mismo, si se confirmara todo lo que propone sin mirarlo.
+    proponenMal: contar(resultados, (r) => r.muevenMal.length > 0),
     nota: contar(resultados, (r) => !r.bien && !r.muevenMal.length),
     dimensiones: {
       detecta: contar(items, (q) => Boolean(q.c)),

@@ -6,7 +6,7 @@ import { aplicarLote } from './operaciones/index.js';
 import { notasDeActividad } from './plan-de-nota.js';
 import { aIso, deIso } from './notas-plan/dias.js';
 import { aPosicion, aTexto, leerDocumento, textoDeLineas } from './notas-plan/documento.js';
-import { corregirPalabra, crearTaller, leerNota } from './notas-plan/nota.js';
+import { corregirPalabra, crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 import { conFecha, conQuien } from './notas-plan/completar.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 
@@ -111,7 +111,8 @@ test('la cápsula de una fecha dice el mismo día que se movió en el plan', () 
   const base = proyecto('SAT-2026').id;
   const dia = (texto) => {
     const nota = leerNota(taller, texto, { base });
-    return [nota.lecturas[0].op.o, aIso(nota.lecturas[0].op.v), aIso(nota.capsulas.find((c) => c.k === 'fec').v)];
+    const op = loLeido(nota.lecturas[0]);
+    return [op.o, aIso(op.v), aIso(nota.capsulas.find((c) => c.k === 'fec').v)];
   };
   // Termina el 22 de enero y empieza el 25 de diciembre.
   assert.deepEqual(dia('La supervisión de campo termina el 28.'), ['fin', '2027-01-28', '2027-01-28']);

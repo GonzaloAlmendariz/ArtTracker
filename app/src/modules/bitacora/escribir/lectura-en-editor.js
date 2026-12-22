@@ -76,9 +76,10 @@ function decorar(doc, estado, puente) {
     else if (c.k === 'cab') icono = `proyecto-${c.v}`;
     else if (c.k === 'ver') {
       const enCurso = frase && c.i >= frase.ini && c.i < frase.fin;
-      if (SIN_ICONO.has(c.v) || enCurso) clases.push('es-texto');
+      if (c.duda) clases.push('es-texto', 'es-duda');
+      else if (SIN_ICONO.has(c.v) || enCurso) clases.push('es-texto');
       else icono = `tipo-${c.v}`;
-      if (TONO_DE_TIPO[c.v] && !enCurso) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
+      if (TONO_DE_TIPO[c.v] && !enCurso && !c.duda) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
     } else if (c.k === 'fec') {
       const lado = !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });
       if (lado) { attrs['data-fecha'] = lado.texto; if (lado.ojo) clases.push('es-aviso'); }
@@ -177,7 +178,10 @@ export const LecturaDeNota = Extension.create({
     const conPalabraCorregida = () => { corregirAntes(this.editor.view, puente()); return false; };
     return {
       // Antes de la pausa, Tab enseña lo que viene; nunca pone algo que no se vio.
-      Tab: () => aceptar(false) || Boolean(puente()?.mostrarYa?.()),
+      // Con una pregunta a la vista y nada en gris, Tab la confirma.
+      Tab: () => aceptar(false) || Boolean(puente()?.confirmar?.()) || Boolean(puente()?.mostrarYa?.()),
+      ArrowDown: () => Boolean(puente()?.elegirOtra?.(1)),
+      ArrowUp: () => Boolean(puente()?.elegirOtra?.(-1)),
       ArrowRight: () => aceptar(true),
       'Mod-Enter': () => { puente()?.guardar(); return true; },
       'Alt-ArrowUp': () => correrFecha(1),
@@ -185,7 +189,7 @@ export const LecturaDeNota = Extension.create({
       Enter: conPalabraCorregida,
       Escape: () => {
         const p = puente();
-        if (!p?.sugerida) return false;
+        if (!p?.sugerida) return Boolean(p?.descartar?.());
         p.callar();
         return true;
       },

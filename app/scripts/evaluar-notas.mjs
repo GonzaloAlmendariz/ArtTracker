@@ -33,7 +33,10 @@ const total = resumir(resultados);
 console.log(`\n${total.notas} notas (${lote})\n`);
 linea('Completas y bien', total.enteras);
 linea('A medias', total.nota);
-linea('Moverían algo no dicho', total.muevenMal);
+linea('Cambian algo no dicho', total.muevenMal);
+linea('Proponen algo no dicho', total.proponenMal);
+const preguntas = resultados.map((r) => evaluador.preguntas(r.nota).length);
+console.log(`  Preguntas antes de cambiar el plan: ${preguntas.reduce((a, b) => a + b, 0)}, en ${preguntas.filter(Boolean).length} notas`);
 console.log('\nPor dimensión');
 for (const [clave, valor] of Object.entries(total.dimensiones)) linea(NOMBRES[clave], valor);
 for (const [titulo, clave] of [['Por situación', (x) => x.s], ['Por forma de escribir', (x) => x.f]]) {
@@ -45,7 +48,7 @@ if (args.includes('--ver')) {
   const dia = (v) => (Number.isFinite(v) ? aIso(v) : v ?? '');
   const corto = (x) => [x.q, x.p, [].concat(x.as?.length ? x.as : x.a ?? x.i ?? []).join(' o '), [].concat(x.r ?? []).join(' y '), dia(x.v), x.k && `"${x.k}"`].filter(Boolean).join(' ');
   for (const r of resultados.filter((x) => !x.bien && !esReserva(x.nota))) {
-    console.log(`\n${r.nota.id}${r.muevenMal.length ? ' (movería algo no dicho)' : ''}: ${r.nota.t}`);
+    console.log(`\n${r.nota.id}${r.muevenMal.length ? ' (propone algo no dicho)' : ''}: ${r.nota.t}`);
     console.log(`  se espera: ${r.items.map((q) => corto(q.x)).join('; ') || 'nada'}`);
     console.log(`  se lee:    ${r.leido.map(corto).join('; ') || 'nada'}`);
   }

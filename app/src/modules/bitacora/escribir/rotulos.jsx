@@ -48,6 +48,20 @@ export function rotuloDeLectura(op, plan, base) {
   }
 }
 
+// Una opción de lo que se pregunta: todavía no está en el plan.
+export function rotuloDeOpcion(op, base, mas) {
+  const t = base.t.find((x) => x.id === op.t);
+  if (!t) return null;
+  const Icono = ICONO_DE_TIPO[op.o];
+  const fin = op.o === 'fin' ? op.v : op.o === 'mover' ? mas(t.b, op.k) : null;
+  const dato = fin != null ? (fin === t.b ? <b>{corta(fin)}</b> : <Paso de={corta(t.b)} a={corta(fin)} />)
+    : op.o === 'ini' ? <Paso de={corta(t.a)} a={corta(op.v)} />
+      : op.o === 'hecho' ? <b>Terminado</b>
+        : op.o === 'resp' ? <b>{juntos(op.r)}</b>
+          : op.o === 'abierta' ? <b>Sigue hasta {op.q}</b> : null;
+  return { Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs };
+}
+
 // Lo que quedó guardado con la nota (lib/plan-de-nota.js).
 const diaValido = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '') ? deIso(iso) : null);
 const enCorto = (iso) => (diaValido(iso) == null ? iso ?? '' : corta(diaValido(iso)));

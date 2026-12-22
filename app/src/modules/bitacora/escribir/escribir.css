@@ -117,6 +117,7 @@
 .np-cap.np-cap--ver { padding-inline: 1px; background: none; color: var(--text-soft); }
 .np-cap.np-cap--ver.es-texto { padding-inline: 0; color: var(--text); font-weight: 400; }
 .np-cap.np-cap--ver.es-texto::before { display: none; }
+.np-cap.np-cap--ver.es-duda { box-shadow: none; text-decoration: underline dashed color-mix(in srgb, var(--np-color) 60%, var(--surface)) 1.5px; text-underline-offset: 4px; }
 .np-cap.np-cap--ver.es-aviso { color: var(--warn-fg); }
 .np-cap.np-cap--ver.es-bien { color: var(--success-fg); }
 .np-cap.np-cap--ver.es-mal { color: var(--danger-fg); }
@@ -158,6 +159,37 @@
   .np-falta button:hover { border-color: color-mix(in srgb, var(--np-color) 42%, var(--border)); }
   .np-rapidas button:hover { background: var(--boton-tono-encima); }
 }
+
+/* Lo que se pregunta antes de mover el plan. La marcada es la que confirma Tab. */
+.np-hoja:has(.np-preguntas) .np-lienzo, .np-hoja:has(.np-preguntas) .np-lienzo .editor-rico .editor-rico-superficie { min-height: 0; }
+.np-preguntas { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.np-pregunta { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-1); border: 1.5px dashed color-mix(in srgb, var(--np-color) 38%, var(--border)); border-radius: var(--radius-panel); animation: np-sube var(--dur-panel) var(--ease-out) backwards; }
+.np-pregunta-de { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
+.np-pregunta-de p { flex: 1; min-width: 0; margin: 0; color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.np-pregunta-de p > span { margin-left: var(--space-3); white-space: nowrap; }
+.np-pregunta > button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--space-2);
+  min-height: var(--h-control-standard); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control);
+  color: var(--text); font-size: var(--text-note); text-align: left;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.np-pregunta > button:active { transform: scale(var(--press-control)); }
+.np-pregunta > button[data-marcada] { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
+.np-pregunta > button > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--np-color); }
+.np-pregunta-que { min-width: 0; overflow-wrap: anywhere; font-weight: var(--control-weight); }
+.np-pregunta-dato { color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.np-pregunta-dato b { color: var(--text); font-weight: 600; }
+.np-pregunta-dato s { text-decoration-thickness: 1px; }
+.np-pregunta .avatar { width: var(--space-5); height: var(--space-5); }
+.np-pregunta kbd { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); }
+.np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
+.np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
+.np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
+@media (hover: hover) {
+  .np-pregunta > button:hover, .np-pregunta-otra:hover { background: color-mix(in srgb, var(--np-color) 8%, var(--surface)); }
+}
+@media (pointer: coarse) { .np-pregunta kbd { display: none; } }
+
 .np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }
 .np-pie .btn-cta { flex: none; margin-left: auto; }
@@ -298,6 +330,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-fantasma { border: 1.5px dashed var(--border-strong); }
 .np-cola { clip-path: inset(0 0 0 2px round 1px var(--radius-compact) var(--radius-compact) 1px); background: var(--data-warn); }
 .np-cola:is(.es-duda, .es-menos) { clip-path: none; border-radius: 0 var(--radius-compact) var(--radius-compact) 0; border: 1.5px dashed color-mix(in srgb, var(--warn) 62%, var(--surface)); border-left: 0; background: none; }
+.np-cola.es-propuesta { border-color: color-mix(in srgb, var(--np-color) 62%, var(--surface)); }
 .np-cola.es-menos { border-color: color-mix(in srgb, var(--success) 60%, var(--surface)); }
 .np-fecha b.es-mas { color: var(--warn-fg); }
 .np-fecha b.es-menos { color: var(--success-fg); }
@@ -340,6 +373,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-hilos g { transition: opacity var(--dur-base) var(--ease-std); }
 .np-hilos g.es-tenue { opacity: .36; }
 .np-hilos g.se-va { opacity: 0; }
+.np-hilos g.es-punteado path { stroke-dasharray: .016 .02; animation: np-aparece var(--dur-base) var(--ease-out) backwards; }
 .np-hilos path { fill: none; stroke: var(--np-tono); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 1; animation: np-traza var(--dur-pop) var(--ease-out) backwards; }
 .np-hilos circle { fill: var(--np-tono); animation: np-aparece var(--dur-base) var(--ease-out) backwards; }
 .np-hilos circle:last-child { animation-delay: var(--dur-panel); }
@@ -352,6 +386,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-opcion > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
 .np-opcion-icono { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 50%; background: var(--surface-2); color: var(--text-soft); }
 .np-opcion-icono svg { width: var(--icon-compact); height: var(--icon-compact); }
+.np-opcion-dia { margin-left: auto; padding-left: var(--space-4); color: var(--text-soft); white-space: nowrap; }
 .np-opcion[aria-checked="true"] { background: var(--surface-deep); font-weight: 600; }
 @media (hover: hover) { .np-opcion:hover { background: var(--surface-deep); } }
 .np-calendario { padding: var(--space-1); }

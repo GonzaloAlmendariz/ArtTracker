@@ -148,6 +148,8 @@ export function crearPlan({ hoy, esHabil }) {
         t.h.push({ n, hecho: true });
       } else if (o.o === 'abierta' && abierta) { t.abierta = o.q; t.h.push({ n }); }
       else if (o.o === 'quiza' && t) { t.quiza = o.c === 'ini' ? null : (o.v ?? mas(t.b, o.k)); t.h.push({ n }); }
+      // Falta confirmarlo: se ve hasta dónde llegaría y nada se corre.
+      else if (o.o === 'duda' && t) { t.quiza = o.c.o === 'fin' ? o.c.v : o.c.o === 'mover' ? mas(t.b, o.c.k) : null; t.porConfirmar = true; t.h.push({ n }); }
       else if (o.o === 'resp' && t) {
         const quien = [].concat(o.r).filter(Boolean);
         t.h.push({ n, r: [t.r, quien[0] ?? null] });

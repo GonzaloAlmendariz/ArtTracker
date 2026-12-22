@@ -457,7 +457,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
             !!V(GR.ini) ||
             (!!eqs.length && vs.length === 1 && es(vs[0]).t === 'p' && !nega(vs[0]) && !GR.quieto.has(es(vs[0]).v)),
           amb: !vs.some((v) => v.f.some((x) => x.t === 'a')),
-          mes: prev?.f ? dia(prev.f.v0).getUTCMonth() : null,
+          // Con la actividad nombrada pesa más su propia fecha que el mes de la frase anterior.
+          mes: prev?.f && !ac.length ? dia(prev.f.v0).getUTCMonth() : null,
         }),
         fs = fs0.filter((q) => !q.nula),
         ds0 = durs(t, fs),

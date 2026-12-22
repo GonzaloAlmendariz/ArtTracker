@@ -1,0 +1,245 @@
+// Qué se lee sin lugar a dudas y qué se pregunta antes de mover el plan (dueño,
+// 22 dic: "a menos que no sea algo extremadamente obvio, antes de asumir algo,
+// es mejor que siempre haga la pregunta"). Lo que no es obvio se predice, se ve
+// en el plan como posible y solo cuenta al confirmarlo.
+//
+// Las opciones se achican con lo que ya se sabe: lo que se entrega ese día, de
+// quién se habla y las palabras de la frase. "Mañana se entrega", tras nombrar
+// a Rosa, deja solo lo que ella entrega mañana.
+import { raizDe, VACIAS } from './actividades.js';
+import { deFecha, dia } from './dias.js';
+import { con, min, nor, plural } from './palabras.js';
+import { formas } from './verbos.js';
+
+export const MUEVE_EL_PLAN = new Set(['fin', 'mover', 'ini', 'hecho', 'resp', 'abierta']);
+const MAXIMO = 3;
+// Un salto más largo que esto, en días hábiles, se pregunta.
+const SALTO = 10;
+const lista = (v) => [].concat(v ?? []).filter(Boolean);
+
+const CORRIGE = /(?:^|[\s,.;])(?:pero|perdon|mejor dicho|digo|o sea|sino|aunque|me corrijo|corrijo|no,|mentira)(?=[\s,.;:]|$)/;
+const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal vez|capaz|creo|podrian?|depende|puede|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
+const ANTES = /(?:^|\s)(?:era|iba|estaba|habia|antes|pasad[oa])(?=[\s,.;]|$)/;
+const PORQUE = /\s(?:porque|pq|xq|porq|ya que|por|debido|como|para que|asi que|entonces)\s/;
+// Palabras que acompañan a cualquier cambio y no dicen otra cosa.
+const DE_PASO = new Set(('una uno unos unas del las los para con sin sus que como mas menos muy bien igual tambien solo aun todavia recien por fin favor ahora luego despues antes desde hasta entre sobre '
+  + 'hoy ayer manana dia dias semana semanas mes proximo proxima siguiente este esta esto ese esa eso esos esas ello ellos ella ellas nos les todo toda todos todas aca alla '
+  + 'trabajo fecha plazo parte tema actividad tarea final cierre inicio abierto abierta abiertos abiertas listo lista listos listas entregable entregables cliente equipo proyecto cronograma plan nuevo nueva mismo misma cada nada van vamos son era fue sera cual cuando donde responsable cargo lunes martes miercoles jueves viernes').split(' '));
+const significativas = (z) => (z.match(/[a-zñ]{3,}/g) ?? []).filter((w) => !DE_PASO.has(w) && !VACIAS.has(w) && !formas(w).length);
+
+const tapar = (texto, ini, capsulas) => {
+  const letras = [...texto];
+  for (const c of capsulas) for (let k = Math.max(0, c.i - ini); k < Math.min(letras.length, c.i - ini + c.l); k += 1) letras[k] = ' ';
+  return letras.join('');
+};
+// También las de tres letras: "Lima Sur" no es "Lima Norte".
+const palabrasEn = (dicho) => (nor(dicho).match(/[a-zñ]{3,}/g) ?? []).filter((w) => !VACIAS.has(w) && !DE_PASO.has(w));
+const raicesDe = (t) => new Set((nor(t.n).match(/[a-zñ]{3,}/g) ?? []).map(raizDe));
+const conPalabras = (dichas) => (t) => { const r = raicesDe(t); return dichas.length > 0 && dichas.every((w) => r.has(raizDe(w))); };
+const palabrasDichas = (texto, c) => palabrasEn(texto.slice(c.i, c.i + c.l));
+const abiertas = (plan) => plan.t.filter((t) => !t.hecho && !t.conHora);
+
+// Hasta dónde llega la oración en que está `x`; si la que sigue la corrige ("No,
+// el 7"), también esa.
+const SE_CORRIGE = /^[.;\s]*(?:no|perd[oó]n|mentira|digo|mejor|me corrijo)[\s,]/i;
+function oracionDe(texto, x) {
+  const antes = Math.max(...['.', ';', '\n'].map((s) => texto.lastIndexOf(s, x.ini - 1)));
+  const finDesde = (i) => { const corte = texto.slice(i).search(/[.;](?=\s|$)|\n/); return corte < 0 ? texto.length : i + corte; };
+  const fin = finDesde(Math.max(x.fin - 1, x.ini));
+  return [antes + 1, SE_CORRIGE.test(texto.slice(fin)) ? finDesde(fin + 1) : fin];
+}
+
+// ── Qué opciones caben ──────────────────────────────────────────────────────
+// `o`: qué le pasa (fin, mover, ini, hecho); `v`: el día dicho; `cumple`: la
+// frase dice que algo se entrega o termina ese día, no que se cambia.
+export function candidatas(plan, { o, v = null, cumple = false, entrega = false, palabras = [], de = [], antesDe = [], hoy, dif }) {
+  let quedan = abiertas(plan);
+  const solo = (cabe) => { const q = quedan.filter(cabe); if (q.length) quedan = q; return q.length > 0; };
+  solo(conPalabras(palabras));
+  if (de.length) solo((t) => t.rs.some((n) => de.includes(n)));
+  const lejos = (t) => Math.abs(o === 'ini' ? dif(t.a, v ?? hoy) : dif(t.b, v ?? hoy));
+  if (o === 'ini' && v != null) { if (!solo((t) => t.a === v)) solo((t) => t.a >= hoy && lejos(t) <= SALTO); }
+  else if (o === 'fin' && v != null) { if (!(cumple && solo((t) => t.b === v))) solo((t) => t.a <= Math.max(v, hoy) && t.b !== v && lejos(t) <= SALTO); }
+  else if (o === 'hecho') { if (!solo((t) => Math.abs(dif(t.b, v ?? hoy)) <= 2)) solo((t) => t.a <= hoy); }
+  else solo((t) => t.a <= hoy && t.b >= hoy) || solo((t) => lejos(t) <= SALTO);
+  if (!de.length && antesDe.length) solo((t) => t.rs.some((n) => antesDe.includes(n)));
+  // Un paso y su macro que terminan el mismo día son la misma entrega.
+  if (cumple || entrega || o === 'hecho') quedan = quedan.filter((t) => t.madre || !quedan.some((x) => x.madre === t.id && x.b === t.b));
+  else solo((t) => !t.madre);
+  return [...quedan].sort((a, b) => lejos(a) - lejos(b) || a.a - b.a);
+}
+
+// "Pasa al 20 de enero, no, al 22": un día suelto es del mes que se venía diciendo.
+export function diaDicho(texto, c, otro) {
+  const solo = texto.slice(c.i, c.i + c.l).match(/^\D*(\d{1,2})\D*$/);
+  if (!solo || !Number.isFinite(otro) || /[a-z]{3}/i.test(texto.slice(c.i, c.i + c.l).replace(/^(?:el|al|para el)\s/i, ''))) return c.v;
+  const base = dia(otro);
+  const v = deFecha(base.getUTCFullYear(), base.getUTCMonth(), Number(solo[1]));
+  return dia(v).getUTCMonth() === base.getUTCMonth() ? v : c.v;
+}
+
+// ── Qué se pregunta de lo que ya se leyó ────────────────────────────────────
+// Devuelve null si es obvio; si no, { opciones: [{ o, t, … }] }, primero lo más
+// probable. `sinNombre`: la frase no dice de qué actividad habla.
+export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], hoy, dif }) {
+  const { op } = x;
+  const t = plan.t.find((y) => y.id === op.t);
+  if (!MUEVE_EL_PLAN.has(op.o) || !t) return null;
+  const [desde, hasta] = oracionDe(texto, x);
+  // Hasta donde empieza otra cosa que también se entendió.
+  const otra = lecturas.filter((y) => y !== x && y.ini > x.ini && y.ini < hasta).reduce((m, y) => Math.min(m, y.ini), hasta);
+  const oracion = ` ${nor(texto.slice(desde, Math.max(otra, x.fin))).replace(/[\s,]*(?:pero|aunque)?\s*$/, '')} `;
+  const suyas = capsulas.filter((c) => c.i >= x.ini && c.i < x.fin);
+  const nombrada = suyas.find((c) => c.k === 'act' && c.v === op.t)
+    ?? capsulas.find((c) => c.k === 'act' && c.v === op.t && c.i >= desde && c.i < x.ini && !capsulas.some((y) => y.k === 'act' && y.v !== op.t && y.i >= desde && y.i < x.ini));
+  const dichas = nombrada ? palabrasDichas(texto, nombrada) : [];
+  const conT = (id) => ({ ...op, t: id });
+  const personas = suyas.filter((c) => c.k === 'per' && plan.personas.some((p) => p.n === c.v)).map((c) => c.v);
+  const verbo = x.v && formas(nor(texto.slice(x.v.i, x.v.i + x.v.l))).map((f) => f.v);
+  const cumple = op.o === 'fin' && Boolean(verbo?.some((w) => CUMPLE.has(w)));
+  const cambia = (o) => (o.o === 'fin' ? o.v !== plan.t.find((y) => y.id === o.t).b : true);
+
+  const opciones = [op];
+  const suma = (...mas) => { for (const o of mas) if (!opciones.some((y) => y.t === o.t && y.v === o.v && y.k === o.k)) opciones.push(o); };
+  let duda = false;
+
+  if (!nombrada) {
+    duda = true;
+    const otras = candidatas(plan, { ...op, cumple, de: op.o === 'resp' ? [] : personas, antesDe: op.o === 'resp' ? [] : antesDe, hoy, dif }).map((y) => conT(y.id));
+    // "Mañana se entrega": lo que ya se entrega ese día va antes que mover otra cosa.
+    if (cumple && t.b !== op.v && otras.some((o) => !cambia(o))) opciones.splice(0, 1, ...otras.filter((o) => o.t !== op.t), ...(Math.abs(dif(t.b, op.v)) > SALTO ? [] : [op]));
+    else suma(...otras);
+  } else if (dichas.length) {
+    // "El informe": hay más de una actividad que se llama así.
+    const iguales = abiertas(plan).filter(conPalabras(dichas)).filter((y) => y.id !== t.id && y.madre !== t.id && y.id !== t.madre);
+    // "El campo" es "Trabajo de campo" y no "Supervisión de campo".
+    const raices = new Set(dichas.map(raizDe));
+    const exacta = nor(texto.slice(nombrada.i, nombrada.i + nombrada.l)).trim() === nor(t.c).trim() || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
+    if (iguales.length && !exacta && !(iguales.every((y) => y.madre) && !t.madre)) { duda = true; suma(...iguales.map((y) => conT(y.id))); }
+    // "Entrega la matriz mañana": el borrador se entrega justo ese día.
+    const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && conPalabras(dichas)(y)) : [];
+    if (justo.length) { duda = true; opciones.unshift(...justo.map((y) => conT(y.id))); }
+  }
+  // "La supervisión no, el campo se corre dos días": se nombra más de una.
+  const llanaEntera = nor(texto.slice(x.ini, x.fin));
+  const porque = llanaEntera.search(PORQUE);
+  const otras = suyas.filter((c) => c.k === 'act' && c.v !== op.t && (porque < 0 || c.i < x.ini + porque))
+    .map((c) => plan.t.find((y) => y.id === c.v)).filter((y) => y && y.madre !== t.id && y.id !== t.madre);
+  if (otras.length) { duda = true; suma(...otras.filter((y) => !y.hecho).map((y) => conT(y.id))); }
+  // "Cierra el 6. No, el 7": hay más de una fecha.
+  const fechas = capsulas.filter((c) => c.k === 'fec' && c.i >= x.ini && c.i < Math.max(x.fin, Math.min(hasta, texto.length)) && Number.isFinite(c.v)
+    && !lecturas.some((y) => y !== x && y.pid === x.pid && c.i >= y.ini && c.i < y.fin));
+  if (op.o === 'fin' || op.o === 'ini') {
+    const dichos = fechas.map((c) => ({ ...op, v: diaDicho(texto, c, op.v), f: c.i }));
+    if (dichos.some((o) => o.v !== op.v)) {
+      duda = true;
+      // Quien se corrige deja lo bueno al final.
+      const ultimo = dichos.at(-1);
+      if (ultimo.v !== op.v && CORRIGE.test(` ${nor(texto.slice(x.ini, ultimo.f))}`)) opciones.unshift(ultimo);
+      suma(...dichos);
+    }
+  }
+  if (Number.isFinite(op.v) && op.o === 'fin' && Math.abs(dif(t.b, op.v)) > SALTO) {
+    duda = true;
+    if (cumple && personas.length) suma(...candidatas(plan, { ...op, cumple, de: personas, hoy, dif }).filter((y) => y.b === op.v).map((y) => conT(y.id)));
+  }
+  // Terminó algo que no empezó, o se mueve lo que la nota dio por terminado.
+  if (op.o === 'hecho' ? t.a > hoy : lecturas.some((y) => y.ini < x.ini && y.op.o === 'hecho' && y.op.t === op.t)) duda = true;
+  if (CORRIGE.test(oracion) || DUDA.test(oracion) || ANTES.test(oracion)) duda = true;
+  // Lo que la frase dice además y no se entendió.
+  if (!duda) {
+    const llana = nor(tapar(texto.slice(x.ini, x.fin), x.ini, capsulas));
+    const razon = llana.search(PORQUE);
+    const propias = new Set([...raicesDe(t), ...palabrasEn(op.o === 'abierta' ? op.q ?? '' : '').map(raizDe)]);
+    if (significativas(razon < 0 ? llana : llana.slice(0, razon)).some((w) => !propias.has(raizDe(w)))) duda = true;
+  }
+  if (!duda) return null;
+  return { opciones: opciones.filter((o, i) => i === 0 || cambia(o) || cumple).slice(0, MAXIMO), ...(nombrada || !x.v ? {} : { sinNombre: true, de: personas, cumple }) };
+}
+
+// ── Lo que no dice de qué habla ─────────────────────────────────────────────
+const TERMINA = ['terminar', 'acabar', 'completar', 'finalizar', 'culminar', 'cerrar', 'concluir'];
+const ENTREGA = ['entregar', 'mandar', 'enviar', 'presentar', 'remitir'];
+const CUMPLE = new Set([...TERMINA, ...ENTREGA]);
+const PASA = new Set(['pasar', 'mover', 'correr', 'postergar', 'aplazar', 'reprogramar', 'quedar', 'cambiar', 'adelantar', 'atrasar', 'retrasar']);
+const EMPIEZA = new Set(['empezar', 'iniciar', 'comenzar', 'arrancar']);
+const ATRASA = new Set(['atrasar', 'retrasar', 'demorar', 'alargar', 'prolongar', 'extender', 'correr', 'postergar', 'necesitar']);
+const ADELANTA = new Set(['adelantar', 'recortar', 'acortar', 'recuperar']);
+const ES_ESO = /^\s+(?:eso|esto|ese entregable|el entregable)(?=[\s,.;]|$)/i;
+
+// "Mañana se entrega", "Rosa ya terminó", "Se atrasa dos días": pasa algo y no
+// se dice con qué actividad. Devuelve [{ op, ini, fin, v, f, verbo, cumple, palabras }].
+export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, plan, hoy }) {
+  const salida = [];
+  const trozos = [...texto.slice(base, tope).matchAll(/[^.;,\n]+/g)].flatMap((m) => {
+    const partes = [];
+    let u = 0;
+    for (const y of m[0].matchAll(/\s(?=y\s+(?:se|lo|la|el|ya)\s)/g)) { partes.push([u, y.index]); u = y.index; }
+    partes.push([u, m[0].length]);
+    return partes.map(([a, b]) => ({ ini: base + m.index + a + (m[0].slice(a, b).search(/\S|$/)), fin: base + m.index + b }));
+  });
+  for (const { ini, fin } of trozos) {
+    if (fin <= ini) continue;
+    const suyas = capsulas.filter((c) => c.i >= ini && c.i < fin);
+    if (suyas.some((c) => c.k === 'act' || c.k === 'cab')) continue;
+    if (suyas.some((c) => c.k === 'per' && !plan.personas.some((p) => p.n === c.v))) continue;
+    const dichas = lecturas.filter((x) => x.ini < fin && ini < x.fin && x.op.o !== 'sobre');
+    if (dichas.some((x) => !(x.op.o === 'pend' && /^(?:\S+)(?:\s+(?:eso|esto))?$/.test(x.op.q)))) continue;
+    const dicho = texto.slice(ini, fin);
+    const llana = nor(dicho);
+    if (DUDA.test(` ${llana} `) || /(?:^|\s)(?:no|ni|nunca|sin)\s/.test(llana)) continue;
+    if (significativas(nor(tapar(dicho, ini, suyas))).length) continue;
+    const verbos = [...llana.matchAll(/[a-zñ]{4,}/g)].map((m) => ({ i: ini + m.index, l: m[0].length, f: formas(m[0].replace(/(?<=r)l[oa]s?$/, '')) })).filter((y) => y.f.length && !suyas.some((c) => y.i >= c.i && y.i < c.i + c.l && c.k !== 'ver'));
+    // "La entrega es mañana" la nombra; "mañana se entrega", lo que pasa.
+    const nombre = (y) => /(?:^|\s)(?:la|una|hay|de|otra|primera|ultima)\s+$/.test(nor(texto.slice(ini, y.i)));
+    const de = (grupo) => verbos.find((y) => y.f.some((f) => grupo.has(f.v)) && !nombre(y));
+    const fecha = suyas.filter((c) => c.k === 'fec' && Number.isFinite(c.v)).at(-1);
+    const dura = suyas.find((c) => c.k === 'dur');
+    const pasado = (y) => y.f.some((f) => f.t === 'a') && !y.f.some((f) => f.t === 'p');
+    let op = null;
+    let verbo = null;
+    if (dura && (verbo = de(ADELANTA))) op = { o: 'mover', k: -diasDe(dura) };
+    else if (dura && (verbo = de(ATRASA))) op = { o: 'mover', k: diasDe(dura) };
+    else if ((verbo = de(CUMPLE))) {
+      const ya = /(?:^|\s)ya\s/.test(llana);
+      const fue = pasado(verbo) || (ya && !fecha) || verbo.f.some((f) => f.t === 'x' && (!fecha || fecha.v <= hoy));
+      if (fue && (!fecha || fecha.v <= hoy)) op = ya || fecha || pasado(verbo) ? { o: 'hecho', v: fecha?.v ?? hoy } : null;
+      else if (fecha && !pasado(verbo)) op = { o: 'fin', v: fecha.v };
+    } else if (fecha && (verbo = de(EMPIEZA))) op = { o: 'ini', v: fecha.v };
+    else if (fecha && (verbo = de(PASA))) op = { o: 'fin', v: fecha.v };
+    if (!op || !Number.isFinite(op.v ?? op.k)) continue;
+    const cumple = Boolean(op.o !== 'mover' && verbo.f.some((f) => CUMPLE.has(f.v)));
+    const f = fecha ?? dura;
+    salida.push({
+      op, ini, fin, cumple, entrega: verbo.f.some((y) => ENTREGA.includes(y.v)), v: { i: verbo.i, l: verbo.l }, f: f && { v: op.v, i: f.i - ini, l: f.l },
+      de: suyas.filter((c) => c.k === 'per').map((c) => c.v),
+    });
+  }
+  return salida;
+}
+const diasDe = (c) => (c.v?.sem ? c.v.n * 5 : c.v?.n);
+
+// ── Escribir lo elegido ─────────────────────────────────────────────────────
+// "Mañana se entrega" pasa a "Mañana se entrega el libro de códigos": la nota se
+// entiende sola cuando se vuelva a leer. Devuelve { i, l, t }, o null si la frase
+// ya lo dice o si `t` es de lo que se venía hablando.
+export function conSuNombre(texto, x, t) {
+  if (!x.suelta && (!x.sinNombre || t.id === x.leida)) return null;
+  const fin = x.v.i + x.v.l;
+  const eso = texto.slice(fin, x.fin).match(ES_ESO)?.[0] ?? '';
+  const nombre = con(t.c);
+  const verbo = texto.slice(x.v.i, fin);
+  const conSujeto = x.de.length > 0;
+  const enPlural = plural(t.c) && !conSujeto && /[aeó]$/i.test(verbo) && !/r[aá]$/i.test(verbo);
+  const concuerda = !enPlural ? verbo : /ió$/i.test(verbo) ? verbo.replace(/ió$/i, 'ieron') : /ó$/i.test(verbo) ? verbo.replace(/ó$/i, 'aron') : `${verbo}n`;
+  // "Las tablas se atrasan dos días": lo que cambia va delante.
+  const delante = /^\s*(?:(?:eso|esto|y|se|ya)\s+)*$/i.test(texto.slice(x.ini, x.v.i)) && (x.op.c ?? x.op).o !== 'hecho' && !x.cumple;
+  if (delante) {
+    const antes = texto.slice(x.ini, x.v.i).match(/^\s*(y\s+)?(?:(?:eso|esto)\s+)?/i);
+    const resto = texto.slice(x.ini + antes[0].length, x.v.i);
+    const empieza = !antes[1] && /^[A-ZÁÉÍÓÚ]/.test(texto.slice(x.ini));
+    const sujeto = `${antes[1] ?? ''}${empieza ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : nombre}`;
+    return { i: x.ini, l: fin - x.ini, t: `${sujeto} ${min(resto)}${min(concuerda)}` };
+  }
+  return { i: x.v.i, l: x.v.l + eso.length, t: `${concuerda} ${nombre}` };
+}
