@@ -437,13 +437,11 @@
   .app-shell .acts-fila > .acts-mini:has(> svg) svg { font-size: initial; }
   .app-shell .acts-barra-grupo > button { white-space: nowrap; }
   .app-shell .acts-barra-grupo > .btn-ghost:not(.acts-barra-ayuda) { display: none; }
-  .app-shell .reunion-proyecto-vacio { display: none; }
   .app-shell .reunion-toggle { min-width: 0; flex: 1; }
   .app-shell .reunion-proyecto-nombre { white-space: normal; overflow: visible; text-overflow: clip; }
   /* Reporte del día (17 dic): el código del proyecto apretaba el nombre a
      tres renglones. En el teléfono queda el color del proyecto en un punto
      junto al nombre, que respira en uno o dos. */
-  .app-shell .reunion-proyecto-codigo { display: none; }
   .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-proyecto-nombre { flex: 1; }
   .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-toggle:not(:has(> .icono-proyecto)) .reunion-proyecto-nombre::after {
     content: ''; display: inline-block; vertical-align: middle;

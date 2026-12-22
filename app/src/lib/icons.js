@@ -94,6 +94,8 @@ export {
   Minus as IconSeparador,
   RemoveFormatting as IconLimpiarFormato,
   Undo2 as IconDeshacer,
+  // Volver a ver cómo se movió el plan.
+  RotateCcw as IconVolverAVer,
   Redo2 as IconRehacer,
   SunMoon as IconTema,
   // Secciones de cada módulo en el riel en C (D23). Un glifo por destino.

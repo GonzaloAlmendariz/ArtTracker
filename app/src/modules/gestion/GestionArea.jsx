@@ -296,7 +296,7 @@ function ReporteDelDia() {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, registrarSolicitado = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -321,9 +321,7 @@ export default function GestionArea({
 
   if (seccion === 'reuniones') {
     return (
-      <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
-        registrarSolicitado={registrarSolicitado === 'estatus'}
-        onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
+      <Reuniones navegar={navegar} reunion={reunion} proyectoId={proyectoId} cambiarParametro={cambiarParametro} />
     );
   }
 

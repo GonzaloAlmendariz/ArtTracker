@@ -102,6 +102,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
     .map((m) => ({
       ...comun('macro', m, m.inicio, m.fin), madre: null,
       unDia: m.inicio === m.fin, hito: m.inicio === m.fin, conHora: Boolean(m.horaInicio),
+      entrega: fijas.has(m.id),
       fija: fijas.has(m.id) || esOficial(m, { proyecto, kind: 'macro' }),
     }))
     .sort((x, y) => x.a - y.a || x.b - y.b);
@@ -137,7 +138,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
   ].map((x) => String(x ?? '').trim()).filter((x) => x.length > 1 && !nuestros.has(nor(x))))];
 
   return {
-    id: proyecto.id, n: proyecto.nombre, c: proyecto.codigo || proyecto.nombre, fuera, personas, cliente: String(proyecto.cliente ?? '').trim(),
+    id: proyecto.id, n: proyecto.nombre, c: proyecto.codigo || proyecto.nombre, final: proyecto.deadline ? deIso(proyecto.deadline) : null, fuera, personas, cliente: String(proyecto.cliente ?? '').trim(),
     alias: aliasDe(proyecto, lista(data.proyectos).filter(proyectoOperativo)),
     t: t.filter((x) => !x.hecho || x.b > hoy - DIAS_DE_LO_HECHO),
     e,

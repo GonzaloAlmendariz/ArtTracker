@@ -5,7 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.js';
-import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
+import { conDia, corta, deIso } from '../../../lib/notas-plan/dias.js';
 import { detrasDeLaFecha } from '../../../lib/notas-plan/detras.js';
 import { marcaRecien, useRecienAgregados } from '../../../lib/use-recien-agregados.js';
 import { ListaDeCambios, rotuloDeCambio } from './rotulos.jsx';
@@ -13,7 +13,16 @@ import { ListaDeCambios, rotuloDeCambio } from './rotulos.jsx';
 const POR_VEZ = 20;
 const CAMBIOS_A_LA_VISTA = 4;
 
-const Fecha = ({ iso, hoy }) => <time className="tnum" dateTime={iso}>{deIso(iso) === hoy ? 'Hoy' : conDia(deIso(iso))}</time>;
+// Cuándo se escribió, si fue en una reunión y quién.
+function Cabeza({ iso, hoy, reunion, autor }) {
+  return (
+    <header className="np-nota-cabeza">
+      <time className="tnum" dateTime={iso}>{deIso(iso) === hoy ? 'Hoy' : conDia(deIso(iso))}</time>
+      {reunion && <span><IconSecReuniones aria-hidden="true" />Reunión</span>}
+      {autor && <Avatar resp={autor} title={autor.nombre} />}
+    </header>
+  );
+}
 
 // Muchos cambios del mismo tipo se cuentan: "3 pendientes".
 function rotulosDeNota(plan) {
@@ -59,29 +68,25 @@ export function DetrasDeLaFecha({ data, fila, hoy, alCerrar, porId }) {
       </header>
       {items.length === 0 && <p className="np-notas-vacio">Sin cambios anotados</p>}
       <ol className="np-notas-lista">
-        {items.map((x) => {
-          const autor = x.autorId ? porId(x.autorId) : null;
-          return (
-            <li key={x.clave} className="np-nota" data-nota={x.notaId ?? undefined}>
-              <Fecha iso={x.fecha} hoy={hoy} />
-              <div>
-                {x.frase ? <p className="np-frase">{x.frase}</p> : <p className="np-frase es-tenue">Sin motivo anotado</p>}
-                <div className="np-nota-pie">
-                  <ListaDeCambios rotulos={x.cambios.map((c) => rotuloDeCambio(c, { sinNombre: true })).filter(Boolean)} />
-                  {x.reunion && <span className="np-de"><IconSecReuniones aria-hidden="true" />Reunión</span>}
-                  {autor && <Avatar resp={autor} />}
-                </div>
-              </div>
-            </li>
-          );
-        })}
+        {items.map((x) => (
+          <li key={x.clave} className="np-nota" data-nota={x.notaId ?? undefined}>
+            <Cabeza iso={x.fecha} hoy={hoy} reunion={x.reunion} autor={x.autorId ? porId(x.autorId) : null} />
+            {x.frase ? <p className="np-frase">{x.frase}</p> : <p className="np-frase es-tenue">Sin motivo anotado</p>}
+            <ListaDeCambios rotulos={x.cambios.map((c) => rotuloDeCambio(c, { sinNombre: true })).filter(Boolean)} />
+          </li>
+        ))}
       </ol>
     </section>
   );
 }
 
-export default function NotasDelProyecto({ notas, hoy, soloUna = null, alCerrar }) {
-  const [cuantas, setCuantas] = useState(POR_VEZ);
+// `desde`: la fecha de la reunión anterior; primero se ve lo escrito desde ahí
+// (con lo que se dijo en ella) y lo demás, al pedirlo.
+export default function NotasDelProyecto({ notas, hoy, porId, desde = null, soloUna = null, alCerrar }) {
+  const nuevas = desde ? notas.filter((n) => n.fecha >= desde).length : POR_VEZ;
+  const [masDe, setMas] = useState(0);
+  const cuantas = nuevas + masDe;
+  const setCuantas = () => setMas((v) => v + POR_VEZ);
   const recientes = useRecienAgregados(notas.map((n) => n.id), { desplazar: false });
   const visibles = soloUna ? notas.filter((n) => n.id === soloUna) : notas.slice(0, cuantas);
   return (
@@ -92,20 +97,22 @@ export default function NotasDelProyecto({ notas, hoy, soloUna = null, alCerrar 
           <IconButton label="Ver todas las notas" tooltip="Ver todas" Icon={IconCerrar} onClick={alCerrar} />
         </header>
       )}
-      {notas.length === 0 && <p className="np-notas-vacio">Todavía no hay notas de este proyecto</p>}
+      {desde && !soloUna && (
+        <header className="np-notas-titulo"><IconSecReuniones aria-hidden="true" /><h2>Desde la reunión del {corta(deIso(desde))}</h2></header>
+      )}
+      {notas.length === 0 ? <p className="np-notas-vacio">Todavía no hay notas de este proyecto</p>
+        : cuantas === 0 && !soloUna && <p className="np-notas-vacio">Sin notas</p>}
       <ol className="np-notas-lista">
         {visibles.map((n) => (
           <li key={n.id} className="np-nota" data-nota={n.id} {...marcaRecien(recientes, n.id)}>
-            <Fecha iso={n.fecha} hoy={hoy} />
-            <div>
-              <Texto><BitacoraFormattedContent texto={n.texto} /></Texto>
-              <ListaDeCambios rotulos={rotulosDeNota(n.plan ?? [])} />
-            </div>
+            <Cabeza iso={n.fecha} hoy={hoy} reunion={n.tipo === 'reunion'} autor={n.autorId ? porId(n.autorId) : null} />
+            <Texto><BitacoraFormattedContent texto={n.texto} /></Texto>
+            <ListaDeCambios rotulos={rotulosDeNota(n.plan ?? [])} />
           </li>
         ))}
       </ol>
       {!soloUna && notas.length > cuantas && (
-        <button type="button" className="btn-quiet np-mas-notas" onClick={() => setCuantas((v) => v + POR_VEZ)}>Ver más notas</button>
+        <button type="button" className="btn-quiet np-mas-notas" onClick={setCuantas}>{desde && !masDe ? 'Ver notas anteriores' : 'Ver más notas'}</button>
       )}
     </section>
   );

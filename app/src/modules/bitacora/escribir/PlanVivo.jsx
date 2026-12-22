@@ -1,14 +1,24 @@
-// El plan del proyecto al lado de la nota. Cada frase que cambia algo corre su
-// barra en vivo: la cola dice cuánto se alarga, el contorno dónde estaba, y la
-// fecha avanza contando los días. Tocar una barra muestra las notas que la
-// movieron; arrastrarla escribe la frase en la nota.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+// El plan del proyecto al lado de la nota. Las actividades son barras, porque
+// duran; lo que se espera, los pendientes y las decisiones son un icono en su
+// día. Cada fila dice con palabras cómo va, y cada cambio, cuántos días fueron.
+// Tocar una fila muestra las notas que la movieron; arrastrar su barra escribe
+// la frase en la nota.
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { Avatar } from '../../../components/ui.jsx';
-import { IconActual, IconHecha, IconRiesgo, IconSecDecisiones, IconSecEsperas, IconSeleccionar } from '../../../lib/icons.js';
-import { conDia, corta, enDias } from '../../../lib/notas-plan/dias.js';
+import { IconActual, IconDesplegar, IconRiesgo, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconVolverAVer } from '../../../lib/icons.js';
+import { conDia, corta } from '../../../lib/notas-plan/dias.js';
+import { esActividad } from '../../../lib/notas-plan/filas.js';
 import { conSigno } from './rotulos.jsx';
 
 const SALIDA = 280;
+const PARTIDA = 1100;
+// Los grupos que siguen a las actividades: el icono del título es el mismo que
+// marca el día en la pista.
+const GRUPOS = {
+  espera: { titulo: 'En espera', Icono: IconSecEsperas, fecha: 'Llega', marcar: 'Marcar como recibido' },
+  pendiente: { titulo: 'Pendientes', Icono: IconSeleccionar, fecha: 'Para', marcar: 'Marcar como terminado' },
+};
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // Una fecha que cambia avanza contando los días junto con su barra.
@@ -65,48 +75,54 @@ function Personas({ nombres, porNombre }) {
   );
 }
 
-function Cifras({ cifras, seguido }) {
+// De qué proyecto es el plan y sus dos fechas: cuándo termina lo planificado y
+// cuál es la fecha final acordada.
+function Cabecera({ proyecto, cifras, seguido }) {
   const fin = useContando(cifras.fin, { seguido });
-  const { corrida } = cifras;
+  const { corrida, final, sePasa } = cifras;
   return (
     <header className="np-cifras">
+      <h2 className="np-plan-de"><IconoProyecto proyecto={proyecto} size="estandar" /><span>{proyecto.nombre}</span></h2>
       {fin != null && (
-        <dl className="np-final" data-cambio={corrida ? (corrida > 0 ? 'tarde' : 'antes') : undefined}>
-          <dt>Fecha final</dt>
+        <dl className="np-cifra" data-cambio={corrida ? (corrida > 0 ? 'tarde' : 'antes') : undefined}>
+          <dt>El plan termina</dt>
           <dd className="tnum">{conDia(fin)}{corrida !== 0 && <em key={corrida}>{conSigno(corrida)}</em>}</dd>
         </dl>
       )}
-      <ul className="np-cuentas">
-        {[[IconSecEsperas, cifras.enEspera, 'en espera', 'en espera'], [IconSeleccionar, cifras.pendientes, 'pendiente', 'pendientes']].map(([Icono, n, uno, varios]) => (
-          <li key={varios} data-cero={n ? undefined : ''}><Icono aria-hidden="true" /><b key={n} className="tnum">{n}</b>{n === 1 ? uno : varios}</li>
-        ))}
-      </ul>
+      {final != null && (
+        <dl className="np-cifra" data-cambio={sePasa ? 'tarde' : undefined}>
+          <dt>Fecha final del proyecto</dt>
+          <dd className="tnum">{conDia(final)}{sePasa > 0 && <em key={sePasa}>{sePasa === 1 ? 'Se pasa 1 día' : `Se pasa ${sePasa} días`}</em>}</dd>
+        </dl>
+      )}
     </header>
   );
 }
 
-const ESTADO_EN_PALABRAS = { hecha: 'terminada', curso: 'en marcha', vendra: 'por empezar' };
+// El mismo círculo en todas las filas: vacío, abierto; con la marca, terminado.
+function Marca({ hecha, titulo, nombre, alMarcar }) {
+  if (hecha || !alMarcar) return <span className={`np-marca ${hecha ? 'es-hecha' : ''}`} aria-hidden="true">{hecha && <IconActual />}</span>;
+  return <button type="button" className="np-marca" title={titulo} aria-label={`${titulo}: ${nombre}`} onClick={alMarcar}><IconActual aria-hidden="true" /></button>;
+}
 
-function Fila({ fila, sale, entra, orden, retraso, X, hoy, tono, leve, elegida, seguido, grupo, porNombre, faltaResponsable, faltaFecha, acciones }) {
+function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, seguido, porNombre, faltaResponsable, faltaFecha, acciones }) {
   // Solo entra animada la que aparece con el plan ya a la vista.
   const [animada] = useState(entra);
-  const suelta = fila.tipo === 'espera' || fila.tipo === 'pendiente';
-  const fecha = useContando(suelta ? fila.v : fila.b, { retraso, seguido });
+  const actividad = esActividad(fila);
+  const { tarde, corrida, quiza } = fila;
+  const fecha = useContando(actividad ? fila.b : fila.fin ?? fila.v, { retraso, seguido });
   const caja = (a, b) => ({ left: `${X(a)}%`, width: `${Math.max(X(b + 1) - X(a), 0.5)}%` });
-  const movida = !suelta && (fila.a !== fila.a0 || fila.b !== fila.b0);
+  const movida = actividad && (fila.a !== fila.a0 || fila.b !== fila.b0);
   const estira = movida && fila.a === fila.a0 && !fila.hito;
-  const cola = fila.quiza
-    ? [Math.min(fila.b, fila.quiza) + 1, Math.max(fila.b, fila.quiza), 'es-duda']
+  const cola = quiza
+    ? [Math.min(fila.b, quiza) + 1, Math.max(fila.b, quiza), 'es-duda']
     : estira ? [Math.min(fila.b0, fila.b) + 1, Math.max(fila.b0, fila.b), fila.b < fila.b0 ? 'es-menos' : 'es-mas'] : null;
-  const terminada = fila.estado === 'hecha' || Boolean(fila.fin);
-  const tarde = suelta ? !fila.fin && fila.dias > 0 : !terminada && fila.b < hoy;
-  const seArrastra = !suelta && !terminada && !sale;
-  const Icono = fila.tipo === 'espera' ? IconSecEsperas : IconSeleccionar;
-  const resumen = [
-    fila.n, suelta ? (fila.v != null ? conDia(fila.v) : 'sin fecha') : `${ESTADO_EN_PALABRAS[fila.estado]}, hasta el ${conDia(fila.b)}${tarde ? ', fuera de fecha' : ''}`,
-    fila.corrida ? conSigno(fila.corrida) : '', fila.riesgo ? 'con un problema' : '',
-  ].filter(Boolean).join(', ');
-  const clases = ['np-fila', `np-fila--${fila.tipo}`, animada ? 'entra' : '', sale ? 'sale' : '', tono ? 'esta-tocada' : '', leve ? 'es-leve' : '', elegida ? 'es-elegida' : '', grupo ? 'abre-grupo' : ''];
+  const terminada = actividad ? fila.estado === 'hecha' : fila.fin != null;
+  const seArrastra = actividad && !terminada && !sale;
+  const { Icono, marcar = 'Marcar como terminada' } = GRUPOS[fila.tipo] ?? {};
+  const micros = fila.pasos ? `${fila.hechos ? `${fila.hechos} de ` : ''}${fila.pasos} ${fila.pasos === 1 ? 'micro' : 'micros'}` : '';
+  const resumen = [fila.n, fila.de, fila.dice, fila.riesgo && 'con un problema', micros, fecha == null ? 'sin fecha' : `${actividad ? 'termina el' : 'para el'} ${conDia(actividad ? fila.b : fila.fin ?? fila.v)}`, corrida ? conSigno(corrida) : ''].filter(Boolean).join(', ');
+  const clases = ['np-fila', `np-fila--${fila.tipo}`, fila.sola ? 'es-sola' : '', terminada ? 'esta-hecha' : '', animada ? 'entra' : '', sale ? 'sale' : '', tono ? 'esta-tocada' : '', leve ? 'es-leve' : '', elegida ? 'es-elegida' : ''];
   return (
     <li className={clases.filter(Boolean).join(' ')} data-fila={sale ? undefined : fila.id} aria-hidden={sale || undefined}
       style={{ '--np-tono': tono ?? undefined, '--np-orden': orden, '--np-retraso': `${retraso}ms` }}>
@@ -118,54 +134,68 @@ function Fila({ fila, sale, entra, orden, retraso, X, hoy, tono, leve, elegida, 
           acciones.correrConTeclado(fila, e.key === 'ArrowRight' ? 1 : -1);
         }} />
       <span className="np-fila-nombre">
-        {suelta && (terminada || fila.nueva || !fila.ref
-          ? <Icono className="np-fila-icono" aria-hidden="true" />
-          : (
-            <button type="button" className="np-marcar" onClick={() => acciones.marcar(fila)}
-              title={fila.tipo === 'espera' ? 'Recibido' : 'Terminado'} aria-label={`${fila.tipo === 'espera' ? 'Recibido' : 'Terminado'}: ${fila.n}`}>
-              {fila.tipo === 'espera' ? <IconSecEsperas aria-hidden="true" /> : <IconActual aria-hidden="true" />}
-            </button>
-          ))}
-        <span className="np-fila-texto">{fila.n}{fila.tipo === 'espera' && fila.de && <small>{fila.de}</small>}</span>
-        {fila.riesgo && <IconRiesgo className="np-fila-riesgo" aria-hidden="true" />}
+        <Marca hecha={terminada} titulo={marcar} nombre={fila.n} alMarcar={fila.ref && !fila.nueva && !sale ? () => acciones.marcar(fila) : null} />
+        <span className="np-fila-texto">
+          {fila.n}
+          {(fila.de || fila.dice || fila.riesgo || micros) && (
+            <small>
+              {fila.de && <span>{fila.de}</span>}
+              {fila.dice && <span className={tarde || quiza ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
+              {fila.riesgo && <span className="es-aviso"><IconRiesgo aria-hidden="true" />Problema</span>}
+              {micros && <span>{micros}<IconDesplegar className="np-abre" data-abierta={fila.abierta || undefined} aria-hidden="true" /></span>}
+            </small>
+          )}
+        </span>
         {faltaResponsable
           ? <button type="button" className="np-falta-quien" aria-label="Elegir responsable" title="Elegir responsable" onClick={(e) => acciones.completar(fila.id, 'quien', e.currentTarget)}>?</button>
           : <Personas nombres={fila.quien} porNombre={porNombre} />}
       </span>
       <span className="np-pista">
-        <i className={`np-fantasma ${fila.hito ? 'es-hito' : ''}`} style={{ ...caja(fila.a0, fila.b0), opacity: movida && !estira ? 1 : 0 }} />
-        <i className={`np-barra np-barra--${fila.tipo} ${fila.hito ? 'es-hito' : ''} ${terminada ? 'es-hecha' : fila.estado === 'curso' ? 'es-curso' : ''} ${seArrastra ? 'se-arrastra' : ''}`}
-          style={caja(fila.a, fila.b)}
-          onPointerDown={seArrastra ? (e) => acciones.arrastrar(fila, e) : undefined}
-          onClick={() => acciones.elegir(fila.id)}
-        />
-        <i className={`np-cola ${cola?.[2] ?? ''}`} style={cola ? { ...caja(cola[0], cola[1]), opacity: 1 } : { left: `${X(fila.b0 + 1)}%`, width: 0, opacity: 0 }} />
-        {fila.pasos?.map((p) => <i key={p.id} className={`np-paso ${p.hecho ? 'es-hecho' : ''}`} style={{ left: `${X(p.b + 0.5)}%` }} />)}
-      </span>
-      <span className="np-fecha tnum">
-        {suelta && fila.fin != null && <><span>{corta(fila.fin)}</span><IconHecha aria-hidden="true" /></>}
-        {suelta && fila.fin == null && (fecha == null
-          ? (faltaFecha
-            ? <button type="button" className="np-falta-cuando" onClick={(e) => acciones.completar(fila.id, 'cuando', e.currentTarget)}>Sin fecha</button>
-            : <span className="es-tenue">{fila.dias ? enDias(fila.dias) : 'Sin fecha'}</span>)
-          : <><span className={tarde ? 'es-tarde' : ''}>{corta(fecha)}</span>{tarde && <b className="es-mas">{conSigno(fila.dias)}</b>}</>)}
-        {!suelta && (
+        {actividad ? (
           <>
-            <span className={tarde ? 'es-tarde' : ''}>{corta(fecha)}</span>
-            {fila.quiza ? <b className="es-mas">{corta(fila.quiza)}?</b>
-              : fila.corrida ? <b className={fila.corrida > 0 ? 'es-mas' : 'es-menos'}>{conSigno(fila.corrida)}</b>
-                : terminada ? <IconHecha aria-hidden="true" /> : null}
+            <i className={`np-fantasma ${fila.hito ? 'es-hito' : ''}`} style={{ ...caja(fila.a0, fila.b0), opacity: movida && !estira ? 1 : 0 }} />
+            <i className={`np-barra np-barra--${fila.tipo} es-${fila.estado} ${fila.hito ? 'es-hito' : ''} ${seArrastra ? 'se-arrastra' : ''}`}
+              style={caja(fila.a, fila.b)}
+              onPointerDown={seArrastra ? (e) => acciones.arrastrar(fila, e) : undefined}
+              onClick={() => acciones.elegir(fila.id)}
+            />
+            <i className={`np-cola ${cola?.[2] ?? ''}`} style={cola ? { ...caja(cola[0], cola[1]), opacity: 1 } : { left: `${X(fila.b0 + 1)}%`, width: 0, opacity: 0 }} />
+          </>
+        ) : (
+          <>
+            {corrida !== 0 && <i className="np-senal es-antes" style={{ left: `${X(fila.v0 + 0.5)}%` }} />}
+            {(fila.fin ?? fila.v) != null && (
+              <i className={`np-senal ${terminada ? 'es-hecha' : tarde ? 'es-tarde' : ''}`} style={{ left: `${X((fila.fin ?? fila.v) + 0.5)}%` }}><Icono aria-hidden="true" /></i>
+            )}
           </>
         )}
+      </span>
+      <span className="np-fecha tnum">
+        {fecha != null && <span className={tarde ? 'es-tarde' : undefined}>{corta(fecha)}</span>}
+        {fecha == null && (faltaFecha
+          ? <button type="button" className="np-falta-cuando" onClick={(e) => acciones.completar(fila.id, 'cuando', e.currentTarget)}>Sin fecha</button>
+          : <span>Sin fecha</span>)}
+        {corrida !== 0 && <b key={corrida} className={corrida > 0 ? 'es-mas' : 'es-menos'}>{conSigno(corrida)}</b>}
       </span>
     </li>
   );
 }
 
 export default function PlanVivo({
-  codigo, filas, masPendientes, todosLosPendientes, alVerPendientes, ventana, decisiones, cifras, hoy, esHabil, mas,
+  codigo, proyecto, filas: filasDeHoy, masPendientes, todosLosPendientes, alVerPendientes, ventana, decisiones, cifras, desde = null, hoy, esHabil, mas,
   tocadas, leves, elegida, alElegir, alCorrer, alCorriendo, alMarcar, alCompletar, faltantes, porNombre, moviendo,
 }) {
+  // En la reunión, las barras parten de donde estaban en la anterior y llegan a
+  // donde están; se puede volver a ver.
+  const movidas = desde != null && filasDeHoy.some((f) => esActividad(f) && (f.a !== f.a0 || f.b !== f.b0));
+  const [partida, setPartida] = useState(() => movidas && !quieto());
+  useEffect(() => {
+    if (!partida) return undefined;
+    const reloj = window.setTimeout(() => setPartida(false), PARTIDA);
+    return () => window.clearTimeout(reloj);
+  }, [partida]);
+  const filas = useMemo(() => (partida
+    ? filasDeHoy.map((f) => (esActividad(f) ? { ...f, a: f.a0, b: f.b0, corrida: 0 } : f)) : filasDeHoy), [filasDeHoy, partida]);
   const pistaRef = useRef(null);
   const [ancho, setAncho] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
@@ -257,17 +287,25 @@ export default function PlanVivo({
     completar: alCompletar,
   };
 
+  const cuantas = { espera: cifras.enEspera, pendiente: cifras.pendientes };
   return (
     <section className={`np-plan ${seguido ? 'esta-corriendo' : ''}`} aria-label={`Plan de ${codigo}`}>
-      <Cifras cifras={cifras} seguido={seguido} />
-      <div className={`np-gantt ${nacen ? 'nace' : ''}`}>
+      <Cabecera proyecto={proyecto} cifras={partida ? { ...cifras, fin: cifras.fin0, corrida: 0, sePasa: 0 } : cifras} seguido={seguido} />
+      {movidas && (
+        <p className="np-desde">
+          <span>Cambios desde el {corta(desde)}</span>
+          <button type="button" className="btn-quiet" onClick={() => setPartida(true)}><IconVolverAVer aria-hidden="true" />Ver de nuevo</button>
+        </p>
+      )}
+      <div className={`np-gantt ${nacen ? 'nace' : ''}`} style={{ '--np-x-hoy': `${X(hoy + 0.5)}%` }}>
         <div className="np-fondo" aria-hidden="true">
           <i className="np-pasado" style={{ width: `${X(hoy + 0.5)}%` }} />
           {v.semanas.map((n, i) => (i % cada ? null : <i key={n} className="np-semana-linea" style={{ left: `${X(n)}%` }} />))}
           <div className="np-no-habiles">{noHabiles.map(([a, b]) => <i key={a} style={{ left: `${X(a)}%`, width: `${((b - a + 1) / total) * 100}%` }} />)}</div>
         </div>
-        <div className="np-fechas" aria-hidden="true">
-          <span className="np-pista" ref={pistaRef}>
+        <div className="np-fechas">
+          <h3 className="np-grupo-titulo">Actividades</h3>
+          <span className="np-pista" ref={pistaRef} aria-hidden="true">
             {v.semanas.map((n, i) => {
               const x = (n - v.desde) * porDia;
               const choca = x < xHoy + 26 && x + 46 > xHoy - 26;
@@ -275,35 +313,44 @@ export default function PlanVivo({
             })}
             <span className="np-hoy-rotulo" style={{ left: `${X(hoy + 0.5)}%` }}>Hoy</span>
           </span>
+          <span className="np-grupo-fecha">Termina</span>
         </div>
+        <ul className="np-filas">
+          {conSalida.map(({ fila, sale }, i) => {
+            const falta = faltantes.get(fila.id);
+            const grupo = GRUPOS[fila.tipo] && conSalida[i - 1]?.fila.tipo !== fila.tipo ? GRUPOS[fila.tipo] : null;
+            return (
+              <Fragment key={fila.id}>
+                {grupo && (
+                  <li className="np-grupo">
+                    <h3 className="np-grupo-titulo"><grupo.Icono aria-hidden="true" />{grupo.titulo}<b key={cuantas[fila.tipo]} className="tnum">{cuantas[fila.tipo]}</b></h3>
+                    <span className="np-grupo-fecha">{grupo.fecha}</span>
+                  </li>
+                )}
+                <Fila fila={fila} sale={sale} entra={!nacen} orden={Math.min(i, 14)} retraso={retrasoDe(fila, i)} X={X}
+                  tono={sale ? null : tocadas.get(fila.id)} leve={leves.has(fila.id)} elegida={elegida === fila.id} seguido={seguido}
+                  porNombre={porNombre} faltaResponsable={Boolean(falta?.quien)} faltaFecha={Boolean(falta?.cuando)} acciones={acciones} />
+              </Fragment>
+            );
+          })}
+        </ul>
+        {masPendientes > 0 && (
+          <button type="button" className="btn-quiet np-mas-pendientes" aria-expanded={todosLosPendientes} onClick={alVerPendientes}>
+            {todosLosPendientes ? 'Ver menos' : `Ver ${masPendientes} más`}
+          </button>
+        )}
         {decisiones.length > 0 && (
           <div className={`np-fila np-fila--decisiones ${tocadas.has('decisiones') ? 'esta-tocada' : ''} ${leves.has('decisiones') ? 'es-leve' : ''}`} data-fila="decisiones" style={{ '--np-tono': tocadas.get('decisiones') }}>
-            <span className="np-fila-nombre"><IconSecDecisiones className="np-fila-icono" aria-hidden="true" /><span className="np-fila-texto">Decisiones</span></span>
+            <h3 className="np-grupo-titulo"><IconSecDecisiones aria-hidden="true" />Decisiones<b key={decisiones.length} className="tnum">{decisiones.length}</b></h3>
             <span className="np-pista">
               {decisiones.map((d) => (
-                <button key={d.id} type="button" className={`np-decision ${d.nueva ? 'cae' : ''}`} aria-pressed={elegida === d.id} aria-label={`${corta(d.a)}: ${d.n}`} title={d.n}
+                <button key={d.id} type="button" className={`np-senal es-decision ${d.nueva ? 'cae' : ''}`} aria-pressed={elegida === d.id} aria-label={`${corta(d.a)}: ${d.n}`} title={d.n}
                   style={{ left: `calc(${X(d.a + 0.5)}% + ${d.lado * 26}px)` }} onClick={() => alElegir(d.id)}>
                   <IconSecDecisiones aria-hidden="true" />
                 </button>
               ))}
             </span>
           </div>
-        )}
-        <ul className="np-filas">
-          {conSalida.map(({ fila, sale }, i) => {
-            const falta = faltantes.get(fila.id);
-            const grupo = i > 0 && (fila.tipo === 'espera' || fila.tipo === 'pendiente') && ['macro', 'paso'].includes(conSalida[i - 1].fila.tipo);
-            return (
-              <Fila key={fila.id} fila={fila} sale={sale} entra={!nacen} orden={Math.min(i, 14)} retraso={retrasoDe(fila, i)} X={X} hoy={hoy}
-                tono={sale ? null : tocadas.get(fila.id)} leve={leves.has(fila.id)} elegida={elegida === fila.id} seguido={seguido} grupo={grupo}
-                porNombre={porNombre} faltaResponsable={Boolean(falta?.quien)} faltaFecha={Boolean(falta?.cuando)} acciones={acciones} />
-            );
-          })}
-        </ul>
-        {masPendientes > 0 && (
-          <button type="button" className="btn-quiet np-mas-pendientes" aria-expanded={todosLosPendientes} onClick={alVerPendientes}>
-            {todosLosPendientes ? 'Ver menos' : `Ver ${masPendientes} ${masPendientes === 1 ? 'pendiente más' : 'pendientes más'}`}
-          </button>
         )}
         <div className="np-hoy" aria-hidden="true"><i style={{ left: `${X(hoy + 0.5)}%` }} /></div>
       </div>

@@ -132,14 +132,15 @@ const definiciones = [
       tipo: { type: 'string', enum: TIPOS_ENTRADA, default: 'avance' },
       fecha: DIA,
       autorId: ID,
+      reunionId: { ...ID, description: 'Reunión de estatus en la que se escribió; solo con tipo "reunion".' },
     }, ['proyectoId', 'texto']),
-    construir: ({ proyectoId, texto, tipo, fecha, autorId }, d, ctx) => {
+    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId }, d, ctx) => {
       proyecto(d, proyectoId);
       if (autorId) personasValidas(d, [autorId]);
       // Desde una sesión web, el autor es siempre la persona de la sesión: el
       // argumento no puede firmar a nombre de otra persona.
       const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
-      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor });
+      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId });
     },
     resumen: (a, d) => `Nota de ${a.tipo} en "${nombreDe(proyecto(d, a.proyectoId))}"`,
   },

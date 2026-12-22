@@ -34,7 +34,6 @@ const CASOS = [
   ['/equipo/integrantes', 'Agregar integrante', 'campo'],
   ['/equipo/integrantes', 'Nuevo grupo', 'campo'],
   ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo', ['Límite de propuesta']],
-  ['/gestion-area/reuniones', 'Registrar reunión de estatus', 'campo'],
   ['/gestion-area/reuniones', ['Otra reunión', 'Programar reunión de estatus semanal'], 'campo'],
   ['/gestion-area/reuniones', ['Otra reunión', 'Registrar reunión particular'], 'campo'],
   ['/proyectos?nuevo=1', null, 'campo', ['Fecha final']],

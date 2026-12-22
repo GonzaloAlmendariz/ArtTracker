@@ -77,7 +77,7 @@ function principales(nombre) {
   return salida;
 }
 
-// Nivel de cada palabra: 0 "segundo entregable", 1 con lo que empieza el nombre,
+// Nivel de cada palabra: -1 el nombre completo, 0 "segundo entregable", 1 con lo que empieza el nombre,
 // 1.5 la principal de otra parte ("tablas" en "Bases, tablas e informe"), 2 otra
 // manera de decirlo y 4 el resto.
 function preparar(actividades) {
@@ -86,6 +86,8 @@ function preparar(actividades) {
     const todas = palabrasDe(t.n);
     const cabezas = principales(t.n);
     const patrones = cabezas.map((w, k) => [conPlural(w), k ? 1.5 : 1]);
+    const entero = nor(t.n).trim();
+    if (/\s/.test(entero)) patrones.push([entero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), -1]);
     const orden = nor(t.n).match(
       /\b([1-5])(?:er|ra|do|da|ro|to|ta|°|º)?\.?\s+([a-zñ]{5,})|\b([a-zñ]{5,})\s+(?:n[°º.]?\s*)?([1-5])\b/,
     );
@@ -163,7 +165,7 @@ export function crearBuscador() {
       h.turno = turno(h.x.t, hoy);
     }
     halladas.sort((a, b) =>
-      a.nivel - b.nivel && (a.nivel === 4 || b.nivel === 4 || a.nivel === 0 || b.nivel === 0)
+      a.nivel - b.nivel && (a.nivel === 4 || b.nivel === 4 || a.nivel <= 0 || b.nivel <= 0)
         ? a.nivel - b.nivel
         : b.dichas - a.dichas || b.l - a.l || a.nivel - b.nivel || a.turno - b.turno || a.i - b.i,
     );

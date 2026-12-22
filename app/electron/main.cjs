@@ -253,7 +253,7 @@ async function exportSchedule(_evt, content, suggestedName) {
 
 // Anotador en su propia ventana (reporte del día, reunión de estatus o
 // reunión particular): una por tipo; si ya está abierta, se trae al frente.
-const TIPOS_ANOTADOR = new Set(['reporte', 'semanal', 'particular']);
+const TIPOS_ANOTADOR = new Set(['reporte', 'particular']);
 const ventanasAnotador = new Map();
 function avisarAnotador(tipo, abierta) {
   for (const otra of BrowserWindow.getAllWindows()) {

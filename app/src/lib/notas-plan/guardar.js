@@ -158,22 +158,24 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
 // { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
 // `fuera`: lo que las reglas del plan no dejan hacer (una actividad con su
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
-export function pedidosDeNota({ data, taller, doc, documento, nota, hoy }) {
+// `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus.
+export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null }) {
   const lineas = lineasPorProyecto(documento, nota);
   const notas = [];
   for (const [pid, numeros] of lineas) {
     const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
     if (!texto) continue;
     const lecturas = lecturasDe(nota, pid);
-    notas.push({ proyectoId: pid, texto, tipo: tipoDeNota(lecturas), lecturas });
+    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : tipoDeNota(lecturas), lecturas });
   }
   const vacio = { pedidos: [], notas: [], fuera: [] };
   if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };
   const larga = notas.find((n) => n.texto.length > LARGO_DE_NOTA);
   if (larga) return { ...vacio, error: 'La nota es muy larga para un solo proyecto: divídela en dos.' };
 
-  const fecha = aIso(hoy);
-  const pedidos = notas.map(({ proyectoId, texto, tipo }) => ({ op: 'nota.registrar', args: { proyectoId, texto, tipo, fecha } }));
+  const fecha = reunion?.fecha ?? aIso(hoy);
+  const enReunion = reunion ? { reunionId: reunion.id } : {};
+  const pedidos = notas.map(({ proyectoId, texto, tipo }) => ({ op: 'nota.registrar', args: { proyectoId, texto, tipo, fecha, ...enReunion } }));
   let ensayo = aplicarLote(data, pedidos, CTX);
   if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };
   const fuera = [];

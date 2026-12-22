@@ -1216,7 +1216,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           !(eq && [].concat(x.rs ?? x.r ?? []).includes(eq.n)) &&
           !comun(t.slice(0, tar.i) + ' ' + t.slice(tar.i + tar.l), x.n) &&
           pal(x.n).filter((w) => !formas(w).some((f) => f.t === 'i')).length > comun(t, x.n),
-        pen = ((x) => (x && soloNombra(x) ? null : x))(cae(s.p, 1));
+        // Con el nombre completo de la actividad no hay duda de cuál es.
+        entera = tar && /\s/.test(tar.t.n) && t.includes(nor(tar.t.n)),
+        pen = ((x) => (x && (soloNombra(x) || (entera && !t.includes(nor(x.n)))) ? null : x))(cae(s.p, 1));
       const yaEsta =
           t.match(/\bacab(?:a|an|o|amos|aron)\s+de\s+(?:terminar|cerrar|entregar|completar|finalizar)\b/) ||
           (act && t.match(/^\s*[-*•]?\s*(?:(?:la|el|los|las)\s+)?[a-zñ ]+?\s*:?\s+(ok)\s*[.!]?\s*$/)) ||

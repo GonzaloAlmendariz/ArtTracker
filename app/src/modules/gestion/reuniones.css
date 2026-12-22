@@ -1,0 +1,81 @@
+/* Notas › Reuniones: qué cambió en cada proyecto desde la última reunión y, al
+ * lado, las agendadas y las anteriores. */
+.reu-cuerpo.page-frame-body.es-workbench {
+  grid-template-columns: minmax(0, 1.65fr) minmax(calc(var(--space-9) * 7), 1fr);
+  gap: var(--view-gap); align-items: start; align-content: start;
+  overflow-x: clip; overflow-y: auto;
+}
+.reu-lado { display: grid; gap: var(--view-gap); min-width: 0; }
+.reu-panel { min-width: 0; padding: 0; overflow: clip; }
+.reu-panel-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); min-height: calc(var(--row-standard) + var(--space-4)); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5); }
+.reu-panel-cabeza h2 { margin: 0; font-size: var(--text-section); font-weight: 600; line-height: 1.3; }
+.reu-vacio { margin: 0; padding: var(--space-2) var(--space-5) var(--space-5); color: var(--text-soft); font-size: var(--text-note); }
+
+/* ── Un proyecto y lo que cambió ──────────────────────────────────────────── */
+.reu-proyectos, .reu-agendadas { margin: 0; padding: 0; list-style: none; }
+.reu-proyectos > li, .reu-agendadas > li { border-top: 1px solid var(--border); }
+.reu-proyecto {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-1) var(--space-3);
+  width: 100%; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); text-align: left;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.reu-proyecto:active { background: color-mix(in srgb, var(--p-color) 9%, var(--surface)); }
+@media (hover: hover) { .reu-proyecto:hover { background: color-mix(in srgb, var(--p-color) 5%, var(--surface)); } }
+.reu-proyecto-nombre { min-width: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; overflow-wrap: break-word; }
+.reu-proyecto small { color: var(--text-soft); font-size: var(--text-caption); }
+.reu-proyecto-fin { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-note); line-height: 1.35; white-space: nowrap; }
+.reu-proyecto-fin b { font-weight: 600; }
+.reu-proyecto-fin[data-cambio="tarde"] b { color: var(--warn-fg); }
+.reu-proyecto-fin[data-cambio="antes"] b { color: var(--success-fg); }
+.reu-proyecto-abrir { grid-column: 4; grid-row: 1; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
+.reu-proyecto-cambios { grid-column: 2 / 4; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-4); min-width: 0; }
+
+/* ── Agendadas ────────────────────────────────────────────────────────────── */
+.reu-agendadas > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); }
+.reu-agendada-que { display: grid; flex: 1 1 calc(var(--space-9) * 4); min-width: 0; font-size: var(--text-note); line-height: 1.35; }
+.reu-agendada-que strong { font-size: var(--text-body); font-weight: 600; }
+.reu-agendada-que small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+.reu-agendada-que small span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.reu-agendada-cuando { color: var(--text-soft); }
+.reu-agendada-cuando[data-paso] { color: var(--warn-fg); }
+.reu-agendada-acciones { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+
+/* ── Una reunión anterior ─────────────────────────────────────────────────── */
+.reu-sesion { border-top: 1px solid var(--border); }
+.reu-sesion-cabeza { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: calc(var(--row-standard) + var(--space-2)); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); text-align: left; transition: background var(--dur-fast) var(--ease-std); }
+@media (hover: hover) { .reu-sesion-cabeza:hover { background: var(--surface-2); } }
+.reu-sesion-que { display: grid; flex: 1; min-width: 0; font-size: var(--text-body); line-height: 1.35; }
+.reu-sesion-que strong { font-weight: 600; }
+.reu-sesion-que span { color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.reu-sesion-proyectos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1) var(--space-2); }
+.reu-sesion-flecha { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); transition: rotate var(--dur-base) var(--ease-out); }
+[data-abierta] > .reu-sesion-cabeza .reu-sesion-flecha { rotate: 180deg; }
+.reu-sesion-cuerpo { display: grid; gap: var(--space-4); padding: var(--space-1) var(--space-5) var(--space-3); animation: np-sube var(--dur-panel) var(--ease-out); }
+.reu-sesion-cuerpo > footer { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline: calc(var(--space-2) * -1); }
+.reu-nota { display: grid; gap: var(--space-1); min-width: 0; }
+.reu-nota > header { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-6); }
+.reu-nota h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-note); font-weight: 600; line-height: 1.3; }
+.reu-nota > header .avatar { width: var(--space-5); height: var(--space-5); }
+.reu-nota .bitacora-contenido { gap: var(--space-1); font-size: var(--text-body); }
+.reu-fuente { color: var(--text-soft); font-size: var(--text-note); }
+.reu-fuente summary { cursor: pointer; }
+.reu-fuente pre { max-height: calc(var(--space-9) * 5); overflow: auto; margin: var(--space-2) 0 0; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface-2); font: inherit; white-space: pre-wrap; }
+
+@container page-frame (max-width: 940px) {
+  .reu-cuerpo.page-frame-body.es-workbench { grid-template-columns: minmax(0, 1fr); }
+}
+@container page-frame (max-width: 640px) {
+  .reu-panel-cabeza { padding-left: var(--space-4); }
+  .reu-proyecto { padding-left: var(--space-4); }
+  .reu-proyecto-fin { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
+  .reu-proyecto-fin b { order: 1; }
+  .reu-sesion-cabeza { padding-left: var(--space-4); }
+  .reu-sesion-cuerpo, .reu-agendadas > li { padding-inline: var(--space-4); }
+}
+/* En el teléfono "Terminar" va en la línea del título de la reunión. */
+@media (max-width: 767px) {
+  .app-shell .page-header.reu-encabezado { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-2); }
+  .reu-encabezado > .page-header-copy { display: contents; }
+  .reu-encabezado .page-header-eyebrow { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .reu-sesion-cuerpo { animation: none; } }

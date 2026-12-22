@@ -4,7 +4,7 @@
 import { agruparMovimientosSeguidos } from '../historial-actividad.js';
 import { notasDeActividad } from '../plan-de-nota.js';
 
-const diaLocal = (cuando) => {
+export const diaLocal = (cuando) => {
   const d = new Date(cuando);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };

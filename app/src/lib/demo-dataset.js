@@ -330,8 +330,13 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
       ],
     },
   };
+  // Desde esa reunión el campo se corrió: es lo que la siguiente recorre.
+  const sat = proyecto('SAT-2026');
+  const campo = datos.macros.find((m) => m.proyectoId === sat && m.nombre === 'Trabajo de campo');
+  const corrido = !campo ? datos
+    : enFecha(addDays(hoy, -2), updMacro(campo.id, { fin: addDays(campo.fin, 5) }, { motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' }))(datos);
   return {
-    ...datos,
+    ...corrido,
     eventos: [...(datos.eventos ?? []), siguiente],
     bitacora: [
       ...datos.bitacora,

@@ -144,3 +144,12 @@ export function corregirPalabra(obra, palabra, antes) {
   const salida = /^[A-ZÁÉÍÓÚ]/.test(palabra) ? may(bien) : bien;
   return salida === palabra ? null : salida;
 }
+
+// La frase que da por terminada una actividad. Con el nombre corto se lee mejor;
+// si con él no queda claro cuál es ("el reporte de avance" de cada semana), va
+// el nombre completo.
+export function fraseDeTerminada(taller, pid, t) {
+  const { completar } = taller.de(pid);
+  const frases = [completar.terminada(t), completar.terminada({ ...t, c: t.n })];
+  return frases.find((f) => leerNota(taller, f, { base: pid }).lecturas.some((x) => x.op.o === 'hecho' && x.op.t === t.id)) ?? frases[1];
+}

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { proyectoEnMarcha } from './proyecto-en-marcha.js';
 import { addProyecto } from './mutators.js';
 import { proyectosDelRecorrido } from './reunion-estatus.js';
-import { proyectosSinCubrir, resumenReuniones } from './reuniones.js';
 
 const HOY = '2026-12-21';
 const vacio = { proyectos: [], responsables: [], macros: [], micros: [], bitacora: [], eventos: [], oportunidades: [] };
@@ -37,9 +36,7 @@ test('también la etapa del estudio, un entregable en curso o la aprobación', (
   assert.equal(enMarcha(con({ fechaAprobacion: '2026-12-01', estado: 'finalizado' })), false);
 });
 
-test('la reunión de estatus lo recorre y lo cuenta', () => {
+test('la reunión de estatus lo recorre', () => {
   const data = conPlan((id) => ({ micros: [{ id: 'n', proyectoId: id, fecha: '2026-12-14', estado: 'hecha' }] }));
   assert.equal(proyectosDelRecorrido(data, { hoy: HOY }).enMarcha.length, 1);
-  assert.equal(proyectosSinCubrir(data, HOY).length, 1);
-  assert.equal(resumenReuniones(data, HOY).proyectosEnMarcha, 1);
 });

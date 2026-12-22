@@ -199,12 +199,16 @@ function medir() {
     if (/^(inline|block)$/.test(cs.display)) return true;
     return /flex|grid/.test(cs.display) && (cs.columnGap === 'normal' || parseFloat(cs.columnGap) === 0);
   };
+  // Dos tramos seguidos del mismo párrafo («**Estado:** el campo…»): al partirse
+  // en renglones, la caja del segundo abarca al primero sin pisarlo.
+  const mismoParrafo = (a, b) => a.parentElement === b.parentElement
+    && [a, b].every((n) => getComputedStyle(n).display === 'inline') && getComputedStyle(a.parentElement).display === 'block';
   const hallazgos = [...desbordes];
   for (let i = 0; i < piezas.length; i += 1) {
     const a = piezas[i];
     for (let j = i + 1; j < piezas.length; j += 1) {
       const b = piezas[j];
-      if (a.n.contains(b.n) || b.n.contains(a.n)) continue;
+      if (a.n.contains(b.n) || b.n.contains(a.n) || mismoParrafo(a.n, b.n)) continue;
       const ancho = Math.min(a.caja.right, b.caja.right) - Math.max(a.caja.left, b.caja.left);
       const alto = Math.min(a.caja.bottom, b.caja.bottom) - Math.max(a.caja.top, b.caja.top);
       const apilados = a.n.matches(APILABLES) && b.n.matches(APILABLES) && a.n.parentElement === b.n.parentElement;

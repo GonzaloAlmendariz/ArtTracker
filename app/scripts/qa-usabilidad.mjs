@@ -297,7 +297,7 @@ sondas.paletaMacro = await buscarEnPaleta(nombresPlan.macro);
 sondas.paletaMicro = await buscarEnPaleta(nombresPlan.micro);
 sondas.paletaEntregable = await buscarEnPaleta(nombresPlan.entregable);
 sondas.paletaAccion = await buscarEnPaleta('Nuevo proyecto');
-sondas.paletaReunion = await buscarEnPaleta('Registrar reunión');
+sondas.paletaReunion = await buscarEnPaleta('Empezar reunión');
 await pagina.keyboard.press('Escape');
 await pagina.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
 await pagina.keyboard.press('Shift+?');
@@ -402,7 +402,7 @@ if (sondas.paletaVacia.opciones < 20 || sondas.paletaVacia.rotas.length) {
 // frecuentes del dueño (en U0: 0 de 5).
 const busquedas = {
   paletaMacro: '— macro de', paletaMicro: '— micro de', paletaEntregable: '— entregable de',
-  paletaAccion: 'Nuevo proyecto', paletaReunion: 'Registrar reunión de estatus',
+  paletaAccion: 'Nuevo proyecto', paletaReunion: 'Empezar reunión de estatus',
 };
 const sinResultado = Object.entries(busquedas)
   .filter(([clave, espera]) => !(sondas[clave]?.primeras ?? []).some((texto) => texto.includes(espera)))

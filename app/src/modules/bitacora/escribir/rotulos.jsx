@@ -11,10 +11,10 @@ export const ICONO_DE_TIPO = {
   hecho: IconHecha, hechop: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, solo: null,
 };
 
-// El color de lo que cambia: el del proyecto, salvo lo que espera, lo que tiene
-// un problema y lo que terminó.
+// El color de lo que cambia: el del proyecto; ámbar lo que está en duda o tiene
+// un problema, y verde lo que terminó o llegó.
 const TONO = {
-  sobre: 'var(--text-faint)', sigue: 'var(--warn)', quiza: 'var(--warn)', espera: 'var(--warn)', riesgo: 'var(--danger)',
+  sobre: 'var(--text-faint)', quiza: 'var(--warn)', riesgo: 'var(--warn)',
   llego: 'var(--success)', hecho: 'var(--success)', hechop: 'var(--success)', sinriesgo: 'var(--success)',
 };
 export const tonoDe = (op) => TONO[op] ?? 'var(--np-color)';

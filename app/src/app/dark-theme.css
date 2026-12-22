@@ -148,7 +148,6 @@
 :root[data-theme="dark"] {
   --asignable-tinta: 55%;
 }
-:root[data-theme="dark"] .reunion-proyecto-codigo { --asignable-tinta: 55%; }
 :root[data-theme="dark"] .gantt-row.is-etapa .gantt-label-text,
 :root[data-theme="dark"] .gantt-stage-meta,
 :root[data-theme="dark"] .gantt-project-range > span,

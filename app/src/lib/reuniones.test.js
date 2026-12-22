@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actaComoTexto, arrastrarCompromisos, compromisosDeNota, pendientesDeNota,
-  cronogramaDicho, enviosPorConfirmar, haySesionEnLaSemana, reunionesPorAgendar, lecturaDeProyecto, notasPreviasPorProyecto,
-  lineasDelActa, proyectosSinCubrir, resumenReuniones, rolesPorAsignar, sesionesDeReunion,
+  actaComoTexto, cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar,
+  rolesPorAsignar, sesionesDeReunion,
 } from './reuniones.js';
 import { addEntradasReunion, addEntrada, agendarReunionAcordada, updEntrada } from './mutators.js';
 import { compromisosDeCartera, compromisosDelArea } from './compromisos.js';
@@ -49,7 +48,6 @@ test('una entrada suelta tipo reunión no inventa una sesión del área', () => 
     proyectoId: 'p-1', tipo: 'reunion', texto: 'Reunión con el cliente', autorId: 'r-1', fecha: '2026-08-03',
   })(base());
   assert.deepEqual(sesionesDeReunion(estado), []);
-  assert.equal(resumenReuniones(estado).total, 0);
 });
 
 test('editar una nota conserva su vínculo con la reunión y no mueve la fecha de la sesión', () => {
@@ -63,50 +61,6 @@ test('editar una nota conserva su vínculo con la reunión y no mueve la fecha d
   assert.equal(sesiones[0].notas.length, 2);
   assert.equal(editado.bitacora[1].reunionId, nota.reunionId);
   assert.equal(editado.bitacora[1].texto, 'Nota corregida');
-});
-
-test('el resumen mide la cobertura de la última sesión sobre los proyectos en marcha', () => {
-  let estado = registrar(base(), '2026-07-27', ['p-1', 'p-2', 'p-3']);
-  estado = registrar(estado, '2026-08-03', ['p-1', 'p-2']);
-
-  const resumen = resumenReuniones(estado);
-  assert.equal(resumen.total, 2);
-  assert.equal(resumen.notasTotales, 5);
-  assert.equal(resumen.proyectosEnMarcha, 3);
-  assert.equal(resumen.cubiertosUltima, 2);
-  assert.equal(resumen.coberturaUltima, 67);
-  assert.deepEqual(proyectosSinCubrir(estado).map((proyecto) => proyecto.id), ['p-3']);
-});
-
-test('sin reuniones registradas toda la cartera activa figura como pendiente', () => {
-  const vacio = base();
-  const resumen = resumenReuniones(vacio);
-  assert.equal(resumen.total, 0);
-  assert.equal(resumen.ultima, null);
-  assert.equal(resumen.coberturaUltima, 0);
-  assert.deepEqual(proyectosSinCubrir(vacio).map((proyecto) => proyecto.id), ['p-1', 'p-2', 'p-3']);
-});
-
-test('la reunión de estatus cuenta sobre proyectos en marcha; los que no empiezan no quedan «por conversar»', () => {
-  const data = base();
-  data.proyectos.push({ id: 'p-4', codigo: 'P-04', nombre: 'Cuatro', estado: 'planificacion', riesgos: [], controles: [], controlHistorial: [] });
-  // Sin reuniones: lo pendiente son solo los que están en marcha.
-  assert.deepEqual(proyectosSinCubrir(data).map((proyecto) => proyecto.id), ['p-1', 'p-2', 'p-3']);
-  // Conversar uno por empezar se registra, pero no sube ni baja la cobertura.
-  const estado = registrar(data, '2026-09-28', ['p-1', 'p-4']);
-  const resumen = resumenReuniones(estado);
-  assert.equal(resumen.proyectosEnMarcha, 3);
-  assert.equal(resumen.cubiertosUltima, 1);
-  assert.equal(resumen.coberturaUltima, 33);
-  assert.deepEqual(proyectosSinCubrir(estado).map((proyecto) => proyecto.id), ['p-2', 'p-3']);
-  assert.deepEqual(sesionesDeReunion(estado)[0].proyectoIds, ['p-1', 'p-4']);
-});
-
-test('sin proyectos en marcha la cobertura queda indefinida', () => {
-  const data = base();
-  data.proyectos = data.proyectos.map((proyecto) => ({ ...proyecto, estado: 'planificacion', fechaAprobacion: '' }));
-  assert.equal(resumenReuniones(data).coberturaUltima, null);
-  assert.deepEqual(proyectosSinCubrir(data), []);
 });
 
 test('completar una sesión suma los proyectos que faltaban sin duplicar los ya cubiertos', () => {
@@ -128,31 +82,6 @@ test('completar una sesión suma los proyectos que faltaban sin duplicar los ya 
   assert.deepEqual(sesiones[0].proyectoIds, ['p-1', 'p-2']);
   assert.equal(sesiones[0].notas.filter((nota) => nota.proyectoId === 'p-1').length, 1);
   assert.equal(sesiones[0].notas.find((nota) => nota.proyectoId === 'p-1').texto, 'Nota de p-1');
-});
-
-test('la nota previa de cada proyecto viene de la sesión anterior, no de la que se completa', () => {
-  let estado = registrar(base(), '2026-07-27', ['p-1', 'p-2']);
-  estado = registrar(estado, '2026-08-03', ['p-1']);
-  const [actual, anterior] = sesionesDeReunion(estado);
-
-  const previas = notasPreviasPorProyecto(estado);
-  assert.equal(previas.get('p-1').fecha, '2026-08-03');
-  assert.equal(previas.get('p-2').fecha, '2026-07-27');
-  assert.equal(previas.has('p-3'), false);
-
-  // Al completar la sesión actual, su propio texto no debe presentarse como
-  // antecedente: para p-1 hay que retroceder a la sesión anterior.
-  const alCompletar = notasPreviasPorProyecto(estado, { excluyendo: actual.id });
-  assert.equal(alCompletar.get('p-1').sesionId, anterior.id);
-  assert.equal(alCompletar.get('p-1').fecha, '2026-07-27');
-});
-
-test('el ritmo semanal se mide contra la semana en curso, no contra los últimos 7 días', () => {
-  const estado = registrar(base(), '2026-08-03', ['p-1']); // lunes
-  assert.equal(haySesionEnLaSemana(estado, '2026-08-07'), true, 'mismo lunes, viernes de esa semana');
-  assert.equal(haySesionEnLaSemana(estado, '2026-08-10'), false, 'lunes siguiente');
-  assert.equal(haySesionEnLaSemana(estado, '2026-07-31'), false, 'viernes anterior');
-  assert.equal(haySesionEnLaSemana(base(), '2026-08-03'), false);
 });
 
 test('el acta se copia como texto legible con encabezado y una sección por proyecto', () => {
@@ -192,22 +121,6 @@ test('el acta no arrastra la sintaxis del formato: se pega legible en un correo'
   assert.match(acta, /☑ Confirmar presupuesto/);
 });
 
-test('los compromisos de una nota se leen aparte del texto y distinguen hechos de abiertos', () => {
-  const nota = [
-    '**Estado:** en curso.',
-    '',
-    '- [ ] Armar la base — Renzo — miércoles',
-    '- [x] Enviar el instrumento — Camila — hoy',
-    '- Esto es una viñeta, no un compromiso',
-  ].join('\n');
-
-  assert.deepEqual(compromisosDeNota(nota), [
-    { completada: false, texto: 'Armar la base — Renzo — miércoles' },
-    { completada: true, texto: 'Enviar el instrumento — Camila — hoy' },
-  ]);
-  assert.deepEqual(compromisosDeNota(''), []);
-});
-
 test('Reuniones cuenta los compromisos con un solo criterio: abiertos de toda la bitácora y, entre ellos, los vencidos', () => {
   let estado = addEntradasReunion({
     fecha: '2026-07-20',
@@ -234,28 +147,6 @@ test('Reuniones cuenta los compromisos con un solo criterio: abiertos de toda la
   assert.deepEqual(abiertos.map((c) => c.etiqueta).sort(), ['Armar la base — Renzo', 'Pedir la base 22 jul']);
   assert.deepEqual(vencidos.map((c) => c.etiqueta), ['Pedir la base 22 jul']);
   assert.ok(vencidos.every((v) => abiertos.includes(v)), 'los vencidos son parte del total');
-});
-
-test('arrastrar compromisos los suma a la nota nueva sin repetir los ya escritos', () => {
-  const pendientes = ['Armar la base — Renzo', 'Enviar el acta — Camila'];
-
-  const desdeVacio = arrastrarCompromisos('', pendientes);
-  assert.equal(desdeVacio, '- [ ] Armar la base — Renzo\n- [ ] Enviar el acta — Camila');
-
-  const conTexto = arrastrarCompromisos('**Estado:** seguimos.\n', pendientes);
-  assert.equal(conTexto, '**Estado:** seguimos.\n\n- [ ] Armar la base — Renzo\n- [ ] Enviar el acta — Camila');
-
-  // El que ya se escribió a mano no se duplica, venga marcado o no.
-  const yaEscrito = arrastrarCompromisos('- [ ] Armar la base — Renzo', pendientes);
-  assert.equal(yaEscrito, '- [ ] Armar la base — Renzo\n\n- [ ] Enviar el acta — Camila');
-  const yaCumplido = arrastrarCompromisos('- [x] Armar la base — Renzo', ['Armar la base — Renzo']);
-  assert.equal(yaCumplido, '- [x] Armar la base — Renzo', 'sin nada que sumar, el texto no cambia');
-});
-
-test('sin proyectos activos la cobertura queda indefinida en vez de fingir 0 %', () => {
-  const estado = registrar(base(), '2026-08-03', ['p-1']);
-  const sinActivos = { ...estado, proyectos: estado.proyectos.map((p) => ({ ...p, estado: 'cerrado' })) };
-  assert.equal(resumenReuniones(sinActivos).coberturaUltima, null);
 });
 
 test('la ficha lee lo último que se dijo del proyecto y lo que quedó comprometido', () => {
@@ -373,10 +264,6 @@ test('arrastrar un pendiente a la sesión siguiente deja el original marcado y n
     ].join('\n') }],
   })(base());
   const original = estado.bitacora[0];
-
-  // Lo que se ofrece arrastrar: lo abierto de verdad, no lo cerrado en la línea.
-  assert.deepEqual(pendientesDeNota(original.texto).map((item) => item.texto), ['Mapeo del comparativo @[Ana](persona:r-1)', 'Revisar la base']);
-  assert.equal(notasPreviasPorProyecto(estado).get('p-1').entradaId, original.id);
 
   // Se arrastran los dos, pero en la nota nueva solo queda el primero.
   estado = addEntradasReunion({

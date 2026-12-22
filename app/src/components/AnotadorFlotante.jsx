@@ -1,5 +1,5 @@
-// Anotador flotante: el reporte del día y las reuniones (semanal y
-// particular) pueden salir de su lugar a un panel que flota sobre la app, para
+// Anotador flotante: el reporte del día y las reuniones particulares
+// pueden salir de su lugar a un panel que flota sobre la app, para
 // seguir escribiendo mientras se mira el cronograma o cualquier otra sección.
 // El panel vive en el armazón (no en una ruta), así que sobrevive a la
 // navegación; se arrastra por su encabezado, cambia de tamaño por la esquina
@@ -13,11 +13,10 @@ import { IconButton } from './ui.jsx';
 import './anotador-flotante.css';
 
 const ReunionParticular = lazy(() => import('../modules/gestion/ReunionParticular.jsx'));
-const ReunionSemanal = lazy(() => import('../modules/gestion/ReunionSemanal.jsx'));
 
 const Contexto = createContext(null);
 
-// `flotar({ tipo, titulo, props })`: tipo 'reporte' | 'particular' | 'semanal'.
+// `flotar({ tipo, titulo, props })`: tipo 'reporte' | 'particular'.
 export function useAnotadorFlotante() {
   return useContext(Contexto) ?? { flotante: null, flotar: () => {}, cerrar: () => {}, desplegar: () => {}, enVentana: new Set(), abrirEnVentana: () => {} };
 }
@@ -178,9 +177,7 @@ export function PanelFlotante({ data, mutate }) {
       </header>
       <div className="anotador-flotante-cuerpo">
         <Suspense fallback={null}>
-          {tipo === 'semanal'
-            ? <ReunionSemanal {...props} {...comun} />
-            : <ReunionParticular {...props} {...comun} reporte={tipo === 'reporte'} />}
+          <ReunionParticular {...props} {...comun} reporte={tipo === 'reporte'} />
         </Suspense>
       </div>
       {!vista.acople && (
@@ -197,7 +194,7 @@ export function PanelFlotante({ data, mutate }) {
 // franja para mover la ventana y «Mantener encima» de las demás.
 export function VentanaAnotador({ tipo, eventoId, data, mutate, guardarAhora }) {
   const [encima, setEncima] = useState(false);
-  const titulo = tipo === 'reporte' ? 'Reporte del día' : tipo === 'semanal' ? 'Reunión de estatus' : 'Reunión particular';
+  const titulo = tipo === 'reporte' ? 'Reporte del día' : 'Reunión particular';
   useEffect(() => { document.title = `${titulo} | ArtTracker`; }, [titulo]);
   if (!data) return null;
   const agendada = eventoId ? (data.eventos ?? []).find((evento) => evento.id === eventoId) ?? null : null;
@@ -218,9 +215,7 @@ export function VentanaAnotador({ tipo, eventoId, data, mutate, guardarAhora }) 
       </header>
       <div className="anotador-flotante-cuerpo anotador-ventana-cuerpo">
         <Suspense fallback={null}>
-          {tipo === 'semanal'
-            ? <ReunionSemanal {...comun} />
-            : <ReunionParticular {...comun} agendada={agendada} reporte={tipo === 'reporte'} />}
+          <ReunionParticular {...comun} agendada={agendada} reporte={tipo === 'reporte'} />
         </Suspense>
       </div>
     </div>

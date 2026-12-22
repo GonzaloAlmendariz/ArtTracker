@@ -100,6 +100,9 @@ export function crearCompletar({ hoy, esHabil, lector, equipo }) {
   };
   const llego = (e) => `${plural(e.n) ? 'Llegaron' : 'Llegó'} ${conArticulo(e.n)}.`;
 
+  // "Terminamos la codificación."; si el nombre ya es una acción, "Ya está lista la guía."
+  const terminada = (t) => (/^(?!ayer|lugar)[a-zñ]{3,}(?:ar|er|ir)\s/.test(nor(t.c)) && conArticulo(t.c) === min(t.c) ? listo({ n: t.c }) : `Terminamos ${conArticulo(t.c)}.`);
+
   // Lo más probable que toque anotar hoy, un toque cada una.
   function rapidas(p) {
     const actividad = p.t.find((t) => !t.hecho && !t.hito && !t.madre && t.a <= hoy + 6);
@@ -109,13 +112,13 @@ export function crearCompletar({ hoy, esHabil, lector, equipo }) {
       ...(pendiente ? [{ clase: 'pend', texto: listo(pendiente) }] : []),
       ...(espera ? [{ clase: 'espera', texto: llego(espera) }] : []),
       ...(actividad ? [
-        { clase: 'hecho', texto: `Terminamos ${conArticulo(actividad.c)}.` },
+        { clase: 'hecho', texto: terminada(actividad) },
         { clase: 'fin', texto: `${may(conArticulo(actividad.c))} se atrasa${plural(actividad.c) ? 'n' : ''} ` },
       ] : []),
     ].slice(0, 3);
   }
 
-  return { sigue, listo, llego, rapidas };
+  return { sigue, listo, llego, terminada, rapidas };
 }
 
 // Lo que se agrega al texto al elegir desde el plan: [dónde, cuánto se

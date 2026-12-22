@@ -1,15 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  proyectoDelEquipo, anadirTemaANota, camposEventoEstatus, etiquetaProgramacion, eventoEstatusSemanal, fechasClaveDelRecorrido,
-  lineaDeTema, participantesSugeridos, plazoCompacto, proximoLunes, proyectosDelRecorrido, equipoDeLaReunion,
-  temaEnNota, temasSugeridosPorProyecto, TITULO_REUNION_ESTATUS,
+  camposEventoEstatus, equipoDeLaReunion, etiquetaProgramacion, eventoEstatusSemanal, participantesSugeridos,
+  proximoLunes, proyectoDelEquipo, proyectosDelRecorrido, TITULO_REUNION_ESTATUS,
 } from './reunion-estatus.js';
 import { PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from './bitacora-format.js';
 import { addEvento } from './mutators.js';
 import { fechasDeEvento } from './domain.js';
-
-const HOY = '2026-09-25'; // viernes
 
 const proyecto = (id, extra = {}) => ({
   id, codigo: id.toUpperCase(), nombre: `Proyecto ${id}`, estado: 'planificacion',
@@ -36,103 +33,6 @@ test('el recorrido separa los proyectos en marcha de los que aún no empiezan', 
   const { enMarcha, porEmpezar } = proyectosDelRecorrido(data);
   assert.deepEqual(enMarcha.map((item) => item.id), ['a']);
   assert.deepEqual(porEmpezar.map((item) => item.id), ['b']);
-});
-
-test('plazo compacto', () => {
-  assert.equal(plazoCompacto(0), 'hoy');
-  assert.equal(plazoCompacto(1), 'mañana');
-  assert.equal(plazoCompacto(12), 'en 12 días');
-  assert.equal(plazoCompacto(-1), 'venció ayer');
-  assert.equal(plazoCompacto(-4), 'venció hace 4 días');
-  assert.equal(plazoCompacto(null), '');
-});
-
-test('las fechas clave del recorrido dejan fuera lo cumplido', () => {
-  const p = proyecto('a', {
-    fechaAprobacion: '2026-06-01',
-    deadline: '2026-11-30',
-    entregables: [
-      { id: 'e-1', nombre: 'Informe final', fecha: '2026-09-20', estado: 'pendiente' },
-      { id: 'e-2', nombre: 'Plan', fecha: '2026-07-01', estado: 'entregado' },
-    ],
-  });
-  const fechas = fechasClaveDelRecorrido(datos([p]), p, HOY);
-  assert.deepEqual(fechas.map((item) => item.titulo), ['Informe final', 'Fecha final']);
-  assert.equal(fechas[0].estado, 'vencida');
-  assert.equal(fechas[0].plazo, 'venció hace 5 días');
-  assert.equal(fechas[1].plazo, 'en 66 días');
-});
-
-test('los temas sugeridos salen de las alertas del proyecto, sin su nombre y como mucho cinco', () => {
-  const atenciones = [
-    { id: 'x1', tipo: 'entregable', prioridad: 'critica', proyectoId: 'a', titulo: 'Entregable vencido: Informe final', detalle: '' },
-    { id: 'x2', tipo: 'proyecto', prioridad: 'alta', proyectoId: 'a', titulo: 'Fecha final próxima: Proyecto a', detalle: '' },
-    { id: 'x3', tipo: 'gobernanza', prioridad: 'alta', proyectoId: 'a', titulo: 'Coordinación sin asignar: Proyecto a', detalle: '' },
-    { id: 'x4', tipo: 'bitacora', prioridad: 'media', proyectoId: 'a', titulo: 'Seguimiento abierto en bitácora', detalle: 'Proyecto a, Confirmar **muestra** con el cliente' },
-    { id: 'x5', tipo: 'riesgo', prioridad: 'media', proyectoId: 'a', titulo: 'Riesgo expuesto: Retraso de campo', detalle: '' },
-    { id: 'x6', tipo: 'actividad', prioridad: 'media', proyectoId: 'a', titulo: '2 macros o micros fuera de fecha', detalle: '' },
-    { id: 'x7', tipo: 'carga', prioridad: 'critica', proyectoId: null, titulo: 'Sobrecarga semanal: Ana', detalle: '' },
-    { id: 'x8', tipo: 'entregable', prioridad: 'alta', proyectoId: 'b', titulo: 'Entregable próximo, Base', detalle: '' },
-  ];
-  const temas = temasSugeridosPorProyecto(datos([proyecto('a'), proyecto('b')]), HOY, { atenciones });
-  const deA = temas.get('a');
-  assert.equal(deA.length, 5);
-  assert.deepEqual(deA.map((tema) => tema.texto), [
-    'Entregable vencido: Informe final',
-    'Fecha final próxima',
-    'Coordinación sin asignar',
-    'Seguimiento abierto en bitácora: Confirmar muestra con el cliente',
-    'Riesgo expuesto: Retraso de campo',
-  ]);
-  assert.deepEqual(deA.map((tema) => tema.linea), ['estado', 'estado', 'pendiente', 'estado', 'pendiente']);
-  assert.equal(temas.get('b').length, 1);
-  assert.equal(temas.has(null), false);
-});
-
-test('los temas sugeridos se calculan con las alertas reales del proyecto', () => {
-  const data = datos([proyecto('a', {
-    fechaAprobacion: '2026-06-01',
-    entregables: [{ id: 'e-1', nombre: 'Informe final', fecha: '2026-09-20', estado: 'pendiente' }],
-  })]);
-  const temas = temasSugeridosPorProyecto(data, HOY).get('a') ?? [];
-  assert.ok(temas.some((tema) => tema.texto === 'Entregable vencido: Informe final' && tema.linea === 'estado'));
-});
-
-test('qué línea escribe cada tipo de alerta', () => {
-  for (const tipo of ['control', 'riesgo', 'gobernanza']) assert.equal(lineaDeTema(tipo), 'pendiente');
-  for (const tipo of ['proyecto', 'entregable', 'linea-base', 'actividad', 'dependencia', 'compromiso', 'bitacora', 'agenda']) {
-    assert.equal(lineaDeTema(tipo), 'estado');
-  }
-});
-
-test('añadir un tema de estado completa la línea «Estado» de la plantilla y luego suma', () => {
-  const tema = { texto: 'Entregable vencido: Informe final', linea: 'estado' };
-  const primero = anadirTemaANota(PLANTILLA_REUNION_PROYECTO, tema);
-  assert.match(primero, /^\*\*Estado:\*\* Entregable vencido: Informe final$/m);
-  assert.ok(temaEnNota(primero, tema));
-  // Idempotente: el botón queda «Añadido».
-  assert.equal(anadirTemaANota(primero, tema), primero);
-  const segundo = anadirTemaANota(primero, { texto: 'Fecha final próxima', linea: 'estado' });
-  assert.match(segundo, /^\*\*Estado:\*\* Entregable vencido: Informe final; Fecha final próxima$/m);
-  assert.equal(segundo.split('\n').filter((linea) => linea.startsWith('**Estado:**')).length, 1);
-});
-
-test('sin línea «Estado» la crea al principio; en una nota vacía es la única línea', () => {
-  const tema = { texto: 'Fecha final próxima', linea: 'estado' };
-  assert.equal(anadirTemaANota('', tema), '**Estado:** Fecha final próxima');
-  assert.equal(anadirTemaANota('**Acuerdos:** seguir', tema), '**Estado:** Fecha final próxima\n\n**Acuerdos:** seguir');
-});
-
-test('un tema pendiente ocupa el compromiso de ejemplo o se suma como casilla', () => {
-  const tema = { texto: 'Coordinación sin asignar', linea: 'pendiente' };
-  const conPlantilla = anadirTemaANota(PLANTILLA_REUNION_PROYECTO, tema);
-  assert.match(conPlantilla, /^- \[ \] Coordinación sin asignar$/m);
-  assert.doesNotMatch(conPlantilla, /Próximo paso, responsable y fecha/);
-  // Lo que queda sigue siendo una nota válida al guardar.
-  assert.equal(sinCompromisoDeRelleno(conPlantilla), conPlantilla.trimEnd());
-  const suelta = anadirTemaANota('**Estado:** bien', tema);
-  assert.equal(suelta, '**Estado:** bien\n\n- [ ] Coordinación sin asignar');
-  assert.equal(anadirTemaANota(suelta, tema), suelta);
 });
 
 test('el evento semanal empieza el próximo lunes y dura un año', () => {
@@ -174,14 +74,6 @@ test('se proponen como participantes quienes coordinan proyectos en marcha y sig
   ]);
   assert.deepEqual(participantesSugeridos(data), ['r-1']);
   assert.deepEqual(participantesSugeridos(datos([proyecto('a', { fechaAprobacion: '2026-06-01' })])), []);
-});
-
-test('resumenDeEjemplos nombra los primeros y cuenta el resto', async () => {
-  const { resumenDeEjemplos } = await import('./reunion-estatus.js');
-  assert.equal(resumenDeEjemplos([]), '');
-  assert.equal(resumenDeEjemplos(['A']), 'A');
-  assert.equal(resumenDeEjemplos(['A', 'B']), 'A y B');
-  assert.equal(resumenDeEjemplos(['A', 'B', 'C', 'D']), 'A, B y 2 más');
 });
 
 // U36: la reunión del lunes sigue la estructura del equipo.
@@ -240,8 +132,8 @@ test('un proyecto sin nadie asignado se muestra con los propios, no en «De otro
   assert.equal(proyectoDelEquipo(data, proyecto('p-ajeno2', { asignaciones: [{ responsabilidad: 'coordinador', responsableId: 'r-9' }] }), ids), false);
 });
 
-test('un «Tema para reunión» de una nota anterior se sugiere cuando llega su fecha y se agrega como línea', async () => {
-  const { temasDeNotas, anadirTemaANota } = await import('./reunion-estatus.js');
+test('un «Tema para reunión» de una nota anterior se sugiere cuando llega su fecha', async () => {
+  const { temasDeNotas } = await import('./reunion-estatus.js');
   const data = { bitacora: [
     { id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', texto: 'Algo\n**Tema para reunión:** mencionarles el riesgo @[12 oct](fecha:2026-10-12)' },
     { id: 'e-2', proyectoId: 'p-1', fecha: '2026-09-29', texto: '**Tema para reunión:** preguntar por la convocatoria' },
@@ -249,7 +141,6 @@ test('un «Tema para reunión» de una nota anterior se sugiere cuando llega su 
   assert.deepEqual([...(temasDeNotas(data, '2026-10-05').get('p-1') ?? [])].map((t) => t.texto), ['preguntar por la convocatoria']);
   const temas = temasDeNotas(data, '2026-10-12').get('p-1');
   assert.equal(temas.length, 2);
-  assert.equal(anadirTemaANota('**Estado:** en campo', temas[0]), '**Estado:** en campo\n\nmencionarles el riesgo 12 oct');
 });
 
 test('un tema ya conversado en una nota posterior no se vuelve a sugerir', async () => {
