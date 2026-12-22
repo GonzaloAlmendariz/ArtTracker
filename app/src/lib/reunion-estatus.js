@@ -62,8 +62,11 @@ const LINEA_TEMA = /^\s*(?:[-*]\s+)?\*\*Tema para reuni[oó]n:\*\*\s*(.*)$/;
 export function temasDeNotas(data, hoy = hoyISO()) {
   const porProyecto = new Map();
   const desde = addDays(hoy, -60);
+  // Lo anotado el mismo día, antes de la reunión, también se conversa en ella.
+  const despues = (otra, entrada) => otra.fecha > entrada.fecha || (otra.fecha === entrada.fecha && Boolean(otra.reunionId) && !entrada.reunionId);
   for (const entrada of data?.bitacora ?? []) {
-    if (!entrada?.proyectoId || !entrada.texto || !entrada.fecha || entrada.fecha >= hoy || entrada.fecha < desde) continue;
+    if (!entrada?.proyectoId || !entrada.texto || !entrada.fecha || entrada.fecha > hoy || entrada.fecha < desde) continue;
+    if (entrada.fecha === hoy && entrada.reunionId) continue;
     String(entrada.texto).split('\n').forEach((linea, indice) => {
       const resto = linea.match(LINEA_TEMA)?.[1];
       if (!resto?.trim()) return;
@@ -72,10 +75,10 @@ export function temasDeNotas(data, hoy = hoyISO()) {
       const texto = textoPlano(resto, { unaLinea: true });
       // Ya conversado: una nota posterior del mismo proyecto lo recoge.
       const conversado = (data.bitacora ?? []).some((otra) => otra.proyectoId === entrada.proyectoId
-        && otra.fecha > entrada.fecha && textoPlano(otra.texto ?? '').includes(texto));
+        && despues(otra, entrada) && textoPlano(otra.texto ?? '').includes(texto));
       if (conversado) return;
       const lista = porProyecto.get(entrada.proyectoId) ?? [];
-      lista.push({ id: `tema:${entrada.id}:${indice}`, texto, fecha });
+      lista.push({ id: `tema:${entrada.id}:${indice}`, texto, fecha, entradaId: entrada.id, linea: indice });
       porProyecto.set(entrada.proyectoId, lista);
     });
   }

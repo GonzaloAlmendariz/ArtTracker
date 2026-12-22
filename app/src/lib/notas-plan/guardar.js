@@ -39,7 +39,7 @@ export function tipoDeNota(lecturas) {
   const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
   if (hay('dec')) return 'decision';
   if (hay('riesgo')) return 'dificultad';
-  if (hay('mover', 'fin', 'ini', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend')) return 'avance';
+  if (hay('mover', 'fin', 'ini', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
   return hay('espera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 
@@ -112,6 +112,8 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
     const t = op.t && plan.t.find((y) => y.id === op.t);
     const antes = op.t && base.t.find((y) => y.id === op.t);
     const suelto = op.id && [...base.e, ...base.p].find((y) => y.id === op.id);
+    // Con una fecha de cierre, deja de estar abierta.
+    if (op.o === 'fin' && t && antes.abierta && !t.abierta) pide('espera.cerrar', { tipo: t.kind, id: t.ref }, t.n);
     if (op.o === 'ini' && op.v <= taller.hoy && t && !antes.hecho) {
       if (!antes.empezo) pide('actividad.cambiar_estado', { tipo: t.kind, id: t.ref, estado: 'en_curso' }, t.n);
       anota('empezo', t, n);
@@ -140,6 +142,10 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
       const macro = op.v && macroDePendiente(plan, lecturas, x);
       const nuevo = macro && pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
       anota('pendiente', { n: op.q }, n, { nuevo, ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+    } else if (op.o === 'abierta' && t && !antes.hecho) {
+      const que = enUnaLinea(op.q, 160);
+      pide('actividad.dejar_abierta', { tipo: t.kind, id: t.ref, hastaQue: que }, t.n);
+      anota('abierta', t, n, { a: que });
     } else if (op.o === 'dec') anota('decision', { n: op.q }, n);
     else if (op.o === 'riesgo' && t) anota('riesgo', t, n);
     else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);

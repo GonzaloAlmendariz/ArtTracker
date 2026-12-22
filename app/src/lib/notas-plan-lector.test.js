@@ -13,7 +13,7 @@ const plan = crearPlan({ hoy: HOY, esHabil });
 const enCorto = ({ op: o }, s) => {
   const t = s.t.find((x) => x.id === o.t);
   const quien = Array.isArray(o.r) ? o.r.join('+') : o.r;
-  const dia = o.v ? `:${aIso(o.v)}` : '';
+  const dia = Number.isFinite(o.v) ? `:${aIso(o.v)}` : '';
   switch (o.o) {
     case 'fin': return t.b === o.v ? null : `fin:${o.t}${dia}`;
     case 'ini': return t.a === o.v ? null : `ini:${o.t}${dia}`;
@@ -26,6 +26,7 @@ const enCorto = ({ op: o }, s) => {
     case 'dec': return 'dec';
     case 'resp': return t.r === quien ? null : `resp:${o.t}:${quien}`;
     case 'sobre': return null;
+    case 'siguen': return `siguen:${o.v}`;
     default: return `${o.o}:${o.t}`;
   }
 };

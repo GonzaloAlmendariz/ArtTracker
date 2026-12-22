@@ -700,3 +700,35 @@ Informe para revisión interna el 18 de enero => fin:inf:2027-01-18
 Limpieza terminada, pasamos al informe => hecho:lim
 El informe ya está avanzado => 
 Hacer respaldo de la base => pend:-
+
+# Lo que se dice en la reunión: encargos, una actividad sin fecha de cierre y
+# qué pasa con lo que viene detrás (lib/notas-plan/en-reunion.js).
+@unia
+Samuel, para el 4 necesito el avance, porque el entregable se termina entregando el 8. => pend:Samuel:2027-01-04
+Samuel, necesito el avance de la limpieza para el 4 de enero => pend:Samuel:2027-01-04
+Samuel para el lunes necesito que me pases la base limpia, porque se entrega el miércoles => pend:Samuel:2026-12-28
+Andrés, me envías los duplicados el lunes => cambia:p1:2026-12-28
+El campo sigue abierto hasta completar las cuotas. => abierta:campo
+El campo se queda abierto hasta que se llenen las cuotas de regiones => abierta:campo
+El trabajo de campo continúa hasta llegar a los segmentos => abierta:campo
+Dejamos el campo abierto hasta completar cuotas, sin fecha de cierre. => abierta:campo
+El campo sigue sin fecha de cierre => abierta:campo
+El campo terminó hoy => hecho:campo
+El campo termina hoy => fin:campo:2026-12-22
+El campo sigue hasta el 15 de enero => fin:campo:2027-01-15
+El campo se atrasa dos semanas y los entregables también. => mover:campo:10 siguen:igual
+El campo se atrasa una semana, pero las entregas se mantienen. => mover:campo:5 siguen:quedan
+El campo se atrasa una semana. Lo que sigue se mantiene en su fecha. => mover:campo:5 siguen:quedan
+El campo pasa al 8 de enero sin mover las entregas => fin:campo:2027-01-08 siguen:quedan
+La limpieza termina el 23 de diciembre y lo que sigue se adelanta igual. => fin:lim:2026-12-23 siguen:igual
+El campo cerró hoy y todo lo demás se adelanta lo mismo => hecho:campo siguen:igual
+Terminamos el campo el 18 de diciembre, dos semanas antes, así que los entregables se adelantan lo mismo => hecho:campo:2026-12-18 siguen:igual
+Las entregas se mantienen =>
+Hasta que no se cumplan las cuotas no empezamos la limpieza =>
+Terminamos el campo el 14 de diciembre, dos semanas antes. => hecho:campo:2026-12-14
+El trabajo de campo terminó dos semanas antes de lo previsto => hecho:campo
+El campo acabó 2 semanas antes => hecho:campo
+@cie
+Se corre todo el plan una semana => mover:cod:5
+La codificación terminó dos semanas antes y los entregables se adelantan igual => hecho:cod siguen:igual
+La codificación va a terminar dos semanas antes => mover:cod:-10

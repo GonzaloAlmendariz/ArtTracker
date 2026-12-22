@@ -43,7 +43,7 @@ function palabraEnCurso(texto, c) {
 }
 
 const TONO_DE_TIPO = {
-  espera: 'aviso', sigue: 'aviso', quiza: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
+  espera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
 };
 const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
 
@@ -86,7 +86,7 @@ const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
 function leer(doc, previo, { puente, tecleando, anclas, jala, documento = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
-  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas });
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas });
   const ahora = Date.now();
   const nacidas = new Map();
   for (const c of nota.capsulas) {

@@ -312,7 +312,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
   for (const riesgo of riesgosDeCascadaCartera(data, hoy)) {
     const { causa } = riesgo;
     const porQue = causa.motivo === 'espera'
-      ? `"${causa.nombre}" espera${causa.espera?.de ? ` a ${causa.espera.de}` : ' una respuesta'}${causa.espera?.hasta ? ` hasta el ${fmtCorto(causa.espera.hasta)}` : ''}`
+      ? causa.espera?.abierta ? `"${causa.nombre}" sigue hasta ${causa.espera.que}` : `"${causa.nombre}" espera${causa.espera?.de ? ` a ${causa.espera.de}` : ' una respuesta'}${causa.espera?.hasta ? ` hasta el ${fmtCorto(causa.espera.hasta)}` : ''}`
       : `"${causa.nombre}" está atrasada`;
     const efecto = riesgo.margen < 0
       ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}`

@@ -1,7 +1,7 @@
-// Notas › Reuniones: la reunión de estatus recorre los proyectos en marcha con
-// lo que cambió desde la anterior (dueño, 22 dic). A la izquierda, qué cambió en
-// cada uno; tocar un proyecto o "Empezar reunión" abre el recorrido
-// (ReunionConPlan.jsx). A la derecha, las reuniones agendadas y las anteriores.
+// Notas › Reuniones: arriba, el insumo de la reunión semanal (Insumo.jsx): qué
+// contar de cada proyecto y qué le toca a cada persona. Tocar un proyecto o
+// "Empezar reunión" abre el recorrido (ReunionConPlan.jsx), donde se apunta lo
+// que se decide. Abajo, las reuniones agendadas y las anteriores.
 //
 // La reunión no es una entrada de bitácora: lo que queda en cada proyecto son
 // sus notas, y aquí se lee la sesión completa.
@@ -18,17 +18,16 @@ import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Avatar, IconButton, PageHeader } from '../../components/ui.jsx';
 import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
-import { useIrA } from '../../app/ir-a.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
-  IconAbrir, IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconSecResumenOperativo, IconVideollamada,
+  IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconVideollamada,
 } from '../../lib/icons.js';
-import { etiquetaProgramacion, eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
-import { calendarioDe } from '../../lib/notas-plan/desde-datos.js';
-import { aIso, conDia, crearCalendario, deIso } from '../../lib/notas-plan/dias.js';
-import { cambiosDesdeReunion, reunionEnCurso } from '../../lib/notas-plan/reunion.js';
-import { conSigno, ListaDeCambios, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx';
+import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
+import { insumoDeReunion } from '../../lib/insumo-reunion.js';
+import { conDia, deIso } from '../../lib/notas-plan/dias.js';
+import { ListaDeCambios, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx';
+import Insumo from './Insumo.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
@@ -38,7 +37,6 @@ import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import './reuniones.css';
 
-const CAMBIOS_A_LA_VISTA = 3;
 const conColor = (proyecto) => ({ '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') });
 // "jue 17 dic"; con el año si no es el de hoy.
 const diaDe = (iso, hoy) => `${conDia(deIso(iso))}${iso.slice(0, 4) === hoy.slice(0, 4) ? '' : ` ${iso.slice(0, 4)}`}`;
@@ -52,58 +50,6 @@ function diaRelativo(fecha) {
   if (fecha === hoy) return 'Hoy';
   if (fecha === manana.toISOString().slice(0, 10)) return 'Mañana';
   return DIAS_SEMANA[new Date(`${fecha}T12:00:00`).getDay()];
-}
-
-// Los proyectos en marcha con lo que cambió desde la última reunión.
-function DesdeLaUltima({ data, hoy, ultima, alAbrir, serie, navegar }) {
-  const filas = useMemo(() => {
-    const { dif } = crearCalendario(calendarioDe(data));
-    const { enMarcha } = reunionEnCurso(data, { hoy });
-    return enMarcha.map((id) => ({
-      proyecto: data.proyectos.find((p) => p.id === id),
-      ...cambiosDesdeReunion(data, id, ultima, { aIso, dif }),
-    }));
-  }, [data, hoy, ultima]);
-  return (
-    <section className="panel reu-panel" aria-labelledby="reu-desde">
-      <header className="reu-panel-cabeza">
-        <h2 id="reu-desde">{ultima ? `Desde la reunión del ${diaDe(ultima.fecha, hoy)}` : 'Proyectos en marcha'}</h2>
-        {/* La serie semanal se programa una vez; se ajusta en el Calendario. */}
-        {serie && (
-          <button type="button" className="btn-quiet" title="Abrir en el calendario" onClick={() => navegar?.(`/calendario/calendario?evento=${encodeURIComponent(serie.id)}`)}>
-            <IconCalendario aria-hidden="true" />{etiquetaProgramacion(serie)}
-          </button>
-        )}
-      </header>
-      {filas.length === 0 && <p className="reu-vacio">No hay proyectos en marcha</p>}
-      <ul className="reu-proyectos">
-        {filas.map(({ proyecto, cambios, notas, fin, corrida }) => {
-          const rotulos = cambios.map((c, i) => ({ ...rotuloDeCambio(c), clave: i })).filter((r) => r.Icono);
-          const resto = rotulos.length - CAMBIOS_A_LA_VISTA;
-          return (
-            <li key={proyecto.id} style={conColor(proyecto)}>
-              <button type="button" className="reu-proyecto" onClick={() => alAbrir(proyecto.id)} aria-label={`Abrir ${proyecto.nombre} en la reunión`}>
-                <IconoProyecto proyecto={proyecto} size="estandar" />
-                <span className="reu-proyecto-nombre">{proyecto.nombre}</span>
-                {fin != null && (
-                  <span className="reu-proyecto-fin" data-cambio={corrida ? (corrida > 0 ? 'tarde' : 'antes') : undefined}>
-                    {corrida !== 0 && <b className="tnum">{conSigno(corrida)}</b>}<small>Termina</small><span className="tnum">{conDia(fin)}</span>
-                  </span>
-                )}
-                {ultima && (
-                  <span className="reu-proyecto-cambios">
-                    {rotulos.length === 0 ? <small>{notas === 0 ? 'Sin cambios' : notas === 1 ? '1 nota' : `${notas} notas`}</small> : <ListaDeCambios rotulos={rotulos.slice(0, CAMBIOS_A_LA_VISTA)} />}
-                    {resto > 0 && <small>{resto} más</small>}
-                  </span>
-                )}
-                <IconAbrir className="reu-proyecto-abrir" aria-hidden="true" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
 }
 
 function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, alSeguir, alEditar, alAlternar }) {
@@ -156,7 +102,6 @@ function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, al
 
 // `reunion`: 'nueva' o la reunión que se retoma (?reunion=); abre el recorrido.
 export default function Reuniones({ navegar, reunion = null, proyectoId = null, cambiarParametro }) {
-  const irA = useIrA();
   const { data, mutate } = useStore();
   const toast = useToast();
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
@@ -178,10 +123,9 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const agendadas = useMemo(() => reunionesAgendadas(data), [data]);
   const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
   const sesiones = useMemo(() => sesionesDeReunion(data), [data]);
-  const estatus = sesiones.filter((s) => s.tipo === 'estatus');
-  // La reunión de hoy se sigue; lo que cambió se cuenta desde la anterior.
-  const deHoy = estatus.find((s) => s.fecha === hoy) ?? null;
-  const ultima = estatus.find((s) => s !== deHoy) ?? null;
+  const insumo = useMemo(() => insumoDeReunion(data, { hoy }), [data, hoy]);
+  // La reunión de hoy se sigue.
+  const { deHoy } = insumo;
 
   // Cerrar un compromiso desde el acta: se lee la sesión y se marca lo cumplido.
   const efectoAlCumplir = useEfectoAlCumplir();
@@ -226,7 +170,6 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
                   { label: 'Registrar reunión particular', icon: <IconVideollamada aria-hidden="true" />, onClick: () => (enVentana.has('particular') ? abrirEnVentana({ tipo: 'particular' }) : flotante?.tipo === 'particular' && !flotante.props?.agendada ? desplegar() : setParticular(true)) },
                   { label: 'Agendar reunión', icon: <IconNuevoEvento aria-hidden="true" />, onClick: () => setAgendando(true) },
                   ...(serie ? [] : [{ label: 'Programar reunión de estatus semanal', icon: <IconCalendario aria-hidden="true" />, onClick: () => setProgramando(true) }]),
-                  { label: 'Preparar la reunión con el Cómo van', icon: <IconSecResumenOperativo aria-hidden="true" />, onClick: () => irA('/panorama/resumen-operativo') },
                 ]}
               />
             </span>
@@ -238,8 +181,8 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
-        <DesdeLaUltima data={data} hoy={hoy} ultima={ultima} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
-        <div className="reu-lado">
+        <Insumo data={data} mutate={mutate} insumo={insumo} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
+        <div className="reu-otras">
           {agendadas.length > 0 && (
             <section className="panel reu-panel" aria-labelledby="reu-agendadas">
               <header className="reu-panel-cabeza"><h2 id="reu-agendadas">Agendadas</h2></header>

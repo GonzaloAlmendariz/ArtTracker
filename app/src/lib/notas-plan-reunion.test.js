@@ -50,7 +50,7 @@ test('la reunión parte de cómo estaba el plan en la anterior', () => {
 test('lo que cambió desde la reunión: las fechas primero y sin repetir las micros que siguieron a su macro', () => {
   const { anterior } = reunionEnCurso(data, { hoy: HOY });
   const { cambios } = cambiosDesdeReunion(data, pid, anterior, { aIso, dif });
-  assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3 });
+  assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3, motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' });
   assert.equal(new Set(cambios.map((c) => c.nombre)).size, cambios.length);
   assert.deepEqual(cambiosDesdeReunion(data, pid, null, { aIso, dif }).cambios, []);
   // Una decisión escrita antes de que las notas movieran el plan también cuenta.
@@ -94,7 +94,7 @@ test('cada fila dice con palabras cómo va, y el plan avisa si pasa de la fecha 
   const taller = crearTaller(data, { hoy });
   const { plan } = taller.de(pid);
   const dice = (nombre) => filasDelPlan(plan, { hoy, dif }).filas.find((f) => f.n === nombre)?.dice;
-  assert.equal(dice('Trabajo de campo'), 'En marcha');
+  assert.equal(dice('Trabajo de campo'), 'Sigue hasta completar las cuotas de Lima Sur');
   assert.equal(dice('Revisión del instrumento'), 'Vencida hace 6 días');
   assert.match(dice('Supervisión de campo'), /^Empieza el \d+ \w+$/);
   assert.equal(cifrasDelPlan(plan, plan, { dif }).sePasa, 0);

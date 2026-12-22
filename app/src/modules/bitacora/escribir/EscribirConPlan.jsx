@@ -19,17 +19,18 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../../lib/borr
 import { colorPintado } from '../../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
-import { IconActual, IconAgregar, IconCerrar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconSecReuniones, IconTeclaPersona } from '../../../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona } from '../../../lib/icons.js';
 import { conFecha, conQuien } from '../../../lib/notas-plan/completar.js';
 import { deIso } from '../../../lib/notas-plan/dias.js';
 import { alCorrerBarra, alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
 import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
 import { pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
+import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
-import { temasDeNotas } from '../../../lib/reunion-estatus.js';
 import { cambiosDe, crearTaller, fraseDeTerminada, fraseEn, leerNota, lecturasDe, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
+import { soloTemas } from '../../../lib/puntos-de-reunion.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
 import { actividadesDeProyecto } from '../../../lib/reuniones.js';
 import EstampasDeCapsulas, { claveDeEstampa } from './EstampasDeCapsulas.jsx';
@@ -37,6 +38,7 @@ import Hilos from './Hilos.jsx';
 import MenuCapsula from './MenuCapsula.jsx';
 import NotasDelProyecto, { DetrasDeLaFecha } from './NotasDelProyecto.jsx';
 import PlanVivo from './PlanVivo.jsx';
+import PuntosDeReunion from './PuntosDeReunion.jsx';
 import { ListaDeCambios, rotuloDeLectura, tonoDe } from './rotulos.jsx';
 import {
   aceptarLoQueSigue, agregarAlFinal, cajaDe, conAnclas, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer,
@@ -64,7 +66,7 @@ const ultimaFrase = (linea) => {
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // `reunion`: lo que da `reunionEnCurso` (lib/notas-plan/reunion.js) más
-// `alGuardar` y `alTerminar`.
+// `puntosDe(pid)`, lo que hay que conversar, `alGuardar` y `alTerminar`.
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null }) {
   const toast = useToast();
   const hoy = deIso(hoyISO());
@@ -113,9 +115,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     const obra = taller.de(id);
     return obra ? obra.completar.sigue(obra.plan, linea) : '';
   };
+  // Los puntos escritos por alguien encabezan lo que se decide de ellos; los que
+  // nombran una actividad o algo que se espera se leen como cualquier frase.
+  const temas = useMemo(() => (reunion?.puntosDe ? taller.proyectos.flatMap((p) => reunion.puntosDe(p.id)).filter((p) => ['tema', 'respuesta'].includes(p.que)).map((p) => p.texto) : []), [taller, reunion]);
   Object.assign(puente, {
     taller,
     base,
+    temas,
     iconoDePersona: (pid, nombre) => {
       const id = taller.de(pid)?.base.personas.find((p) => p.n === nombre)?.id;
       return id ? claveDeEstampa('persona', id) : 'fuera';
@@ -215,12 +221,17 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que falta se ofrece al cerrar la frase, no mientras se escribe.
   const incompleto = incompletos.length && !leido.estado.tecleando
     ? enElCursor(incompletos) : null;
+  // Si lo que viene detrás se corre o no con el cambio que se acaba de escribir.
+  const deLoQueSigue = useMemo(() => (obra && activas.length && !leido.estado.tecleando
+    ? opcionesDeLoQueSigue({ taller, base: obra.base, lecturas, texto: nota.texto, cerca: enElCursor(activas) }) : []),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [taller, obra, lecturas, nota, leido]);
 
   const notas = useMemo(() => (data.bitacora ?? [])
     .map((n, i) => ({ n, i }))
-    .filter(({ n }) => n.proyectoId === pid)
+    .filter(({ n }) => n.proyectoId === pid && !(reunion && soloTemas(n.texto)))
     .sort((a, b) => String(b.n.fecha).localeCompare(String(a.n.fecha)) || b.i - a.i)
-    .map(({ n }) => n), [data.bitacora, pid]);
+    .map(({ n }) => n), [data.bitacora, pid, reunion]);
 
   // ── Escribir desde el plan ──────────────────────────────────────────────
   const enfocar = () => { if (window.matchMedia?.('(pointer: fine)').matches) editor?.view.focus(); };
@@ -326,7 +337,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!texto.trim()) { if (reunion) { setSaltados((s) => new Set(s).add(pid)); seguir(); } return; }
     const doc = editor.getJSON();
     const { documento, anclas } = lecturaDe(editor);
-    const entera = leerNota(taller, documento.texto, { base, anclas });
+    const entera = leerNota(taller, documento.texto, { base, anclas, temas: puente.temas });
     const r = pedidosDeNota({ data, taller, doc, documento, nota: entera, hoy, reunion });
     if (r.error || !aplicarLote(data, r.pedidos, CTX).ok) {
       setError(r.error ?? 'No se pudo guardar: los datos cambiaron. Vuelve a intentarlo.');
@@ -442,8 +453,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const filaElegida = elegida ? filas.find((f) => f.id === elegida) : null;
   const decisionElegida = elegida ? decisiones.find((d) => d.id === elegida) : null;
   const rapidas = hayTexto || !obra ? [] : obra.completar.rapidas(obra.plan);
-  // Lo que una nota dejó para conversar en la siguiente reunión.
-  const temas = reunion ? (temasDeNotas(data, reunion.fecha).get(pid) ?? []).filter((t) => !texto.includes(t.texto)) : [];
+  // Lo que hay que conversar del proyecto: al tocar un punto, la nota empieza
+  // con él y queda abierta para apuntar lo que se decide.
+  const puntos = reunion?.puntosDe?.(pid) ?? [];
+  // Ya se dijo algo de un punto si está escrito o si la nota cambia su actividad.
+  const dichas = activas.flatMap((x) => [x.op.t, x.op.id]).filter(Boolean);
+  const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
+  const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
   const leidas = activas.filter(juntoAlFoco).map((x) => ({ ...rotuloDeLectura(x.op, plan, obra.base), clave: x.clave })).filter((r) => r.Icono);
   const otroSinTexto = hayTexto && pid !== leido?.donde && !nota.partes.some((p) => p.pid === pid);
   return (
@@ -503,6 +519,15 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                   {faltantes.get(incompleto.op.id)?.cuando && <button type="button" onClick={(e) => completar(incompleto.op.id, 'cuando', e.currentTarget)}><IconSecCalendario aria-hidden="true" />Fecha</button>}
                 </div>
               )}
+              {deLoQueSigue.length > 0 && (
+                <div className="np-falta">
+                  {deLoQueSigue.map((o) => (
+                    <button key={o.clave} type="button" title={o.nombres.join(', ')} onClick={() => { reemplazar(editor.view, o.poner, { cursor: 'final' }); enfocar(); }}>
+                      {o.clave === 'igual' ? <IconSecCalendario aria-hidden="true" /> : <IconFijar aria-hidden="true" />}{o.texto}
+                    </button>
+                  ))}
+                </div>
+              )}
               {error && <p className="np-aviso" role="alert"><IconRiesgo aria-hidden="true" /><span>{error}</span></p>}
               {fuera.length > 0 && (
                 <div className="np-aviso" role="status">
@@ -513,11 +538,6 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
               )}
               <footer className="np-pie">
                 <div className="np-rapidas">
-                  {temas.map((t) => (
-                    <button key={t.id} type="button" onClick={() => { escribir(/[.!?]$/.test(t.texto) ? t.texto : `${t.texto}.`); editor?.view.focus(); }}>
-                      <IconSecReuniones aria-hidden="true" />{t.texto}
-                    </button>
-                  ))}
                   {rapidas.map(({ clase, texto: t }) => {
                     const Icono = ICONO_RAPIDA[clase];
                     return <button key={t} type="button" onClick={() => { escribir(t); editor?.view.focus(); }}><Icono aria-hidden="true" />{t.trim()}</button>;
@@ -533,6 +553,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 </button>
               </footer>
             </section>
+            {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} />}
             {filaElegida
               ? <DetrasDeLaFecha key={filaElegida.id} data={data} fila={filaElegida} hoy={hoy} porId={porId} alCerrar={() => setElegida(null)} />
               : <NotasDelProyecto key={pid} notas={notas} hoy={hoy} porId={porId} desde={reunion?.anterior?.fecha ?? null} soloUna={decisionElegida?.notaId ?? null} alCerrar={() => setElegida(null)} />}

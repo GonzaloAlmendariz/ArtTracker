@@ -334,7 +334,14 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const sat = proyecto('SAT-2026');
   const campo = datos.macros.find((m) => m.proyectoId === sat && m.nombre === 'Trabajo de campo');
   const corrido = !campo ? datos
-    : enFecha(addDays(hoy, -2), updMacro(campo.id, { fin: addDays(campo.fin, 5) }, { motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' }))(datos);
+    : enFecha(addDays(hoy, -2), updMacro(campo.id, {
+      fin: addDays(campo.fin, 5),
+      espera: { de: '', que: 'completar las cuotas de Lima Sur', desde: addDays(hoy, -2), abierta: true },
+    }, { motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' }))(datos);
+  // Lo que alguien anotó para conversar en la reunión que viene.
+  const punto = (codigo, n, texto) => ({
+    id: `b-demo-punto-${n}`, tipo: 'observacion', proyectoId: proyecto(codigo), fecha: addDays(hoy, -1), autorId, texto: `**Tema para reunión:** ${texto}`,
+  });
   return {
     ...corrido,
     eventos: [...(datos.eventos ?? []), siguiente],
@@ -342,6 +349,8 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
       ...datos.bitacora,
       nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.'),
       nota('CLI-2026', 'La contraparte aún no valida el plan de trabajo; se pidió respuesta para el viernes.'),
+      punto('SAT-2026', 1, 'Reforzar Lima Sur con dos encuestadores o mover el cierre'),
+      punto('DIG-2026', 2, 'Quién presenta los avances al cliente'),
     ],
   };
 }

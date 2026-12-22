@@ -4,7 +4,7 @@
 import { feriadosSet, rangoMicro, responsablesDeActividad } from '../domain.js';
 import { feriadosPeru } from '../feriados-peru.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
-import { esperaActiva } from '../esperas.js';
+import { actividadAbierta, esperaActiva } from '../esperas.js';
 import { esOficial } from '../cronograma-oficial.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
@@ -96,6 +96,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
       tras: a.predecesoraClave ?? null,
       hecho: a.estado === 'hecha' ? deIso(fin) : null,
       empezo: a.estado === 'en_curso',
+      abierta: actividadAbierta(a) ? a.espera.que : null,
     };
   };
   const t = macros
@@ -125,7 +126,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
     .map((i) => ({ id: `insumo:${i.id}`, ref: i.id, tipo: 'insumo', de: sinAclaracion(i.de), n: i.nombre, v: i.esperadoPara ? deIso(i.esperadoPara) : null, a: null }));
   for (const [kind, items] of [['macro', macros], ['micro', micros]]) {
     for (const x of items) {
-      if (!esperaActiva(x)) continue;
+      if (!esperaActiva(x) || actividadAbierta(x)) continue;
       e.push({
         id: `espera:${claveActividadCronograma(kind, x.id)}`, ref: x.id, kind, tipo: 'espera', de: sinAclaracion(x.espera.de), deQuien: x.espera.de ?? '', n: x.espera.que || x.nombre,
         v: x.espera.hasta ? deIso(x.espera.hasta) : null, a: x.espera.desde ? deIso(x.espera.desde) : null,

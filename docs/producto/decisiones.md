@@ -132,6 +132,14 @@ espera el visto bueno de coordinación.
 - **Sugerencia:** queda propuesto y coordinación lo acepta con un toque.
 - **Frena:** abrir Notas › Escribir al equipo.
 
+### C12. Estado semanal y el insumo de la reunión
+
+- **Qué pasa hoy:** Proyectos › Estado semanal y Notas › Reuniones cuentan casi
+  lo mismo: cómo va cada proyecto para la reunión de la semana.
+- **Sugerencia:** dejar solo Notas › Reuniones y retirar Estado semanal cuando
+  el insumo se haya usado en una reunión.
+- **Frena:** nada; mientras tanto siguen las dos.
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en
@@ -213,6 +221,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Notas que mueven el plan: se escribe con el cronograma al lado, cada frase corre su barra en vivo y Guardar aplica los cambios; al tocar una barra salen las notas que cambiaron su fecha. Primero la escritura y las notas de cada barra; después, el recorrido desde la última reunión y retirar Seguimiento y Decisiones como pestañas | 22 dic 2026 | «de acuerdo veamos de aplciarlso con la msiaestetica, logica, aniamciones fluida en la app» |
 | Al mover con una nota una fecha acordada con el cliente, el motivo es la frase escrita: no se pide nada más | 22 dic 2026 | «Basta la frase escrita» |
 | Antes de publicar las notas que mueven el plan: que el gráfico se entienda solo, que las reuniones semanales entren en el mismo flujo y pulir la estética. La reunión de estatus recorre los proyectos con lo que cambió desde la anterior y deja el diálogo aparte | 22 dic 2026 | «la diferencia de los gráficos o lo que busca representar no todo termina de entenderse»; «¿dónde están las reuniones semanales?»; «hay un tema estético también a pulir» |
+| Notas › Reuniones es el insumo de la reunión semanal: por proyecto, qué se entrega y cuándo, qué cambió desde la anterior con su porqué y qué falta conversar; y del equipo, qué toca a cada persona hasta la siguiente. En la reunión, cada punto queda junto a la nota para apuntar lo que se decide | 22 dic 2026 | «tener el insumo de la reunión semanal con todos los puntos para recapitular la semana y apuntar las decisiones que se tomen el lunes» |
+| Si una etapa se atrasa o termina antes, lo que sigue suele correrse lo mismo, pero no siempre: el plan hace lo más probable y la nota (o un toque) dice lo contrario. Una actividad puede quedar sin fecha firme de cierre, "hasta completar las cuotas", sin contar como atraso | 22 dic 2026 | «si el campo se atrasa una semana o 2 semanas, los entregables también suelen, aunque no es una regla general»; «a veces se mantiene el campo como abierto de forma indefinida hasta que se llenen ciertas cuotas» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

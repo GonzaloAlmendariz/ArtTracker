@@ -174,6 +174,8 @@ export {
   // Reporte del equipo: enlace personal, copiar y traer lo último.
   Link as IconEnlace,
   Copy as IconCopiar,
+  Printer as IconImprimir,
+  Share as IconCompartir,
   RefreshCw as IconActualizar,
   // Serie de entregas (reportes semanales) al importar un cronograma.
   Repeat as IconRepetir,

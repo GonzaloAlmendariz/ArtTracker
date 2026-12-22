@@ -7,9 +7,9 @@
 //
 // que: fecha (cambió su fin), inicio, hecha, empezo, responsable, riesgo,
 // sin_riesgo, quizas (se dijo con duda y no cambió nada), nombrada, espera,
-// llego, pendiente y decision. `kind` e `id` faltan en lo que no es del plan.
+// llego, pendiente, decision y abierta (sigue hasta que se cumpla `a`). `kind` e `id` faltan en lo que no es del plan.
 export const QUE_CAMBIA = Object.freeze([
-  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision',
+  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta',
 ]);
 export const MAX_CAMBIOS_DE_NOTA = 60;
 const CLASES = new Set(['macro', 'micro', 'insumo']);

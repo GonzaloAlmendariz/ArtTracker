@@ -40,7 +40,9 @@ const ES_TIPO = /^(?:espera|pend|dec)$/;
 // `base`: el proyecto de lo que va antes del primer encabezado.
 // `tecleando`: [i, largo] de la palabra a medio escribir, que no mueve el plan.
 // `anclas`: lo que la persona eligió a mano en una cápsula ({ k, i, … }).
-export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO } = {}) {
+// `temas`: los puntos de la reunión. "Reforzar el norte: se contrata otro equipo"
+// no es un pendiente: el punto encabeza y lo que sigue es lo que se decidió.
+export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO, temas = VACIO } = {}) {
   const partes = tramos(texto, base, taller.proyectos);
   const quieto = tecleando
     ? texto.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + texto.slice(tecleando[0] + tecleando[1])
@@ -60,8 +62,13 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     const obra = taller.de(g.pid);
     if (!obra || !g.t.trim()) return;
     const { lector, base: plan } = obra;
-    const visto = quieto.slice(g.i, g.i + g.t.length);
     const enTexto = lector.piezas(plan, g.t, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid }));
+    const encabezados = encabezadosDe(g, temas);
+    // Del punto solo cuenta la actividad que nombra.
+    const visto = encabezados.reduce((t, { i, l }) => {
+      const claro = [...t.slice(i, i + l)].map((letra, k) => (enTexto.some((x) => x.k === 'act' && x.i <= g.i + i + k && g.i + i + k < x.i + x.l) ? letra : ' ')).join('');
+      return t.slice(0, i) + claro + t.slice(i + l);
+    }, quieto.slice(g.i, g.i + g.t.length));
     const quietas = tecleando ? lector.piezas(plan, visto, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid })) : enTexto;
     capsulas.push(...enTexto.filter((x) => x.k === 'per' || x.k === 'act'));
     for (const x of quietas) if ((x.k === 'fec' || x.k === 'dur') && capsulas.every((y) => separadoDe(x, y))) capsulas.push(x);
@@ -89,6 +96,18 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       if (ES_TIPO.test(op.o)) op = { ...op, id: `${op.o[0]}${gi}_${n}` };
       agregar({ ...x, op });
     }
+    // Lo que se escribe tras un punto y no cambia el plan es lo que se decidió:
+    // hasta la primera oración que sí lo cambia.
+    for (const { i, l, fin } of encabezados) {
+      const dicho = g.t.slice(i + l, fin);
+      const ini = g.i + i + l + dicho.search(/\S|$/);
+      const leida = lecturas.filter((x) => x.pid === g.pid && x.op.o !== 'sobre' && x.fin > ini && x.ini < g.i + fin).reduce((m, x) => Math.min(m, x.ini), g.i + fin);
+      const cortes = [...g.t.slice(ini - g.i, fin).matchAll(/[.;](?=\s|$)|$/g)].map((m) => ini + m.index);
+      const hasta = leida >= g.i + fin ? g.i + fin : cortes.filter((c) => c < leida).at(-1) ?? ini;
+      const q = texto.slice(ini, hasta).trim().replace(/[\s.;,]+$/, '');
+      if (q.split(/\s+/).length < 2) continue;
+      agregar({ op: { o: 'dec', id: `d${gi}_${n}`, q: may(q) }, ini, fin: hasta, v: { i: ini, l: q.match(/^\S+/)[0].length } });
+    }
     // Una fecha suelta que la persona unió a mano con una actividad.
     for (const a of anclas) {
       if (a.k !== 'fin' || a.i < g.i || a.i >= g.i + g.t.length) continue;
@@ -103,6 +122,22 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
   }
   capsulas.sort((a, b) => a.i - b.i);
   return { texto, partes, grupos, lecturas, capsulas };
+}
+
+// Los renglones que empiezan con un punto de la reunión: { i, l, fin }, con `l`
+// hasta los dos puntos y `fin` donde acaba el renglón.
+function encabezadosDe(grupo, temas) {
+  const salida = [];
+  for (const tema of temas) {
+    for (let i = grupo.t.indexOf(tema); i >= 0; i = grupo.t.indexOf(tema, i + tema.length)) {
+      const antes = grupo.t.slice(grupo.t.lastIndexOf('\n', i - 1) + 1, i);
+      const cierre = grupo.t.slice(i + tema.length).match(/^\s*:/);
+      if (!/^[\s\-*•]*$/.test(antes) || !cierre) continue;
+      const salto = grupo.t.indexOf('\n', i);
+      salida.push({ i, l: tema.length + cierre[0].trimEnd().length, fin: salto < 0 ? grupo.t.length : salto });
+    }
+  }
+  return salida;
 }
 
 // De dónde a dónde va la frase que contiene la letra `c`.

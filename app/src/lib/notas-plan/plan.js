@@ -7,6 +7,10 @@
 // empieza cuando ella termina. Si se adelanta, solo la sigue lo que venía
 // pegado y no está pactado con el cliente. Un paso (micro) empuja a los pasos
 // que le siguen y, si ya no cabe, alarga su macro.
+//
+// La nota puede decir otra cosa: "y lo que sigue se adelanta igual" lleva todo
+// lo que termina después, también las entregas; "lo que sigue se mantiene" no
+// mueve nada más.
 import { crearCalendario } from './dias.js';
 
 export function crearPlan({ hoy, esHabil }) {
@@ -21,11 +25,19 @@ export function crearPlan({ hoy, esHabil }) {
       p: base.p.map((e) => ({ ...copia(e), v0: e.v })),
       d: [],
     };
+    // Qué hace lo que sigue a cada cambio, si la nota lo dice.
+    const dicho = new Map();
+    lecturas.forEach(({ op }, n) => {
+      if (op.o !== 'siguen') return;
+      for (let i = n - 1; i >= 0; i -= 1) if (lecturas[i].op.t === op.t && lecturas[i].op.o !== 'siguen') { dicho.set(i, op.v); return; }
+    });
     const conDependencias = s.t.some((t) => t.tras);
     const pasosDe = (t) => s.t.filter((x) => x.madre === t.id && !x.hecho);
 
     // Lo que viene después de `t` en el orden del plan, antes de moverla.
-    const siguientes = (t, k) => {
+    const siguientes = (t, k, n) => {
+      if (dicho.get(n) === 'quedan') return [];
+      if (dicho.get(n) === 'igual') return s.t.filter((y) => !y.madre && y !== t && y.id !== t.madre && !y.hecho && !y.conHora && y.b > t.b);
       const directas = (x) => s.t.filter((y) => y !== t && y.madre !== x.id && y.id !== x.madre && (conDependencias
         ? y.tras === x.id
         : !x.madre && !y.madre && !y.conHora && y.a > x.b));
@@ -71,11 +83,21 @@ export function crearPlan({ hoy, esHabil }) {
       for (const x of pasos) lleva(x, k, n, por);
     };
 
+    // Lo que va a la par y termina después cambia su cierre, no su inicio; con
+    // `borde`, hasta dónde llegaba la que se movió.
+    const llevaDesde = (y, k, n, por, borde) => {
+      if (y.a >= borde || dicho.get(n) !== 'igual') { llevaConPasos(y, k, n, por); return; }
+      const pasos = pasosDe(y).filter((x) => x.a >= borde);
+      conMovimiento(y, n, por, () => { y.b = Math.max(y.a, mas(y.b, k)); });
+      for (const x of pasos) lleva(x, k, n, por);
+    };
+
     // Corre `t` k días hábiles y con ella lo que sigue. `entera`: también su
     // inicio. Un paso siempre se corre entero: dura lo que dura.
     const correr = (t, k, n, entera = false) => {
       if (!k) return;
-      const despues = siguientes(t, k);
+      const despues = siguientes(t, k, n);
+      const borde = t.b;
       if (t.madre) {
         const hermanos = k > 0 ? s.t.filter((x) => x.madre === t.madre && x !== t && !x.hecho && x.a >= t.b && !despues.includes(x)) : [];
         lleva(t, k, n, null);
@@ -85,7 +107,7 @@ export function crearPlan({ hoy, esHabil }) {
         const fin = macro ? Math.max(t.b, ...pasosDe(macro).map((x) => x.b)) : t.b;
         if (macro && !macro.hecho && fin > macro.b) {
           const extra = dif(macro.b, fin);
-          const tras = siguientes(macro, extra).filter((x) => !despues.includes(x));
+          const tras = siguientes(macro, extra, n).filter((x) => !despues.includes(x));
           conMovimiento(macro, n, t.id, () => { macro.b = fin; });
           for (const x of tras) llevaConPasos(x, extra, n, macro.id);
         }
@@ -99,7 +121,7 @@ export function crearPlan({ hoy, esHabil }) {
           if (t.b < t.a) t.a = Math.min(t.b, inicio);
         });
         for (const x of pasos) lleva(x, k, n, t.id);
-        for (const x of despues) llevaConPasos(x, k, n, t.id);
+        for (const x of despues) llevaDesde(x, k, n, t.id, borde);
       }
     };
 
@@ -107,7 +129,7 @@ export function crearPlan({ hoy, esHabil }) {
       const t = o.t ? s.t.find((x) => x.id === o.t) : null;
       const suelto = o.id ? [...s.e, ...s.p].find((x) => x.id === o.id) : null;
       const abierta = t && !t.hecho;
-      if (o.o === 'fin' && abierta) correr(t, dif(t.b, o.v), n);
+      if (o.o === 'fin' && abierta) { t.abierta = null; correr(t, dif(t.b, o.v), n); }
       else if (o.o === 'mover' && abierta) correr(t, o.k, n);
       else if (o.o === 'ini' && abierta) {
         if (o.v > hoy) correr(t, dif(t.a, o.v), n, true);
@@ -117,7 +139,14 @@ export function crearPlan({ hoy, esHabil }) {
           if (t.a > o.v && !t.unDia) conMovimiento(t, n, null, () => { t.a = o.v; });
           else t.h.push({ n });
         }
-      } else if (o.o === 'hecho' && t) { t.hecho = o.v ?? hoy; t.h.push({ n, hecho: true }); }
+      } else if (o.o === 'hecho' && t) {
+        // Terminó antes o después de lo previsto: lo que sigue se corre esos
+        // días solo si la nota lo dice.
+        const k = abierta && dicho.get(n) === 'igual' ? o.k ?? dif(t.b, o.v ?? hoy) : 0;
+        if (k) for (const y of siguientes(t, k, n)) llevaDesde(y, k, n, t.id, t.b);
+        t.hecho = o.v ?? hoy;
+        t.h.push({ n, hecho: true });
+      } else if (o.o === 'abierta' && abierta) { t.abierta = o.q; t.h.push({ n }); }
       else if (o.o === 'quiza' && t) { t.quiza = o.c === 'ini' ? null : (o.v ?? mas(t.b, o.k)); t.h.push({ n }); }
       else if (o.o === 'resp' && t) {
         const quien = [].concat(o.r).filter(Boolean);

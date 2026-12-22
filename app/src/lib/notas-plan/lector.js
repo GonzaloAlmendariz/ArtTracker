@@ -10,6 +10,7 @@ import { art, llano, may, nor } from './palabras.js';
 import { crearBuscador, palabrasDeActividades } from './actividades.js';
 import { crearCalendario, dia } from './dias.js';
 import { crearPersonas, nombresSueltos } from './personas.js';
+import { conLoDeLaReunion } from './en-reunion.js';
 import { crearFechas, DL, DS, ME, NN, num, mesN, ds } from './fechas-dichas.js';
 
 const TIEMPO =
@@ -1886,7 +1887,10 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       if (ac.length) ult = ac.at(-1);
       prev = null;
     }
-    return r.filter((x) => x.op.o !== 'sobre' || !r.some((y) => y !== x && y.op.t === x.op.t && y.op.o !== 'sobre'));
+    const ideasLeidas = r.filter((x) => x.op.o !== 'sobre' || !r.some((y) => y !== x && y.op.t === x.op.t && y.op.o !== 'sobre'));
+    const todas = conLoDeLaReunion(ideasLeidas, texto, { inicio: o, piezas: () => piezas(p0, texto, s), plan: s, hoy });
+    todas.forEach((x) => { if (x.op.o === 'pend' && !x.op.id) x.op.id = 'p' + x.ini; });
+    return todas;
   }
   return { leer, piezas, quienes, fechas, acts, durs, vocabulario: propios };
 }

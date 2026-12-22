@@ -158,6 +158,21 @@
 .np-aviso > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); margin-top: 2px; }
 .np-aviso ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
 
+/* ── En la reunión: lo que hay que conversar ──────────────────────────────── */
+.np-izquierda:has(> .np-puntos) { grid-template-rows: auto auto minmax(0, 1fr); }
+.np-puntos.np-notas { min-height: 0; max-height: 46cqh; padding-bottom: var(--space-2); }
+.np-puntos ul { margin: 0; padding: 0; list-style: none; }
+.np-puntos button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }
+.np-puntos button:active { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
+@media (hover: hover) { .np-puntos button:hover { background: color-mix(in srgb, var(--np-color) 7%, var(--surface)); } }
+.np-puntos button > svg { width: var(--icon-standard); height: 1.4em; color: var(--np-color); }
+.np-puntos button > .avatar { width: var(--space-5); height: var(--space-5); }
+.np-puntos button:is([data-que="espera"], [data-que="riesgo"], [data-que="abierta"], [data-que="quizas"]) > svg { color: var(--warn); }
+.np-puntos button[data-listo] { color: var(--text-soft); }
+.np-puntos button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
+.np-puntos button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+
 /* ── Notas anteriores ─────────────────────────────────────────────────────── */
 .np-notas { position: relative; min-height: calc(var(--row-tall) + var(--space-6)); overflow-y: auto; overflow-x: clip; }
 .np-notas-titulo { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); background: var(--surface); }
@@ -266,6 +281,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-barra { min-width: var(--space-2); background: color-mix(in srgb, var(--np-color) 36%, var(--surface)); pointer-events: auto; cursor: pointer; }
 .np-barra.se-arrastra { cursor: grab; touch-action: pan-y; }
 .np-barra.es-curso { background: color-mix(in srgb, var(--np-color) 86%, var(--surface)); }
+/* Sin fecha firme de cierre: la barra se va perdiendo hacia su final previsto. */
+:is(.np-barra, .np-cola).es-abierta { mask-image: linear-gradient(90deg, black 45%, transparent); }
 .np-barra.es-hecha { background: color-mix(in srgb, var(--border-strong) 52%, var(--surface)); }
 :is(.np-barra--paso, .np-fila--paso .np-fantasma, .np-fila--paso .np-cola) { top: calc(50% - 6px); height: 12px; }
 .np-barra.es-hito, .np-fantasma.es-hito { top: calc(50% - 7px); width: 14px !important; min-width: 0; height: 14px; border-radius: 4px; transform: translateX(-3px) rotate(45deg); }
@@ -349,6 +366,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-hoja { order: 1; }
   .np-plan { order: 2; }
   .np-notas { order: 3; max-height: none; overflow: visible; }
+  .np-puntos.np-notas { order: 1; max-height: none; }
   .np-hilos { display: none; }
   .np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) + var(--space-3)); }
   .np-leido { display: block; margin-top: var(--space-2); }

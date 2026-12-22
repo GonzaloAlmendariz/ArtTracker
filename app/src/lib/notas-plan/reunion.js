@@ -78,7 +78,7 @@ function decisionesDeNota(nota) {
 // primero: { cambios: [{ que, nombre, de, a }], notas, fin, corrida }.
 // `cambios` se lee con `rotuloDeCambio`, como lo que guarda una nota.
 const peso = (c) => (PESO[c.que] ?? 9) + (c.kind === 'micro' ? 0.5 : 0);
-const PESO = { fecha: 0, hecha: 1, llego: 2, decision: 3, riesgo: 4, espera: 5, pendiente: 6 };
+const PESO = { fecha: 0, hecha: 1, llego: 2, decision: 3, riesgo: 4, quizas: 4, sin_riesgo: 4, abierta: 4, espera: 5, pendiente: 6 };
 export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif }) {
   const antes = planEntonces(data, proyectoId, sesion);
   const cambios = [];
@@ -86,11 +86,11 @@ export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif }) {
   for (const x of antes.values()) {
     if (x.ahora.hecho && !x.hecho) cambios.push({ que: 'hecha', kind: x.kind, nombre: x.nombre });
     // Una micro que se corrió con su macro ya está dicha en la macro.
-    else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, nombre: x.nombre, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b) });
+    else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, nombre: x.nombre, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b), ...(x.motivo ? { motivo: x.motivo } : {}) });
   }
   const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sesion || n.fecha >= sesion.fecha));
   for (const n of sesion ? notas : []) {
-    for (const c of lista(n.plan)) if (['llego', 'riesgo', 'espera', 'pendiente'].includes(c.que)) cambios.push(c);
+    for (const c of lista(n.plan)) if (['llego', 'riesgo', 'sin_riesgo', 'quizas', 'espera', 'pendiente', 'abierta'].includes(c.que)) cambios.push(c);
     for (const texto of decisionesDeNota(n)) cambios.push({ que: 'decision', texto });
   }
   const macros = lista(data?.macros).filter((m) => m.proyectoId === proyectoId && m.fin);

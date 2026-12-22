@@ -33,6 +33,7 @@ const haceDias = (k) => `hace ${enDias(k)}`;
 export function estadoEnPalabras(f, { hoy }) {
   if (f.estado === 'hecha') return 'Terminada';
   if (f.quiza) return `Tal vez hasta el ${corta(f.quiza)}`;
+  if (f.sigue) return `Sigue hasta ${f.sigue}`;
   if (f.b < hoy) return `Vencida ${haceDias(hoy - f.b)}`;
   if (f.hito) return f.entrega ? 'Entrega al cliente' : '';
   return f.estado === 'curso' ? 'En marcha' : `Empieza el ${corta(f.a)}`;
@@ -55,11 +56,11 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
     const f = {
       id: t.id, tipo, kind: t.kind, ref: t.ref, n: t.n, a: t.a, b: t.b, a0, b0,
       corrida: t.b === b0 ? 0 : dif(b0, t.b), hito: Boolean(t.hito), quiza: t.quiza && t.quiza !== t.b ? t.quiza : null,
-      riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
+      sigue: (!t.hecho && t.abierta) || null, riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
       estado: t.hecho ? 'hecha' : t.a <= hoy || t.empezo ? 'curso' : 'vendra',
     };
     return {
-      ...f, dice: estadoEnPalabras(f, { hoy }), tarde: f.estado !== 'hecha' && f.b < hoy,
+      ...f, dice: estadoEnPalabras(f, { hoy }), tarde: f.estado !== 'hecha' && !f.sigue && f.b < hoy,
       reciente: Boolean(t.hecho && antes?.get(t.id) && !antes.get(t.id).hecho),
     };
   };
