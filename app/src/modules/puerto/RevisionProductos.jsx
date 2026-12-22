@@ -13,7 +13,7 @@ import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import TextoObservacion from '../../components/TextoObservacion.jsx';
 import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
-import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
+import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
@@ -207,10 +207,15 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
 
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
   const avisarPorCorreo = useCorreoDeDevolucion();
-  const vistoBueno = (item) => aplicarConDeshacer({
-    toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
-    mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno',
-  });
+  const correoDeVistoBueno = useCorreoDeVistoBueno();
+  const vistoBueno = (item) => {
+    let cancelarCorreo = null;
+    aplicarConDeshacer({
+      toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
+      mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: () => cancelarCorreo?.(),
+    });
+    cancelarCorreo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
+  };
   const entregado = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { estado: 'entregado' }), colecciones: ['proyectos', 'micros'],
     mensaje: `"${item.entregable.nombre}" quedó entregado`, uniqueID: 'revision-entregado',

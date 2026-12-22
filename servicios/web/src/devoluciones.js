@@ -1,9 +1,10 @@
-// Correo al devolver una entrega (22 dic 2026, pedido del dueño).
+// Correo al devolver una entrega o darle el visto bueno (22 dic 2026, pedido del dueño).
 //
-//   POST /api/devoluciones/correo { proyectoId, entregableId, ronda, solo? }
+//   POST /api/devoluciones/correo { proyectoId, entregableId, ronda, tipo?, solo? }
 //     → { ok, enviados: [nombre], faltan: [{ id, nombre }], porque }
 //
-// La app lo pide después de guardar la devolución. Las observaciones, el plazo
+// `tipo`: 'visto_bueno'; sin él, la devolución. La app lo pide después de
+// guardar. Las observaciones, el plazo
 // y a quién va se leen de lo guardado, nunca del pedido. `solo`: ids de quienes
 // faltaron, para reintentar sin repetirle el correo a los demás. Solo
 // coordinación con su sesión: el correo sale a su nombre.
@@ -11,7 +12,7 @@ import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { enviarPorGmail, POR_QUE_NO_SALIO } from './gmail.js';
 import { personaDelDueno, quienEs } from '../../../app/src/lib/identidad.js';
-import { correoDeDevolucion, devolucionVigente } from '../../../app/src/lib/correo-devolucion.js';
+import { correoDeDevolucion, correoDeVistoBueno, devolucionVigente, vistoBuenoVigente } from '../../../app/src/lib/correo-devolucion.js';
 import { rutaProducto } from '../../../app/src/lib/que-te-toca.js';
 
 const json = (cuerpo, estado = 200) => new Response(JSON.stringify(cuerpo), {
@@ -39,8 +40,9 @@ export async function rutaDevoluciones(request, env, usuario, ruta, { fetchImpl 
   const bucket = bucketDe(env);
   const leido = await leer(bucket);
   const datos = leido ? JSON.parse(leido.texto) : null;
-  const devolucion = devolucionVigente(datos, cuerpo?.proyectoId, cuerpo?.entregableId);
-  if (!devolucion || devolucion.ronda !== cuerpo.ronda) return falla(409, 'sin_devolver', 'Esa entrega ya no figura como devuelta.');
+  const esVistoBueno = cuerpo?.tipo === 'visto_bueno';
+  const devolucion = (esVistoBueno ? vistoBuenoVigente : devolucionVigente)(datos, cuerpo?.proyectoId, cuerpo?.entregableId);
+  if (!devolucion || devolucion.ronda !== cuerpo.ronda) return falla(409, 'sin_devolver', esVistoBueno ? 'Esa entrega ya no tiene visto bueno.' : 'Esa entrega ya no figura como devuelta.');
 
   // Quien entra con el enlace del dueño puede no estar atado a su persona.
   const yo = quienEs(datos, usuario).personaId ?? personaDelDueno(datos, [usuario.correo].filter(Boolean));
@@ -53,7 +55,7 @@ export async function rutaDevoluciones(request, env, usuario, ruta, { fetchImpl 
   const conCorreo = personas.filter((p) => p.correo);
   const sinCorreo = personas.filter((p) => !p.correo);
   const enlace = `${new URL(request.url).origin}/#${rutaProducto(devolucion.proyecto.id, devolucion.entregable.id)}`;
-  const correo = correoDeDevolucion({ ...devolucion, autor, enlace });
+  const correo = (esVistoBueno ? correoDeVistoBueno : correoDeDevolucion)({ ...devolucion, autor, enlace });
   const r = await enviarPorGmail(env, bucket, conCorreo.map((p) => ({ personaId: p.id, para: p.correo, ...correo })), fetchImpl ? { fetchImpl } : {});
   const enviados = new Set(r?.enviados ?? []);
   const nombres = (lista) => lista.map((p) => p.nombre).join(' y ');

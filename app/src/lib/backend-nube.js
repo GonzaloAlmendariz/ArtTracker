@@ -352,7 +352,7 @@ export function crearBackendNube({
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }
     },
-    // El correo a quien corrige una entrega devuelta (POST
+    // El correo a quien corrige una entrega devuelta o recibe el visto bueno (POST
     // /api/devoluciones/correo; servicios/web/src/devoluciones.js). Va después
     // de los guardados en curso: el servidor lee la devolución de lo guardado.
     // { ok, enviados: [nombre], faltan: [{ id, nombre }], porque } o { ok: false, codigo, error }; nunca lanza.
