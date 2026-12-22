@@ -150,8 +150,8 @@ export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = h
   return [nuevas, ...movidas, textoDeAlargue(alargue), pasada].filter(Boolean).join('. ');
 }
 
-export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
-  const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);
+export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', mensaje = '', observaciones = null, plazo = null, fecha }) => (d) => {
+  const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, mensaje, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);
   if (devuelto === d) return d;
   const entregable = devuelto.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
   const rondas = entregable?.rondas ?? [];

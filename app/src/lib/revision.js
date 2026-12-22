@@ -19,6 +19,7 @@ import { esOficial } from './cronograma-oficial.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { normalizarArchivo } from './drive-versiones.js';
 import { normalizarAdjuntos } from './adjuntos.js';
+import { MAX_DETALLE, MAX_MENSAJE } from './devolucion.js';
 import { normalizarPautaMarcada } from './pautas-revision.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
@@ -112,13 +113,13 @@ export function plazoCorreccionPorDefecto(fecha, feriados = null) {
 
 const CAMPOS_RONDA = Object.freeze([
   'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',
-  'llegoSinHora', 'observaciones', 'archivo', 'pauta', 'cambios', 'adjuntos',
+  'llegoSinHora', 'observaciones', 'mensaje', 'archivo', 'pauta', 'cambios', 'adjuntos',
 ]);
 // Lo que trae una versión, en palabras de quien la envía (tanda 11).
 export const MAX_TEXTO_CAMBIOS = 1000;
-// Tope de una observación; el editor no deja escribir más.
+// Tope de una observación guardada; el editor pone uno menor al enunciado.
 export const MAX_TEXTO_OBSERVADO = 2000;
-const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'estado']);
+const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'detalle', 'estado']);
 
 // Normaliza las rondas guardadas: numeradas en orden, con fechas válidas.
 export function normalizarRondas(valor) {
@@ -138,6 +139,8 @@ export function normalizarRondas(valor) {
       // Registrada después, con el día en que llegó pero sin su hora.
       ...(r.llegoSinHora ? { llegoSinHora: true } : {}),
       ...(Array.isArray(r.observaciones) && r.observaciones.length ? { observaciones: normalizarObservaciones(r.observaciones) } : {}),
+      // El saludo o comentario general que acompaña la lista (lib/devolucion.js).
+      ...(texto(r.mensaje, MAX_MENSAJE) ? { mensaje: texto(r.mensaje, MAX_MENSAJE) } : {}),
       // El archivo de Drive que se envió (tanda 5, lib/drive-versiones.js).
       ...(normalizarArchivo(r.archivo) ? { archivo: normalizarArchivo(r.archivo) } : {}),
       // Archivos subidos por la app con esta versión (lib/adjuntos.js).
@@ -154,31 +157,18 @@ export function normalizarObservaciones(valor) {
     .map((o, i) => conservarDesconocidos(o, CAMPOS_OBSERVACION, {
       id: typeof o?.id === 'string' && o.id ? o.id : `o${i + 1}`,
       texto: texto(o?.texto, MAX_TEXTO_OBSERVADO),
+      ...(texto(o?.detalle, MAX_DETALLE) ? { detalle: texto(o.detalle, MAX_DETALLE) } : {}),
       estado: ESTADOS_OBSERVACION.includes(o?.estado) ? o.estado : 'pendiente',
     }))
     .filter((o) => o.texto)
     .slice(0, 50);
 }
 
-// Un texto de varias líneas, una observación por línea y sin su viñeta. También
-// reparte lo que se pega en el editor al devolver.
-export const lineasDeObservaciones = (valor) => String(valor ?? '')
+// Un texto de varias líneas, una observación por línea y sin su viñeta.
+const lineasDeObservaciones = (valor) => String(valor ?? '')
   .split(/\r?\n|\r/)
   .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
   .filter(Boolean);
-
-// Un párrafo más largo que el tope, partido en un espacio.
-export function partirObservacion(valor) {
-  const partes = [];
-  let resto = valor;
-  while (resto.length > MAX_TEXTO_OBSERVADO) {
-    const espacio = resto.lastIndexOf(' ', MAX_TEXTO_OBSERVADO);
-    const corte = espacio > 0 ? espacio : MAX_TEXTO_OBSERVADO;
-    partes.push(resto.slice(0, corte));
-    resto = resto.slice(corte).trimStart();
-  }
-  return [...partes, resto];
-}
 
 // Un comentario escrito de corrido, como una observación por línea (rondas
 // anteriores a la lista): se muestra, pero no se marca.
@@ -199,6 +189,7 @@ export function observacionesAVerificar(entregable) {
     ronda: devuelta.n,
     plazo: devuelta.plazoCorreccion,
     devueltaEn: devuelta.cerradaEn,
+    mensaje: devuelta.mensaje ?? '',
     observaciones: marcables ? devuelta.observaciones : observacionesDeTexto(devuelta.comentarios),
     soloLectura: !marcables,
   };

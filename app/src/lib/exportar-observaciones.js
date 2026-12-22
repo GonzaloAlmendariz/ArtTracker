@@ -75,7 +75,7 @@ export function tablaDeObservaciones(data, { proyecto, entregable, ronda = null,
       case 'numero': return String(i + 1);
       case 'punto': return o.puntoNombre || SIN_PUNTO;
       case 'ubicacion': return texto(o.ubicacion);
-      case 'observacion': return o.texto;
+      case 'observacion': return o.detalle ? `${o.texto}\n${o.detalle}` : o.texto;
       case 'estado': return ESTADO[o.estado] ?? 'Pendiente';
       case 'ronda': return String(valores.ronda);
       case 'fecha': return valores.fecha;
@@ -120,6 +120,6 @@ export const comoHtml = (tabla) => [
   ...tabla.encabezado.map((l, i) => (i === 0 ? `<p><strong>${html(l)}</strong></p>` : `<p>${html(l)}</p>`)),
   '<table border="1" cellpadding="4" style="border-collapse:collapse">',
   `<thead><tr>${tabla.columnas.map((c) => `<th>${html(c)}</th>`).join('')}</tr></thead>`,
-  `<tbody>${tabla.filas.map((f) => `<tr>${f.map((v) => `<td>${html(v)}</td>`).join('')}</tr>`).join('')}</tbody>`,
+  `<tbody>${tabla.filas.map((f) => `<tr>${f.map((v) => `<td>${html(v).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</tbody>`,
   '</table>',
 ].join('');

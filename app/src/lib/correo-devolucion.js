@@ -4,8 +4,9 @@
 // (dueño, 22 dic: «mucho más sencillo ya que estamos describiendo todo en los
 // comentarios»). Sale del
 // Gmail de coordinación (servicios/web/src/devoluciones.js). Sin React.
-import { colorSeguro, escapar, hojaDeFecha, marcoDeCorreo } from './correo-html.js';
+import { colorSeguro, diaDe, escapar, hojaDeFecha, marcoDeCorreo } from './correo-html.js';
 import { responsablesDeEntregable } from './domain.js';
+import { enlaceNuevoEnGoogleCalendar } from './google-calendar.js';
 import { fechaLlana } from './novedades.js';
 import { cicloDe, observacionesAVerificar } from './revision.js';
 
@@ -32,17 +33,52 @@ export function devolucionVigente(datos, proyectoId, entregableId) {
   };
 }
 
+// En qué va la entrega: lo hecho con su visto, lo de ahora resaltado.
+const PASOS = ['Enviada', 'Observaciones', 'Nueva versión', 'Visto bueno'];
+const AHORA = 1;
+const recorrido = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:20px 0 22px;table-layout:fixed"><tr>${PASOS.map((paso, i) => {
+  const [fondo, tinta] = i < AHORA ? ['#CFE3DA', '#134E4A'] : i === AHORA ? ['#134E4A', '#FFFFFF'] : ['#EDF2EF', '#5B6B66'];
+  return `<td align="center" valign="top" style="font-size:12px;line-height:16px;color:${i === AHORA ? '#134E4A' : '#5B6B66'};font-weight:${i === AHORA ? 700 : 400}"><div style="width:26px;height:26px;line-height:26px;border-radius:13px;margin:0 auto 6px;background:${fondo};color:${tinta};font-size:13px;font-weight:700">${i < AHORA ? '&#10003;&#65038;' : i + 1}</div>${paso}</td>`;
+}).join('')}</tr></table>`;
+
 // → { asunto, texto, html }
-export function correoDeDevolucion({ proyecto, entregable, plazo, observaciones, autor = null, enlace }) {
+export function correoDeDevolucion({ proyecto, entregable, ronda, plazo, observaciones, autor = null, enlace }) {
   const nombre = entregable.nombre || 'Entrega';
-  const cuando = plazo ? `para el ${fechaLlana(plazo)}` : '';
-  const asunto = [`Observaciones: ${nombre}`, cuando].filter(Boolean).join(', ');
+  const cuando = plazo ? `para el ${diaDe(plazo)} ${fechaLlana(plazo)}` : '';
+  const asunto = [`Observaciones: ${nombre}`, plazo ? `para el ${fechaLlana(plazo)}` : ''].filter(Boolean).join(', ');
   const cuantas = observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`;
-  const frase = `${autor ? `${autor} dejó ${cuantas}` : `Hay ${cuantas}`}${cuando ? `, por corregir ${cuando}` : ''}.`;
-  const texto = [`${nombre} (${proyecto.nombre})`, frase, '', `Ver las observaciones: ${enlace}`, ''].join('\n');
-  const cuerpo = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 24px"><tr>
-${plazo ? `<td width="68" valign="top">${hojaDeFecha(plazo)}</td><td width="18"></td>` : ''}
-<td valign="middle"><div style="font-size:19px;line-height:25px;font-weight:700;color:#1F2A27">${escapar(nombre)}</div><div style="font-size:14px;line-height:20px;color:#5B6B66;margin-top:3px"><span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${colorSeguro(proyecto.color)};margin-right:7px"></span>${escapar(proyecto.nombre)}</div></td>
-</tr></table><div style="margin:0 0 24px;font-size:15px;line-height:23px;color:#1F2A27">${escapar(frase)}</div>`;
-  return { asunto, texto, html: marcoDeCorreo({ asunto, etiqueta: 'Entrega devuelta', cuerpo, boton: 'Ver las observaciones', enlace }) };
+  const titular = autor ? `${autor} dejó ${cuantas}` : `Hay ${cuantas}`;
+  const entregar = `${enlace}${enlace.includes('?') ? '&' : '?'}enviar=1`;
+  const calendario = plazo ? enlaceNuevoEnGoogleCalendar({
+    titulo: `Entregar: ${nombre}`, fecha: plazo, todoElDia: true, descripcion: `${proyecto.nombre}\n${enlace}`,
+  }) : null;
+  const pie = 'Las dudas se pueden responder en este mismo correo.';
+  const texto = [
+    `${nombre} (${proyecto.nombre}, versión ${ronda})`,
+    `${titular}${cuando ? `, por corregir ${cuando}` : ''}.`,
+    '',
+    `Ver las observaciones: ${enlace}`,
+    `Enviar versión corregida: ${entregar}`,
+    ...(calendario ? [`Agregar al calendario: ${calendario}`] : []),
+    '',
+    pie,
+    '',
+  ].join('\n');
+  const cuerpo = `<div style="font-size:14px;line-height:20px;color:#5B6B66"><span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${colorSeguro(proyecto.color)};margin-right:7px"></span>${escapar(proyecto.nombre)}, versión ${ronda}</div>
+<div style="font-size:22px;line-height:29px;font-weight:700;color:#1F2A27;margin-top:4px">${escapar(nombre)}</div>
+${recorrido}
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 20px;background:#F1F6F3;border-radius:12px;border-collapse:separate"><tr>
+${plazo ? `<td width="68" style="padding:16px 0 16px 16px">${hojaDeFecha(plazo)}</td>` : ''}
+<td valign="middle" style="padding:16px"><div style="font-size:16px;line-height:22px;font-weight:700;color:#1F2A27">${escapar(titular)}</div>${cuando ? `<div style="font-size:14px;line-height:20px;color:#3D4B46;margin-top:2px">Por corregir ${cuando}</div><a href="${escapar(calendario)}" style="display:inline-block;margin-top:6px;font-size:14px;line-height:20px;font-weight:600;color:#134E4A;text-decoration:none">Agregar al calendario &#8250;</a>` : ''}</td>
+</tr></table>`;
+  return {
+    asunto,
+    texto,
+    html: marcoDeCorreo({
+      asunto, etiqueta: 'Entrega devuelta', cuerpo, boton: 'Ver las observaciones', enlace,
+      previo: `${titular}${cuando ? `, por corregir ${cuando}` : ''}.`,
+      segundo: { boton: 'Enviar versión corregida', enlace: entregar },
+      pie,
+    }),
+  };
 }
