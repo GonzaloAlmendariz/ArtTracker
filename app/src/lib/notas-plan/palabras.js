@@ -47,6 +47,9 @@ const ABR = {
   mañana: 'manana',
   año: 'ano',
   d: 'de',
+  dl: 'del',
+  pal: 'para el',
+  aver: 'a ver',
 };
 const CLAVE = [
   ...'lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana semanas manana proxima codificacion presentacion revision limpieza informe graficos tablas cuestionario problema respuesta aprobacion confirmacion autorizacion todavia pendiente reunion responsable'.split(

@@ -11,7 +11,7 @@ import { crearBuscador, palabrasDeActividades } from './actividades.js';
 import { crearCalendario, dia } from './dias.js';
 import { crearPersonas, nombresSueltos } from './personas.js';
 import { conLoDeLaReunion } from './en-reunion.js';
-import { comoSeDice } from './habla.js';
+import { comoSeDice, SE_CORRIGE } from './habla.js';
 import { crearFechas, DL, DS, ME, NN, num, mesN, ds } from './fechas-dichas.js';
 
 const TIEMPO =
@@ -42,7 +42,17 @@ const CONEC =
 // Con estos verbos la fecha es de la actividad; "yo la reviso el 4" es otra cosa.
 const MUEVE_ACTIVIDAD = new Set([...GR.fin, ...GR.ini, ...GR.mas, ...GR.menos, ...GR.mov, ...GR.nec, 'hacer', 'armar', 'preparar', 'elaborar', 'realizar', 'redactar', 'tener', 'sacar', 'presentar', 'estar', 'enviar', 'mandar', 'llegar', 'poder', 'deber']);
 const DUDA =
-  /\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi|mas o menos|aproximadamente|aprox)\b|\b(?:como|calculo) (?:para|por) el\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\bsi (?:todo|nada)\b|\btentativ[oa](?:mente)?\b/;
+  /\bpuede ser (?:el|para|que|a)\b|\b(?:esta|estan) viendo\b.*\bsi\b|\bno es (?:nada )?(?:seguro|oficial)\b|\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi|mas o menos|aproximadamente|aprox)\b|\b(?:como|calculo) (?:para|por) el\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\bsi (?:todo|nada)\b|\btentativ[oa](?:mente)?\b/;
+
+// El paso del plan que nombra cada verbo.
+const PASO_DE = { revisar: 'revision', validar: 'validacion', enviar: 'envio', mandar: 'envio', presentar: 'presentacion' };
+const aEq0 = (t) => /^aviso\s+a\s+[a-zñ]+/.test(t);
+const lovDe = (t) => /\b(?:lo|la|los|las)\s+[a-zñ]+/.test(t);
+const NO_ENCARGO = /^(?:Estar|Soltar|Ver (?:just|la de|el de)|Preguntar si|Pedir seguro)(?=\s|$|[a-z])/;
+// Lo que se acuerda sin decir "acordamos": "se acepta 5% de error", "va sin anexos".
+const ACUERDO =
+  /^\s*[-*•]?\s*sin\s+(?!fechas?|novedad|cambios?|respuesta|noticias|problemas?|riesgo|mover|falta|embargo|duda|confirmar|responder)[a-zñ]{4,}|\bse\s+(?:acepta|elimina|excluye|incluye|usa|aplica|encuesta|entrevista|permite|descarta|descarto|quita|omite)n?\b|\bvan?\s+(?:sin\s+[a-zñ]{4,}|presencial|virtual|telefonic|en\s+(?:linea|papel|tablet|word|excel)|por\s+(?:telefono|correo|whatsapp))|[,\s](?:decidido|acordado)\s*[.!]?\s*$|\b(?:lo|la|los|las)\s+(?:eliminamos|excluimos|sacamos|quitamos|incluimos|recodificamos)\b|\bacept(?:o|aron)\s+que\b/;
+const TITULO_ACUERDOS = /^\s*[-*•]*\s*(?:acuerdos?|decision(?:es)?|acordado)(?:\s+(?:con|de)\s+[a-zñ ]{2,30})?\s*:?\s*$/;
 
 // Un renglón con el nombre del proyecto cambia de proyecto, como en el
 // reporte del día: "Encuesta 2026:" y debajo lo que pasó.
@@ -52,7 +62,7 @@ export function tramos(texto, base, proyectos) {
   let i = 0;
   for (const l of texto.split(/(?<=\n)/)) {
     const m = l.match(/^[ \t]*(?:[-*•#]+[ \t]+)?([^\s:][^:\n]{0,80}?)[ \t]*(:|\n|$)/);
-    const otro = m && proyectos.find((p) => p.alias.includes(nor(m[1])));
+    const otro = m && proyectos.find((p) => p.alias.includes(nor(m[1])) || p.apodos?.includes(nor(m[1])));
     // La última línea sin dos puntos puede estar a medio escribir.
     if (otro && (m[2] || r.length)) {
       pid = otro.id;
@@ -87,7 +97,14 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
     }
     return vocabulario.get(p.t);
   };
-  const acts = (z, s) => buscar(z, s.t, hoy);
+  // "El borrador de la estructura…, el de las tablas": el segundo también es un borrador.
+  const elDe = (a, antes, s) => {
+    const paso = /\b(?:el|la|los|las)\s+del?\s+(?:(?:el|la|los|las)\s+)?$/.test(antes) && [...antes.matchAll(/\b(borrador|revision|envio|avance|entrega final)(?:es|s)?\b/g)].at(-1)?.[1];
+    const dicho = a.dicho ?? '';
+    const suyo = paso && s.t.filter((x) => x.madre === (a.t.madre ?? a.t.id) && nor(x.n).startsWith(paso)).sort((x, y) => comun(y.n, dicho) - comun(x.n, dicho))[0];
+    return suyo ? { ...a, t: suyo } : a;
+  };
+  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema);
   const verbos = (z) =>
     [...z.matchAll(/(?<!\d)[a-zñ]+/g)]
       .map((m) => ({ w: m[0], i: m.index, l: m[0].length, f: formas(m[0]) }))
@@ -150,8 +167,12 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       pon = (i, l, k, v, mas) => {
         if (l > 0 && libre(i, l)) r.push({ i, k, v, ...mas, l, o: o + m[i], fin: o + m[i + l - 1] + 1 });
       };
-    for (const q of gentes(p, z)) if (!q.yo) pon(q.i, q.l, 'per', q.n);
-    for (const q of acts(z, s)) pon(q.i, q.l, 'act', q.t.id);
+    const enPlan = acts(z, s);
+    const gente = gentes(p, z).filter((q) => !q.yo);
+    // "Los comentarios de la DAC" es un paso del plan, aunque nombre a la DAC.
+    for (const q of enPlan) if (gente.some((g) => g.i > q.i && g.i + g.l <= q.i + q.l)) pon(q.i, q.l, 'act', q.t.id);
+    for (const q of gente) pon(q.i, q.l, 'per', q.n);
+    for (const q of enPlan) pon(q.i, q.l, 'act', q.t.id);
     const fs = fechas(z);
     for (const q of fs) if (!q.nula) pon(q.i, q.l, 'fec', q.v, { f: q });
     for (const q of durs(z, fs)) pon(q.i, q.l, 'dur', q);
@@ -205,7 +226,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           continue;
         }
         const entre = f.slice(u.i + u.l, v.i),
-          c = cs.filter((c) => c.i >= u.i + u.l && c.i + c.l <= v.i).at(-1);
+          entreellos = cs.filter((c) => c.i >= u.i + u.l && c.i + c.l <= v.i),
+          // "…, porque el 11 y el 12 los colegios": se corta en "porque".
+          c = entreellos.find((c) => /porque|ya que|debido/.test(c.t)) ?? entreellos.at(-1);
         if (c) cortes.add(c.i + (/^,?$/.test(c.t) || c.t === '-' ? c.l : f.slice(c.i).match(/^[\s,]*/)[0].length));
         else if (
           (!/\b(?:que|si|como|quien|cuando|donde|en|a)\s+(?:[a-zñ]+\s+){0,5}$/.test(entre) &&
@@ -239,6 +262,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         const sg = cs.find((q) => q.i > c.i)?.i ?? f.length,
           t = f.slice(c.i + c.l, sg),
           an = f.slice(0, c.i);
+        if (/^,?$/.test(c.t) && acts(an, s).length && acts(t, s)[0]?.i < 5 && /\b(?:terminad|cerrad|enviad|entregad|aprobad|list)[oa]s?\s*$/.test(an)) cortes.add(c.i + c.l);
         if (vs.some((v) => v.i >= c.i && v.i < sg)) continue;
         // "…, entonces la limpieza y el informe también": sin verbo propio.
         if (
@@ -335,19 +359,22 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
     return r;
   }
 
-  function leer(p0, texto, s = p0, o = 0) {
+  // `tema`: la actividad de la que ya se venía hablando.
+  function leer(p0, texto, s = p0, o = 0, tema = null) {
     const p = conGente(p0, texto);
     const { z, m, texto: dicho } = comoSeDice(llano(texto, propios(p)), texto, deQuienes(p)),
       r = [],
       or = (a, b) => texto.slice(m[a], b > a ? m[b - 1] + 1 : m[a]);
-    let ult = null,
+    let ult = tema && { t: tema },
       fu0 = null,
       prev = null,
       cond = false,
       tras = false,
       ora = -1,
       fin = false,
-      ue = null;
+      ue = null,
+      negada = null,
+      acuerdos = false;
     const L = ideas(p, z, s);
     for (const id of L) {
       if (fin) break;
@@ -357,8 +384,14 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         fu0 = null;
         continue;
       }
-      const t = id.t,
+      const corrige = id.t.includes(SE_CORRIGE);
+      const t = corrige ? id.t.replaceAll(SE_CORRIGE, ' ') : id.t,
         A = id.a;
+      // "No, perdón": lo que se acaba de decir no va.
+      if (corrige) {
+        const k = r.findLastIndex((x) => /^(?:fin|ini|mover|resp|hecho|quiza|riesgo|pend|espera)$/.test(x.op.o));
+        if (k >= 0) r.splice(k, 1);
+      }
       if (id.ora !== ora) {
         ora = id.ora;
         prev = null;
@@ -375,7 +408,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       const ge = gentes(p, t),
         nombra = (w) => ge.some((g) => g.x.split(' ').includes(w)),
-        ac = acts(t, s),
+        ac = acts(t, s, ult?.t).map((a) => elDe({ ...a, dicho: t.slice(a.i, a.i + a.l) }, z.slice(0, id.a + a.i), s)),
         vs = verbos(t).filter((v) => !ac.some((a) => v.i >= a.i && v.i < a.i + a.l && !v.f.some((x) => x.t === 'i'))),
         V = (g, ts) =>
           vs.find((v) => v.f.some((x) => (g instanceof Set ? g.has(x.v) : g === x.v) && (!ts || ts.includes(x.t)))),
@@ -387,7 +420,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         );
       const suj = ge.filter((g) => !PREP.test(t.slice(0, g.i)) || g.yo),
         // "la hace Rosa, no Bruno": a quien se descarta no se le asigna nada.
-        eqs = suj.filter((g) => g.eq && !/\b(?:no|en (?:vez|lugar) de)\s+$/.test(t.slice(0, g.i))),
+        eqs = suj.filter((g) => g.eq && !/\b(?:no|en (?:vez|lugar) de)\s+$/.test(t.slice(0, g.i)) && !/^\s+no\s+(?:me|nos|te)\b/.test(t.slice(g.i + g.l))),
         // "yo la reviso el martes" es lo que haré, aunque "reviso" sin tilde también sea pasado.
         yoAhora = ge.some((g) => g.yo) && vs.some((v) => v.f.some((x) => x.t === 'y')),
         pas0 =
@@ -407,7 +440,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         porEmpezar = (ac.at(-1) || ult)?.t.a > hoy && !acento && vs.every((v) => GR.quieto.has(v.f[0].v) || !v.f.some((x) => x.t === 'a'));
       const fs0 = fechas(t, {
           // Si se habla de cuándo empieza, el mes sale de su inicio.
-          cerca: (V(GR.ini) && !V(GR.fin) ? enElDia?.t.a : null) ?? enElDia?.t.b,
+          cerca: ((V(GR.ini) && !V(GR.fin)) || (negada?.o === 'ini' && !ac.length) ? enElDia?.t.a : null) ?? enElDia?.t.b,
           pas:
             pas0 &&
             !porEmpezar &&
@@ -483,6 +516,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
             t.slice(0, listo.index + listo[0].length - listo[0].trimStart().split(/\s+/).at(-1).length),
           ) &&
           !/\blist[a]\s+de\b/.test(t) &&
+          // "El trabajo de campo completo" es todo el campo, no que ya terminó.
+          !(/^\s*complet[oa]s?$/.test(listo[0]) && vs.some((v) => conjug(v) && !v.f.every((x) => x.t === 'd'))) &&
           !((k) =>
             k &&
             k.i + k.l <= listo.index + 1 &&
@@ -493,6 +528,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         sigIni = m[A],
         finIdea = m[id.b - 1] + 1;
       const add = (op, v, f) => {
+        const suya = op.t && s.t.find((x) => x.id === op.t);
+        // Lo que el plan ya dice no es un cambio.
+        if (suya && ((op.o === 'hecho' && suya.hecho) || (op.o === 'resp' && String([].concat(op.r)) === String([].concat(suya.rs ?? suya.r ?? []))))) return add({ o: 'sobre', t: op.t, ya: 1 }, v);
         const q = {
           op,
           ini: o + sigIni,
@@ -501,6 +539,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           v: marca(v),
           f: f && { v: f.v, i: m[A + f.i] - sigIni, l: m[A + f.i + f.l - 1] + 1 - m[A + f.i] },
         };
+        // "Va a estar con otra cosa", "la va a soltar": cuenta algo, no encarga nada.
+        if (op.o === 'pend' && NO_ENCARGO.test(op.q)) return q;
         if (duda && /^(fin|ini|mover)$/.test(op.o))
           q.op =
             op.o === 'mover' && !op.k ? { o: 'riesgo', t: op.t } : { o: 'quiza', t: op.t, k: op.k, v: op.v, c: op.o };
@@ -533,7 +573,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
             .replace(pa ? /^$/ : /[()\s]+$/, '')
             .replace(/^(?:que|por|sobre|lo de|de|recien|recién)\s+/i, '')
             .replace(/^(?:la|el|los|las|una?|su|sus)\s+/i, '')
-            .replace(/[\s,]+(?:y|e|para|a|el|recien|recién|de|con)$/i, ''),
+            .replace(/[\s,]+(?:y|e|para|a|el|recien|recién|de|con)$/i, '')
+            .replace(/^(?:todav[ií]a|a[uú]n|ya|sigue|siguen)$/i, ''),
         );
       };
       // "Falta revisarla", "yo la reviso": se guarda con su nombre, "Revisar la base".
@@ -584,6 +625,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         infW = inf0 && t1.slice(inf0[0].length).match(/^[a-zñ]+/)?.[0],
         infF = infW && formas(infW).find((x) => x.t === 'i'),
         infV = infF && { i: inf0[0].length, l: infW.length, w: infW, f: [infF] };
+      // "…, porque el 11 y el 12 los colegios están con la matrícula": es la razón.
+      if (/^\s*(?:porque|ya que|pues|debido a que)\b/.test(t) && fe && !act && !du && mira.some((w) => !TIEMPO.test(w) && !nombra(w)) && !/\b(?:lo|la|los|las)\s+[a-zñ]+(?:mos|ré|re|o)\b/.test(t)) continue;
       if (preg) {
         for (const a of ac) add({ o: 'sobre', t: a.t.id });
         if (ac[0]) ult = ac[0];
@@ -636,7 +679,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       }
       q = t.match(
-        /\b(?:problemas?|en riesgo|riesgo de|muy just[oa]s|just[oa]s con|con las justas|ajustad[oa]s?|apretad[oa]s?|complicad[oa]s?|se (?:(?:le|nos|me|les) )?(?:complican?|complico|complicaron|esta complicando)|preocupan?|preocupad[oa]s?|peligran?|en el aire|dificil|va(?:n|mos)? (?:muy )?lent[oa]s?|(?:va|van|vamos|esta|estan|estamos) (?:muy )?(?:atrasad|retrasad)[oa]s?|se cayo|se cayeron|se cae|mas tiempo(?: de lo| del)?|mas de lo (?:previsto|pensado|esperado))\b|\bpued[ea]n?\s+(?:atrasar|retrasar|demorar|complicar|alargar)(?:se)?\b|\bno\s+(?:creo que\s+|creemos que\s+|se si\s+)?(?:nos\s+)?(?:va\s+a\s+|van\s+a\s+|vamos\s+a\s+)?(?:alcanz|lleg|dan? (?:el )?tiempo)[a-z]*/,
+        /\b(?:problemas?|en riesgo|riesgo de|muy just[oa]s|just[oa]s con|con las justas|ajustad[oa]s?|apretad[oa]s?|complicad[oa]s?|se (?:(?:le|nos|me|les) )?(?:complican?|complico|complicaron|esta complicando)|preocupan?|preocupad[oa]s?|peligran?|en el aire|dificil|va(?:n|mos)? (?:muy )?lent[oa]s?|(?:va|van|vamos|esta|estan|estamos) (?:muy )?(?:atrasad|retrasad)[oa]s?|floj[oa]s?|(?:lo|la|los|las) veo (?:muy )?(?:just|dificil|complicad|verde)[a-z]*|no (?:lo|la|los|las) veo (?:muy )?(?:segur|clar)[a-z]*|se cayo|se cayeron|se cae|mas tiempo(?: de lo| del)?|mas de lo (?:previsto|pensado|esperado))\b|\bpued[ea]n?\s+(?:atrasar|retrasar|demorar|complicar|alargar)(?:se)?\b|\bno\s+(?:creo que\s+|creemos que\s+|se si\s+)?(?:nos\s+)?(?:va\s+a\s+|van\s+a\s+|vamos\s+a\s+)?(?:alcanz|lleg|dan? (?:el )?tiempo)[a-z]*/,
       );
       // "No llegamos al 25": la actividad que termina ese día.
       const seAcaba = !act && fe && ((x) => x && { t: x })(s.t.find((x) => !x.hecho && !x.madre && x.b >= hoy && dia(x.b).getUTCDate() === dia(fe.v0).getUTCDate()));
@@ -654,7 +697,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         // "No llega la base de Rosa" es una espera, no un riesgo.
         const esEspera = !act && ((/^no\s/.test(q[0]) && ge.some((g) => !g.eq)) || (/^no.*\blleg/.test(q[0]) && ext));
         if (!esEspera) {
-          add({ o: 'riesgo', t: x.t.id }, { i: q.index, l: q[0].length });
+          add({ o: 'riesgo', t: x.t.id }, { i: q.index, l: q[0].length }).noLlega = /^no\s/.test(q[0]);
           ult = { t: x.t };
           prev = null;
           continue;
@@ -733,11 +776,11 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         k =
           act &&
           !vc.length &&
-          !fe &&
+          (!fe || fe.v0 <= hoy) &&
           t
             .slice(act.i + act.l)
             .match(
-              /^(?:\s+(?:final|finales|completa|completas|completo|codificada|limpia|preliminar(?:es)?))?\s*(?::|\s)\s*(?:ya\s+)?((?:entregad|aprobad|cerrad|terminad|completad|finalizad|culminad|publicad)[oa]s?)\b(?!\s+parcial)/,
+              /^(?:\s+(?:final|finales|completa|completas|completo|codificada|limpia|preliminar(?:es)?))?\s*(?::|\s)\s*(?:ya\s+)?((?:entregad|enviad|aprobad|cerrad|terminad|completad|finalizad|culminad|publicad)[oa]s?)\b(?!\s+parcial)/,
             );
         if (
           k &&
@@ -745,7 +788,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           /^\s*(?:(?:el|la|los|las)\s+)?$/.test(re.slice(0, act.i - cab)) &&
           !compuesta(act)
         ) {
-          add({ o: 'hecho', t: act.t.id }, { i: act.i + act.l + k[0].length - k[1].length, l: k[1].length });
+          add({ o: 'hecho', t: act.t.id, ...(fe ? { v: fe.v0 } : {}) }, { i: act.i + act.l + k[0].length - k[1].length, l: k[1].length }, fe);
           ult = act;
           prev = null;
           continue;
@@ -803,6 +846,16 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         if (k && formas(k[1]).some((x) => x.t === 'i')) {
           pd(inf(t, cab + 4, txt(cab + 4, t.length)), { i: cab + 4, l: k[1].length });
           continue;
+        }
+        // "- Rita: carta de agradecimiento", "- Samuel: pedirle el diccionario".
+        if (eq && !fe && !act && eqTodos.length === 1 && eq.i <= cab + 1 && /^\s*[-*•]/.test(t) && !/\?/.test(t)) {
+          const m1 = t.slice(eq.i + eq.l).match(/^\s*:\s*(?=([a-zñ]{4,}))/);
+          const inf1 = m1 && formas(m1[1]).some((x) => x.t === 'i');
+          const w = m1 && (inf1 || (!vs.some((v) => v.i < eq.i + eq.l + m1[0].length + 12 && conjug(v)) && !/^(?:sin|vacaciones|bien|enferm|libre|permiso|nada)/.test(m1[1]))) && txt(eq.i + eq.l + m1[0].length, t.length);
+          if (w && w.split(' ').length > 1) {
+            pd(w.replace(/^(\S+?[aei]r)(?:le|les|me|nos)\b/, '$1'), { i: eq.i, l: eq.l }, eq.n);
+            continue;
+          }
         }
         if (eq && !vc.length && fe && eqTodos.length === 1 && !cae(s.p, 1)) {
           const a = eq.i + eq.l,
@@ -887,7 +940,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         const k0 = q.index + q[0].length,
           n0 = /^al final/.test(q[0]) ? q.index + 8 : k0,
           sub = leer(p, or(A + k0, id.b), s, 0).filter(
-            (x) => /^(fin|ini|mover|resp)$/.test(x.op.o) || (x.op.o === 'pend' && x.op.r),
+            (x) => /^(fin|ini|mover|resp)$/.test(x.op.o) || x.op.ya || (x.op.o === 'pend' && x.op.r),
           ),
           sg = L[L.indexOf(id) + 1];
         if (sub.length && !/^al final/.test(q[0])) {
@@ -926,6 +979,48 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       }
 
+      if (TITULO_ACUERDOS.test(t)) {
+        acuerdos = true;
+        continue;
+      }
+      if (acuerdos && !/^\s*[-*•]/.test(z.slice(ora))) acuerdos = false;
+      const suma = !fe && !du && !preg && (ACUERDO.test(t) || (acuerdos && !ac.length)) && !/\bsi\s|\?|\bno se si\b/.test(t) && que(0, t.length);
+      if (suma && suma.length > 5) {
+        const k = t.match(ACUERDO);
+        add({ o: 'dec', id: 'd' + (o + A), q: suma.replace(/,?\s*(?:decidido|acordado)$/i, '') }, k && { i: k.index + (k[0].length - k[0].trimStart().length), l: k[0].trim().length });
+        if (tar) ult = tar;
+        prev = null;
+        continue;
+      }
+      // "Hay que comprar chalecos, los necesitamos el 4", "…, Bruno se encarga".
+      {
+        const y = r.at(-1);
+        if (y?.op.o === 'pend' && y.ora === id.ora && !ac.length) {
+          const mio = /\b(?:lo|la|los|las)\s+(?:hago|hare|veo)\s+yo\b|\byo\s+(?:lo|la|los|las)\s+(?:hago|hare|veo)\b/.test(t);
+          const suyo = !y.op.r && eqs.length === 1 && /\bse\s+(?:encarga|ocupa)\b/.test(t) && !/\bse\s+(?:encarga|ocupa)\s+de\b/.test(t);
+          if (mio || suyo || (fe && /\b(?:lo|la|los|las)\s+(?:necesit|requer|usar?|quer)[a-z]*\b/.test(t))) {
+            if (mio || suyo) y.op.r = mio ? yo : eq.n;
+            if (fe) y.op.v = fe.v;
+            y.fin = o + finIdea;
+            continue;
+          }
+        }
+      }
+      // "Yo reviso el libro de códigos el 6": ese paso ya está en el plan.
+      if (fe && !preg && !du && (act || ult)) {
+        const v = vs.find((x) => !nega(x) && PASO_DE[x.f[0].v] && x.f.some((f) => /^[pfyi]/.test(f.t)));
+        const de = v && (act || (lovDe(t) ? ult : null))?.t;
+        const quien = eqs.length === 1 ? eq.n : yo;
+        const paso = de && !fe.pas && s.t
+          .filter((x) => x.madre && x.madre === (de.madre ?? de.id) && !x.hecho && nor(x.n).startsWith(PASO_DE[v.f[0].v]) && [].concat(x.rs ?? x.r ?? []).includes(quien))
+          .sort((a, b) => comun(b.n, t) - comun(a.n, t))[0];
+        if (paso) {
+          add({ o: 'fin', t: paso.id, v: fe.v }, v, fe);
+          ult = { t: paso };
+          prev = { o: 'fin', f: fe };
+          continue;
+        }
+      }
       const vCom = vs.find(
           (v) =>
             v.f.some((x) => GR.com.has(x.v)) &&
@@ -940,6 +1035,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         yoV = vs.find(
           (v) =>
             v.f.some((x) => /^y/.test(x.t)) &&
+            !/\bse\s+(?:me\s+|nos\s+|le\s+)?$/.test(t.slice(0, v.i)) &&
             !v.f.some((x) => x.t === 'p') &&
             !(v.f.some((x) => x.t === 'a') && (exS || (eq && !eq.yo) || /[óÓ]$/.test(or(A + v.i, A + v.i + v.l)))),
         );
@@ -1010,11 +1106,13 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         (ext || hSust || /esper/.test(cEsp[0])) &&
         !(infF && infF.v !== 'esperar' && !/^pendiente/.test(cEsp[0]) && inf0[0].length <= cEsp.index)
       ) {
+        // "Los comentarios los esperamos hasta el 2": lo que se espera va antes.
+        const deEso = cEsp.index > 8 && t.slice(0, cEsp.index).match(/\s+(?:lo|la|los|las)\s+$/);
         const al = /\s*$/.test(cEsp[0]) && cEsp.index > 3 && /pendientes?\s*$/.test(cEsp[0]);
         espera(
           ext?.n || (/\bfirma|respuesta|aprob|confirm|autoriz/.test(t) || !tar ? fu0 : null) || '',
-          al ? 0 : cEsp.index + cEsp[0].length,
-          al ? cEsp.index : t.length,
+          al || deEso ? 0 : cEsp.index + cEsp[0].length,
+          al ? cEsp.index : deEso ? cEsp.index - deEso[0].length : t.length,
           { i: cEsp.index + (cEsp[0].length - cEsp[0].trimStart().length), l: cEsp[0].trim().length },
           fe,
           ext
@@ -1229,7 +1327,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           continue;
         }
       }
-      q = t.match(/\b(?:ya\s+)?(?:llego|llegaron|recibimos|recibi|tenemos|(?<=ya )tengo|nos dio|dieron|dio)\b/);
+      q = t.match(/\b(?:ya\s+)?(?:llego|llegaron|cayo|cayeron|recibimos|recibi|tenemos|(?<=ya )tengo|(?<=ya )(?:mando|mandaron|envio|enviaron|paso|pasaron|entrego|entregaron)|nos dio|dieron|dio)\b/);
       if (q && !nega({ i: q.index })) {
         const y = cae(s.e, 1);
         if (y) {
@@ -1239,6 +1337,12 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         }
       }
       if (ext) fu0 = ext.n;
+      if (act?.t.madre && !act.t.hecho && fe && /\bllegan?\b/.test(t) && !nega(V('llegar')) && !eq) {
+        add({ o: 'fin', t: act.t.id, v: fe.v }, V('llegar'), fe);
+        ult = act;
+        prev = { o: 'fin', f: fe };
+        continue;
+      }
 
       const vFin =
           V(GR.fin) ||
@@ -1277,6 +1381,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         entera = tar && /\s/.test(tar.t.n) && t.includes(nor(tar.t.n)),
         pen = ((x) => (x && (soloNombra(x) || (entera && !t.includes(nor(x.n)))) ? null : x))(cae(s.p, 1));
       const yaEsta =
+          (act && t.match(/\bya\s+(?:esta|estan)\s+en\s+(?:el\s+(?:drive|correo)|la\s+(?:carpeta|nube|plataforma)|manos\s+de)\b|\bya\s+se\s+fue(?:ron)?\b/)) ||
           t.match(/\bacab(?:a|an|o|amos|aron)\s+de\s+(?:terminar|cerrar|entregar|completar|finalizar)\b/) ||
           (act && t.match(/^\s*[-*•]?\s*(?:(?:la|el|los|las)\s+)?[a-zñ ]+?\s*:?\s+(ok)\s*[.!]?\s*$/)) ||
           (pen && t.match(/\bya\s+(?:tengo|tenemos)\b/)) ||
@@ -1347,7 +1452,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
             vFin.f.some(
               (x) => /[ax]/.test(x.t) || (x.t === 'y' && !eq?.yo && /o$/.test(vFin.w) && (acento || !fe)),
             ))) &&
-        !(fe && !(acento && fe.v0 <= hoy)) &&
+        !(fe && !((acento || (listoOk && !vs.some((v) => v.f.some((x) => /[pf]/.test(x.t)) && !/^(?:esta|estan|queda|quedan)$/.test(v.w)))) && fe.v0 <= hoy)) &&
         !du?.mas &&
         !cond &&
         !/\bfalta|\bcon (?:errores|observaciones|fallas)/.test(t)
@@ -1441,13 +1546,14 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         ajeno = ((k) => k && !TIEMPO.test(k[1]) && !formas(k[1]).length && !/^(?:cosas?|temas?|plazos?|fechas?|tiempos?|trabajo|entregas?|cierre|inicio|final|cronograma|plan|misma|mismo|otra|otro|verdad)$/.test(k[1]))(
           !act && !eq && t.match(/^[\s,]*(?:(?:y|e|pero|entonces|ademas|tambien|asi que|por eso)\s+)*(?:el|la|los|las)\s+([a-zñ]{4,})\b(?=.*\bse\s|\s+(?:necesit|requier|demor|tard))/),
         ),
-        Y = act || (eq ? deQuien && { t: deQuien } : ajeno ? null : ult);
+        Y = act || (eq ? (ult && [].concat(ult.t.rs ?? ult.t.r ?? []).includes(eq.n) && !ult.t.hecho ? ult : deQuien && { t: deQuien }) : ajeno ? null : ult);
       if (
         Y &&
         !noA &&
         !(fe && /\bhasta\b/.test(t)) &&
         ((du && (du.mas || vMas || vMen || vNec || V('correr') || V('mover') || V('pasar'))) || (vMas && !fe && !du)) &&
         !nega(vNec) &&
+        !/\b(?:pidio|pide|tiene|tuvo|toma)\s+(?:libre|permiso|descanso|vacaciones)\b/.test(t) &&
         !(vNec?.w.startsWith('falta') && !du?.mas && !vMas)
       ) {
         const men = vMen || /antes|menos/.test(du?.mas || '');
@@ -1477,10 +1583,11 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         prev = { o: 'fin', f: fe };
         continue;
       }
-      if (X && fe && ult && !act && !eq && /^\s*(?:mejor|sino|seria|mas bien|sera|calcul|digamos|pongamos)/.test(t)) {
-        add({ o: 'fin', t: X.t.id, v: fe.v }, null, fe);
+      if (X && fe && ult && !act && !eq && /^\s*(?:mejor|sino|seria|mas bien|sera|calcul|digamos|pongamos|recien)/.test(t)) {
+        add(negada?.o === 'ini' && negada.t === X.t.id ? { o: 'ini', t: X.t.id, v: fe.a } : { o: 'fin', t: X.t.id, v: fe.v }, null, fe);
         continue;
       }
+      if (nega(vIni) || nega(vFin)) negada = { o: nega(vIni) ? 'ini' : 'fin', t: (act || X)?.t.id };
       if ((noA || (act && vf[0] && nega(vf[0]) && !eq)) && (act || X)) {
         add({ o: 'sobre', t: (act || X).t.id });
         ult = act || X;
@@ -1488,6 +1595,19 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       }
       // Empieza
+      if (!act && vIni && fe && eq && !nega(vIni)) {
+        // "Samuel empieza a limpiar el 4", o "Samuel parte el 18" bajo el título de lo suyo.
+        const k = t.slice(vIni.i + vIni.l).match(/^\s+a\s+([a-zñ]+(?:ar|er|ir))\b/);
+        const x = k
+          ? s.t.find((q) => !q.hecho && raiz(nor(q.n).match(/[a-zñ]+/)?.[0] ?? '').slice(0, 5) === k[1].slice(0, 5))
+          : ult && !ult.t.hecho && !sobra && [].concat(ult.t.rs ?? ult.t.r ?? []).includes(eq.n) ? ult.t : null;
+        if (x) {
+          add({ o: 'ini', t: x.id, v: fe.a }, vIni, fe);
+          ult = { t: x };
+          prev = { o: 'ini' };
+          continue;
+        }
+      }
       if (
         act &&
         vIni &&
@@ -1547,13 +1667,15 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         ),
         pasaA =
           aEq && V(new Set(['pasar', 'dar', 'dejar', 'encargar', 'asignar', 'entregar']), ['p', 'x', 'y', 'f', 'i']);
+      // "Las va a soltar antes", "lo quiere llevar", "lo está viendo": no cambia de manos.
+      const suelta = lov && (V(new Set(['querer', 'soltar', 'necesitar', 'pedir', 'saber', 'decir', 'dejar'])) || /\b(?:esta|estan)\s+[a-zñ]+ndo\b/.test(t));
       const actR = act || (lov ? ult : null),
         soloEq =
           eq &&
-          !vs.length &&
+          (!vs.length || vs.every((v) => v.i > t.indexOf('(') && t.includes('('))) &&
           act &&
           /^\s*[-*•]?\s*(?:el|la|los|las)?\s*$/.test(t.slice(0, act.i)) &&
-          new RegExp('^\\s*(?::|-|=|,|con|para)\\s*' + eq.x + '\\s*[.;]?\\s*$').test(t.slice(act.i + act.l));
+          new RegExp('^\\s*(?::|->|=>|→|-|=|,|con|para)\\s*' + eq.x + '\\s*(?:\\([^()]*\\))?\\s*[.;]?\\s*$').test(t.slice(act.i + act.l));
       if (
         actR &&
         !fe &&
@@ -1563,7 +1685,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           (rk && /me encargo/.test(rk[0]) && act) ||
           (pasaA && !(infV && !/pasar|dejar|asignar|encargar/.test(infF.v))) ||
           (eqs.length &&
-            (lov || (rk && !/\bde\s+[a-z]+r\b/.test(t.slice(rk.index))) || (!vs.length && prev?.o === 'resp'))) ||
+            ((lov && !suelta) || (rk && !/\bde\s+[a-z]+r\b/.test(t.slice(rk.index))) || (!vs.length && prev?.o === 'resp'))) ||
           (rk && ge.some((g) => g.eq) && /cargo|manos|es de|son de/.test(rk[0])) ||
           (act &&
             !vs.length &&
@@ -1978,7 +2100,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       }
       q = t.match(/\b(?:tengo que|debo|voy a|me toca|me encargo de|quede en)\s+/);
-      if (q || (yoV && !nega(yoV) && !GR.quieto.has(es(yoV).v) && (fe || !GR.ped.has(es(yoV).v)))) {
+      if (q || (yoV && !nega(yoV) && (!GR.quieto.has(es(yoV).v) || (/^aviso$/.test(yoV.w) && aEq0(t.slice(yoV.i)))) && (fe || !GR.ped.has(es(yoV).v)))) {
         const a = q ? q.index + q[0].length : yoV.i,
           qq =
             q && act && lov && act.i < q.index
@@ -2026,7 +2148,14 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       if (ac.length) ult = ac.at(-1);
       prev = null;
     }
-    const ideasLeidas = r.filter((x) => x.op.o !== 'sobre' || !r.some((y) => y !== x && y.op.t === x.op.t && y.op.o !== 'sobre'));
+    // Dicho dos veces, vale lo último: "la ve Daniel, no, Daniel no puede, la ve Rita".
+    const vale = (x) => !/^(?:fin|ini|resp)$/.test(x.op.o) || !r.some((y, k) => k > r.indexOf(x) && y.op.o === x.op.o && y.op.t === x.op.t);
+    // "Queda para el 7, es un día menos": son el mismo cambio.
+    const contado = (x) => x.op.o === 'mover' && x.op.k && r.some((y) => y !== x && y.op.o === 'fin' && y.op.t === x.op.t && y.ini < x.ini && mas(s.t.find((q) => q.id === x.op.t).b, x.op.k) === y.op.v);
+    // "No llega, pasa al 4": con el día nuevo, el riesgo ya está dicho.
+    const madreDe = (id) => s.t.find((q) => q.id === id)?.madre ?? id;
+    const resuelto = (x) => x.noLlega && r.some((y) => /^(?:fin|mover)$/.test(y.op.o) && y.ini >= x.ini && y.ini - x.fin < 200 && madreDe(y.op.t) === madreDe(x.op.t));
+    const ideasLeidas = r.filter((x) => vale(x) && !contado(x) && !resuelto(x)).filter((x) => x.op.o !== 'sobre' || !r.some((y) => y !== x && y.op.t === x.op.t && y.op.o !== 'sobre'));
     const todas = conLoDeLaReunion(ideasLeidas, texto, { inicio: o, piezas: () => piezas(p0, texto, s), plan: s, hoy, equipo: nombresEquipo });
     todas.forEach((x) => { if (x.op.o === 'pend' && !x.op.id) x.op.id = 'p' + x.ini; });
     return todas;

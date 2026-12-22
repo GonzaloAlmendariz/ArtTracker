@@ -4,6 +4,7 @@
 import { crearCompletar } from './completar.js';
 import { aliasDe, calendarioDe, planDeProyecto } from './desde-datos.js';
 import { crearLector, tramos } from './lector.js';
+import { apodosDe, deOtros } from './otros-proyectos.js';
 import { crearPlan } from './plan.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -30,8 +31,38 @@ export function crearTaller(data, { hoy, yoId = null }) {
     }
     return hechos.get(id);
   };
-  const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos) }));
+  const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos), apodos: apodosDe(p, operativos) }));
   return { hoy, esHabil, yo, de, proyectos, ...planes };
+}
+
+const enBlanco = (t) => t.replace(/[^\n]/g, ' ');
+// Parte los renglones donde se pasa a hablar de otro proyecto. `en` es el
+// proyecto en el que se venía escribiendo.
+function conOtros(partes, taller) {
+  if (taller.proyectos.length < 2) return partes;
+  const nombra = (pid, t) => { const obra = taller.de(pid); return Boolean(obra?.lector.acts(t, obra.base).length); };
+  return partes.flatMap((p) => {
+    const otros = p.cab ? [] : deOtros(p.t, p.pid, taller.proyectos, nombra);
+    if (!otros.length) return [p];
+    const salida = [];
+    let u = 0;
+    for (const o of otros) {
+      if (o.i > u) salida.push({ pid: p.pid, i: p.i + u, t: p.t.slice(u, o.i) });
+      salida.push({ pid: o.pid, en: p.pid, i: p.i + o.i, t: p.t.slice(o.i, o.fin) });
+      u = o.fin;
+    }
+    if (u < p.t.length) salida.push({ pid: p.pid, i: p.i + u, t: p.t.slice(u) });
+    return salida;
+  });
+}
+// "El informe de acá va el 30. El de Censo pasa al 3": "el de Censo" es el
+// informe de ese plan, por lo último que se nombró antes.
+function antesDe(taller, grupo, parte, pid) {
+  const { lector, base } = taller.de(grupo.pid);
+  const dicho = grupo.t.slice(0, parte.i - grupo.i);
+  const x = lector.piezas(base, dicho, base).filter((y) => y.k === 'act').at(-1);
+  const otra = x && taller.de(pid);
+  return (otra && otra.lector.acts(dicho.slice(x.o, x.fin).toLowerCase(), otra.base)[0]?.t) ?? null;
 }
 
 const separadoDe = (a, b) => a.i + a.l <= b.i || b.i + b.l <= a.i;
@@ -43,7 +74,7 @@ const ES_TIPO = /^(?:espera|pend|dec)$/;
 // `temas`: los puntos de la reunión. "Reforzar el norte: se contrata otro equipo"
 // no es un pendiente: el punto encabeza y lo que sigue es lo que se decidió.
 export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO, temas = VACIO } = {}) {
-  const partes = tramos(texto, base, taller.proyectos);
+  const partes = conOtros(tramos(texto, base, taller.proyectos), taller);
   const quieto = tecleando
     ? texto.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + texto.slice(tecleando[0] + tecleando[1])
     : texto;
@@ -55,8 +86,16 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     if (t.cab) {
       capsulas.push({ i: t.cab[0], l: t.cab[1], k: 'cab', v: t.pid, pid: t.pid });
       grupos.push({ pid: t.pid, i: t.i + t.t.length, t: '' });
-    } else if (ultimo && ultimo.pid === t.pid) ultimo.t += t.t;
-    else grupos.push({ pid: t.pid, i: t.i, t: t.t });
+    } else if (ultimo && ultimo.pid === (t.en ?? t.pid)) ultimo.t += t.t;
+    else grupos.push({ pid: t.en ?? t.pid, i: t.i, t: t.t });
+  }
+  // Lo de otro proyecto se lee en el suyo, y en el que se escribe queda en blanco.
+  for (const g of [...grupos]) {
+    const suyas = partes.filter((t) => t.en && t.i >= g.i && t.i < g.i + g.t.length);
+    if (!suyas.length) continue;
+    const solo = (es) => [...g.t].length && partes.filter((t) => !t.cab && t.i >= g.i && t.i < g.i + g.t.length).map((t) => (es(t) ? t.lee ?? t.t : enBlanco(t.t))).join('');
+    for (const pid of new Set(suyas.map((t) => t.pid))) grupos.push({ pid, i: g.i, t: solo((t) => t.en && t.pid === pid), tema: antesDe(taller, g, suyas.find((t) => t.pid === pid), pid) });
+    g.t = solo((t) => !t.en);
   }
   grupos.forEach((g, gi) => {
     const obra = taller.de(g.pid);
@@ -68,7 +107,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     const visto = encabezados.reduce((t, { i, l }) => {
       const claro = [...t.slice(i, i + l)].map((letra, k) => (enTexto.some((x) => x.k === 'act' && x.i <= g.i + i + k && g.i + i + k < x.i + x.l) ? letra : ' ')).join('');
       return t.slice(0, i) + claro + t.slice(i + l);
-    }, quieto.slice(g.i, g.i + g.t.length));
+    }, [...quieto.slice(g.i, g.i + g.t.length)].map((c, k) => (g.t[k] === ' ' ? ' ' : c)).join(''));
     const quietas = tecleando ? lector.piezas(plan, visto, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid })) : enTexto;
     capsulas.push(...enTexto.filter((x) => x.k === 'per' || x.k === 'act'));
     for (const x of quietas) if ((x.k === 'fec' || x.k === 'dur') && capsulas.every((y) => separadoDe(x, y))) capsulas.push(x);
@@ -83,7 +122,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
       n += 1;
     };
-    for (const x of lector.leer(plan, visto, plan, g.i)) {
+    for (const x of lector.leer(plan, visto, plan, g.i, g.tema)) {
       const mias = anclas.filter((a) => a.i >= x.ini && a.i < x.fin);
       if (mias.some((a) => a.k === 'solo' && a.o === x.op.o)) continue;
       let { op } = x;

@@ -25,6 +25,11 @@ function lineasPorProyecto(documento, nota) {
     const partes = partesDe[n];
     const pid = partes.at(-1)?.pid ?? nota.partes.at(-1)?.pid;
     if (!pid) return;
+    // En el renglón también se habla de otro proyecto: queda escrito en los dos.
+    if (partes.some((p) => p.en)) {
+      for (const p of partes) if (!p.cab && p.t.trim()) porProyecto.set(p.pid, (porProyecto.get(p.pid) ?? new Set()).add(n));
+      return;
+    }
     const cab = partes.find((p) => p.cab);
     const resto = cab ? nota.texto.slice(cab.i + cab.t.length, linea.i + linea.l) : '';
     if (!porProyecto.has(pid)) porProyecto.set(pid, new Set());

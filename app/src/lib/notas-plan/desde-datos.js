@@ -10,6 +10,7 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { formas } from './verbos.js';
 import { nor } from './palabras.js';
+import { NO_ES_NOMBRE } from './personas.js';
 import { aIso, deIso, dow } from './dias.js';
 import { nombreHablado } from './actividades.js';
 
@@ -66,7 +67,7 @@ export function aliasDe(proyecto, todos) {
 
 // "Envío a Rosa", "Comentarios de la CONTRALORÍA": gente de fuera que el plan
 // ya nombra.
-const deFueraEnNombre = (nombre) => [...String(nombre ?? '').matchAll(/\s(?:a|al|de|del|para)\s+(?:la\s+|el\s+)?(\p{Lu}[\p{L}]{2,})(?![\p{L}])/gu)].map((m) => m[1]);
+const deFueraEnNombre = (nombre) => [...String(nombre ?? '').matchAll(/\s(?:a|al|de|del|para)\s+(?:la\s+|el\s+)?(\p{Lu}[\p{L}]{2,})(?![\p{L}])/gu)].map((m) => m[1]).filter((w) => !NO_ES_NOMBRE.has(nor(w)));
 
 // "Rosa (Oficina de egresados)" se escribe "Rosa".
 const sinAclaracion = (n) => String(n ?? '').replace(/\s*\([^)]*\)/g, '').trim() || String(n ?? '');

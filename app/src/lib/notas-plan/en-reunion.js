@@ -13,11 +13,11 @@ import { formas } from './verbos.js';
 const MUEVE = new Set(['mover', 'fin', 'ini', 'hecho']);
 const HAY_ALGO = /\bhasta\b|\bcuando\b|\bantes\b|\bhoy\b|\babiert[oa]s?\b|\bfecha\b|\bpara\b|\bsin mover\b|\bmantien|\bmuev|\bigual\b|\btambien\b|\blo mismo\b|\bnecesit|\brequier|\bquiero\b|\bme (?:pas|mand|envi|entreg|das|debes)/;
 
-const SIGUE = /\b(?:sig(?:ue|uen|a|uio)|seguimos|estamos|continuamos|quedamos|ampli(?:a|o|amos)|extiend(?:e|en)|extendi(?:o|mos)|alarg(?:a|o|amos)|prolong(?:a|o|amos)|se\s+cierra|cierra|cerramos|cerraremos|termina|terminamos|acaba|acabamos|no\s+(?:se\s+)?(?:cierra|cierran|cerramos|cerraremos|termina|terminamos|acaba)|no\s+(?:se\s+)?va(?:mos)?\s+a\s+(?:cerrar|terminar)|seguir(?:a|an)?|qued(?:a|an|o|ara|aran)|mant(?:iene|ienen|uvo|endra|endran)|continu(?:a|an|ara)|esta(?:ra)?|dej(?:a|amos|aron|o)|permanece|va a (?:seguir|quedar))\b/;
-const HASTA_QUE = /\b(?:hasta|(?<=\b(?:termina|terminamos|cierra|cerramos|acaba|acabamos|cerraremos|se\s+cierra)\b[^.;\n]*)cuando)\s+((?:(?:que\s+)?(?:se\s+)?(?:llen(?:en|e|emos)|complet(?:e|en|emos)|cumpl(?:a|an|amos)|llegu|alcanc|tengamos|junt(?:en|emos))|que\s+(?:se\s+)?(?:llenen?|complet|cumpl|llegu|alcanc|tengamos|cierr|junt|den)|complet|llenar|cumplir|llegar|alcanzar|tener|juntar|cerrar|cubrir|lograr)[^,.;\n]*)/;
-const LO_DEMAS = '(?:todo\\s+)?(?:lo\\s+(?:demas|que\\s+sigue|que\\s+viene(?:\\s+despues)?|siguiente)|el\\s+resto|(?:las?|los?|el)\\s+(?:demas\\s+|otras\\s+|otros\\s+)?(?:entregas?|entregables?|fechas(?:\\s+de\\s+entrega)?|actividades)(?:\\s+(?:finales|final|que\\s+siguen?))?)';
-const QUEDAN = new RegExp(`\\bsin\\s+mover\\s+${LO_DEMAS}|\\b${LO_DEMAS}\\s+(?:no\\s+(?:se\\s+)?(?:muev|cambi|corr|atras|adelant)[a-z]*|se\\s+(?:mantien|qued|conserv)[a-z]*|(?:queda|sigue|van?)[a-z]*\\s+(?:igual|como\\s+esta[a-z]*|en\\s+(?:su|la\\s+misma)\\s+fecha))`);
-const SIGUEN = new RegExp(`\\b${LO_DEMAS}\\s+(?:tambien|igual|lo\\s+mismo|(?:se\\s+)?(?:estan?\\s+|van?\\s+a\\s+)?(?:corr|muev|mov|atras|retras|adelant|recorr|pas)[a-z]*(?!\\s+(?:al|para))(?:\\s+(?:igual|tambien|lo\\s+mismo|los\\s+mismos\\s+dias))?)`);
+const SIGUE = /\b(?:sig(?:ue|uen|a|uio)|seguimos|estamos|continuamos|quedamos|ampli(?:a|o|amos)|extiend(?:e|en)|extendi(?:o|mos)|alarg(?:a|o|amos)|prolong(?:a|o|amos)|se\s+cierra|cierra|cerramos|cerraremos|termina|terminamos|acaba|acabamos|no\s+(?:se\s+)?(?:cierra|cierran|cerramos|cerraremos|termina|terminamos|acaba)|no\s+(?:se\s+)?va(?:mos)?\s+a\s+(?:cerrar|terminar)|seguir(?:a|an)?|qued(?:a|an|o|ara|aran)|mant(?:iene|ienen|uvo|endra|endran)|continu(?:a|an|ara)|esta(?:ra)?|dej(?:a|amos|aron|o|al[oa]s?|emosl[oa]s?)|permanece|va a (?:seguir|quedar))\b/;
+const HASTA_QUE = /\b(?:hasta(?=\s+que\s+(?:[a-zñ]+\s+){0,4}?(?:salga|llegue|complete|cumpla|diga|responda|apruebe|confirme|se\s+reuna|firme|tenga)\b)|hasta|(?<=\b(?:termina|terminamos|cierra|cerramos|acaba|acabamos|cerraremos|se\s+cierra)\b[^.;\n]*)cuando)\s+((?:que\s+(?:[a-zñ]+\s+){0,4}?(?:salga|llegue|complete|cumpla|diga|responda|apruebe|confirme|se\s+reuna|firme|tenga)\b|(?:que\s+)?(?:se\s+)?(?:llen(?:en|e|emos)|complet(?:e|en|emos)|cumpl(?:a|an|amos)|llegu|alcanc|tengamos|junt(?:en|emos))|que\s+(?:se\s+)?(?:llenen?|complet|cumpl|llegu|alcanc|tengamos|cierr|junt|den)|complet|llenar|cumplir|llegar|alcanzar|tener|juntar|cerrar|cubrir|lograr)[^,.;\n]*)/;
+const LO_DEMAS = '(?:todo\\s+)?(?:lo\\s+(?:demas|q(?:ue)?\\s+sigue|q(?:ue)?\\s+viene(?:\\s+despues)?|siguiente)|el\\s+resto|(?:las?|los?|el)\\s+(?:demas\\s+|otras\\s+|otros\\s+)?(?:entregas?|entregables?|fechas(?:\\s+de\\s+entrega)?|actividades)(?:\\s+(?:finales|final|que\\s+siguen?))?)';
+const QUEDAN = new RegExp(`\\bde\\s+ahi\\s+(?:para|en)\\s+adelante\\b[^.;\\n]{0,80}?\\b(?:se\\s+mantien|quedan?\\s+(?:igual|como)|no\\s+se\\s+muev)[a-z]*|\\bsin\\s+mover\\s+${LO_DEMAS}|\\b${LO_DEMAS}\\s+(?:no\\s+(?:se\\s+)?(?:muev|cambi|corr|atras|adelant)[a-z]*|se\\s+(?:mantien|qued|conserv)[a-z]*|(?:queda|sigue|van?)[a-z]*\\s+(?:igual|como\\s+esta[a-z]*|en\\s+(?:su|la\\s+misma)\\s+fecha))`);
+const SIGUEN = new RegExp(`\\b(?:eso|esto)\\s+(?:tambien\\s+)?(?:empuja|mueve|corre|atrasa|arrastra)\\s+(?:a\\s+)?(?:todo\\s+)?${LO_DEMAS}|\\b${LO_DEMAS}\\s+(?:tambien|igual|lo\\s+mismo|(?:se\\s+)?(?:estan?\\s+|van?\\s+a\\s+)?(?:corr|muev|mov|atras|retras|adelant|recorr|pas)[a-z]*\\b(?!\\s+(?:al|para|pal)\\b)(?:\\s+(?:igual|tambien|lo\\s+mismo|los\\s+mismos\\s+dias))?)`);
 const PIDO = /\b(?:(?:yo\s+)?(?:necesito|necesitamos|requiero|requerimos|quiero)(?:\s+que\s+(?:me|nos)\s+(?:pases?|mandes?|envies?|entregues?|tengas?|des))?|(?:me|nos)\s+(?:pasas?|mandas?|envias?|entregas?|das|debes(?:\s+(?:pasar|mandar|enviar|entregar))?))\s+/;
 const PORQUE = /\s*,?\s*\b(?:porque|ya que|pues)\s+/;
 
@@ -63,7 +63,7 @@ function encargo([a, b], z, texto, piezas, equipo) {
   if (!quien) {
     // "Para el 4 necesito el avance": falta decir quién, y se ofrece ponerlo.
     const dia = pido && suyas.find((x) => x.k === 'fec');
-    const cosa = dia && !/\bno\s+$/.test(z.slice(a, a + pido.index)) && z.slice(a + pido.index + pido[0].length, b).match(/^(?:el|la|los|las|un|una)\s+([^,;]+?)(?:\s*,)?\s*(?:(?:para|antes)(?!\s+[a-zñ]+(?:ar|er|ir)\b)\s.*|porque\s.*)?$/);
+    const cosa = dia && !/^\s*(?:el|la)?\s*(?:\d|lunes|martes|miercoles|jueves|viernes|proxim)/.test(z.slice(a + pido.index + pido[0].length, b)) && !/\bno\s+$/.test(z.slice(a, a + pido.index)) && z.slice(a + pido.index + pido[0].length, b).match(/^(?:el|la|los|las|un|una)\s+([^,;]+?)(?:\s*,)?\s*(?:(?:para|antes)(?!\s+[a-zñ]+(?:ar|er|ir)\b)\s.*|porque\s.*)?$/);
     if (!cosa || suyas.some((x) => x.k === 'dur') || /\b(?:mas|tiempo|ayuda|dias?|semanas?)\b/.test(cosa[1])) return null;
     const desde = a + pido.index + pido[0].length + cosa[0].indexOf(cosa[1]);
     const que = texto.slice(desde, desde + cosa[1].length);
@@ -145,11 +145,13 @@ function abierta([a, b], z, texto, piezas, plan) {
   const frase = z.slice(a, b);
   const hasta = frase.match(HASTA_QUE);
   // "Se queda abierto", sin decir hasta cuándo.
-  const suelta = frase.match(/\b(?:sin|no\s+(?:tiene|tenemos|hay)(?:\s+una)?)\s+fecha\s+(?:de\s+(?:cierre|termino|fin)|fija|firme)\b/)
+  const suelta = frase.match(/\b(?:sin|no\s+(?:tienen?|tenemos|hay)(?:\s+una)?)\s+fecha(?:\s+(?:de\s+(?:cierre|termino|fin)|limite|fija|firme)\b|\s+(?:por\s+ahora|hasta|todavia|que\s+valga)\b|\s*(?=[.,;]|$))|\bno\s+tienen?\s+cuando\s+(?:acabar|terminar|cerrar)\b/)
     ?? (piezas.some((x) => x.k === 'fec' && x.o >= a && x.fin <= b) ? null : frase.match(/(?<!\bno\s+)\b(?:sigue|siguen|(?:se\s+)?quedan?|(?:se\s+)?mantiene|continua|(?:lo\s+)?dejamos)\s+(?:el\s+[a-z ]{3,20}\s+)?abiert[oa]s?\b/));
   if (!(hasta && (SIGUE.test(frase) || /\babiert[oa]/.test(frase))) && !suelta) return null;
   const acts = piezas.filter((x) => x.k === 'act' && x.o >= a && x.fin <= b && (!hasta || x.o < a + hasta.index)).map((x) => plan.t.find((t) => t.id === x.v)).filter((t) => t && !t.hecho);
-  const t = acts.find((x) => !x.madre) ?? acts[0];
+  // "Los comentarios sobre las paletas" son ese paso, no toda la actividad.
+  const entera = acts.find((x) => !x.madre);
+  const t = entera && acts[0].madre === entera.id ? acts[0] : entera ?? acts[0];
   if (!t) return null;
   const marca = hasta ? { i: a + hasta.index, l: 5 } : { i: a + suelta.index, l: suelta[0].length };
   const q = hasta ? texto.slice(a + hasta.index + hasta[0].length - hasta[1].length, a + hasta.index + hasta[0].length).trim().replace(/^(?=se\s)/, 'que ') : /\bcuotas?\b/.test(frase) ? 'completar las cuotas' : 'definir su cierre';

@@ -3,7 +3,7 @@
 // se escribe una parte ("la codificación"), así que cada actividad se busca por
 // la palabra principal de cada parte de su nombre y por cómo más se le dice.
 import { formas } from './verbos.js';
-import { nor } from './palabras.js';
+import { art, nor } from './palabras.js';
 
 // Cómo más se le dice a lo mismo en un proyecto de investigación.
 const SINONIMOS = [
@@ -26,7 +26,10 @@ const VACIAS = new Set(
     ' ',
   ),
 );
+// "Propuesta de gráficos": lo que la distingue es "gráficos".
+const GENERICAS = new Set(['propuesta', 'elaboracion', 'preparacion', 'diseño', 'construccion']);
 const UNION = '(?:\\s+(?:de|del|la|las|los|el|y|e|con|en|para|a|al|sobre))*';
+const UNE = /^(?:del?|las?|los?|el|con|para|por|sobre|una?|unos|unas|que|entre|hasta)$/;
 const ORDINAL = {
   1: 'primer(?:o|a)?|1er|1ra|1',
   2: 'segund[oa]|2do|2da|2',
@@ -77,7 +80,23 @@ function principales(nombre) {
   return salida;
 }
 
-// Nivel de cada palabra: -1 el nombre completo, 0 "segundo entregable", 1 con lo que empieza el nombre,
+// Dos palabras seguidas del nombre dicen cuál es mejor que una: "el informe de
+// campo" no es el informe final, y "las variables de cruce", un paso concreto.
+function parejas(nombre) {
+  const limpio = nor(nombre).replace(/\s*\([^)]*\)/g, '');
+  const salida = [];
+  for (const parte of limpio.split(/\s*[:;,]\s*/)) {
+    const palabras = [...parte.matchAll(/[a-zñ]{3,}|\d{4}/g)].filter((m) => !UNE.test(m[0]));
+    palabras.slice(1).forEach((b, k) => {
+      const a = palabras[k];
+      if (VACIAS.has(a[0]) && VACIAS.has(b[0])) return;
+      salida.push(`${conPlural(a[0])}${UNION}\\s+${/\d/.test(b[0]) ? `(?:del?\\s+)?${b[0]}` : conPlural(b[0])}`);
+    });
+  }
+  return salida;
+}
+
+// Nivel de cada palabra: -1 el nombre completo, 0 "segundo entregable", 0.5 dos palabras seguidas del nombre, 1 con lo que empieza el nombre,
 // 1.5 la principal de otra parte ("tablas" en "Bases, tablas e informe"), 2 otra
 // manera de decirlo y 4 el resto.
 function preparar(actividades) {
@@ -96,6 +115,14 @@ function preparar(actividades) {
       const w = orden[2] ?? orden[3];
       patrones.push([`(?:${ORDINAL[n]})\\s+${conPlural(w)}|${conPlural(w)}\\s+(?:n[°º.]?\\s*)?${n}`, 0]);
     }
+    if (!t.madre && GENERICAS.has(cabezas[0])) {
+      const segunda = todas.find((w) => w !== cabezas[0] && !VACIAS.has(w) && w !== 'tipos');
+      if (segunda && !cabezas.includes(segunda)) patrones.push([conPlural(segunda), 1.5]);
+    }
+    for (const pareja of parejas(t.n)) patrones.push([pareja, 0.5]);
+    // "El envío final" es el último envío del plan.
+    if (/^envio\b/.test(entero) && !actividades.some((y) => y !== t && y.b > t.b && /^envio\b/.test(nor(y.n)))) patrones.push(['envio final', 0]);
+    if (/^primera version\b/.test(nor(t.n))) patrones.push(['v1|version 1|version uno', 0.5]);
     for (const [base, ...otras] of SINONIMOS) {
       if (!cabezas.some((w) => raizDe(w) === raizDe(base)) && !nor(t.n).includes(` ${base}`)) continue;
       const nivel = cabezas.some((w) => raizDe(w) === raizDe(base)) ? 2 : 3;
@@ -119,7 +146,37 @@ function preparar(actividades) {
 // tema ("los gráficos se atrasan"), no si es parte de otra cosa ("preparar el
 // libro de códigos").
 const ES_TEMA =
-  /(?:^|[,;.]\s*|\s(?:y|pero)\s+|\b(?:termin|cerr|cierr|complet|acab|entreg|empez|empiez|arranc|atras|demor)[a-z]*\s+)(?:(?:con|en)\s+)?(?:el|la|los|las)\s+$/;
+  /(?:^|[,;.]\s*|\s(?:y|pero)\s+|\b(?:termin|cerr|cierr|complet|acab|entreg|empez|empiez|arranc|atras|demor)[a-z]*\s+|\b(?:esta|estan|quedo|salio)\s+)(?:(?:hoy|ayer|ya|recien)\s+)?(?:(?:con|en)\s+)?(?:el|la|los|las)\s+$/;
+// "Bruno hace el piloto" lo nombra; "preparar el libro" es otra tarea.
+const traeVerbo = (antes) => { const k = antes.match(/([a-zñ]+)\s+(?:el|la|los|las)\s+$/); return Boolean(k) && formas(k[1]).some((f) => /[pfaxy]/.test(f.t) && !f.n); };
+// "Callao cierra el 22", "- piloto: 14 de enero": al empezar el renglón va sin artículo.
+const ABRE = /(?:^|\n)[\s\-–*•\d.)]*$/;
+// Palabras que por sí solas dicen qué paso es, pero no de qué actividad.
+const PASO = new Set(['borrador', 'revision', 'entrega', 'envio', 'version', 'avance', 'comentario', 'subsanacion', 'presentacion', 'final'].map((w) => raizDe(w)));
+
+const FINAL = raizDe('final');
+const soloPaso = (dicho) => (dicho.match(/[a-zñ]{3,}/g) ?? []).filter((w) => !UNE.test(w)).every((w) => PASO.has(raizDe(w)));
+
+// "El reporte de inconsistencias", sin decir si el borrador o la revisión, es
+// la actividad entera o su última entrega.
+function deTodas(x, dicho, indice) {
+  // "La estructura del informe", en "Propuesta de codificación y estructura del
+  // informe", es el paso que se llama así.
+  if (!x.t.madre) {
+    const suyas = (dicho.match(/[a-zñ]{4,}/g) ?? []).map(raizDe);
+    if (suyas.length < 2 || suyas.includes(raizDe(principales(x.t.n)[0] ?? ''))) return x;
+    const hijas = indice.filter((y) => y.t.madre === x.t.id && suyas.every((w) => y.raices.has(w)));
+    return hijas.length === 1 ? hijas[0] : x;
+  }
+  const primera = raizDe(nor(x.t.n).match(/[a-zñ]+/)?.[0] ?? '');
+  if (!x.t.madre || !PASO.has(primera)) return x;
+  const dichas = (dicho.match(/[a-zñ]{4,}/g) ?? []).map(raizDe);
+  if (dichas.some((w) => PASO.has(w) && w !== FINAL)) return x;
+  const iguales = indice.filter((y) => y.t.madre === x.t.madre && dichas.every((w) => y.raices.has(w)));
+  if (iguales.length < 2) return x;
+  const macro = indice.find((y) => y.t.id === x.t.madre);
+  return macro && dichas.some((w) => macro.raices.has(w)) ? macro : iguales.reduce((a, b) => (b.t.b >= a.t.b ? b : a));
+}
 
 export function crearBuscador() {
   const indices = new WeakMap();
@@ -131,12 +188,15 @@ export function crearBuscador() {
   const turno = (t, hoy) =>
     (t.hecho ? 4000 + hoy - t.b : t.a <= hoy ? 0 : Math.min(1000, t.a - hoy)) + (t.madre ? 0.5 : 0);
 
-  return function buscar(z, lista, hoy) {
+  // `tema`: la actividad de la que se venía hablando. "La entrega final" es la suya.
+  return function buscar(z, lista, hoy, tema = null) {
+    const madre = tema && (tema.madre ?? tema.id);
     const halladas = [];
     for (const x of indiceDe(lista)) {
       for (const { re, nivel } of x.patrones) {
         for (const m of z.matchAll(re)) {
-          if (nivel === 4 && !ES_TEMA.test(z.slice(0, m.index))) continue;
+          const antes = z.slice(0, m.index);
+          if (nivel === 4 && !ES_TEMA.test(antes) && !traeVerbo(antes) && !(ABRE.test(antes) && !formas(m[0]).some((f) => !f.n))) continue;
           // "Rosa entrega las tablas" es lo que hace; "la entrega", la actividad.
           if (/^entregas?$/.test(m[0]) && !/\b(?:la|una|las|de)\s+$/.test(z.slice(0, m.index)) && nivel > 0) continue;
           halladas.push({ x, i: m.index, l: m[0].length, nivel });
@@ -163,15 +223,29 @@ export function crearBuscador() {
       }
       h.dichas = enTexto.reduce((n, r) => n + (h.x.raices.has(r) ? 1 : h.x.deLaMacro.has(r) ? 0.6 : 0), 0);
       h.turno = turno(h.x.t, hoy);
+      h.suya = madre && (h.x.t.madre ?? h.x.t.id) === madre ? 1 : 0;
     }
     halladas.sort((a, b) =>
       a.nivel - b.nivel && (a.nivel === 4 || b.nivel === 4 || a.nivel <= 0 || b.nivel <= 0)
         ? a.nivel - b.nivel
-        : b.dichas - a.dichas || b.l - a.l || a.nivel - b.nivel || a.turno - b.turno || a.i - b.i,
+        : b.dichas - a.dichas || b.suya - a.suya || b.l - a.l || a.nivel - b.nivel || a.turno - b.turno || a.i - b.i,
     );
     const libres = [];
     for (const h of halladas) if (!libres.some((y) => h.i < y.i + y.l && y.i < h.i + h.l)) libres.push(h);
     libres.sort((a, b) => a.i - b.i);
+    // "La matriz…, la entrega final": el paso es de lo que se viene hablando.
+    const madreDe = (h) => h.x.t.madre ?? h.x.t.id;
+    libres.forEach((h, k) => {
+      const de = k ? madreDe(libres[k - 1]) : madre;
+      if (!de || madreDe(h) === de || !soloPaso(z.slice(h.i, h.i + h.l)) || libres[k + 1]?.x.t.id === madreDe(h)) return;
+      const suya = halladas.find((y) => madreDe(y) === de && y.x.t.madre && y.i < h.i + h.l && h.i < y.i + y.l && soloPaso(z.slice(y.i, y.i + y.l)));
+      if (suya) libres[k] = suya;
+    });
+    // "Tablas, mi revisión: 26": la actividad encabeza y el paso es lo que cambia.
+    for (let k = libres.length - 1; k > 0; k -= 1) {
+      const [a, b] = [libres[k - 1], libres[k]];
+      if (b.x.t.madre && (b.x.t.madre === a.x.t.id || (b.x.t.madre === a.x.t.madre && !soloPaso((z.slice(a.i, a.i + a.l).match(/[a-zñ]{3,}/) ?? [''])[0]))) && /^\s*[,:(–-]?\s*(?:(?:el|la|los|las|mi|su)\s+)?$/.test(z.slice(a.i + a.l, b.i))) libres.splice(k - 1, 1);
+    }
     // "La entrega del informe" habla del informe, no del envío final.
     const directas = libres.filter((h, k) => {
       const otra = libres[k + 1];
@@ -182,7 +256,7 @@ export function crearBuscador() {
         new RegExp(`^${UNION}\\s+$`).test(z.slice(h.i + h.l, otra.i))
       );
     });
-    return directas.map(({ x, i, l }) => ({ t: x.t, i, l }));
+    return directas.map(({ x, i, l }) => ({ t: deTodas(x, z.slice(i, i + l), indiceDe(lista)).t, i, l, art: art(z.slice(i, i + l)) }));
   };
 }
 

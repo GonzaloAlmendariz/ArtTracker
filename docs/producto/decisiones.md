@@ -140,6 +140,17 @@ espera el visto bueno de coordinación.
   el insumo se haya usado en una reunión.
 - **Frena:** nada; mientras tanto siguen las dos.
 
+### C13. Un modelo de lenguaje que ayude a leer las notas
+
+- **Qué pasa hoy:** las notas se leen con reglas. Con notas nuevas, la lectura sale
+  completa y bien en 44 de cada 100; un modelo pequeño llega a 94
+  ([cómo se midió](../tecnico/lectura-de-notas.md)).
+- **Sugerencia:** las reglas siguen mostrando el cambio al instante y, al hacer una
+  pausa, el modelo revisa la nota. Si coinciden, queda; si no, se pregunta antes de
+  mover el plan. Implica una clave de pago del dueño y que la nota y el plan del
+  proyecto se envíen al proveedor.
+- **Frena:** conectar cualquier modelo a Notas.
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en

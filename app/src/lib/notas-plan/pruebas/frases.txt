@@ -919,7 +919,7 @@ Por los feriados perdemos tres días en la codificación => mover:cod:3
 La codificación avanza bien, llegamos al 25 => 
 Llegamos bien al 25 con la codificación => 
 No llegamos al 25 => riesgo:cod
-La codificación no llega al 25, le pongo hasta el 29 => fin:cod:2027-01-29 riesgo:cod
+La codificación no llega al 25, le pongo hasta el 29 => fin:cod:2027-01-29
 @faro
 la base ya está pero falta revisarla => hecho:base pend:-
 La base ya está lista solo falta que Andrés la suba => hecho:base pend:Andrés
