@@ -16,7 +16,7 @@ import './paleta.css';
 import { useEnTelefono } from '../lib/use-en-telefono.js';
 
 const DESCRIPCION_MODULO = {
-  panorama: 'fechas clave, avance y alertas de la cartera',
+  panorama: 'fechas clave, avance y alertas de los proyectos',
   proyectos: 'alcance, equipo, plan y control',
   calendario: 'compromisos y conflictos',
   equipo: 'personas, funciones y directorio',

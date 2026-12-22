@@ -1308,7 +1308,7 @@ for (const baselineConfirmationContract of [
   'proyectosConCambiosPlan',
   'confirmacionCartera',
   'Confirmar cambios',
-  "'Confirmar cambios de la cartera'",
+  "'Confirmar cambios de los proyectos'",
   "'Plan confirmado'",
   '+/− días',
   'gantt-change-count',

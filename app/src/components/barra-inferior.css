@@ -283,20 +283,22 @@
   .app-shell .gantt-wbs,
   .app-shell .gantt-label-resp { display: none; }
   .app-shell .gantt-indent { max-width: var(--space-2); }
+  .app-shell .gantt-row.is-micro .gantt-indent { max-width: var(--space-1); }
   .app-shell .gantt-label-text { overflow-wrap: normal; word-break: normal; hyphens: auto; }
   /* Cronograma en el teléfono (dic 2026): la columna de nombres ocupaba casi
      la mitad y cada nombre bajaba a tres líneas. Ahora mide 136 px, el nombre
-     va en letra chica hasta dos líneas (completo en el globo) y la fila del
-     proyecto deja solo su nombre y código. */
+     va en letra chica hasta tres líneas (22 dic: con dos, «Capacitación de
+     encuestadores» quedaba en «Capacitación de…») y la fila del proyecto deja
+     solo su nombre y código. */
   .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 2 + var(--space-8)); }
   .app-shell .gantt-label { gap: var(--space-1); padding-inline: var(--space-1); }
   .app-shell .gantt-label-text,
   .app-shell .gantt-label-proyecto strong,
   .app-shell .gantt-deliverable-label strong {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
     overflow: hidden; white-space: normal; hyphens: none;
     font-size: var(--text-caption); line-height: 1.25;
-    max-height: 2.5em; padding-block: 0;
+    max-height: 3.75em; padding-block: 0;
   }
   /* El mínimo táctil de 44 px estiraba el rombo del entregable en una
      diagonal y destapaba una tercera línea del nombre: aquí no aplica (la
@@ -368,7 +370,9 @@
   .app-shell .gantt-toolbar .gantt-niveles { flex: 1 1 auto; width: auto; }
   .app-shell .gantt-toolbar .gantt-niveles button { flex: 1 1 auto; padding-inline: var(--space-2); }
   .app-shell .gantt-construir-texto { display: none; }
-  .app-shell .gantt-barra-derecha > .gantt-escala { flex: 1 1 auto; order: 0; }
+  /* Base corta: con «Construir», «⋯» bajaba solo a otra fila. */
+  .app-shell .gantt-barra-derecha > .gantt-escala { flex: 1 1 8rem; order: 0; grid-auto-columns: minmax(max-content, 1fr); }
+  .app-shell .gantt-barra-derecha > .gantt-escala button { min-width: 0; padding-inline: 2px; }
 }
 /* Celular y iPad: los filtros y sus chips bajan de línea en vez de salirse. */
 @media (max-width: 1023px) {
@@ -988,6 +992,8 @@
    las mismas reglas que el iPad de pie, con una columna algo más ancha. */
 @media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (min-width: 768px) and (max-width: 1400px) {
   .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 3 + var(--space-7)); }
+  /* Sangría corta en el paso: «encuestadores» no cabía entero en su renglón. */
+  .app-shell .gantt-row.is-micro .gantt-indent { width: var(--space-4); }
   .app-shell .gantt-wbs,
   .app-shell .gantt-label-resp,
   .app-shell .gantt-row.is-proyecto .icono-proyecto,
@@ -996,9 +1002,9 @@
   .app-shell .gantt-label-text,
   .app-shell .gantt-deliverable-label strong,
   .app-shell .gantt-label-proyecto strong {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
     overflow: hidden; white-space: normal;
-    font-size: var(--text-caption); line-height: 1.25; max-height: 2.5em;
+    font-size: var(--text-caption); line-height: 1.25; max-height: 3.75em;
   }
   .app-shell .app-main .gantt-scroll button.gantt-deliverable-node { min-height: 0; min-width: 0; }
   .app-shell .app-main .gantt-scroll button.gantt-label-text { min-height: 0; }

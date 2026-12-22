@@ -42,7 +42,7 @@ export default function FiltroEnfoque({
   const efectivo = alcanceEfectivo(data, alcance, perfil);
   const sinPerfil = !perfil.disponible.yo && !perfil.disponible['mi-equipo'];
   const ayuda = {
-    todo: 'Todo lo de la cartera',
+    todo: 'Todos los proyectos',
     'mi-equipo': perfil.grupo
       ? `Lo que tiene como responsable a alguien de ${perfil.grupo.nombre}${perfil.yo ? ' o a ti' : ''}`
       : 'Lo que te tiene como responsable',

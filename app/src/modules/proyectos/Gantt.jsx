@@ -82,7 +82,7 @@ const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Jul
 const ZOOM_DIA = [20, 22, 26, 32, 40];
 const DIAS_POR_SEMANA = 7;
 const NIVEL_INFO = {
-  resumen: { etiqueta: 'Proyectos', corta: 'Resumen', ayuda: 'Una línea por proyecto para comparar la cartera' },
+  resumen: { etiqueta: 'Proyectos', corta: 'Resumen', ayuda: 'Una línea por proyecto para compararlos' },
   etapas: { etiqueta: 'Fases', corta: 'Fases', ayuda: 'Proyectos y fases de trabajo' },
   // Lectura cronológica (20 dic, Gonzalo: «el cronograma y las fases son algo
   // confusos»): una fila por macro, ordenadas por fecha dentro de su fase, con
@@ -1437,9 +1437,9 @@ export default function Gantt({
     const sinCoincidencias = !modelo && filtrosActivos;
     return (<>
       <EmptyState className="gantt-vacio" Icon={IconCronograma}
-        title={sinCoincidencias ? 'No hay macros ni micros con este foco' : !modelo ? 'No hay estudios activos en la cartera' : 'El cronograma se dibuja solo'}
+        title={sinCoincidencias ? 'No hay macros ni micros con este foco' : !modelo ? 'No hay estudios activos' : 'El cronograma se dibuja solo'}
         description={sinCoincidencias
-          ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para ver toda la cartera.'
+          ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para ver todos los proyectos.'
           : !modelo
           ? 'Cuando un proyecto pase a Activo, su programación aparecerá automáticamente en esta comparación.'
           : 'Define las fases en el Plan y agrega macros y micros: cada elemento aparecerá aquí como una barra que puedes mover en el tiempo.'}
@@ -1826,7 +1826,7 @@ export default function Gantt({
             content={(
               <div className="gantt-opciones gantt-acciones-panel">
               {!readOnly && mostrarControlLineaBase && cambiosPendientesControl === 0 && (
-                <section aria-label={confirmacionCartera ? 'Planes iniciales de la cartera' : 'Plan inicial del proyecto'}>
+                <section aria-label={confirmacionCartera ? 'Planes iniciales de los proyectos' : 'Plan inicial del proyecto'}>
                   <span className="gantt-opciones-titulo">Control</span>
                   <button className="btn-ghost" onClick={fijarLineaBase}
                     disabled={confirmacionCartera ? true : Boolean(proyecto?.cronogramaBaseline)}
@@ -2496,7 +2496,7 @@ export default function Gantt({
       )}
       {!readOnly && confirmarLineaBase && (confirmacionCartera || proyecto) && (
         <ConfirmActionDialog
-          title={confirmacionCartera ? 'Confirmar cambios de la cartera' : 'Confirmar cambios del cronograma'}
+          title={confirmacionCartera ? 'Confirmar cambios de los proyectos' : 'Confirmar cambios del cronograma'}
           subtitle={confirmacionCartera
             ? `${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} ${proyectosConCambiosPlan.length === 1 ? 'proyecto activo' : 'proyectos activos'}`
             : `${cambiosPendientesPlan} ${cambiosPendientesPlan === 1 ? 'cambio pasará' : 'cambios pasarán'} a formar parte del plan vigente`}

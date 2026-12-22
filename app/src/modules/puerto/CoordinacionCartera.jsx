@@ -243,7 +243,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <div className="coord-medira">
               <IconHistorial aria-hidden="true" />
               <strong>El tiempo por etapa se acumula desde los cambios registrados</strong>
-              <p>Cuando un proyecto cambie de etapa del estudio, se guardará la fecha y aquí verás cuántos días pasa la cartera en cada etapa (mediana).</p>
+              <p>Cuando un proyecto cambie de etapa del estudio, se guardará la fecha y aquí verás cuántos días pasan los proyectos en cada etapa (mediana).</p>
             </div>
           )}
           <QuietAction onClick={() => navegar?.('/panorama/vista-general?enfoque=etapas')}>Ver proyectos por etapa</QuietAction>
@@ -363,7 +363,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               Icon={IconDeadline}
               title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
               description={conEnfoque
-                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige "Todo" arriba para ver toda la cartera.`
+                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige "Todo" arriba para ver todos los proyectos.`
                 : soloClave
                 ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige "Todo" para ver también macros y micros.'
                 : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}

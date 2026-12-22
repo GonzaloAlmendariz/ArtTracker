@@ -105,7 +105,7 @@ export default function AvailabilityPanel({
     {
       key: 'capacidad',
       header: 'Capacidad',
-      width: proportional(0.7, { minWidth: 100 }),
+      width: proportional(0.8, { minWidth: 100 }),
       align: 'right',
       renderCell: (fila) => (
         <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>
