@@ -65,7 +65,7 @@ export function etapasDelCiclo(entregable, hoy) {
   etapas.push(
     aprobado
       ? { id: 'visto-bueno', nombre: 'Visto bueno', cuando: aprobada ? dia(aprobada) : null, estado: 'hecha' }
-      : { id: 'visto-bueno', nombre: '¿Visto bueno?', cuando: `O más observaciones y versión ${enJuego + 1}`, estado: 'por-definir' },
+      : { id: 'visto-bueno', nombre: `Visto bueno o versión ${enJuego + 1}`, cuando: null, estado: 'por-definir' },
     { id: 'entrega', nombre: 'Entrega', cuando: ISO.test(entregable?.fecha ?? '') ? conMayuscula(corta(entregable.fecha, hoy)) : null, estado: aprobado ? 'actual' : 'pendiente' },
   );
   return etapas;

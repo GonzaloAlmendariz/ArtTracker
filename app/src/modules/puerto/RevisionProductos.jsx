@@ -71,8 +71,6 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
 // Una fecha como dato suelto: «Hoy», «Mañana», «Lunes 5 oct», «8 oct».
 const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 
-const primerNombre = (persona) => persona.nombre.split(' ')[0];
-
 const Personas = ({ personas }) => (
   <span className="revision-personas">
     {personas.map((p) => <span key={p.id} className="revision-persona"><Avatar resp={p} title={p.nombre} />{p.nombre}</span>)}
@@ -228,7 +226,6 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   const porComprobar = enRevision ? observacionesDeRonda(anterior) : null;
   const observado = corrigen ? observacionesDeRonda(ultima) : null;
   const deRonda = { item, hoy, data, personaDe };
-  const quienes = personas.length ? personas.map(primerNombre).join(' y ') : 'El equipo';
   return (
     <li className="revision-fila revision-caso" data-grupo={grupo} data-pieza={entregable.id}>
       <Cabeza item={item} estado={estadoDelCiclo(entregable, hoy)} onAbrir={onAbrir} />
@@ -252,7 +249,7 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
               en persona, se registra aquí. */}
           {corrigen && (
             <div className="revision-por-llegar">
-              <p><strong>{nombreVersion(ciclo.ronda + 1)}</strong><span>{quienes} aún no la envía</span></p>
+              <p><strong>{nombreVersion(ciclo.ronda + 1)}</strong><span>Por recibir</span></p>
               <Button label="La recibí por otro medio" variant="ghost" size="sm" onClick={onRecibir}
                 aria-label={`Recibí la versión ${ciclo.ronda + 1} de ${entregable.nombre} por otro medio`} />
             </div>

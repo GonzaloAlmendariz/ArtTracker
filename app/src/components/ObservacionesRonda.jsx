@@ -7,7 +7,8 @@ import './observaciones-ronda.css';
 export default function ObservacionesRonda({ observaciones, nombreDe = () => null, onMarcar = null }) {
   const { apertura, puntos, cierre } = observaciones;
   return (
-    <div className="observaciones-ronda" data-marcar={onMarcar ? '' : undefined}>
+    <div className="observaciones-ronda">
+      <div className="observaciones-hoja">
       {!onMarcar && apertura.length > 0 && <p><Parrafos parrafos={apertura} /></p>}
       <ol>
         {puntos.map((p, i) => {
@@ -35,6 +36,7 @@ export default function ObservacionesRonda({ observaciones, nombreDe = () => nul
         })}
       </ol>
       {!onMarcar && cierre.length > 0 && <p><Parrafos parrafos={cierre} /></p>}
+      </div>
     </div>
   );
 }
