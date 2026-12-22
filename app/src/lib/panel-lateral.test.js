@@ -13,7 +13,7 @@ test('el plazo de cada proyecto se dice en días', () => {
 });
 
 test('la línea de detalle junta código y plazo', () => {
-  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026 · entrega en 7 días');
+  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026, entrega en 7 días');
   assert.equal(detalleDeProyecto({ codigo: 'SAT-2026' }, '2026-12-13'), 'SAT-2026');
   assert.equal(detalleDeProyecto({}, '2026-12-13'), null);
 });

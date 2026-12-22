@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { herramientasDelPanel, MAXIMO_PESTANAS, pestanasDeBarra, proyectosDelPanel, RUTA_ESCRIBIR_NOTA, TOPE_PROYECTOS } from './barra-telefono.js';
+import { cambiarDeProyecto, herramientasDelPanel, MAXIMO_PESTANAS, pestanasDeBarra, proyectosDelPanel, RUTA_ESCRIBIR_NOTA, TOPE_PROYECTOS } from './barra-telefono.js';
 
 const grupos = [
   { id: 'hoy', titulo: 'Hoy', corto: 'Hoy', path: '/panorama/hoy', conAviso: true, secciones: [{ id: 'panorama:hoy', titulo: 'Prioridades', to: '/panorama/hoy' }] },
@@ -56,4 +56,19 @@ test('los proyectos del panel: fijados primero, luego activos, con tope y el abi
 
 test('Escribir nota abre el editor de la Bitácora, como la paleta', () => {
   assert.match(RUTA_ESCRIBIR_NOTA, /^\/gestion-area\/bitacora\?.*escribir=1/);
+});
+
+test('cambiar de proyecto: el abierto aparte y el que se acaba de dejar, primero', () => {
+  const p = (id, extra = {}) => ({ id, nombre: id.toUpperCase(), fase: 'en-curso', ...extra });
+  const proyectos = [p('a'), p('b'), p('c'), p('d')];
+  const ids = (r) => r.otros.map((x) => x.id);
+  const enA = cambiarDeProyecto({ proyectos, proyecto: proyectos[0], fijados: ['d'], recientes: ['a', 'c'] });
+  assert.equal(enA.abierto.id, 'a');
+  assert.deepEqual(ids(enA), ['c', 'd', 'b']);
+  // De A a B: A queda primero. De vuelta en A, B queda primero.
+  assert.deepEqual(ids(cambiarDeProyecto({ proyectos, proyecto: proyectos[1], fijados: ['d'], recientes: ['b', 'a', 'c'] })), ['a', 'c', 'd']);
+  assert.deepEqual(ids(cambiarDeProyecto({ proyectos, proyecto: proyectos[0], fijados: ['d'], recientes: ['a', 'b', 'c'] })), ['b', 'c', 'd']);
+  // La navegación llega un instante antes que la lista de recientes: el orden no cambia.
+  assert.deepEqual(ids(cambiarDeProyecto({ proyectos, proyecto: proyectos[1], fijados: ['d'], recientes: ['a', 'c'] })), ['a', 'c', 'd']);
+  assert.equal(cambiarDeProyecto({ proyectos }).abierto, null);
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { NavLink, useLocation } from 'react-router-dom';
 import IconoProyecto from './IconoProyecto.jsx';
 import { IconAgregar, IconBuscar } from '../lib/icons.js';
-import { proyectosDelPanel } from '../lib/barra-telefono.js';
+import { cambiarDeProyecto, proyectosDelPanel } from '../lib/barra-telefono.js';
 import { navigationPath } from '../app/navigation.js';
 import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
@@ -61,6 +61,8 @@ export default function RielC({
   const navRef = useRef(null);
   const listaRef = useRef(null);
   const indicadorRef = useRef(null);
+  const bloqueRef = useRef(null);
+  const lugares = useRef({ proyecto: null, filas: new Map() });
   const lienzoRef = useRef(null);
   const medidas = useRef(null);
   const mov = useRef({
@@ -128,7 +130,9 @@ export default function RielC({
   const esProyectos = conProyectos && Boolean(objeto?.proyecto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
   const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [], frentes: [] };
-  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes].map((p) => p.id).join(',')}|${(m?.secciones ?? []).map((s) => s.id ?? s.label).join(',')}`;
+  // Con un proyecto abierto: su bloque arriba y los demás bajo «Cambiar a».
+  const { otros } = esProyectos ? cambiarDeProyecto(objeto) : { otros: [] };
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${(esProyectos ? otros : [...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes]).map((p) => p.id).join(',')}|${(m?.secciones ?? []).map((s) => s.id ?? s.label).join(',')}`;
   // Las secciones van en la clave: al encender un módulo en Ajustes (Presupuesto,
   // Riesgos, Cierre) la lista crecía y la C conservaba el alto anterior, con
   // las últimas filas cortadas (18 dic).
@@ -200,13 +204,16 @@ export default function RielC({
     const estiloItem = getComputedStyle(item);
     const textos = [...lista.querySelectorAll('.riel-c-texto')];
     const estiloTexto = textos[0] ? getComputedStyle(textos[0]) : estiloItem;
-    const tope = Number.parseFloat(estiloTexto.maxWidth) || med.angosta;
+    // Los nombres de proyecto tienen un poco más de lugar que las secciones;
+    // el ancho de la C sale del tope de las secciones.
+    const topes = textos.map((texto) => Number.parseFloat(getComputedStyle(texto).maxWidth) || med.angosta);
+    const tope = topes.length ? Math.min(...topes) : med.angosta;
     const lienzo = (lienzoRef.current ||= document.createElement('canvas').getContext('2d'));
     lienzo.font = `${estiloTexto.fontWeight} ${estiloTexto.fontSize} ${estiloTexto.fontFamily}`;
-    textos.forEach((texto) => {
+    textos.forEach((texto, i) => {
       // Con margen para el peso del activo, que es más ancho que el de reposo.
       const ancho = Math.ceil(lienzo.measureText(texto.textContent ?? '').width * 1.08) + 1;
-      texto.style.setProperty('--riel-c-texto-ancho', `${Math.min(ancho, tope)}px`);
+      texto.style.setProperty('--riel-c-texto-ancho', `${Math.min(ancho, topes[i])}px`);
     });
     const icono = item.querySelector('.riel-c-icono');
     med.expandida = anchoExpandido({
@@ -325,6 +332,51 @@ export default function RielC({
     return () => observador.disconnect();
   }, [hostRef, animar]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // El bloque blanco abraza al proyecto abierto y sus secciones. Se mide aquí
+  // (y no con un <ul> anidado) para que todas las filas sigan siendo hermanas:
+  // así, al cambiar de proyecto, cada una viaja desde donde estaba.
+  useLayoutEffect(() => {
+    const lista = listaRef.current;
+    if (!lista) return;
+    const filas = [...lista.querySelectorAll('[data-en-bloque]')];
+    const bloque = bloqueRef.current;
+    if (bloque && filas.length) {
+      const ultima = filas[filas.length - 1];
+      bloque.style.top = `${filas[0].offsetTop}px`;
+      bloque.style.height = `${ultima.offsetTop + ultima.offsetHeight - filas[0].offsetTop}px`;
+    }
+    const antes = lugares.current;
+    const proyecto = objeto?.proyecto?.id ?? null;
+    const ahora = new Map([...lista.querySelectorAll('[data-fila]')].map((fila) => [fila.dataset.fila, { fila, y: fila.offsetTop }]));
+    const med = medidas.current;
+    if (antes.proyecto && proyecto && antes.proyecto !== proyecto && antes.lista === lista && med && !med.reducido) {
+      // Las filas ya entraron: moverlas de lugar no repite su aparición.
+      lista.classList.add('is-asentada');
+      lista.scrollTop = 0;
+      const ease = getComputedStyle(lista).getPropertyValue('--ease-out').trim() || 'ease-out';
+      ahora.forEach(({ fila, y }, id) => {
+        const previa = antes.filas.get(id);
+        if (previa === undefined || previa === y) return;
+        // El elegido sube por encima de las secciones con su propio fondo, y el
+        // que se deja aparece ya en su sitio: cruzando los dos, los nombres se
+        // montaban unos sobre otros a mitad de camino.
+        if (id === `p-${proyecto}`) {
+          fila.animate?.([
+            { transform: `translateY(${previa - y}px)`, zIndex: 2, background: 'var(--riel-c-pildora)', clipPath: 'inset(0 var(--space-1) round var(--radius-control))' },
+            { transform: 'none', zIndex: 2, background: 'var(--riel-c-pildora)', clipPath: 'inset(0 var(--space-1) round var(--radius-control))' },
+          ], { duration: med.panel, easing: ease });
+          return;
+        }
+        if (id === `p-${antes.proyecto}`) {
+          fila.animate?.([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: med.panel, easing: ease });
+          return;
+        }
+        fila.animate?.([{ transform: `translateY(${previa - y}px)` }, { transform: 'none' }], { duration: med.panel, easing: ease });
+      });
+    }
+    lugares.current = { lista, proyecto, filas: new Map([...ahora].map(([id, { y }]) => [id, y])) };
+  });
+
   // La píldora viaja a la sección activa; el icono nuevo da un pequeño salto.
   useLayoutEffect(() => {
     const indicador = indicadorRef.current;
@@ -338,6 +390,7 @@ export default function RielC({
     if (nuevo) indicador.classList.add('sin-transicion');
     const fila = activo.closest('li');
     indicador.style.opacity = '1';
+    indicador.classList.toggle('en-bloque', fila.hasAttribute('data-en-bloque'));
     indicador.style.height = `${activo.offsetHeight}px`;
     indicador.style.transform = `translateY(${fila.offsetTop + activo.offsetTop}px)`;
     if (nuevo) {
@@ -394,7 +447,7 @@ export default function RielC({
       </>
     );
     return (
-      <li key={s.id} className={sub ? 'riel-c-sub' : undefined} style={{ '--i': indice++ }}>
+      <li key={s.id} className={sub ? 'riel-c-sub' : undefined} data-fila={conProyectos ? s.id : undefined} data-en-bloque={sub ? '' : undefined} style={{ '--i': indice++ }}>
         {to ? (
           <NavLink
             to={to}
@@ -418,17 +471,18 @@ export default function RielC({
     );
   };
 
-  // Un proyecto en la C: un clic lo abre en su última sección; el abierto
-  // despliega sus secciones debajo, con sus números.
+  // Un proyecto en la C: un clic lo abre en la misma sección que se está
+  // viendo; el abierto lleva sus secciones debajo, con sus números. El segundo
+  // clic de un doble clic no cuenta: la lista ya se movió y caería en otro.
   const filaProyecto = (p) => {
     const abiertoAqui = p.id === objeto.proyecto?.id;
     return [
-      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': colorPintado(p.color ?? undefined) }}>
+      <li key={`p-${p.id}`} data-fila={`p-${p.id}`} data-en-bloque={abiertoAqui ? '' : undefined} style={{ '--i': indice++, '--p-color': colorPintado(p.color ?? undefined) }}>
         <button
           type="button"
           className={`riel-c-item riel-c-proyecto ${abiertoAqui ? 'is-abierto' : ''}`}
-          aria-expanded={abiertoAqui}
-          onClick={() => objeto.onSeleccionar(p.id)}
+          aria-current={abiertoAqui ? 'true' : undefined}
+          onClick={(event) => { if (event.detail < 2) objeto.onSeleccionar(p.id); }}
         >
           <span className="riel-c-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
           <span className="riel-c-texto">{p.nombre}</span>
@@ -497,22 +551,31 @@ export default function RielC({
             className="riel-c-lista"
             style={reabierta ? { '--riel-c-inicio': 'var(--dur-stagger)' } : undefined}
           >
+            {esProyectos && <li ref={bloqueRef} className="riel-c-bloque" aria-hidden="true" />}
             <li ref={indicadorRef} className="riel-c-indicador" aria-hidden="true" />
             {conProyectos ? (
               <>
-                {listaProyectos.fijados.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Fijados</li>}
-                {listaProyectos.fijados.map((p) => filaProyecto(p))}
-                {listaProyectos.activos.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Activos</li>}
-                {listaProyectos.activos.map((p) => filaProyecto(p))}
-                {listaProyectos.frentes.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Trabajo interno</li>}
-                {listaProyectos.frentes.map((p) => filaProyecto(p))}
+                {esProyectos ? [
+                  ...filaProyecto(objeto.proyecto),
+                  otros.length > 0 && <li key="cambiar" data-fila="cambiar" className="riel-c-rotulo riel-c-cambiar" aria-hidden="true"><span>Cambiar a</span></li>,
+                  ...otros.flatMap((p) => filaProyecto(p)),
+                ] : (
+                  <>
+                    {listaProyectos.fijados.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Fijados</li>}
+                    {listaProyectos.fijados.map((p) => filaProyecto(p))}
+                    {listaProyectos.activos.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Activos</li>}
+                    {listaProyectos.activos.map((p) => filaProyecto(p))}
+                    {listaProyectos.frentes.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Trabajo interno</li>}
+                    {listaProyectos.frentes.map((p) => filaProyecto(p))}
+                  </>
+                )}
                 {/* Sin proyectos en la lista, la raya quedaba sola arriba. */}
-                {listaProyectos.fijados.length + listaProyectos.activos.length + listaProyectos.frentes.length > 0 && (
-                  <li className="riel-c-separador" aria-hidden="true" />
+                {(esProyectos || listaProyectos.fijados.length + listaProyectos.activos.length + listaProyectos.frentes.length > 0) && (
+                  <li className="riel-c-separador" data-fila="separador" aria-hidden="true" />
                 )}
                 {m.secciones.filter((s) => !s.deProyecto).map((s) => filaSeccion(s))}
                 {objeto.onNuevo && (
-                <li style={{ '--i': indice++ }}>
+                <li data-fila="nuevo" style={{ '--i': indice++ }}>
                   <button type="button" className="riel-c-item riel-c-accion" onClick={objeto.onNuevo}>
                     <span className="riel-c-icono"><IconAgregar aria-hidden="true" /></span>
                     <span className="riel-c-texto">Nuevo proyecto</span>

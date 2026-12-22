@@ -55,6 +55,24 @@ export function proyectosDelPanel(objeto = {}) {
   return { fijados, activos, frentes };
 }
 
+// Con un proyecto abierto, la lista se parte en dos (Gonzalo eligió la opción A
+// el 22 dic 2026): arriba el abierto y, bajo «Cambiar a», los demás. El que se
+// acaba de dejar queda primero, así ir y volver entre dos proyectos es siempre
+// el mismo lugar; el resto conserva su orden (recientes, fijados, activos y
+// trabajo interno). Sin proyecto abierto, `abierto` es null y valen los grupos.
+export function cambiarDeProyecto(objeto = {}) {
+  const { fijados, activos, frentes } = proyectosDelPanel(objeto);
+  const abierto = objeto.proyecto ?? null;
+  const lista = [...fijados, ...activos, ...frentes];
+  if (!abierto) return { abierto: null, otros: lista };
+  const recientes = (objeto.recientes ?? []).map((r) => (typeof r === 'string' ? r : r?.id));
+  const lugar = (p) => { const i = recientes.indexOf(p.id); return i < 0 ? recientes.length : i; };
+  return {
+    abierto,
+    otros: lista.filter((p) => p.id !== abierto.id).sort((a, b) => lugar(a) - lugar(b)),
+  };
+}
+
 // Herramientas del panel: lo del menú «Más» del riel que sirve para
 // consultar en el teléfono. Ajustes no va (tiene su botón arriba). Importar,
 // exportar, recuperar copias y los atajos de teclado se quedan en el iPad y
@@ -97,7 +115,7 @@ export function detalleDeProyecto(proyecto, hoy) {
   if (!proyecto) return null;
   if (esFrente(proyecto)) return 'Trabajo interno';
   const partes = [proyecto.codigo, plazoDeProyecto(proyecto.deadline, hoy)].filter(Boolean);
-  return partes.length ? partes.join(' · ') : null;
+  return partes.length ? partes.join(', ') : null;
 }
 
 // Cifras de la cabeza del panel: proyectos en curso y esperas abiertas.

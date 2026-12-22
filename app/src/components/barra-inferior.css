@@ -804,7 +804,7 @@
   .panel-lateral-icono { display: grid; place-items: center; color: var(--text-faint); }
   .panel-lateral-icono > svg { width: var(--space-5); height: var(--space-5); }
   .panel-lateral-texto { display: grid; gap: 2px; min-width: 0; }
-  .panel-lateral-texto strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-lateral-texto strong { font-weight: 600; line-height: 1.25; text-wrap: balance; }
   .panel-lateral-texto small { color: var(--text-faint); font-size: var(--text-caption); }
   .panel-lateral-pie { padding: var(--space-2) 0 var(--space-3); border-top: 1px solid var(--border); }
   /* Interruptor del modo oscuro: plano, como los de Ajustes. */
