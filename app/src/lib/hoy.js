@@ -185,17 +185,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   const porFecha = (a, b) => String(a.fecha ?? '9999').localeCompare(String(b.fecha ?? '9999')) || a.titulo.localeCompare(b.titulo, 'es');
   for (const g of Object.values(grupos)) g.sort(porFecha);
 
-  const n = (id) => grupos[id].length;
-  const partes = [];
-  // Es el título de la lista: cifra y cuándo, sin «cosa» ni punto final.
-  if (n('atrasado')) partes.push(contar(n('atrasado'), 'atrasada', 'atrasadas'));
-  if (n('hoy')) partes.push(contar(n('hoy'), 'para hoy', 'para hoy'));
-  if (n('semana')) partes.push(contar(n('semana'), 'para esta semana', 'para esta semana'));
-  const frase = partes.length
-    ? `${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' y ' : ''}${partes.at(-1)}`
-    : 'Nada atrasado ni para hoy. Buen momento para adelantar.';
-
-  return { hoy, frase, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
+  return { hoy, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
 }
 
 // Agenda del día: eventos y reuniones del calendario. Las actividades y los

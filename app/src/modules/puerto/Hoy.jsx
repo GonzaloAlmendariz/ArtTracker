@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -115,9 +116,9 @@ export default function Hoy({ data, hoy, navegar }) {
 
   return (
     <div className="hoy hoy-lectura lista-lectura">
-      <section className="panel hoy-principal" aria-labelledby="hoy-frase">
+      <section className="panel hoy-principal" aria-label="Lo que hay que atender">
         <header className="hoy-cabeza">
-          <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
+          <IndicadoresDeGrupos label="Cuánto hay por atender" grupos={GRUPOS_URGENCIA} porGrupo={r.grupos} />
           <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
             <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
           </button>
@@ -128,13 +129,13 @@ export default function Hoy({ data, hoy, navegar }) {
           if (!items.length) return null;
           const enLote = g.id === 'atrasado' && puedeLote;
           const tope = verTodo.has(g.id) ? items.length : TOPE;
-          // Con un solo grupo, la frase de arriba ya dice su nombre y su cuenta
-          // («9 para esta semana» sobre «Esta semana 9»); el título se omite.
+          // Con un solo grupo, el indicador de arriba ya dice su nombre y su
+          // cuenta; el título se omite.
           const unico = gruposVisibles === 1 && !enLote;
           return (
             <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>
               <div className={unico ? 'hoy-grupo-cabeza sr-only' : 'hoy-grupo-cabeza'}>
-                <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
+                <h2 className="hoy-grupo-titulo">{g.titulo}</h2>
                 {enLote && (
                   <button type="button" className="btn-quiet hoy-grupo-accion" onClick={marcarTodas}>
                     {todasMarcadas ? 'Quitar la selección' : 'Seleccionar todo'}

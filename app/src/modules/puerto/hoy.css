@@ -6,7 +6,6 @@
   display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4);
   padding: 0 var(--space-5) var(--space-3);
 }
-.hoy-frase-texto { margin: 0; font-size: var(--text-section); font-weight: 600; color: var(--text); line-height: 1.4; }
 .hoy-cabeza .btn-ghost { flex: none; }
 .hoy-grupo + .hoy-grupo { margin-top: var(--space-2); }
 .hoy-grupo-titulo {
