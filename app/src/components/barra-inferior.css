@@ -445,7 +445,7 @@
      junto al nombre, que respira en uno o dos. */
   .app-shell .reunion-proyecto-codigo { display: none; }
   .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-proyecto-nombre { flex: 1; }
-  .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-proyecto-nombre::after {
+  .app-shell .reunion-proyecto:not([data-sin-proyecto]) .reunion-toggle:not(:has(> .icono-proyecto)) .reunion-proyecto-nombre::after {
     content: ''; display: inline-block; vertical-align: middle;
     width: var(--space-2); height: var(--space-2); margin-left: var(--space-2);
     border-radius: 50%; background: var(--proyecto-color, var(--module-accent));

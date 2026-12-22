@@ -59,7 +59,7 @@ export const Referencia = Node.create({
     return ['span', mergeAttributes(HTMLAttributes, {
       'data-referencia': clase,
       class: `bitacora-ref bitacora-ref--${clase}`,
-    }), `${clase === 'persona' ? '@' : ''}${etiqueta}`];
+    }), etiqueta];
   },
 
   // Lo que se copia al portapapeles como texto: la etiqueta, nunca el token.

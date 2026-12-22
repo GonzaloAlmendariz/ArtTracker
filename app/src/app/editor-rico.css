@@ -122,6 +122,8 @@
     outline: 1px solid var(--brand-primary) !important;
     outline-offset: -1px !important;
   }
+  /* Con marco propio el anillo ya va en el marco: aquí salía doble. */
+  .reunion-proyecto-editor > .editor-rico.is-compacto .editor-rico-superficie:focus-visible { outline: 0 !important; }
 }
 
 /* Texto guía del primer párrafo vacío. Va como pseudo-elemento para que no
@@ -296,34 +298,44 @@
 }
 .editor-ref-opcion {
   display: grid;
-  grid-template-columns: var(--icon-standard) minmax(0, 1fr);
+  grid-template-columns: var(--space-7) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
   width: 100%;
+  min-height: calc(var(--space-7) + var(--space-2));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
   text-align: left;
   color: var(--text);
 }
-.editor-ref-opcion.is-activa { background: var(--module-soft); }
+/* El menú cuelga del body, fuera del módulo: aquí `--module-*` no existe y la
+   fila elegida no se distinguía. Va con los tonos de la app. */
+.editor-ref-opcion.is-activa { background: var(--primary-soft); }
+/* Caja con el icono centrado: un dibujo, no una letra, para que quede recto
+   con cualquier fuente. */
 .editor-ref-marca {
   display: grid;
   place-items: center;
-  width: var(--icon-standard);
-  height: var(--icon-standard);
-  border-radius: var(--radius-compact);
+  width: var(--space-7);
+  height: var(--space-7);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
+  line-height: 1;
 }
-.editor-ref-marca--persona { background: var(--module-soft); color: var(--module-accent); }
+.editor-ref-marca > svg { display: block; width: var(--icon-standard); height: var(--icon-standard); }
+.editor-ref-marca--persona { border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+.editor-ref-marca--persona > svg { width: 100%; height: 100%; }
+.editor-ref-marca--seccion, .editor-ref-marca--bloque { background: var(--primary-soft); color: var(--primary); }
+.is-activa > .editor-ref-marca { background: var(--surface); }
 .editor-ref-marca--fecha,
-.editor-ref-marca--plazo { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
-.editor-ref-marca--responsable { background: var(--module-soft); color: var(--module-accent); }
-.editor-ref-marca--bloque, .editor-ref-marca--seccion { background: var(--surface-subtle); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.editor-ref-marca--plazo,
 .editor-ref-marca--macro,
 .editor-ref-marca--micro { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
 .editor-ref-marca--estado { background: var(--success-bg); color: var(--success-fg); }
-.editor-ref-marca--entregable { background: var(--surface-subtle); color: var(--text-soft); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .editor-ref-texto { display: grid; min-width: 0; }
 .editor-ref-texto strong {
   /* El nombre entero, aunque ocupe dos líneas: cortado con «…» no se sabía
@@ -345,6 +357,7 @@
 .editor-rico-superficie hr { cursor: pointer; }
 
 @media (hover: hover) and (pointer: fine) {
+  .editor-ref-opcion:hover:not(.is-activa) { background: var(--surface-subtle); }
   .editor-rico-btn:hover:not(:disabled) {
     border-color: var(--border);
     background: var(--surface);
@@ -392,11 +405,9 @@
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   color: var(--text);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  line-height: 1;
 }
+/* El signo es un dibujo: centrado en su caja con cualquier fuente. */
+.editor-rico-herramienta kbd > svg { display: block; width: var(--space-3); height: var(--space-3); stroke-width: 2.25; }
 .editor-rico-herramienta:hover { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
 .editor-rico-herramienta:hover kbd { background: var(--surface); }
 .editor-rico-herramienta:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }

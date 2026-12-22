@@ -16,7 +16,7 @@ export function ContenidoInline({ texto }) {
           dateTime={fragmento.clase === 'fecha' ? fragmento.valor : undefined}
           data-valor={fragmento.valor}
         >
-          {fragmento.clase === 'persona' ? '@' : ''}{fragmento.texto}
+          {fragmento.texto}
         </Tag>
       );
     }

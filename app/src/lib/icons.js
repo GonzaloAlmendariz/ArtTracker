@@ -207,4 +207,12 @@ export {
   Download as IconDescargar,
   File as IconArchivo,
   X as IconQuitarArchivo,
+  // Menú y teclas del editor de notas (components/MenuReferencias.jsx).
+  Handshake as IconAcuerdo,
+  Scale as IconEvaluar,
+  ThumbsUp as IconAprobar,
+  Slash as IconTeclaBarra,
+  AtSign as IconTeclaPersona,
+  DollarSign as IconTeclaFecha,
+  Hash as IconTeclaPlan,
 } from 'lucide-react';
