@@ -67,6 +67,7 @@ const GIROS = [
   [`\\b(?:se\\s+metio|se\\s+puso)\\s+((?:hoy|ayer)\\s+)?(?:a|con)\\s+(?=(?:la|las|los)\\s)`, 'empezo $1'],
   [`\\b(?:lo|la|los|las)\\s+(?:tendremos|tenemos|tiene|tienen|tendra|tendran|dejo|dejamos|dejan)\\s+(?:(?:list|cerrad|terminad)[oa]s?\\s+)?(?:recien\\s+)?(?=${FECHA})`, 'termina '],
   [`\\brecien\\s+esta(?:n|ra|ran)?\\s+(?=${FECHA})`, 'termina '],
+  [/\bsal(?:imos|en|dremos|ieron|ir)\s+(?:(?:hoy|recien|ya)\s+)?al?\s+campo\b/, 'empieza el campo'],
   [/\bsuper\s+vision\b/, 'supervision'],
   [`\\b(?:se\\s+)?(?:lo|la|los|las)\\s+(?:vemos|definimos|hacemos|movemos|pasamos|corremos)\\s+(?:recien\\s+)?(?=${FECHA}|al\\s)`, 'termina '],
   [`\\b(?:lo|la|los|las)\\s+pued[a-z]+\\s+(?:hacer|entregar|terminar|tener|cerrar)\\s+(?:(?:complet|list)[oa]s?\\s+)?(?:recien\\s+)?(?=${FECHA})`, 'termina '],

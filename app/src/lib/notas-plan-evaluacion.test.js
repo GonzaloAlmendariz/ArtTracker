@@ -37,6 +37,10 @@ test('campo, trabajo de campo, supervisión e informe de campo son cosas distint
   assert.equal(cual('El informe de campo se atrasa dos días.'), 'informecampo');
   assert.equal(cual('El informe se atrasa dos días.'), 'informe');
   assert.equal(cual('Lima Norte se atrasa dos días.'), 'campo.norte');
+  // El campo como lugar: alguien fue o está ahí, y el plan no cambia.
+  assert.equal(cual('Hoy fui al campo con Bruno, todo tranquilo.'), '');
+  assert.equal(cual('Bruno se queda en campo hasta el viernes.'), '');
+  assert.equal(cual('El campo se queda abierto hasta el viernes.'), 'campo');
 });
 
 test('quien se corrige, habla de otro proyecto o cuenta otra vez se entiende', () => {

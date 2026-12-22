@@ -104,7 +104,13 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
     const suyo = paso && s.t.filter((x) => x.madre === (a.t.madre ?? a.t.id) && nor(x.n).startsWith(paso)).sort((x, y) => comun(y.n, dicho) - comun(x.n, dicho))[0];
     return suyo ? { ...a, t: suyo } : a;
   };
-  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema);
+  // "Fui al campo", "Bruno se queda en campo hasta el viernes": ahí el campo es
+  // el lugar donde está alguien, no la actividad.
+  const comoLugar = (z, a) =>
+    z.slice(a.i, a.i + a.l) === 'campo' &&
+    (/\b(?:fui|fue|fuimos|fueron|voy|va|vamos|van|ire|ira|iremos|iran|ir|volvi|volvio|volvimos|volver|regrese|regreso|regresamos|regresar|visite|visito|visita|visitas)\s+(?:(?:hoy|ayer|manana|temprano|otra vez|de visita)\s+)?(?:al?|del?)\s+$/.test(z.slice(0, a.i)) ||
+      /(?:^|[.,;]\s*|\b(?:que|y)\s+)(?!(?:el|la|los|las|todo|equipo)\b)[a-zñ]+\s+(?:se\s+queda|se\s+quedo|estara|estuvo|va\s+a\s+estar)\s+en\s+$/.test(z.slice(0, a.i)));
+  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema).filter((a) => !comoLugar(z, a));
   const verbos = (z) =>
     [...z.matchAll(/(?<!\d)[a-zñ]+/g)]
       .map((m) => ({ w: m[0], i: m.index, l: m[0].length, f: formas(m[0]) }))
