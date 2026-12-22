@@ -306,11 +306,9 @@
   :root[data-theme="dark"] .ramas-final circle { stroke: oklch(from var(--ramas-color) 0.7 calc(c * 1.1) h); }
   :root[data-theme="dark"] .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.6 calc(c * 1.1) h); }
   :root[data-theme="dark"] .ramas-rama.es-hecha .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.42 c h); }
+  :root[data-theme="dark"] .ramas-punto:not(.es-atrasada) .ramas-punto-forma { stroke: oklch(from var(--ramas-color) 0.72 calc(c * 1.1) h); }
+  :root[data-theme="dark"] .ramas-punto.es-hecha .ramas-punto-forma { fill: oklch(from var(--ramas-color) 0.66 c h); }
   :root[data-theme="dark"] .ramas-rama.is-elegida .ramas-rama-trazo { stroke: oklch(from var(--ramas-color) 0.74 calc(c * 1.15) h); }
-  :root[data-theme="dark"] .ramas-ramita { stroke: oklch(from var(--ramas-color) 0.64 c h); }
-  :root[data-theme="dark"] .ramas-hoja-forma { stroke: oklch(from var(--ramas-color) 0.72 calc(c * 1.1) h); fill: color-mix(in oklab, oklch(from var(--ramas-color) 0.6 c h) 22%, var(--surface-paper)); }
-  :root[data-theme="dark"] .ramas-hoja.es-hecha .ramas-hoja-forma { fill: oklch(from var(--ramas-color) 0.66 c h); }
-  :root[data-theme="dark"] .ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
 }
 
 /* Riel y C en oscuro (18 dic): el tinte salía del Petróleo de marca, que en

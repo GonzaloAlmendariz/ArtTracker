@@ -86,12 +86,21 @@ test('ramas: ningún brazo cruza la subida de otra rama de su lado (proyecto den
   }
 });
 
-test('ramas: recogido, las tarjetas de macros del mismo día nunca se tapan', () => {
+test('ramas: en el teléfono, las tarjetas de macros del mismo día nunca se tapan', () => {
   const macros = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, proyectoId: 'p', nombre: `Macro ${i}`, inicio: '2026-12-01', fin: '2026-12-02' }));
   const micros = macros.flatMap((m) => Array.from({ length: 5 }, (_, j) => ({ id: `${m.id}-${j}`, proyectoId: 'p', macroId: m.id, nombre: `M${j}`, fecha: '2026-12-01', dias: 1 })));
   const arbol = arbolDelProyecto({ ...data, macros, micros }, 'p', { pxDia: 60, hoy: '2026-12-18', angosto: 390, nombresMicros: true });
-  const cajas = arbol.ramas.map((r) => [r.etiqueta.y - 12, r.etiqueta.y - 12 + r.etiqueta.alto]).sort((a, b) => a[0] - b[0]);
-  for (let i = 1; i < cajas.length; i += 1) assert.ok(cajas[i][0] >= cajas[i - 1][1], `tarjetas ${i - 1} y ${i} se tapan`);
+  const cajas = arbol.ramas.map(({ etiqueta: e }) => ({ x1: e.x, x2: e.x + e.ancho, y1: e.y - 12, y2: e.y - 12 + e.alto }));
+  cajas.forEach((a, i) => cajas.slice(i + 1).forEach((b, j) => {
+    assert.ok(!(a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2), `tarjetas ${i} y ${i + 1 + j} se tapan`);
+  }));
+});
+
+test('ramas: en el teléfono, el mismo árbol de la Mac: ramas a la derecha, a la medida y una columna que llena el ancho', () => {
+  const macros = [{ id: 'a', proyectoId: 'p', nombre: 'Base', inicio: '2026-12-21', fin: '2026-12-23' }, { id: 'b', proyectoId: 'p', nombre: 'Informe', inicio: '2027-01-11', fin: '2027-01-15' }];
+  const arbol = arbolDelProyecto({ ...data, macros, micros: [] }, 'p', { pxDia: 22, hoy: '2026-12-18', angosto: 358 });
+  assert.equal(arbol.ancho, 358);
+  for (const r of arbol.ramas) assert.ok(r.lado === 1 && r.etiqueta.aMedida && r.etiqueta.ancho > 230, `${r.nombre}: ${r.etiqueta.ancho}`);
 });
 
 test('ramas: en proyectos al azar, ninguna tarjeta se sale, tapa otra ni la cruza una rama ajena', () => {
