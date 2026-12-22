@@ -101,7 +101,10 @@ export function leerDevolucion({ mensaje = '', observaciones = [] } = {}) {
   let apertura = parrafosDe(mensaje);
   let cierre = [];
   let puntos;
-  if (conMensaje || observaciones.some((o) => o.detalle)) {
+  // Solo se reparte lo que se guardó de corrido, que empieza por el saludo. Una
+  // lista escrita punto por punto se respeta, aunque no lleve mensaje.
+  const deCorrido = !conMensaje && !observaciones.some((o) => o.detalle) && SALUDO.test(observaciones[0]?.texto ?? '');
+  if (!deCorrido) {
     let hasta = apertura.length;
     while (hasta > 0 && DESPEDIDA.test(apertura[hasta - 1].texto)) hasta -= 1;
     cierre = apertura.slice(hasta);

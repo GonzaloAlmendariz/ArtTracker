@@ -60,3 +60,9 @@ test('todo saludo no se pierde y un comentario de corrido no se marca', () => {
   assert.equal(o.puntos.length, 2);
   assert.equal(observacionesDeRonda(abierta(1)), null);
 });
+
+test('una lista sin mensaje conserva cada observación, aunque parezca despedida o subtítulo', () => {
+  const l = leerDevolucion({ observaciones: obs(['Corregir los totales:', 'Los porcentajes', 'Cuando termines, adjunta el libro de códigos']) });
+  assert.deepEqual(l.puntos.map((p) => p.ids), [['o1'], ['o2'], ['o3']]);
+  assert.equal(l.cierre.length, 0);
+});
