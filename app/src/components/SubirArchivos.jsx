@@ -7,8 +7,9 @@
 // «Descargar» para coordinación y para quien la envió.
 import { useEffect, useId, useRef, useState } from 'react';
 import { useStoreOpcional } from '../lib/store.jsx';
-import { MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, extensionDe, tamanoLegible, urlDeAdjunto } from '../lib/adjuntos.js';
-import { urlDemo } from '../lib/adjuntos-demo.js';
+import { MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, extensionDe, tamanoLegible, urlDeAdjunto, urlDeZip } from '../lib/adjuntos.js';
+import { descargarZipDemo, urlDemo } from '../lib/adjuntos-demo.js';
+import { nombreDeZip } from '../lib/zip.js';
 import { IconArchivo, IconDescargar, IconQuitarArchivo, IconSubirArchivo } from '../lib/icons.js';
 import './subir-archivos.css';
 
@@ -131,7 +132,7 @@ function Etiqueta({ nombre }) {
 // Lo que llegó con una versión: la nota de quien la envió y sus archivos, en
 // una sola caja. Para coordinación al revisar (Por revisar y el panel de
 // revisión del producto).
-export function EntregaRecibida({ ronda, quien = null, plana = false }) {
+export function EntregaRecibida({ ronda, producto = '', quien = null, plana = false }) {
   const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
   const archivos = lista(ronda?.adjuntos);
   if (!nota && !archivos.length) return null;
@@ -139,13 +140,17 @@ export function EntregaRecibida({ ronda, quien = null, plana = false }) {
     <section className="entrega-recibida" data-plana={plana || undefined} aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
       {!plana && <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>}
       {nota && <p className="entrega-recibida-nota">{nota}</p>}
-      <AdjuntosVersion adjuntos={archivos} compacta />
+      <AdjuntosVersion adjuntos={archivos} zip={nombreDeEntrega(producto, ronda?.n)} compacta />
     </section>
   );
 }
 
-// Los archivos de una versión, para leerlos y descargarlos.
-export function AdjuntosVersion({ adjuntos, titulo = null, compacta = false }) {
+// Cómo se llama el zip de una versión: el producto y, desde la segunda, su número.
+export const nombreDeEntrega = (producto, n) => [producto || 'Entrega', n > 1 ? `versión ${n}` : null].filter(Boolean).join(', ');
+
+// Los archivos de una versión, para leerlos y descargarlos uno a uno o, si
+// son varios, todos en un zip llamado `zip`.
+export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, compacta = false }) {
   const items = lista(adjuntos);
   if (!items.length) return null;
   // La app de escritorio no comparte origen con el servidor: guarda por el
@@ -172,7 +177,36 @@ export function AdjuntosVersion({ adjuntos, titulo = null, compacta = false }) {
             )}
           </li>
         ))}
+        {items.length > 1 && <DescargarTodo adjuntos={items} nombre={nombreDeZip(zip)} escritorio={escritorio} />}
       </ul>
     </div>
+  );
+}
+
+// El último renglón de la lista: todos los archivos en un zip.
+function DescargarTodo({ adjuntos, nombre, escritorio }) {
+  // Una app de escritorio anterior no sabe pedir el zip.
+  if (escritorio && !escritorio.descargarZip) return null;
+  const total = adjuntos.every((a) => a.bytes) ? adjuntos.reduce((n, a) => n + a.bytes, 0) : null;
+  const contenido = (
+    <>
+      <span className="subir-archivos-ext" aria-hidden="true">ZIP</span>
+      <span className="subir-archivos-nombre">Descargar todo</span>
+      {total ? <span className="subir-archivos-peso tnum">{tamanoLegible(total)}</span> : <span />}
+      <span className="subir-archivos-descargar" aria-hidden="true"><IconDescargar /></span>
+    </>
+  );
+  const enDemo = adjuntos.every((a) => urlDemo(a.id));
+  return (
+    <li>
+      {escritorio || enDemo ? (
+        <button type="button" className="subir-archivos-fila subir-archivos-todo"
+          onClick={() => { void (escritorio ? escritorio.descargarZip(adjuntos.map((a) => a.id), nombre) : descargarZipDemo(adjuntos, nombre)); }}>
+          {contenido}
+        </button>
+      ) : (
+        <a className="subir-archivos-fila subir-archivos-todo" href={urlDeZip(adjuntos, nombre)} download={nombre}>{contenido}</a>
+      )}
+    </li>
   );
 }

@@ -342,6 +342,11 @@ revisar, el detalle del producto y el historial de versiones.
   cabeceras `content-type` y `x-nombre` (con `encodeURIComponent`).
 - `GET /api/archivos/<id>`: siempre como descarga (`application/octet-stream`
   y `content-disposition: attachment`), nunca se abre dentro de la app.
+- `GET /api/archivos/zip?ids=<id>,<id>&nombre=<nombre>`: varios (hasta 12) en
+  un `.zip`; es el «Descargar todo» de cada entrega. Pide el mismo permiso por
+  cada archivo y se arma de a uno, sin comprimir (`app/src/lib/zip.js`).
+- Con clave de API: `GET /api/v1/entregas` y `/api/v1/archivos/…`, solo
+  lectura (ver `docs/tecnico/api.md`).
 - Coordinación puede siempre; el equipo, con la app abierta al equipo y solo
   en proyectos en que participa. No pide Drive ni ninguna conexión.
 - Lo que pase de 20 MB se sube a Drive y se elige de la lista de abajo.

@@ -190,4 +190,9 @@ test('descarga un archivo entregado con la sesión y solo con un id válido', as
   const ultimo = pedidos.at(-1);
   assert.equal(ultimo.url, `${ORIGEN}/api/archivos/ad-abcdef1234`);
   assert.equal(ultimo.headers.cookie, COOKIE);
+
+  assert.deepEqual(await servidor.descargarZip(['ad-abcdef1234', '../datos']), { ok: false, error: 'ruta_no_permitida' });
+  assert.deepEqual(await servidor.descargarZip([]), { ok: false, error: 'ruta_no_permitida' });
+  assert.equal((await servidor.descargarZip(['ad-abcdef1234', 'ad-abcdef5678'])).ok, true);
+  assert.equal(pedidos.at(-1).url, `${ORIGEN}/api/archivos/zip?ids=ad-abcdef1234,ad-abcdef5678`);
 });
