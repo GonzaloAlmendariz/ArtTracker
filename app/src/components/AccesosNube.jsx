@@ -324,7 +324,7 @@ function SesionesGoogle() {
               <li key={p.correo} className="accesos-fila">
                 <span className="accesos-dato">
                   <strong>{p.nombre || p.correo}</strong>
-                  <small>{[p.nombre && p.correo, detalle(p)].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.nombre && p.correo, detalle(p)].filter(Boolean).join(', ')}</small>
                 </span>
                 {porCerrar === p.correo ? (
                   <span className="accesos-acciones">

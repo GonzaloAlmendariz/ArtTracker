@@ -60,7 +60,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
             <article className="gobernanza-proyecto" data-estado={lectura.estado} role="listitem" key={lectura.proyectoId}>
               <div className="gobernanza-identidad">
                 <IconoProyecto proyecto={proyecto ?? {}} size="compacto" />
-                <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'} · {proyecto?.responsableIds?.length ?? 0} personas</small></span>
+                <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'}, {proyecto?.responsableIds?.length ?? 0} personas</small></span>
               </div>
               <div className="gobernanza-estado">
                 <span>{ESTADO_LABEL[lectura.estado]}</span>

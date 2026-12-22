@@ -53,7 +53,7 @@ test('por proyecto: frase, lo que pasó (con motivo), lo que viene y lo conversa
   assert.equal(movida.detalle, 'Motivo: Lluvias');
   assert.equal(encuesta.paso.conversado.texto, 'Campo arrancó bien');
   assert.deepEqual(encuesta.viene.items.map((i) => i.texto), ['Entrega de "Informe"', 'Termina "Campo"']);
-  assert.match(resumen.apertura, /^Tienes 2 proyectos a tu cargo/);
+  assert.deepEqual(resumen.indicadores.estado[0], { valor: 2, etiqueta: 'Proyectos' });
 });
 
 test('orden: por fecha final, por etapa y el orden propio con los nuevos al final', () => {
@@ -96,7 +96,7 @@ test('datos rotos: sin excepciones ni textos vacíos o falsos', () => {
   for (const data of casos) {
     for (const orden of ['atencion', 'fecha', 'etapa', 'mio']) {
       const resumen = resumenOperativo(data, { hoy: '2026-09-28', orden });
-      const visible = [resumen.apertura, resumen.avanceDesde, ...resumen.proyectos.flatMap((p) => [
+      const visible = [...Object.values(resumen.indicadores).flat().map((i) => `${i.valor} ${i.etiqueta}`), ...resumen.proyectos.flatMap((p) => [
         p.nombre, p.frase, ...p.paso.items.map((h) => h.texto), ...p.viene.items.map((h) => h.texto), ...p.necesita.items.map((h) => h.texto),
       ])].join(' | ');
       assert.doesNotMatch(visible, /undefined|NaN|null|Invalid/);
@@ -121,8 +121,8 @@ test('los finalizados no entran; los pausados van al final, marcados y fuera de 
   assert.match(pausado.frase, /^Está en pausa\. En campo/);
   assert.doesNotMatch(pausado.frase, /Lo principal/);
   assert.equal(resumen.conteo.pausa, 1);
-  assert.match(resumen.apertura, /1 va bien y 1 está en pausa$/);
-  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos a tu cargo');
+  assert.deepEqual(resumen.indicadores.estado.map((i) => [i.valor, i.etiqueta]), [[2, 'Proyectos'], [1, 'Van bien'], [1, 'En pausa']]);
+  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).indicadores.estado[0].valor, 0);
 });
 
 test('fecha de referencia: ignora la reunión de hoy, las futuras y las particulares', () => {
@@ -142,10 +142,8 @@ test('fecha elegida: futura se acota a hoy, inválida vuelve a la última reuni�
   assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-09-01' }).referencia.origen, 'elegida');
 });
 
-test('frases: ambos con dos, sin esperado en pausa y detalle sin la salud', () => {
+test('frases: sin esperado en pausa y detalle sin la salud', () => {
   const p = (id, extra) => ({ id, nombre: id, estado: 'ejecucion', deadline: '2026-12-30', etapaEstudio: 'campo', ...extra });
-  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 2 proyectos a tu cargo y ambos van bien');
-  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b'), p('c')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 3 proyectos a tu cargo y todos van bien');
   const [solo] = resumenOperativo({ proyectos: [p('a')] }, { hoy: '2026-09-28' }).proyectos;
   assert.equal(solo.frase, `Va bien. ${solo.detalleFrase}`);
   assert.match(solo.detalleFrase, /^En campo, /);
@@ -303,17 +301,15 @@ test('"Qué pasó" dice cada estado del entregable con su frase, y el retroceso 
   for (const [transicion] of casos) assert.doesNotMatch(fraseDeTransicion(q, transicion), /pasó a/);
 });
 
-test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado', () => {
+test('los indicadores cuentan todo lo que pasó en la cartera, no solo lo terminado', () => {
   const data = moverFin(base());
   data.proyectos[0].entregables.push(
     { id: 'en-2', nombre: 'Base', fecha: '2026-10-09', estado: 'entregado', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-09-26' }] },
     { id: 'en-3', nombre: 'Guía', fecha: '2026-10-09', estado: 'en_revision', transiciones: [{ de: 'en_curso', a: 'en_revision', fecha: '2026-09-26' }] },
   );
-  const { avanceDesde } = resumenOperativo(data, { hoy: '2026-09-28' });
-  assert.equal(avanceDesde, 'Desde la reunión del 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida');
-  assert.equal(resumenOperativo({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }, { hoy: '2026-09-28' }).avanceDesde, null);
-  // Sin reunión de estatus cuenta la última semana y lo dice así.
-  assert.match(resumenOperativo({ ...data, bitacora: [] }, { hoy: '2026-09-28' }).avanceDesde, /^Desde el 21 set: /);
+  const lineas = (d) => resumenOperativo(d, { hoy: '2026-09-28' }).indicadores.movimientos.map((i) => `${i.etiqueta}: ${i.valor}`);
+  assert.deepEqual(lineas(data), ['Entregas: 1', 'Enviados a revisión: 1', 'Cambios en entregables: 1', 'Cambios de etapa: 1', 'Fechas movidas: 1']);
+  assert.deepEqual(lineas({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }), []);
 });
 
 test('"Qué viene" dice las micros con verbo y su duración si ocupan dos días', () => {

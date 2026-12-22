@@ -82,7 +82,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   if (grupo === 'esperando' || grupo === 'revisando') {
     if (item.recibido) datos.push(['Lo recibiste', cuandoConHora(item.enviadoEn, hoy)]);
     else {
-      datos.push(['Llegó', `${cuandoConHora(item.enviadoEn, hoy)}${fueraDeHorario(item.enviadoEn) ? ` · ${TEXTO_FUERA_DE_HORARIO}` : ''}`]);
+      datos.push(['Llegó', `${cuandoConHora(item.enviadoEn, hoy)}${fueraDeHorario(item.enviadoEn) ? `, ${TEXTO_FUERA_DE_HORARIO}` : ''}`]);
       // Con nota o archivos, la caja de abajo ya dice de quién es la entrega.
       const envio = (entregable.rondas ?? []).at(-1);
       if (quien && !envio?.adjuntos?.length && !envio?.cambios?.trim?.()) datos.push(['Lo envió', quien]);

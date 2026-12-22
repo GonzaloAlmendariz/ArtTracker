@@ -3,6 +3,7 @@
 // avance y cierre, y al abrirla, qué pasó, qué viene y qué falta. Solo
 // lectura: nada se edita aquí. Sin frases de relleno ni conteos en cero
 // (Gonzalo, 18 dic: «lenguaje AI slop»).
+import Indicadores from '../../components/Indicadores.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, diffDays, ETAPA_ESTUDIO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { fechaCercana, fechaDeReferencia, gruposDelResumen, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
@@ -300,7 +301,9 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                 <IconSiguiente aria-hidden="true" />
               </button>
             </div>
-            <p className="resumen-movimientos">{resumen.movimientos ?? 'Sin movimientos'}</p>
+            {resumen.indicadores.movimientos.length > 0
+              ? <Indicadores label="Qué cambió" items={resumen.indicadores.movimientos} />
+              : <p className="resumen-movimientos">Sin movimientos</p>}
           </div>
           <div className="resumen-lista-acciones">
             {onCambiarOrden && (

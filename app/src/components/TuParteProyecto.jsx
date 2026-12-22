@@ -48,7 +48,7 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
     <ViewRegion
       eyebrow="Tu parte"
       title={funciones.length ? unir(funciones) : 'Tus productos y actividades'}
-      meta={<span className="tnum">{productos.length} {productos.length === 1 ? 'producto' : 'productos'} · {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}</span>}
+      meta={<span className="tnum">{productos.length} {productos.length === 1 ? 'producto' : 'productos'}, {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}</span>}
       className="ficha-resumen-card ficha-tu-parte"
       flush
     >

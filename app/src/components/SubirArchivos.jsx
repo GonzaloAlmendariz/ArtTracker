@@ -92,7 +92,7 @@ export default function SubirArchivos({ proyecto, entregable, value, onChange, o
         />
         <IconSubirArchivo aria-hidden="true" />
         <span className="subir-archivos-accion">Elegir archivos</span>
-        <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí · </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
+        <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí, </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
       </label>
       {(listos.length > 0 || enCurso.length > 0) && (
         <ul className="subir-archivos-lista" aria-label="Archivos de esta versión">

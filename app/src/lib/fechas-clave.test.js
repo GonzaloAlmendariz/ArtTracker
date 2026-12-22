@@ -66,7 +66,7 @@ test('los controles cumplidos, que no aplican o sin fecha límite quedan fuera',
   const proyecto = proyectoBase();
   const controles = fechasClaveDeProyecto(dataCon(proyecto), proyecto, HOY).filter((item) => item.tipo === 'control');
   assert.deepEqual(controles.map((item) => item.id), ['campo']);
-  assert.equal(controles[0].titulo, 'Control · Piloto y trabajo de campo');
+  assert.equal(controles[0].titulo, 'Control: Piloto y trabajo de campo');
   assert.deepEqual(controles[0].responsableIds, ['r-ana']);
   assert.deepEqual(controles[0].destino, { seccion: 'control-riesgos', query: 'control=campo' });
 });

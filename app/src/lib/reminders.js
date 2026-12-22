@@ -39,7 +39,7 @@ export function construirRecordatorios(data, {
       salida.push({
         id: limitarTexto(`${evento.id}:${fecha}`, 180),
         title: limitarTexto(evento.titulo || 'Compromiso de ArtTracker', 120),
-        body: limitarTexto([horario, proyecto?.codigo, evento.descripcion].filter(Boolean).join(' · '), 280),
+        body: limitarTexto([horario, proyecto?.codigo, evento.descripcion].filter(Boolean).join(', '), 280),
         when: new Date(avisoMs).toISOString(),
         eventDate: fecha,
       });

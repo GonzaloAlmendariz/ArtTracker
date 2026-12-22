@@ -85,6 +85,6 @@ export function resumenLote(data, items, cambio) {
     cambios: cambios.length,
     omitidas: omitidas.length,
     total,
-    texto: cambios.length ? partes.join(' · ') : (omitidas.length ? partes.join(' · ') : 'Nada que cambiar: ya estaban así.'),
+    texto: cambios.length ? partes.join(', ') : (omitidas.length ? partes.join(', ') : 'Nada que cambiar: ya estaban así.'),
   };
 }

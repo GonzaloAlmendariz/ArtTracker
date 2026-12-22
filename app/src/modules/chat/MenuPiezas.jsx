@@ -12,7 +12,7 @@ import Avatar from './Avatar.jsx';
 
 const TITULOS = { '@': 'Personas', '#': 'Proyectos y entregables', $: 'Fechas', '/': 'Comandos' };
 const GRUPOS = { persona: 'Personas', proyecto: 'Proyectos', entregable: 'Entregables', fecha: 'Fechas' };
-const AYUDA_PROYECTOS = <><kbd>Enter</kbd> ver sus entregables · </>;
+const AYUDA_PROYECTOS = <><kbd>Enter</kbd> ver sus entregables, </>;
 
 // Sin tildes ni mayúsculas, letra por letra, para marcar lo escrito dentro
 // del nombre sin perder su posición.
@@ -47,7 +47,7 @@ function Marca({ opcion, proyectos }) {
 // Debajo del nombre: de qué proyecto es el entregable, qué día es la fecha.
 function detalleDe(opcion) {
   if (opcion.comando) return opcion.detalle;
-  if (opcion.clase === 'entregable') return String(opcion.detalle ?? '').replace(/^Entregable · /, 'Entregable de ');
+  if (opcion.clase === 'entregable') return String(opcion.detalle ?? '');
   if (opcion.clase === 'proyecto') return opcion.detalle === 'Todo el proyecto' ? 'Nombrar el proyecto entero' : 'Proyecto';
   return opcion.detalle ?? null;
 }
@@ -113,8 +113,8 @@ export default function MenuPiezas({ disparador, consulta, opciones, elegida, pr
       </div>
       <p className="chat-sug-pie" aria-hidden="true">
         <span className="chat-sug-ayuda">
-          <kbd>↑</kbd><kbd>↓</kbd> moverse · {opciones[elegida]?.abre && !proyectoAbierto ? AYUDA_PROYECTOS : <><kbd>Enter</kbd> elegir · </>}
-          {proyectoAbierto ? <><kbd>←</kbd> volver · </> : null}<kbd>Esc</kbd> cerrar
+          <kbd>↑</kbd><kbd>↓</kbd> moverse, {opciones[elegida]?.abre && !proyectoAbierto ? AYUDA_PROYECTOS : <><kbd>Enter</kbd> elegir, </>}
+          {proyectoAbierto ? <><kbd>←</kbd> volver, </> : null}<kbd>Esc</kbd> cerrar
         </span>
       </p>
     </div>

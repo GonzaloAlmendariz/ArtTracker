@@ -303,7 +303,7 @@ export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto
     const r = aplicar(estado, pedido, ctx);
     if (!r.ok) { descartadas.push({ ...pedido, errores: r.errores }); continue; }
     r.creados.filter((c) => c.coleccion === 'bitacora').forEach((c) => notasCreadas.set(c.proyectoId, { id: c.id, indice }));
-    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: avisosFecha.length ? 'media' : 'alta', razon: avisosFecha.length ? avisosFecha.join(' · ') : 'Registrar lo escrito como nota', marcada: true });
+    salida.push({ id: `p${indice}`, op: pedido.op, args: pedido.args, resumen: r.resumen, lineas: r.lineas, confianza: avisosFecha.length ? 'media' : 'alta', razon: avisosFecha.length ? avisosFecha.join(', ') : 'Registrar lo escrito como nota', marcada: true });
     estado = r.datos;
     indice += 1;
   }

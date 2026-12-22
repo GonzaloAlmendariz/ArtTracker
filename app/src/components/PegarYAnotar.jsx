@@ -41,7 +41,7 @@ const resumenLegible = (t) => fechas(String(t).replace(/(\d+) nota\(s\)/, (_, n)
 
 function textoDeSenal(s, proyectos) {
   const proyecto = proyectos.find((p) => p.id === s.proyectoId)?.nombre;
-  const donde = proyecto ? ` · ${proyecto}` : '';
+  const donde = proyecto ? `, ${proyecto}` : '';
   if (s.tipo === 'avance_campo') {
     const cuanto = s.meta ? `${s.hechas} de ${s.meta} (${s.porcentaje} %)` : `${s.porcentaje} %`;
     return `Avance de campo${s.segmento ? ` en ${s.segmento}` : ''}: ${s.cubierta ? 'cuota cubierta' : cuanto}${donde}`;
@@ -186,10 +186,10 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
                       <span className="pegar-anotar-dato">
                         <strong>{resumenLegible(p.resumen)}</strong>
                         {p.lineas?.length > 0 && (
-                          <span className="pegar-anotar-lineas">{p.lineas.map(lineaLegible).join(' · ')}</span>
+                          <span className="pegar-anotar-lineas">{p.lineas.map(lineaLegible).join(', ')}</span>
                         )}
                         <small>
-                          {[CONFIANZA[p.confianza], nombreProyecto(p.proyectoId), p.depende ? 'Va junto con el cambio de arriba' : p.razon && fechas(p.razon)].filter(Boolean).join(' · ')}
+                          {[CONFIANZA[p.confianza], nombreProyecto(p.proyectoId), p.depende ? 'Va junto con el cambio de arriba' : p.razon && fechas(p.razon)].filter(Boolean).join(', ')}
                         </small>
                         {p.linea && <q className="pegar-anotar-fuente">{p.linea}</q>}
                       </span>

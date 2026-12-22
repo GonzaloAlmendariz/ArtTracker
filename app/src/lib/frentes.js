@@ -74,5 +74,5 @@ export function textoResumenFrente({ enCurso, terminadas }) {
   const partes = [];
   if (enCurso) partes.push(enCurso === 1 ? '1 iniciativa en curso' : `${enCurso} iniciativas en curso`);
   if (terminadas) partes.push(terminadas === 1 ? '1 terminada' : `${terminadas} terminadas`);
-  return partes.length ? partes.join(' · ') : 'Sin iniciativas todavía';
+  return partes.length ? partes.join(', ') : 'Sin iniciativas todavía';
 }

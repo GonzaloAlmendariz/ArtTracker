@@ -89,9 +89,9 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
         <div className={`estructura-persona ${seleccionId === persona.id ? 'is-seleccionada' : ''}`.trim()} {...arrastrable('persona', persona.id)} {...zona(persona.id)}>
           <button type="button" className="estructura-persona-boton" onClick={() => setSeleccionId(persona.id)}
             aria-pressed={seleccionId === persona.id}
-            title="Ver y cambiar a quién responde · arrástrala sobre otra persona para que le responda">
+            title="Ver y cambiar a quién responde. Arrástrala sobre otra persona para que le responda">
             <Avatar resp={persona} />
-            <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}{aCargo ? ` · le ${aCargo === 1 ? 'responde' : 'responden'} ${aCargo}` : ''}</small></span>
+            <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}{aCargo ? `, le ${aCargo === 1 ? 'responde' : 'responden'} ${aCargo}` : ''}</small></span>
           </button>
         </div>
         {(nodo.grupos.length > 0 || nodo.reportes.length > 0) && (
@@ -131,7 +131,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader
         title="Estructura del equipo"
-        subtitle={`Quién responde a quién · ${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'} · ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
+        subtitle={`Quién responde a quién, ${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'}, ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo estructura-dialogo">
@@ -163,7 +163,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
               {cadenaDeMando(data, seleccion.id).length
                 ? <>Responde a {cadenaDeMando(data, seleccion.id).map(nombre).join(' → ')}</>
                 : 'No responde a nadie.'}
-              {aCargoDe(data, seleccion.id).size > 0 && <> · Le responden {aCargoDe(data, seleccion.id).size}</>}
+              {aCargoDe(data, seleccion.id).size > 0 && <>, le responden {aCargoDe(data, seleccion.id).size}</>}
             </p>
             <label>Responde directamente a
               <select className="input" value={seleccion.jefeId ?? ''} onChange={(e) => reportarA(seleccion.id, e.target.value || null)}>

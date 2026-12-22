@@ -115,7 +115,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
       <ViewGrid template="rows-band-main" className="salud-workbench">
         <section className="view-toolbar salud-banda" aria-label={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}>
           <div className="salud-banda-copy">
-            <span className="micro-label">Pronóstico · próximas 4 semanas</span>
+            <span className="micro-label">Pronóstico de las próximas 4 semanas</span>
             <strong>Salud de cartera</strong>
           </div>
           <AnilloAvance
@@ -186,7 +186,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                     >
                       <span className="salud-proyecto-identidad">
                         <IconoProyecto proyecto={proyecto ?? {}} size="compacto" />
-                        <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'} · {COBERTURA[salud.cobertura]}</small></span>
+                        <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'}, {COBERTURA[salud.cobertura]}</small></span>
                       </span>
                       <span className="salud-proyecto-senal">
                         <span><b>{salud.principal?.label ?? 'Plan bajo control'}</b><small>{salud.resumen}</small></span>
@@ -273,7 +273,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             <button type="button" role="tab" data-vista="salud" tabIndex={vista === 'salud' ? 0 : -1} aria-selected={vista === 'salud'} className={vista === 'salud' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'salud')} onClick={() => setVistaInterna('salud')}>Salud</button>
             <button type="button" role="tab" data-vista="gobernanza" tabIndex={vista === 'gobernanza' ? 0 : -1} aria-selected={vista === 'gobernanza'} className={vista === 'gobernanza' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'gobernanza')} onClick={() => setVistaInterna('gobernanza')}>Responsabilidades</button>
           </div>}
-          {!ocultarTabs && <span className="micro-label">Gobernanza · funciones esenciales</span>}
+          {!ocultarTabs && <span className="micro-label">Funciones esenciales</span>}
           <h2 id="salud-cartera-titulo">Responsabilidades de cartera</h2>
           {!ocultarTabs && <p>Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.</p>}
         </div>

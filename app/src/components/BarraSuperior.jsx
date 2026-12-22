@@ -155,7 +155,7 @@ export default function BarraSuperior({
               </button>
               {publicacion?.fecha && (
                 <p className="panel-lateral-version">
-                  Publicado {publicacion.fecha}{publicacion.commit ? ` · ${publicacion.commit}` : ''}
+                  Publicado {publicacion.fecha}{publicacion.commit ? `, ${publicacion.commit}` : ''}
                 </p>
               )}
             </footer>

@@ -12,7 +12,7 @@ export default function Personalizar({ proyecto, onCambiar, onCerrar }) {
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
       <AppDialogHeader
         title="Personalizar proyecto"
-        subtitle={`${proyecto.codigo} · icono y color propios`}
+        subtitle={`${proyecto.codigo}, icono y color propios`}
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo form-stack">

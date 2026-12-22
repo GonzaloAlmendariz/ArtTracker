@@ -115,7 +115,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         <span className="micro-label" id={`campo-${proyecto.id}`}>Campo</span>
         <strong className="campo-cifra tnum">
           {r.meta ? `${miles(r.total)} de ${miles(r.meta)} ${r.unidad}` : `${miles(r.total)} ${r.unidad}`}
-          {r.porcentaje != null && <span> · {r.porcentaje} %</span>}
+          {r.porcentaje != null && <span>, {r.porcentaje} %</span>}
         </strong>
         <MarcaEstado tono={estado.tono}>{estado.texto}</MarcaEstado>
       </header>
@@ -133,7 +133,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
         <div><dt>Cierre del campo</dt><dd>{r.fin ? fmtCorto(r.fin) : 'Sin fecha'}</dd></div>
       </dl>
       {r.porSegmento?.length > 0 && (
-        <p className="campo-segmentos">{r.porSegmento.map((s) => `${s.segmento}: ${miles(s.efectivas)}`).join(' · ')}</p>
+        <p className="campo-segmentos">{r.porSegmento.map((s) => `${s.segmento}: ${miles(s.efectivas)}`).join(', ')}</p>
       )}
       {equipoAnota && modo !== 'avance' && (
         <div className="campo-acciones">

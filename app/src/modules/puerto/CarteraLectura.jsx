@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
+import Indicadores from '../../components/Indicadores.jsx';
 import { QuietAction } from '../../components/ui.jsx';
 import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
 import { resumenOperativo } from '../../lib/resumen-operativo.js';
@@ -11,7 +12,7 @@ import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 
 // Cartera (ola 2 de estética, dic 2026): «Cómo van» se funde aquí. Arriba la
-// frase de la cartera; debajo, una tabla de 4 columnas (proyecto con su
+// los indicadores; debajo, una tabla de 4 columnas (proyecto con su
 // estado y lo principal, etapa, avance frente a lo esperado, cierre) y al
 // lado las fechas clave de 30 días como lista. Un solo estado por proyecto:
 // el de su salud, dicho con tono, ícono y palabra.
@@ -28,7 +29,7 @@ function loPrincipal(p) {
   return siguiente ? `${siguiente.texto} el ${fmtCorto(siguiente.fecha)}` : null;
 }
 
-export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
+export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
   const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
@@ -41,8 +42,18 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   return (
     <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
-        <p className="cartera-frase-titular">{resumen.apertura}</p>
-        {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}</p>}
+        <Indicadores label="Cómo están los proyectos" items={[
+          ...resumen.indicadores.estado,
+          sobrecargados > 0 && { valor: sobrecargados, etiqueta: 'Personas con sobrecarga', tono: 'danger' },
+        ]} />
+        {resumen.indicadores.movimientos.length > 0 && (
+          <div className="cartera-movimientos">
+            <span className="cartera-movimientos-rotulo">
+              {resumen.referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} {fmtCorto(resumen.referencia.desde)}
+            </span>
+            <Indicadores label="Qué cambió" items={resumen.indicadores.movimientos} />
+          </div>
+        )}
       </header>
       {/* Con todos los proyectos en 0 % y sin atraso que marcar, la columna
           de avance eran cuatro barras vacías (18 dic): aparece con el primer avance. */}
@@ -71,7 +82,10 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
                       <span className="cartera-barra-real" style={{ width: `${Math.min(100, real)}%` }} />
                       {esperado !== null && esperado > real && <span className="cartera-barra-esperado" style={{ left: `${Math.min(100, esperado)}%` }} />}
                     </span>
-                    <span className="cartera-avance-texto tnum">{real} %{esperado !== null && esperado - real >= 5 ? ` · se esperaba ${esperado} %` : ''}</span>
+                    <span className="cartera-avance-texto tnum">
+                      <span>{real} %</span>
+                      {esperado !== null && esperado - real >= 5 && <span className="cartera-avance-esperado">Esperado {esperado} %</span>}
+                    </span>
                   </span>}
                   <span className="cartera-cierre tnum">
                     {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias >= 0 ? `en ${dias} ${dias === 1 ? 'día' : 'días'}` : `hace ${-dias} ${dias === -1 ? 'día' : 'días'}`}</small></> : 'Sin fecha'}

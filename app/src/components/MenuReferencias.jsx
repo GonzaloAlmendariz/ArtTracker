@@ -56,7 +56,7 @@ export default function MenuReferencias({ items = [], indice = 0, rect = null, o
               onClick={() => onElegir(posicion)}
             >
               <span className={`editor-ref-marca editor-ref-marca--${item.clase}`} aria-hidden="true">
-                {MARCA_POR_CLASE[item.clase] ?? '·'}
+                {MARCA_POR_CLASE[item.clase] ?? ''}
               </span>
               <span className="editor-ref-texto">
                 <strong>{item.etiqueta}</strong>

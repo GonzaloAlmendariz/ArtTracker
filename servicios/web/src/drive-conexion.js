@@ -206,7 +206,7 @@ export function paginaVuelta({ ok, cuenta, error, titulo: tituloPropio, texto: t
   const texto = textoPropio ?? (ok
     ? `Listo: la app ya puede ver los nombres y carpetas de Drive${cuenta ? ` con la cuenta ${cuenta}` : ''}. Nunca lee el contenido de los archivos.`
     : error);
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)} · ArtTracker</title>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(titulo)} - ArtTracker</title>
 <style>body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f3f6f2;color:#1f2a24}main{max-width:26rem;padding:2rem;background:#fff;border:1px solid #d9e0da;border-radius:12px}h1{font-size:1.25rem;margin:0 0 .5rem}a{display:inline-block;margin-top:1rem;padding:.6rem 1rem;border-radius:8px;background:#2f5d46;color:#fff;text-decoration:none}</style>
 </head><body><main><h1>${escapar(titulo)}</h1><p>${escapar(texto)}</p><a href="/">Volver a ArtTracker</a></main></body></html>`;
 }

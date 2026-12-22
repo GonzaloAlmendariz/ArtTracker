@@ -26,7 +26,7 @@ function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, bloqueada, o
     <span className="schedule-ordenar-asa" aria-hidden="true">{(movible || esMicro) && <IconArrastrar />}</span>
     <span className="schedule-ordenar-nombre">
       <strong>{fila.name}</strong>
-      <small>{esMicro ? 'Micro' : 'Macro'}{fila.nueva ? ', agregada aquí' : ''} · {fila.phase}</small>
+      <small>{esMicro ? 'Micro' : 'Macro'}{fila.nueva ? ', agregada aquí' : ''}, {fila.phase}</small>
     </span>
     <Fechas fila={fechas} />
     <select aria-label={`Dónde va "${fila.name}"`} value={padreKey ?? COMO_MACRO}

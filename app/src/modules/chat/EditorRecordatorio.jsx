@@ -233,7 +233,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
                         : <span className="chat-sug-marca" data-clase="entregable" aria-hidden="true"><IconEntregable size={15} /></span>}
                       <span className="chat-sug-texto">
                         <span className="chat-sug-nombre"><Resaltado texto={o.nombre} consulta={q} /></span>
-                        <small>{o.esProyecto ? 'Proyecto entero' : [o.fecha ? `Vence el ${fmtCorto(o.fecha)}` : null, o.proyecto].filter(Boolean).join(' · ')}</small>
+                        <small>{o.esProyecto ? 'Proyecto entero' : [o.fecha ? `Vence el ${fmtCorto(o.fecha)}` : null, o.proyecto].filter(Boolean).join(', ')}</small>
                       </span>
                     </>
                   )}

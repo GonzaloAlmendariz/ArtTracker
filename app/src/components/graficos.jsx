@@ -203,7 +203,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
                 y2={y(c.capacidad)}
                 className="grafico-capacidad"
               >
-                <title>{`Capacidad: ${c.capacidad} · ${c.etiqueta}`}</title>
+                <title>{`Capacidad: ${c.capacidad}, ${c.etiqueta}`}</title>
               </line>
             )}
             {partes.map((p, j) => {
@@ -216,7 +216,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
                 <rect key={j} x={x} y={y1} width={barW} height={Math.max(receta.segmentMinHeight, h)}
                   rx={esTope ? receta.barRadius : CHART_GEOMETRY.scale.zero}
                   fill={p.color} className="grafico-segmento">
-                  <title>{`${p.nombre}: ${p.valor} · ${c.etiqueta}`}</title>
+                  <title>{`${p.nombre}: ${p.valor}, ${c.etiqueta}`}</title>
                 </rect>
               );
             })}
@@ -229,7 +229,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
                 <g className="grafico-overflow" aria-hidden="true">
                   <rect x={x} y={yTope} width={barW} height={Math.max(receta.overflowMinHeight, yCap - yTope)}
                     rx={receta.barRadius} fill={`url(#overflow-${hatchId})`} className="grafico-overflow-fill">
-                    <title>{`Sobre capacidad: +${formatoTotal(total - umbralColumna)} · ${c.etiqueta}`}</title>
+                    <title>{`Sobre capacidad: +${formatoTotal(total - umbralColumna)}, ${c.etiqueta}`}</title>
                   </rect>
                   <line x1={x} x2={x + barW} y1={yCap} y2={yCap} className="grafico-overflow-cruce" />
                 </g>
@@ -322,7 +322,7 @@ export function ColumnasPorDia({ dias, size = 'standard' }) {
                 <div className="columnas-dia-pila" style={{ height: `${altura}%` }}>
                   {d.partes.filter((p) => p.valor > CHART_GEOMETRY.scale.zero).map((p, j) => (
                     <span key={j} style={{ flexGrow: p.valor, background: p.color }}
-                      title={`${p.nombre}: ${p.valor} · ${d.etiqueta}`} />
+                      title={`${p.nombre}: ${p.valor}, ${d.etiqueta}`} />
                   ))}
                 </div>
               </div>
@@ -360,7 +360,7 @@ export function BulletChart({ etiqueta, valor = 0, objetivo, color = 'var(--prim
   const excede = tieneObjetivo && valor > objetivo;
   const detalle = tieneObjetivo
     ? `${formato(valor)} de ${formato(objetivo)}${excede ? ', excede el plan' : ''}`
-    : `${formato(valor)} · sin plan`;
+    : `${formato(valor)}, sin plan`;
   return (
     <figure className="bullet-chart" data-tone={excede ? 'exceso' : tone}>
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${etiqueta}: ${detalle}`}>

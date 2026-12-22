@@ -39,11 +39,7 @@
 @media (min-width: 768px) {
   /* Al centro y no por línea de base: la del proyecto era la del ícono y el
      detalle quedaba 3 px más abajo (21 dic). */
-  .hoy-fila-linea { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); overflow-x: clip; }
-  /* Si el detalle no cabe al lado, baja entero: su «·» queda fuera del borde
-     izquierdo y no se ve. */
-  .hoy-fila-linea > span:has(> .hoy-fila-punto) { margin-left: calc(-1 * var(--space-2)); }
-  .hoy-fila-punto { display: inline-block; width: var(--space-2); }
+  .hoy-fila-linea { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
   /* El proyecto no se encoge salvo pasado el 75 % (nombre muy largo: se elide y su globo lo muestra entero). */
   .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 75%; }
   .hoy-fila-linea > span:last-child { min-width: 0; }
@@ -91,7 +87,6 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr); }
   .hoy-li-marcable .hoy-fila-plazo { grid-column: 1; }
   .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
-  .hoy-fila-punto { display: none; }
 }
 /* Lista de lectura: el alto sigue al contenido y la página se desplaza (la
    mesa de trabajo recorta por omisión). */
@@ -105,12 +100,10 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 .hoy-fila-texto { container: hoy-texto / inline-size; }
 @container hoy-texto (max-width: 560px) {
   .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
-  .hoy-fila-linea > span:has(> .hoy-fila-punto) { margin-left: 0; }
   .hoy-fila-linea > .proyecto-identidad { max-width: 100%; align-items: flex-start; }
   /* En su propio renglón el proyecto se parte en vez de cortarse: a 1180 px,
      junto a «Vencida hace 14 días», quedaba «Encuesta de satisfacción ciudad…». */
   .hoy-fila-linea > .proyecto-identidad .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
-  .hoy-fila-punto { display: none; }
 }
 
 /* iPad y PC: dentro de cada grupo, la fecha y los avisos de todas las filas

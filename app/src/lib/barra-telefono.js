@@ -97,7 +97,7 @@ export function detalleDeProyecto(proyecto, hoy) {
   if (!proyecto) return null;
   if (esFrente(proyecto)) return 'Trabajo interno';
   const partes = [proyecto.codigo, plazoDeProyecto(proyecto.deadline, hoy)].filter(Boolean);
-  return partes.length ? partes.join(' · ') : null;
+  return partes.length ? partes.join(', ') : null;
 }
 
 // Cifras de la cabeza del panel: proyectos en curso y esperas abiertas.

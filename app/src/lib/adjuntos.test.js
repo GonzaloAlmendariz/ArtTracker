@@ -64,5 +64,5 @@ test('el aviso del chat al mandar una versión lleva sus archivos para bajarlos'
   assert.ok(partesDeMensaje(general.texto).some((p) => p.clase === 'proyecto' && p.valor === 'p1'));
   const archivos = partesDeMensaje(aviso.texto).filter((p) => p.clase === 'archivo');
   assert.deepEqual(archivos.map((p) => [p.valor, p.texto]), [['ad-bbbbbbbbbb', 'ad-bbbbbbbbbb.xlsx'], ['ad-cccccccccc', 'ad-cccccccccc.xlsx']]);
-  assert.match(textoLegible(aviso.texto), /^Ana mandó #Base para revisar con 2 archivos: ad-bbbbbbbbbb\.xlsx ad-cccccccccc\.xlsx\nBase limpia · Script de limpieza$/);
+  assert.match(textoLegible(aviso.texto), /^Ana mandó #Base para revisar con 2 archivos: ad-bbbbbbbbbb\.xlsx ad-cccccccccc\.xlsx\nBase limpia, Script de limpieza$/);
 });

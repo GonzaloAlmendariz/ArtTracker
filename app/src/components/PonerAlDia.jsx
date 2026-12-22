@@ -38,7 +38,7 @@ export default function PonerAlDia({ data, proyecto, hoy, onCerrar, restoreFocus
                   <strong>{item.titulo}</strong>
                   <small>
                     {item.detalle}
-                    {item.fecha ? ` · ${item.fecha === hoy ? 'hoy' : fmtCorto(item.fecha)}` : ''}
+                    {item.fecha ? `, ${item.fecha === hoy ? 'hoy' : fmtCorto(item.fecha)}` : ''}
                   </small>
                   {item.aviso && <MarcaEstado tono={item.tono ?? 'pendiente'}>{item.aviso}</MarcaEstado>}
                 </span>

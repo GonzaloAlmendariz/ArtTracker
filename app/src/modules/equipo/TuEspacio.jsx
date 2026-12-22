@@ -39,7 +39,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
           <strong>{item.nombre}</strong>
-          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{item.detalle}</span>}</span>
+          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span>{item.detalle}</span>}</span>
         </span>
         <MarcaEstado tono={item.tono} className="hoy-fila-plazo">{conMayuscula(item.texto)}</MarcaEstado>
       </button>

@@ -148,7 +148,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
       detalle: [
         puntualidad.plazo && puntualidad.dias > 0 && `${i === 0 ? 'Fecha de entrega' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}`,
         !ronda.llegoSinHora && fueraDeHorario(ronda.enviadoEn) && TEXTO_FUERA_DE_HORARIO,
-      ].filter(Boolean).join(' · ') || null,
+      ].filter(Boolean).join(', ') || null,
     });
     // Devolver o aprobar sin haberla tomado antes fija la revisión en ese mismo instante.
     if (ronda.revisionDesde && !recibido && ronda.revisionDesde !== ronda.cerradaEn) {

@@ -801,7 +801,7 @@ export default function EditorRico({
                     className={`editor-rico-btn ${encendido ? 'is-activo' : ''}`.trim()}
                     aria-pressed={activo ? encendido : undefined}
                     aria-label={atajo ? `${label} (${atajo})` : label}
-                    title={atajo ? `${label} · ${atajo}` : label}
+                    title={atajo ? `${label} (${atajo})` : label}
                     disabled={inactivo}
                     // El clic no debe robarle el foco al editor: sin esto se
                     // pierde la selección justo antes de aplicar el formato.

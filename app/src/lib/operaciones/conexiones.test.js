@@ -211,7 +211,7 @@ test('un lote de más de 50 operaciones se rechaza entero', async () => {
 test('resumen de la mañana por API y MCP, con el texto armado', async () => {
   const { api, mcp, claves } = await montar();
   const r = await (await pedir(api, '/api/v1/manana', { clave: claves.lectura })).json();
-  assert.match(r.texto, /^# Resumen de la mañana · 22 jul/);
+  assert.match(r.texto, /^# Resumen de la mañana, 22 jul/);
   assert.match(r.texto, /\*\*Atrasado\*\*/);
   assert.match(r.texto, /\*\*Esperas vencidas\*\*/);
   assert.equal(r.esperasVencidas.length, r.totales.esperasVencidas > 5 ? 5 : r.totales.esperasVencidas);

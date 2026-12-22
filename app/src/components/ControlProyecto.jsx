@@ -23,32 +23,32 @@ const COMPUERTAS = [
   {
     id: 'transferencia', numero: '01', titulo: 'Transferencia y asignación',
     descripcion: 'Alcance, objetivos, productos, presupuesto, riesgos y gestor transferidos.',
-    evidencia: 'Acta de transferencia · código presupuestal · gestor notificado',
+    evidencia: 'Acta de transferencia, código presupuestal, gestor notificado',
   },
   {
     id: 'planificacion', numero: '02', titulo: 'Planificación inicial',
     descripcion: 'Plan, Gantt, funciones, penalidades y contingencias acordados.',
-    evidencia: 'Cronograma aprobado · reunión inicial · matriz de funciones',
+    evidencia: 'Cronograma aprobado, reunión inicial, matriz de funciones',
   },
   {
     id: 'instrumentos', numero: '03', titulo: 'Instrumentos y muestra',
     descripcion: 'Instrumentos, instructivos y diseño muestral validados con el cliente.',
-    evidencia: 'Informe metodológico · acta de exposición · aprobación del cliente',
+    evidencia: 'Informe metodológico, acta de exposición, aprobación del cliente',
   },
   {
     id: 'campo', numero: '04', titulo: 'Piloto y trabajo de campo',
     descripcion: 'Capacitación, piloto, incidencias, base recolectada y lecciones monitoreadas.',
-    evidencia: 'Reporte de piloto/campo · base revisada · incidencias resueltas',
+    evidencia: 'Reporte de piloto/campo, base revisada, incidencias resueltas',
   },
   {
     id: 'productos', numero: '05', titulo: 'Productos y observaciones',
     descripcion: 'Productos revisados, expuestos y subsanados hasta obtener aprobación.',
-    evidencia: 'Carta de entrega · acta de exposición · conformidad del producto',
+    evidencia: 'Carta de entrega, acta de exposición, conformidad del producto',
   },
   {
     id: 'cierre', numero: '06', titulo: 'Conformidad y cierre',
     descripcion: 'Facturación, gastos, pagos, conformidad, evaluación y lecciones cerrados.',
-    evidencia: 'Conformidad firmada · liquidación · presentación de cierre',
+    evidencia: 'Conformidad firmada, liquidación, presentación de cierre',
   },
 ];
 
@@ -222,7 +222,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                               `Responsable sugerido por ${responsableSugerido.responsabilidadLabel.toLowerCase()}: ${responsableSugerido.nombre}`,
                             )}
                           >
-                            Sugerido · {responsableSugerido.nombre}
+                            Sugerido: {responsableSugerido.nombre}
                           </button>
                         )}
                       </div>
@@ -373,7 +373,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
       {riesgoEliminar && (
         <ConfirmActionDialog
           title="Eliminar riesgo"
-          subtitle={`${proyecto.codigo} · Matriz de riesgos`}
+          subtitle={`${proyecto.codigo}, Matriz de riesgos`}
           tone="destructive"
           eyebrow="No se puede deshacer"
           confirmLabel="Eliminar riesgo"

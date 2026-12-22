@@ -391,9 +391,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             <p className="reunion-participantes">
               <IconParticipantes aria-hidden="true" />
               <span>
-                {equipo.preside ? <>Preside <strong>{equipo.preside.nombre}</strong> · </> : null}
+                {equipo.preside ? <>Preside <strong>{equipo.preside.nombre}</strong>, </> : null}
                 Participan {equipo.integrantes.map((persona) => persona.nombre).join(', ')}
-                <small> · según la estructura del equipo; se recorren sus proyectos</small>
+                <small>, según la estructura del equipo; se recorren sus proyectos</small>
               </span>
             </p>
           )}

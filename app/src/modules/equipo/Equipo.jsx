@@ -157,7 +157,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
         </div>
         {todas.length > 0 && <div className="equipo-work-distribution">
           <PillApilada partes={distribucion} size="compact"
-            titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
+            titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas, ${conteo('en_curso')} en curso, ${conteo('pendiente')} pendientes`} />
           {/* La barra es el estado de sus actividades, no la carga: sin esta
               línea, toda gris se leía como «sobrecarga apagada». */}
           <small className="equipo-work-leyenda tnum" aria-hidden="true">
@@ -166,7 +166,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
               conteo('hecha') > 0 && `${conteo('hecha')} ${conteo('hecha') === 1 ? 'hecha' : 'hechas'}`,
               conteo('en_curso') > 0 && `${conteo('en_curso')} en curso`,
               conteo('pendiente') > 0 && `${conteo('pendiente')} ${conteo('pendiente') === 1 ? 'pendiente' : 'pendientes'}`,
-            ].filter(Boolean).join(' · ')}
+            ].filter(Boolean).join(', ')}
           </small>
         </div>}
         {medible ? (
@@ -285,7 +285,7 @@ function metaDirectorio(responsables) {
   const partes = [];
   if (activos > 0) partes.push(`${activos} ${activos === 1 ? 'activo' : 'activos'}`);
   if (retirados > 0) partes.push(`${retirados} ${retirados === 1 ? 'retirado' : 'retirados'}`);
-  return partes.length ? partes.join(' · ') : null;
+  return partes.length ? partes.join(', ') : null;
 }
 
 function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
@@ -415,7 +415,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
             operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
             operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
             operativas.compromisos && contar(operativas.compromisos, 'compromiso de bitácora', 'compromisos de bitácora'),
-          ].filter(Boolean).join(' · ');
+          ].filter(Boolean).join(', ');
           const sePuedeRetirar = operativas.total === 0;
           const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
           const esYo = perfil.yo?.id === persona.id;
@@ -481,10 +481,10 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 {comprometidos.length > 0 && (
                   <em
                     className={vencidosDe(comprometidos).length ? 'equipo-badge-vencido' : 'equipo-badge-compromiso'}
-                    title={comprometidos.map((item) => `${item.fecha ? `${fmtCorto(item.fecha)} · ` : 'sin fecha · '}${item.etiqueta}`).join('\n')}
+                    title={comprometidos.map((item) => `${item.fecha ? `${fmtCorto(item.fecha)}, ` : 'sin fecha, '}${item.etiqueta}`).join('\n')}
                   >
                     {comprometidos.length} {comprometidos.length === 1 ? 'compromiso' : 'compromisos'}
-                    {vencidosDe(comprometidos).length > 0 && ` · ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
+                    {vencidosDe(comprometidos).length > 0 && `, ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
                   </em>
                 )}
                 </div>

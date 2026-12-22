@@ -161,8 +161,8 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
                       <td key={dia}>
                         <span className="capacity-heat is-feriado"
                           aria-label={`${persona.nombre}, ${fmtLargo(dia)}: feriado, no laborable`}
-                          title="Feriado · no laborable">
-                          <span aria-hidden="true">·</span>
+                          title="Feriado, no laborable">
+                          <span aria-hidden="true">—</span>
                         </span>
                       </td>
                     );
@@ -176,9 +176,9 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
                       <button type="button" className={`capacity-heat nivel-${nivel} ${activa ? 'is-active' : ''}`}
                         aria-pressed={activa}
                         aria-label={`${persona.nombre}, ${fmtLargo(dia)}: ${plural(celda?.esfuerzo ?? 0, 'actividad', 'actividades')}, ${NIVEL_ARIA[nivel]}`}
-                        title={`${NIVEL_ARIA[nivel].replace(/^\w/, (c) => c.toUpperCase())} · ${plural(celda?.esfuerzo ?? 0, 'actividad', 'actividades')} · ${celda?.macros ?? 0} macro · ${celda?.micros ?? 0} micro`}
+                        title={`${NIVEL_ARIA[nivel].replace(/^\w/, (c) => c.toUpperCase())}, ${plural(celda?.esfuerzo ?? 0, 'actividad', 'actividades')}, ${celda?.macros ?? 0} macro, ${celda?.micros ?? 0} micro`}
                         onClick={() => onSelect({ personaId: persona.id, dia })}>
-                        {(celda?.esfuerzo ?? 0) > 0 ? celda.esfuerzo : <span aria-hidden="true">·</span>}
+                        {(celda?.esfuerzo ?? 0) > 0 ? celda.esfuerzo : <span aria-hidden="true">—</span>}
                       </button>
                     </td>
                   );
@@ -407,7 +407,7 @@ function AjustesNivelesDialog({ ajustes, semanas, capacidad, onChange, onClose }
                 <li key={semana} className={`capacity-semana-item ${editada ? 'is-editada' : ''}`}>
                   <div className="capacity-semana-copy">
                     <strong>Semana del {fmtCorto(semana)}</strong>
-                    <span>{editada ? `Ajustada · según disponibilidad: ${plural(derivada, 'día')}` : 'Según la disponibilidad'}</span>
+                    <span>{editada ? `Ajustada, según disponibilidad: ${plural(derivada, 'día')}` : 'Según la disponibilidad'}</span>
                   </div>
                   <div className="capacity-stepper" role="group" aria-label={`Capacidad de la semana del ${fmtCorto(semana)}`}>
                     <button type="button" onClick={() => ajustarSemana(semana, -1)} disabled={efectiva <= 0.5}

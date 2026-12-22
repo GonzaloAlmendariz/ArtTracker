@@ -65,7 +65,7 @@ export function fechasClaveAbiertas(proyecto, hoy = hoyISO(), { conControles = t
     const dias = diffDays(hoy, control.fechaObjetivo);
     items.push({
       tipo: 'control', id: control.id,
-      titulo: `Control · ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`,
+      titulo: `Control: ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`,
       fecha: control.fechaObjetivo, dias, estado: estadoPorPlazo(dias),
       responsableIds: control.responsableId ? [control.responsableId] : [],
     });

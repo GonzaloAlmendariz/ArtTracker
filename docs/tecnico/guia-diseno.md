@@ -137,7 +137,10 @@ manda la identidad y la guía se corrige.
   pagos". Nada de frases de folleto.
 - La interfaz no explica lo que ya muestra. Una línea de ayuda va solo cuando
   un control tiene una consecuencia que no se ve.
-- Sin punto medio ni raya como separador en títulos y rótulos.
+- Sin punto medio (·) como separador en ningún texto: coma, dos puntos o cifras con
+  rótulo (dueño, 22 dic 2026). Tampoco raya en títulos y rótulos.
+- Los conteos van como indicadores (cifra y rótulo, `components/Indicadores.jsx`), no
+  en una frase que los cuente (dueño, 22 dic 2026).
 
 ## 9. Cómo se revisa
 

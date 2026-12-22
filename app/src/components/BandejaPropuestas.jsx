@@ -72,7 +72,7 @@ export function BandejaPropuestas({ data, navegar }) {
               <div className="bandeja-cabeza">
                 <strong>{fechas(p.resumen)}</strong>
                 <small>
-                  {[p.proyecto, ev.asunto && `"${ev.asunto}"`, ev.de, ev.fecha && fmtCorto(ev.fecha)].filter(Boolean).join(' · ')}
+                  {[p.proyecto, ev.asunto && `"${ev.asunto}"`, ev.de, ev.fecha && fmtCorto(ev.fecha)].filter(Boolean).join(', ')}
                 </small>
                 {ev.extracto && <q className="bandeja-extracto">{ev.extracto}</q>}
               </div>

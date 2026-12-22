@@ -236,8 +236,8 @@ function ReporteDialog({ reporte, enviar, onClose }) {
                     <span className="rutina-tarea-titulo">
                       <strong>{t.titulo}</strong>
                       <small>
-                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(' · ')}
-                        {t.anterior && <> · Antes: {etiquetaAvance(t, t.anterior.avance)}</>}
+                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(', ')}
+                        {t.anterior && <>, antes: {etiquetaAvance(t, t.anterior.avance)}</>}
                       </small>
                     </span>
                     <div className="rutina-opciones" role="group" aria-label={`Estado de ${t.titulo}`}>

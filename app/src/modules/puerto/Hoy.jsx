@@ -184,7 +184,7 @@ export default function Hoy({ data, hoy, navegar }) {
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
                             {(item.detalle || quien === 'tú') && (
-                              <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(' · ')}</span>
+                              <span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(', ')}</span>
                             )}
                           </span>
                         </span>
@@ -224,7 +224,7 @@ export default function Hoy({ data, hoy, navegar }) {
                       <strong>{textoEstadoCampo(c)}</strong>
                       <span className="hoy-fila-linea">
                         <ProyectoIdentidad proyecto={proyectoDe(c.proyectoId)} mostrarCodigo={false} />
-                        <span>· {c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
+                        <span>{c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
                       </span>
                     </span>
                     <span className="hoy-fila-quien" aria-hidden="true" />
@@ -251,7 +251,7 @@ export default function Hoy({ data, hoy, navegar }) {
                       <strong>{item.titulo}</strong>
                       <span className="hoy-fila-linea">
                         <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                        <span>· {item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
+                        <span>{item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
                       </span>
                     </span>
                     <span className="hoy-fila-quien" aria-hidden="true" />

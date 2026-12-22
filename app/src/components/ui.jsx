@@ -61,14 +61,13 @@ export function ModuleHeading({ eyebrow, title, description, Icon, className = '
 // objeto (código y nombre del proyecto, con su color); título = la sección.
 // A la derecha, como mucho una línea de estado y una acción principal. Los
 // indicadores no van aquí: son la primera región de la superficie.
-// Un meta de texto «a · b · c» se dibuja como cifras: cada tramo es una
-// cifra y, si empieza con número, ese número va destacado.
+// Un meta de texto que es solo conteos ("3 abiertas, 2 cerradas") se dibuja
+// como cifras: cada tramo, con su número destacado.
 export function metaComoCifras(meta) {
-  if (typeof meta !== 'string' || !meta.includes(' · ')) return meta;
-  const items = meta.split(' · ').map((tramo) => {
-    const m = tramo.match(/^([\d.,]+%?(?:\s+de\s+[\d.,]+)?)\s+(.+)$/);
-    return m ? { valor: m[1], etiqueta: m[2] } : { etiqueta: tramo };
-  });
+  if (typeof meta !== 'string' || !meta.includes(', ')) return meta;
+  const tramos = meta.split(', ').map((tramo) => tramo.match(/^([\d.,]+%?(?:\s+de\s+[\d.,]+)?)\s+(.+)$/));
+  if (!tramos.every(Boolean)) return meta;
+  const items = tramos.map((m) => ({ valor: m[1], etiqueta: m[2] }));
   return <Cifras items={items} />;
 }
 
@@ -544,7 +543,7 @@ export function HeatmapTable({ caption, children, className = '' }) {
 export function ChipRol({ resp }) {
   return (
     <span className={`chip chip--rol-${resp.rol}`}>
-      {resp.iniciales} · {ROL_LABEL[resp.rol]}
+      {resp.iniciales}, {ROL_LABEL[resp.rol]}
     </span>
   );
 }

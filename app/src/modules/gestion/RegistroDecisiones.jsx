@@ -185,7 +185,7 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
               <span className="filter-chips">
                 <button type="button" className="filter-chip" aria-pressed="true" onClick={() => quitarEvento?.()}
                   title="Quitar el filtro de la reunión">
-                  Reunión de estatus{evento?.fecha ? ` · ${fmtCorto(evento.fecha)}` : ''}
+                  Reunión de estatus{evento?.fecha ? `, ${fmtCorto(evento.fecha)}` : ''}
                   <IconCerrar aria-hidden="true" />
                 </button>
               </span>
@@ -256,7 +256,7 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
                     item.tema,
                     item.seguimiento?.estadoLabel,
                     item.seguimiento?.fecha ? `seguimiento ${fmtCorto(item.seguimiento.fecha)}` : null,
-                  ].filter(Boolean).join(' · ');
+                  ].filter(Boolean).join(', ');
                   return (
                     <tr key={item.id}>
                       <td className="tnum decisiones-cell-fecha">{fmtCorto(item.fecha)}</td>

@@ -43,7 +43,7 @@ export default function MisProyectos({ navegar }) {
                     <button type="button" className="mis-proyectos-cabeza" onClick={() => navegar?.(rutaFicha(g.proyecto.id))}>
                       <strong><ProyectoIdentidad proyecto={g.proyecto} mostrarCodigo={false} /></strong>
                       <span className="mis-proyectos-meta tnum">
-                        {[ETAPA_ESTUDIO_LABEL[g.etapa], g.fechaFinal && `cierra el ${fmtCorto(g.fechaFinal)}${dias >= 0 ? `, en ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`].filter(Boolean).join(' · ')}
+                        {[ETAPA_ESTUDIO_LABEL[g.etapa], g.fechaFinal && `cierra el ${fmtCorto(g.fechaFinal)}${dias >= 0 ? `, en ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`].filter(Boolean).join(', ')}
                       </span>
                     </button>
                     <ul className="mis-proyectos-suyo">

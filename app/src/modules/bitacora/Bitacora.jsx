@@ -456,7 +456,7 @@ export default function Bitacora({
       {seccion === 'registro' && eliminando && entradaEditable(eliminando) && (
         <ConfirmActionDialog
           title="Eliminar entrada"
-          subtitle="Bitácora · entrada manual"
+          subtitle="Entrada manual"
           tone="destructive"
           confirmLabel="Eliminar entrada"
           restoreFocusRef={registrarRef}

@@ -121,14 +121,14 @@ const rangoTexto = (evento) => {
 // espacio real entre ellas para que el lector de pantalla no las pegue.
 function Piezas({ items }) {
   return items.filter(Boolean).map((texto, indice) => (
-    <Fragment key={indice}>{indice > 0 && '\u00a0· '}<span className="cal-pieza">{texto}</span></Fragment>
+    <Fragment key={indice}>{indice > 0 && ', '}<span className="cal-pieza">{texto}</span></Fragment>
   ));
 }
 // Tooltip de un evento: una línea por dato.
-// «Tablas de Acreditación · Entrega final»: una micro dice de qué macro es.
-const nombreDeEvento = (evento) => (evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo);
+// "Tablas de Acreditación: Entrega final": una micro dice de qué macro es.
+const nombreDeEvento = (evento) => (evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo);
 const tituloDeEvento = (evento, fuente, estado) => [
-  evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo,
+  evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo,
   rangoTexto(evento),
   evento.quienes?.length ? evento.quienes.join(', ') : null,
   `${fuente}. ${estado}`,
@@ -321,7 +321,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
       {evento.horaInicio && <time className="tnum">{evento.horaInicio}</time>}
       {/* La micro primero (es lo que distingue en una celda angosta) y luego
           de qué macro es, más suave: «Entrega final · Tablas de Acreditación». */}
-      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro"> · {evento.macroNombre}</span>}</span>
+      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && <span className="cal-event-macro">, {evento.macroNombre}</span>}</span>
       {evento.quienes?.length > 0 && <QuienEnPildora evento={evento} />}
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
@@ -1029,7 +1029,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
     <DetailPanel
       className="cal-inspector"
       eyebrow={<span className="cal-kind" style={{ '--event-color': colorPintado(evento.color) }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
-      title={esFechaFinal ? proyecto.nombre : evento.macroNombre ? `${evento.macroNombre} · ${evento.titulo}` : evento.titulo}
+      title={esFechaFinal ? proyecto.nombre : evento.macroNombre ? `${evento.macroNombre}: ${evento.titulo}` : evento.titulo}
       onClose={onClose}
     >
 

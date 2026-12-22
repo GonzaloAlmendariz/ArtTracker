@@ -151,7 +151,7 @@ export function AppSidebar({
       </nav>
 
       <div className="rail-utilidades">
-        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" aria-keyshortcuts="Meta+K Control+K" title="Buscar · ⌘K">
+        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" aria-keyshortcuts="Meta+K Control+K" title="Buscar (⌘K)">
           <IconBuscar aria-hidden="true" />
         </button>
         {onAjustes && (
@@ -178,14 +178,14 @@ export function AppSidebar({
               ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
             ...(onPersonas ? [{ label: 'Personas del equipo', icon: <IconEquipo aria-hidden="true" />, onClick: onPersonas }] : []),
-            ...(onAtajos ? [{ label: 'Atajos de teclado · ?', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
+            ...(onAtajos ? [{ label: 'Atajos de teclado (?)', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },
             { label: 'Importar datos…', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
             { label: 'Exportar datos…', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
             ...(import.meta.env.VITE_BACKEND === 'nube'
-              ? [{ type: 'divider' }, { label: `Publicado ${__PUBLICACION__.fecha}${__PUBLICACION__.commit ? ` · ${__PUBLICACION__.commit}` : ''}`, isDisabled: true }]
+              ? [{ type: 'divider' }, { label: `Publicado ${__PUBLICACION__.fecha}${__PUBLICACION__.commit ? `, ${__PUBLICACION__.commit}` : ''}`, isDisabled: true }]
               : []),
           ]}
         />
