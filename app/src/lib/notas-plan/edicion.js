@@ -57,7 +57,8 @@ export function otraActividad(texto, capsula, nombre) {
   return { i, l: capsula.l + articulo.length, t: empieza ? may(conArticulo) : conArticulo };
 }
 
-// La fecha se muestra al lado cuando no está escrita con su día y su mes.
+// La fecha se muestra al lado cuando no está escrita con su día y su mes. A "el
+// 28" solo le falta el mes.
 export function fechaAlLado(texto, capsula, { corta: comoCorta, conDia }) {
   if (capsula.k !== 'fec') return null;
   const dicho = texto.slice(capsula.i, capsula.i + capsula.l).toLowerCase();
@@ -65,5 +66,6 @@ export function fechaAlLado(texto, capsula, { corta: comoCorta, conDia }) {
   const conMes = /\d/.test(dicho) && new RegExp(`${MES.join('|')}|/`).test(dicho);
   if (datos.otro != null) return { texto: conDia(capsula.v), ojo: true };
   if (conMes && datos.v === datos.v0) return null;
-  return { texto: comoCorta(capsula.v), ojo: false };
+  const [numero, mes] = comoCorta(capsula.v).split(' ');
+  return { texto: dicho.trim() === numero ? mes : comoCorta(capsula.v), ojo: false };
 }

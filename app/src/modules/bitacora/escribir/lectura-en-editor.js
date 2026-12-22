@@ -150,7 +150,7 @@ export function aceptarLoQueSigue(view, puente, { palabra = false } = {}) {
   // Si después viene algo más que ofrecer, el espacio ya queda puesto.
   puente.espacioPuesto = !/\s$/.test(t) && Boolean(puente.sigue(`${hasta} `));
   if (puente.espacioPuesto) t += ' ';
-  view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true }).scrollIntoView());
+  view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true, sigue: true }).scrollIntoView());
   return true;
 }
 
@@ -210,7 +210,7 @@ export const LecturaDeNota = Extension.create({
             : meta?.quieto || tr.docChanged ? null : previo.tecleando;
           const p = puente();
           const escribiendo = meta?.alSalir || vacio ? null
-            : tr.docChanged && !meta && !deHistoria ? aTexto(documento, tr.selection.from) : tr.docChanged ? null : previo.escribiendo;
+            : tr.docChanged && (!meta || meta.sigue) && !deHistoria ? aTexto(documento, tr.selection.from) : tr.docChanged ? null : previo.escribiendo;
           const dictando = tr.docChanged && !meta && Date.now() - (p.dictando ?? 0) < PAUSA_AL_DICTAR;
           return leer(state.doc, previo, { puente: p, tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, escribiendo, documento, sinDibujar: dictando ? tr.mapping : null });
         },

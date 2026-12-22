@@ -120,6 +120,11 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
   for (const x of lecturas) {
     if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: x.op.o, pid: x.pid });
   }
+  // "El 28" puede ser de este mes o del que viene: la cápsula dice el que se leyó.
+  for (const x of lecturas) {
+    const c = x.f && capsulas.findIndex((y) => y.k === 'fec' && y.i === x.ini + x.f.i);
+    if (c >= 0 && capsulas[c].v !== x.f.v && Number.isFinite(x.f.v)) capsulas[c] = { ...capsulas[c], v: x.f.v, f: { ...capsulas[c].f, v: x.f.v } };
+  }
   capsulas.sort((a, b) => a.i - b.i);
   return { texto, partes, grupos, lecturas, capsulas };
 }

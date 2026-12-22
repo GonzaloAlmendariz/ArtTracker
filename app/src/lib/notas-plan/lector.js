@@ -406,7 +406,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         // Lo que aún no empieza no se terminó el 15 pasado: "las terminamos el 15" es el que viene.
         porEmpezar = (ac.at(-1) || ult)?.t.a > hoy && !acento && vs.every((v) => GR.quieto.has(v.f[0].v) || !v.f.some((x) => x.t === 'a'));
       const fs0 = fechas(t, {
-          cerca: enElDia?.t.b,
+          // Si se habla de cuándo empieza, el mes sale de su inicio.
+          cerca: (V(GR.ini) && !V(GR.fin) ? enElDia?.t.a : null) ?? enElDia?.t.b,
           pas:
             pas0 &&
             !porEmpezar &&

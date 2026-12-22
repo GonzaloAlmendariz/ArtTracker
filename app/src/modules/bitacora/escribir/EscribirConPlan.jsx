@@ -52,6 +52,9 @@ const ANTES_DE_SEGUIR = 620;
 // Una nota por proyecto admite 3000 caracteres; escrita de una vez para varios
 // proyectos puede ser más larga antes de repartirse.
 const LIMITE_TEXTO = 9000;
+// "El campo se atrasa", a medio escribir: antes de decir cuánto no es un problema.
+const faltaDecirCuanto = (x, texto, cursor) => x.op.o === 'riesgo' && x.v && cursor >= x.v.i && cursor <= x.fin + 1
+  && /^(?:\s+(?!por)[\p{L}\d]+){0,2}\s*$/u.test(texto.slice(x.v.i + x.v.l, cursor));
 // Con más frases que estas, solo se une la que se está escribiendo.
 const VARIAS = 3;
 const CTX = { canal: 'interfaz' };
@@ -194,10 +197,15 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // ── El plan con lo que dice la nota ─────────────────────────────────────
   const obra = pid ? taller.de(pid) : null;
   const proyecto = taller.proyectos.find((p) => p.id === pid)?.proyecto ?? null;
-  const lecturas = useMemo(() => (nota && obra ? lecturasDe(nota, pid) : []), [nota, obra, pid]);
+  const escribiendo = leido?.estado.escribiendo ?? null;
+  // Lo que se enseña en el plan; al guardar cuenta la nota tal cual.
+  const notaVista = useMemo(() => (nota && escribiendo != null && nota.lecturas.some((x) => faltaDecirCuanto(x, nota.texto, escribiendo))
+    ? { ...nota, lecturas: nota.lecturas.map((x) => (faltaDecirCuanto(x, nota.texto, escribiendo) ? { ...x, op: { o: 'sobre', t: x.op.t } } : x)) }
+    : nota), [nota, escribiendo]);
+  const lecturas = useMemo(() => (notaVista && obra ? lecturasDe(notaVista, pid) : []), [notaVista, obra, pid]);
   // Cómo estaba el plan en la reunión anterior: de ahí parte cada barra.
   const antes = useMemo(() => (reunion?.anterior && pid ? planEntonces(data, pid, reunion.anterior) : null), [data, pid, reunion?.anterior]);
-  const plan = useMemo(() => (obra ? taller.conCambios(obra.base, nota ? cambiosDe(nota, pid) : []) : null), [obra, nota, pid, taller]);
+  const plan = useMemo(() => (obra ? taller.conCambios(obra.base, notaVista ? cambiosDe(notaVista, pid) : []) : null), [obra, notaVista, pid, taller]);
   const filaDe = (x) => x.op.t ?? x.op.id ?? null;
   const activas = lecturas.filter((x) => x.op.o !== 'sobre');
   const enElCursor = (l) => l.find((x) => leido.cursor >= x.ini && leido.cursor <= x.fin + 1) ?? l.filter((x) => x.ini <= leido.cursor).at(-1) ?? l.at(-1);
@@ -511,7 +519,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     );
   }
 
-  const cuantas = (id) => (nota ? nota.lecturas.filter((x) => x.pid === id && x.op.o !== 'sobre').length : 0);
+  const cuantas = (id) => (notaVista ? notaVista.lecturas.filter((x) => x.pid === id && x.op.o !== 'sobre').length : 0);
   const filaElegida = elegida ? filas.find((f) => f.id === elegida) : null;
   const decisionElegida = elegida ? decisiones.find((d) => d.id === elegida) : null;
   const rapidas = hayTexto || !obra ? [] : obra.completar.rapidas(obra.plan);

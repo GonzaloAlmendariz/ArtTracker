@@ -107,6 +107,17 @@ test('lo que el plan no permite queda dicho y la nota se guarda', () => {
   assert.equal(r.nuevas.length, 1);
 });
 
+test('la cápsula de una fecha dice el mismo día que se movió en el plan', () => {
+  const base = proyecto('SAT-2026').id;
+  const dia = (texto) => {
+    const nota = leerNota(taller, texto, { base });
+    return [nota.lecturas[0].op.o, aIso(nota.lecturas[0].op.v), aIso(nota.capsulas.find((c) => c.k === 'fec').v)];
+  };
+  // Termina el 22 de enero y empieza el 25 de diciembre.
+  assert.deepEqual(dia('La supervisión de campo termina el 28.'), ['fin', '2027-01-28', '2027-01-28']);
+  assert.deepEqual(dia('La supervisión de campo ya no empieza el 25 sino el 28.'), ['ini', '2026-12-28', '2026-12-28']);
+});
+
 test('lo gris que sigue sale del plan', () => {
   const { base, completar } = taller.de(proyecto('DIG-2026').id);
   assert.equal(completar.sigue(base, 'El diseño de instrumento'), ' termina el 12 de enero');

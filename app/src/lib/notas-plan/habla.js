@@ -74,7 +74,7 @@ const GIROS = [
   [`\\b(?:los|la\\s+gente|el\\s+equipo)\\s+de\\s+(?:la\\s+)?(?=${PERSONA}\\b)`, ''],
 
   // ── Encargos ──
-  [`(?:\\bque\\s+)?\\b(${PERSONA})\\s*,?\\s+(?:que\\s+)?vaya\\s+(?:a\\s+)?(${GERUNDIO})\\b`, (m) => `$1 debe ${deGerundio(m[2])}`],
+  [`(?:\\b(?:le\\s+(?:dije|digo|pedi|pido|encargue|comente|escribi)|dile|pidele|avisale)\\s+a\\s+)?(?:\\bque\\s+)?\\b(${PERSONA})\\s*,?\\s+(?:que\\s+)?vaya\\s+(?:a\\s+)?(${GERUNDIO})\\b`, (m) => `$1 debe ${deGerundio(m[2])}`],
   [`\\b(hay\\s+que|tiene\\s+que|tengo\\s+que|tenemos\\s+que|debe|va\\s+a|voy\\s+a|vamos\\s+a|toca)\\s+ir\\s+(${GERUNDIO})\\b`, (m) => `$1 ${deGerundio(m[2])}`],
   [`\\b(?:le\\s+(?:dije|digo|pedi|pido|encargue|comente|escribi)|dile|pidele|avisale|recuerdale|diganle)\\s+a\\s+(${PERSONA})\\s+que\\s+(?:(?:me|nos|le|les|se|lo|la|los|las)\\s+)?([a-zñ]+)\\b`, (m) => (infinitivoDe(m[2], 'sp') ? 'que $1 $2' : null)],
   [`\\b(?:recuerdale|encargale|le\\s+encargue)\\s+a\\s+(?=${PERSONA})`, 'pedirle a '],
