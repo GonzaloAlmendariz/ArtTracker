@@ -45,7 +45,7 @@
   .app-shell .seg-switch button:active:not(.is-active) { color: var(--text); }
 
   /* 3. Sin hover pegado tras el toque: vuelve al dibujo de reposo. */
-  .app-shell .btn-ghost:hover:not(:active) { border-color: var(--border-strong); box-shadow: var(--shadow-e1); }
+  .app-shell .btn-ghost:hover:not(:active) { background: var(--boton-tono); }
   .app-shell .icon-btn:hover:not(:active):not(:disabled):not([aria-disabled="true"]) { color: var(--text-soft); background: transparent; }
   .app-shell .btn-quiet:hover:not(:active):not(:disabled) { background: transparent; }
   .app-shell .btn-quiet:hover:not(:disabled) svg { transform: none; }

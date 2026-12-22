@@ -18,6 +18,7 @@ import './app/dark-theme.css';
 // Primitivas de formulario compartidas entre módulos: deben cargarse siempre,
 // no depender de qué chunk de módulo se montó primero.
 import './app/formularios.css';
+import './app/casillas.css';
 // El contenido de una nota lo leen Bitácora, Reuniones y el editor.
 import './app/nota-contenido.css';
 // Superficie de redacción compartida por Bitácora y Reunión semanal, por el

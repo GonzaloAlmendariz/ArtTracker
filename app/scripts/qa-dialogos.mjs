@@ -46,7 +46,7 @@ const CASOS = [
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
   // Cambiar el estado desde la ficha pide confirmación (F8); el estado vive
   // en el menú de su píldora, junto a la etapa del estudio.
-  ['/proyectos', [/^Estado:/, /^Pasar a Planificación/], 'titulo'],
+  ['/proyectos', [/^Estado:/, /^Planificación/], 'titulo'],
   // Registrar una entrada de bitácora: su botón dice qué falta (U30).
   ['/gestion-area/bitacora?modo=diario', 'Escribir nota', 'campo'],
   // Cierre del día: tareas diarias fijas de cada persona.

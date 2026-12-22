@@ -64,7 +64,21 @@
   background: transparent;
   box-shadow: none;
 }
-.activity-completion-trigger.is-compacto:not(.is-done):not(.is-blocked) { background: transparent; border-color: var(--border); }
+/* En la lista el control es solo su círculo: vacío, en curso o lleno. */
+.activity-completion-trigger.is-compacto { border-color: transparent; background: transparent; box-shadow: none; border-radius: 50%; }
+.activity-completion-trigger.is-compacto .activity-completion-mark { border-radius: 50%; color: var(--text-faint); }
+.activity-completion-trigger.is-compacto .activity-completion-mark > svg { grid-area: 1 / 1; width: var(--icon-prominent); height: var(--icon-prominent); }
+.activity-completion-trigger.is-compacto.is-en_curso .activity-completion-mark { color: var(--brand-primary); }
+.activity-completion-trigger.is-compacto.is-blocked .activity-completion-mark { color: var(--warn-fg); }
+.activity-completion-trigger.is-compacto .activity-completion-mark > .activity-completion-asoma { width: var(--icon-micro); height: var(--icon-micro); opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
+.activity-completion-trigger.is-compacto:focus-visible .activity-completion-asoma { opacity: 1; }
+@media (hover: hover) {
+  .activity-completion-trigger.is-compacto:not(.is-done):hover { background: var(--boton-tono); }
+  .activity-completion-trigger.is-compacto:not(.is-done, .is-blocked):hover .activity-completion-mark { color: var(--brand-primary); }
+  .activity-completion-trigger.is-compacto:hover .activity-completion-asoma { opacity: 1; }
+}
+.activity-completion-trigger.is-compacto.is-done .activity-completion-mark { width: var(--icon-prominent); height: var(--icon-prominent); margin: calc((var(--size-control-standard) - var(--icon-prominent)) / 2); background: var(--success); color: var(--surface-paper); box-shadow: none; }
+.activity-completion-trigger.is-compacto.is-done .activity-completion-mark > svg { width: var(--icon-micro); height: var(--icon-micro); }
 .activity-completion-mark {
   width: var(--size-control-standard);
   height: var(--size-control-standard);
@@ -198,13 +212,4 @@
 /* Compacto hecho: check lleno (fondo verde, marca clara), sin insignia
    encima; en curso: el punto del estado en el color de la app. Así hecha,
    en curso y pendiente se distinguen de un vistazo (dueño, 21 dic). */
-.activity-completion-trigger.is-compacto.is-done {
-  border-color: var(--success);
-  background: var(--success);
-}
-.activity-completion-trigger.is-compacto.is-done .activity-completion-mark { color: var(--surface-paper); }
-.activity-completion-trigger.is-compacto.is-done:hover { background: color-mix(in srgb, var(--success) 88%, var(--text)); }
-.activity-completion-trigger.is-compacto.is-en_curso:not(.is-blocked) {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface-paper));
-}
+.activity-completion-trigger.is-compacto.is-done:hover { background: color-mix(in srgb, var(--success) 14%, transparent); }

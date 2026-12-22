@@ -21,7 +21,7 @@ import {
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
-  IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
+  IconActividades, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
 } from '../../lib/icons.js';
 import QueTeToca from '../equipo/QueTeToca.jsx';
 import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
@@ -39,7 +39,8 @@ const SOLO_CAMBIOS = GRUPOS_QUE_TE_TOCA.filter((g) => g.id === 'cambios');
 // Lo atrasado se puede marcar de a varios y cerrarse o moverse en un paso
 // (con deshacer): el plan desactualizado fue lo que hizo dejar la app.
 const ICONO_TIPO = {
-  actividad: IconPendiente,
+  // El círculo vacío parecía una casilla y no respondía al clic.
+  actividad: IconActividades,
   espera: IconEstadoEspera,
   revision: IconEstadoRevision,
   entregable: IconEntregable,
@@ -177,7 +178,7 @@ export default function Hoy({ data, hoy, navegar }) {
               )}
               <ul>
                 {items.slice(0, tope).map((item) => {
-                  const Icono = ICONO_TIPO[item.tipo] ?? IconPendiente;
+                  const Icono = ICONO_TIPO[item.tipo] ?? IconActividades;
                   const quien = responsable(item.responsableIds);
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
@@ -231,7 +232,7 @@ export default function Hoy({ data, hoy, navegar }) {
               {campoEnRiesgo.map((c) => (
                 <li key={c.proyectoId}>
                   <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(c.proyectoId)}/ficha`)}>
-                    <IconPendiente className="hoy-fila-icono" aria-hidden="true" />
+                    <IconUbicacion className="hoy-fila-icono" aria-hidden="true" />
                     <span className="hoy-fila-texto">
                       <strong>{textoEstadoCampo(c)}</strong>
                       <span className="hoy-fila-linea">

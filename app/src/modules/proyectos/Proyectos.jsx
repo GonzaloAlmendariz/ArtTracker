@@ -38,6 +38,7 @@ import {
 import {
   IconActividades, IconAgregar, IconHecha, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
   IconAyuda, IconMas,
+  IconActual, IconPendiente, IconReanudar, IconPausar, IconEnCurso, IconHistorial, IconOrdenar,
 } from '../../lib/icons.js';
 import { PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -1451,11 +1452,17 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                       }}
                       menuWidth="var(--popover-menu-width)"
                       items={[
-                        ...ESTADOS_CICLO_PROYECTO.filter((estado) => estado.id !== estadoCiclo.id).map((estado) => ({
-                          label: `Pasar a ${estado.label}${deteccion.estado === estado.id ? ' (sugerido)' : ''}`,
-                          onClick: () => cambiarEstadoCiclo(estado.id),
-                        })),
-                        { label: enPausa ? 'Reanudar proyecto' : 'Pausar proyecto', onClick: alternarPausa },
+                        // Todos en orden, con el actual marcado: se ve dónde está y qué sigue.
+                        ...ESTADOS_CICLO_PROYECTO.map((estado) => {
+                          const actual = estado.id === estadoCiclo.id;
+                          return {
+                            label: `${estado.label}${actual ? ' (actual)' : deteccion.estado === estado.id ? ' (sugerido)' : ''}`,
+                            icon: actual ? <IconActual aria-hidden="true" /> : <IconPendiente aria-hidden="true" />,
+                            onClick: () => { if (!actual) cambiarEstadoCiclo(estado.id); },
+                          };
+                        }),
+                        { type: 'divider' },
+                        { label: enPausa ? 'Reanudar proyecto' : 'Pausar proyecto', icon: enPausa ? <IconReanudar aria-hidden="true" /> : <IconPausar aria-hidden="true" />, onClick: alternarPausa },
                       ]}
                     />
                   </span>
@@ -1468,15 +1475,17 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     items={[
                       ...(esLectura ? [] : [
                         ...(proyecto.etapaEstudioRevisionPendiente
-                          ? [{ label: `Confirmar ${ETAPA_ESTUDIO_LABEL[etapaActual]}`, onClick: () => mutate(mut.confirmarEtapaImportada({ proyectoId: proyecto.id })) }]
+                          ? [{ label: `Confirmar ${ETAPA_ESTUDIO_LABEL[etapaActual]}`, icon: <IconActual aria-hidden="true" />, onClick: () => mutate(mut.confirmarEtapaImportada({ proyectoId: proyecto.id })) }]
                           : []),
-                        ...ETAPAS_ESTUDIO.filter((etapa) => etapa !== etapaActual).map((etapa) => ({
-                          label: `Pasar a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+                        // El recorrido completo: lo ya pasado, la actual y lo que falta.
+                        ...ETAPAS_ESTUDIO.map((etapa, i) => ({
+                          label: `${ETAPA_ESTUDIO_LABEL[etapa]}${i === indiceEtapa ? ' (actual)' : ''}`,
+                          icon: i < indiceEtapa ? <IconHecha aria-hidden="true" /> : i === indiceEtapa ? <IconEnCurso aria-hidden="true" /> : <IconPendiente aria-hidden="true" />,
                           onClick: () => cambiarEtapa(etapa),
                         })),
                         { type: 'divider' },
                       ]),
-                      { label: 'Ver el historial de etapas', onClick: () => onNavegar('fase-estudio') },
+                      { label: 'Ver el historial de etapas', icon: <IconHistorial aria-hidden="true" />, onClick: () => onNavegar('fase-estudio') },
                     ]}
                   />
                 </span>
@@ -2349,7 +2358,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               items={[
                 ...(proyecto.etapas.length > 0 ? [{ label: todoColapsado ? 'Expandir todo' : 'Contraer todo', icon: <IconAbrir aria-hidden="true" />, onClick: alternarTodo }] : []),
                 ...((macros.length + micros.length) > 1 && !seleccionando ? [{ label: 'Seleccionar varias', icon: <IconSeleccionar aria-hidden="true" />, onClick: () => setSeleccionando(true) }] : []),
-                ...(fasesDesordenadas ? [{ label: 'Ordenar fases por fecha', onClick: ordenarFasesPorFecha }] : []),
+                ...(fasesDesordenadas ? [{ label: 'Ordenar fases por fecha', icon: <IconOrdenar aria-hidden="true" />, onClick: ordenarFasesPorFecha }] : []),
                 { label: 'Programar fechas y dependencias', icon: <IconCronograma aria-hidden="true" />, onClick: onAbrirCronograma },
               ]}
             />

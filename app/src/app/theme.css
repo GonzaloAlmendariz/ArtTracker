@@ -448,9 +448,9 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   position: relative; /* referencia de la píldora deslizante (M4) */
   display: inline-flex; gap: 2px;
   padding: var(--space-1);
-  border: 1px solid var(--material-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--material-strong);
+  background: var(--boton-tono);
 }
 .seg-switch button {
   height: var(--h-control-compact);
@@ -471,7 +471,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .seg-switch button.is-active {
   color: var(--brand-primary);
   background: var(--surface);
-  box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+  box-shadow: var(--shadow-low);
 }
 /* M4: con píldora medida, el fondo activo es una sola pieza que se desliza
    (transform y ancho por variables); el botón queda transparente encima. */
@@ -484,7 +484,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   transform: translate3d(var(--seg-x), var(--seg-y), 0);
   border-radius: var(--radius-inner);
   background: var(--surface);
-  box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+  box-shadow: var(--shadow-low);
   pointer-events: none;
 }
 .seg-switch[data-lista] .seg-switch-pildora {
@@ -525,6 +525,13 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .meta-row-value.is-end { justify-self: end; display: flex; align-items: center; gap: var(--space-1); }
 
 /* ---------- Botones ---------- */
+/* Una sola escala: lleno = el paso principal; tono = lo demás que se puede
+   hacer aquí; solo texto = ir a otra parte. */
+:root {
+  --boton-tono: color-mix(in srgb, var(--brand-primary) 11%, transparent);
+  --boton-tono-encima: color-mix(in srgb, var(--brand-primary) 18%, transparent);
+  --boton-tono-presion: color-mix(in srgb, var(--brand-primary) 25%, transparent);
+}
 .btn-cta {
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: var(--bar-control-h, var(--h-cta));
@@ -545,25 +552,21 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: var(--bar-control-h, var(--h-control-standard));
   padding: 0 var(--space-3);
-  /* Secundario con cuerpo (dic 2026, «botones poco pulidos»): antes era un
-     contorno gris sobre blanco translúcido que se perdía en las tarjetas.
-     Ahora es superficie sólida, borde firme y una sombra mínima. */
-  border: 1px solid var(--border-strong);
+  /* Secundario en tono (22 dic 2026): sin contorno ni sombra. El tinte de la
+     marca es translúcido, así que se distingue igual sobre una tarjeta blanca
+     que sobre el fondo de la página; el borde queda reservado a los campos,
+     donde se escribe o se elige. */
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--boton-tono);
+  color: var(--brand-primary);
   font-size: var(--text-note); font-weight: var(--control-weight);
-  box-shadow: var(--shadow-e1);
-  transition: border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std),
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std),
     transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
-.btn-ghost:hover {
-  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
-  color: var(--text);
-  box-shadow: var(--shadow-low);
-}
-.btn-ghost:active { box-shadow: inset 0 0 0 1px var(--brand-primary-border); }
-.btn-ghost:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { background: var(--boton-tono-encima); }
+.btn-ghost:active:not(:disabled) { background: var(--boton-tono-presion); }
+.btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
 .btn-ghost svg { width: var(--space-4); height: var(--space-4); }
 .boton-buscar kbd {
   font-family: var(--font-ui);
@@ -653,13 +656,13 @@ label.astryx-field-label {
 .filter-chip {
   display: inline-flex; align-items: center; gap: var(--space-1);
   height: var(--h-control-compact); padding: 0 var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--surface); color: var(--text-soft);
+  border: 1px solid transparent; border-radius: var(--radius-pill);
+  background: var(--boton-tono); color: var(--text-soft);
   font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
 }
-.filter-chip:hover { border-color: var(--brand-primary-border); color: var(--text); }
+.filter-chip:hover { background: var(--boton-tono-encima); color: var(--text); }
 .filter-chip b { color: var(--text-faint); font-weight: 600; }
-.filter-chip[aria-pressed="true"] { border-color: var(--brand-primary-border); background: var(--brand-primary-soft); color: var(--brand-primary); }
+.filter-chip[aria-pressed="true"] { background: var(--brand-primary); color: var(--on-primary); }
 .filter-chip[aria-pressed="true"]::before { content: "✓"; font-weight: 600; }
 .filter-chip[aria-pressed="true"] b { color: inherit; }
 .filter-chip[data-prioridad="critica"] b { color: var(--danger-fg); }
@@ -669,8 +672,8 @@ label.astryx-field-label {
   height: var(--h-control-standard);
   max-width: calc(var(--column-project) + var(--space-9));
   padding: 0 var(--space-6) 0 var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-control);
-  background-color: var(--surface);
+  border: 1px solid transparent; border-radius: var(--radius-control);
+  background-color: var(--boton-tono);
   color: var(--text); font-size: var(--text-caption); font-weight: 600;
   text-overflow: ellipsis;
 }
@@ -678,6 +681,7 @@ label.astryx-field-label {
    larga): «Agenda» ocupaba el ancho de «Reuniones y recordatorios» y le
    quitaba espacio a «Todos los proyectos», que se cortaba (Calendario, 1343). */
 .view-bar .view-filter select { width: auto; field-sizing: content; max-width: calc(var(--column-project) * 2); } /* D16d: el tope de 200 px cortaba «Encuesta de satisfacción ciudadana» */
+.view-filter select:hover { background-color: var(--boton-tono-encima); }
 .view-filter.is-active select { border-color: var(--brand-primary-border); background-color: var(--brand-primary-soft); color: var(--brand-primary); }
 
 .chip-relativo { margin-left: var(--space-1); font-weight: 500; }
