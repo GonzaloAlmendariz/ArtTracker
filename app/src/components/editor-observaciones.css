@@ -39,6 +39,9 @@
 .observaciones-editor li[data-vacia] .observaciones-n { background: var(--surface-subtle); color: var(--text-faint); }
 /* Cada observación envuelve su texto: nunca se corta. El campo y una copia
    invisible de su texto comparten celda, y la copia da el alto. */
+.devolucion-editor { display: grid; gap: var(--space-1); min-width: 0; }
+.devolucion-editor > .observaciones-mensaje { margin-bottom: var(--space-2); padding: var(--space-1) var(--space-3); }
+.observaciones-campos { display: grid; min-width: 0; }
 .observaciones-texto { display: grid; min-width: 0; }
 .observaciones-texto::after { content: attr(data-texto) ' '; visibility: hidden; white-space: pre-wrap; }
 .observaciones-texto::after,
@@ -60,6 +63,11 @@
   line-height: 1.45;
   outline: 0;
 }
+/* El enunciado manda; su detalle va debajo, más suave y más junto. */
+.observaciones-enunciado > textarea, .observaciones-enunciado::after { font-weight: 600; }
+.observaciones-editor .observaciones-detalle::after,
+.observaciones-editor .observaciones-detalle > textarea { min-height: 0; padding-block: 0 var(--space-2); font-weight: 400; color: var(--text-soft); }
+.observaciones-editor textarea::placeholder { font-weight: 400; }
 .observaciones-editor textarea::placeholder { color: var(--text-faint); }
 .observaciones-quitar {
   width: var(--h-control);

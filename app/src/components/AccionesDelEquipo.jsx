@@ -7,6 +7,7 @@
 //
 // Lectura y edición separadas: el detalle se lee arriba; cada acción es un
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
+import TextoObservacion, { MensajeDevolucion } from './TextoObservacion.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
@@ -153,6 +154,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
+          <MensajeDevolucion texto={porCorregir.mensaje} />
           <p className="acciones-equipo-ayuda acciones-equipo-cuenta">
             <span>Marca lo que ya corregiste de la versión {porCorregir.n}.</span>
             <strong className="tnum">{corregidas(porCorregir)} de {porCorregir.observaciones.length}</strong>
@@ -173,10 +175,9 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
                     onClick={() => marcar(o)}
                   >
                     <Icono aria-hidden="true" />
-                    <span>
-                      {o.texto}
+                    <TextoObservacion observacion={o}>
                       <small>{confirmada ? 'Confirmada por coordinación' : atendida ? 'Corregida' : 'Por corregir'}</small>
-                    </span>
+                    </TextoObservacion>
                   </button>
                 </li>
               );

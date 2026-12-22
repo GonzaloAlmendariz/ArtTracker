@@ -165,7 +165,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
         titulo: n ? `${voz.devolvio} con ${n === 1 ? '1 observación' : `${n} observaciones`}` : `${voz.devolvio} con comentarios`,
         detalle: ronda.plazoCorreccion ? `Nueva fecha: ${fmtCorto(ronda.plazoCorreccion)}` : null,
         observaciones: observaciones ?? null,
-        comentarios: observaciones ? null : ronda.comentarios,
+        comentarios: observaciones ? ronda.mensaje ?? null : ronda.comentarios,
       });
     }
     if (ronda.resultado === 'visto_bueno') {

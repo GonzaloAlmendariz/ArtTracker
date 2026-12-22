@@ -3,6 +3,7 @@
 // línea de tiempo las rondas de revisión, los cambios de fecha y los cambios
 // de estado que antes iban en tres listas. Se usa en el detalle de la lista
 // de entregables y, compacto, en el detalle del cronograma.
+import TextoObservacion from './TextoObservacion.jsx';
 import { recorridoDeEntregable } from '../lib/recorrido-entregable.js';
 import {
   IconAprobado, IconCalendario, IconCita, IconEntregable, IconHecha, IconHistorial, IconMostrar, IconPendiente,
@@ -43,6 +44,7 @@ export default function RecorridoEntregable({
                 </p>
                 {hecho.detalle && <p className="recorrido-detalle">{hecho.detalle}</p>}
                 {hecho.enlace && <p className="recorrido-detalle"><a href={hecho.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>}
+                {hecho.comentarios && (observaciones || !hecho.observaciones) && <p className="recorrido-comentario">{hecho.comentarios}</p>}
                 {observaciones && (
                   <ul className="recorrido-observaciones" aria-label={`Observaciones a la versión ${hecho.ronda}`}>
                     {observaciones.map((observacion) => {
@@ -51,14 +53,13 @@ export default function RecorridoEntregable({
                       return (
                         <li key={observacion.id} data-estado={observacion.estado}>
                           <Marca aria-hidden="true" />
-                          <span>{observacion.texto}</span>
+                          <TextoObservacion observacion={observacion} />
                           <small>{resuelta ? 'Resuelta' : 'Pendiente'}</small>
                         </li>
                       );
                     })}
                   </ul>
                 )}
-                {hecho.comentarios && <p className="recorrido-comentario">{hecho.comentarios}</p>}
               </div>
               <time className="recorrido-cuando tnum" dateTime={hecho.cuando}>{hecho.cuandoTexto}</time>
             </li>

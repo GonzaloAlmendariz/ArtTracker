@@ -1,0 +1,15 @@
+/* Observación con su detalle y mensaje de la devolución (TextoObservacion.jsx). */
+.texto-observacion { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.texto-observacion-enunciado { font-weight: 600; }
+.texto-observacion-detalle { color: var(--text-soft); font-weight: 400; white-space: pre-line; }
+.mensaje-devolucion {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: var(--text-note);
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

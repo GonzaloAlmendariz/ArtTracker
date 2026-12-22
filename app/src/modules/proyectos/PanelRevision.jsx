@@ -9,6 +9,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
+import TextoObservacion, { MensajeDevolucion } from '../../components/TextoObservacion.jsx';
+import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -34,13 +36,13 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const ciclo = cicloDe(entregable);
   const rondas = normalizarRondas(entregable.rondas);
   const verificar = observacionesAVerificar(entregable);
-  const [observaciones, setObservaciones] = useState(['']);
+  const [devolucion, setDevolucion] = useState(devolucionVacia);
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   // La llegada que estás corrigiendo (solo de rondas que registraste tú).
   const [llegada, setLlegada] = useState(null);
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };
   const nombre = entregable.nombre;
-  const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
+  const escritas = observacionesEscritas(devolucion.observaciones);
   const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
   const pendientes = verificar && !verificar.soloLectura ? verificar.observaciones.filter((o) => o.estado === 'pendiente').length : 0;
   const ultima = rondas.at(-1);
@@ -66,10 +68,10 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const marcar = (observacion) => mutate(mut.marcarObservacion({
     ...ids, ronda: verificar.ronda, observacionId: observacion.id, estado: observacion.estado === 'resuelta' ? 'pendiente' : 'resuelta',
   }));
-  const cancelarDevolucion = () => { onDevolviendo(false); setObservaciones(['']); };
+  const cancelarDevolucion = () => { onDevolviendo(false); setDevolucion(devolucionVacia()); };
   const devolver = () => {
     if (!escritas.length || !plazo) return;
-    accion(devolverYAlargar({ ...ids, observaciones: escritas, plazo }),
+    accion(devolverYAlargar({ ...ids, mensaje: devolucion.mensaje, observaciones: escritas, plazo }),
       `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
     avisarPorCorreo({ ...ids, ronda: ciclo.ronda });
     cancelarDevolucion();
@@ -130,6 +132,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             <h4 className="micro-label">
               {ciclo.fase === 'comentarios' ? 'Lo que debe corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
             </h4>
+            {ciclo.fase === 'comentarios' && <MensajeDevolucion texto={verificar.mensaje} />}
             <ul>
               {verificar.observaciones.map((observacion) => {
                 const resuelta = observacion.estado === 'resuelta';
@@ -146,13 +149,13 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                       <button type="button" aria-pressed={resuelta} onClick={() => marcar(observacion)}
                         aria-label={`${observacion.texto}: ${resuelta ? 'resuelta' : 'por verificar'}`}>
                         <Icono aria-hidden="true" />
-                        <span>{observacion.texto}</span>
+                        <TextoObservacion observacion={observacion} />
                         <small>{resuelta ? 'Resuelta' : atendida ? `Por verificar, ${atendida}` : 'Por verificar'}</small>
                       </button>
                     ) : (
                       <span className="revision-panel-observacion">
                         <Icono aria-hidden="true" />
-                        <span>{observacion.texto}</span>
+                        <TextoObservacion observacion={observacion} />
                         {!verificar.soloLectura && <small>{resuelta ? 'Resuelta' : atendida ?? 'Pendiente'}</small>}
                       </span>
                     )}
@@ -174,8 +177,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             </header>
             <div className="devolucion-cuerpo">
               <div className="devolucion-observaciones">
-                <span className="micro-label">Observaciones</span>
-                <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
+                <EditorObservaciones value={devolucion} onChange={setDevolucion} autoFocus />
               </div>
               <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alargue} />
             </div>

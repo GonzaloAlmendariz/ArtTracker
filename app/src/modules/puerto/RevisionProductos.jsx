@@ -10,6 +10,8 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
+import TextoObservacion from '../../components/TextoObservacion.jsx';
+import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -35,9 +37,9 @@ import { salirYAplicar } from '../../lib/salida.js';
 function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
-  const [observaciones, setObservaciones] = useState(['']);
+  const [devolucion, setDevolucion] = useState(devolucionVacia);
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
-  const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
+  const escritas = observacionesEscritas(devolucion.observaciones);
   const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
   const alarga = plazo ? alargueDe(plazo) : null;
@@ -46,16 +48,13 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
       <AppDialogHeader title="Devolver con observaciones" onClose={onClose} />
       <form
         className="astryx-dialog-cuerpo form-stack revision-devolver"
-        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ observaciones: escritas, plazo }); }}
+        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }); }}
       >
         <p className="revision-devolver-producto">
           <strong>{item.entregable.nombre}</strong>
           <span>{item.proyecto.nombre}, versión {item.ciclo.ronda}</span>
         </p>
-        <div className="revision-devolver-comentarios">
-          <span className="micro-label">Observaciones</span>
-          <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
-        </div>
+        <EditorObservaciones value={devolucion} onChange={setDevolucion} autoFocus />
         <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} />
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
@@ -143,7 +142,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
         <figure className="revision-comentarios">
           <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 1 ? ` a la versión ${ciclo.ronda}` : ''}</figcaption>
           {/* Una por punto, como se escribieron (2 oct 2026). */}
-          <ol>{(observacionesAVerificar(entregable)?.observaciones ?? []).map((o) => <li key={o.id}>{o.texto}</li>)}</ol>
+          <ol>{(observacionesAVerificar(entregable)?.observaciones ?? []).map((o) => <li key={o.id}><TextoObservacion observacion={o} /></li>)}</ol>
         </figure>
       )}
       {(grupo === 'esperando' || grupo === 'revisando') && (
@@ -220,10 +219,10 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos', 'micros'],
     mensaje: `"${item.entregable.nombre}" pasa a tu revisión`, uniqueID: 'revision-recibir',
   });
-  const devolver = (item, { observaciones, plazo }) => {
+  const devolver = (item, { mensaje, observaciones, plazo }) => {
     setDevolviendo(null);
     aplicarConDeshacer({
-      toast, mutate, cambio: devolverYAlargar({ ...ids(item), observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
+      toast, mutate, cambio: devolverYAlargar({ ...ids(item), mensaje, observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `"${item.entregable.nombre}" vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
     });
     avisarPorCorreo({ ...ids(item), ronda: item.ciclo.ronda });

@@ -107,7 +107,7 @@
   line-height: 1.4;
 }
 .recorrido-observaciones li svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 2px; color: var(--text-faint); }
-.recorrido-observaciones li span { overflow-wrap: anywhere; white-space: pre-line; }
+.recorrido-observaciones li span { overflow-wrap: anywhere; }
 .recorrido-observaciones li small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .recorrido-observaciones li[data-estado="resuelta"] svg,
 .recorrido-observaciones li[data-estado="resuelta"] small { color: var(--success-fg); }
