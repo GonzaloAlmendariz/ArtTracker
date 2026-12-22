@@ -23,6 +23,12 @@
   color: var(--brand-primary);
 }
 
+/* La marca que viaja de una pestaña a otra (lib/pestana-viajera.js): mientras
+   se mueve, la activa no pinta su propio fondo. */
+.pestanas-destino[data-viajando] { position: relative; isolation: isolate; }
+.pestana-viajera { position: absolute; z-index: -1; pointer-events: none; }
+.pestanas-destino[data-viajando] .pestanas-destino-item.active { background: transparent !important; box-shadow: none !important; transition: none; }
+
 /* Modos junto al título (Plan: Lista | Gantt), visibles en toda pantalla. */
 .page-header-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-width: 0; }
 .pestanas-destino.es-modo {

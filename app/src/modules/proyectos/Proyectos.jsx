@@ -2,6 +2,7 @@
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
 import { senalar } from '../../app/llegada.js';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -2027,6 +2028,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const realizacion = accionesRealizacion({ toast, mutate, data });
   // Edición en la fila (U9): F2, doble clic o el lápiz; guarda con Deshacer.
   const [editandoFila, setEditandoFila] = useState(null);
+  // Plegar, ordenar o agregar: lo demás se desliza a su nuevo lugar.
+  const clavePlan = [
+    proyecto.etapas, macros, micros, proyecto.entregables,
+  ].map((lista) => lista.map((x) => `${x.id}${x.etapaId ?? ''}${x.macroId ?? ''}${x.microId ?? ''}`).join()).concat([...colapsadas].join(), seleccionando, editandoFila?.id).join('|');
   // Fecha oficial cambiada en la fila: el motivo se pide aparte (U5).
   const [motivoFila, setMotivoFila] = useState(null);
   const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
@@ -2380,6 +2385,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       </header>
 
       <div className="acts-cuerpo">
+      <Reacomodo clave={clavePlan} raiz=".acts-region" piezas=".acts-etapa, .acts-macro, .acts-micro-grupo, .acts-results" />
       <ViewRegion
         title={frente ? 'Iniciativas y pasos' : 'Fases, macros y micros'}
         className="acts-region"

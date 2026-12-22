@@ -56,7 +56,7 @@ export function useCierreRapido({ data, hoy }) {
           ? `"${item.titulo}" ya no aplica`
           : `"${item.titulo}" ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
       uniqueID: `rapido-${item.clave}`,
-    }), { parecido: '.hoy-rapido-boton' });
+    }), { parecido: '.hoy-rapido-boton', boton: accion === 'hecha' && desde?.matches?.('.hoy-rapido-boton') ? desde : null });
   };
 
   return { cerrar, enFila, setEnFila, errorFila, soloLectura };

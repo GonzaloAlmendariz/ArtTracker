@@ -3,6 +3,7 @@ import { useEnTelefono } from '../lib/use-en-telefono.js';
 import { EtiquetaPestana, useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
 import { MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useRelevo } from '../lib/use-relevo.js';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
 import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
@@ -474,6 +475,8 @@ export function ReadInspector({
     requestAnimationFrame(() => returnFocusRef?.current?.focus());
   };
   useInspectorEscape(closeInspector, Boolean(onClose));
+  const cuerpoRef = useRef(null);
+  useRelevo(cuerpoRef, typeof title === 'string' ? title : null);
 
   return (
     <aside className={`inspector read-inspector ${className}`.trim()} aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}>
@@ -487,7 +490,7 @@ export function ReadInspector({
         </div>
         {onClose && <IconButton label={closeLabel} Icon={IconCerrar} onClick={closeInspector} />}
       </header>
-      <div className="inspector-body">{children}</div>
+      <div className="inspector-body" ref={cuerpoRef}>{children}</div>
       {footer && <footer className="inspector-actions">{footer}</footer>}
     </aside>
   );

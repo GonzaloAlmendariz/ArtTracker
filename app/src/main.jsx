@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 // Orden maestro de cascade layers + identidad de ArtTracker (dentro del layer `arttracker`).
@@ -31,6 +32,7 @@ import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
 import { instalarSalidaDeDialogos } from './lib/salida-dialogos.js';
+import { movimientoReducido } from './lib/reacomodo.js';
 import { empezarEnPrioridades } from './lib/entrada.js';
 
 // Cada entrada empieza en Hoy › Prioridades; recargar conserva la vista.
@@ -54,17 +56,30 @@ if (window.arttracker?.platform === 'win32') {
   document.documentElement.dataset.platform = 'windows';
 }
 
+// De claro a oscuro con un fundido de toda la pantalla: sin él, cada caja
+// cambiaba a su propio ritmo. Solo en Chromium (el único con `overlay`): en
+// WebKit de prueba esta transición cerró la página, así que en Safari el tema
+// cambia como siempre.
+const fundirPantalla = (cambio) => {
+  if (!document.startViewTransition || !window.CSS?.supports?.('overlay', 'auto') || movimientoReducido()) { cambio(); return; }
+  document.startViewTransition(() => {
+    document.documentElement.dataset.fundiendoTema = '';
+    flushSync(cambio);
+  }).finished.finally(() => { delete document.documentElement.dataset.fundiendoTema; });
+};
+
 function ArtTrackerRoot() {
   const [tema, setTema] = React.useState(temaInicial);
   React.useEffect(() => {
     try { window.localStorage.setItem(THEME_STORAGE_KEY, tema); } catch { /* almacenamiento no disponible */ }
   }, [tema]);
+  const cambiarTema = React.useCallback((nuevo) => fundirPantalla(() => setTema(nuevo)), []);
   return (
     <Theme theme={arttrackerTheme} mode={tema}>
       {/* Abajo a la izquierda, junto al riel: a la derecha tapaba los botones del pie
           de diálogos y paneles de detalle (Guardar, Cancelar). */}
       <LayerProvider toast={{ position: 'bottomStart', maxVisible: 3, inset: { bottom: 16, start: 72 } }}>
-        <App tema={tema} onCambiarTema={setTema} />
+        <App tema={tema} onCambiarTema={cambiarTema} />
       </LayerProvider>
     </Theme>
   );
