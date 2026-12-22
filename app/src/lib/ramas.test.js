@@ -103,6 +103,15 @@ test('ramas: en el teléfono, el mismo árbol de la Mac: ramas a la derecha, a l
   for (const r of arbol.ramas) assert.ok(r.lado === 1 && r.etiqueta.aMedida && r.etiqueta.ancho > 230, `${r.nombre}: ${r.etiqueta.ancho}`);
 });
 
+test('ramas: una micro de varios días se lee a la altura de su punto, el último día', () => {
+  const macros = [{ id: 'a', proyectoId: 'p', nombre: 'Campo', inicio: '2026-12-21', fin: '2027-01-08' }];
+  const micros = [{ id: 'x', proyectoId: 'p', macroId: 'a', nombre: 'Piloto', fecha: '2026-12-22', dias: 3 }];
+  const arbol = arbolDelProyecto({ ...data, macros, micros, entregables: [] }, 'p', { pxDia: 60, hoy: '2026-12-22', angosto: 358 });
+  const { fila } = arbol.ramas[0].etiqueta.micros[0];
+  assert.ok(fila.varios && fila.calza && fila.aire > 0);
+  assert.ok(Math.abs(fila.top + (fila.alto - fila.aire) / 2 - (fila.hasta + fila.paso / 2)) < 0.01);
+});
+
 test('ramas: en proyectos al azar, ninguna tarjeta se sale, tapa otra ni la cruza una rama ajena', () => {
   let semilla = 7;
   const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };

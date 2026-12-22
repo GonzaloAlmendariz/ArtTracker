@@ -66,6 +66,9 @@ export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
 // Alto de una etiqueta: sus líneas de título y una de detalle.
 export const altoEtiqueta = (titulo) => lineas(titulo).length * 15 + 16;
 
+// «21 dic» y «Atrasada» caben en un renglón desde este ancho; un rango de días no.
+export const estadoJunto = (ancho, { inicio, fin }) => ancho >= 172 && inicio === fin;
+
 export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(), angosto = false, medio = false, compacto = false, visible = 0, nombresMicros = false, rango = null, anchoTarjeta = 0 } = {}) {
   // Por defecto solo se nombran las macros: cada hoja se toca para ver su micro.
   // Cada macro es una tarjeta junto a su punta; con «Macros y micros», sus micros van dentro.
@@ -203,7 +206,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // de la fecha se salía del borde. Las medidas son las de .es-estrecha.
   const renglonEstado = (pieza, fin, ancho) => (tarjetaEstrecha(ancho) && pieza.estado
     && (['hecha', 'en_curso'].includes(pieza.estado) || fin < hoy) ? ALTO_ESTADO : 0);
-  const renglonDeMicro = (x, ancho) => renglonEstado({ ...x, estado: x.estado ?? 'pendiente' }, rangoMicro(x).fin, ancho);
+  const renglonDeMicro = (x, ancho) => (estadoJunto(ancho, rangoMicro(x)) ? 0 : renglonEstado({ ...x, estado: x.estado ?? 'pendiente' }, rangoMicro(x).fin, ancho));
   const altoTarjeta = (m, ancho) => {
     const estrecha = tarjetaEstrecha(ancho);
     const cTitulo = Math.max(8, Math.floor((ancho - 24) / 8));
@@ -242,7 +245,8 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       ...f,
       alto: lineas(f.titulo, Math.max(8, Math.floor((ancho - (tarjetaEstrecha(ancho) ? 60 : 36 + 28)) / 6.6)), Infinity).length * 15 + 25
         + (f.micro ? renglonDeMicro(f.micro, ancho) : 0),
-      dia: (y(f.fin) + y(f.inicio) + pxDia) / 2,
+      // Su punto en el eje: el último día.
+      dia: y(f.fin) + pxDia / 2,
     })).sort((p, q) => q.dia - p.dia);
     // La ventana de cada paso: desde el día siguiente al paso anterior (o el
     // inicio de la macro) hasta su fecha. Así se lee «el borrador puede empezar
@@ -274,7 +278,10 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       const aceptado = aceptados.has(grupo);
       if (aceptado || (grupo.every((g) => g.alto <= cajaAlto) && cajaAbajo <= limite + 4)) {
         aceptados.add(grupo);
-        pos.set(f.clave, { top: arribaCaja, alto: cajaAlto, calza: true, dia: f.dia, desde: y(f.inicio) + pxDia, hasta: y(f.fin), varios: f.inicio !== f.fin, paso: pxDia,
+        // Una micro de varios días se lee a la altura de su punto (su último
+        // día), no a media caja (dueño, 22 dic: «estos dos puntos no se alinean»).
+        const aire = grupo.length === 1 ? Math.max(0, cajaAlto - Math.max(pxDia - 4, f.alto)) : 0;
+        pos.set(f.clave, { top: arribaCaja, alto: cajaAlto, aire, calza: true, dia: f.dia, desde: y(f.inicio) + pxDia, hasta: y(f.fin), varios: f.inicio !== f.fin, paso: pxDia,
           ventana: ventana.has(f.clave) ? y(ventana.get(f.clave)) + pxDia : null });
         limite = Math.min(limite, cajaArriba - 2);
         continue;
@@ -438,7 +445,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
             banda: { arriba: t.bandaArriba - t.arriba, abajo: t.abajo - t.arriba },
             micros: micros.map((h) => {
               const p = t.pos.get(`${h.kind}:${h.id}`);
-              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, calza: p.calza, dia: p.dia - t.arriba, desde: p.desde - t.arriba, hasta: p.hasta - t.arriba, varios: p.varios, paso: p.paso, ventana: p.ventana == null ? null : p.ventana - t.arriba } } : h;
+              return p ? { ...h, fila: { top: p.top - t.arriba, alto: p.alto, aire: p.aire ?? 0, calza: p.calza, dia: p.dia - t.arriba, desde: p.desde - t.arriba, hasta: p.hasta - t.arriba, varios: p.varios, paso: p.paso, ventana: p.ventana == null ? null : p.ventana - t.arriba } } : h;
             }),
           };
         }
@@ -521,7 +528,7 @@ export function pxDiaParaMicros(data, proyectoId, { max = 64, caracteres = 21 } 
     for (const f of g) { const k = `${f.inicio}|${f.dia}`; cajas.set(k, [...(cajas.get(k) ?? []), f]); }
     for (const c of cajas.values()) {
       const dias = diffDays(c[0].inicio, c[0].dia) + 1;
-      px = Math.max(px, (c.reduce((n, f) => n + f.alto, 0) + 4 + 4 * (c.length - 1)) / dias);
+      px = Math.max(px, (c.reduce((n, f) => n + f.alto, 0) + 7 + 4 * (c.length - 1)) / dias); // 7: el aire de la caja y el borde de la tarjeta
     }
   }
   for (const g of porMacro.values()) {

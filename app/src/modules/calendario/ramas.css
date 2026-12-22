@@ -314,7 +314,11 @@
 .ramas-tarjeta.es-a-medida.es-izquierda { border-bottom-right-radius: 6px; }
 /* Cada micro calza con la caja de sus días: la franja del día la corta por sus bordes. */
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li.calza { display: flex; }
-.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li.calza .ramas-micro { flex: 1; height: 100%; align-content: center; margin-top: 0; }
+.ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li.calza .ramas-micro { flex: 1; height: 100%; align-content: center; margin-top: 0; padding-bottom: calc(4px + var(--aire, 0px)) !important; }
+/* Punto del eje, ícono y texto comparten la misma altura. */
+.ramas-tarjeta.es-a-medida .ramas-micro-marca { align-self: center; padding-top: 0; transform: translateY(var(--al-punto, 0)); }
+.ramas-tarjeta.es-a-medida .ramas-micro-marca .ramas-micro-rombo { margin-top: 0; }
+.ramas-tarjeta.sin-marcas .ramas-micro { grid-template-columns: minmax(0, 1fr); }
 .ramas-tarjeta-rama { fill: none; stroke: color-mix(in srgb, var(--ramas-color) 78%, var(--surface-paper)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ramas-tarjeta.es-hecha .ramas-tarjeta-rama { stroke: color-mix(in srgb, var(--ramas-color) 42%, var(--surface-paper)); }
 .ramas-tarjeta.is-elegida .ramas-tarjeta-rama { stroke: var(--ramas-color); }

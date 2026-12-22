@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, pxDiaParaMicros, proyectosConArbol, pxDiaParaAlto, tarjetaEstrecha } from '../../lib/ramas.js';
+import { arbolDelProyecto, pxDiaParaMicros, estadoJunto, proyectosConArbol, pxDiaParaAlto, tarjetaEstrecha } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
@@ -142,6 +142,13 @@ const rangoCorto = (a, b) => {
 // Ancho aproximado de un texto de 11,5 px (para decidir si el nombre cabe).
 const anchoTexto = (texto, px = 6.2) => String(texto ?? '').length * px;
 
+// Si la fila subió para caber, su ícono baja hasta la altura de su punto (dueño,
+// 22 dic: «estos dos puntos no se alinean»); si el día quedó fuera, hay guía.
+const alPunto = (fila) => {
+  const delta = fila.dia - (fila.top + (fila.alto - fila.aire) / 2);
+  return Math.abs(delta) <= fila.alto / 2 - 9 ? Math.round(delta * 10) / 10 : 0;
+};
+
 // Cada macro es una tarjeta suave junto a la punta de su rama, con sus micros
 // adentro (dueño, 18 dic: «para poder distinguir cada cosa es necesario
 // contenedores, algo de color diferenciado»). Quién la hace va con su avatar
@@ -157,8 +164,11 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
   // «Gonzalo» quedaba encima de «30 nov al 18 dic»).
   const sinNombre = 24 + 18 + 6 + anchoTexto(fecha) + (ESTADO_CORTO[estado] ? 52 : 0);
   const conNombre = sinNombre + 6 + anchoTexto(nombreQuien, 6.6) + (rama.quienesIds?.length > 1 ? 18 : 0) <= e.ancho;
+  // A la medida, cada micro ya tiene su punto en el eje: la fila no repite otro.
+  // Si ninguna lleva ícono, los nombres empiezan sin ese espacio.
+  const conMarca = !e.aMedida || e.micros.some((h) => h.kind === 'entregable' || h.entrega || tipoDeMicro(h.titulo));
   return (
-    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${e.aMedida ? 'es-a-medida' : ''} ${estrecha ? 'es-estrecha' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
+    <div className={`ramas-tarjeta ${conMarca ? '' : 'sin-marcas'} ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${e.aMedida ? 'es-a-medida' : ''} ${estrecha ? 'es-estrecha' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
       data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho, ...(e.aMedida ? { height: e.alto } : null) }}>
       {/* A la medida: la banda marca sus días contra la regla; cada micro tiene
           su punto en el día que le toca y, si su fila subió, una guía la une. */}
@@ -168,7 +178,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
           {e.micros.filter((h) => h.fila).map((h) => {
             const xb = rama.lado > 0 ? 10 : e.ancho - 10;
             const xf = rama.lado > 0 ? 16 : e.ancho - 16;
-            const yf = h.fila.top + h.fila.alto / 2;
+            const yf = h.fila.top + (h.fila.alto - h.fila.aire) / 2;
             // La guía solo cuando el día queda fuera de su fila (antes, un
             // ganchito aparecía por pocos píxeles y parecía un error).
             const fuera = h.fila.dia < h.fila.top + 6 || h.fila.dia > h.fila.top + h.fila.alto - 6;
@@ -222,14 +232,14 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
             const nombreCabe = quien && e.ancho >= 200
               && 40 + 22 + anchoTexto(primerNombre(quien.nombre), 6) + (entrega && paso ? 15 : 0) + anchoTexto(fechaMicro, 6) + (ESTADO_CORTO[estadoMicro] ? 56 : 0) <= e.ancho;
             return (
-              <li key={`${h.kind}:${h.id}`} className={h.fila?.calza ? 'calza' : undefined} style={h.fila ? { top: h.fila.top, ...(h.fila.calza ? { height: h.fila.alto } : null) } : undefined}>
+              <li key={`${h.kind}:${h.id}`} className={h.fila ? 'calza' : undefined} style={h.fila ? { top: h.fila.top - 1, height: h.fila.alto, '--aire': `${h.fila.aire}px`, '--al-punto': `${alPunto(h.fila)}px` } : undefined}>
                 <button type="button" className={`ramas-micro ${estadoMicro} ${entrega ? 'con-entrega' : ''} ${elegido?.id === h.id ? 'is-elegida' : ''}`.trim()}
                   onClick={onElegir(h, rama)} aria-pressed={elegido?.id === h.id}>
-                  <span className="ramas-micro-marca">
+                  {conMarca && <span className="ramas-micro-marca">
                     {paso ? <IconoPaso tipo={paso} className="ramas-micro-paso" />
                       : entrega ? <i className="ramas-micro-rombo" aria-hidden="true" />
-                        : <i className="ramas-micro-punto" aria-hidden="true" />}
-                  </span>
+                        : !e.aMedida && <i className="ramas-micro-punto" aria-hidden="true" />}
+                  </span>}
                   <span className="ramas-micro-nombre">{h.titulo}</span>
                   <span className="ramas-micro-detalle">
                     {quien && (
@@ -240,7 +250,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
                     )}
                     {entrega && paso && <i className="ramas-micro-rombo" aria-label="Entrega" />}
                     <time dateTime={h.inicio}>{fechaMicro}</time>
-                    {ESTADO_CORTO[estadoMicro] && estrecha && <i className="ramas-salto" aria-hidden="true" />}
+                    {ESTADO_CORTO[estadoMicro] && estrecha && !estadoJunto(e.ancho, h) && <i className="ramas-salto" aria-hidden="true" />}
                     {ESTADO_CORTO[estadoMicro] && <span className="ramas-micro-estado">{ESTADO_CORTO[estadoMicro]}</span>}
                   </span>
                 </button>
