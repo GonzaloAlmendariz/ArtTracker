@@ -1,7 +1,7 @@
-// Reunión de estatus: una sola sesión recorre los proyectos aprobados y deja
+// Reunión de estatus: una sola sesión recorre los proyectos en marcha y deja
 // una entrada de bitácora por cada uno que se conversó. Fecha y autor se fijan
-// una vez; los proyectos sin novedades no generan registro. Los que aún no se
-// aprueban quedan en un grupo plegado y también se pueden marcar.
+// una vez; los proyectos sin novedades no generan registro. Los que aún no
+// empiezan quedan en un grupo plegado y también se pueden marcar.
 //
 // Junto a cada nota se leen las fechas clave del proyecto y sus alertas como
 // temas sugeridos. Nada de eso cambia datos: «Añadir a la nota» solo escribe
@@ -91,15 +91,15 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   // Al completar, los proyectos ya cubiertos salen de la lista: el diálogo solo
   // ofrece lo que de verdad falta.
   const recorrido = useMemo(() => {
-    const { aprobados, sinAprobar, otros } = proyectosDelRecorrido(data, { equipo });
+    const { enMarcha, porEmpezar, otros } = proyectosDelRecorrido(data, { equipo });
     const faltan = (proyecto) => !completando || !sesion.proyectoIds.includes(proyecto.id);
-    return { aprobados: aprobados.filter(faltan), sinAprobar: sinAprobar.filter(faltan), otros: otros.filter(faltan) };
+    return { enMarcha: enMarcha.filter(faltan), porEmpezar: porEmpezar.filter(faltan), otros: otros.filter(faltan) };
   }, [data, completando, sesion, equipo]);
   const proyectosVivos = useMemo(
-    () => [...recorrido.aprobados, ...recorrido.sinAprobar, ...recorrido.otros],
+    () => [...recorrido.enMarcha, ...recorrido.porEmpezar, ...recorrido.otros],
     [recorrido],
   );
-  const [sinAprobarAbierto, setSinAprobarAbierto] = useState(false);
+  const [porEmpezarAbierto, setPorEmpezarAbierto] = useState(false);
   const [otrosAbierto, setOtrosAbierto] = useState(false);
   // Lo que acompaña a cada nota: fechas clave abiertas y alertas del proyecto
   // como temas. Se calcula una vez por apertura del diálogo.
@@ -180,11 +180,11 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     [notas, fecha],
   );
   const nombreProyecto = (id) => proyectosVivos.find((proyecto) => proyecto.id === id)?.nombre ?? '';
-  const aprobadosConNota = notas.filter((nota) => recorrido.aprobados.some((proyecto) => proyecto.id === nota.proyectoId)).length;
-  const sinAprobarMarcados = recorrido.sinAprobar.filter((proyecto) => incluidos.has(proyecto.id)).length;
-  // Sin aprobados, el grupo es lo único que hay y se muestra abierto. Plegarlo
+  const enMarchaConNota = notas.filter((nota) => recorrido.enMarcha.some((proyecto) => proyecto.id === nota.proyectoId)).length;
+  const porEmpezarMarcados = recorrido.porEmpezar.filter((proyecto) => incluidos.has(proyecto.id)).length;
+  // Sin proyectos en marcha, el grupo es lo único que hay y se muestra abierto. Plegarlo
   // no quita lo marcado: su nota se registra igual y el resumen lo dice.
-  const grupoAbierto = sinAprobarAbierto || recorrido.aprobados.length === 0;
+  const grupoAbierto = porEmpezarAbierto || recorrido.enMarcha.length === 0;
 
   const anadirTema = (proyectoId, tema) => {
     setTextos((previos) => {
@@ -464,43 +464,35 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           ) : (
             <section className="reunion-proyectos" aria-label="Proyectos de la reunión de estatus">
               <header className="reunion-proyectos-head">
-                <div>
-                  <span className="micro-label">{completando ? 'Proyectos aprobados sin nota' : 'Proyectos aprobados'}</span>
-                  <p>
-                    Marca cada proyecto que se conversó y escribe lo acordado. Los que quedan
-                    sin marcar no generan entrada.
-                  </p>
-                </div>
+                <span className="micro-label">{completando ? 'Proyectos sin nota' : 'Marca los que se conversaron'}</span>
                 <span
                   className="tnum reunion-proyectos-n"
-                  title="Proyectos aprobados con nota en esta reunión"
+                  title="Proyectos en marcha con nota en esta reunión"
                 >
-                  {aprobadosConNota} de {recorrido.aprobados.length}
+                  {enMarchaConNota} de {recorrido.enMarcha.length}
                 </span>
               </header>
               <ul className="reunion-lista">
-                {recorrido.aprobados.map(renderProyecto)}
-                {recorrido.sinAprobar.length > 0 && (
+                {recorrido.enMarcha.map(renderProyecto)}
+                {recorrido.porEmpezar.length > 0 && (
                   <li className="reunion-grupo">
-                    {/* Los no aprobados no se recorren, pero a veces se
+                    {/* Los que no empiezan no se recorren, pero a veces se
                         conversan: quedan a un clic y no se pierden. */}
                     <button
                       type="button"
                       className="reunion-grupo-toggle"
                       aria-expanded={grupoAbierto}
-                      onClick={() => setSinAprobarAbierto(!grupoAbierto)}
+                      onClick={() => setPorEmpezarAbierto(!grupoAbierto)}
                     >
                       <IconDesplegar aria-hidden="true" />
-                      <span>Sin aprobar ({recorrido.sinAprobar.length})</span>
-                      <small>
-                        {sinAprobarMarcados > 0
-                          ? `${sinAprobarMarcados} ${sinAprobarMarcados === 1 ? 'marcado; se registra' : 'marcados; se registran'}`
-                          : 'Márcalos solo si se conversaron'}
-                      </small>
+                      <span>Por empezar ({recorrido.porEmpezar.length})</span>
+                      {porEmpezarMarcados > 0 && (
+                        <small>{porEmpezarMarcados} {porEmpezarMarcados === 1 ? 'marcado' : 'marcados'}</small>
+                      )}
                     </button>
                     {grupoAbierto && (
                       <ul className="reunion-lista-anidada">
-                        {recorrido.sinAprobar.map(renderProyecto)}
+                        {recorrido.porEmpezar.map(renderProyecto)}
                       </ul>
                     )}
                   </li>
@@ -517,7 +509,6 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                     >
                       <IconDesplegar aria-hidden="true" />
                       <span>De otros equipos ({recorrido.otros.length})</span>
-                      <small>No son de esta reunión; márcalos solo si se conversaron</small>
                     </button>
                     {otrosAbierto && (
                       <ul className="reunion-lista-anidada">
@@ -559,7 +550,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             <span className="reunion-resumen" id="reunion-resumen">
               <IconParticipantes aria-hidden="true" />
               {notas.length === 0
-                ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
+                ? 'Falta escribir al menos una nota'
                 : faltaAutor
                   ? 'Falta elegir quién registra la reunión'
                 : notas.length === 1
@@ -609,7 +600,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         title={completando ? 'Completar la reunión de estatus' : 'Registrar reunión de estatus'}
         subtitle={completando
           ? `Suma los proyectos que quedaron sin nota el ${fmtLargo(sesion.fecha)}`
-          : 'Recorre los proyectos aprobados; cada uno que se conversó recibe una nota en su bitácora'}
+          : undefined}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
         acciones={<BotonFlotar anotador={anotador} onAntes={onCerrar} />}

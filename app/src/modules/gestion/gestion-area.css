@@ -446,7 +446,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reunion-meta {
   display: grid;
   grid-template-columns: minmax(var(--field-min-compact), .8fr) minmax(var(--field-min-standard), 1fr);
-  align-items: end;
+  /* Arriba y no abajo: «Soy yo» cuelga bajo «Quién registra» y empujaba su campo. */
+  align-items: start;
   gap: var(--space-3);
 }
 .reunion-proyectos {
@@ -466,13 +467,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface-subtle);
-}
-.reunion-proyectos-head > div { display: grid; gap: var(--space-1); min-width: 0; }
-.reunion-proyectos-head p {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--text-caption);
-  line-height: 1.4;
 }
 .reunion-proyectos-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
 .reunion-lista { min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
@@ -744,7 +738,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   }
 }
 
-/* Proyectos sin aprobar: fuera del recorrido, plegados al final. */
+/* Proyectos por empezar: fuera del recorrido, plegados al final. */
 .reunion-grupo { border-top: 1px solid var(--border); }
 .reunion-grupo-toggle {
   display: flex;
@@ -1498,17 +1492,16 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 
 /* Registrar reunión de estatus en el teléfono (17 dic): la hoja entera se
    desplaza de corrido y la lista ya no es una cajita con scroll propio (se
-   veían dos proyectos y 60 px del editor). El subtítulo y la explicación de
-   la lista los dice la guía de la página; la cuenta «0 de 4» queda. */
+   veían dos proyectos y 60 px del editor). El subtítulo no hace falta; la cuenta
+   «0 de 4» queda. */
 @media (max-width: 767px) {
   dialog.astryx-dialog:modal:has(.reunion-form) { height: 94dvh; }
   dialog.astryx-dialog:modal:has(.reunion-form) .app-dialog-header .astryx-text[data-color="secondary"] { display: none; }
   .reunion-form { grid-template-rows: none; align-content: start; }
   .reunion-proyectos { grid-template-rows: none; min-height: 0; overflow: visible; }
   .reunion-lista { overflow: visible; }
-  .reunion-proyectos-head p { display: none; }
   .reunion-proyecto-editor > .editor-rico { min-height: calc(var(--row-tall) * 5); }
-  /* «Sin aprobar (1)» y su aviso partían en 2×2: aviso en su renglón, bajo el nombre. */
+  /* «Por empezar (1)» y su aviso partían en 2×2: aviso en su renglón, bajo el nombre. */
   .reunion-grupo-toggle { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: 0; padding-block: var(--space-2); }
   .reunion-grupo-toggle small { grid-column: 2; margin-left: 0; }
 }
