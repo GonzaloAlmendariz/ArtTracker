@@ -60,7 +60,7 @@ import { rutaArchivos, rutaArchivosV1 } from './archivos.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
-import { rutaDevoluciones } from './devoluciones.js';
+import { avisarEntrega, rutaDevoluciones } from './devoluciones.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -147,7 +147,7 @@ const conVersion = (version) => (version != null ? { etag: `"${version}"` } : {}
 
 // POST /api/operaciones: la app web guarda por operaciones, firmadas con la
 // persona de la sesión (nunca con «Mi perfil», que es un ajuste compartido).
-async function operacionesDeSesion(request, env, usuario, { delEquipo = false } = {}) {
+async function operacionesDeSesion(request, env, usuario, { delEquipo = false, ctx, fetchImpl } = {}) {
   if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
     return errorV1(415, 'invalida', 'Las operaciones deben enviarse como JSON.');
   }
@@ -174,6 +174,9 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false } 
         const r = await base.escribir(pedido);
         await avisarCambio(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
         await avisarEnElChat(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
+        // El correo a coordinación no hace esperar a quien envió su versión.
+        const correo = avisarEntrega(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario, { origen: new URL(request.url).origin, fetchImpl });
+        if (ctx?.waitUntil) ctx.waitUntil(correo); else await correo;
         return r;
       },
     };
@@ -302,7 +305,7 @@ async function cambiosDeSesion(request, env, usuario) {
   return json({ ok: false, codigo: 'conflicto_version', error: 'Hubo muchos guardados a la vez; se reintentará.' }, 409);
 }
 
-async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) {
+async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive, ctx } = {}) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
@@ -335,7 +338,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
     if (!mismoOrigen(request)) return errorV1(403, 'no_permitida', 'Solo la propia app puede guardar.');
     const vieja = versionVieja(request, env);
     if (vieja) return vieja;
-    return operacionesDeSesion(request, env, usuario, { delEquipo: true });
+    return operacionesDeSesion(request, env, usuario, { delEquipo: true, ctx, fetchImpl: fetchDrive });
   }
 
   if (ruta === '/api/operaciones') {
@@ -738,7 +741,7 @@ function contextoModulo(env) {
 
 export function crearWorker({ fetchImpl } = {}) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const url = new URL(request.url);
       const ruta = url.pathname;
       const esApi = ruta === '/api' || ruta.startsWith('/api/');
@@ -844,7 +847,7 @@ export function crearWorker({ fetchImpl } = {}) {
           ?? (googleActivo(env) ? await quienPorGoogle(request, env, bucketDe(env), async () => (await datosDe(bucketDe(env)))?.datos ?? null) : null)
           ?? (enlacesActivos(env) ? await quienPorSesion(request, env, bucketDe(env)) : null);
         if (!usuario) return error('Necesitas iniciar sesión.', 401);
-        return await api(request, env, usuario, ruta, { fetchImpl });
+        return await api(request, env, usuario, ruta, { fetchImpl, ctx });
       } catch (e) {
         console.error(e);
         return error('Algo falló en el servidor; tus datos no cambiaron.', 500);

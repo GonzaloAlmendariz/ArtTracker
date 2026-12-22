@@ -60,10 +60,10 @@ async function preparar({ alcance = `openid email ${ALCANCE_GMAIL}`, respuestaEn
     GOOGLE_CLIENT_ID: '1234-prueba.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'secreto',
     DATOS: r2Falso(), CHAT: chatFalso(), ASSETS: { fetch: async () => new Response('app') },
   };
-  const pedir = (ruta, { metodo = 'GET', cuerpo, cookie, cabeceras = {} } = {}) => {
+  const pedir = (ruta, { metodo = 'GET', cuerpo, cookie, cabeceras = {}, ctx } = {}) => {
     const headers = new Headers({ 'sec-fetch-site': 'same-origin', 'x-arttracker-version': VERSION_SERVIDA, ...cabeceras });
     if (cookie) headers.set('cookie', cookie);
-    return worker.fetch(new Request(`${BASE}${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }), env);
+    return worker.fetch(new Request(`${BASE}${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) }), env, ctx);
   };
   const entrar = async (token) => (await pedir('/api/entrar', { metodo: 'POST', cuerpo: { token } })).headers.get('set-cookie').split(';')[0];
   const cookie = await entrar(TOKEN_DUENO);
@@ -257,4 +257,66 @@ test('solo coordinación, desde la app y con la entrega devuelta en esa versión
   await t.env.DATOS.put(CLAVE_DATOS, JSON.stringify(devuelta({ estado: 'aprobado' })));
   assert.equal((await t.devolver()).estado, 409);
   assert.equal(t.g.enviados.length, 0);
+});
+
+// ---- El equipo envía una versión -------------------------------------------
+async function prepararEnvio(opciones, extra) {
+  const t = await prepararDevolucion(opciones, { rondas: [], ...extra });
+  const { token } = await crearEnlace(t.env.DATOS, { nombre: 'Ana', correo: 'ana@ejemplo.com', personaId: 'r1' });
+  const cookieAna = await t.entrar(token);
+  const enviar = async (args = {}, ctx) => {
+    const r = await t.pedir('/api/equipo/operaciones', {
+      metodo: 'POST', cookie: cookieAna, cabeceras: { 'content-type': 'application/json' }, ctx,
+      cuerpo: { operaciones: [{ op: 'equipo.enviar_version', args: { proyectoId: 'p1', entregableId: 'e1', ...args } }] },
+    });
+    assert.equal(r.status, 200, await r.clone().text());
+  };
+  return { ...t, enviar };
+}
+
+test('cuando el equipo envía una versión, coordinación recibe un correo', async () => {
+  const { conectar, enviar, g } = await prepararEnvio();
+  await conectar();
+  await enviar({ cambios: 'Base limpia <b>' });
+  assert.equal(g.enviados.length, 1);
+  assert.match(g.enviados[0], /^To: dueno@ejemplo\.com\r\nReply-To: ana@ejemplo\.com\r\n/);
+  const texto = parte(g.enviados[0], 'text/plain');
+  assert.match(texto, /Ana Rojas envió su versión\.\n\nBase limpia <b>\n/);
+  assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
+  assert.ok(parte(g.enviados[0], 'text/html').includes('Base limpia &lt;b&gt;'));
+});
+
+test('la versión corregida dice cuántas observaciones se corrigieron', async () => {
+  const { conectar, enviar, g } = await prepararEnvio({}, {
+    rondas: [{
+      n: 1, enviadoEn: '2026-12-22T14:00:00Z', enviadoPor: 'r1', resultado: 'comentarios', cerradaEn: '2026-12-22T17:00:00Z', plazoCorreccion: '2026-12-22',
+      observaciones: [{ id: 'o1', texto: 'Uno', atendidaEn: '2026-12-22T18:00:00Z', atendidaPor: 'r1' }, { id: 'o2', texto: 'Dos' }],
+    }],
+  });
+  await conectar();
+  await enviar();
+  assert.match(parte(g.enviados[0], 'text/plain'), /versión 2\)\nAna Rojas envió la versión corregida: 1 de 2 observaciones corregidas\./);
+});
+
+test('sin Gmail, o si falla, el envío del equipo se guarda igual', async () => {
+  const sin = await prepararEnvio();
+  await sin.enviar();
+  assert.equal(sin.g.enviados.length, 0);
+  const vencida = await prepararEnvio({ refresco: false });
+  await vencida.conectar();
+  await vencida.enviar();
+  const { novedades } = await (await vencida.pedir('/api/novedades', { cookie: vencida.cookie })).json();
+  assert.equal(novedades[0].texto, 'Ana Rojas mandó "Base codificada ñandú" para revisar');
+});
+
+test('el correo a coordinación no hace esperar a quien envía', async () => {
+  let soltar;
+  const espera = new Promise((r) => { soltar = r; });
+  const { conectar, enviar, g } = await prepararEnvio({ respuestaEnvio: async () => { await espera; return Response.json({ id: 'x' }); } });
+  await conectar();
+  const pendientes = [];
+  await enviar({}, { waitUntil: (p) => pendientes.push(p) });
+  soltar();
+  const [r] = await Promise.all(pendientes);
+  assert.deepEqual([g.enviados.length, r.enviados], [1, ['r0']]);
 });

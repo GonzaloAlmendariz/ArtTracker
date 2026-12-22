@@ -195,6 +195,18 @@ export function observacionesAVerificar(entregable) {
   };
 }
 
+// Si la última versión enviada corrige una devolución: cuántas observaciones
+// tenía y cuántas marcó como corregidas quien la envió; null si no corrige nada.
+// `marcadas` es null en las devoluciones viejas, sin observaciones marcables.
+export function correccionEnviada(entregable) {
+  const devuelta = observacionesAVerificar(entregable);
+  if (!devuelta || devuelta.ronda >= lista(entregable?.rondas).length) return null;
+  return {
+    total: devuelta.observaciones.length,
+    marcadas: devuelta.soloLectura ? null : devuelta.observaciones.filter((o) => o.atendidaEn || o.estado === 'resuelta').length,
+  };
+}
+
 export const rondaAbierta = (entregable) => {
   const ultima = lista(entregable?.rondas).at(-1);
   return ultima && !ultima.resultado ? ultima : null;
