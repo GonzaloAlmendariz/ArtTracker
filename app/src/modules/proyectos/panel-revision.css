@@ -28,6 +28,7 @@
 .revision-panel-observaciones li > button:hover { border-color: var(--primary-border); }
 .revision-panel-observaciones li > button:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
 .revision-panel-observaciones li span { overflow-wrap: anywhere; line-height: 1.4; }
+.revision-panel-observaciones li span > span, .revision-panel-observaciones li button > span { white-space: pre-line; }
 .revision-panel-observaciones li svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
 .revision-panel-observaciones li small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 .revision-panel-observaciones li[data-estado="resuelta"] svg,

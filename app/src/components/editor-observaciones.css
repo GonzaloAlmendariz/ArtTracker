@@ -1,6 +1,7 @@
 /* Lista de observaciones al devolver un producto (EditorObservaciones.jsx):
    una hoja con una observación por renglón, numerada en su círculo y
-   separada por una línea fina; el pie agrega otra y recuerda los atajos. */
+   separada por una línea fina, con la siguiente siempre a la vista; el pie
+   cuenta y, al pegar un mensaje repartido, deja unirlo. */
 .observaciones-editor {
   display: grid;
   overflow: hidden;
@@ -12,6 +13,7 @@
 .observaciones-editor:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 /* El renglón donde escribes se distingue apenas, sin anillos. */
 .observaciones-editor li:focus-within { background: color-mix(in srgb, var(--primary-soft) 35%, transparent); }
+.observaciones-editor li:last-child { border-bottom: 0; }
 .observaciones-editor ol { display: grid; margin: 0; padding: 0; list-style: none; }
 .observaciones-editor li {
   display: grid;
@@ -63,28 +65,24 @@
   background: none;
   color: var(--text-faint);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+  transition: background var(--dur-fast) var(--ease-std);
 }
-/* Quitar aparece donde se trabaja: al pasar o al escribir en ese renglón. */
-.observaciones-editor li:hover .observaciones-quitar,
-.observaciones-editor li:focus-within .observaciones-quitar,
-.observaciones-quitar:focus-visible { opacity: 1; }
 .observaciones-quitar:hover { background: var(--surface-subtle); color: var(--text); }
 .observaciones-quitar:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-@media (hover: none) { .observaciones-quitar { opacity: 1; } }
-.observaciones-quitar svg, .observaciones-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.observaciones-quitar svg { width: var(--icon-micro); height: var(--icon-micro); }
 .observaciones-pie {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  min-height: var(--h-control);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   background: var(--surface-subtle);
 }
 .observaciones-pie small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; font-variant-numeric: tabular-nums; }
-.observaciones-agregar {
+.observaciones-unir {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -99,5 +97,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.observaciones-agregar:hover { background: var(--primary-soft); }
-.observaciones-agregar:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.observaciones-unir:hover { background: var(--primary-soft); }
+.observaciones-unir:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* Con el dedo, el renglón mide lo que su botón de quitar: todo queda centrado. */
+@media (pointer: coarse) { .observaciones-editor { --h-control: var(--toque-minimo); } }
