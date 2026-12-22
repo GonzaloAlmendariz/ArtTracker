@@ -9,6 +9,7 @@
 //   en la fila del entregable del cronograma.
 // - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
 import { fmtCorto, fmtFechaHora, toISO } from './domain.js';
+import { leerDevolucion } from './devolucion.js';
 import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
 import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-dia.js';
 
@@ -158,14 +159,16 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
       });
     }
     if (ronda.resultado === 'comentarios') {
-      const observaciones = ronda.observaciones?.length ? ronda.observaciones : null;
+      // Se leen como en Por revisar: el saludo y la despedida no son puntos.
+      const lectura = ronda.observaciones?.length ? leerDevolucion(ronda) : null;
+      const observaciones = lectura?.puntos.map((p) => ({ id: p.ids[0], texto: p.texto, ...(p.detalle ? { detalle: p.detalle } : {}), estado: p.resuelta ? 'resuelta' : 'pendiente' }));
       const n = observaciones?.length;
       hechos.push({
         id: `devuelta-${ronda.n}`, tipo: 'devuelta', cuando: ronda.cerradaEn, ronda: ronda.n,
         titulo: n ? `${voz.devolvio} con ${n === 1 ? '1 observación' : `${n} observaciones`}` : `${voz.devolvio} con comentarios`,
         detalle: ronda.plazoCorreccion ? `Nueva fecha: ${fmtCorto(ronda.plazoCorreccion)}` : null,
         observaciones: observaciones ?? null,
-        comentarios: observaciones ? ronda.mensaje ?? null : ronda.comentarios,
+        comentarios: lectura ? [...lectura.apertura, ...lectura.cierre].map((p) => p.texto).join('\n') || null : ronda.comentarios,
       });
     }
     if (ronda.resultado === 'visto_bueno') {

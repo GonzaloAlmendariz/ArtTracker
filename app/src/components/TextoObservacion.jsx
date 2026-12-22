@@ -17,4 +17,4 @@ export default function TextoObservacion({ observacion, children = null }) {
 export const Parrafos = ({ parrafos }) => parrafos.map((p, i) => <span key={i} className="parrafo" data-vineta={p.vineta || undefined}>{p.texto}</span>);
 
 // El mensaje que acompaña la lista: no es una observación ni se marca.
-export const MensajeDevolucion = ({ texto }) => (texto ? <p className="mensaje-devolucion"><Parrafos parrafos={parrafosDe(texto)} /></p> : null);
+export const MensajeDevolucion = ({ parrafos }) => (parrafos.length ? <p className="mensaje-devolucion"><Parrafos parrafos={parrafos} /></p> : null);
