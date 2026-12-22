@@ -5,7 +5,7 @@
 // entregable y Panorama › Por revisar.
 import { useEffect, useRef } from 'react';
 import { IconAgregar, IconCerrar } from '../lib/icons.js';
-import { lineasDeObservaciones, MAX_TEXTO_OBSERVADO } from '../lib/revision.js';
+import { lineasDeObservaciones, MAX_TEXTO_OBSERVADO, partirObservacion } from '../lib/revision.js';
 import './editor-observaciones.css';
 
 export default function EditorObservaciones({ value, onChange, autoFocus = false }) {
@@ -23,13 +23,15 @@ export default function EditorObservaciones({ value, onChange, autoFocus = false
   };
   const pegar = (evento, indice) => {
     const lineas = lineasDeObservaciones(evento.clipboardData?.getData('text/plain'));
-    if (lineas.length < 2) return; // una sola línea se pega como siempre
-    evento.preventDefault();
+    if (!lineas.length) return;
     const { value: actual, selectionStart: desde, selectionEnd: hasta } = evento.currentTarget;
     lineas[0] = actual.slice(0, desde) + lineas[0];
     lineas[lineas.length - 1] += actual.slice(hasta);
-    enfocar.current = indice + lineas.length - 1;
-    onChange([...value.slice(0, indice), ...lineas, ...value.slice(indice + 1)]);
+    const partes = lineas.flatMap(partirObservacion);
+    if (partes.length < 2) return; // una sola observación se pega como siempre
+    evento.preventDefault();
+    enfocar.current = indice + partes.length - 1;
+    onChange([...value.slice(0, indice), ...partes, ...value.slice(indice + 1)]);
   };
   const quitar = (indice) => {
     enfocar.current = Math.max(0, indice - 1);

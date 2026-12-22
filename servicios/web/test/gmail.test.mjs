@@ -205,7 +205,7 @@ async function prepararDevolucion(opciones, extra) {
   return { ...t, devolver };
 }
 
-test('devolver manda las observaciones y el plazo a quien envió la entrega, no a quien devuelve', async () => {
+test('devolver avisa con el plazo y el enlace a quien envió la entrega, no a quien devuelve', async () => {
   const { conectar, devolver, g } = await prepararDevolucion();
   await conectar();
   const r = await devolver();
@@ -213,7 +213,7 @@ test('devolver manda las observaciones y el plazo a quien envió la entrega, no 
   assert.equal(g.enviados.length, 1);
   assert.match(g.enviados[0], /^To: ana@ejemplo\.com\r\n/);
   const texto = parte(g.enviados[0], 'text/plain');
-  assert.match(texto, /por corregir para el 22 de diciembre\.\n\nObservaciones de Dueño:\nFalta una hoja\n/);
+  assert.match(texto, /Dueño dejó 1 observación, por corregir para el 22 de diciembre\.\n/);
   assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
 });
 

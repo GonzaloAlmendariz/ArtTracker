@@ -167,6 +167,19 @@ export const lineasDeObservaciones = (valor) => String(valor ?? '')
   .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
   .filter(Boolean);
 
+// Un párrafo más largo que el tope, partido en un espacio.
+export function partirObservacion(valor) {
+  const partes = [];
+  let resto = valor;
+  while (resto.length > MAX_TEXTO_OBSERVADO) {
+    const espacio = resto.lastIndexOf(' ', MAX_TEXTO_OBSERVADO);
+    const corte = espacio > 0 ? espacio : MAX_TEXTO_OBSERVADO;
+    partes.push(resto.slice(0, corte));
+    resto = resto.slice(corte).trimStart();
+  }
+  return [...partes, resto];
+}
+
 // Un comentario escrito de corrido, como una observación por línea (rondas
 // anteriores a la lista): se muestra, pero no se marca.
 const observacionesDeTexto = (comentarios) => lineasDeObservaciones(comentarios)

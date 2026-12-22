@@ -307,8 +307,13 @@ test('lo que va al cliente se mide contra su fecha aunque esté en tu revisión'
 });
 
 test('un mensaje pegado se reparte en observaciones y ninguna se corta', async () => {
-  const { lineasDeObservaciones, normalizarObservaciones } = await import('./revision.js');
+  const { lineasDeObservaciones, normalizarObservaciones, partirObservacion } = await import('./revision.js');
   assert.deepEqual(lineasDeObservaciones('Hola, Ana.\r\n\r\nFalta:\n- la hoja\n2) el libro\n3.5 no es viñeta\n'), ['Hola, Ana.', 'Falta:', 'la hoja', 'el libro', '3.5 no es viñeta']);
   const largo = 'x'.repeat(1700);
   assert.equal(normalizarObservaciones([{ id: 'o1', texto: largo }])[0].texto, largo);
+  const parrafo = 'palabra '.repeat(600).trim();
+  const partes = partirObservacion(parrafo);
+  assert.ok(partes.every((p) => p.length <= 2000));
+  assert.equal(partes.join(' '), parrafo);
+  assert.ok(partirObservacion('x'.repeat(4500)).every((p) => p.length <= 2000));
 });
