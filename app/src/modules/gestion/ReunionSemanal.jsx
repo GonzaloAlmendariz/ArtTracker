@@ -660,7 +660,7 @@ function ContextoDelProyecto({ proyecto, fechas, temas, texto, onAnadir }) {
                     aria-label={anadido
                       ? `Añadido a la nota: ${tema.texto}`
                       : `Añadir a la nota ${tema.linea === 'pendiente' ? 'como pendiente' : 'en el estado'}: ${tema.texto}`}
-                    title={anadido ? 'Ya está en la nota' : tema.linea === 'pendiente' ? 'Añadir a la nota como pendiente con casilla' : 'Añadir a la línea «Estado» de la nota'}
+                    title={anadido ? 'Ya está en la nota' : tema.linea === 'pendiente' ? 'Añadir a la nota como pendiente con casilla' : 'Añadir a la línea "Estado" de la nota'}
                     onClick={() => onAnadir(tema)}
                   >
                     {anadido ? <IconHecha aria-hidden="true" /> : <IconAgregar aria-hidden="true" />}

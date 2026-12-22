@@ -68,7 +68,7 @@ function TarjetaMover({ data, propuesta, marcada, hoy, onAlternar, onAjustar }) 
         </p>
         <div className="acordado-crea acordado-mover">
           <p className="acordado-mover-titulo">
-            <b>Mover {esMicro ? 'la micro' : 'la macro'} «{propuesta.nombre}»</b>
+            <b>Mover {esMicro ? 'la micro' : 'la macro'} "{propuesta.nombre}"</b>
             <span className="tnum">Antes: {textoAntes}. Ahora: {textoAhora}.</span>
           </p>
           <div className="acordado-fecha">
@@ -113,7 +113,7 @@ function TarjetaHecha({ data, propuesta, marcada, onAlternar }) {
         </p>
         <div className="acordado-crea acordado-mover">
           <p className="acordado-mover-titulo">
-            <b>Marcar como hecha {propuesta.kind === 'micro' ? 'la micro' : 'la macro'} «{propuesta.nombre}»</b>
+            <b>Marcar como hecha {propuesta.kind === 'micro' ? 'la micro' : 'la macro'} "{propuesta.nombre}"</b>
           </p>
         </div>
       </div>

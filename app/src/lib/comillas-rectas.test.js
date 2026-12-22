@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { parse } from '@babel/parser';
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));
-// Las capturas de Notas (gestion) las cambia su propia ronda; el kit es interno.
-const FUERA = /^modules[\\/](gestion|kit)[\\/]/;
+// El kit es interno.
+const FUERA = /^modules[\\/]kit[\\/]/;
 
 test('ningún texto de la interfaz usa comillas angulares', () => {
   const hallazgos = [];
