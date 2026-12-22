@@ -42,7 +42,7 @@ import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/r
 import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, seccionesDelReporte, tipoDeLinea,
 } from '../../lib/transcripcion.js';
-import { IconBuscar, IconCerrar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
+import { IconActual, IconBitacora, IconBuscar, IconCerrar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
 import { extrasDeNotas, registrarExtras } from '../../lib/registro-reporte.js';
@@ -400,6 +400,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         {!autorFijo && <div className="particular-autor">
           <Selector
             label="Quién registra"
+            size="sm"
             placeholder="Elige quién registra"
             options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
             renderOption={renderOpcionTarjeta}
@@ -425,6 +426,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
               <Button label="Pegar un reporte" variant="ghost" size="sm" icon={<IconPegarReporte aria-hidden="true" />}
                 onClick={() => setPegarAbierto(true)} />
             )}
+            {enPagina && <BotonFlotar anotador={ANOTADOR_REPORTE} />}
           </span>
         </header>
         <ul className="reunion-lista">
@@ -438,11 +440,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                   <button type="button" role="switch" aria-checked={activo}
                     aria-label={`Incluir ${proyecto.nombre} en el reporte`} className="reunion-toggle"
                     onClick={() => alternarProyecto(proyecto.id)}>
-                    <span className="reunion-toggle-marca" aria-hidden="true">{activo && <IconHecha />}</span>
+                    <span className="reunion-toggle-marca" aria-hidden="true">{activo && <IconActual />}</span>
+                    <IconoProyecto proyecto={proyecto} size="estandar" />
                     <span className="reunion-proyecto-nombre">{proyecto.nombre}</span>
-                    <span className="chip reunion-proyecto-codigo" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>
-                      {proyecto.codigo}
-                    </span>
                   </button>
                   {porRevisar[proyecto.id]?.length > 0 && (
                     <span className="chip reporte-revisar"
@@ -450,10 +450,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                       Revisar {porRevisar[proyecto.id].length === 1 ? '1 línea' : `${porRevisar[proyecto.id].length} líneas`}
                     </span>
                   )}
-                  {activo ? (
-                    textoNota.length > LIMITE_NOTA * 0.8 && <span className="tnum reunion-proyecto-count">{textoNota.length} / {LIMITE_NOTA}</span>
-                  ) : (
-                    <span className="reunion-proyecto-vacio">Sin novedades</span>
+                  {activo && textoNota.length > LIMITE_NOTA * 0.8 && (
+                    <span className="tnum reunion-proyecto-count">{textoNota.length} / {LIMITE_NOTA}</span>
                   )}
                 </div>
                 {activo && (
@@ -482,7 +480,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             <div className="reunion-proyecto-head">
               <button type="button" role="switch" aria-checked={adicionalesActivo}
                 aria-label="Incluir Adicionales en el reporte" className="reunion-toggle" onClick={alternarAdicionales}>
-                <span className="reunion-toggle-marca" aria-hidden="true">{adicionalesActivo && <IconHecha />}</span>
+                <span className="reunion-toggle-marca" aria-hidden="true">{adicionalesActivo && <IconActual />}</span>
+                <span className="reunion-adicionales-marca" aria-hidden="true"><IconBitacora /></span>
                 <span className="reunion-proyecto-nombre">Adicionales</span>
                 <span className="chip">Sin proyecto</span>
               </button>
@@ -608,6 +607,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           {!autorFijo && <div className="particular-autor">
             <Selector
               label="Quién registra"
+            size="sm"
               placeholder="Elige quién registra"
               options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
               renderOption={renderOpcionTarjeta}
@@ -774,13 +774,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   if (flotante) return cuerpo;
   // El anotador puede pasar a un panel aparte para seguir usando la app.
   const anotador = reporte
-    ? { tipo: 'reporte', titulo: 'Reporte del día', props: {} }
+    ? ANOTADOR_REPORTE
     : { tipo: 'particular', titulo: agendada?.titulo ?? 'Reunión particular', props: { agendada } };
   // En su subpestaña (Gestión del área › Reporte del día), sin diálogo.
   if (enPagina) {
     return (
-      <ViewRegion description="Marca cada proyecto y escribe lo del día" label="Reporte del día" bodyClassName="reporte-pagina"
-        actions={<BotonFlotar anotador={anotador} />}>
+      <ViewRegion label="Reporte del día" bodyClassName="reporte-pagina">
         {cuerpo}
       </ViewRegion>
     );
@@ -870,6 +869,7 @@ const EditorDeNota = memo(EditorRico);
 const DUDA = /^(?:También nombra|Nombra más de un proyecto|No nombra el proyecto)|puede ser|revisa la fecha|se reconoció por algunas palabras/;
 const pideMirada = (item) => Boolean(item.revisarProyecto) || (item.motivos ?? []).some((motivo) => DUDA.test(motivo));
 const SIN_ENTREGABLES = [];
+const ANOTADOR_REPORTE = { tipo: 'reporte', titulo: 'Reporte del día', props: {} };
 
 // Las líneas leídas del texto pegado, con sus acciones. Memorizada: escribir el
 // título o una nota no la vuelve a dibujar (U13 del loop de ingreso).
