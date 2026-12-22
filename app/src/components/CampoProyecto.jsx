@@ -96,16 +96,9 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     aplicarOp({ op: 'campo.definir_meta', args: { proyectoId: proyecto.id, meta: n, ...(unidad.trim() ? { unidad: unidad.trim() } : {}) } }, `Meta de campo: ${miles(n)}`);
   };
 
-  if (!tieneCampo && modo !== 'meta') {
-    // Sin meta, el campo lo abre coordinación (el equipo no define metas).
-    if (soloLectura || delEquipo) return null;
-    return (
-      <section className="panel campo-proyecto campo-proyecto--vacio" aria-label="Avance de campo">
-        <p>¿Este proyecto tiene campo? Define la meta y anota el avance cuando llegue el reporte.</p>
-        <button type="button" className="btn-ghost" onClick={() => { setModo('meta'); setMeta(''); setMetaAlAbrir({ meta: '', unidad }); }}>Definir meta de campo</button>
-      </section>
-    );
-  }
+  // Sin avance ni meta no se pregunta nada: el seguimiento del campo se lleva
+  // en la herramienta de monitoreo (decisión del dueño, 22 dic). Lo ya registrado se ve.
+  if (!tieneCampo) return null;
 
   const estado = ESTADO[r.estado] ?? ESTADO.sin_registros;
   return (
