@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import IconoProyecto from './IconoProyecto.jsx';
+import { FilaProyecto } from './CambiarProyecto.jsx';
 import {
   IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconSecBitacora, IconTema,
 } from '../lib/icons.js';
 import {
-  atajosDelPanel, cambiarDeProyecto, cifrasDelPanel, detalleDeProyecto, herramientasDelPanel, proyectosDelPanel,
+  atajosDelPanel, cambiarDeProyecto, cifrasDelPanel, herramientasDelPanel, proyectosDelPanel,
 } from '../lib/barra-telefono.js';
-import { hoyISO } from '../lib/domain.js';
 
 const ICONO_HERRAMIENTA = { personas: IconEquipo };
 const ICONO_ATAJO = { nota: IconSecBitacora };
@@ -44,23 +43,10 @@ export default function BarraSuperior({
   const todos = objeto?.proyectos ?? [];
   const cifras = cifrasDelPanel({ proyectos: todos, esperas });
   const atajos = atajosDelPanel({ soloLectura });
-  const hoy = hoyISO();
   const publicacion = typeof __PUBLICACION__ === 'undefined' ? null : __PUBLICACION__;
 
   const filaProyecto = (p) => (
-    <button
-      key={p.id}
-      type="button"
-      className={`panel-lateral-fila ${p.id === abiertoId ? 'is-actual' : ''}`.trim()}
-      aria-current={p.id === abiertoId ? 'page' : undefined}
-      onClick={cerrarY(() => objeto.onSeleccionar(p.id))}
-    >
-      <span className="panel-lateral-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
-      <span className="panel-lateral-texto">
-        <strong>{p.nombre}</strong>
-        {detalleDeProyecto(p, hoy) && <small className="tnum">{detalleDeProyecto(p, hoy)}</small>}
-      </span>
-    </button>
+    <FilaProyecto key={p.id} proyecto={p} actual={p.id === abiertoId} onElegir={cerrarY(() => objeto.onSeleccionar(p.id))} />
   );
 
   return (

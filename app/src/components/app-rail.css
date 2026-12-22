@@ -403,6 +403,12 @@
    desbordaba su fondo de 56 px (captura del dueño, 12 dic). */
 .rail-modulo.con-etiqueta { width: calc(var(--sidebar-w-collapsed) - var(--space-1)); padding-inline: var(--space-1); }
 
+/* Al dedo, cada fila de la C mide 44 px (en el teléfono acostado no hay alto
+   para eso y sigue en 36). */
+@media (pointer: coarse) and (min-width: 768px) and (min-height: 501px) {
+  .app-rail { --riel-c-fila: calc(var(--h-cta) + var(--space-2)); }
+}
+
 /* Teléfono acostado (17 dic 2026): con 390 px de alto el riel medía 585 y
    toda la página se desplazaba con él; al abrir Hoy se veía a media lista.
    En pantallas bajas los módulos quedan en icono (el nombre sigue en

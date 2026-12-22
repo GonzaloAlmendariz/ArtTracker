@@ -25,7 +25,7 @@ test('el riel solo agranda los glifos de sección, no el del proyecto', () => {
   assert.doesNotMatch(css, /\.riel-c-icono svg/);
   assert.match(css, /\.riel-c-icono > svg \{/);
   assert.match(leer('../components/RielC.jsx'), /<IconoProyecto proyecto=\{p\} size="estandar" \/>/);
-  assert.match(leer('../components/BarraSuperior.jsx'), /<IconoProyecto proyecto=\{p\} size="estandar" \/>/);
+  assert.match(leer('../components/CambiarProyecto.jsx'), /<IconoProyecto proyecto=\{proyecto\} size="estandar" \/>/);
 });
 
 test('los pies de las tarjetas del Resumen del proyecto van a todo el ancho', () => {

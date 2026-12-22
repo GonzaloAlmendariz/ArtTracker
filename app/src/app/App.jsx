@@ -10,6 +10,7 @@ import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar, tieneC } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
 import BarraSuperior from '../components/BarraSuperior.jsx';
+import { ProyectosContext } from '../components/CambiarProyecto.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { esPublicoEquipo, SECCIONES_DEL_EQUIPO } from './destinos.js';
@@ -846,6 +847,7 @@ function Shell({ tema, onCambiarTema }) {
         rielVisible={rielVisible}
         onRielVisible={cambiarRielVisible}
         cFija={cFija}
+        angosta={ventanaAngosta}
         cRecogida={cRecogida}
         onRecoger={setCRecogida}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
@@ -886,6 +888,7 @@ function Shell({ tema, onCambiarTema }) {
             <IconButton className="btn-ghost" label="Cerrar aviso" Icon={IconCerrar} onClick={() => setError(null)} />
           </div>
         )}
+        <ProyectosContext.Provider value={objetoProyectos}>
         <PestanasContext.Provider value={pestanasElemento}>
         <ModosContext.Provider value={modosElemento}>
         <LimiteDeSeccion seccion={location.pathname}>
@@ -913,6 +916,7 @@ function Shell({ tema, onCambiarTema }) {
         </LimiteDeSeccion>
         </ModosContext.Provider>
         </PestanasContext.Provider>
+        </ProyectosContext.Provider>
       </main>
       <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} />
 

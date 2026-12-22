@@ -51,7 +51,7 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // teclado se ensancha sobre el contenido y muestra los nombres (hasta dos
 // líneas). La forma se dibuja por cuadro; los ítems se animan con CSS.
 export default function RielC({
-  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir, onElegido, fija = false,
+  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir, onElegido, fija = false, conNombres = false,
 }) {
   const location = useLocation();
   const rellenoRef = useRef(null);
@@ -89,6 +89,9 @@ export default function RielC({
   useEffect(() => () => clearTimeout(cierre.current), []);
   const entrar = (event) => {
     tipoPuntero.current = event.pointerType || 'mouse';
+    // El dedo no «pasa por encima»: ensanchar la C al tocar un icono la abría y
+    // cerraba en un parpadeo. Al dedo, los nombres salen al tocar el grupo.
+    if (event.pointerType === 'touch') return;
     clearTimeout(cierre.current);
     if (!puntero) setPuntero(true);
   };
@@ -113,7 +116,7 @@ export default function RielC({
   // de las secciones del módulo elegido.
   // Fija (ventanas anchas, núcleo simple): los nombres quedan siempre a la
   // vista y el contenido se corre para dejarles lugar.
-  const expandida = abierto && (fija || puntero || foco || selectorAbierto);
+  const expandida = abierto && (fija || conNombres || puntero || foco || selectorAbierto);
   const expandidaRef = useRef(expandida);
   expandidaRef.current = expandida;
   // En la app de escritorio, las zonas que arrastran la ventana (franja de
