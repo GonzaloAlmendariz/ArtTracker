@@ -42,6 +42,10 @@ export const MEDIDAS_BANDERA_COMPACTA = Object.freeze({ arriba: 48, abajo: 60, p
 export const MEDIDAS_BANDERA_MEDIO = Object.freeze({ arriba: 56, abajo: 64, primerAlcance: 70, alcance: 236, caracteres: 20, separacion: 12 });
 // La bandera empieza pasado el sitio de las hojas.
 const BANDERA_X = 26;
+// Por debajo de este ancho la tarjeta usa la marca de cada micro más angosta y
+// pone el estado en su propio renglón (ramas.css: .es-estrecha).
+export const tarjetaEstrecha = (ancho) => ancho < 200;
+const ALTO_ESTADO = 18;
 
 // Un nombre largo se parte en líneas (hasta tres) en vez de cortarse.
 export function lineas(texto, max = MEDIDAS_RAMAS.caracteres, tope = 3) {
@@ -186,14 +190,22 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // Un brazo siempre sube: en bandera, lo justo para que su nombre quede al
   // lado de la subida y no por debajo del brazo.
   // Alto de la tarjeta de una macro (debe coincidir con ramas.css: .ramas-tarjeta).
+  // En una tarjeta estrecha el estado («Atrasada») baja a su renglón: al lado
+  // de la fecha se salía del borde. Las medidas son las de .es-estrecha.
+  const renglonEstado = (pieza, fin, ancho) => (tarjetaEstrecha(ancho) && pieza.estado
+    && (['hecha', 'en_curso'].includes(pieza.estado) || fin < hoy) ? ALTO_ESTADO : 0);
+  const renglonDeMicro = (x, ancho) => renglonEstado({ ...x, estado: x.estado ?? 'pendiente' }, rangoMicro(x).fin, ancho);
   const altoTarjeta = (m, ancho) => {
+    const estrecha = tarjetaEstrecha(ancho);
     const cTitulo = Math.max(8, Math.floor((ancho - 24) / 8));
-    const cFila = Math.max(8, Math.floor((ancho - 24 - 28) / 6.6));
+    const cFila = Math.max(8, Math.floor((ancho - (estrecha ? 42 : 24 + 28)) / 6.6));
     // Borde 1 + relleno 10, título, 4, fila de quién y cuándo (20), relleno 10 + borde 1.
     let total = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 11;
     const piezas = conMicros ? piezasDe(m) : [];
     // Cada micro: 4 + nombre + 1 + 16 de quién y fecha + 4 (recogido, al menos 44 para el dedo).
     if (piezas.length) total += 6 + piezas.reduce((n, t) => n + Math.max(angosto ? 44 : 0, lineas(t, cFila, Infinity).length * 15 + 25), 0);
+    total += renglonEstado({ ...m, estado: m.estado ?? 'pendiente' }, m.fin, ancho);
+    if (piezas.length) total += (microsPorMacro.get(m.id) ?? []).reduce((n, x) => n + renglonDeMicro(x, ancho), 0);
     return total;
   };
   const anchoTarjetaBase = M.alcance - BANDERA_X - 14;
@@ -206,7 +218,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // encima de la banda, después de su último día.
   const aMedida = enBandera && conMicros;
   const filasDe = (m) => [
-    ...(microsPorMacro.get(m.id) ?? []).map((x) => { const r = rangoMicro(x); return { clave: `micro:${x.id}`, titulo: x.nombre, inicio: r.inicio, fin: r.fin}; }),
+    ...(microsPorMacro.get(m.id) ?? []).map((x) => { const r = rangoMicro(x); return { clave: `micro:${x.id}`, titulo: x.nombre, inicio: r.inicio, fin: r.fin, micro: x }; }),
     ...entregables.filter((e) => e.macroId === m.id).map((e) => ({ clave: `entregable:${e.id}`, titulo: `Entrega: ${e.nombre}`, inicio: e.fecha, fin: e.fecha})),
   ];
   const tarjetaAMedida = (m, ancho) => {
@@ -219,7 +231,8 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     // De la más temprana (abajo) a la más tardía (arriba).
     const filas = filasDe(m).map((f) => ({
       ...f,
-      alto: lineas(f.titulo, Math.max(8, Math.floor((ancho - 36 - 28) / 6.6)), Infinity).length * 15 + 25,
+      alto: lineas(f.titulo, Math.max(8, Math.floor((ancho - (tarjetaEstrecha(ancho) ? 60 : 36 + 28)) / 6.6)), Infinity).length * 15 + 25
+        + (f.micro ? renglonDeMicro(f.micro, ancho) : 0),
       dia: (y(f.fin) + y(f.inicio) + pxDia) / 2,
     })).sort((p, q) => q.dia - p.dia);
     // La ventana de cada paso: desde el día siguiente al paso anterior (o el
@@ -264,7 +277,8 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
         ventana: ventana.has(f.clave) ? y(ventana.get(f.clave)) + pxDia : null });
       limite = top - 1;
     }
-    const cabeza = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 8;
+    const cabeza = 11 + lineas(m.nombre, cTitulo, Infinity).length * 18 + 4 + 20 + 8
+      + renglonEstado({ ...m, estado: m.estado ?? 'pendiente' }, m.fin, ancho);
     const arribaCabeza = Math.min(bandaArriba, limite) - cabeza;
     return { arriba: arribaCabeza, abajo, bandaArriba, pos };
   };
@@ -365,7 +379,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   // columna y, si no alcanza, el lienzo se ensancha y se desliza de lado.
   const necesario = troncoRecogido + primerAlcance(1) + columnasMax * 12 + 20;
   if (disponible && xNombres < necesario) {
-    const recorte = Math.min(necesario - xNombres, Math.max(0, anchoNombres - 130));
+    const recorte = Math.min(necesario - xNombres, Math.max(0, anchoNombres - 144));
     anchoNombres -= recorte;
     xNombres = Math.max(xNombres + recorte, necesario);
   }

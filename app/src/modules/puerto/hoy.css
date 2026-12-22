@@ -142,3 +142,11 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
    18 dic) caía en la columna del icono y el nombre del proyecto se leía en
    vertical, una letra por renglón. Sin icono ni plazo, el texto usa la fila. */
 .hoy-fila:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+
+/* iPhone: el nombre del proyecto en su renglón y el botón debajo; lado a lado
+   el nombre se partía en tres. */
+@media (max-width: 559px) {
+  .trabajo-equipo-proyecto > .hoy-grupo-cabeza { flex-wrap: wrap; row-gap: 0; }
+  .trabajo-equipo-proyecto > .hoy-grupo-cabeza > .hoy-grupo-titulo { flex: 1 1 100%; padding-bottom: 0; }
+  .trabajo-equipo-proyecto > .hoy-grupo-cabeza > .hoy-grupo-accion { margin-left: var(--space-3); }
+}

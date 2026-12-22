@@ -117,11 +117,12 @@ const rangoTexto = (evento) => {
     : `${fmtLargo(evento.fechaInicio)} a las ${evento.horaInicio}`;
   return fmtLargo(evento.fechaInicio);
 };
-// Datos cortos uno al lado del otro sin «·»: cada pieza en su span, con un
-// espacio real entre ellas para que el lector de pantalla no las pegue.
+// Datos cortos uno al lado del otro sin «·»: cada pieza en su span, con su
+// coma pegada (suelta entre dos piezas quedaba «Todo el día , Macro ,») y un
+// espacio real entre ellas para que el lector de pantalla no las junte.
 function Piezas({ items }) {
-  return items.filter(Boolean).map((texto, indice) => (
-    <Fragment key={indice}>{indice > 0 && ', '}<span className="cal-pieza">{texto}</span></Fragment>
+  return items.filter(Boolean).map((texto, indice, lista) => (
+    <Fragment key={indice}>{indice > 0 && ' '}<span className="cal-pieza">{texto}{indice < lista.length - 1 && ','}</span></Fragment>
   ));
 }
 // Tooltip de un evento: una línea por dato.
@@ -503,7 +504,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       <div className="field">
         <label htmlFor="cal-proyecto">Proyecto asociado</label>
         <select id="cal-proyecto" className="select" value={form.proyectoId ?? ''} onChange={(e) => set('proyectoId', e.target.value || null)}>
-          <option value="">Cartera general</option>
+          <option value="">General, sin proyecto</option>
           {proyectosOperativos(data.proyectos).map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
         </select>
       </div>

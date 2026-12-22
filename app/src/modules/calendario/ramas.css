@@ -256,6 +256,17 @@
 .ramas-tarjeta.es-a-medida .ramas-tarjeta-micros li { position: absolute; left: 20px; right: 6px; }
 .ramas-tarjeta.es-a-medida.es-izquierda .ramas-tarjeta-micros li { left: 6px; right: 20px; }
 
+/* Tarjeta estrecha (iPhone, iPad de pie): menos relleno para el nombre y el
+   estado en su propio renglón; al lado de la fecha se salía de la tarjeta y
+   «encuestadores» se partía a media palabra. Medidas en lib/ramas.js. */
+.ramas-tarjeta.es-estrecha .ramas-micro { grid-template-columns: 14px minmax(0, 1fr); column-gap: 4px; }
+.ramas-tarjeta.es-estrecha .ramas-micro-marca .icono-paso { --paso-tam: 11px; width: 14px; height: 14px; }
+.ramas-tarjeta.es-estrecha :is(.ramas-tarjeta-meta, .ramas-micro-detalle) { flex-wrap: wrap; height: auto; gap: 0 4px; }
+.ramas-tarjeta.es-estrecha .ramas-tarjeta-meta { min-height: 20px; font-size: 11px; }
+.ramas-tarjeta.es-estrecha .ramas-micro-detalle { min-height: 16px; }
+.ramas-tarjeta.es-estrecha :is(.ramas-tarjeta-estado, .ramas-micro-estado) { margin: 2px 0 0; }
+.ramas-salto { flex: 0 0 100% !important; height: 0; }
+
 /* Bosque (maqueta, 20 dic): todos los proyectos sobre la misma regla. */
 .bosque-cabezas { position: sticky; top: 0; z-index: 4; height: 52px; background: var(--surface-paper); border-bottom: 1px solid var(--border); }
 .bosque-cabeza-regla { position: sticky; left: 0; display: block; height: 100%; background: var(--surface-paper); z-index: 1; }

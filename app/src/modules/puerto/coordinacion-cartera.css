@@ -46,10 +46,13 @@
 .coordinacion-corte small { color: var(--text-soft); font-size: var(--text-micro); }
 .coordinacion-corte strong { font-size: var(--text-micro); }
 
-/* Grilla de regiones: 3×2 de igual altura; el sobrante vive en cada body. */
+/* Grilla de regiones: 3×2. Cada fila mide lo que dicen sus regiones y se
+   reparte el alto solo si no alcanza (22 dic: seis tarjetas estiradas quedaban
+   medio vacías). */
 .coordinacion-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, max-content));
+  align-content: start;
 }
 
 /* En cuerpos flush el pie silencioso no sangra con márgenes negativos:

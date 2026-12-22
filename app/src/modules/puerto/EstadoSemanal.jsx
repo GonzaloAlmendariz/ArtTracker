@@ -34,7 +34,7 @@ function FilaEstudio({ fila, onAbrir }) {
           cada estudio (18 dic): los bloques aparecen cuando tienen algo. */}
       {fila.trabado.length > 0 && (
       <div className="semanal-bloque" data-trabado>
-        <h4 className="micro-label">Trabado</h4>
+        <h4 className="semanal-salud" data-tono="atento"><IconSecEsperas aria-hidden="true" />Trabado</h4>
         <ul>
           {fila.trabado.map((t) => <li key={t}>{t}</li>)}
           {fila.trabadoMas > 0 && <li className="semanal-mas">y {fila.trabadoMas} más</li>}

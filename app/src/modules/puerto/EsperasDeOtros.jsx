@@ -7,17 +7,17 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import PasarAlPlan from '../../components/PasarAlPlan.jsx';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { esperasPorPersona, loQueEsperoDeOtros, respuestasRecientes } from '../../lib/esperas.js';
 import { diaEnFrase } from '../../lib/revision.js';
-import { IconCalendario, IconHecha, IconSecEsperas } from '../../lib/icons.js';
+import { IconHecha, IconSecEsperas } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import './revision-productos.css';
 import './esperas.css';
 
-const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 const diasTexto = (n) => (n === 0 ? 'Desde hoy' : `${n} ${n === 1 ? 'día' : 'días'}`);
 
@@ -124,22 +124,15 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
   const vacio = !esperas.length && !llegaron.length;
 
   return (
-    <ViewGrid template="rows-band-main" className="revision-page esperas-page">
-      <div className="view-toolbar revision-banda" aria-label="Resumen de lo que se espera de otros">
-        <div className="revision-banda-dia">
-          <IconCalendario aria-hidden="true" />
-          <span>
-            <span className="micro-label">Esperas</span>
-            <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
-          </span>
-        </div>
-        <dl className="revision-metricas">
-          <div data-tono={tarde.length ? 'danger' : undefined}><dt>Sin respuesta a tiempo</dt><dd className="tnum">{tarde.length}</dd></div>
-          <div><dt>Esperando respuesta</dt><dd className="tnum">{esperando.length}</dd></div>
-          <div><dt>Personas de fuera</dt><dd className="tnum">{personas}</dd></div>
-          <div><dt>Llegaron en la semana</dt><dd className="tnum">{llegaron.length}</dd></div>
-        </dl>
-      </div>
+    <ViewGrid template={vacio ? undefined : 'rows-band-main'} className="revision-page esperas-page">
+      {!vacio && <div className="view-toolbar revision-banda">
+        <Indicadores label="Resumen de lo que se espera de otros" items={[
+          { valor: tarde.length, etiqueta: 'Sin respuesta a tiempo', tono: 'danger' },
+          { valor: esperando.length, etiqueta: 'Esperando respuesta' },
+          { valor: personas, etiqueta: 'Personas de fuera' },
+          { valor: llegaron.length, etiqueta: 'Llegaron en la semana' },
+        ]} />
+      </div>}
 
       {vacio ? (
         <ViewRegion center flat label="Sin esperas">

@@ -99,8 +99,6 @@
   flex-wrap: wrap;
   align-content: flex-start;
   gap: var(--space-1);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .asignacion-chip {
   /* El nombre completo cabe (18 dic): a 1440 se cortaba «Gonzalo Almen…». */

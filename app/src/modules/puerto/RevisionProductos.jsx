@@ -16,6 +16,7 @@ import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.js
 import { feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
+import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
 import { textoPauta } from '../../lib/pautas-revision.js';
@@ -237,25 +238,22 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   return (
     <ViewGrid template={hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
       {hayMetricas && (
-      <div className="view-toolbar revision-banda" aria-label="Resumen de la revisión de productos">
-        <dl className="revision-metricas">
-          {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
-              aquí solo cómo viene el ciclo, no qué hacer hoy. */}
-          <div className="revision-indicador"
-            title={indicadores.conRondas
-              ? `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`
-              : 'Aún no hay productos revisados'}>
-            <dt>Versiones por producto</dt>
-            <dd className="tnum">{indicadores.rondasPorProducto == null ? 'Sin versiones' : indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</dd>
-          </div>
-          {indicadores.sobreLaHora > 0 && (
-          <div className="revision-indicador" data-tono="warn"
-            title="Productos cuya primera versión llegó después del día en que debía empezar su revisión">
-            <dt>Llegaron sobre la hora</dt>
-            <dd className="tnum">{indicadores.sobreLaHora}</dd>
-          </div>
-          )}
-        </dl>
+      <div className="view-toolbar revision-banda">
+        {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
+            aquí solo cómo viene el ciclo, no qué hacer hoy. */}
+        <Indicadores enLinea label="Resumen de la revisión de productos" items={[
+          indicadores.rondasPorProducto > 1 && {
+            valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
+            etiqueta: 'Versiones por producto',
+            ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+          },
+          indicadores.sobreLaHora > 0 && {
+            valor: indicadores.sobreLaHora,
+            etiqueta: 'Llegaron sobre la hora',
+            tono: 'warn',
+            ayuda: 'Productos cuya primera versión llegó después del día en que debía empezar su revisión',
+          },
+        ]} />
       </div>
       )}
 

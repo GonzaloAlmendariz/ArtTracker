@@ -42,7 +42,10 @@
 .semanal-salud[data-tono="atento"],
 .semanal-salud[data-tono="riesgo"] { background: var(--warn-bg); color: var(--warn-fg); }
 .semanal-bloque { min-width: 0; display: grid; gap: var(--space-1); padding: var(--space-2); border-radius: var(--radius-compact); }
-.semanal-bloque[data-trabado] { background: var(--warn-bg); }
+/* «Trabado» se dice con su marca (ícono, palabra y tono), sin una caja de color
+   dentro de la tarjeta (22 dic). */
+.semanal-bloque[data-trabado] > h4 { justify-self: start; gap: var(--space-1); }
+.semanal-bloque[data-trabado] > h4 svg { width: var(--icon-micro); height: var(--icon-micro); }
 .semanal-bloque h4 { margin: 0; }
 .semanal-bloque ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; font-size: var(--text-note); line-height: 1.35; }
 .semanal-bloque li { overflow-wrap: anywhere; }
@@ -89,12 +92,11 @@
 
 /* Teléfono (18 dic): cada estudio era una caja con borde dentro de la
    tarjeta de la semana, y dentro dos cajas más (Trabado y Estado según el
-   equipo). Los estudios pasan a secciones separadas por un filete; «Trabado»
-   conserva su tono (dice el estado) y lo del equipo va sin caja. */
+   equipo). Los estudios pasan a secciones separadas por un filete, sin cajas. */
 @media (max-width: 559px) {
   .semanal-lista { gap: 0; }
   .semanal-fila { padding: var(--space-3) 0; border: 0; border-radius: 0; background: none; }
   .semanal-fila + .semanal-fila { border-top: 1px solid var(--border); }
-  .semanal-bloque:not([data-trabado]) { padding-inline: 0; }
+  .semanal-bloque { padding-inline: 0; }
   .semanal-equipo { background: none; padding-inline: 0; }
 }

@@ -313,15 +313,6 @@
   :root[data-theme="dark"] .ramas-hoja.es-atrasada .ramas-hoja-forma { stroke: var(--warn-fg); fill: var(--warn-bg); }
 }
 
-/* Estado semanal en oscuro (18 dic): la caja «Trabado» era un bloque marrón
-   lleno que se leía turbio. Tono más bajo y el rótulo en ámbar: el estado se
-   sigue diciendo con fondo y palabra, sin pesar tanto. */
-:root[data-theme="dark"] .semanal-bloque[data-trabado] {
-  background: color-mix(in oklab, var(--warn-bg) 62%, var(--surface-paper));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 14%, transparent);
-}
-:root[data-theme="dark"] .semanal-bloque[data-trabado] > .micro-label { color: var(--warn-fg); }
-
 /* Riel y C en oscuro (18 dic): el tinte salía del Petróleo de marca, que en
    oscuro casi no se nota, y el vidrio sumaba blanco: la C se veía gris. Ahora
    el tinte sale del primario del tema (el verde de la identidad) y el brillo

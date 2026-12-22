@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { arbolDelProyecto, pxDiaParaMicros, proyectosConArbol, pxDiaParaAlto } from '../../lib/ramas.js';
+import { arbolDelProyecto, pxDiaParaMicros, proyectosConArbol, pxDiaParaAlto, tarjetaEstrecha } from '../../lib/ramas.js';
 import { periodosEnRango } from '../../lib/periodos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { antetituloDe } from '../../app/destinos.js';
@@ -147,6 +147,7 @@ const anchoTexto = (texto, px = 6.2) => String(texto ?? '').length * px;
 // El alto lo calcula lib/ramas.js (altoTarjeta) con estas mismas medidas.
 function Tarjeta({ rama, personas, elegido, onElegir }) {
   const e = rama.etiqueta;
+  const estrecha = tarjetaEstrecha(e.ancho);
   const estado = estadoDe(rama);
   const fecha = rangoCorto(rama.inicio, rama.fin);
   const nombreQuien = primerNombre(personas.get(rama.quienesIds?.[0])?.nombre);
@@ -155,7 +156,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
   const sinNombre = 24 + 18 + 6 + anchoTexto(fecha) + (ESTADO_CORTO[estado] ? 52 : 0);
   const conNombre = sinNombre + 6 + anchoTexto(nombreQuien, 6.6) + (rama.quienesIds?.length > 1 ? 18 : 0) <= e.ancho;
   return (
-    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${e.aMedida ? 'es-a-medida' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
+    <div className={`ramas-tarjeta ${estado} ${e.bandera && rama.lado < 0 ? 'es-izquierda' : ''} ${e.aMedida ? 'es-a-medida' : ''} ${estrecha ? 'es-estrecha' : ''} ${elegido?.id === rama.id ? 'is-elegida' : ''}`.trim()}
       data-alto={Math.round(e.alto)} style={{ left: e.x, top: e.y - 12, width: e.ancho, ...(e.aMedida ? { height: e.alto } : null) }}>
       {/* A la medida: la banda marca sus días contra la regla; cada micro tiene
           su punto en el día que le toca y, si su fila subió, una guía la une. */}
@@ -204,6 +205,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
         <span className="ramas-tarjeta-meta">
           <Personas ids={rama.quienesIds} nombres={rama.quienes} personas={personas} conNombre={conNombre} />
           <time dateTime={rama.inicio}>{fecha}</time>
+          {ESTADO_CORTO[estado] && estrecha && <i className="ramas-salto" aria-hidden="true" />}
           {ESTADO_CORTO[estado] && <span className="ramas-tarjeta-estado">{ESTADO_CORTO[estado]}</span>}
         </span>
       </button>
@@ -236,6 +238,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
                     )}
                     {entrega && paso && <i className="ramas-micro-rombo" aria-label="Entrega" />}
                     <time dateTime={h.inicio}>{fechaMicro}</time>
+                    {ESTADO_CORTO[estadoMicro] && estrecha && <i className="ramas-salto" aria-hidden="true" />}
                     {ESTADO_CORTO[estadoMicro] && <span className="ramas-micro-estado">{ESTADO_CORTO[estadoMicro]}</span>}
                   </span>
                 </button>
@@ -451,11 +454,15 @@ export default function Ramas() {
               {periodosEnRango(data, a.desde, a.hasta).map((p) => {
                 const yArriba = a.y(p.fin > a.hasta ? a.hasta : p.fin);
                 const yAbajo = a.y(p.inicio < a.desde ? a.desde : p.inicio) + a.pxDia;
+                // Si una tarjeta tapa la esquina, el nombre va al otro lado, junto a la regla.
+                const xNombre = a.ancho - 12 - anchoTexto(p.nombre, 6.4);
+                const tapado = !a.angosto && a.ramas.some(({ etiqueta: e }) => e && e.x < a.ancho - 12 && e.x + e.ancho > xNombre
+                  && e.y - 12 < yAbajo && e.y - 12 + e.alto > yAbajo - 18);
                 return (
                   <g key={p.id} className={`ramas-periodo ${p.inicio === p.fin ? 'es-fecha' : ''}`.trim()}>
                     <title>{`${p.nombre}, ${rango(p.inicio, p.fin)}`}</title>
                     <rect x="0" y={yArriba} width={a.ancho} height={Math.max(yAbajo - yArriba, 3)} />
-                    <text x={a.ancho - 12} y={yAbajo - 6} textAnchor="end">{p.nombre}</text>
+                    <text x={tapado ? a.regla + 8 : a.ancho - 12} y={yAbajo - 6} textAnchor={tapado ? 'start' : 'end'}>{p.nombre}</text>
                   </g>
                 );
               })}
