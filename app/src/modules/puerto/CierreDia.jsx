@@ -4,7 +4,7 @@
 // «Va bien» o «No va bien» con el porqué. Una tarjeta por persona, cada una
 // con su propio scroll (arquetipo Workbench).
 import { useEffect, useMemo, useState } from 'react';
-import { ESTADO_ENTREGABLE_LABEL, contar, fmtCorto } from '../../lib/domain.js';
+import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
 import {
   ESTADO_CIERRE_LABEL, ajustesCierreDia, esDiaDeCierre, historialDeTarea, indiceDeCierres,
   registroDe, resumenDelCierre, tareasDelCierre, textoDiasFija, ultimoRegistroPrevio,
@@ -118,8 +118,8 @@ function AvancePersona({ revisadas, total }) {
   const completa = revisadas === total;
   const pulso = usePulsoAlCambiar(revisadas);
   return (
-    <span className="cierre-persona-avance tnum" data-completa={completa || undefined} data-estado-cambia={pulso ? '' : undefined}>
-      {completa ? 'Todo revisado' : `${revisadas} de ${contar(total, 'revisada', 'revisadas')}`}
+    <span className="cierre-persona-avance tnum" title={`${revisadas} de ${total} ${total === 1 ? 'revisada' : 'revisadas'}`} data-completa={completa || undefined} data-estado-cambia={pulso ? '' : undefined}>
+      {completa ? 'Todo revisado' : <>{revisadas} de {total}<span className="cierre-persona-avance-palabra"> {total === 1 ? 'revisada' : 'revisadas'}</span></>}
     </span>
   );
 }

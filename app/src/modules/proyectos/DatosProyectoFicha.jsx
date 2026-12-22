@@ -93,7 +93,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
   };
   const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
   const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
-  // Plegada por defecto: tres datos a la vista y el resto a un clic (frente B).
+  // Plegada por defecto: código, cliente y fecha final ya se leen arriba.
   const plegada = !abierta && !verTodo;
 
   return (
@@ -114,17 +114,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
         </>
       )}
     >
-      {plegada ? (
-        <dl className="ficha-grid ficha-datos-lectura">
-          <Dato etiqueta="Código">{proyecto.codigo}</Dato>
-          {frente ? <Dato etiqueta="Clase">Frente interno</Dato> : <>
-            <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
-            <Dato etiqueta="Fecha final">
-              {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
-            </Dato>
-          </>}
-        </dl>
-      ) : !abierta ? (
+      {plegada ? null : !abierta ? (
         <dl className="ficha-grid ficha-datos-lectura">
           <Dato etiqueta="Nombre" doble>{proyecto.nombre}</Dato>
           <Dato etiqueta="Código">{proyecto.codigo}</Dato>

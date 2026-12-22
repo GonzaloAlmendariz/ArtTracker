@@ -55,7 +55,7 @@ import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
-import { cicloDe, lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
+import { cicloDe } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
@@ -484,7 +484,11 @@ export default function Proyectos({
 
   const tituloSeccion = (vistaDelEquipo && NOMBRE_PARA_EL_EQUIPO[`proyectos:${seccionVisible}`])
     || (SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen');
-  const estadoProyecto = proyecto && esFrenteInterno
+  // En Resumen, la etapa, el avance y la fecha final están justo debajo: el
+  // encabezado no las repite (22 dic).
+  const estadoProyecto = proyecto && !esFrenteInterno && seccionVisible === 'ficha'
+    ? null
+    : proyecto && esFrenteInterno
     ? <Cifras items={[
       { etiqueta: 'Trabajo interno' },
       proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
@@ -1383,12 +1387,11 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
-        {/* El porcentaje ya está en el encabezado («0% de avance»): aquí va
-            solo la barra, para leerlo de un vistazo, y solo con algo hecho
-            (una barra vacía repite el 0 %). */}
-        {progresoProyecto(data, proyecto.id) > 0 && (
+        {/* La barra, solo con algo hecho: vacía repite el 0 %. */}
+        {!esFrente(proyecto) && (
           <div className="ficha-cabecera-progreso">
-            <Progress pct={progresoProyecto(data, proyecto.id)} />
+            {progresoProyecto(data, proyecto.id) > 0 && <Progress pct={progresoProyecto(data, proyecto.id)} />}
+            <span className="tnum">{progresoProyecto(data, proyecto.id)} % de avance</span>
           </div>
         )}
         {/* Enlaces externos como acciones de primera clase del expediente.
@@ -1575,20 +1578,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             meta={(macros.length + micros.length) > 0 ? <span className="tnum">{actividadesAbiertas.length} abiertas</span> : null}
             className="ficha-resumen-card"
           >
-            {/* Sin nada hecho la barra era toda gris (18 dic): aparece con la primera. */}
-            {(macros.length + micros.length) > actividadesAbiertas.length && (
-              <div className="ficha-resumen-medidor">
-                <span className="micro-label">Avance del plan</span>
-                <PillApilada
-                  size="compact"
-                  titulo="Actividades hechas frente a abiertas"
-                  partes={[
-                    { nombre: 'Hechas', valor: Math.max(0, macros.length + micros.length - actividadesAbiertas.length), color: 'var(--success)' },
-                    { nombre: 'Abiertas', valor: actividadesAbiertas.length, color: 'var(--dato-resto)' },
-                  ]}
-                />
-              </div>
-            )}
             {proyecto.etapas.length === 0 ? (
               <p className="ficha-resumen-alerta">Crea la primera fase para empezar.</p>
             ) : proximoHito ? (
@@ -1637,17 +1626,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     </MarcaEstado>
                   ))}
                 </div>}
-                {siguienteEntregable ? (
-                  <p className="ficha-resumen-hito">
-                    <span className="micro-label">Próximo {palabraProducto}</span>
-                    <strong>{siguienteEntregable.nombre}</strong>
-                    {/* En tu revisión no corre plazo del equipo: se dice en qué va. */}
-                    <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {(lecturaPlazo(siguienteEntregable, hoy).texto
-                      ?? textoDeProducto(siguienteEntregable, hoy, { delEquipo: vistaDelEquipo })).toLocaleLowerCase('es')}</small>
-                  </p>
-                ) : (
-                  <p>Todos los {palabraProducto}s se entregaron.</p>
-                )}
+                {/* El próximo ya encabeza «Fechas clave», con su fecha y su plazo. */}
+                {!siguienteEntregable && <p>Todos los {palabraProducto}s se entregaron.</p>}
               </>
             )}
             {!finalizado && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>{vistaDelEquipo ? 'Ver los productos' : 'Abrir Entregables'}</QuietAction>}

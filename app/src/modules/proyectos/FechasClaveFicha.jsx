@@ -45,7 +45,6 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
   const personaDe = (id) => (data.responsables ?? []).find((persona) => persona.id === id);
   const vencidas = items.filter((item) => item.estado === 'vencida').length;
-  const proxima = items.find((item) => item.estado === 'proxima');
   const abrir = (item) => {
     const { seccion, query, campo } = item.destino;
     if (campo) enfocarCampo(campo);
@@ -59,7 +58,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   };
   const meta = vencidas > 0
     ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
-    : proxima ? (proxima.dias === 0 ? 'Próxima hoy' : `Próxima en ${contar(proxima.dias, 'día', 'días')}`) : null;
+    : null;
 
   return (
     <ViewRegion

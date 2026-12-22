@@ -1058,6 +1058,9 @@ svg.lucide { stroke-width: 1.5; }
 }
 .view-region-head-description { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.4; }
 .view-region-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+/* Una región plegada queda en su cabecera, sin el aire del cuerpo vacío. */
+.view-region-body:empty { display: none; }
+.view-region-head:has(+ .view-region-body:empty) { padding-bottom: var(--space-3); }
 .view-region-body {
   min-height: 0; min-width: 0;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;

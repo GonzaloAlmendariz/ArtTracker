@@ -92,20 +92,18 @@
 @container page-frame (max-width: 1100px) {
   .ficha-cabecera { grid-template-columns: auto minmax(var(--space-7), 1fr) auto auto; }
 }
+/* iPad: cliente y avance arriba; etiquetas y enlaces comparten la segunda fila. */
 @container page-frame (max-width: 760px) {
   .ficha-cabecera { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .ficha-cabecera-links { grid-row: 2; grid-column: 1 / -1; }
+  .ficha-cabecera-progreso { grid-column: 2 / -1; }
+  .ficha-cabecera-chips { grid-row: 2; grid-column: 1 / 3; justify-content: flex-start; align-self: center; }
+  .ficha-cabecera-links { grid-row: 2; grid-column: 3; }
 }
-/* Teléfono: junto a «Encuesta» y la fecha, el cliente se partía en dos
-   renglones («Sin / cliente», «Municipalidad de / Lima»). Las etiquetas bajan
-   a su propia fila y el cliente se lee de corrido. */
+/* Teléfono: el cliente se lee de corrido y el avance ocupa su propia fila. */
 @container page-frame (max-width: 560px) {
   .ficha-cabecera-titulo { grid-row: 1; grid-column: 1 / -1; }
-  .ficha-cabecera-chips { grid-row: 2; grid-column: 1; justify-content: flex-start; }
-  /* 17 dic: la barra quedaba de 90 px junto al cliente. Va en la fila de
-     las etiquetas, con el ancho que sobra. */
-  .ficha-cabecera-progreso { grid-row: 2; grid-column: 2 / -1; }
-  .ficha-cabecera-links { grid-row: 3; }
+  .ficha-cabecera-progreso { grid-row: 2; grid-column: 1 / -1; }
+  .ficha-cabecera-chips, .ficha-cabecera-links { grid-row: 3; }
 }
 /* Enlaces externos: acciones de primera clase con estado explícito. */
 .ficha-link {

@@ -41,14 +41,14 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   return (
     <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
-        <p className="cartera-frase-titular">{resumen.apertura}.</p>
-        {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}.</p>}
+        <p className="cartera-frase-titular">{resumen.apertura}</p>
+        {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}</p>}
       </header>
       {/* Con todos los proyectos en 0 % y sin atraso que marcar, la columna
           de avance eran cuatro barras vacías (18 dic): aparece con el primer avance. */}
       <section className={`panel cartera-tabla${conAvance ? '' : ' cartera-tabla--sin-avance'}`} aria-label="Proyectos a tu cargo">
         <div className="cartera-fila cartera-cabeza" aria-hidden="true">
-          <span>Proyecto · lo principal</span><span>Etapa</span>{conAvance && <span>Avance</span>}<span>Cierra</span>
+          <span>Proyecto</span><span>Etapa</span>{conAvance && <span>Avance</span>}<span>Cierra</span>
         </div>
         <ul>
           {resumen.proyectos.map((p) => {
@@ -104,7 +104,7 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
         )}
       </section>
       <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
-        <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Fechas clave · 30 días</h2>
+        <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Fechas clave de los próximos 30 días</h2>
         {fechas.length === 0 ? <p className="cartera-vacio">Sin entregas en los próximos 30 días.</p> : (
           <ul>
             {fechas.slice(0, TOPE_FECHAS).map((f) => (

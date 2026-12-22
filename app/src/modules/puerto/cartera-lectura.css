@@ -30,6 +30,8 @@ button.cartera-fila { cursor: pointer; }
 button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-tabla li { border-top: 1px solid var(--border); }
+/* La primera de «Trabajo interno» ya tiene la línea de su grupo encima. */
+.cartera-tabla .cartera-frentes li:first-child { border-top: 0; }
 .cartera-cabeza { padding-block: var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
 .cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
 .cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; }
