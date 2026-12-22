@@ -56,7 +56,7 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
-import { rutaArchivos } from './archivos.js';
+import { rutaArchivos, rutaArchivosV1 } from './archivos.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
@@ -778,6 +778,10 @@ export function crearWorker({ fetchImpl } = {}) {
       // empezar de cero. Solo con una clave que pueda escribir y pidiéndolo
       // con todas sus palabras, porque no se puede deshacer.
       if (ruta === '/api/v1/chat/vaciar') return vaciarChat(request, env);
+      { // lo que se entrega con cada versión, solo lectura (archivos.js)
+        const deArchivos = await rutaArchivosV1(request, env, ruta, { autenticar: autenticadorPorClaves(() => leerClaves(bucketDe(env))) });
+        if (deArchivos) return deArchivos;
+      }
       if (esMcp || ruta.startsWith('/api/v1/') || ruta === '/api/v1') {
         const manejador = esMcp ? modulos.mcp : modulos.apiV1;
         if (!manejador) return error('Esta conexión todavía no está disponible.', 501);

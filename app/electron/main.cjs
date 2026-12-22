@@ -155,8 +155,11 @@ async function exportData(_evt, data) {
 }
 
 // Guardar en disco un archivo entregado con una versión (SubirArchivos.jsx).
-async function descargarArchivo(_evt, id, nombre) {
-  const r = await servidor.descargarArchivo(id);
+const descargarArchivo = async (_evt, id, nombre) => guardarDescarga(await servidor.descargarArchivo(id), nombre);
+// Todos los de una versión en un zip.
+const descargarZip = async (_evt, ids, nombre) => guardarDescarga(await servidor.descargarZip(ids), nombre);
+
+async function guardarDescarga(r, nombre) {
   if (!r.ok) return { ok: false, error: r.error };
   const win = BrowserWindow.getFocusedWindow();
   const limpio = String(nombre ?? '').split(/[\\/]/).pop().replace(/[\u0000-\u001f]/g, '').slice(0, 160) || 'archivo';
@@ -397,6 +400,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:servidor-olvidar', () => servidor.olvidar());
     ipcMain.handle('arttracker:servidor-pedir', (_evt, ruta, opciones) => servidor.pedir(ruta, opciones));
     ipcMain.handle('arttracker:servidor-descargar', descargarArchivo);
+    ipcMain.handle('arttracker:servidor-descargar-zip', descargarZip);
     ipcMain.handle('arttracker:servidor-guardar-copia', guardarCopiaServidor);
     ipcMain.handle('arttracker:servidor-leer-copia', async () => copia().leer((await servidor.estado()).url || null));
     ipcMain.handle('arttracker:descargar-respaldo', descargarRespaldo);

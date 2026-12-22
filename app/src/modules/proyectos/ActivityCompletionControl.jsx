@@ -6,7 +6,7 @@ import {
   EJECUTORES_REALIZACION,
   leerRealizacionActividad,
 } from '../../lib/activity-completion.js';
-import { IconActual as IconMarcaHecha, IconEnCurso, IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
+import { IconActual as IconMarcaHecha, IconEnCurso, IconEquipo, IconHecha, IconPendiente, IconProyecto } from '../../lib/icons.js';
 import { useEspacio } from '../../lib/use-espacio.js';
 import { Avatar } from '../../components/ui.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
@@ -63,7 +63,7 @@ export default function ActivityCompletionControl({
     ? `Realizado por ${organizacion}`
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
       ? 'Realizado por el cliente'
-      : esRealizada ? 'Realizado' : 'Confirmar realizado';
+      : esRealizada ? 'Realizado' : 'Marcar como hecha';
   const detalleEstado = cierreBloqueado
     ? completionBlockedReason
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
@@ -122,7 +122,11 @@ export default function ActivityCompletionControl({
       onClick={abrirConfirmacion}
     >
       <span className="activity-completion-mark">{compacto && esRealizada ? <IconMarcaHecha aria-hidden="true" strokeWidth={3} />
-        : compacto && actividad?.estado === 'en_curso' ? <IconEnCurso aria-hidden="true" /> : <IconHecha aria-hidden="true" />}</span>
+        : compacto && actividad?.estado === 'en_curso' ? <IconEnCurso aria-hidden="true" />
+        // Pendiente = círculo vacío; el visto se asoma al pasar. Con el visto
+        // siempre puesto, todo el plan parecía terminado.
+        : compacto ? <><IconPendiente aria-hidden="true" /><IconMarcaHecha className="activity-completion-asoma" aria-hidden="true" strokeWidth={3} /></>
+        : <IconHecha aria-hidden="true" />}</span>
       {!compacto && (
         <span className="activity-completion-copy">
           <strong>{tituloEstado}</strong>
@@ -174,7 +178,7 @@ export default function ActivityCompletionControl({
           width="var(--dialog-width-form)"
         >
           <AppDialogHeader
-            title={esRealizada ? 'Editar confirmación' : 'Confirmar actividad realizada'}
+            title={esRealizada ? 'Editar confirmación' : 'Marcar como hecha'}
             subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} "${actividad.nombre}"`}
             onClose={() => setAbierto(false)}
           />
@@ -267,7 +271,7 @@ export default function ActivityCompletionControl({
                 disabled={cierreBloqueado || (ejecutor === EJECUTORES_REALIZACION.PULSO && responsableIds.length === 0)}
                 onClick={confirmar}
               >
-                <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar confirmación' : 'Confirmar realizado'}
+                <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar confirmación' : 'Marcar como hecha'}
               </button>
             </footer>
           </div>

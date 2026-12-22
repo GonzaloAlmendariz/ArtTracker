@@ -193,7 +193,7 @@ function TextoConPiezas({ texto, data }) {
           );
         })}
       </p>
-      {archivos.length > 0 && <AdjuntosVersion adjuntos={archivos} compacta />}
+      {archivos.length > 0 && <AdjuntosVersion adjuntos={archivos} zip={partes.find((p) => p.clase === 'entregable')?.texto} compacta />}
       {nota && <p className="chat-archivos-nota"><TextoConEmojis texto={nota} /></p>}
       {drives.map((d, i) => {
         const ctx = contextoDeDrive(d.id, data?.proyectos);

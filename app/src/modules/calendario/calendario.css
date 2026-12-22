@@ -47,18 +47,16 @@
 .cal-nav .cal-periodo::first-letter { text-transform: uppercase; }
 .cal-arrow-group {
   display: inline-flex;
-  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   overflow: hidden;
-  background: rgba(255,255,255,.8);
+  background: var(--boton-tono);
 }
 .cal-arrow-group button {
   width: var(--size-control-standard); height: var(--size-control-standard);
   display: grid; place-items: center;
   color: var(--text-soft);
 }
-.cal-arrow-group button + button { border-left: 1px solid var(--border); }
-.cal-arrow-group button:hover { color: var(--text); background: var(--primary-soft); }
+.cal-arrow-group button:hover { color: var(--brand-primary); background: var(--boton-tono); }
 /* Grupo pegado y recortado: el anillo de foco va por dentro de cada flecha
    (si no, el recorte del grupo lo dejaba a medias). */
 @layer arttracker {

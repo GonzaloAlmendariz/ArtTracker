@@ -229,7 +229,7 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           <span className="micro-label">Cómo leer el mapa</span>
           {/* En piezas, sin punto y coma (dueño, 3 oct). */}
           <p className="capacity-piezas"><span>Cada casilla cuenta las actividades activas de la persona ese día hábil</span><span>El nivel dice cuántas pasan su capacidad diaria</span></p>
-          {onEditarNiveles && <button type="button" className="capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
+          {onEditarNiveles && <button type="button" className="btn-ghost capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
         </div>
         <ul className="capacity-legend-scale">
           {nivelesLeyenda(ajustes).map((item) => (

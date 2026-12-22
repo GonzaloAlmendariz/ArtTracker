@@ -54,6 +54,15 @@
 .subir-archivos-descargar:hover { background: var(--surface-mist); color: var(--text); }
 .subir-archivos-quitar:focus-visible,
 .subir-archivos-descargar:focus-visible { outline: 0; box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+/* «Descargar todo»: el renglón entero es el botón. */
+.subir-archivos-todo {
+  width: 100%;
+  color: var(--text); font-family: inherit; font-weight: 600; text-align: left; text-decoration: none;
+  cursor: pointer;
+}
+.subir-archivos-todo:hover { color: var(--text); text-decoration: none; }
+.subir-archivos-todo:hover .subir-archivos-descargar { background: var(--surface-mist); color: var(--text); }
+.subir-archivos-todo:focus-visible { outline: 0; box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
 /* En pantallas táctiles no se arrastra: solo «Elegir archivos». */
 @media (hover: none) { .subir-archivos-arrastrar { display: none; } }
 

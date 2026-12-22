@@ -16,6 +16,7 @@ const COOKIE = 'at_sesion';
 // Archivos entregados con una versión (lib/adjuntos.js): solo se descargan.
 const ID_ARCHIVO = /^ad-[a-z0-9]{8,32}$/;
 const MAX_BYTES_ARCHIVO = 21 * 1024 * 1024;
+const MAX_ARCHIVOS_ZIP = 12; // los que caben en una versión (MAX_ADJUNTOS)
 const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista']);
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
 // Lectura de Drive de un proyecto y «Actualizar ahora» (tanda 6).
@@ -132,6 +133,23 @@ function createServidor({
     }
   }
 
+  // Bytes de una ruta de descarga, con la sesión.
+  async function descargar(ruta, maximo) {
+    const vigente = await conexion();
+    if (!vigente) return { ok: false, error: 'no_conectado' };
+    try {
+      const respuesta = await llamar(`${vigente.config.url}${ruta}`, {
+        method: 'GET', headers: { cookie: vigente.cookie, origin: vigente.config.url },
+      });
+      if (!respuesta.ok) return { ok: false, error: `estado_${respuesta.status}` };
+      const bytes = Buffer.from(await respuesta.arrayBuffer());
+      if (bytes.length > maximo) return { ok: false, error: 'muy_grande' };
+      return { ok: true, bytes };
+    } catch {
+      return { ok: false, error: 'sin_conexion' };
+    }
+  }
+
   return {
     async estado() {
       const config = await leerConfig();
@@ -209,20 +227,14 @@ function createServidor({
     // cookie. Devuelve { ok, bytes (Buffer) } o { ok: false, error }.
     async descargarArchivo(id) {
       if (typeof id !== 'string' || !ID_ARCHIVO.test(id)) return { ok: false, error: 'ruta_no_permitida' };
-      const vigente = await conexion();
-      if (!vigente) return { ok: false, error: 'no_conectado' };
-      let respuesta;
-      try {
-        respuesta = await llamar(`${vigente.config.url}/api/archivos/${id}`, {
-          method: 'GET', headers: { cookie: vigente.cookie, origin: vigente.config.url },
-        });
-      } catch {
-        return { ok: false, error: 'sin_conexion' };
-      }
-      if (!respuesta.ok) return { ok: false, error: `estado_${respuesta.status}` };
-      const bytes = Buffer.from(await respuesta.arrayBuffer());
-      if (bytes.length > MAX_BYTES_ARCHIVO) return { ok: false, error: 'muy_grande' };
-      return { ok: true, bytes };
+      return descargar(`/api/archivos/${id}`, MAX_BYTES_ARCHIVO);
+    },
+
+    // Todos los de una versión en un zip (GET /api/archivos/zip).
+    async descargarZip(ids) {
+      if (!Array.isArray(ids) || !ids.length || ids.length > MAX_ARCHIVOS_ZIP
+        || !ids.every((id) => typeof id === 'string' && ID_ARCHIVO.test(id))) return { ok: false, error: 'ruta_no_permitida' };
+      return descargar(`/api/archivos/zip?ids=${ids.join(',')}`, MAX_BYTES_ARCHIVO * MAX_ARCHIVOS_ZIP);
     },
 
     // Una petición de la interfaz. Devuelve { status, headers, body } o
