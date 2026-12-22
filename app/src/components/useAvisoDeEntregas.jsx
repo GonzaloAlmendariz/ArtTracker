@@ -16,6 +16,10 @@ const guardarDesde = (en) => { try { localStorage.setItem(CLAVE, en); } catch { 
 export function useAvisoDeEntregas({ data, navegar }) {
   const toast = useToast();
   const [novedades, setNovedades] = useState([]);
+  // El aviso puede seguir en pantalla al cambiar de sección: «Revisar» usa la
+  // navegación de ese momento, para que «Volver a …» lleve a donde se estaba.
+  const ir = useRef(navegar);
+  useEffect(() => { ir.current = navegar; });
   const abierto = useRef(null); // { ids, cerrar } del aviso en pantalla
   useEffect(() => {
     const siguen = entregasPorAvisar(novedades, data);
@@ -38,7 +42,7 @@ export function useAvisoDeEntregas({ data, navegar }) {
       ),
       uniqueID: 'entregas-recibidas',
       isAutoHide: false,
-      endContent: <Button label="Revisar" variant="ghost" size="sm" onClick={() => { cerrar(); navegar(sola ? una.ruta : '/panorama/revisiones'); }} />,
+      endContent: <Button label="Revisar" variant="ghost" size="sm" onClick={() => { cerrar(); ir.current(sola ? una.ruta : '/panorama/revisiones'); }} />,
     });
     abierto.current = { ids: new Set(entregas.map((n) => n.id)), cerrar: alCerrar };
   }, [novedades, data]); // eslint-disable-line react-hooks/exhaustive-deps
