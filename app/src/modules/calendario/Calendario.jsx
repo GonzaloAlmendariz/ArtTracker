@@ -280,7 +280,7 @@ function QuienEnPildora({ evento }) {
   const extra = (evento.quienes?.length ?? 0) - 1;
   return (
     <small className="cal-event-quien">
-      {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} />}
+      {persona && <Avatar resp={persona} title={evento.quienes.join(', ')} dibujo={false} />}
       <span className="cal-event-quien-nombre">{evento.quienes[0]}{extra > 0 && ` +${extra}`}</span>
     </small>
   );

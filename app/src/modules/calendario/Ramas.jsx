@@ -122,7 +122,7 @@ function Personas({ ids, nombres, personas, conNombre = true }) {
   if (!lista.length) return null;
   return (
     <span className="ramas-personas" title={(nombres ?? lista.map((r) => r.nombre)).join(', ')}>
-      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>
+      <span className="ramas-personas-avatares">{lista.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} dibujo={false} />)}</span>
       {conNombre && <span className="ramas-personas-nombre">{primerNombre(lista[0].nombre)}{lista.length > 1 && ` +${lista.length - 1}`}</span>}
     </span>
   );
@@ -230,7 +230,7 @@ function Tarjeta({ rama, personas, elegido, onElegir }) {
                   <span className="ramas-micro-detalle">
                     {quien && (
                       <span className="ramas-micro-quien" title={(h.quienes ?? [quien.nombre]).join(', ')}>
-                        <Avatar resp={quien} title={quien.nombre} />
+                        <Avatar resp={quien} title={quien.nombre} dibujo={false} />
                         {nombreCabe && <span>{primerNombre(quien.nombre)}{h.quienesIds.length > 1 && ` +${h.quienesIds.length - 1}`}</span>}
                       </span>
                     )}

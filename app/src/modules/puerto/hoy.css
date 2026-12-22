@@ -123,14 +123,19 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 /* Quién lo lleva, con su avatar en una columna propia antes de la fecha (el
    nombre, en su globo): el nombre completo en texto alargaba la línea a dos
    renglones (18 dic). La columna existe aunque la fila no tenga a nadie, para
-   que fechas y avatares queden alineados. */
-.hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--size-control-compact) auto; }
-.hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--size-control-compact) auto; }
-.hoy-fila-quien { display: grid; place-items: center; min-width: 0; }
+   que fechas y avatares queden alineados. Desde el 22 dic lleva también el
+   nombre corto: «GA» se leía como otra persona. */
+.hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-quien) auto; }
+.hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-quien) auto; }
+.hoy-fila { --hoy-quien: 6.5rem; }
+.hoy-fila-quien { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.hoy-fila-quien > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 767px) {
   .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) auto; }
   .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) auto; }
   .hoy-fila-quien { grid-row: 1; grid-column: -2 / -1; align-self: start; }
+  .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 2 / -1; }
+  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 1 / -1; }
   .hoy-fila-quien:empty { display: none; }
 }
 /* Una fila con solo su texto (Trabajo del equipo › Sin productos abiertos,

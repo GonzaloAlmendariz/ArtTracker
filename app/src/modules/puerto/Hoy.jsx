@@ -12,6 +12,7 @@ import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { Avatar, QuietAction } from '../../components/ui.jsx';
+import { nombreCorto } from '../../lib/team-management.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import {
@@ -189,7 +190,7 @@ export default function Hoy({ data, hoy, navegar }) {
                             )}
                           </span>
                         </span>
-                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <Avatar resp={quien} title={quien.nombre} />}</span>
+                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreCorto(quien, data.responsables)}</span></>}</span>
                         {item.aviso
                           ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
                           : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}

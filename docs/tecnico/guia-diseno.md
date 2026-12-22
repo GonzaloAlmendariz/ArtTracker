@@ -141,6 +141,9 @@ manda la identidad y la guía se corrige.
   rótulo (dueño, 22 dic 2026). Tampoco raya en títulos y rótulos.
 - Los conteos van como indicadores (cifra y rótulo, `components/Indicadores.jsx`), no
   en una frase que los cuente (dueño, 22 dic 2026).
+- Una persona se muestra con el avatar que dibujó (`Avatar` de `components/ui.jsx`); sin
+  dibujo, sus iniciales sobre su tono propio. En el calendario y el árbol van solo las
+  iniciales (`dibujo={false}`). Donde hay sitio, el nombre va al lado (dueño, 22 dic 2026).
 
 ## 9. Cómo se revisa
 

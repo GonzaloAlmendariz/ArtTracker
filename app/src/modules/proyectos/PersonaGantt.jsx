@@ -4,11 +4,7 @@
 // adorno y no como una persona.
 import { usePixelesDe } from '../../components/pixeles-de-persona.js';
 import { DibujoPixeles } from '../chat/Avatar.jsx';
-
-// Tono por persona según su lugar en el equipo: ocho tonos bien separados,
-// así dos personas seguidas nunca comparten color.
-const TONOS = [250, 150, 30, 300, 195, 75, 345, 110];
-export const tonoDePersona = (indice) => TONOS[Math.max(0, indice) % TONOS.length];
+import { tonoDePersona } from '../../lib/tono-persona.js';
 
 export default function PersonaGantt({ persona }) {
   const px = usePixelesDe()(persona.id);

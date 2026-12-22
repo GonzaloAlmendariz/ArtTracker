@@ -8,6 +8,7 @@ import {
 } from '../../lib/activity-completion.js';
 import { IconActual as IconMarcaHecha, IconEnCurso, IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
 import { useEspacio } from '../../lib/use-espacio.js';
+import { Avatar } from '../../components/ui.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
 import './activity-completion.css';
@@ -44,8 +45,14 @@ export default function ActivityCompletionControl({
   const cierreBloqueado = !esRealizada && Boolean(completionBlockedReason);
 
   const responsablesPorId = new Map(responsables.map((responsable) => [responsable.id, responsable]));
-  const responsablesElegibles = responsables.filter((responsable) =>
-    responsable.estado !== 'retirado' || responsableIds.includes(responsable.id));
+  // Primero quien la tiene asignada (o la registró): viene marcado y no debe
+  // quedar escondido al final de la lista.
+  const vieneMarcado = (responsable) => (realizacion?.responsableIds?.length
+    ? realizacion.responsableIds.includes(responsable.id)
+    : responsable.id === actividad?.responsableId);
+  const responsablesElegibles = responsables
+    .filter((responsable) => responsable.estado !== 'retirado' || responsableIds.includes(responsable.id))
+    .sort((a, b) => Number(vieneMarcado(b)) - Number(vieneMarcado(a)));
   const responsablesRegistrados = (realizacion?.responsableIds ?? [])
     .map((id) => responsablesPorId.get(id))
     .filter(Boolean);
@@ -126,7 +133,7 @@ export default function ActivityCompletionControl({
       {!compacto && responsablesRegistrados.length > 0 && (
         <span className="activity-completion-people" aria-hidden="true">
           {responsablesRegistrados.slice(0, 2).map((responsable) => (
-            <i key={responsable.id}>{responsable.iniciales}</i>
+            <Avatar key={responsable.id} resp={responsable} title={responsable.nombre} />
           ))}
           {responsablesRegistrados.length > 2 && <i>+{responsablesRegistrados.length - 2}</i>}
         </span>
@@ -221,7 +228,7 @@ export default function ActivityCompletionControl({
                         checked={responsableIds.includes(responsable.id)}
                         onChange={() => alternarResponsable(responsable.id)}
                       />
-                      <span className="activity-completion-avatar">{responsable.iniciales}</span>
+                      <Avatar resp={responsable} title={responsable.nombre} />
                       <span><strong>{responsable.nombre}</strong><small>{ROL_LABEL[responsable.rol] ?? 'Sin rol definido'}</small></span>
                     </label>
                   ))}

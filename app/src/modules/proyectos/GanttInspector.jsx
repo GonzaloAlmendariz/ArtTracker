@@ -1,5 +1,5 @@
 import { Selector } from '@astryxdesign/core/Selector';
-import { ReadInspector } from '../../components/ui.jsx';
+import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
@@ -137,7 +137,7 @@ export default function GanttInspector({
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
           <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
           <dd>
-            {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong></span></span>}
+            {responsable && <span className="gantt-inspector-person"><Avatar resp={responsable} title={responsable.nombre} /><span><strong>{responsable.nombre}</strong></span></span>}
             {!responsable && <strong>Sin responsable</strong>}
             {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
                 asignar responsable»); es el mismo dato que en el Plan. */}

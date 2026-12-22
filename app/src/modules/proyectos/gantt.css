@@ -1407,8 +1407,7 @@
 .gantt-inspector-details dd > strong { color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .gantt-inspector-details dd > span { color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-inspector-person { display: flex !important; align-items: center; gap: var(--space-2); color: var(--text) !important; }
-.gantt-inspector-person > b { width: var(--size-control-compact); height: var(--size-control-compact); flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: var(--text-micro); }
-.gantt-inspector-person > span { display: grid; gap: 1px; }
+.gantt-inspector-person > span:not(.avatar) { display: grid; gap: 1px; }
 .gantt-inspector-person small { color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-inspector-details > .gantt-inspector-assignment { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .gantt-inspector-assignment dt { align-items: flex-start; }

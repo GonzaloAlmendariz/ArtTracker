@@ -341,6 +341,18 @@
   color: var(--ink);
 }
 
+/* Sin avatar dibujado, las iniciales van sobre el tono propio de la persona, el
+   mismo del cronograma (dueño, 22 dic: dos practicantes se veían iguales). */
+.avatar.avatar--tono {
+  border-color: transparent;
+  background: oklch(0.92 0.05 var(--persona-tono));
+  color: oklch(0.38 0.08 var(--persona-tono));
+}
+:root[data-theme="dark"] .avatar.avatar--tono {
+  background: oklch(0.36 0.06 var(--persona-tono));
+  color: oklch(0.92 0.04 var(--persona-tono));
+}
+
 /* Cifras en línea (U34, U38): «2 fases 3 macros 6 micros». Reemplaza los
    grupos de mini tarjetas con un número cada una. El número va primero y la
    palabra después (con `order`, sirve también si el HTML trae dt antes). */

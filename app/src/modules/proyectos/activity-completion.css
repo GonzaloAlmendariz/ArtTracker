@@ -51,13 +51,13 @@
   padding: 0;
   pointer-events: none;
 }
-.activity-completion-trigger.is-compacto .activity-completion-people i {
+.activity-completion-trigger.is-compacto .activity-completion-people :is(i, .avatar) {
   width: var(--space-4);
   height: var(--space-4);
   margin: 0;
   font-size: var(--text-micro);
 }
-.activity-completion-trigger.is-compacto .activity-completion-people i + i { display: none; }
+.activity-completion-trigger.is-compacto .activity-completion-people > * + * { display: none; }
 /* Un solo marco: el del botón. El borde interior de la marca, sumado al del
    botón, se veía como dos cuadros desalineados. */
 .activity-completion-trigger.is-compacto .activity-completion-mark {
@@ -95,6 +95,7 @@
   font-style: normal;
   font-weight: 600;
 }
+.activity-completion-people .avatar { margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--surface-paper); }
 
 .activity-completion-panel {
   margin: var(--space-1) var(--space-4) var(--space-2);
@@ -152,11 +153,11 @@
 .activity-completion-options strong { align-self: end; font-size: var(--text-note); }
 .activity-completion-options small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
 .activity-completion-team > p { margin: calc(-1 * var(--space-1)) 0 var(--space-2); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
-.activity-completion-team > div { max-height: calc(4 * var(--h-control)); display: grid; gap: var(--space-1); overflow: auto; padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-subtle); }
+.activity-completion-team > div { max-height: calc(7 * var(--h-control)); display: grid; gap: var(--space-1); overflow: auto; padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-subtle); }
 .activity-completion-team label { display: grid; grid-template-columns: auto var(--size-control-standard) minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--row-standard); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; }
 .activity-completion-team label:hover { background: var(--surface-paper); }
 .activity-completion-team input { width: var(--icon-standard); height: var(--icon-standard); accent-color: var(--primary); }
-.activity-completion-avatar { width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
+.activity-completion-team label > .avatar { width: var(--size-control-standard); height: var(--size-control-standard); }
 .activity-completion-team label > span:last-child { min-width: 0; display: grid; gap: 1px; }
 .activity-completion-team label strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
 .activity-completion-team label small { color: var(--text-faint); font-size: var(--text-micro); }
@@ -169,7 +170,9 @@
   .activity-completion-options { grid-template-columns: 1fr; }
   .activity-completion-actions { grid-template-columns: 1fr 1fr; }
   .activity-completion-actions > span { display: none; }
-  .activity-completion-actions .activity-completion-reset { grid-column: 1 / -1; }
+  .activity-completion-actions .activity-completion-reset,
+  .activity-completion-actions .btn-cta { grid-column: 1 / -1; }
+  .activity-completion-actions > button { justify-content: center; }
 }
 
 /* Fila «Estado» del detalle (18 dic): reemplaza la caja «Cierre de
