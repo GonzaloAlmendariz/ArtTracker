@@ -179,3 +179,70 @@ test('el asunto no deja colar encabezados y no parte letras', () => {
   assert.equal(leido, `Base Bcc: otro@ejemplo.com ${'ñ'.repeat(60)}`);
   assert.equal(mensajeMime({ para: 'a@b.c', asunto: 'x', texto: 't', html: 'h' }).match(/^To:/gm).length, 1);
 });
+
+// ---- Devolver una entrega -------------------------------------------------
+const devuelta = (extra = {}) => ({
+  ...DATOS,
+  proyectos: [{
+    ...DATOS.proyectos[0],
+    entregables: [{
+      ...DATOS.proyectos[0].entregables[0], estado: 'en_curso', responsableIds: ['r1', 'r0'],
+      rondas: [{
+        n: 1, enviadoEn: '2026-12-22T14:00:00Z', enviadoPor: 'r1', resultado: 'comentarios', comentarios: 'Falta una hoja', cerradaEn: '2026-12-22T17:00:00Z',
+        plazoCorreccion: '2026-12-22', observaciones: [{ id: 'o1', texto: 'Falta una hoja', estado: 'pendiente' }],
+      }],
+      ...extra,
+    }],
+  }],
+});
+async function prepararDevolucion(opciones, extra) {
+  const t = await preparar(opciones);
+  await t.env.DATOS.put(CLAVE_DATOS, JSON.stringify(devuelta(extra)));
+  const devolver = async (cuerpo = {}, con = t.cookie, cabeceras) => {
+    const r = await t.pedir('/api/devoluciones/correo', { metodo: 'POST', cookie: con, cabeceras, cuerpo: { proyectoId: 'p1', entregableId: 'e1', ronda: 1, ...cuerpo } });
+    return { estado: r.status, ...(await r.json()) };
+  };
+  return { ...t, devolver };
+}
+
+test('devolver manda las observaciones y el plazo a quien envió la entrega, no a quien devuelve', async () => {
+  const { conectar, devolver, g } = await prepararDevolucion();
+  await conectar();
+  const r = await devolver();
+  assert.deepEqual([r.estado, r.enviados, r.faltan, r.porque], [200, ['Ana Rojas'], [], undefined]);
+  assert.equal(g.enviados.length, 1);
+  assert.match(g.enviados[0], /^To: ana@ejemplo\.com\r\n/);
+  const texto = parte(g.enviados[0], 'text/plain');
+  assert.match(texto, /por corregir para el 22 de diciembre\.\n\nObservaciones de Dueño:\nFalta una hoja\n/);
+  assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
+});
+
+test('si el correo de la devolución no sale, se dice a quién le falta y por qué', async () => {
+  const sinGmail = await prepararDevolucion();
+  const r = await sinGmail.devolver();
+  assert.deepEqual(r.faltan, [{ id: 'r1', nombre: 'Ana Rojas' }]);
+  assert.match(r.porque, /Falta conectar Gmail/);
+  const vencida = await prepararDevolucion({ refresco: false });
+  await vencida.conectar();
+  assert.match((await vencida.devolver()).porque, /venció o se retiró/);
+  const parcial = await prepararDevolucion({}, { responsableIds: ['r1', 'r2'] });
+  await parcial.conectar();
+  const p = await parcial.devolver();
+  assert.deepEqual([p.enviados, p.faltan], [['Ana Rojas'], [{ id: 'r2', nombre: 'Luis Paz' }]]);
+  assert.match(p.porque, /Falta agregar en Equipo el correo de Luis Paz/);
+  await parcial.devolver({ solo: ['r2'] });
+  assert.equal(parcial.g.enviados.length, 1, 'reintentar no repite el correo a quien ya lo recibió');
+});
+
+test('solo coordinación, desde la app y con la entrega devuelta en esa versión', async () => {
+  const t = await prepararDevolucion();
+  await t.conectar();
+  assert.equal((await t.devolver({ ronda: 2 })).codigo, 'sin_devolver');
+  assert.equal((await t.devolver({ entregableId: 'otro' })).codigo, 'sin_devolver');
+  assert.equal((await t.devolver({}, t.cookie, { 'sec-fetch-site': 'cross-site' })).estado, 403);
+  const { token } = await crearEnlace(t.env.DATOS, { nombre: 'Ana', correo: 'ana@ejemplo.com', personaId: 'r1' });
+  assert.equal((await t.devolver({}, await t.entrar(token))).estado, 403);
+  await t.env.DATOS.put(CLAVE_DATOS, JSON.stringify(devuelta({ estado: 'aprobado' })));
+  assert.equal((await t.devolver()).estado, 409);
+  assert.equal(t.g.enviados.length, 0);
+});

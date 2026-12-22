@@ -10,6 +10,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
+import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
@@ -28,6 +29,7 @@ const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.
 
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
+  const avisarPorCorreo = useCorreoDeDevolucion();
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const ciclo = cicloDe(entregable);
   const rondas = normalizarRondas(entregable.rondas);
@@ -69,6 +71,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     if (!escritas.length || !plazo) return;
     accion(devolverYAlargar({ ...ids, observaciones: escritas, plazo }),
       `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
+    avisarPorCorreo({ ...ids, ronda: ciclo.ronda });
     cancelarDevolucion();
   };
 

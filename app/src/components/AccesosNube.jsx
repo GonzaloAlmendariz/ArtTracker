@@ -18,7 +18,7 @@ import './accesos-nube.css';
 //     invitaciones de las reuniones (con Meet). GET /api/calendario ·
 //     POST /api/calendario/conectar → {url} · POST /api/calendario/desconectar
 //     (servicios/web/src/calendario-google.js)
-//   · Gmail: la cuenta desde la que salen los recordatorios del chat, con las
+//   · Gmail: la cuenta desde la que salen recordatorios y devoluciones, con las
 //     mismas rutas en /api/gmail (servicios/web/src/gmail.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
@@ -448,10 +448,10 @@ const GMAIL = {
   id: 'gmail',
   ruta: '/api/gmail',
   titulo: 'Gmail',
-  intro: 'Cada recordatorio que envías en el chat también llega por correo, desde esta cuenta. La app solo puede enviar; no lee tus correos.',
+  intro: 'Los recordatorios del chat y las entregas que devuelves también llegan por correo, desde esta cuenta. La app solo puede enviar; no lee tus correos.',
   nombre: 'Gmail',
   conectar: 'Conectar Gmail',
-  sinConectar: 'Todavía no está conectado. Los recordatorios solo se ven en la app.',
+  sinConectar: 'Todavía no está conectado. Los recordatorios y las entregas devueltas solo se ven en la app.',
 };
 
 // Una cuenta de Google con un solo permiso (Calendar o Gmail). Mismo gesto que Drive.

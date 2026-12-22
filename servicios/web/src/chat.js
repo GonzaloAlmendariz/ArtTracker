@@ -49,7 +49,7 @@ import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
 import { correoDeRecordatorio, esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
 import { guardarNovedades, marcarConfirmada } from './novedades.js';
-import { enviarPorGmail } from './gmail.js';
+import { enviarPorGmail, POR_QUE_NO_SALIO } from './gmail.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -155,12 +155,6 @@ async function canalesDe(datos, quien, chat) {
 async function cuerpoJson(request) {
   try { return JSON.parse((await request.text()) || '{}'); } catch { return null; }
 }
-
-const POR_QUE_NO_SALIO = {
-  credencial: 'El permiso de Gmail venció o se retiró: se vuelve a conectar en Ajustes › Accesos.',
-  api_apagada: 'Falta activar la Gmail API en Google Cloud.',
-  google: 'Gmail no respondió.',
-};
 
 // El recordatorio también por correo, desde el Gmail de coordinación. Solo
 // los que manda coordinación con su sesión: el correo sale a su nombre.

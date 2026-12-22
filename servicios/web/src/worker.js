@@ -60,6 +60,7 @@ import { rutaArchivos, rutaArchivosV1 } from './archivos.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
+import { rutaDevoluciones } from './devoluciones.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -306,6 +307,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
   { const deChat = await rutaChat(request, env, usuario, ruta, fetchDrive ? { fetchImpl: fetchDrive } : {}); if (deChat) return deChat; } // chat del equipo (chat.js)
+  { const deDevolucion = await rutaDevoluciones(request, env, usuario, ruta, fetchDrive ? { fetchImpl: fetchDrive } : {}); if (deDevolucion) return deDevolucion; } // correo al devolver (devoluciones.js)
   { const deNovedades = await rutaNovedades(request, env, usuario, ruta); if (deNovedades) return deNovedades; } // bandeja de novedades (novedades.js)
   { // archivos que se entregan con una versión (archivos.js)
     const deArchivos = await rutaArchivos(request, env, usuario, ruta, { mismoOrigen, versionVieja, identidadDe });
