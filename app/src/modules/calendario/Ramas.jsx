@@ -454,15 +454,16 @@ export default function Ramas() {
               {periodosEnRango(data, a.desde, a.hasta).map((p) => {
                 const yArriba = a.y(p.fin > a.hasta ? a.hasta : p.fin);
                 const yAbajo = a.y(p.inicio < a.desde ? a.desde : p.inicio) + a.pxDia;
-                // Si una tarjeta tapa la esquina, el nombre va al otro lado, junto a la regla.
+                // Si una tarjeta tapa la esquina, el nombre va al otro lado, junto a la regla;
+                // en el teléfono ahí está el tronco, así que no se dibuja a medias.
                 const xNombre = a.ancho - 12 - anchoTexto(p.nombre, 6.4);
-                const tapado = !a.angosto && a.ramas.some(({ etiqueta: e }) => e && e.x < a.ancho - 12 && e.x + e.ancho > xNombre
+                const tapado = a.ramas.some(({ etiqueta: e }) => e && e.x < a.ancho - 12 && e.x + e.ancho > xNombre
                   && e.y - 12 < yAbajo && e.y - 12 + e.alto > yAbajo - 18);
                 return (
                   <g key={p.id} className={`ramas-periodo ${p.inicio === p.fin ? 'es-fecha' : ''}`.trim()}>
                     <title>{`${p.nombre}, ${rango(p.inicio, p.fin)}`}</title>
                     <rect x="0" y={yArriba} width={a.ancho} height={Math.max(yAbajo - yArriba, 3)} />
-                    <text x={tapado ? a.regla + 8 : a.ancho - 12} y={yAbajo - 6} textAnchor={tapado ? 'start' : 'end'}>{p.nombre}</text>
+                    {!(tapado && a.angosto) && <text x={tapado ? a.regla + 8 : a.ancho - 12} y={yAbajo - 6} textAnchor={tapado ? 'start' : 'end'}>{p.nombre}</text>}
                   </g>
                 );
               })}
