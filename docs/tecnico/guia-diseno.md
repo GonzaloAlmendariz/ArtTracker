@@ -144,6 +144,8 @@ manda la identidad y la guía se corrige.
 - Una persona se muestra con el avatar que dibujó (`Avatar` de `components/ui.jsx`); sin
   dibujo, sus iniciales sobre su tono propio. En el calendario y el árbol van solo las
   iniciales (`dibujo={false}`). Donde hay sitio, el nombre va al lado (dueño, 22 dic 2026).
+- El icono de un proyecto va sin caja, en el color del proyecto. Solo la cara de un
+  canal del chat lleva fondo (dueño, 22 dic 2026).
 
 ## 9. Cómo se revisa
 

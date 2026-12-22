@@ -6,14 +6,13 @@ import { readFileSync } from 'node:fs';
 // pasada a los bordes, contenedores e iconos de los proyectos»).
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 
-test('bajo 24 px el icono del proyecto va sin caja; desde 24 px lleva caja', () => {
-  const jsx = leer('../components/IconoProyecto.jsx');
-  assert.match(jsx, /TAMANOS_SIN_CAJA = new Set\(\['micro', 'compacto'\]\)/);
+test('el icono del proyecto va sin caja, en su color; solo la cara de un canal lleva fondo', () => {
   const css = leer('../components/icono-proyecto.css');
-  assert.match(css, /\.icono-proyecto\.es-solo\s*\{[^}]*background: none/);
-  for (const t of ['estandar', 'proyecto', 'grande', 'hero']) {
-    assert.match(css, new RegExp(`\\.icono-proyecto--${t} \\{[^}]*--project-mark-radius: var\\(--radius-`), `${t} sin radio de la escala`);
-  }
+  const base = css.match(/\n\.icono-proyecto \{([^}]*)\}/)[1];
+  assert.doesNotMatch(base, /background|box-shadow|border/);
+  assert.match(base, /color: var\(--p-color\)/);
+  assert.match(css, /\.icono-proyecto\.en-caja \{[^}]*background:/);
+  assert.match(leer('../modules/chat/Avatar.jsx'), /<IconoProyecto [^>]*enCaja/);
   // Nada de radios en porcentaje (fuera de la escala 6/8/12/16).
   assert.doesNotMatch(css, /border-radius:\s*\d+%/);
   // El punto sin icono es redondo (D25: círculo para avatar, punto y conteo).

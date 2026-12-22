@@ -1635,7 +1635,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         </aside>
       </div>
 
-      {personalizando && !esLectura && <Personalizar proyecto={proyecto} onCambiar={upd} onCerrar={() => setPersonalizando(false)} />}
+      {personalizando && !esLectura && <Personalizar proyecto={proyecto} onCambiar={(cambio) => mutate(mut.actualizarFichaProyecto(proyecto.id, cambio))} onCerrar={() => setPersonalizando(false)} />}
     </div>
   );
 }

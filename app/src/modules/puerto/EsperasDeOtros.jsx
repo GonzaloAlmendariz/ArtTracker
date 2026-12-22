@@ -40,7 +40,7 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
   return (
     <li className="revision-fila" data-grupo={grupo}>
       <div className="revision-fila-cabeza">
-        {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="revision-fila-proyecto" />}
+        {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="revision-fila-proyecto" />}
         <span className="revision-ronda">{{ compromiso: 'Compromiso de una nota', insumo: 'Insumo por recibir', macro: 'Macro' }[item.kind] ?? 'Micro'}</span>
       </div>
       <button type="button" className="revision-fila-titulo" onClick={onAbrir}

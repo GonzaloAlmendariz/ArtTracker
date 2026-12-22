@@ -4,6 +4,7 @@ import { IconActual } from '../lib/icons.js';
 import {
   buscarPorTipeo, filasDeOpciones, primeraElegible, siguienteElegible, ubicarMenu, usaMenuPropio,
 } from '../lib/menu-seleccion.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 import { DURACION_SALIDA_GLOBO } from '../lib/use-montado-al-salir.js';
 import './menu-seleccion.css';
 import './opcion-tarjeta.css';
@@ -240,7 +241,7 @@ export default function MenuDeSeleccion() {
             <span className="menu-seleccion-color" aria-hidden="true">
               {fila.nivel
                 ? <span className="opcion-marca-nivel" data-nivel={fila.nivel}>{fila.nivel}</span>
-                : <span className="menu-seleccion-punto" style={{ '--opcion-color': fila.color }} />}
+                : <span className="menu-seleccion-punto" style={{ '--opcion-color': colorPintado(fila.color) }} />}
             </span>
           )}
           {fila.detalle ? (

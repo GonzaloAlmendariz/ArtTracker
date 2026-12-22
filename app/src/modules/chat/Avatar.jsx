@@ -49,7 +49,7 @@ export function AvatarCanal({ canal, estado, cara, tamano = 'normal' }) {
   if (proyecto) {
     return (
       <span className="chat-avatar-proyecto" data-tamano={tamano} aria-hidden="true">
-        <IconoProyecto proyecto={proyecto} size="grande" />
+        <IconoProyecto proyecto={proyecto} size="grande" enCaja />
       </span>
     );
   }

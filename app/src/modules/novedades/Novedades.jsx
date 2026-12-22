@@ -178,7 +178,7 @@ export default function Novedades({ navegar }) {
                           {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
                           <span className="novedad-pie">
                             {proyectoDe(n)
-                              ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} sinFondo className="novedad-proyecto" />
+                              ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
                               : n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
                             {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí
                                 solo la hora (17 dic; en el teléfono el pie bajaba a

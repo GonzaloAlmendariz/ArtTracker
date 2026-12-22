@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 import { cargarCatalogoIconos, TOTAL_ICONOS, buscarIconos, nombreDeIcono } from '../lib/iconos-proyecto.js';
 import './personalizar.css';
 
@@ -40,7 +41,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
               aria-label={c.nombre}
               title={c.nombre}
               className={`pers-swatch ${color === c.hex ? 'is-activo' : ''}`}
-              style={{ background: c.hex }}
+              style={{ '--p-color': colorPintado(c.hex) }}
               onClick={() => onCambiar({ color: c.hex })}
             />
           ))}
@@ -56,7 +57,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
           value={query}
           onChange={setQuery}
         />
-        <div className="pers-iconos" role="listbox" aria-label="Iconos disponibles">
+        <div className="pers-iconos" role="listbox" aria-label="Iconos disponibles" style={{ '--p-color': colorPintado(color ?? 'var(--primary)') }}>
           <button
             type="button"
             role="option"
@@ -65,7 +66,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
             title="Sin icono (punto de color)"
             onClick={() => onCambiar({ icono: null })}
           >
-            <span className="pers-punto" style={{ background: color }} />
+            <span className="pers-punto" />
           </button>
           {resultados.map((nombre) => {
             const Icono = catalogo[nombre];

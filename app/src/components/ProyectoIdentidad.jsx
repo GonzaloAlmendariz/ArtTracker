@@ -15,7 +15,6 @@ export default function ProyectoIdentidad({
   size = 'compacto',
   secundario,
   mostrarCodigo = true,
-  sinFondo = false,
   className = '',
 }) {
   if (!proyecto) return null;
@@ -25,7 +24,7 @@ export default function ProyectoIdentidad({
       className={`proyecto-identidad ${className}`.trim()}
       style={{ '--p-color': colorPintado(proyecto.color ?? 'var(--primary)') }}
     >
-      <IconoProyecto proyecto={proyecto} size={size} sinFondo={sinFondo} />
+      <IconoProyecto proyecto={proyecto} size={size} />
       <span className="proyecto-identidad-texto">
         <strong title={proyecto.nombre}>{proyecto.nombre}</strong>
         {sub ? <small title={sub}>{sub}</small> : null}

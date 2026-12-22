@@ -18,7 +18,7 @@ function FilaEstudio({ fila, onAbrir }) {
   return (
     <li className="semanal-fila">
       <button type="button" className="semanal-fila-cabeza" onClick={onAbrir} title={`Abrir ${fila.nombre}`}>
-        <ProyectoIdentidad proyecto={fila} size="micro" mostrarCodigo={false} sinFondo />
+        <ProyectoIdentidad proyecto={fila} size="micro" mostrarCodigo={false} />
         <span className="semanal-salud" data-tono={fila.salud.tono}>{fila.salud.texto}</span>
       </button>
       <div className="semanal-bloque">

@@ -1,6 +1,7 @@
 // Detalle de lectura de un entregable en el cronograma: se abre al elegir su
 // nombre o su rombo (dueño, 1 oct: «no hay una forma amigable de ver este
 // compromiso»). Mismo inspector que macros y micros; editar se pide aparte.
+import { colorPintado } from '../../lib/colorProyecto.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
@@ -50,7 +51,7 @@ export default function GanttEntregableInspector({
     <ReadInspector
       className="gantt-inspector"
       ariaLabel={`Detalle de ${entregable.nombre}`}
-      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{delEquipo ? 'Producto' : 'Entregable'}</span>}
+      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: colorPintado(proyecto.color) }} />{delEquipo ? 'Producto' : 'Entregable'}</span>}
       title={entregable.nombre}
       lead={entregable.fecha ? <p className={`gantt-inspector-fecha${vencido ? ' is-vencida' : ''}`}>
         <IconCalendario aria-hidden="true" />
