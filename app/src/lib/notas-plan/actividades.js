@@ -147,8 +147,10 @@ export function crearBuscador() {
       // La actividad cubre también el resto de su nombre: "la revisión de inconsistencias".
       for (;;) {
         const sigue = z.slice(h.i + h.l).match(new RegExp(`^${UNION}\\s+([a-zñ]{3,})\\b`));
-        if (!sigue || !h.x.raices.has(raizDe(sigue[1])) || formas(sigue[1]).some((f) => /[pfa]/.test(f.t) && !f.n))
-          break;
+        if (!sigue || !h.x.raices.has(raizDe(sigue[1]))) break;
+        // "del informe" es un nombre aunque se escriba como el verbo.
+        const esNombre = /\b(?:de|del|el)\s+\S+$/.test(sigue[0]);
+        if (!esNombre && formas(sigue[1]).some((f) => /[pfa]/.test(f.t) && !f.n)) break;
         h.l += sigue[0].length;
       }
       // Y lo que va delante: "el trabajo de campo".

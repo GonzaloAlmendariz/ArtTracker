@@ -97,11 +97,12 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
       });
     }
     const otra = [...t.h].reverse().find((h) => h.r);
-    if (otra && t.r !== t.r0) {
+    const cambioDeManos = t.r !== t.r0 || t.rs.length !== t.rs0.length || t.rs.some((n) => !t.rs0.includes(n));
+    if (otra && cambioDeManos) {
       const responsableIds = t.rs.map((n) => ids.get(n)).filter(Boolean);
       if (responsableIds.length) {
         pide('actividad.asignar', { tipo: t.kind, id: t.ref, responsableIds, motivo: porqueDe(lecturas[otra.n]), origen }, t.n);
-        anota('responsable', t, otra.n, { ...(t.r0 ? { de: t.r0 } : {}), a: t.rs.join(', ') });
+        anota('responsable', t, otra.n, { ...(t.rs0.length ? { de: t.rs0.join(', ') } : {}), a: t.rs.join(', ') });
       }
     }
   }

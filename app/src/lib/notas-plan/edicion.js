@@ -19,16 +19,26 @@ export const fechaComo = (dicho, dia) => (CORTA.test(dicho) ? corta(dia) : larga
 // actividad, se corrige ahí; si no, se agrega la frase.
 export function alCorrerBarra({ nota, pid, actividad, dia, hoy, dif }) {
   const tope = Math.max(dia, actividad.hito ? hoy : Math.max(actividad.a, hoy));
-  const x = nota.lecturas.find((l) => l.pid === pid && l.op.t === actividad.id && (l.op.o === 'fin' || l.op.o === 'mover'));
+  const dichas = nota.lecturas.filter((l) => l.pid === pid && l.op.t === actividad.id && (l.op.o === 'fin' || l.op.o === 'mover'));
+  const x = dichas.at(-1);
   const k = dif(actividad.b, tope);
   if (x?.op.o === 'fin' && x.f) return { i: x.ini + x.f.i, l: x.f.l, t: fechaComo(nota.texto.slice(x.ini + x.f.i, x.ini + x.f.i + x.f.l), tope) };
-  if (x?.op.o === 'mover' && k > 0 && x.op.k > 0) {
-    const c = nota.capsulas.find((q) => q.k === 'dur' && q.i >= x.ini && q.i < x.fin);
-    if (c) return { i: c.i, l: c.l, t: duracion(k, c.v) };
+  const n = actividad.c ?? actividad.n;
+  const pasa = `${plural(n) ? 'pasan' : 'pasa'} al ${larga(tope)}`;
+  if (x?.op.o === 'mover') {
+    const suyas = nota.capsulas.filter((q) => q.i >= x.ini && q.i < x.fin);
+    const dias = suyas.find((q) => q.k === 'dur');
+    if (dias && dichas.length === 1 && k * x.op.k > 0) return { i: dias.i, l: dias.l, t: duracion(Math.abs(k), dias.v) };
+    // Vuelve a su fecha o cruza al otro lado: "se atrasa cinco días" pasa a ser la fecha.
+    if (dias) {
+      const cual = suyas.find((q) => q.k === 'act' && q.v === actividad.id);
+      const fin = dias.i + dias.l;
+      if (cual && cual.i < dias.i) return { i: cual.i + cual.l, l: fin - cual.i - cual.l, t: ` ${pasa}` };
+      return { i: x.ini, l: Math.max(fin, cual ? cual.i + cual.l : 0) - x.ini, t: `${may(con(n))} ${pasa}` };
+    }
   }
   if (!k) return null;
-  const n = actividad.c ?? actividad.n;
-  return { agrega: `${may(con(n))} ${plural(n) ? 'pasan' : 'pasa'} al ${larga(tope)}` };
+  return { agrega: `${may(con(n))} ${pasa}` };
 }
 
 // Correr k pasos la fecha o los días de una cápsula. `dicho`: cómo estaba

@@ -12,6 +12,7 @@
   --np-fecha: calc(var(--space-9) * 2 + var(--space-6));
   --np-alto: calc(var(--row-standard) + 2px);
   position: relative;
+  overflow-anchor: none; /* al guardar entra una nota arriba: la vista no se mueve */
   display: grid;
   grid-template-columns: minmax(calc(var(--space-9) * 7), 31%) minmax(0, 1fr);
   gap: var(--space-8);
@@ -34,7 +35,11 @@
 }
 
 /* ── Proyecto ─────────────────────────────────────────────────────────────── */
-.np-proyectos { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* El lugar de los números queda apartado: al escribir no cambian de renglón. */
+.np-proyectos {
+  display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; scrollbar-width: none;
+  padding-right: calc(var(--np-cuentas-libres, 0) * (var(--space-4) + var(--space-2)));
+}
 .np-proyecto {
   display: inline-flex; align-items: center; gap: var(--space-2); flex: none;
   height: var(--h-control-standard); padding: 0 var(--space-3);
@@ -199,7 +204,7 @@
 .np-fila.abre-grupo::after { content: ""; position: absolute; top: calc(var(--space-3) / -2); left: var(--space-5); right: var(--space-5); border-top: 1px solid var(--border); }
 .np-fila::before {
   content: ""; position: absolute; inset: 2px var(--space-2); z-index: -1; border-radius: var(--radius-control); pointer-events: none;
-  background: color-mix(in srgb, var(--np-tono, var(--np-color)) var(--np-tinte, 11%), var(--surface));
+  background: color-mix(in srgb, var(--np-tono, var(--np-color)) var(--np-tinte, 11%), transparent);
   clip-path: inset(0 100% 0 0 round var(--radius-control)); transition: clip-path var(--dur-base) var(--ease-out);
 }
 .np-fila.es-leve { --np-tinte: 4%; }
@@ -276,7 +281,7 @@
 .np-pasado { left: 0; background: linear-gradient(90deg, transparent, var(--surface-2) 45%); }
 .np-semana-linea { width: 1px; background: color-mix(in srgb, var(--border) 60%, transparent); }
 .np-no-habiles { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-panel) var(--ease-std); }
-.np-no-habiles i { background: color-mix(in srgb, var(--border) 52%, transparent); }
+.np-no-habiles i { background: color-mix(in srgb, var(--border) 34%, transparent); }
 .esta-corriendo .np-no-habiles { opacity: 1; }
 .np-hoy { z-index: -1; }
 .np-hoy i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--brand-primary); }

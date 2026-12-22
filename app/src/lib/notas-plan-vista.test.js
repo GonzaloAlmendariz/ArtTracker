@@ -56,6 +56,12 @@ test('arrastrar una barra escribe la frase y seguir arrastrando la corrige', () 
   const dias = 'El trabajo de campo se atrasa cinco días por la lluvia';
   assert.equal(poner(dias, correr(dias, '2027-01-19')), 'El trabajo de campo se atrasa 2 días por la lluvia');
   assert.equal(correr('', '2027-01-15'), null);
+  // De vuelta a su fecha, o antes: la frase pasa a decir la fecha y ahí se corrige.
+  const vuelta = poner(dias, correr(dias, '2027-01-15'));
+  assert.equal(vuelta, 'El trabajo de campo pasa al 15 de enero por la lluvia');
+  assert.equal(poner(vuelta, correr(vuelta, '2027-01-12')), 'El trabajo de campo pasa al 12 de enero por la lluvia');
+  const alReves = 'Necesitamos cinco días más para el trabajo de campo';
+  assert.equal(poner(alReves, correr(alReves, '2027-01-13')), 'El trabajo de campo pasa al 13 de enero');
 });
 
 test('las cápsulas se reemplazan como estaban escritas', () => {

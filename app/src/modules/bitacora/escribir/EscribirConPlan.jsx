@@ -316,6 +316,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     setElegida(null);
     setError(null);
     setFuera(r.fuera);
+    enfocar();
   };
 
   // ── La nota: lo que sigue en gris, junto al cursor ──────────────────────
@@ -406,7 +407,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
         label="Vista y proyecto"
         modes={modos}
         filters={(
-          <div className="np-proyectos" role="group" aria-label="Proyecto">
+          <div className="np-proyectos" role="group" aria-label="Proyecto" style={{ '--np-cuentas-libres': Math.max(0, 2 - taller.proyectos.filter(({ id }) => cuantas(id) > 0).length) }}>
             {taller.proyectos.map(({ id, proyecto: p }) => (
               <button key={id} type="button" className="np-proyecto" aria-pressed={id === pid} title={p.nombre} onClick={() => mirar(id)}
                 style={{ '--p-color': colorPintado(p.color ?? 'var(--primary)') }}>

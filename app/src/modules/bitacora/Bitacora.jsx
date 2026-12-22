@@ -69,7 +69,7 @@ export default function Bitacora({
   const toastBitacora = useToast();
   // La entrada recién registrada (aquí, desde Hoy o al pegar un correo)
   // llega con una marca y queda a la vista.
-  const recientes = useRecienAgregados(data.bitacora.map((e) => e.id));
+  const recientes = useRecienAgregados(data.bitacora.map((e) => e.id), { desplazar: bitacoraSeccion !== 'escribir' });
   // Marcar un compromiso desde la tarjeta es un cambio de un clic, como en el
   // acta de Reuniones: no hace falta abrir la entrada para cerrarlo.
   const alternarTarea = (entrada, indice) => {

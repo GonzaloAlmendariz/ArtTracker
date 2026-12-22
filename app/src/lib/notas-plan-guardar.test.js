@@ -136,3 +136,12 @@ test('elegir responsable o fecha en el plan completa la frase', () => {
   const { op } = leer(completa);
   assert.equal(`${op.r} ${aIso(op.v)}`, 'Carla 2027-01-05');
 });
+
+test('sumar a alguien sin cambiar a quien ya estaba también se guarda', () => {
+  const antes = macro(data, 'SAT-2026', 'Redacción del informe de campo');
+  const { despues } = guardar('SAT-2026', 'La redacción del informe la hacen Bruno y Carla');
+  const quienes = macro(despues, 'SAT-2026', 'Redacción del informe de campo').responsableIds
+    .map((id) => despues.responsables.find((r) => r.id === id).nombre.split(' ')[0]);
+  assert.deepEqual(quienes, ['Bruno', 'Carla']);
+  assert.notDeepEqual(antes.responsableIds, macro(despues, 'SAT-2026', 'Redacción del informe de campo').responsableIds);
+});
