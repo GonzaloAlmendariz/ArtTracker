@@ -116,6 +116,8 @@ const CAMPOS_RONDA = Object.freeze([
 ]);
 // Lo que trae una versión, en palabras de quien la envía (tanda 11).
 export const MAX_TEXTO_CAMBIOS = 1000;
+// Tope de una observación; el editor no deja escribir más.
+export const MAX_TEXTO_OBSERVADO = 2000;
 const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'estado']);
 
 // Normaliza las rondas guardadas: numeradas en orden, con fechas válidas.
@@ -151,19 +153,23 @@ export function normalizarObservaciones(valor) {
   return lista(valor)
     .map((o, i) => conservarDesconocidos(o, CAMPOS_OBSERVACION, {
       id: typeof o?.id === 'string' && o.id ? o.id : `o${i + 1}`,
-      texto: texto(o?.texto, 600),
+      texto: texto(o?.texto, MAX_TEXTO_OBSERVADO),
       estado: ESTADOS_OBSERVACION.includes(o?.estado) ? o.estado : 'pendiente',
     }))
     .filter((o) => o.texto)
     .slice(0, 50);
 }
 
+// Un texto de varias líneas, una observación por línea y sin su viñeta. También
+// reparte lo que se pega en el editor al devolver.
+export const lineasDeObservaciones = (valor) => String(valor ?? '')
+  .split(/\r?\n|\r/)
+  .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
+  .filter(Boolean);
+
 // Un comentario escrito de corrido, como una observación por línea (rondas
 // anteriores a la lista): se muestra, pero no se marca.
-const observacionesDeTexto = (comentarios) => String(comentarios ?? '')
-  .split('\n')
-  .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-  .filter(Boolean)
+const observacionesDeTexto = (comentarios) => lineasDeObservaciones(comentarios)
   .map((textoLinea, i) => ({ id: `t${i + 1}`, texto: textoLinea, estado: 'pendiente' }));
 
 // Lo observado en la última devolución: lo que el equipo corrige mientras

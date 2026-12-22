@@ -305,3 +305,10 @@ test('lo que va al cliente se mide contra su fecha aunque esté en tu revisión'
   assert.equal(entregableVencido(enCurso, '2026-10-01'), true);
   assert.equal(entregableVencido({ ...enCurso, estado: 'en_revision' }, '2026-10-01'), false);
 });
+
+test('un mensaje pegado se reparte en observaciones y ninguna se corta', async () => {
+  const { lineasDeObservaciones, normalizarObservaciones } = await import('./revision.js');
+  assert.deepEqual(lineasDeObservaciones('Hola, Ana.\r\n\r\nFalta:\n- la hoja\n2) el libro\n3.5 no es viñeta\n'), ['Hola, Ana.', 'Falta:', 'la hoja', 'el libro', '3.5 no es viñeta']);
+  const largo = 'x'.repeat(1700);
+  assert.equal(normalizarObservaciones([{ id: 'o1', texto: largo }])[0].texto, largo);
+});
