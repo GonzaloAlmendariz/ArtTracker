@@ -6,6 +6,10 @@
   padding-bottom: var(--space-5);
 }
 @media (max-width: 1099px) { .cartera-lectura { grid-template-areas: "frase" "tabla" "fechas" "medidas"; } }
+/* iPad de 11 y mini acostados, con el panel abierto: las dos columnas no caben. */
+@media (pointer: coarse) and (min-width: 1100px) and (max-width: 1159px) {
+  .cartera-lectura.lista-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas" "medidas"; }
+}
 /* Vistas por rol (16 dic, A2): medidas del área, plegadas al pie. */
 .cartera-medidas { grid-area: medidas; padding: 0; }
 .cartera-medidas > summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--text); min-height: 44px; }
@@ -26,6 +30,11 @@
   border: 0; background: transparent; font: inherit; text-align: left; color: var(--text);
 }
 @media (min-width: 768px) { .cartera-tabla--sin-avance .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(16 * var(--space-2)) calc(14 * var(--space-2)); } }
+/* iPad acostado: con los nombres del panel a la vista, la primera columna
+   quedaba en 90 px y «En observación» se montaba sobre la etapa. */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .cartera-tabla:not(.cartera-tabla--sin-avance) .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(13 * var(--space-2)) calc(18 * var(--space-2)) calc(14 * var(--space-2)); }
+}
 button.cartera-fila { cursor: pointer; }
 button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
