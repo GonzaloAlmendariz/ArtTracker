@@ -8,7 +8,7 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import {
   comoCsv, comoHtml, comoTabulado, rondasConObservaciones, tablaDeObservaciones,
 } from '../lib/exportar-observaciones.js';
-import { IconExportar } from '../lib/icons.js';
+import { IconCopiar, IconExportar, IconHojaCalculo } from '../lib/icons.js';
 
 async function copiar(tabla) {
   const plano = comoTabulado(tabla);
@@ -55,8 +55,8 @@ export default function ExportarObservaciones({ proyecto, entregable, nombrePunt
   // Con varias rondas, primero la última; las anteriores van debajo.
   const items = rondas.flatMap((r, i) => [
     ...(rondas.length > 1 ? [{ label: i === 0 ? `Versión ${r.n} (más reciente)` : `Versión ${r.n}`, isDisabled: true }] : []),
-    { label: 'Copiar como tabla', onClick: () => accion('copiar', r.n) },
-    { label: 'Descargar para Excel', onClick: () => accion('descargar', r.n) },
+    { label: 'Copiar como tabla', icon: <IconCopiar aria-hidden="true" />, onClick: () => accion('copiar', r.n) },
+    { label: 'Descargar para Excel', icon: <IconHojaCalculo aria-hidden="true" />, onClick: () => accion('descargar', r.n) },
   ]);
   return (
     <DropdownMenu

@@ -1,0 +1,51 @@
+/* Casillas y opciones propias (22 dic 2026). Las del sistema se ven distintas
+ * en cada navegador (en Safari, chicas y con otro azul) y no siguen el tema.
+ * `:where` deja la especificidad en cero: cada vista conserva su tamaño.
+ * Los interruptores de Astryx (role="switch") y las casillas del editor de
+ * notas tienen su propio dibujo. */
+:where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: var(--icon-prominent);
+  height: var(--icon-prominent);
+  margin: 0;
+  border: 1.5px solid var(--text-faint);
+  border-radius: var(--space-1);
+  background: var(--surface);
+  color: var(--on-primary);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+:where(input[type="radio"]) { border-radius: 50%; }
+:where(input[type="checkbox"]:not([role="switch"]), input[type="radio"])::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  background: currentColor;
+  transform: scale(0);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+:where(input[type="checkbox"]:not([role="switch"]))::before {
+  clip-path: polygon(15% 47%, 5% 58%, 38% 90%, 96% 24%, 85% 14%, 37% 68%);
+}
+:where(input[type="radio"])::before { width: var(--space-2); height: var(--space-2); border-radius: 50%; }
+:where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]):where(:hover:not(:disabled, :checked)) {
+  border-color: var(--brand-primary);
+  background: var(--boton-tono);
+}
+:where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]):where(:checked) {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
+}
+:where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]):where(:checked)::before { transform: none; }
+:where(input[type="checkbox"], input[type="radio"]):where(:disabled) { opacity: .5; cursor: not-allowed; }
+/* Con colores forzados por el sistema, la marca la dibuja el sistema. */
+@media (forced-colors: active) {
+  :where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]) { appearance: auto; -webkit-appearance: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(input[type="checkbox"], input[type="radio"])::before { transition: none; }
+}

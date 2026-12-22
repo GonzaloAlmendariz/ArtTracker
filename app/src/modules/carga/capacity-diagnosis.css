@@ -238,8 +238,6 @@
 .capacity-legend-scale li > span { min-width: 0; display: grid; line-height: 1.25; }
 .capacity-legend-scale li strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; }
 .capacity-legend-scale li small { color: var(--text-faint); font-size: var(--text-micro); }
-.capacity-niveles-btn { padding: 0; border: 0; background: none; color: var(--module-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.capacity-niveles-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-control); }
 
 .capacity-niveles-form { display: grid; gap: var(--space-3); }
 .capacity-niveles-intro { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }

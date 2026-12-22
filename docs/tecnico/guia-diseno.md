@@ -239,6 +239,13 @@ secundaria y `.btn-quiet` para la discreta, más `Button` e `IconButton` de
 Astryx. Ya son planos: la identidad 1.3 dejó el primario sin degradado ni
 brillo.
 
+**Lleno, tono y texto** (22 dic 2026). El principal va lleno; el secundario va
+en tono de marca, sin contorno ni sombra (`--boton-tono`); el que lleva a otra
+parte es solo texto. El contorno queda para los campos. Un círculo vacío es
+"marcar como hecha" y una casilla cuadrada es "seleccionar": ningún icono que
+no se toque usa esas formas. Casillas y opciones en `app/casillas.css`. En un
+menú, todas las opciones llevan icono o ninguna.
+
 **El teléfono es para consultar y lo rápido** (dueño, 13 dic 2026). En el
 iPhone el toque es delicado: ahí se mira y se hacen acciones rápidas con
 toques cómodos; lo pesado (arrastrar en la grilla, filtros densos, importar,
