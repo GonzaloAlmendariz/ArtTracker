@@ -33,6 +33,7 @@
   gap: 2px;
   margin: 0;
   padding-left: var(--space-4);
+  list-style: disc;
   color: var(--text);
   font-size: var(--text-note);
   overflow-wrap: anywhere;

@@ -102,7 +102,6 @@ export function nombreDeAutor(mensaje, { yo = null, personas = [] } = {}) {
 }
 
 export const totalNoLeidos = (canales) => lista(canales).reduce((n, c) => n + (Number(c?.noLeidos) || 0), 0);
-export const totalUrgentes = (canales) => lista(canales).reduce((n, c) => n + (Number(c?.urgentes) || 0), 0);
 
 // Iniciales para el círculo de cada persona o canal («Diana Rivas» → «DR»).
 export function iniciales(nombre) {
@@ -154,19 +153,6 @@ export function agruparMensajes(mensajes, { minutos = 5 } = {}) {
   }
   return grupos;
 }
-
-// Ventanas de chat abiertas abajo en la pantalla ancha (como en Messenger
-// web): la última abierta queda a la derecha; si no caben, se cierra la más
-// antigua. Cada una puede quedar plegada en su barra de título.
-export function abrirVentana(ventanas, canal, { maximo = 3 } = {}) {
-  const resto = lista(ventanas).filter((v) => v.canal !== canal);
-  const nuevas = [...resto, { canal, plegada: false }];
-  return nuevas.slice(Math.max(0, nuevas.length - Math.max(1, maximo)));
-}
-export const plegarVentana = (ventanas, canal, plegada = true) =>
-  lista(ventanas).map((v) => (v.canal === canal ? { ...v, plegada } : v));
-export const cerrarVentana = (ventanas, canal) => lista(ventanas).filter((v) => v.canal !== canal);
-export const recortarVentanas = (ventanas, maximo) => lista(ventanas).slice(Math.max(0, lista(ventanas).length - Math.max(0, maximo)));
 
 // Fechas del chat, como en un chat de teléfono. El día es el de quien mira.
 const diaLocal = (iso) => {

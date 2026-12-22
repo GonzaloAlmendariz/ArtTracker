@@ -152,7 +152,6 @@ export {
   AtSign as IconNovedadMencion,
   MessageCircleQuestion as IconNovedadPregunta,
   SendHorizontal as IconEnviar,
-  Maximize2 as IconAmpliar,
   Reply as IconResponder,
   SmilePlus as IconReaccionar,
   Smile as IconEmoji,
