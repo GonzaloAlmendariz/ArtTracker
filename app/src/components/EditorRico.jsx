@@ -30,6 +30,7 @@ import { actualizarAccionesNota } from '../lib/mutators.js';
 import {
   IconCita, IconDeshacer, IconLimpiarFormato, IconLista, IconListaOrdenada, IconListaTareas,
   IconNegrita, IconRehacer, IconResaltar, IconSeparador, IconSubtitulo, IconTitulo,
+  IconTeclaBarra, IconTeclaFecha, IconTeclaPersona, IconTeclaPlan,
 } from '../lib/icons.js';
 
 // Primer control enfocable que sigue al editor dentro de su diálogo (o del
@@ -353,7 +354,7 @@ function buscarBarra(consulta, captura = false, verbos = ACCIONES_POR_DEFECTO, a
   const aguja = NORMALIZAR(String(consulta ?? '').trim());
   const coincide = (etiqueta) => !aguja || NORMALIZAR(etiqueta).includes(aguja);
   const acciones = verbos.filter((accion) => coincide(accion.etiqueta)).map((accion) => ({
-    clase: 'accion', valor: accion.valor, etiqueta: accion.etiqueta, detalle: accion.detalle, grupo: 'Acciones',
+    clase: 'accion', valor: accion.valor, etiqueta: accion.etiqueta, detalle: accion.detalle, grupo: 'Acciones', grupoAccion: accion.grupo,
   }));
   // Al final de las acciones, la puerta para ajustar la lista (U0).
   if (abrirVerbos && (!aguja || NORMALIZAR('editar verbos').includes(aguja))) {
@@ -361,7 +362,7 @@ function buscarBarra(consulta, captura = false, verbos = ACCIONES_POR_DEFECTO, a
   }
   const tipos = captura
     ? SECCIONES_DE_NOTA.filter((seccion) => coincide(seccion.titulo)).map((seccion) => ({
-      clase: 'seccion', valor: seccion.tipo, etiqueta: seccion.titulo, detalle: seccion.detalle, grupo: 'Sección',
+      clase: 'seccion', valor: seccion.tipo, etiqueta: seccion.titulo, grupo: 'Sección',
     }))
     : buscarTiposDeLinea(consulta);
   // En la captura las secciones son lo que más se usa: van primero.
@@ -479,10 +480,10 @@ function anotarCierre({ editor, range, props }) {
 // desaparece a la primera tecla). Cada pastilla escribe su tecla donde está el
 // cursor y abre el mismo menú que abriría tecleándola.
 const HERRAMIENTAS_DE_ESCRITURA = Object.freeze([
-  { char: '/', nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
-  { char: '@', nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
-  { char: '$', nombre: 'Fecha', ayuda: 'Para cuándo: "$ viernes", "$ 18 dic"' },
-  { char: '#', nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
+  { char: '/', Icon: IconTeclaBarra, nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
+  { char: '@', Icon: IconTeclaPersona, nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
+  { char: '$', Icon: IconTeclaFecha, nombre: 'Fecha', ayuda: 'Para cuándo: "$ viernes", "$ 18 dic"' },
+  { char: '#', Icon: IconTeclaPlan, nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
 ]);
 
 function invocarHerramienta(editor, char) {
@@ -824,7 +825,7 @@ export default function EditorRico({
                     title={`${h.nombre}: ${h.ayuda}`} aria-label={`Insertar ${h.nombre.toLowerCase()} (${h.char})`}
                     onMouseDown={(evento) => evento.preventDefault()}
                     onClick={() => invocarHerramienta(editor, h.char)}>
-                    <kbd aria-hidden="true">{h.char}</kbd>{h.nombre}
+                    <kbd aria-hidden="true"><h.Icon /></kbd>{h.nombre}
                   </button>
                 ))}
             </div>

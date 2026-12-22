@@ -36,7 +36,7 @@ import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, p
 import { equipoDeLaReunion, fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
 import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
-import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
+import { IconActual, IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -262,7 +262,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             onClick={() => alternar(proyecto.id)}
           >
             <span className="reunion-toggle-marca" aria-hidden="true">
-              {activo && <IconHecha />}
+              {activo && <IconActual />}
             </span>
             <span className="reunion-proyecto-nombre">{proyecto.nombre}</span>
             <span

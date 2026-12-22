@@ -476,7 +476,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
    dónde termina uno y empieza el siguiente sin tener que navegar a ningún lado. */
 .reunion-proyecto {
   position: relative;
-  padding-left: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
 .reunion-proyecto:last-child { border-bottom: 0; }
@@ -497,8 +496,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   top: 0;
   z-index: 1;
   min-height: var(--row-tall);
-  background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 10%, var(--surface));
-  backdrop-filter: blur(var(--space-1));
+  background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 6%, var(--surface));
 }
 .reunion-proyecto.is-activo .reunion-proyecto-nombre { font-size: var(--text-body); font-weight: 600; }
 .reunion-toggle {
@@ -530,6 +528,16 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border-color: var(--module-accent);
   background: var(--module-accent);
 }
+/* «Adicionales» no tiene proyecto: misma caja que los demás, sin color. */
+.reunion-adicionales-marca {
+  display: grid; place-items: center; flex: none;
+  width: var(--space-6); height: var(--space-6);
+  border-radius: var(--radius-inner);
+  background: var(--surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-soft);
+}
+.reunion-adicionales-marca svg { width: var(--icon-standard); height: var(--icon-standard); }
 .reunion-toggle-marca svg { width: var(--space-3); height: var(--space-3); }
 .reunion-proyecto-nombre {
   min-width: 0;
@@ -987,11 +995,17 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-meta {
   display: grid;
   grid-template-columns: minmax(var(--field-min-standard), 1.6fr) minmax(var(--field-min-compact), .8fr) minmax(var(--field-min-standard), 1fr);
-  align-items: end;
+  /* Arriba: «Soy yo» cuelga bajo «Quién registra» y dejaba su campo más alto. */
+  align-items: start;
   gap: var(--space-3);
 }
+/* Los rótulos de los tres campos miden igual: sin esto cada campo caía a otra altura. */
+.particular-meta :is(.field > label, .app-date-field > span, .astryx-field-label) { line-height: var(--space-4); }
 .particular-meta .input { width: 100%; min-width: 0; }
 .particular-autor { min-width: 0; }
+/* Misma letra que el título y la fecha: venía más grande que sus vecinos. */
+.particular-autor .astryx-selector :is(button, button span:not(.avatar)) { font-size: var(--text-note); }
+.particular-autor .astryx-selector > .avatar { width: var(--space-5); height: var(--space-5); min-width: 0; font-size: var(--text-micro); }
 .particular-proyectos > div { grid-template-columns: repeat(auto-fill, minmax(var(--column-context-wide), 1fr)); }
 .particular-codigo { flex: none; font-size: var(--text-micro); }
 .particular-vacio { margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
