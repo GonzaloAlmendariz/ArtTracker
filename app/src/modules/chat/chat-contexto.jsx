@@ -1,10 +1,9 @@
 // Estado compartido del chat: la lista de canales, una sola conexión en vivo
-// para toda la app y las ventanas abiertas abajo en la pantalla ancha. La
-// página del chat, las ventanas y el aviso del riel leen de aquí.
+// para toda la app. La página del chat y el aviso del riel leen de aquí.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  abrirVentana, cerrarVentana, conciliarMensajes, mensajeProvisional, mezclarMensajes, plegarVentana, quitarMensaje, recortarVentanas, totalNoLeidos, totalUrgentes,
+  conciliarMensajes, mensajeProvisional, mezclarMensajes, quitarMensaje, totalNoLeidos,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
@@ -13,35 +12,11 @@ import { alternarReaccion } from '../../lib/chat-reacciones.js';
 const CADA_MS = 5000;
 const ChatContexto = createContext(null);
 
-// Cuántas ventanas caben abajo: tres en escritorio ancho, dos en una
-// pantalla mediana, una en el iPad. En el celular no hay ventanas: el chat
-// ocupa toda la pantalla.
-export function ventanasQueCaben(ancho) {
-  if (ancho < 768) return 0;
-  if (ancho < 1180) return 1;
-  if (ancho < 1440) return 2;
-  return 3;
-}
-
-function useAncho() {
-  const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
-  useEffect(() => {
-    const medir = () => setAncho(window.innerWidth);
-    window.addEventListener('resize', medir);
-    return () => window.removeEventListener('resize', medir);
-  }, []);
-  return ancho;
-}
-
 export function ChatProvider({ children }) {
   const { chat } = useStore();
   const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [], avatares: {} });
   const [vivo, setVivo] = useState(false);
-  const [ventanas, setVentanas] = useState([]);
-  const [listaAbierta, setListaAbierta] = useState(false);
   const oyentes = useRef(new Set());
-  const ancho = useAncho();
-  const caben = ventanasQueCaben(ancho);
 
   const cargarEstado = useCallback(async () => {
     if (!chat) return;
@@ -68,27 +43,20 @@ export function ChatProvider({ children }) {
     return () => { clearInterval(reloj); cerrar?.(); };
   }, [chat, cargarEstado]);
 
-  useEffect(() => { setVentanas((v) => recortarVentanas(v, caben)); }, [caben]);
-
   const escuchar = useCallback((oyente) => {
     oyentes.current.add(oyente);
     return () => oyentes.current.delete(oyente);
   }, []);
 
   const valor = useMemo(() => ({
-    chat, estado, vivo, cargarEstado, escuchar, caben,
-    ventanas, listaAbierta, setListaAbierta,
-    abrir: (canal) => { setVentanas((v) => abrirVentana(v, canal, { maximo: caben })); },
-    plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
-    cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
+    chat, estado, vivo, cargarEstado, escuchar,
     guardarAvatar: async (rasgos) => {
       const r = await chat.avatar(rasgos);
       if (r.ok) await cargarEstado();
       return r;
     },
     noLeidos: totalNoLeidos(estado.canales),
-    urgentes: totalUrgentes(estado.canales),
-  }), [chat, estado, vivo, cargarEstado, escuchar, caben, ventanas, listaAbierta]);
+  }), [chat, estado, vivo, cargarEstado, escuchar]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
 }

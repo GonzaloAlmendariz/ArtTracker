@@ -1,8 +1,8 @@
 // Chat del equipo (versión 2): canal «General», uno por proyecto y mensajes
 // directos. Esta es la vista grande (Chat en el menú). En la pantalla ancha,
-// la lista a la izquierda y la conversación a la derecha; además, las
-// ventanas de abajo (DockChat) dejan chatear desde cualquier pantalla. En el
-// celular es como un chat de teléfono: la lista ocupa la pantalla y la
+// la lista a la izquierda y la conversación a la derecha. Se chatea solo aquí:
+// no hay ventana en las demás pantallas (Gonzalo, 22 dic 2026). En el celular
+// es como un chat de teléfono: la lista ocupa la pantalla y la
 // conversación se abre encima, a pantalla completa, con «atrás» arriba.
 import { useEffect, useRef } from 'react';
 import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';

@@ -96,7 +96,7 @@ export default function HistorialVersiones({
                         fuera && TEXTO_FUERA_DE_HORARIO,
                         v.enRevision && `En revisión ${v.enRevision}`,
                         v.plazoCorreccion && `Nueva fecha: ${fmtCorto(v.plazoCorreccion)}`,
-                      ].filter(Boolean).join(', ')}
+                      ].filter(Boolean).map((parte, i) => (i ? parte.charAt(0).toLocaleLowerCase('es') + parte.slice(1) : parte)).join(', ')}
                     </p>
                   )}
                   {(urlVistaPrevia(v.archivo) || puedeEditar) && (
