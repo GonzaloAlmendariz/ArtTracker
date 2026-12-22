@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { correoDeDevolucion, devolucionVigente } from './correo-devolucion.js';
+import { correoDeDevolucion, correoDeVistoBueno, devolucionVigente, vistoBuenoVigente } from './correo-devolucion.js';
 
 const datos = (entregable = {}) => ({
   responsables: [{ id: 'r1', nombre: 'Ana' }, { id: 'r2', nombre: 'Luis' }, { id: 'r3', nombre: 'Eva', estado: 'retirado' }],
@@ -48,4 +48,18 @@ test('sin plazo no hay hoja de fecha ni calendario', () => {
   assert.ok(!c.html.includes('calendar.google.com') && !c.texto.includes('calendario'));
   assert.match(c.texto, /Hay 2 observaciones\.\n/);
   assert.ok(c.html.includes('?entregable=e1&amp;enviar=1'));
+});
+
+test('el visto bueno avisa a los mismos que su parte terminó', () => {
+  const ronda = { n: 1, enviadoEn: '2026-12-22T14:00:00Z', enviadoPor: 'r1', resultado: 'visto_bueno', cerradaEn: '2026-12-22T17:00:00Z' };
+  const v = vistoBuenoVigente(datos({ estado: 'aprobado', rondas: [ronda] }), 'p1', 'e1');
+  assert.deepEqual([v.para, v.ronda], [['r1', 'r2'], 1]);
+  const c = correoDeVistoBueno({ ...v, autor: 'Eva', enlace: 'https://x.pe/#/p' });
+  assert.equal(c.asunto, 'Visto bueno: Base limpia');
+  assert.equal(c.texto, 'Base limpia (Estudio Alfa, versión 1)\nEva dio el visto bueno. Tu parte de esta entrega ya está terminada. No queda nada pendiente.\n\nVer la entrega: https://x.pe/#/p\n');
+  assert.ok(!c.html.includes('Observaciones') && correoDeVistoBueno({ ...v, ronda: 2, enlace: '' }).html.includes('Observaciones'));
+  assert.ok(vistoBuenoVigente(datos({ estado: 'entregado', rondas: [ronda] }), 'p1', 'e1'));
+  // Deshecho o devuelto: no hay correo.
+  assert.equal(vistoBuenoVigente(datos(), 'p1', 'e1'), null);
+  assert.equal(vistoBuenoVigente(datos({ estado: 'en_revision', rondas: [{ ...ronda, resultado: null }] }), 'p1', 'e1'), null);
 });

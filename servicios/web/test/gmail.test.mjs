@@ -234,6 +234,18 @@ test('si el correo de la devolución no sale, se dice a quién le falta y por qu
   assert.equal(parcial.g.enviados.length, 1, 'reintentar no repite el correo a quien ya lo recibió');
 });
 
+test('el visto bueno manda su correo solo si sigue dado', async () => {
+  const { env, conectar, devolver, g } = await prepararDevolucion();
+  await conectar();
+  assert.equal((await devolver({ tipo: 'visto_bueno' })).codigo, 'sin_devolver');
+  const d = devuelta({ estado: 'aprobado' });
+  Object.assign(d.proyectos[0].entregables[0].rondas[0], { resultado: 'visto_bueno' });
+  await env.DATOS.put(CLAVE_DATOS, JSON.stringify(d));
+  assert.deepEqual((await devolver({ tipo: 'visto_bueno' })).enviados, ['Ana Rojas']);
+  assert.equal(g.enviados.length, 1);
+  assert.match(parte(g.enviados[0], 'text/plain'), /Dueño dio el visto bueno\. Tu parte de esta entrega ya está terminada\./);
+});
+
 test('solo coordinación, desde la app y con la entrega devuelta en esa versión', async () => {
   const t = await prepararDevolucion();
   await t.conectar();

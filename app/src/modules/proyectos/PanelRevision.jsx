@@ -12,7 +12,7 @@ import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import TextoObservacion, { MensajeDevolucion } from '../../components/TextoObservacion.jsx';
 import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
-import { useCorreoDeDevolucion } from '../../components/useCorreoDeDevolucion.jsx';
+import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
@@ -32,6 +32,7 @@ const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
   const avisarPorCorreo = useCorreoDeDevolucion();
+  const correoDeVistoBueno = useCorreoDeVistoBueno();
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const ciclo = cicloDe(entregable);
   const rondas = normalizarRondas(entregable.rondas);
@@ -61,9 +62,12 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     setLlegada(null);
   };
 
-  const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos']) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID });
+  const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos'], alCerrar = {}) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID, ...alCerrar });
   const empezar = () => mutate(mut.empezarRevision(ids));
-  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros']);
+  const vistoBueno = () => {
+    const correo = correoDeVistoBueno({ ...ids, ronda: ciclo.ronda });
+    accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros'], { alDeshacer: correo.cancelar, alCerrar: correo.salir });
+  };
   const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
   const marcar = (observacion) => mutate(mut.marcarObservacion({
     ...ids, ronda: verificar.ronda, observacionId: observacion.id, estado: observacion.estado === 'resuelta' ? 'pendiente' : 'resuelta',

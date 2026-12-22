@@ -413,10 +413,12 @@ export function StoreProvider({ children }) {
     return true;
   }, []);
 
-  // El correo al devolver una entrega: primero se guarda la devolución y luego
+  // El correo al devolver una entrega o darle el visto bueno: primero se guarda la devolución y luego
   // se pide el correo. Si otra persona guardó a la vez, la devolución llega al
   // servidor en el guardado siguiente: se espera y se vuelve a pedir.
-  const correoDeDevolucion = useCallback(async (pedido) => {
+  // `yaMismo`: la página se está cerrando y no hay tiempo de esperar.
+  const correoDeDevolucion = useCallback(async (pedido, { yaMismo = false } = {}) => {
+    if (yaMismo) return backendRef.current.correoDeDevolucion(pedido);
     for (let intento = 0; ; intento += 1) {
       await new Promise((r) => { setTimeout(r, intento ? 1200 : 60); });
       clearTimeout(saveTimer.current);
@@ -425,7 +427,7 @@ export function StoreProvider({ children }) {
         if (puedeGuardar() && latestData.current) await guardar(latestData.current);
       } catch (e) {
         setError(avisoGuardado(e));
-        return { ok: false, codigo: 'sin_guardar', error: 'La devolución todavía no se guardó.' };
+        return { ok: false, codigo: 'sin_guardar', error: 'El cambio todavía no se guardó.' };
       }
       const r = await backendRef.current.correoDeDevolucion(pedido);
       if (r.ok || r.codigo !== 'sin_devolver' || intento >= 2) return r;
@@ -556,7 +558,7 @@ export function StoreProvider({ children }) {
       // No en la app de escritorio: su puente al servidor solo lleva texto.
       subirArchivo: conServidor && backendRef.current?.subirArchivo && !window.arttracker ? subirArchivoEstable : (DEMO_EQUIPO ? subirArchivoDemo : null),
       leerRutinas,
-      // Correo a quien corrige una entrega devuelta: solo con servidor.
+      // Correo a quien corrige una entrega devuelta o recibe el visto bueno: solo con servidor.
       correoDeDevolucion: conServidor && backendRef.current?.correoDeDevolucion ? correoDeDevolucion : null,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.

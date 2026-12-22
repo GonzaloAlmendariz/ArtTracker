@@ -8,8 +8,9 @@ import { DURACION_AVISO } from '../lib/avisos.js';
 
 // `acciones`: botones extra antes de «Deshacer» ({ label, onClick }); el aviso
 // se cierra al usarlos. `alDeshacer`: lo que además se devuelve en pantalla (el
-// texto de la nota a medio escribir).
-export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID, acciones = [], alDeshacer = null }) {
+// texto de la nota a medio escribir). `alCerrar`: cuando ya no se puede deshacer
+// desde el aviso (también se llama tras deshacer).
+export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID, acciones = [], alDeshacer = null, alCerrar = null }) {
   const deshacible = cambioDeshacible(cambio, { siCambioDespues, ...(colecciones ? { colecciones } : {}) });
   mutate(deshacible.aplicar);
   const deshacer = () => { mutate(deshacible.deshacer); alDeshacer?.(); cerrar?.(); };
@@ -18,6 +19,7 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
     body: mensaje,
     uniqueID,
     autoHideDuration: DURACION_AVISO,
+    ...(alCerrar ? { onHide: alCerrar } : {}),
     endContent: acciones.length ? (
       <>
         {acciones.map((accion) => (
