@@ -81,3 +81,67 @@ export const observacionesEscritas = (valor) => (Array.isArray(valor) ? valor : 
   .map((o) => ({ texto: enUnaLinea(o.texto), detalle: enParrafos(o.detalle) }))
   .filter((o) => o.texto)
   .map(({ texto, detalle }) => (detalle ? { texto, detalle } : { texto }));
+
+// ── Lectura ─────────────────────────────────────────────────────────────────
+// Un texto con saltos de línea, en párrafos y viñetas.
+export const parrafosDe = (valor) => String(valor ?? '').split(/\r\n?|\n/).filter((l) => l.trim())
+  .map((l) => ({ texto: l.replace(/^\s*[-*•–]\s+/, '').trim(), vineta: /^\s*[-*•–]\s+/.test(l) }));
+
+// Una línea que abre otra idea: cierra la lista que venía de un subtítulo.
+const OTRA_IDEA = /^(y\s+(hay|adem[aá]s|tambi[eé]n|por)|tambi[eé]n|adem[aá]s|por (otro lado|[uú]ltimo)|finalmente|en general)\b/i;
+
+// Lo escrito en una devolución, como se lee: el mensaje que abre, los puntos
+// numerados y lo que cierra. Las devoluciones guardadas antes de separar el
+// mensaje traen el saludo, los subtítulos y la despedida como observaciones:
+// aquí se reconocen sin tocar lo guardado. Cada punto conserva los `ids` de
+// las observaciones que reúne, para marcarlas juntas.
+export function leerDevolucion({ mensaje = '', observaciones = [] } = {}) {
+  const punto = (o, texto, detalle) => ({ ids: [o.id], texto, detalle, partes: [o] });
+  const conMensaje = Boolean(String(mensaje).trim());
+  let apertura = parrafosDe(mensaje);
+  let cierre = [];
+  let puntos;
+  // Solo se reparte lo que se guardó de corrido, que empieza por el saludo. Una
+  // lista escrita punto por punto se respeta, aunque no lleve mensaje.
+  const deCorrido = !conMensaje && !observaciones.some((o) => o.detalle) && SALUDO.test(observaciones[0]?.texto ?? '');
+  if (!deCorrido) {
+    let hasta = apertura.length;
+    while (hasta > 0 && DESPEDIDA.test(apertura[hasta - 1].texto)) hasta -= 1;
+    cierre = apertura.slice(hasta);
+    apertura = apertura.slice(0, hasta);
+    puntos = observaciones.map((o) => punto(o, o.texto, o.detalle ?? ''));
+  } else {
+    let desde = 0;
+    let hasta = observaciones.length;
+    while (desde < hasta && SALUDO.test(observaciones[desde].texto)) desde += 1;
+    while (hasta > desde && DESPEDIDA.test(observaciones[hasta - 1].texto)) hasta -= 1;
+    // Un texto que es todo saludo se lee como observación: nada se pierde.
+    if (desde === hasta) { desde = 0; hasta = observaciones.length; }
+    apertura = observaciones.slice(0, desde).map((o) => ({ texto: o.texto, vineta: false }));
+    cierre = observaciones.slice(hasta).map((o) => ({ texto: o.texto, vineta: false }));
+    puntos = [];
+    let padre = null;
+    for (const o of observaciones.slice(desde, hasta)) {
+      const subtitulo = /:$/.test(o.texto);
+      if (padre && !subtitulo && !OTRA_IDEA.test(o.texto)) {
+        padre.ids.push(o.id);
+        padre.partes.push(o);
+        padre.detalle = [padre.detalle, `- ${o.texto}`].filter(Boolean).join('\n');
+        continue;
+      }
+      const { texto, detalle } = subtitulo ? { texto: o.texto, detalle: '' } : enunciadoYDetalle(o.texto);
+      const nuevo = punto(o, texto, detalle);
+      puntos.push(nuevo);
+      padre = subtitulo ? nuevo : null;
+    }
+  }
+  return {
+    apertura,
+    cierre,
+    puntos: puntos.map(({ partes, ...p }) => {
+      const resuelta = partes.every((o) => o.estado === 'resuelta');
+      const atendida = !resuelta && partes.every((o) => o.estado === 'resuelta' || o.atendidaEn);
+      return { ...p, resuelta, atendidaPor: atendida ? partes.find((o) => o.atendidaEn)?.atendidaPor ?? null : null, atendida };
+    }),
+  };
+}

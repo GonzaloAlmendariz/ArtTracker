@@ -2192,8 +2192,8 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 }
 .entregables-inspector .entregable-historial { gap: var(--space-4); }
 /* Las observaciones, en renglones: el panel ya es la caja. */
-.entregables-inspector :is(.revision-panel-observaciones, .acciones-equipo-observaciones) ul { gap: 0; }
-.entregables-inspector :is(.revision-panel-observaciones li > button, .revision-panel-observacion, .acciones-equipo-observacion) {
+.entregables-inspector .acciones-equipo-observaciones ul { gap: 0; }
+.entregables-inspector .acciones-equipo-observacion {
   padding: var(--space-2) 0;
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);

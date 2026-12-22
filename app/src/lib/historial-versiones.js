@@ -9,6 +9,7 @@
 // Lógica pura: lecturas (entregable) => filas, y productores (data) => data.
 import { fmtCorto } from './domain.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from './revision.js';
+import { leerDevolucion } from './devolucion.js';
 import { enlaceDrive, normalizarArchivo } from './drive-versiones.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from './recorrido-entregable.js';
 
@@ -65,13 +66,16 @@ function duracion(desde, hasta) {
   return contar(horas, 'hora', 'horas');
 }
 
+// Lo observado, contado como se lee: sin el saludo ni la despedida.
+const puntosObservados = (ronda) => (ronda.observaciones?.length ? leerDevolucion(ronda).puntos : []);
+
 // Cómo terminó (o en qué va) la revisión de una versión.
 function resultadoDe(ronda, entregable, esUltima) {
   if (ronda.resultado === 'visto_bueno') {
     return { tono: 'ok', texto: esUltima && entregable?.estado === 'entregado' ? 'Visto bueno y entregada' : 'Visto bueno' };
   }
   if (ronda.resultado === 'comentarios') {
-    const n = ronda.observaciones?.length ?? 0;
+    const n = puntosObservados(ronda).length;
     return { tono: 'devuelta', texto: n ? `Devuelta con ${contar(n, 'observación', 'observaciones')}` : 'Devuelta con comentarios' };
   }
   if (!esUltima) return { tono: 'neutro', texto: 'Sin revisión registrada' };
@@ -97,9 +101,9 @@ export function historialDeVersiones(entregable, { nombreDe = () => null } = {})
     const esUltima = i === rondas.length - 1;
     const quien = ronda.enviadoPor ? (nombreDe(ronda.enviadoPor) ?? 'Alguien que ya no está en el equipo') : null;
     // Lo observado en la devolución anterior: cuánto quedó resuelto.
-    const observadas = anterior?.resultado === 'comentarios' ? lista(anterior.observaciones) : [];
+    const observadas = anterior?.resultado === 'comentarios' ? puntosObservados(anterior) : [];
     const atendidas = observadas.length
-      ? { resueltas: observadas.filter((o) => o.estado === 'resuelta').length, total: observadas.length, deRonda: anterior.n }
+      ? { resueltas: observadas.filter((o) => o.resuelta).length, total: observadas.length, deRonda: anterior.n }
       : null;
     const puntualidad = puntualidadDeRonda(entregable, i);
     const cierre = ronda.cerradaEn ?? null;

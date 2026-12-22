@@ -172,7 +172,7 @@ const lineasDeObservaciones = (valor) => String(valor ?? '')
 
 // Un comentario escrito de corrido, como una observación por línea (rondas
 // anteriores a la lista): se muestra, pero no se marca.
-const observacionesDeTexto = (comentarios) => lineasDeObservaciones(comentarios)
+export const observacionesDeTexto = (comentarios) => lineasDeObservaciones(comentarios)
   .map((textoLinea, i) => ({ id: `t${i + 1}`, texto: textoLinea, estado: 'pendiente' }));
 
 // Lo observado en la última devolución: lo que el equipo corrige mientras
