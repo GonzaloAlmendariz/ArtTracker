@@ -52,7 +52,7 @@ function entregasDe(data, proyecto, { hoy, antes, dif, abiertas }) {
       dependeDe: dependeDe(macro, e.fecha),
     };
   });
-  const cierres = filas.length ? [] : macros.filter((m) => m.estado !== 'hecha' && m.fin >= hoy && !m.horaInicio && !abiertas.some((a) => a.id === m.id)).map((m) => ({
+  const cierres = filas.length ? [] : macros.filter((m) => m.estado !== 'hecha' && !m.horaInicio && !abiertas.some((a) => a.id === m.id)).map((m) => ({
     id: m.id, nombre: m.nombre, fecha: m.fin, quienes: responsablesDeActividad(m), alCliente: false, fase: null,
     corrida: corridaDe(claveActividadCronograma('macro', m.id), m.fin), dependeDe: dependeDe(m, m.fin),
   }));
@@ -71,11 +71,16 @@ function porConversar(data, proyecto, { temas, abiertas, esperas, cambios, respu
     if (e.hasta && e.hasta > fecha) continue;
     puntos.push({ id: e.id, que: 'espera', texto: e.que ?? e.destraba, detalle: e.de ? `Lo envía ${e.de}` : null, fecha: e.hasta, tarde: e.vencida });
   }
-  const resueltos = new Set(cambios.filter((c) => ['sin_riesgo', 'hecha'].includes(c.que)).map((c) => c.nombre));
-  const vistos = new Set();
+  // De cada actividad vale lo último que se dijo; `cambios` va por fecha.
+  const enPie = new Map();
   for (const c of cambios) {
-    if (!['riesgo', 'quizas'].includes(c.que) || resueltos.has(c.nombre) || vistos.has(`${c.que}:${c.nombre}`)) continue;
-    vistos.add(`${c.que}:${c.nombre}`);
+    const clave = `${c.kind}:${c.id}`;
+    if (c.que === 'sin_riesgo') for (const que of ['riesgo', 'quizas']) enPie.delete(`${que}:${clave}`);
+    else if (['riesgo', 'quizas'].includes(c.que)) enPie.set(`${c.que}:${clave}`, c);
+  }
+  const terminada = (c) => lista(data[c.kind === 'macro' ? 'macros' : 'micros']).some((x) => x.id === c.id && x.estado === 'hecha');
+  for (const c of enPie.values()) {
+    if (terminada(c)) continue;
     puntos.push({ id: `${c.que}:${c.kind}:${c.id}`, que: c.que, texto: c.nombre, detalle: c.frase ?? null, fecha: c.que === 'quizas' ? c.a ?? null : null });
   }
   for (const r of respuestas) if (r.nota && r.estado !== 'bien') puntos.push({ id: `respuesta:${r.id}`, que: 'respuesta', texto: r.nota, quien: r.personaId });

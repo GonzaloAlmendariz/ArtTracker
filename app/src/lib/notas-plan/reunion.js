@@ -88,7 +88,8 @@ export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif }) {
     // Una micro que se corrió con su macro ya está dicha en la macro.
     else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, nombre: x.nombre, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b), ...(x.motivo ? { motivo: x.motivo } : {}) });
   }
-  const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sesion || n.fecha >= sesion.fecha));
+  const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sesion || n.fecha >= sesion.fecha))
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
   for (const n of sesion ? notas : []) {
     for (const c of lista(n.plan)) if (['llego', 'riesgo', 'sin_riesgo', 'quizas', 'espera', 'pendiente', 'abierta'].includes(c.que)) cambios.push(c);
     for (const texto of decisionesDeNota(n)) cambios.push({ que: 'decision', texto });

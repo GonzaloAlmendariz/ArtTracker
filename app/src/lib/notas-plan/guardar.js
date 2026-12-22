@@ -142,7 +142,7 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
       const macro = op.v && macroDePendiente(plan, lecturas, x);
       const nuevo = macro && pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
       anota('pendiente', { n: op.q }, n, { nuevo, ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
-    } else if (op.o === 'abierta' && t && !antes.hecho) {
+    } else if (op.o === 'abierta' && t?.abierta && !antes.hecho) {
       const que = enUnaLinea(op.q, 160);
       pide('actividad.dejar_abierta', { tipo: t.kind, id: t.ref, hastaQue: que }, t.n);
       anota('abierta', t, n, { a: que });

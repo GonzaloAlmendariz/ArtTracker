@@ -49,6 +49,28 @@ test('un entregable cerrado desde la última reunión se cuenta, y ya no como pe
   assert.ok(fila.cambios.some((c) => c.que === 'entregado' && c.nombre === suyo.nombre));
 });
 
+test('un problema que vuelve se conversa aunque antes se haya resuelto, y al revés', () => {
+  const pid = id('SOC-2026');
+  const macro = data.macros.find((m) => m.proyectoId === pid && m.estado !== 'hecha');
+  const nota = (fecha, que) => ({ id: `n-${fecha}`, tipo: 'avance', proyectoId: pid, fecha, autorId: null, texto: 'x', plan: [{ que, kind: 'macro', id: macro.id, nombre: macro.nombre, frase: `Dicho el ${fecha}` }] });
+  const puntos = (...notas) => de(insumoDeReunion({ ...data, bitacora: [...data.bitacora, ...notas] }, { hoy: HOY }), 'SOC-2026').puntos.filter((p) => p.que === 'riesgo').map((p) => p.detalle);
+  assert.deepEqual(puntos(nota('2026-12-19', 'sin_riesgo'), nota('2026-12-21', 'riesgo')), ['Dicho el 2026-12-21']);
+  assert.deepEqual(puntos(nota('2026-12-21', 'riesgo'), nota('2026-12-19', 'sin_riesgo')), ['Dicho el 2026-12-21']);
+  assert.deepEqual(puntos(nota('2026-12-19', 'riesgo'), nota('2026-12-21', 'sin_riesgo')), []);
+});
+
+test('sin entregables con fecha, una macro vencida se cuenta como atrasada', () => {
+  const pid = id('DIG-2026');
+  const [macro] = data.macros.filter((m) => m.proyectoId === pid);
+  const con = {
+    ...data,
+    proyectos: data.proyectos.map((p) => (p.id === pid ? { ...p, entregables: [] } : p)),
+    macros: data.macros.map((m) => (m.id === macro.id ? { ...m, inicio: '2026-12-14', fin: '2026-12-21' } : m)),
+  };
+  const [primera] = de(insumoDeReunion(con, { hoy: HOY }), 'DIG-2026').entregas;
+  assert.deepEqual([primera.nombre, primera.fecha, primera.tarde], [macro.nombre, '2026-12-21', true]);
+});
+
 test('a cada persona, lo suyo hasta la siguiente reunión y la entrega para la que sirve', () => {
   const { equipo, hasta } = insumoDeReunion(data, { hoy: HOY });
   assert.ok(equipo.length);

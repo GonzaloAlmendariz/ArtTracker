@@ -101,6 +101,14 @@ test('dejarla sin fecha de cierre se guarda, no cuenta como espera de otro y una
   assert.equal(campoDe(luego).fin, '2027-01-20');
 });
 
+test('si la misma nota la deja abierta y luego le pone fecha, queda con fecha', () => {
+  const con = guardar(data, 'El trabajo de campo sigue abierto hasta completar las cuotas. El trabajo de campo termina el 20 de enero.');
+  assert.ok(!actividadAbierta(campoDe(con)));
+  assert.equal(campoDe(con).fin, '2027-01-20');
+  const alReves = guardar(data, 'El trabajo de campo termina el 20 de enero. El trabajo de campo sigue abierto hasta completar las cuotas.');
+  assert.ok(actividadAbierta(campoDe(alReves)));
+});
+
 test('lo que sigue se mantiene: solo se guarda el cambio dicho', () => {
   const con = guardar(data, 'El trabajo de campo se atrasa una semana, pero las entregas se mantienen.');
   const movidas = con.macros.filter((m) => m.proyectoId === pid && m.fin !== data.macros.find((x) => x.id === m.id).fin).map((m) => m.nombre);
