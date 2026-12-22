@@ -140,26 +140,6 @@
 }
 
 /* ---------- Reuniones: ritual semanal con superficie propia ---------- */
-
-/* Pendientes accionables en el tercio derecho de la banda: la cartera que la
-   última sesión no tocó, no un adorno del resumen. */
-/* Sin «…»: el nombre se parte en dos líneas si no cabe (M5). */
-
-/* Historial: cada sesión es una unidad legible; el detalle se abre al
-   seleccionar, sin convertir la lista en un muro de texto. */
-/* El despliegue y la copia son dos acciones hermanas: nunca una dentro de otra. */
-
-/* Primera vez en la sección: se explica el ritual, no se constata el vacío. */
-
-/* Convierte el pendiente del resumen en la acción que lo resuelve. */
-/* Clase de la sesión: estatus en tono neutro; la particular, con el acento
-   del módulo y su título (recortado: el completo va en el title). */
-/* Fila angosta (iPad vertical, teléfono): la fecha y las notas arriba; la
-   clase y los proyectos bajan a un segundo renglón, alineados con la fecha.
-   Antes los chips se apretaban a ancho cero y se encimaban con «2 notas». */
-/* El compromiso marcable (`.bitacora-tarea-toggle`) vive en app/nota-contenido.css. */
-
-/* ---------- Diálogo de registro de la sesión ---------- */
 .reunion-proyectos {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -258,13 +238,6 @@
 }
 .reunion-proyecto-count { flex: none; color: var(--ink-secondary); font-size: var(--text-micro); }
 
-/* Contexto de la sesión anterior: disponible sin abrir el proyecto, plegado por
-   defecto para que la lista siga siendo escaneable durante la reunión. */
-/* Cuenta de compromisos que arrastra el proyecto: se ve sin abrir nada, porque
-   es lo primero que la reunión tiene que atender. */
-
-/* Recordatorio de formato: discreto, siempre presente mientras se escribe. */
-
 /* Al completar, fecha y autor son contexto inmutable, no campos. */
 .reunion-proyecto-nota {
   display: grid;
@@ -289,15 +262,9 @@
 .reunion-proyecto-editor > .editor-rico { display: flex; flex-direction: column; min-height: calc(var(--row-tall) * 3); }
 .reunion-proyecto-editor > .editor-rico > .editor-rico-lienzo { flex: 1 1 auto; }
 .reunion-proyecto-editor > .editor-rico .editor-rico-superficie { height: 100%; }
-/* Una fila por tema: texto (y cuáles son) a la izquierda, «+» a la derecha. */
 @container reunion-lista (max-width: 46rem) {
   .reunion-proyecto-nota { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); }
 }
-
-/* Proyectos por empezar: fuera del recorrido, plegados al final. */
-
-/* Serie semanal ya programada: se lee en el encabezado y se abre en el
-   Calendario; no se vuelve a ofrecer programarla. */
 
 /* Programar la reunión de estatus semanal. */
 .estatus-programar { display: grid; gap: var(--space-3); }
@@ -352,9 +319,6 @@
 /* El nombre entero, en dos líneas si hace falta: cortado con «…» no se sabía
    qué proyecto quedaba marcado. */
 .estatus-participantes label > span:last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
-
-/* La nota se escribe con `EditorRico` en su variante compacta: el marco, la
-   barra y el lienzo salen de `app/editor-rico.css`. */
 .reunion-actions { align-items: center; }
 .reunion-resumen {
   display: inline-flex;
@@ -365,8 +329,6 @@
   font-size: var(--text-caption);
 }
 .reunion-resumen svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--module-accent); }
-
-/* Cosas sueltas del acta: aviso, no bloqueo. Ámbar como «Sin asignar». */
 
 /* ---------- Revisar lo acordado: de la nota al plan ---------- */
 /* Cada compromiso es una tarjeta: la frase dicha arriba, cómo queda en el plan
@@ -743,10 +705,6 @@
 .decisiones-sin-dato { display: grid; color: var(--text-soft); }
 .decisiones-sin-dato small { color: var(--text-soft); font-size: var(--text-caption); }
 .decisiones-tabla .proyecto-identidad { max-width: 100%; }
-
-/* Reunión de estatus según la estructura del equipo (U36). */
-
-/* D5: atajos del editor como leyenda de teclas. */
 /* D17: el proyecto de cada decisión envuelve en vez de cortarse con «…». */
 .decisiones-tabla td .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
@@ -880,8 +838,6 @@
 .particular-punto.is-otros > header { background: transparent; }
 .particular-punto.is-otros .agendar-punto-n { background: transparent; border: 1px dashed var(--module-border); }
 
-/* El pie de la guía de reuniones en dos piezas, sin punto y coma. */
-
 /* Sin panel de contexto (reporte del día, Adicionales), la nota usa todo el
    ancho: la columna vacía dejaba el campo a dos tercios (revisión 12 dic). */
 .reunion-proyecto-nota:not(:has(> .reunion-contexto-lateral)) { grid-template-columns: minmax(0, 1fr); }
@@ -921,12 +877,7 @@
   .reunion-proyectos { grid-template-rows: none; min-height: 0; overflow: visible; }
   .reunion-lista { overflow: visible; }
   .reunion-proyecto-editor > .editor-rico { min-height: calc(var(--row-tall) * 5); }
-  /* «Por empezar (1)» y su aviso partían en 2×2: aviso en su renglón, bajo el nombre. */
 }
-
-/* El historial mide lo que muestra (hasta el alto de la página, luego se
-   desplaza dentro): con una sola sesión, el iPad vertical dejaba más de
-   400 px de tarjeta en blanco bajo la fila. */
 
 /* Agendar reunión: si Google no aceptó la invitación, el motivo y la salida. */
 .agendar-error-google {

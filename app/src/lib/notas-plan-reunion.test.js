@@ -53,6 +53,11 @@ test('lo que cambió desde la reunión: las fechas primero y sin repetir las mic
   assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3 });
   assert.equal(new Set(cambios.map((c) => c.nombre)).size, cambios.length);
   assert.deepEqual(cambiosDesdeReunion(data, pid, null, { aIso, dif }).cambios, []);
+  // Una decisión escrita antes de que las notas movieran el plan también cuenta.
+  const otro = data.proyectos.find((p) => p.codigo === 'DIG-2026').id;
+  assert.deepEqual(cambiosDesdeReunion(data, otro, anterior, { aIso, dif }).cambios, [
+    { que: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.' },
+  ]);
 });
 
 test('una nota de la reunión queda en la sesión y no cuenta como cambio de esa misma reunión', () => {

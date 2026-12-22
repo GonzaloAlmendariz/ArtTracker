@@ -198,7 +198,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const { filas, masPendientes } = useMemo(() => (plan
     ? filasDelPlan(plan, { hoy, dif: taller.dif, tocadas: nombradas, elegida, todos: todosLosPendientes, antes })
     : { filas: [], masPendientes: 0 }), [plan, hoy, taller, nombradas, elegida, todosLosPendientes, antes]);
-  const ventana = useMemo(() => ventanaDelPlan(filas, { hoy }), [filas, hoy]);
+  const ventana = useMemo(() => ventanaDelPlan(filas, { hoy, planDeHoy: obra?.plan }), [filas, hoy, obra]);
   const decisiones = useMemo(() => {
     if (!plan) return [];
     const todas = [

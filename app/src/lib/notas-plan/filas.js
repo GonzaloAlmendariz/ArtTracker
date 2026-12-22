@@ -12,9 +12,11 @@ const lunesDe = (n) => n - ((dow(n) + 6) % 7);
 
 // Los días que entran en la pista. Salen del plan guardado, para que la escala
 // no baile al escribir; solo crecen si algo se corre más allá del final.
-export function ventanaDelPlan(filas, { hoy }) {
+// `planDeHoy`: sin él, lo que la nota da por terminado encogería la pista.
+export function ventanaDelPlan(filas, { hoy, planDeHoy = null }) {
   const vivas = filas.filter(esActividad);
-  const inicio = Math.min(hoy - 7, ...vivas.filter((f) => f.estado !== 'hecha').map((f) => f.a0));
+  const yaHechas = planDeHoy && new Set(planDeHoy.t.filter((t) => t.hecho).map((t) => t.id));
+  const inicio = Math.min(hoy - 7, ...vivas.filter((f) => (yaHechas ? !yaHechas.has(f.id) : f.estado !== 'hecha')).map((f) => f.a0));
   const desde = lunesDe(Math.max(inicio, hoy - ATRAS));
   const fin0 = Math.max(hoy + 21, ...vivas.map((f) => f.b0));
   const aire = 3 + Math.ceil((fin0 - desde) * 0.04);

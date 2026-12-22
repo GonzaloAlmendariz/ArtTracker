@@ -63,7 +63,7 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
     case 'espera': return { Icono: IconSecEsperas, que: que || 'En espera', dato: c.a ? <b>{enCorto(c.a)}</b> : null };
     case 'llego': return { Icono: IconHecha, que, dato: <b>Recibido</b> };
     case 'pendiente': return { Icono: IconSeleccionar, que: que || 'Pendiente', dato: c.a ? <b>{enCorto(c.a)}</b> : null };
-    case 'decision': return { Icono: IconSecDecisiones, que: 'Decisión', dato: null };
+    case 'decision': return { Icono: IconSecDecisiones, que: c.texto ?? 'Decisión', dato: null };
     default: return null;
   }
 }

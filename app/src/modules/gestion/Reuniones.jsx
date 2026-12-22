@@ -22,7 +22,7 @@ import { useIrA } from '../../app/ir-a.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
-  IconAbrir, IconAgregar, IconCalendario, IconDesplegar, IconEditar, IconExportar, IconNuevoEvento, IconSecReuniones, IconSecResumenOperativo, IconVideollamada,
+  IconAbrir, IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconSecResumenOperativo, IconVideollamada,
 } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
 import { calendarioDe } from '../../lib/notas-plan/desde-datos.js';
@@ -77,7 +77,7 @@ function DesdeLaUltima({ data, hoy, ultima, alAbrir, serie, navegar }) {
       </header>
       {filas.length === 0 && <p className="reu-vacio">No hay proyectos en marcha</p>}
       <ul className="reu-proyectos">
-        {filas.map(({ proyecto, cambios, fin, corrida }) => {
+        {filas.map(({ proyecto, cambios, notas, fin, corrida }) => {
           const rotulos = cambios.map((c, i) => ({ ...rotuloDeCambio(c), clave: i })).filter((r) => r.Icono);
           const resto = rotulos.length - CAMBIOS_A_LA_VISTA;
           return (
@@ -92,7 +92,7 @@ function DesdeLaUltima({ data, hoy, ultima, alAbrir, serie, navegar }) {
                 )}
                 {ultima && (
                   <span className="reu-proyecto-cambios">
-                    {rotulos.length === 0 ? <small>Sin cambios</small> : <ListaDeCambios rotulos={rotulos.slice(0, CAMBIOS_A_LA_VISTA)} />}
+                    {rotulos.length === 0 ? <small>{notas === 0 ? 'Sin cambios' : notas === 1 ? '1 nota' : `${notas} notas`}</small> : <ListaDeCambios rotulos={rotulos.slice(0, CAMBIOS_A_LA_VISTA)} />}
                     {resto > 0 && <small>{resto} más</small>}
                   </span>
                 )}
@@ -146,7 +146,7 @@ function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, al
           {sesion.fuente && <details className="reu-fuente"><summary>Texto original pegado</summary><pre>{sesion.fuente}</pre></details>}
           <footer>
             {!particular && <button type="button" className="btn-quiet" onClick={alSeguir}><IconAgregar aria-hidden="true" />Agregar notas</button>}
-            <button type="button" className="btn-quiet" onClick={alCopiar}><IconExportar aria-hidden="true" />Copiar acta</button>
+            <button type="button" className="btn-quiet" onClick={alCopiar}><IconCopiar aria-hidden="true" />Copiar acta</button>
           </footer>
         </div>
       )}

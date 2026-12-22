@@ -456,7 +456,7 @@
   .editor-rico-herramienta kbd { font-size: var(--text-caption); }
 }
 /* Lo mismo en PC cuando el editor es angosto (17 dic, 1180 px: en
-   «Registrar reunión de estatus» el editor mide ~650 px junto a Fechas clave
+   una hoja con panel al lado el editor mide ~650 px
    y las cuatro teclas bajaban solas a una segunda fila). */
 .editor-rico-barra { container: editor-barra / inline-size; }
 @container editor-barra (max-width: 700px) {

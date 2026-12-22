@@ -144,10 +144,13 @@
 :is(.np-falta, .np-rapidas) button:active { transform: scale(var(--press-control)); }
 :is(.np-falta, .np-rapidas) button svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--np-color); }
 .np-falta button { border: 1.5px dashed var(--border-strong); }
-.np-rapidas button { background: var(--surface-2); border-color: var(--border); }
+.np-rapidas button { background: var(--boton-tono); color: var(--text); }
 .np-rapidas button:nth-child(2) { animation-delay: var(--dur-stagger); }
 .np-rapidas button:nth-child(3) { animation-delay: calc(var(--dur-stagger) * 2); }
-@media (hover: hover) { :is(.np-falta, .np-rapidas) button:hover { border-color: color-mix(in srgb, var(--np-color) 42%, var(--border)); } }
+@media (hover: hover) {
+  .np-falta button:hover { border-color: color-mix(in srgb, var(--np-color) 42%, var(--border)); }
+  .np-rapidas button:hover { background: var(--boton-tono-encima); }
+}
 .np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }
 .np-pie .btn-cta { flex: none; margin-left: auto; }
@@ -185,6 +188,8 @@
 .np-cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--space-5) var(--space-3); }
 .np-plan-de { display: flex; align-self: center; align-items: center; gap: var(--space-2); flex: 1 1 calc(var(--space-9) * 4); min-width: 0; margin: 0; font-size: var(--text-section); font-weight: 600; line-height: 1.3; }
 .np-cifra { margin: 0; }
+/* El lugar de "+5 días" queda apartado: al escribir, el nombre no cambia de renglón. */
+.np-plan-de + .np-cifra { min-width: calc(var(--space-9) * 3 + var(--space-3)); }
 .np-cifra dt { color: var(--text-soft); font-size: var(--text-caption); }
 .np-cifra dd { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-6); margin: 0; font-size: var(--text-section); font-weight: 600; line-height: 1.3; transition: color var(--dur-panel) var(--ease-std); }
 .np-cifra em { padding: 0 var(--space-2); border-radius: var(--radius-compact); font-size: var(--text-note); font-style: normal; font-weight: 600; line-height: var(--space-6); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }

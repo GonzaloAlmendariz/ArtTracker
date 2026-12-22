@@ -41,6 +41,9 @@ test('las filas muestran lo que se corre, desde dónde, y la fecha final', () =>
   assert.equal(cifrasDelPlan(plan, obra.plan, taller).corrida, 5);
   const ventana = ventanaDelPlan(filas, { hoy });
   assert.ok(filas.every((f) => f.tipo !== 'macro' || f.b < ventana.hasta));
+  // Dar por terminado algo que venció no mueve la escala bajo lo que se lee.
+  const { filas: sinRevision } = filasDelPlan(planCon('Terminamos la revisión del instrumento'), { hoy, dif: taller.dif });
+  assert.equal(ventanaDelPlan(sinRevision, { hoy, planDeHoy: obra.plan }).desde, ventana.desde);
   // Un paso se ve en su macro y tiene fila propia solo si la nota lo nombra.
   const paso = obra.base.t.find((t) => t.kind === 'micro' && t.madre && !t.hecho);
   assert.ok(!filas.some((f) => f.id === paso.id));

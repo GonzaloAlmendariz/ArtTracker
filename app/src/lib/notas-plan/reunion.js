@@ -1,6 +1,8 @@
 // La reunión de estatus sobre el plan: qué fechas tenía cada actividad en la
 // reunión anterior y qué cambió desde entonces. Sale del historial de cada
 // actividad y de lo que dijeron las notas; no se guarda nada aparte.
+import { textoPlano } from '../bitacora-format.js';
+import { lineasDeDecision } from '../decisiones.js';
 import { rangoMicro } from '../domain.js';
 import { sesionesDeEstatus } from '../reuniones.js';
 import { equipoDeLaReunion, proyectosDelRecorrido } from '../reunion-estatus.js';
@@ -63,6 +65,15 @@ export function planEntonces(data, proyectoId, sesion) {
   return salida;
 }
 
+// Lo decidido en una nota, se haya escrito con el plan al lado o antes de él.
+function decisionesDeNota(nota) {
+  const delPlan = lista(nota.plan).filter((c) => c.que === 'decision' && c.nombre).map((c) => c.nombre);
+  if (delPlan.length) return delPlan;
+  const dichas = lineasDeDecision(nota.texto).map((d) => d.texto);
+  if (dichas.length || nota.tipo !== 'decision') return dichas;
+  return [textoPlano(nota.texto).split('\n').find((l) => l.trim())?.trim()].filter(Boolean);
+}
+
 // Lo que cambió en un proyecto desde la reunión, con lo más importante
 // primero: { cambios: [{ que, nombre, de, a }], notas, fin, corrida }.
 // `cambios` se lee con `rotuloDeCambio`, como lo que guarda una nota.
@@ -79,7 +90,8 @@ export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif }) {
   }
   const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sesion || n.fecha >= sesion.fecha));
   for (const n of sesion ? notas : []) {
-    for (const c of lista(n.plan)) if (['llego', 'decision', 'riesgo', 'espera', 'pendiente'].includes(c.que)) cambios.push(c);
+    for (const c of lista(n.plan)) if (['llego', 'riesgo', 'espera', 'pendiente'].includes(c.que)) cambios.push(c);
+    for (const texto of decisionesDeNota(n)) cambios.push({ que: 'decision', texto });
   }
   const macros = lista(data?.macros).filter((m) => m.proyectoId === proyectoId && m.fin);
   const fin = Math.max(-Infinity, ...macros.map((m) => deIso(m.fin)));

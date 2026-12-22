@@ -111,7 +111,9 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   const actividad = esActividad(fila);
   const { tarde, corrida, quiza } = fila;
   const fecha = useContando(actividad ? fila.b : fila.fin ?? fila.v, { retraso, seguido });
-  const caja = (a, b) => ({ left: `${X(a)}%`, width: `${Math.max(X(b + 1) - X(a), 0.5)}%` });
+  // Lo que empezó antes de lo que se ve arranca en el borde de la pista.
+  const caja = (a, b) => ({ left: `${Math.max(X(a), 0)}%`, width: `${Math.max(X(b + 1) - Math.max(X(a), 0), 0.5)}%` });
+  const pasada = actividad && X(fila.b + 1) <= 0;
   const movida = actividad && (fila.a !== fila.a0 || fila.b !== fila.b0);
   const estira = movida && fila.a === fila.a0 && !fila.hito;
   const cola = quiza
@@ -155,7 +157,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
           <>
             <i className={`np-fantasma ${fila.hito ? 'es-hito' : ''}`} style={{ ...caja(fila.a0, fila.b0), opacity: movida && !estira ? 1 : 0 }} />
             <i className={`np-barra np-barra--${fila.tipo} es-${fila.estado} ${fila.hito ? 'es-hito' : ''} ${seArrastra ? 'se-arrastra' : ''}`}
-              style={caja(fila.a, fila.b)}
+              style={{ ...caja(fila.a, fila.b), opacity: pasada ? 0 : undefined }}
               onPointerDown={seArrastra ? (e) => acciones.arrastrar(fila, e) : undefined}
               onClick={() => acciones.elegir(fila.id)}
             />
