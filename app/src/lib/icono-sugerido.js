@@ -12,9 +12,9 @@ export const ICONO_GENERICO = 'FolderKanban';
 // El orden importa: lo más específico primero («Medios institucionales» es de
 // medios, no de una institución).
 const TEMAS = [
-  [/\b(acnur|refugiad|migra|desplazad|asilo)/, 'Tent'],
+  [/\b(acnur|refugiad|migra|desplazad|asilo)/, 'HeartHandshake'],
   [/\b(hostigamiento|acoso|violencia|genero|proteccion|seguridad|denuncia)/, 'Shield'],
-  [/\b(medios|prensa|comunicacion|noticia|periodis|radio|television)/, 'Newspaper'],
+  [/\b(medios|prensa|comunicacion|noticia|periodis|radio|television)/, 'Megaphone'],
   [/\b(acreditacion|universi|educa|escuela|colegio|docente|estudiante|aprendizaje)/, 'GraduationCap'],
   [/\b(salud|hospital|clinic|medic|nutricion|vacuna)/, 'Stethoscope'],
   [/\b(nin[oa]s?|ninez|infancia|infantil|adolescen)/, 'Baby'],

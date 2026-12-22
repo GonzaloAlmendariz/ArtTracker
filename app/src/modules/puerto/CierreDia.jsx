@@ -141,7 +141,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         {/* El proyecto primero y a la vista: su ícono, su color y su nombre. */}
         {/* Una tarea diaria sin proyecto ya lo dice su etiqueta «Diaria». */}
         {proyecto
-          ? <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
+          ? <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="cierre-tarea-proyecto" />
           : tarea.tipo !== 'fija' && <span className="cierre-tarea-sin-proyecto">Sin proyecto</span>}
         <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={{ compromiso: 'Abrir la nota en la bitácora', fija: 'Editar las tareas diarias' }[tarea.tipo] ?? 'Abrir en el Plan'}>
           {tarea.titulo}
@@ -526,7 +526,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                     <ul>
                       {proximas.map((entrega) => (
                         <li key={entrega.id} style={entrega.proyecto.color ? { '--p-color': colorPintado(entrega.proyecto.color) } : undefined}>
-                          <ProyectoIdentidad proyecto={entrega.proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
+                          <ProyectoIdentidad proyecto={entrega.proyecto} size="micro" mostrarCodigo={false} className="cierre-tarea-proyecto" />
                           <span className="cierre-proximas-nombre">
                             <IconEntregable aria-hidden="true" />
                             {entrega.nombre}

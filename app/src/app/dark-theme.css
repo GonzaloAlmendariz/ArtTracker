@@ -170,11 +170,8 @@
 /* Ícono de proyecto: el color del proyecto sobre fondo oscuro no llega a
    3:1 (contraste no textual); se aclara con la tinta del tema. */
 :root[data-theme="dark"] .icono-proyecto {
-  background: color-mix(in srgb, var(--p-color) 16%, var(--surface-paper));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-color) 28%, transparent);
   color: color-mix(in srgb, var(--p-color) 55%, var(--ink));
 }
-:root[data-theme="dark"] .icono-proyecto.es-solo { background: none; box-shadow: none; }
 
 /* Interruptor apagado en oscuro: la perilla salía del color de la superficie
    y el riel al 30 %, así que no se distinguía si estaba apagado o ausente. */
@@ -224,12 +221,16 @@
    relativo (oklch from); sin soporte queda la mezcla de arriba. */
 @supports (color: oklch(from red l c h)) {
   :root[data-theme="dark"] .icono-proyecto {
-    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 16%, var(--surface-paper));
-    box-shadow: inset 0 0 0 1px oklch(from var(--p-color) 0.72 c h / 30%);
-    color: oklch(from var(--p-color) 0.8 calc(c * 1.25) h);
+    color: oklch(from var(--p-color) 0.73 c h);
   }
-  :root[data-theme="dark"] .icono-proyecto.es-solo { background: none; box-shadow: none; }
-  :root[data-theme="dark"] .icono-proyecto.es-punto::after { background: oklch(from var(--p-color) 0.74 calc(c * 1.2) h); }
+  :root[data-theme="dark"] .icono-proyecto.en-caja {
+    background: color-mix(in oklab, oklch(from var(--p-color) 0.62 c h) 18%, var(--surface-paper));
+    box-shadow: inset 0 0 0 1px oklch(from var(--p-color) 0.72 c h / 30%);
+  }
+  :root[data-theme="dark"] .icono-proyecto.es-punto::after,
+  :root[data-theme="dark"] .pers-swatch,
+  :root[data-theme="dark"] .pers-punto { background: oklch(from var(--p-color) 0.73 c h); }
+  :root[data-theme="dark"] .pers-icono.is-activo { color: oklch(from var(--p-color) 0.73 c h); }
   :root[data-theme="dark"] .gantt-row.is-etapa .gantt-label-text,
   :root[data-theme="dark"] .gantt-stage-meta,
   :root[data-theme="dark"] .gantt-project-range > span,

@@ -1,17 +1,19 @@
 // Color de proyecto al pintar (identidad 1.3, D25). El hex guardado en los
-// datos no cambia: es dato y se edita en la Ficha. Al pintar se usa su tono
-// apagado, de la misma familia y con menos croma, para que el color del
-// proyecto acompañe (punto, icono, barra) sin competir con el Petróleo.
+// datos no cambia: es dato y se edita en la Ficha. Al pintar se usa un tono de
+// la misma familia, profundo y firme, que se distingue de los demás proyectos
+// sin competir con el Petróleo. Violeta, azul y terracota son los del prototipo
+// de Notas que eligió el dueño (22 dic); el resto sigue la misma medida.
+// En oscuro se aclaran en dark-theme.css.
 const TONOS_PINTADOS = Object.freeze({
   '#134E4A': '#134E4A', // petróleo: ya es calmo
-  '#0E7490': '#3A7186', // marea
-  '#2563EB': '#3B6FB6', // azul carta
-  '#4338CA': '#5257A6', // índigo
-  '#7C3AED': '#6E5AA8', // violeta
-  '#86198F': '#8A4A86', // mora
-  '#A16207': '#8F6C2F', // ámbar
-  '#C2410C': '#A45A3C', // terracota
-  '#4D7C0F': '#5D7A3A', // oliva
+  '#0E7490': '#1F6A84', // marea
+  '#2563EB': '#3A5E9E', // azul carta
+  '#4338CA': '#4A48A0', // índigo
+  '#7C3AED': '#6A4F9C', // violeta
+  '#86198F': '#8A3F85', // mora
+  '#A16207': '#8C6212', // ámbar
+  '#C2410C': '#A9502E', // terracota
+  '#4D7C0F': '#4F702A', // oliva
   '#475569': '#55606E', // pizarra
   '#6B7280': '#6E737B', // niebla
 });

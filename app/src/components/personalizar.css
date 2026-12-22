@@ -2,6 +2,7 @@
 .pers-titulo { margin-bottom: var(--space-1); }
 .pers-colores { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .pers-swatch {
+  background: var(--p-color);
   width: var(--icon-large); height: var(--icon-large);
   border-radius: 50%;
   border: 1px solid rgba(255,255,255,.55);
@@ -33,8 +34,8 @@
 .pers-icono:hover { background: var(--primary-soft); color: var(--primary); transform: scale(1.08); }
 .pers-icono.is-activo {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--p-color);
   box-shadow: 0 0 0 1.5px var(--primary-border);
 }
-.pers-punto { width: var(--indicator-node); height: var(--indicator-node); border-radius: var(--radius-compact); }
+.pers-punto { background: var(--p-color); width: var(--indicator-node); height: var(--indicator-node); border-radius: var(--radius-compact); }
 .pers-vacio { font-size: var(--text-note); color: var(--ink-tertiary); padding: var(--space-1) 2px; }

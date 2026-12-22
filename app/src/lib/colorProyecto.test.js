@@ -7,9 +7,9 @@ test('cada tono de la paleta asignable tiene su tono pintado', () => {
   for (const { hex } of PALETA_ASIGNABLE) assert.ok(TONOS_PINTADOS[hex], hex);
 });
 
-test('el color guardado se pinta apagado sin importar mayúsculas', () => {
-  assert.equal(colorPintado('#2563EB'), '#3B6FB6');
-  assert.equal(colorPintado('#2563eb'), '#3B6FB6');
+test('el color guardado se pinta en su tono sin importar mayúsculas', () => {
+  assert.equal(colorPintado('#2563EB'), '#3A5E9E');
+  assert.equal(colorPintado('#2563eb'), '#3A5E9E');
 });
 
 test('lo que no es un hex pasa tal cual', () => {

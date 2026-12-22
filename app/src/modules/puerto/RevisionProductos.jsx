@@ -115,7 +115,7 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   return (
     <li className="revision-fila" data-grupo={grupo}>
       <div className="revision-fila-cabeza">
-        <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="revision-fila-proyecto" />
+        <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="revision-fila-proyecto" />
         {(item.clase === 'cliente' || ciclo.ronda > 1) && (
           <span className="revision-fila-marcas">
             {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}

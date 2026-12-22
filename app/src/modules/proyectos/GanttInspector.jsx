@@ -1,3 +1,4 @@
+import { colorPintado } from '../../lib/colorProyecto.js';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
@@ -56,7 +57,7 @@ export default function GanttInspector({
     <ReadInspector
       className="gantt-inspector"
       ariaLabel={`Detalle de ${detalle.nombre}`}
-      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{tipo}</span>}
+      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: colorPintado(proyecto.color) }} />{tipo}</span>}
       title={detalle.nombre}
       lead={detalle.inicio ? <p className={`gantt-inspector-fecha${fueraDeFecha ? ' is-vencida' : ''}`}>
         <IconCalendario aria-hidden="true" />
