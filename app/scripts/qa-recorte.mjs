@@ -48,7 +48,8 @@ function medir() {
     return false;
   };
   const piezas = [...cuerpo.querySelectorAll('button, a, input, select, textarea, h1, h2, h3, h4, p, li, td, th, strong, span')]
-    .filter((n) => n.getBoundingClientRect().width > 1 && !oculto(n));
+    // La tabla de un gráfico para lectores de pantalla no ocupa sitio.
+    .filter((n) => n.getBoundingClientRect().width > 1 && !oculto(n) && !n.closest('.sr-only, .visually-hidden'));
   const fuera = piezas
     .filter((n) => n.getBoundingClientRect().top >= limite - 1 && !alcanzable(n))
     .map((n) => `${n.tagName.toLowerCase()}${n.className ? `.${String(n.className).split(' ')[0]}` : ''} «${(n.innerText || n.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)}»`);

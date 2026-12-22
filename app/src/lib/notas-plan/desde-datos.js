@@ -137,7 +137,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
   ].map((x) => String(x ?? '').trim()).filter((x) => x.length > 1 && !nuestros.has(nor(x))))];
 
   return {
-    id: proyecto.id, n: proyecto.nombre, c: proyecto.codigo || proyecto.nombre, fuera, personas,
+    id: proyecto.id, n: proyecto.nombre, c: proyecto.codigo || proyecto.nombre, fuera, personas, cliente: String(proyecto.cliente ?? '').trim(),
     alias: aliasDe(proyecto, lista(data.proyectos).filter(proyectoOperativo)),
     t: t.filter((x) => !x.hecho || x.b > hoy - DIAS_DE_LO_HECHO),
     e,

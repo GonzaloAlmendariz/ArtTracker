@@ -65,9 +65,15 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     const quietas = tecleando ? lector.piezas(plan, visto, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid })) : enTexto;
     capsulas.push(...enTexto.filter((x) => x.k === 'per' || x.k === 'act'));
     for (const x of quietas) if ((x.k === 'fec' || x.k === 'dur') && capsulas.every((y) => separadoDe(x, y))) capsulas.push(x);
+    // La oración entera, con su porqué, sin el proyecto que la encabeza.
+    const oracionEn = (c) => {
+      const [desde, hasta] = fraseEn(texto, c);
+      const cab = capsulas.find((y) => y.k === 'cab' && y.i >= desde && y.i + y.l <= c);
+      return texto.slice(cab ? cab.i + cab.l : desde, hasta).replace(/^[\s:\-–*•]+|[\s.;]+$/g, '');
+    };
     let n = 0;
     const agregar = (x) => {
-      lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
+      lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
       n += 1;
     };
     for (const x of lector.leer(plan, visto, plan, g.i)) {

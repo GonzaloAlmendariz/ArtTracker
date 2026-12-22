@@ -57,7 +57,7 @@
 .pegar-anotar > * { min-width: 0; }
 .pegar-anotar-dato strong { overflow-wrap: anywhere; }
 @media (max-width: 767px) {
-  /* En el teléfono, como Escribir nota: hoja entera y el texto la llena. */
+  /* En el teléfono: hoja entera y el texto la llena. */
   dialog.astryx-dialog:modal:has(.pegar-anotar-texto) { height: 94dvh; }
   .pegar-anotar-texto { min-height: max(calc(var(--space-8) * 5), calc(94dvh - 25rem)); }
   /* El subtítulo repite la ayuda que ya va bajo el texto. */
@@ -66,59 +66,8 @@
   .pegar-anotar .dialog-actions { flex-wrap: wrap; }
   .pegar-anotar .dialog-actions .dialog-actions-espacio { display: none; }
 }
-/* Escribir nota: fecha y proyecto en una fila bajo el texto. */
-.escribir-nota-datos { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--space-3); align-items: end; }
-@media (max-width: 767px) { .escribir-nota-datos { grid-template-columns: minmax(0, 1fr); } }
-/* Lo que hace la escritura inteligente, dicho antes de escribir (12 dic). */
-.escribir-nota-ayuda {
-  display: flex; align-items: flex-start; gap: var(--space-2);
-  margin: calc(var(--space-1) * -1) 0 0;
-  color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45;
-}
-.escribir-nota-ayuda svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); margin-top: 1px; color: var(--brand-primary); }
 .pegar-anotar-texto::placeholder { color: var(--text-faint); }
 .pegar-anotar-texto { padding: var(--space-3) var(--space-3); border-radius: var(--radius-control); }
-.escribir-nota-datos select.input,
-/* Y el proyecto de «Pegar correo o notas», que medía 28 bajo un cuadro de
-   texto de 15 px (en «Escribir nota» ya medía 32). */
+/* El proyecto de "Pegar correo o notas", que medía 28 bajo un cuadro de
+   texto de 15 px. */
 .pegar-anotar .field > select.input { height: var(--h-control-standard); }
-/* Escribir nota con el editor con formato (17 dic): lienzo amplio que se
-   ajusta al alto de la pantalla, y debajo «Proyecto», a dónde irá cada parte
-   y cuánto se lleva escrito. */
-.escribir-nota-editor { display: grid; gap: var(--space-2); min-width: 0; }
-.escribir-nota-editor .editor-rico-superficie {
-  min-height: clamp(calc(var(--row-tall) * 3), 34vh, calc(var(--row-tall) * 7));
-  max-height: 52vh;
-}
-.escribir-nota-pie {
-  display: flex; align-items: center; gap: var(--space-2) var(--space-3);
-  min-width: 0; font-size: var(--text-caption); color: var(--text-soft);
-}
-.escribir-nota-pie > :first-child { flex: none; }
-.escribir-nota-destinos { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
-.escribir-nota-destino {
-  display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%;
-  padding: 2px var(--space-2); border-radius: var(--radius-pill);
-  background: var(--surface-subtle); border: 1px solid var(--border);
-  color: var(--text); font-weight: 500; line-height: 1.4;
-}
-.escribir-nota-destino.is-falta { background: var(--warn-bg); border-color: transparent; color: var(--warn-fg); }
-.escribir-nota-cuenta { flex: none; color: var(--text-faint); }
-@media (max-width: 767px) {
-  /* «Escribir nota» en el teléfono ocupa la hoja entera y el lienzo crece
-     hasta llenarla: se escribe como en Notas de iOS, no en una cajita. */
-  dialog.astryx-dialog:modal:has(.escribir-nota-editor) { height: 94dvh; }
-  /* El subtítulo lo dice el pie («Pone un encabezado…»); aquí cede su lugar. */
-  dialog.astryx-dialog:modal:has(.escribir-nota-editor) .app-dialog-header .astryx-text[data-color="secondary"] { display: none; }
-  .escribir-nota-editor .editor-rico-superficie { min-height: max(calc(var(--row-tall) * 4), calc(94dvh - 21rem)); max-height: none; }
-  /* «Proyecto» y la cuenta arriba; a dónde irá, debajo y a todo el ancho. */
-  .escribir-nota-pie { flex-wrap: wrap; }
-  .escribir-nota-cuenta { margin-left: auto; }
-  .escribir-nota-destinos { order: 3; flex-basis: 100%; }
-  /* La explicación larga queda para la pantalla grande. */
-  .pegar-anotar .escribir-nota-ayuda { display: none; }
-}
-/* PC ancho: el lienzo medía ~1000 px y cada renglón pasaba de 130 letras.
-   El texto queda en la misma medida de lectura que la Bitácora donde termina. */
-/* Con relleno a la derecha y no con max-width: todo el lienzo sigue tomando el clic. */
-.escribir-nota-editor .ProseMirror { padding-inline-end: max(var(--space-3), calc(100% - 54rem)); }

@@ -151,6 +151,12 @@ export function crearBuscador() {
           break;
         h.l += sigue[0].length;
       }
+      // Y lo que va delante: "el trabajo de campo".
+      const antes = z.slice(0, h.i).match(new RegExp(`\\b([a-zñ]{4,})${UNION}\\s+$`));
+      if (antes && h.x.raices.has(raizDe(antes[1])) && !formas(antes[1]).some((f) => /[pfa]/.test(f.t) && !f.n)) {
+        h.l += h.i - antes.index;
+        h.i = antes.index;
+      }
       h.dichas = enTexto.reduce((n, r) => n + (h.x.raices.has(r) ? 1 : h.x.deLaMacro.has(r) ? 0.6 : 0), 0);
       h.turno = turno(h.x.t, hoy);
     }

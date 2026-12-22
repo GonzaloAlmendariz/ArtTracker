@@ -55,7 +55,7 @@ test('los proyectos del panel: fijados primero, luego activos, con tope y el abi
 });
 
 test('Escribir nota abre el editor de la Bitácora, como la paleta', () => {
-  assert.match(RUTA_ESCRIBIR_NOTA, /^\/gestion-area\/bitacora\?.*escribir=1/);
+  assert.match(RUTA_ESCRIBIR_NOTA, /^\/gestion-area\/bitacora\?modo=escribir$/);
 });
 
 test('cambiar de proyecto: el abierto aparte y el que se acaba de dejar, primero', () => {

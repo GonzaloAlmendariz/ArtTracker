@@ -1,0 +1,82 @@
+// Cómo se dice lo que cambió: un icono, qué y el dato nuevo. Lo usan la nota
+// que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
+import {
+  IconAyuda, IconHecha, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconTeclaPersona,
+} from '../../../lib/icons.js';
+import { corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
+
+export const ICONO_DE_TIPO = {
+  quiza: IconAyuda, cambia: IconSecCalendario, mover: IconSecCalendario, fin: IconSecCalendario, ini: IconSecCalendario,
+  sigue: IconSecEsperas, espera: IconSecEsperas, pend: IconSeleccionar, dec: IconSecDecisiones, resp: IconTeclaPersona,
+  hecho: IconHecha, hechop: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, solo: null,
+};
+
+// El color de lo que cambia: el del proyecto, salvo lo que espera, lo que tiene
+// un problema y lo que terminó.
+const TONO = {
+  sobre: 'var(--text-faint)', sigue: 'var(--warn)', quiza: 'var(--warn)', espera: 'var(--warn)', riesgo: 'var(--danger)',
+  llego: 'var(--success)', hecho: 'var(--success)', hechop: 'var(--success)', sinriesgo: 'var(--success)',
+};
+export const tonoDe = (op) => TONO[op] ?? 'var(--np-color)';
+
+const Paso = ({ de, a }) => <>{de && <s>{de}</s>} <b>{a}</b></>;
+const juntos = (r) => [].concat(r ?? []).filter(Boolean).join(' y ');
+
+// Lo que leyó la nota mientras se escribe.
+export function rotuloDeLectura(op, plan, base) {
+  const t = op.t && plan.t.find((x) => x.id === op.t);
+  const antes = op.t && base.t.find((x) => x.id === op.t);
+  const suelto = (p) => op.id && [...p.e, ...p.p].find((x) => x.id === op.id);
+  const Icono = ICONO_DE_TIPO[op.o];
+  switch (op.o) {
+    case 'fin': case 'mover': return t && antes ? { Icono, que: t.n, dato: <Paso de={t.b !== antes.b ? corta(antes.b) : ''} a={corta(t.b)} /> } : null;
+    case 'ini': return t ? { Icono, que: t.n, dato: <b>desde el {corta(t.a)}</b> } : null;
+    case 'quiza': return t ? { Icono, que: t.n, dato: t.quiza ? <b>{corta(t.quiza)}?</b> : null } : null;
+    case 'hecho': return t ? { Icono, que: t.n, dato: <b>Terminado</b> } : null;
+    case 'riesgo': return t ? { Icono, que: t.n, dato: <b>Problema</b> } : null;
+    case 'sinriesgo': return t ? { Icono, que: t.n, dato: <b>Resuelto</b> } : null;
+    case 'resp': return t ? { Icono, que: t.n, dato: <b>{juntos(op.r)}</b> } : null;
+    case 'espera': return { Icono, que: op.q || 'En espera', dato: op.v ? <b>{corta(op.v)}</b> : null };
+    case 'llego': return suelto(base) ? { Icono, que: suelto(base).n, dato: <b>Recibido</b> } : null;
+    case 'hechop': return suelto(base) ? { Icono, que: suelto(base).n, dato: <b>Terminado</b> } : null;
+    case 'cambia': return suelto(plan)?.v ? { Icono, que: suelto(plan).n, dato: <Paso de={suelto(base)?.v ? corta(suelto(base).v) : ''} a={corta(suelto(plan).v)} /> } : null;
+    case 'pend': return { Icono, que: op.q || 'Pendiente', dato: op.v ? <b>{corta(op.v)}</b> : null };
+    case 'dec': return { Icono, que: 'Decisión', dato: null };
+    default: return null;
+  }
+}
+
+// Lo que quedó guardado con la nota (lib/plan-de-nota.js).
+const dia = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '') ? deIso(iso) : null);
+const enCorto = (iso) => (dia(iso) == null ? iso ?? '' : corta(dia(iso)));
+export function rotuloDeCambio(c, { sinNombre = false } = {}) {
+  const que = sinNombre ? '' : c.nombre ?? '';
+  switch (c.que) {
+    case 'fecha': return { Icono: IconSecCalendario, que, dato: <Paso de={enCorto(c.de)} a={enCorto(c.a)} /> };
+    case 'inicio': return { Icono: IconSecCalendario, que: que || 'Inicio', dato: <Paso de={enCorto(c.de)} a={enCorto(c.a)} /> };
+    case 'empezo': return { Icono: IconSecCalendario, que, dato: <b>En marcha</b> };
+    case 'hecha': return { Icono: IconHecha, que, dato: <b>Terminado</b> };
+    case 'responsable': return { Icono: IconTeclaPersona, que, dato: <b>{c.a}</b> };
+    case 'riesgo': return { Icono: IconRiesgo, que, dato: <b>Problema</b> };
+    case 'sin_riesgo': return { Icono: IconHecha, que, dato: <b>Resuelto</b> };
+    case 'quizas': return { Icono: IconAyuda, que, dato: c.a ? <b>{enCorto(c.a)}?</b> : null };
+    case 'espera': return { Icono: IconSecEsperas, que: que || 'En espera', dato: c.a ? <b>{enCorto(c.a)}</b> : null };
+    case 'llego': return { Icono: IconHecha, que, dato: <b>Recibido</b> };
+    case 'pendiente': return { Icono: IconSeleccionar, que: que || 'Pendiente', dato: c.a ? <b>{enCorto(c.a)}</b> : null };
+    case 'decision': return { Icono: IconSecDecisiones, que: 'Decisión', dato: null };
+    default: return null;
+  }
+}
+
+export function ListaDeCambios({ rotulos }) {
+  if (!rotulos.length) return null;
+  return (
+    <ul className="np-cambios">
+      {rotulos.map(({ Icono, que, dato, clave }, i) => (
+        <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}</span></li>
+      ))}
+    </ul>
+  );
+}
+
+export const conSigno = (k) => `${k > 0 ? '+' : '−'}${enDias(k)}`;

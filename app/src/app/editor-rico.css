@@ -76,6 +76,17 @@
   padding: var(--space-3);
 }
 
+/* Sin barra de formato: el marco lo pone la tarjeta que lo contiene. */
+.editor-rico.is-sin-barra {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.editor-rico.is-sin-barra:focus-within { box-shadow: none; }
+.editor-rico.is-sin-barra .editor-rico-lienzo { overflow: visible; }
+
 /* En el acta de la reunión la nota es un tramo del documento, no un campo de
    formulario: el marco lo pone la banda del proyecto. Y la barra de formato de
    cada tramo se atenúa hasta que se escribe en él, para que al recorrer el acta

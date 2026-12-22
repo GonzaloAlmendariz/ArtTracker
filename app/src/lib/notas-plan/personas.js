@@ -61,6 +61,9 @@ export function crearPersonas({ equipo, yo }) {
     };
     for (const x of nuestras) pon(x.n, x.re, true);
     for (const n of p.fuera) pon(n, reDe(n), false);
+    // "El cliente", sin decir cuál, es el del proyecto.
+    for (const m of z.matchAll(/(?<=(?<![a-zñ])(?:el|al|del|nuestro)\s+)cliente(?![a-zñ])/g))
+      r.push({ n: p.cliente || 'Cliente', i: m.index, l: 7, eq: false, x: 'cliente' });
     if (yo) for (const m of z.matchAll(/\byo\b/g)) r.push({ n: yo, i: m.index, l: 2, eq: true, yo: 1, x: 'yo' });
     r.sort((a, b) => a.i - b.i || b.l - a.l);
     return r.filter((q, k) => !r.slice(0, k).some((o) => q.i < o.i + o.l));

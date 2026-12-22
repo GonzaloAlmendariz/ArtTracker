@@ -12,7 +12,7 @@ export const MODOS = {
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
   '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
+  '/gestion-area/bitacora': ['?modo=diario', '?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
 };
 
 export function rutas(proyectoId, filtro = '') {
@@ -38,23 +38,25 @@ export function rutas(proyectoId, filtro = '') {
 const ESCENARIOS = [
   {
     // Vista explícita: la app recuerda la última vista de cada sección (U7).
-    ruta: '/gestion-area/bitacora?modo=diario',
+    ruta: '/gestion-area/bitacora?modo=escribir',
     toca: ['/gestion-area/bitacora', '/gestion-area/decisiones'],
     async *pasos(pagina) {
-      // «Escribir nota» (17 dic 2026): el editor con formato; lo decidido se
-      // escribe como «Decisión: …» y la nota se guarda tal cual.
-      await pagina.getByRole('button', { name: /Escribir nota/ }).first().click({ timeout: 5000 });
-      const dialogo = pagina.locator('dialog[open]').last();
-      await dialogo.locator('.ProseMirror').click();
-      await pagina.keyboard.type('Estado: piloto cerrado en dos distritos, sin incidencias mayores.');
+      // Escribir (22 dic 2026): la nota con el plan al lado. Se mide con lo
+      // leído a la vista y, guardada, con las notas de una actividad abiertas.
+      const hoja = pagina.locator('.np-hoja');
+      await hoja.locator('.ProseMirror').click({ timeout: 5000 });
+      await pagina.keyboard.type('El trabajo de campo se atrasa cinco días porque falta la autorización.', { delay: 3 });
       await pagina.keyboard.press('Enter');
-      await pagina.keyboard.type('Decisión: ampliar el piloto a tres distritos; la lleva Carla.');
-      await dialogo.locator('select').first().selectOption({ index: 1 });
-      await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
-      await pagina.waitForTimeout(400);
-      const listo = pagina.getByRole('button', { name: 'Listo, sin sugerencias' });
-      if (await listo.count()) await listo.first().click();
-      await pagina.waitForTimeout(500);
+      await pagina.keyboard.type('Carla prepara la guía de campo para el viernes.', { delay: 3 });
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('Decisión: ampliar el piloto a tres distritos.', { delay: 3 });
+      await pagina.waitForTimeout(1200);
+      yield '/gestion-area/bitacora · nota con cambios en el plan';
+      await hoja.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
+      await pagina.waitForTimeout(1200);
+      await pagina.locator('.np-fila--macro', { hasText: 'Trabajo de campo' }).locator('.np-fila-toque').click({ position: { x: 24, y: 12 }, timeout: 5000 });
+      await pagina.waitForTimeout(900);
+      yield '/gestion-area/bitacora · notas que movieron una actividad';
       await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/decisiones');
       await pagina.locator('.decisiones-tabla').waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);

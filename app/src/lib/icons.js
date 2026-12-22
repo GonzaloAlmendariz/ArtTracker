@@ -215,4 +215,7 @@ export {
   AtSign as IconTeclaPersona,
   DollarSign as IconTeclaFecha,
   Hash as IconTeclaPlan,
+  // Notas › Escribir: gente de fuera y una frase que no cambia el plan.
+  Building2 as IconEntidad,
+  Type as IconSoloTexto,
 } from 'lucide-react';

@@ -127,6 +127,7 @@ function medir() {
   const EXCLUIR = [
     '[aria-hidden="true"]', '.sr-only', '.visually-hidden',
     '.anillo-centro', // la cifra va centrada dentro del anillo
+    '.np-fila-toque', // el botón que cubre su fila del plan; va debajo de lo que se lee
     '.gantt-hoy', '.cal-ahora', // líneas de «hoy» que cruzan la grilla
   ].join(',');
   const APILABLES = '.avatar'; // pilas de avatares: se solapan entre sí, no con el resto
@@ -333,6 +334,9 @@ function medir() {
   // 3. Texto estrujado: una columna tan angosta que la frase cae palabra por
   // palabra (tres líneas o más con menos de 14 caracteres por línea).
   for (const n of raiz.querySelectorAll('*')) {
+    // En lo que se escribe, las palabras reconocidas van en su propia caja y lo
+    // que queda suelto parecería una columna angosta.
+    if (n.closest('.ProseMirror')) continue;
     if (n.closest(EXCLUIR) || !esHojaDeTexto(n) || oculto(n) || !recorte(n)) continue;
     // Solo el texto propio: una cifra apilada sobre su etiqueta no es un corte.
     const nodos = [...n.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim());

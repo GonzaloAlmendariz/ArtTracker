@@ -2,6 +2,7 @@
 // escribió, los cambios del plan que se vieron correr al lado (con la frase
 // como motivo, dueño, 22 dic: "Basta la frase escrita") y, junto a la nota, qué
 // cambió. Devuelve los pedidos para `aplicarLote`; no guarda nada por su cuenta.
+import { may } from './palabras.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
 import { aIso } from './dias.js';
@@ -61,6 +62,10 @@ function macroDePendiente(plan, lecturas, x) {
   return candidatas.find((t) => t && !t.hecho) ?? null;
 }
 
+// El motivo es la oración completa ("se atrasa cinco días porque falta la
+// autorización"); si no cabe, la parte que dice el cambio.
+const porqueDe = (x, tope = 200) => may(enUnaLinea((x?.oracion ?? '').length <= tope ? x?.oracion : x?.frase, tope));
+
 // Los pedidos de un proyecto, con la frase de la que sale cada uno.
 function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
   const { base } = taller.de(pid);
@@ -69,8 +74,12 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
   const origen = { entradaId: { $creado: indiceNota } };
   const pedidos = [];
   const cambios = [];
-  const pide = (op, args, nombre) => pedidos.push({ op, args, nombre });
-  const fraseDe = (n) => enUnaLinea(lecturas[n]?.frase, 300);
+  const pide = (op, args, nombre) => {
+    const pedido = { op, args, nombre };
+    pedidos.push(pedido);
+    return pedido;
+  };
+  const fraseDe = (n) => porqueDe(lecturas[n], 300);
   const anota = (que, t, n, mas = {}) => cambios.push({
     que, ...(t?.kind ? { kind: t.kind, id: t.ref } : t?.tipo === 'insumo' ? { kind: 'insumo', id: t.ref } : t?.tipo === 'micro' ? { kind: 'micro', id: t.ref } : {}),
     ...(t?.n ? { nombre: t.n } : {}), ...mas, frase: fraseDe(n),
@@ -79,7 +88,7 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
   for (const t of plan.t) {
     const movida = [...t.h].reverse().find((h) => h.de);
     if (movida && (t.a !== t.a0 || t.b !== t.b0)) {
-      const motivo = enUnaLinea(lecturas[movida.n]?.frase);
+      const motivo = porqueDe(lecturas[movida.n]);
       const donde = t.kind === 'micro' ? { fecha: aIso(t.a) } : { ...(t.a !== t.a0 ? { inicio: aIso(t.a) } : {}), ...(t.b !== t.b0 ? { fin: aIso(t.b) } : {}) };
       pide('actividad.mover', { tipo: t.kind, id: t.ref, ...donde, ...(motivo ? { motivo } : {}), origen }, t.n);
       const soloInicio = t.b === t.b0;
@@ -91,7 +100,7 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
     if (otra && t.r !== t.r0) {
       const responsableIds = t.rs.map((n) => ids.get(n)).filter(Boolean);
       if (responsableIds.length) {
-        pide('actividad.asignar', { tipo: t.kind, id: t.ref, responsableIds, motivo: enUnaLinea(lecturas[otra.n]?.frase), origen }, t.n);
+        pide('actividad.asignar', { tipo: t.kind, id: t.ref, responsableIds, motivo: porqueDe(lecturas[otra.n]), origen }, t.n);
         anota('responsable', t, otra.n, { ...(t.r0 ? { de: t.r0 } : {}), a: t.rs.join(', ') });
       }
     }
@@ -118,18 +127,18 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
     } else if (op.o === 'cambia' && suelto && op.v && op.v !== suelto.v) {
       const dia = aIso(op.v);
       if (suelto.tipo === 'insumo') pide('insumo.reprogramar', { proyectoId: pid, insumoId: suelto.ref, esperadoPara: dia }, suelto.n);
-      else if (suelto.tipo === 'micro') pide('actividad.mover', { tipo: 'micro', id: suelto.ref, fecha: dia, motivo: enUnaLinea(x.frase), origen }, suelto.n);
+      else if (suelto.tipo === 'micro') pide('actividad.mover', { tipo: 'micro', id: suelto.ref, fecha: dia, motivo: porqueDe(x), origen }, suelto.n);
       else pide('espera.registrar', { tipo: suelto.kind, id: suelto.ref, de: suelto.deQuien, que: enUnaLinea(suelto.n, 160), hasta: dia }, suelto.n);
       anota('fecha', suelto, n, { ...(suelto.v ? { de: aIso(suelto.v) } : {}), a: dia });
     } else if (op.o === 'espera') {
-      pide('insumo.registrar', { proyectoId: pid, nombre: enUnaLinea(op.q), ...(op.de ? { de: op.de.slice(0, 80) } : {}), ...(op.v ? { esperadoPara: aIso(op.v) } : {}) }, op.q);
-      anota('espera', { n: op.q }, n, { ...(op.de ? { de: op.de } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+      const nuevo = pide('insumo.registrar', { proyectoId: pid, nombre: enUnaLinea(op.q), ...(op.de ? { de: op.de.slice(0, 80) } : {}), ...(op.v ? { esperadoPara: aIso(op.v) } : {}) }, op.q);
+      anota('espera', { n: op.q }, n, { nuevo, ...(op.de ? { de: op.de } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
     } else if (op.o === 'pend') {
       const quienes = [].concat(op.r).filter(Boolean);
       const responsableIds = quienes.map((q) => ids.get(q)).filter(Boolean);
       const macro = op.v && macroDePendiente(plan, lecturas, x);
-      if (macro) pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
-      anota('pendiente', { n: op.q }, n, { ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+      const nuevo = macro && pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
+      anota('pendiente', { n: op.q }, n, { nuevo, ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
     } else if (op.o === 'dec') anota('decision', { n: op.q }, n);
     else if (op.o === 'riesgo' && t) anota('riesgo', t, n);
     else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);
@@ -179,6 +188,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy }) {
         const limpio = { op: p.op, args: p.args };
         const prueba = aplicarLote(ensayo.datos, [{ ...limpio, args: conIds(p.args, ensayo.resultados) }], CTX);
         if (!prueba.ok) { quedan.push({ ...p, codigo: prueba.codigo, motivo: prueba.errores?.join('; ') ?? '' }); continue; }
+        p.indice = pedidos.length;
         pedidos.push(limpio);
         ensayo = { ...ensayo, datos: prueba.datos };
         avanza = true;
@@ -188,7 +198,10 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy }) {
     fuera.push(...faltan.map(({ op, args, nombre, motivo, codigo }) => ({ op, id: args.id ?? null, tipo: args.tipo ?? null, nombre, motivo, codigo })));
     const noEntraron = (c) => faltan.some((f) => f.args.id && f.args.id === c.id && f.args.tipo === c.kind
       && ({ hecha: 'actividad.marcar_hecha', fecha: 'actividad.mover', inicio: 'actividad.mover', responsable: 'actividad.asignar', empezo: 'actividad.cambiar_estado' })[c.que] === f.op);
-    const plan = cambios.map((c) => (noEntraron(c) ? { ...c, que: 'nombrada' } : c)).slice(0, MAX_CAMBIOS_DE_NOTA);
+    // Lo que la nota crea queda unido a ella por su id, que todavía no existe.
+    const conSuId = ({ nuevo, ...c }) => (nuevo?.indice == null ? c
+      : { ...c, kind: nuevo.op === 'micro.crear' ? 'micro' : 'insumo', id: { $creado: nuevo.indice } });
+    const plan = cambios.map((c) => conSuId(noEntraron(c) ? { ...c, que: 'nombrada' } : c)).slice(0, MAX_CAMBIOS_DE_NOTA);
     if (plan.length) pedidos.push({ op: 'nota.anotar_plan', args: { entradaId: { $creado: i }, plan } });
   });
   return { pedidos, notas: notas.map(({ lecturas: _l, ...n }) => n), fuera };
