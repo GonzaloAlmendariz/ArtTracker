@@ -87,7 +87,7 @@ export function herramientasDelPanel({ conPersonas = false } = {}) {
 }
 
 // Ruta de «Escribir nota»: la misma que usa la paleta (⌘K).
-export const RUTA_ESCRIBIR_NOTA = '/gestion-area/bitacora?modo=diario&escribir=1';
+export const RUTA_ESCRIBIR_NOTA = '/gestion-area/bitacora?modo=escribir';
 
 // Panel más completo (dueño, 13 dic 2026: «el panel lateral puede tener más
 // elementos»). Como el cajón de FlowTracker: arriba dos cifras que se leen

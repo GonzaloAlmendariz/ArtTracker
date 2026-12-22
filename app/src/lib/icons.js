@@ -100,6 +100,8 @@ export {
   Minus as IconSeparador,
   RemoveFormatting as IconLimpiarFormato,
   Undo2 as IconDeshacer,
+  // Volver a ver cómo se movió el plan.
+  RotateCcw as IconVolverAVer,
   Redo2 as IconRehacer,
   SunMoon as IconTema,
   // Secciones de cada módulo en el riel en C (D23). Un glifo por destino.
@@ -221,4 +223,7 @@ export {
   AtSign as IconTeclaPersona,
   DollarSign as IconTeclaFecha,
   Hash as IconTeclaPlan,
+  // Notas › Escribir: gente de fuera y una frase que no cambia el plan.
+  Building2 as IconEntidad,
+  Type as IconSoloTexto,
 } from 'lucide-react';

@@ -24,7 +24,7 @@ import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
 import RevisarEntrada from './RevisarEntrada.jsx';
 import PegarYAnotar from '../../components/PegarYAnotar.jsx';
-import EscribirNota from '../../components/EscribirNota.jsx';
+import EscribirConPlan from './escribir/EscribirConPlan.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { automaticasEnBitacora, devolverAutomaticas } from '../../lib/operaciones/historial-sistema.js';
@@ -69,7 +69,7 @@ export default function Bitacora({
   const toastBitacora = useToast();
   // La entrada recién registrada (aquí, desde Hoy o al pegar un correo)
   // llega con una marca y queda a la vista.
-  const recientes = useRecienAgregados(data.bitacora.map((e) => e.id));
+  const recientes = useRecienAgregados(data.bitacora.map((e) => e.id), { desplazar: bitacoraSeccion !== 'escribir' });
   // Marcar un compromiso desde la tarjeta es un cambio de un clic, como en el
   // acta de Reuniones: no hace falta abrir la entrada para cerrarlo.
   const alternarTarea = (entrada, indice) => {
@@ -79,7 +79,7 @@ export default function Bitacora({
     const cumplido = compromisosDeEntrada({ ...entrada, texto }).find((item) => item.indice === indice)?.completada;
     toastBitacora({ body: cumplido ? 'Compromiso marcado como hecho' : 'Compromiso abierto de nuevo', uniqueID: 'compromiso-cumplido' });
   };
-  const seccion = ['seguimiento', 'lecciones'].includes(bitacoraSeccion) ? bitacoraSeccion : 'registro';
+  const seccion = ['escribir', 'seguimiento', 'lecciones'].includes(bitacoraSeccion) ? bitacoraSeccion : 'registro';
   const [registrandoLeccion, setRegistrandoLeccion] = useState(false);
   // Llega pre-filtrada cuando se salta desde Proyectos.
   const [filtroProyecto, setFiltroProyecto] = useState(bitacoraProyectoId ?? 'todos');
@@ -91,16 +91,21 @@ export default function Bitacora({
   const [eliminando, setEliminando] = useState(null);
   const registrarRef = useRef(null);
   const pegarRef = useRef(null);
-  const [escribiendo, setEscribiendo] = useState(false);
-  // ⌘K «Escribir nota» llega con ?escribir=1: abre el editor y limpia la URL.
+  // Escribir es una sección de Notas. Los enlaces guardados con ?escribir=1
+  // (antes abrían un diálogo) llegan a ella.
   const [parametros, setParametros] = useSearchParams();
-  useEffect(() => {
-    if (parametros.get('escribir') !== '1') return;
-    setEscribiendo(true);
+  const irAEscribir = (proyectoId, opciones) => {
     const siguientes = new URLSearchParams(parametros);
     siguientes.delete('escribir');
-    setParametros(siguientes, { replace: true });
-  }, [parametros, setParametros]);
+    siguientes.delete('entrada');
+    siguientes.set('modo', 'escribir');
+    if (proyectoId) siguientes.set('proyecto', proyectoId); else siguientes.delete('proyecto');
+    setParametros(siguientes, opciones);
+  };
+  useEffect(() => {
+    if (parametros.get('escribir') === '1') irAEscribir(parametros.get('proyecto'), { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parametros]);
   const [pegando, setPegando] = useState(false);
   const accionesRef = useRef(new Map());
 
@@ -201,6 +206,15 @@ export default function Bitacora({
     };
   }, [pulso]);
 
+  const modos = (
+    <ViewSwitch
+      label="Modo de la bitácora"
+      value={seccion}
+      onChange={(valor) => onCambiarSeccion?.(valor)}
+      options={MODOS_BITACORA}
+    />
+  );
+
   return (
     <div className="page-frame has-toolbar bitacora-frame">
       {/* El título es la sección; Entradas y Seguimiento son modos de la barra. */}
@@ -220,7 +234,7 @@ export default function Bitacora({
             <button ref={pegarRef} className="btn-ghost" onClick={() => setPegando(true)}>
               <IconPegarReporte aria-hidden="true" /> Pegar un correo
             </button>
-            <button ref={registrarRef} className="btn-cta" onClick={() => setEscribiendo(true)}>
+            <button ref={registrarRef} className="btn-cta" onClick={() => irAEscribir(filtroProyecto !== 'todos' ? filtroProyecto : null)}>
               <IconAgregar aria-hidden="true" /> Escribir nota
             </button>
           </>
@@ -230,18 +244,14 @@ export default function Bitacora({
           </button>
         ) : null}
       />
+      {seccion === 'escribir' ? (
+        <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} modos={modos} />
+      ) : (
       <ViewToolbar
         as="section"
         className="page-frame-toolbar bitacora-filtros"
         label="Vista y filtros de la bitácora"
-        modes={(
-          <ViewSwitch
-            label="Modo de la bitácora"
-            value={seccion}
-            onChange={(valor) => onCambiarSeccion?.(valor)}
-            options={MODOS_BITACORA}
-          />
-        )}
+        modes={modos}
         filters={seccion === 'registro' ? (bitacoraVacia ? null : (
           <>
             <span className="filter-chips" role="group" aria-label="Filtrar por tipo">
@@ -274,6 +284,7 @@ export default function Bitacora({
           </>
         )}
       />
+      )}
       {seccion === 'registro' ? (
         <div className="page-frame-body es-workbench bitacora-body">
           <ViewGrid template="rows-band-main" className={`bitacora-grid${bitacoraVacia ? ' is-vacia' : ''}`}>
@@ -404,7 +415,7 @@ export default function Bitacora({
             onCerrarRegistro={() => setRegistrandoLeccion(false)}
           />
         </div>
-      ) : (
+      ) : seccion === 'seguimiento' && (
         <div className="page-frame-body es-workbench bitacora-seguimiento-body">
           <SeguimientoBitacora
             data={data}
@@ -421,15 +432,6 @@ export default function Bitacora({
           mutate={mutate}
           proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : undefined}
           onCerrar={() => setRegistrando(false)}
-        />
-      )}
-      {seccion === 'registro' && escribiendo && (
-        <EscribirNota
-          data={data}
-          mutate={mutate}
-          proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : ''}
-          restoreFocusRef={registrarRef}
-          onCerrar={() => setEscribiendo(false)}
         />
       )}
       {seccion === 'registro' && pegando && (

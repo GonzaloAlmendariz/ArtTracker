@@ -123,6 +123,15 @@ nombren a alguien se traducen a roles o ajustes.
 
 - **Estado:** decidida el 15 dic 2026 (ver «Decididas»): no se envían correos.
 
+### C11. Si el equipo mueve el plan al escribir una nota
+
+Hoy solo coordinación escribe en Notas. Si el equipo también escribe ahí, falta
+decidir si su frase mueve la fecha al guardar o si el cambio queda propuesto y
+espera el visto bueno de coordinación.
+
+- **Sugerencia:** queda propuesto y coordinación lo acepta con un toque.
+- **Frena:** abrir Notas › Escribir al equipo.
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en
@@ -201,6 +210,9 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Lo que se devuelve se subsana el mismo día: es la fecha que propone la app al devolver, y se puede cambiar | 21 dic 2026 | «ese mismo día él me tiene que entregar eso, no importa si se tiene que amanecer o se tiene que quedar hasta las 8 o 9 de la noche» |
 | Enviar de noche cuenta como a tiempo (la madrugada, hasta las 6:00, es de la noche anterior). Junto a la hora del envío se indica "Fuera del horario laboral" (de 6:30 p. m. a 6:00 a. m.) y no se avisa nada más | 21 dic 2026 | «si le entrega la noche cuenta como a tiempo, pero igual se debe marcar como fuera del horario laboral»; «cuando se envíe, en la hora, indicar que ha sido fuera del horario laboral. Nada más» |
 | El detalle de un producto no repite lo mismo: arriba lo que toca hacer; el historial y los tiempos, plegados. Se dice "versión", no "ronda" | 21 dic 2026 | «no se vuelva algo demasiado complejo […] igual de sencillo de entender tanto para mí, el coordinador y el analista, como para el practicante» (la palabra "versión" es criterio de Claude) |
+| Notas que mueven el plan: se escribe con el cronograma al lado, cada frase corre su barra en vivo y Guardar aplica los cambios; al tocar una barra salen las notas que cambiaron su fecha. Primero la escritura y las notas de cada barra; después, el recorrido desde la última reunión y retirar Seguimiento y Decisiones como pestañas | 22 dic 2026 | «de acuerdo veamos de aplciarlso con la msiaestetica, logica, aniamciones fluida en la app» |
+| Al mover con una nota una fecha acordada con el cliente, el motivo es la frase escrita: no se pide nada más | 22 dic 2026 | «Basta la frase escrita» |
+| Antes de publicar las notas que mueven el plan: que el gráfico se entienda solo, que las reuniones semanales entren en el mismo flujo y pulir la estética. La reunión de estatus recorre los proyectos con lo que cambió desde la anterior y deja el diálogo aparte | 22 dic 2026 | «la diferencia de los gráficos o lo que busca representar no todo termina de entenderse»; «¿dónde están las reuniones semanales?»; «hay un tema estético también a pulir» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

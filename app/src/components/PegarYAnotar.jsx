@@ -163,7 +163,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
             <div className="dialog-actions">
               <span className="dialog-actions-espacio" />
               <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-              <Button label="Ver qué haría" variant="primary" isDisabled={!texto.trim()} onClick={revisar} />
+              <Button label="Ver qué haría" variant="primary" isDisabled={!texto.trim()} title={texto.trim() ? undefined : 'Pega primero el correo'} onClick={revisar} />
             </div>
           </>
         ) : (

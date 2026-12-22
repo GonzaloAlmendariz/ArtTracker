@@ -87,7 +87,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       // quiere hacer («reporte»), la acción sale primero (U17 del loop de
       // ingreso).
       { id: 'act:nuevo-proyecto', label: 'Nuevo proyecto', auxiliaryData: { group: 'Acciones', aliases: ['crear proyecto', 'agregar proyecto'] } },
-      { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
+      { id: 'act:reunion', label: 'Empezar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['registrar reunión', 'reunión', 'estatus', 'lunes', 'nota'] } },
       { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
       { id: 'act:reporte', label: 'Ingresar reporte del día', auxiliaryData: { group: 'Acciones', aliases: ['reporte', 'pegar reporte', 'reporte diario', 'lo de hoy', 'pendientes del día'] } },
       { id: 'act:registrar', label: 'Escribir nota', auxiliaryData: { group: 'Acciones', aliases: ['nota', 'bitácora', 'registrar entrada', 'apunte'] } },
@@ -208,7 +208,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
-    else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?registrar=estatus');
+    else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?reunion=nueva');
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');

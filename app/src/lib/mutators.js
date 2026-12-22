@@ -23,6 +23,7 @@ import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { riesgosDeCascada } from './cascada.js';
+import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
   ESTADOS_PROYECTO,
@@ -2028,11 +2029,18 @@ const normalizarEntradaManual = (d, entrada, { autorSinCambios = false } = {}) =
       ? { titulo: String(entrada.titulo).replace(/\s+/g, ' ').trim().slice(0, 160) } : {}),
     ...(entrada.reunionId && String(entrada.fuente ?? '').trim()
       ? { fuente: String(entrada.fuente).trim().slice(0, 60_000) } : {}),
+    // Lo que la nota cambió en el plan al guardarse: también es metadata.
+    ...(entrada.plan ? planDeNotaSeguro(entrada.plan) : {}),
   };
 };
+export const anotarPlanDeEntrada = (id, plan) => (d) => {
+  const limpio = planDeNotaSeguro(plan);
+  return limpio.plan ? { ...d, bitacora: patchList(d.bitacora, id, limpio) } : d;
+};
 
-export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha }) => (d) => {
-  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha });
+// `reunionId`: la reunión de estatus en la que se escribió (solo tipo `reunion`).
+export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null }) => (d) => {
+  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId } : {}) });
   return entrada ? { ...d, bitacora: [...d.bitacora, entrada] } : d;
 };
 // Reunión interna: una sola sesión deja memoria en varios proyectos a la vez.

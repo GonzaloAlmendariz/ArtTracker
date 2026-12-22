@@ -1,0 +1,1898 @@
+// Lee una nota y dice qué cambia en el plan. Son reglas, sin IA ni red: corta
+// el texto en ideas y de cada una saca un cambio ("Rosa necesita 2 días más
+// para la codificación" mueve la codificación dos días).
+//
+// crearLector({ hoy, esHabil, equipo, yo }) devuelve leer(plan, texto), que da
+// los cambios, y piezas(plan, texto), que da las personas, actividades y fechas
+// nombradas. `equipo` son las personas y `yo`, quién escribe.
+import { formas, GR, VB } from './verbos.js';
+import { art, llano, may, nor } from './palabras.js';
+import { crearBuscador, palabrasDeActividades } from './actividades.js';
+import { crearCalendario, dia } from './dias.js';
+import { crearPersonas, nombresSueltos } from './personas.js';
+import { crearFechas, DL, DS, ME, NN, num, mesN, ds } from './fechas-dichas.js';
+
+const TIEMPO =
+  /^(?:hoy|manana|ayer|dias?|semanas?|proxima|proximo|lunes|martes|miercoles|jueves|viernes|sabado|enero|febrero|marzo|abril|diciembre|nuevo|navidad)$/;
+const pal = (t) => (nor(t).match(/[a-zñ]{4,}/g) || []).filter((w) => !VACIA.has(w));
+const VACIA = new Set(
+  'para sobre desde hasta esta este esto estos estas todo toda todos todas como pero porque cuando donde entre tambien todavia luego ahora antes despues mismo misma nuevo nueva otra otro otros otras sigue seguimos esperando espera falta faltan pendiente nada ella ellos algo cada segun parte cosas tema lado favor recien aun'.split(
+    ' ',
+  ),
+);
+const raiz = (w) =>
+  w
+    .replace(/(?:ciones|cion)$/, 'c')
+    .replace(/(?:es|s)$/, '')
+    .replace(/[aeo]$/, '')
+    .slice(0, 7);
+const comun = (a, b) => {
+  const B = new Set(
+    pal(b)
+      .filter((w, i, l) => l.length === 1 || !formas(w).some((x) => x.t === 'i'))
+      .map(raiz),
+  );
+  return pal(a).filter((w) => B.has(raiz(w))).length;
+};
+const PREP = /(?:^|\s)(?:a|de|con|para|por|en|sobre|ante|sin|segun|del|al)\s+(?:la\s+|el\s+)?$/;
+const CONEC =
+  /\s*(?:,\s*|\s)(?:pero|porque|aunque|asi que|por lo que|entonces|ya que|debido a que|mientras(?: que)?|ademas|por eso|sino)\s+|\s*,\s*(?:y\s+|e\s+|o\s+)?|\s+y\s+|\s+e\s+(?=i)|\s*[-–(]\s+|\s*:\s+/g;
+const DUDA =
+  /\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi)\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\btentativ[oa](?:mente)?\b/;
+
+// Un renglón con el nombre del proyecto cambia de proyecto, como en el
+// reporte del día: "Encuesta 2026:" y debajo lo que pasó.
+export function tramos(texto, base, proyectos) {
+  const r = [];
+  let pid = base;
+  let i = 0;
+  for (const l of texto.split(/(?<=\n)/)) {
+    const m = l.match(/^[ \t]*(?:[-*•#]+[ \t]+)?([^\s:][^:\n]{0,80}?)[ \t]*(:|\n|$)/);
+    const otro = m && proyectos.find((p) => p.alias.includes(nor(m[1])));
+    // La última línea sin dos puntos puede estar a medio escribir.
+    if (otro && (m[2] || r.length)) {
+      pid = otro.id;
+      const largo = m[0].length - (m[2] === '\n' ? 1 : 0);
+      r.push({ pid, i, t: l.slice(0, largo), cab: [i + l.indexOf(m[1]), m[1].length] });
+      if (l.length > largo) r.push({ pid, i: i + largo, t: l.slice(largo) });
+    } else r.push({ pid, i, t: l });
+    i += l.length;
+  }
+  return r;
+}
+
+export function crearLector({ hoy, esHabil, equipo, yo = null }) {
+  const { mas } = crearCalendario(esHabil);
+  const { fechas, durs } = crearFechas({ hoy, esHabil });
+  const buscar = crearBuscador();
+  const vocabulario = new WeakMap();
+  const gentes = crearPersonas({ equipo, yo });
+  const nombresEquipo = equipo.map((x) => (typeof x === 'string' ? x : x.n));
+  const quienes = (p) => [...nombresEquipo, ...p.fuera];
+  // Hacia dónde se corrige lo mal tecleado: la gente y las actividades del plan.
+  const propios = (p) => {
+    if (!vocabulario.has(p.t)) {
+      vocabulario.set(p.t, {
+        nombres: quienes(p)
+          .flatMap((n) => nor(n).split(/[^a-zñ]+/))
+          .filter((w) => w.length > 4),
+        claves: palabrasDeActividades(p.t),
+      });
+    }
+    return vocabulario.get(p.t);
+  };
+  const acts = (z, s) => buscar(z, s.t, hoy);
+  const verbos = (z) =>
+    [...z.matchAll(/(?<!\d)[a-zñ]+/g)]
+      .map((m) => ({ w: m[0], i: m.index, l: m[0].length, f: formas(m[0]) }))
+      .filter(
+        (q) =>
+          q.f.length &&
+          !(
+            q.f[0].n &&
+            /(?:^|\s)(?:la|el|los|las|una?|su|sus|de|del|al|esta|esa|cada|sin|con|por|segunda|primera|nueva)\s+$/.test(
+              z.slice(0, q.i),
+            )
+          ),
+      )
+      .filter(
+        (q) =>
+          !/(?:^|\s)(?:el|un|del|al|primer|de|con|sin|por|para|en|sobre|entre)\s+$/.test(z.slice(0, q.i)) ||
+          q.f.some((x) => x.t === 'i'),
+      )
+      .filter(
+        (q) =>
+          !(
+            /^(?:trabajo|acuerdo|inicio|cambio|uso|paso|retiro|termino|proceso|cargo|diseño|cierre|avance)$/.test(
+              q.w,
+            ) &&
+            !/(?:^|\s)(?:yo|ya|hoy|manana|lo|la|los|las|le|les|me|no)\s+$/.test(z.slice(0, q.i)) &&
+            !/^\s+(?:el|la|los|las|un|una|a|en|con|lo)\s/.test(z.slice(q.i + q.l))
+          ),
+      )
+      .filter(
+        (q) =>
+          !/(?:^|\s)(?:una|un|esta|esa|su|cada)\s+$/.test(z.slice(0, q.i)) ||
+          (q.f.every((x) => /[psaf]/.test(x.t)) && !/a$/.test(q.w)),
+      )
+      // "la base limpia para el lunes": ahí "limpia" describe la base, no es otra acción.
+      .filter(
+        (q) =>
+          !(
+            /^(?:limpi|complet|activ|cort|junt|list|suelt)as?$/.test(q.w) &&
+            /(?:^|\s)(?:la|las|una|unas|su|sus|esta|estas|esa|esas|de|con)\s+[a-zñ]+\s+$/.test(z.slice(0, q.i)) &&
+            !/^\s+(?:el|la|los|las|un|una|unos|unas|su|sus)\s/.test(z.slice(q.i + q.l))
+          ),
+      );
+  const conjug = (q) => q.f.some((x) => /^[pfasxy]/.test(x.t));
+
+  // Personas, actividades y fechas: se reconocen aunque la frase no esté completa
+  // El plan con la gente que esta nota nombra por primera vez.
+  function conGente(p, texto) {
+    const conocidas = new Set(
+      [...quienes(p), p.n, p.c, ...p.t.map((t) => t.n)].flatMap((n) => nor(String(n ?? '')).split(/[^a-zñ]+/)),
+    );
+    const nuevas = nombresSueltos(texto, conocidas);
+    return nuevas.length ? { ...p, fuera: [...p.fuera, ...nuevas] } : p;
+  }
+  function piezas(p0, t, s = p0, o = 0) {
+    const p = conGente(p0, t);
+    const { z, m } = llano(t, propios(p)),
+      r = [],
+      libre = (i, l) => !r.some((x) => i < x.i + x.l && x.i < i + l),
+      pon = (i, l, k, v, mas) => {
+        if (l > 0 && libre(i, l)) r.push({ i, k, v, ...mas, l, o: o + m[i], fin: o + m[i + l - 1] + 1 });
+      };
+    for (const q of gentes(p, z)) if (!q.yo) pon(q.i, q.l, 'per', q.n);
+    for (const q of acts(z, s)) pon(q.i, q.l, 'act', q.t.id);
+    const fs = fechas(z);
+    for (const q of fs) if (!q.nula) pon(q.i, q.l, 'fec', q.v, { f: q });
+    for (const q of durs(z, fs)) pon(q.i, q.l, 'dur', q);
+    for (const x of r) x.l = x.fin - x.o;
+    return r;
+  }
+
+  // Corta el texto en ideas: por puntuación y, si no la hay, donde empieza otro verbo con su sujeto
+  function ideas(p, z, s) {
+    const r = [];
+    for (const m of z.matchAll(
+      /(?:[^.;!?\n]|\.(?=\d)|(?<=\b(?:ene|feb|abr|ago|sep|set|oct|nov|dic|lun|vie))\.(?=\s+[a-z0-9]))+[.;!?]*|\n/g,
+    )) {
+      const a0 = m.index,
+        f = m[0];
+      if (!f.trim()) {
+        r.push({ nl: f.includes('\n'), a: a0, b: a0 + f.length });
+        continue;
+      }
+      const vs = [
+          ...verbos(f)
+            .filter(conjug)
+            .filter((v) => !acts(f, s).some((a) => v.i >= a.i && v.i < a.i + a.l)),
+          ...[...f.matchAll(/(?<=,\s*)(?:(?:aun|todavia)\s+)?(?:nada|sin respuesta)\b/g)].map((m) => ({
+            w: m[0],
+            i: m.index,
+            l: m[0].length,
+            f: [{ v: 'haber', t: 'd' }],
+          })),
+          ...[...f.matchAll(/(?<!\b(?:la|una|su|esa|quedo|quedaron|esta|estan)\s+)\blist[oa]s?\b(?!\s+de\b)/g)].map(
+            (m) => ({ w: m[0], i: m.index, l: m[0].length, f: [{ v: 'terminar', t: 'd' }] }),
+          ),
+        ].sort((a, b) => a.i - b.i),
+        ac = acts(f, s),
+        ge = gentes(p, f),
+        cs = [...f.matchAll(CONEC)]
+          .map((c) => ({ i: c.index, l: c[0].length, t: c[0].trim() }))
+          .filter(
+            (c) =>
+              !(
+                /^(y|e)$/.test(c.t) &&
+                ge.some((g) => Math.abs(g.i + g.l - c.i) < 2) &&
+                ge.some((g) => Math.abs(g.i - c.i - c.l) < 2)
+              ),
+          );
+      const cortes = new Set();
+      let u = null;
+      for (const v of vs) {
+        if (!u) {
+          u = v;
+          continue;
+        }
+        const entre = f.slice(u.i + u.l, v.i),
+          c = cs.filter((c) => c.i >= u.i + u.l && c.i + c.l <= v.i).at(-1);
+        if (c) cortes.add(c.i + (/^,?$/.test(c.t) || c.t === '-' ? c.l : f.slice(c.i).match(/^[\s,]*/)[0].length));
+        else if (
+          (!/\b(?:que|si|como|quien|cuando|donde|en|a)\s+(?:[a-zñ]+\s+){0,5}$/.test(entre) &&
+            !/^\s*$/.test(entre) &&
+            !GR.quieto.has(v.f[0].v)) ||
+          (GR.quieto.has(v.f[0].v) &&
+            /falt|necesit/.test(v.w) &&
+            !/\bque\s+(?:nos\s+|le\s+)?$/.test(entre) &&
+            entre.trim().length > 3)
+        ) {
+          const cl = entre.match(
+              /(?:\s+(?:ya|no|lo|la|los|las|se|me|nos|le|les|hoy|recien|tambien|todavia|aun))*\s*$/,
+            )[0].length,
+            h = v.i - cl;
+          let k = h;
+          const g = ge.filter((g) => g.i + g.l <= v.i && g.i + g.l >= h - 1 && g.i > u.i).at(-1),
+            t = ac.filter((t) => t.i + t.l <= v.i && t.i + t.l >= h - 1 && t.i > u.i).at(-1);
+          for (const n of v.f.some((x) => /[xy]/.test(x.t)) && !v.f.some((x) => /[pf]/.test(x.t)) ? [] : [g, t])
+            if (n && !PREP.test(f.slice(0, n.i))) {
+              const ar = f.slice(0, n.i).match(/\b(?:el|la|los|las)\s+$/);
+              const j = n.i - (ar ? ar[0].length : 0);
+              if (!PREP.test(f.slice(0, j))) k = Math.min(k, j);
+            }
+          while (f[k] === ' ') k++;
+          if (k > u.i + u.l) cortes.add(k);
+        }
+        u = v;
+      }
+      // "y los gráficos el 29": otra actividad con su fecha, sin repetir el verbo
+      for (const c of cs) {
+        const sg = cs.find((q) => q.i > c.i)?.i ?? f.length,
+          t = f.slice(c.i + c.l, sg),
+          an = f.slice(0, c.i);
+        if (vs.some((v) => v.i >= c.i && v.i < sg)) continue;
+        const A = acts(t, s).length,
+          B = acts(an, s).length;
+        if (
+          A &&
+          B &&
+          (fechas(t).length || durs(t).length || gentes(p, t).some((g) => g.eq && !PREP.test(t.slice(0, g.i))))
+        )
+          cortes.add(c.i + c.l);
+      }
+      {
+        const c = f.match(
+          /^\s*(?:[-*•]\s*)?(?:hable con\s+)?(?:[a-zñ]+(?:\s+[a-zñ]+)?\s+)??(?:y\s+)?(?:(?:ya|me|nos|hoy)\s+)*(?:avisa|dice|cuenta|comenta|informa|indica|señala|menciona)n?\s+que\s+/,
+        );
+        if (c && acts(f.slice(c[0].length), s)[0]?.i < 5 && gentes(p, c[0]).length) cortes.add(c[0].length);
+      }
+      for (const c of cs)
+        if (/^(?:y|,|e)?$/.test(c.t)) {
+          const t = f.slice(c.i + c.l),
+            g = gentes(p, t)[0];
+          if (
+            g?.eq &&
+            !g.i &&
+            /^\s+(?:el|la|los|las)\s+[a-zñ]{4,}/.test(t.slice(g.l)) &&
+            !vs.some((v) => v.i > c.i && v.i < c.i + c.l + g.l + 18) &&
+            gentes(p, f.slice(0, c.i)).some((g) => g.eq)
+          )
+            cortes.add(c.i + c.l);
+          const h = acts(t, s)[0];
+          if (
+            h &&
+            /^\s*(?:el|la|los|las)?\s*$/.test(t.slice(0, h.i)) &&
+            /^\s+(?:lo|la|los|las)\s+[a-zñ]+/.test(t.slice(h.i + h.l)) &&
+            acts(f.slice(0, c.i), s).length
+          )
+            cortes.add(c.i + c.l);
+        }
+      for (const m of f.matchAll(/:\s+(?=(?:confirmar|[a-zñ]+(?:ar|er|ir)|faltan?|pendientes?)\b)/g)) {
+        const h = f.slice(0, m.index),
+          w = f.slice(m.index + m[0].length).match(/^[a-zñ]+/)[0];
+        if (
+          /^(?:falta|pendiente)/.test(w)
+            ? h.trim().length > 2 && !gentes(p, h).some((g) => !g.i)
+            : !verbos(h).some(conjug) &&
+              !gentes(p, h).some((g) => g.eq) &&
+              !/^\s*[-*•]?\s*(?:decision(?:es)?|acuerdos?|pendientes?|tareas?)\s*$/.test(h) &&
+              formas(w).some((x) => x.t === 'i') &&
+              /\s/.test(f.slice(m.index + m[0].length).trim())
+        )
+          cortes.add(m.index + m[0].length);
+      }
+      // "…, Bruno para el 30": al final, de quién es y para cuándo
+      {
+        const g = ge.filter((g) => g.eq && /[,(–-]\s*(?:[a-zñ]+\s+y\s+)?$/.test(f.slice(0, g.i))),
+          g0 = g.find((q) => g.every((w) => w === q || w.i > q.i)),
+          c0 = g0 && f.slice(g0.i);
+        if (g0 && g0.i > 6 && /\s/.test(f.slice(0, g0.i).trim())) {
+          let c = c0;
+          for (const q of fechas(c0).reverse()) c = c.slice(0, q.ti) + c.slice(q.ti + q.tl);
+          for (const w of gentes(p, c0).filter((w) => w.eq)) c = c.replace(w.x, '');
+          if (!c.replace(/\b(?:y|para|el|de)\b|[\s.,;!?)]/g, '')) cortes.add(g0.i);
+        }
+      }
+      const dentro = (x) => {
+        const q = f.slice(0, x);
+        return (q.match(/\(/g) || []).length > (q.match(/\)/g) || []).length && f.indexOf(')', x) > 0;
+      };
+      const k = [0, ...[...cortes].filter((x) => x > 0 && x < f.length && !dentro(x)).sort((a, b) => a - b), f.length];
+      for (let i = 0; i + 1 < k.length; i++)
+        r.push({
+          a: a0 + k[i],
+          b: a0 + k[i + 1],
+          ora: a0,
+          sig: i > 0,
+          preg: /\?/.test(f),
+          t: z.slice(a0 + k[i], a0 + k[i + 1]),
+        });
+    }
+    return r;
+  }
+
+  function leer(p0, texto, s = p0, o = 0) {
+    const p = conGente(p0, texto);
+    const { z, m } = llano(texto, propios(p)),
+      r = [],
+      or = (a, b) => texto.slice(m[a], b > a ? m[b - 1] + 1 : m[a]);
+    let ult = null,
+      fu0 = null,
+      prev = null,
+      cond = false,
+      tras = false,
+      ora = -1,
+      fin = false,
+      ue = null;
+    const L = ideas(p, z, s);
+    for (const id of L) {
+      if (fin) break;
+      if (!id.nl && !id.t?.trim()) continue;
+      if (id.nl) {
+        prev = null;
+        fu0 = null;
+        continue;
+      }
+      const t = id.t,
+        A = id.a;
+      if (id.ora !== ora) {
+        ora = id.ora;
+        prev = null;
+        cond = tras = false;
+      }
+      if (/^\s*(?:saludos|atentamente|gracias|quedo atent)/.test(t)) {
+        fin = true;
+        continue;
+      }
+      if (
+        /^\s*(?:de|para|asunto|enviado|fecha)\s*:/.test(z.slice(ora)) ||
+        /^\s*(?:hola|estimad[oa]s?|buen[oa]s? (?:dias|tardes))\b[^,]{0,20},?\s*$/.test(t)
+      )
+        continue;
+      const ge = gentes(p, t),
+        nombra = (w) => ge.some((g) => g.x.split(' ').includes(w)),
+        ac = acts(t, s),
+        vs = verbos(t).filter((v) => !ac.some((a) => v.i >= a.i && v.i < a.i + a.l && !v.f.some((x) => x.t === 'i'))),
+        V = (g, ts) =>
+          vs.find((v) => v.f.some((x) => (g instanceof Set ? g.has(x.v) : g === x.v) && (!ts || ts.includes(x.t)))),
+        es = (v) => v?.f[0];
+      const nega = (v) =>
+        v &&
+        /\b(?:no|ni|nunca|tampoco|sin|aun no)\s+(?:(?:se|me|nos|le|les|lo|la|los|las|ha|han|hemos|he|va|van|vamos|a|creo que|cree que|creemos que|todavia|aun|puede|pueden|podemos|alcanza|alcanzan|alcanzamos)\s+){0,5}$/.test(
+          t.slice(0, v.i),
+        );
+      const suj = ge.filter((g) => !PREP.test(t.slice(0, g.i)) || g.yo),
+        // "la hace Rosa, no Bruno": a quien se descarta no se le asigna nada.
+        eqs = suj.filter((g) => g.eq && !/\b(?:no|en (?:vez|lugar) de)\s+$/.test(t.slice(0, g.i))),
+        pas0 =
+          vs.some((v) => v.f.some((x) => x.t === 'a' || x.t === 'x')) &&
+          !vs.some((v) => v.f.some((x) => /^[pfsi]$/.test(x.t)) && !/^(hay|esta|estan)$/.test(v.w));
+      const oa = [...texto.slice(m[A], m[id.b - 1] + 1)].join(''),
+        acento = vs.some((v) => /[óé]$|aron$|ieron$|^(hizo|tuvo|dijo|vimos)$/i.test(or(A + v.i, A + v.i + v.l)));
+      const fs0 = fechas(t, {
+          cerca: (ac.at(-1) || ult)?.t.b,
+          pas:
+            pas0 &&
+            !(V(GR.ini, ['x']) && !V(GR.ini, ['a']) && !/\bya\b/.test(t)) &&
+            !/\b(?:para|hasta|en|desde)\s+(?:el|la|dos|tres|un)|\b(?:al|hasta|para)\s+\d/.test(t),
+          ini:
+            !!V(GR.ini) ||
+            (!!eqs.length && vs.length === 1 && es(vs[0]).t === 'p' && !nega(vs[0]) && !GR.quieto.has(es(vs[0]).v)),
+          amb: !vs.some((v) => v.f.some((x) => x.t === 'a')),
+          mes: prev?.f ? dia(prev.f.v0).getUTCMonth() : null,
+        }),
+        fs = fs0.filter((q) => !q.nula),
+        ds0 = durs(t, fs),
+        du = ds0.at(-1);
+      const fe = fs.filter((q) => !q.pas && (!q.desde || V(GR.ini))).at(-1),
+        fp = fs.find((q) => q.pas && !q.desde),
+        rg = fs.filter((q) => q.par),
+        mira = pal(t.replace(/\n/g, ' ')).filter((w) => !formas(w).length);
+      const eq = suj.find((g) => g.eq),
+        eqTodos = [...new Set(eqs.map((g) => g.n))],
+        ext = ge.find((g) => !g.eq),
+        exS = suj.find((g) => !g.eq),
+        compuesta = (a) =>
+          /^\s+de\s+(?:la|las|el|los)\s+(?:preguntas?|primer|primera|segund[oa]|rondas?|facultad(?:es)?|seccion(?:es)?|partes?|mitad|bloques?|capitulos?|modulos?|variables?|categorias?)\b/.test(
+            t.slice(a.i + a.l),
+          ) ||
+          new RegExp('\\b(?:' + NN + '|unas|unos|algunas|algunos|otras|otros|varias|varios)\\s+$').test(
+            t.slice(0, a.i),
+          ) ||
+          (vs.some((v) => v.i < a.i) &&
+            /^\s+de\s+(?!(?:el|la|los|las)\b)[a-zñ]{3,}/.test(t.slice(a.i + a.l)) &&
+            !ge.some((g) => g.i >= a.i + a.l && g.i < a.i + a.l + 5) &&
+            !fs.some((f) => f.ti >= a.i + a.l && f.ti < a.i + a.l + 3)) ||
+          ((h) =>
+            h &&
+            !formas(h[1]).length &&
+            !nombra(h[1]) &&
+            !/^(?:mas|menos|dias?|semanas?|fechas?|fin|final|cierre|inicio|plazo|entrega|lo|cargo|manos|responsable|encargad[oa]|fuera|antes|despues|vez|lugar|retraso|atraso|adelanto|riesgo|resto|tema|parte|hoy|manana|[a-z]{1,2})$/.test(
+              h[1],
+            ))(t.slice(0, a.i).match(/\b([a-zñ]+)\s+de(?:l)?\s+(?:(?:el|la|los|las)\s+)?$/)),
+        solas = ac.filter((a) => !compuesta(a)),
+        tar = solas[0] || null,
+        act = V(GR.nec) && solas.length ? solas.at(-1) : tar;
+      // "los gráficos y el informe"
+      const junto = [];
+      if (act)
+        for (
+          let k = solas.indexOf(act);
+          k + 1 < solas.length &&
+          /^\s*(?:,|y|e|,\s*y)\s*(?:(?:el|la|los|las)\s*)?$/.test(t.slice(solas[k].i + solas[k].l, solas[k + 1].i));
+          k++
+        )
+          junto.push(solas[k + 1]);
+      const duda =
+          DUDA.test(t) ||
+          cond ||
+          /\b(?:propone|proponen|propuso|sugiere|plantea|plantean)\b/.test(t) ||
+          /\b(?!deber|tendr|habr)[a-zñ]{2,}ria[ns]?\b/.test(
+            t.replace(
+              /\b(?:categoria|mayoria|minoria|auditoria|asesoria|tutoria|bateria|secretaria|ingenieria|todavia)s?\b/g,
+              '',
+            ),
+          ),
+        preg = id.preg,
+        listo = t.match(
+          /(?:\b(?:ya\s+)?(?:quedo|quedaron|esta|estan|queda)\s+|^\s*(?:ya\s+)?|\s(?:ya\s+)?)(?:list[oa]s?|terminad[oa]s?|cerrad[oa]s?|complet[oa]s?|finalizad[oa]s?|resuelt[oa]s?)\b/,
+        ),
+        listoOk =
+          listo &&
+          !/\b(?:la|una|su|esa|no|aun no|casi)\s+(?:esta\s+|estan\s+)?$/.test(
+            t.slice(0, listo.index + listo[0].length - listo[0].trimStart().split(/\s+/).at(-1).length),
+          ) &&
+          !/\blist[a]\s+de\b/.test(t) &&
+          !((k) =>
+            k &&
+            k.i + k.l <= listo.index + 1 &&
+            /\d|\b(?:por|para|dos|tres|cuatro|cinco|seis|varias|varios|algunas|algunos)\b/.test(
+              t.slice(k.i + k.l, listo.index),
+            ))(act);
+      const marca = (v) => v && { i: o + m[A + v.i], l: m[A + v.i + v.l - 1] + 1 - m[A + v.i] },
+        sigIni = m[A],
+        finIdea = m[id.b - 1] + 1;
+      const add = (op, v, f) => {
+        const q = {
+          op,
+          ini: o + sigIni,
+          fin: o + finIdea,
+          v: marca(v),
+          f: f && { v: f.v, i: m[A + f.i] - sigIni, l: m[A + f.i + f.l - 1] + 1 - m[A + f.i] },
+        };
+        if (duda && /^(fin|ini|mover)$/.test(op.o))
+          q.op =
+            op.o === 'mover' && !op.k ? { o: 'riesgo', t: op.t } : { o: 'quiza', t: op.t, k: op.k, v: op.v, c: op.o };
+        const ig = r.find((x) => x.op.o === q.op.o && x.op.t && x.op.t === q.op.t && /riesgo|hecho|sobre/.test(q.op.o));
+        if (ig) return ig;
+        r.push(q);
+        return q;
+      };
+      // el texto de un pendiente o una espera, sin quién ni cuándo
+      const que = (a, b, fuera = []) => {
+        const cor = [...fuera, ...fs0.filter((q) => !q.desde).map((q) => ({ i: q.ti, l: q.tl }))]
+          .filter((q) => q && q.i + q.l > a && q.i < b)
+          .sort((x, y) => x.i - y.i);
+        let u = a,
+          q = '';
+        for (const c of cor) {
+          if (c.i > u) q += or(A + u, A + c.i) + ' ';
+          u = Math.max(u, c.i + c.l);
+        }
+        if (b > u) q += or(A + u, A + b);
+        if ((q.match(/\(/g) || []).length > (q.match(/\)/g) || []).length) q = q.slice(0, q.lastIndexOf('('));
+        const pa = q.includes('(');
+        return may(
+          q
+            .replace(/[@#$*•]/g, '')
+            .replace(/\s+/g, ' ')
+            .replace(/\s*\([^()]*\s\)/g, '')
+            .replace(/\s+([,.;])/g, '$1')
+            .replace(/^[\s,:.()–-]+|[\s.,;:!–-]+$/g, '')
+            .replace(pa ? /^$/ : /[()\s]+$/, '')
+            .replace(/^(?:que|por|sobre|lo de|de|recien|recién)\s+/i, '')
+            .replace(/^(?:la|el|los|las|una?|su|sus)\s+/i, '')
+            .replace(/[\s,]+(?:y|e|para|a|el|recien|recién|de|con)$/i, ''),
+        );
+      };
+      const cae = (lista, req) =>
+        lista
+          .filter((e) => !e.fin)
+          .map((e) => ({
+            e,
+            k:
+              comun(t, e.n) +
+              (e.de && ge.some((g) => g.n === e.de) ? 0.5 : 0) +
+              (e.de && !ext && fu0 === e.de ? 0.4 : 0),
+          }))
+          .filter((x) => x.k >= req)
+          .sort((a, b) => b.k - a.k)[0]?.e;
+      // de esa persona hay una sola espera y la frase no nombra otra cosa
+      const suya = (n) => {
+        const l = s.e.filter((e) => !e.fin && e.de === n);
+        return l.length === 1 &&
+          (/\bno\s+dan?\b/.test(t) ||
+            !vs.some((v) =>
+              v.f.some((x) => /^(?:aprobar|validar|revisar|compartir|entregar|devolver|firmar|dar)$/.test(x.v)),
+            )) &&
+          !mira.some(
+            (w) =>
+              nor(n) !== w &&
+              !/^(?:señales|noticias|razon|hoy|manana|ayer|proxima|semana|lunes|martes|miercoles|jueves|viernes|enero|febrero|diciembre|dias|respuesta)$/.test(
+                w,
+              ) &&
+              !comun(w, l[0].n),
+          )
+          ? l[0]
+          : null;
+      };
+      const vf = vs.filter(conjug),
+        t1 = fs.reduce((q, f) => q.slice(0, f.ti) + ' '.repeat(f.tl) + q.slice(f.ti + f.tl), t),
+        inf0 = t1.match(
+          /^[\s\-–*•(\d.)]*(?:y\s+|ademas,?\s+|tambien\s+|luego\s+|hoy\s+|manana\s+|solo\s+|pendientes?:?\s+(?:de\s+)?|(?:nos\s+)?(?:faltan?|tocan?|quedan?|resta)\s+(?:por\s+)?|quedo\s+|no\s+olvidar(?:se)?\s+(?:de\s+)?|hay que\s+|(?:nos\s+)?conviene\s+|convendria\s+|(?:seria|es) (?:bueno|mejor|recomendable)\s+|quedamos (?:con [a-zñ]+ )?en\s+|tenemos que\s+|(?:se\s+)?tiene que\s+|habria que\s+|recordar\s+(?!a\s+[a-zñ]+\s+que\s+(?!falta))|(?:es necesario|importante)\s+|(?:tarea|encargo|pendiente)s?\s+(?:para|de)\s+[a-zñ]+\s*:?\s*)*(?=[a-zñ])/,
+        ),
+        infW = inf0 && t1.slice(inf0[0].length).match(/^[a-zñ]+/)?.[0],
+        infF = infW && formas(infW).find((x) => x.t === 'i'),
+        infV = infF && { i: inf0[0].length, l: infW.length, w: infW, f: [infF] };
+      if (preg) {
+        for (const a of ac) add({ o: 'sobre', t: a.t.id });
+        if (ac[0]) ult = ac[0];
+        continue;
+      }
+      if (
+        (/^\s*(?:y\s+)?si\s/.test(t) && !/^\s*(?:y\s+)?s[íÍ]/i.test(oa.normalize('NFC').replace(/^\s*y\s+/i, ''))) ||
+        /^\s*(?:y\s+)?(?:cuando|apenas|una vez que|en cuanto)\s/.test(t)
+      ) {
+        cond = !/cuando|apenas|una vez|en cuanto/.test(t.slice(0, 14));
+        tras = !cond;
+        if (ac[0] && !cond) ult = ac[0];
+        if (cond && ac.length && V(GR.mas)) add({ o: 'riesgo', t: ac.at(-1).t.id }, V(GR.mas));
+        continue;
+      }
+      let q, v, e;
+      const espera0 = (g, i, l) => {
+        const y = suya(g.n);
+        if (y) add({ o: 'sigue', id: y.id }, { i, l });
+        else add({ o: 'espera', id: 'e' + (o + A), de: g.n, q: que(i + l, t.length) || 'Respuesta' }, { i, l });
+        ue = null;
+      };
+      const cl = t.match(/\b(lo|la|los|las)\s+[a-zñ]+/),
+        casa = !cl || !ult || art(ult.t.n).replace('el', 'lo') === cl[1];
+      const objetivo =
+          act ||
+          (eq && ult && casa && V(GR.fin) && !mira.some((w) => !TIEMPO.test(w) && !nombra(w)) ? ult : null) ||
+          (/^\s*(?:y\s+)?(?:pero\s+)?(?:esto|eso|se|lo|la|los|las|pasa|termina|queda|hasta|recien|al|necesit|va|van|empieza|y )/.test(
+            t,
+          ) ||
+          (!ge.length && !infF) ||
+          (vs.length && !eq)
+            ? ult
+            : null),
+        sobra = mira.some(
+          (w) =>
+            !TIEMPO.test(w) &&
+            !/^(?:list[oa]s?|mejor|final|tarde|temprano|seguro|igual|ahora|recien)$/.test(w) &&
+            !nombra(w),
+        ),
+        deLo = /\b(?:lo|la|los|las)\s+[a-zñ]+/.test(t) && !infF ? ult : null;
+
+      // Problemas y lo que se resolvió
+      q = t.match(
+        /\b(?:se resolvio|se soluciono|resuelt[oa]s?|solucionad[oa]s?|ya no hay (?:problemas?|riesgo)|resolvimos|solucionamos)\b/,
+      );
+      if (q && (act || ult)) {
+        add({ o: 'sinriesgo', t: (act || ult).t.id }, { i: q.index, l: q[0].length });
+        ult = act || ult;
+        continue;
+      }
+      q = t.match(
+        /\b(?:problemas?|en riesgo|riesgo de|muy just[oa]s|just[oa]s con|con las justas|ajustad[oa]s?|apretad[oa]s?|complicad[oa]s?|se (?:(?:le|nos|me|les) )?(?:complica|complico|esta complicando)|preocupan?|preocupad[oa]s?|peligran?|en el aire|dificil|va(?:n|mos)? (?:muy )?lent[oa]s?|(?:va|van|vamos|esta|estan|estamos) (?:muy )?(?:atrasad|retrasad)[oa]s?|se cayo|se cayeron|se cae|mas tiempo(?: de lo| del)?|mas de lo (?:previsto|pensado|esperado))\b|\bpued[ea]n?\s+(?:atrasar|retrasar|demorar|complicar|alargar)(?:se)?\b|\bno\s+(?:creo que\s+|creemos que\s+|se si\s+)?(?:nos\s+)?(?:va\s+a\s+|van\s+a\s+|vamos\s+a\s+)?(?:alcanz|lleg|dan? (?:el )?tiempo)[a-z]*/,
+      );
+      if (
+        q &&
+        !du?.k &&
+        !/\b(?:no (?:hay|tiene|tienen|tenemos|veo|es un|tuvimos)|sin|ningun|ya no hay|cero)\s+(?:ningun\s+)?$/.test(
+          t.slice(0, q.index),
+        ) &&
+        (act || ult)
+      ) {
+        const tr =
+          t.slice(q.index).match(/(?:atrasar|retrasar|demorar|complicar|alargar)/) && acts(t.slice(q.index), s)[0];
+        const x = tr || act || ult;
+        // "No llega la base de Rosa" es una espera, no un riesgo.
+        const esEspera = !act && ((/^no\s/.test(q[0]) && ge.some((g) => !g.eq)) || (/^no.*\blleg/.test(q[0]) && ext));
+        if (!esEspera) {
+          add({ o: 'riesgo', t: x.t.id }, { i: q.index, l: q[0].length });
+          ult = { t: x.t };
+          prev = null;
+          continue;
+        }
+      }
+      if (
+        q &&
+        /\b(?:no (?:hay|tiene|tienen|tenemos|veo)|sin|ningun|cero)\s+(?:ningun\s+)?$/.test(t.slice(0, q.index))
+      ) {
+        const x = act || ult;
+        if (x) {
+          add({ o: x.t.riesgo ? 'sinriesgo' : 'sobre', t: x.t.id });
+          ult = x;
+        }
+        continue;
+      }
+
+      // Apuntes cortados: "Cierre de campo: 1.283 encuestas", "Base entregada", "etiquetas por depurar", "falta documentación"
+      {
+        const cab = t.match(/^\s*(?:[-–*•]|\d+[.)])?\s*/)[0].length,
+          re = t.slice(cab),
+          vc = vs.filter((v) => conjug(v) && v.i > cab && !v.f.every((x) => x.t === 'd')),
+          dn = eqs.filter((g) => g.i > cab + 3 && /[,(–-]\s*(?:[a-zñ]+\s+y\s+)?$/.test(t.slice(0, g.i))),
+          solo = dn.length > 0 && dn.length === ge.length,
+          dq = solo ? ((d) => (d.length > 1 ? d : d[0]))([...new Set(dn.map((g) => g.n))]) : null,
+          txt = (a, b) =>
+            que(
+              a,
+              b,
+              solo
+                ? dn.map((g) => {
+                    const k = t.slice(0, g.i).search(/\s*[,(–-]?\s*(?:y\s+)?$/);
+                    return { i: k, l: g.i + g.l - k };
+                  })
+                : [],
+            ),
+          pd = (q, v, r0 = dq) => {
+            add({ o: 'pend', id: 'p' + (o + A), r: r0, q, v: fe?.v }, v, fe);
+            prev = { o: 'pend' };
+          };
+        let k = re.match(
+          /^(fin|final|cierre|termino|culminacion|inicio|arranque|comienzo)\s+(?:de|del)\s+(?:(?:la|los|las|el)\s+)?(?:trabajo\s+de\s+)?/,
+        );
+        if (
+          k &&
+          act &&
+          act.i <= cab + k[0].length &&
+          act.i + act.l >= cab + k[0].length &&
+          !vc.length &&
+          !ge.some((g) => g.i < act.i) &&
+          !/\b(?:falta|pendiente|por)\b/.test(t.slice(0, act.i)) &&
+          !/\bconfirmad[oa]\b/.test(t) &&
+          !preg
+        ) {
+          const ini = /^(?:ini|arr|com)/.test(k[1]),
+            w = { i: cab, l: k[1].length };
+          if (ini) {
+            add({ o: 'ini', t: act.t.id, v: fe ? fe.a : hoy }, w, fe);
+            ult = act;
+            prev = { o: 'ini' };
+            continue;
+          }
+          if (fe) {
+            add({ o: 'fin', t: act.t.id, v: fe.v }, w, fe);
+            ult = act;
+            prev = { o: 'fin', f: fe };
+            continue;
+          }
+          if (act.t.a <= hoy && !du) {
+            add({ o: 'hecho', t: act.t.id }, w);
+            ult = act;
+            prev = null;
+            continue;
+          }
+        }
+        k =
+          act &&
+          !vc.length &&
+          !fe &&
+          t
+            .slice(act.i + act.l)
+            .match(
+              /^(?:\s+(?:final|finales|completa|completas|completo|codificada|limpia|preliminar(?:es)?))?\s*(?::|\s)\s*(?:ya\s+)?((?:entregad|aprobad|cerrad|terminad|completad|finalizad|culminad|publicad)[oa]s?)\b(?!\s+parcial)/,
+            );
+        if (
+          k &&
+          !/\b(?:no|aun|todavia|sin|falta|por|casi|un|una)\b/.test(t.slice(0, act.i + act.l + k[0].length)) &&
+          /^\s*(?:(?:el|la|los|las)\s+)?$/.test(re.slice(0, act.i - cab)) &&
+          !compuesta(act)
+        ) {
+          add({ o: 'hecho', t: act.t.id }, { i: act.i + act.l + k[0].length - k[1].length, l: k[1].length });
+          ult = act;
+          prev = null;
+          continue;
+        }
+        const y = !vc.length && !fe && cae(s.p, 1),
+          kp = y && re.match(/\b((?:hech|resuelt|list|[a-zñ]{3,}(?:ad|id))[oa]s?)\s*[.!]?\s*$/);
+        if (kp && formas(kp[1]).some((x) => x.t === 'd') && !/\b(?:no|aun|todavia|sin|falta|por|casi)\b/.test(re)) {
+          add({ o: 'hechop', id: y.id }, { i: cab + kp.index, l: kp[1].length });
+          prev = null;
+          continue;
+        }
+        {
+          const y =
+              (!vc.length && !fe && !(act && !comun(act.t.n, 'x')) && cae(s.e, 1.4)) ||
+              (!vc.length && !fe && cae(s.e, 1)),
+            kp =
+              y && re.match(/\b((?:confirmad|aprobad|recibid|respondid|firmad|validad|entregad)[oa]s?)\b[^,;]{0,24}$/);
+          if (kp && !/\b(?:no|aun|todavia|sin|falta|por|casi)\b/.test(re.slice(0, kp.index))) {
+            add({ o: 'llego', id: y.id }, { i: cab + kp.index, l: kp[1].length });
+            prev = null;
+            continue;
+          }
+        }
+        k = re.match(/^riesgos?\s*:\s*/);
+        if (k && act) {
+          add({ o: 'riesgo', t: act.t.id }, { i: cab, l: 6 });
+          ult = act;
+          continue;
+        }
+        k = ext && re.match(/^[a-zñ ]+?\s*:?\s+(sin\s+(?:respuesta|confirmacion|noticias|novedad(?:es)?))\b/);
+        if (k && ext.i <= cab + 3 && !vc.length) {
+          const i = cab + k[0].length - k[1].length;
+          espera0(ext, i, k[1].length);
+          continue;
+        }
+        k = re.match(
+          /^(?:(?:y|pero|solo|aun|todavia|nos|me)\s+)*(faltan?|(?:se\s+)?quedan?\s+pendientes?|pendientes?)\s+(?:de\s+|:\s*)?(?=(?:(?:el|la|los|las|un|una|su|sus)\s+)?[a-zñ]{4,})/,
+        );
+        if (
+          k &&
+          (!ge.length || solo) &&
+          !(k[1][0] === 'p' && /^\S+\s+de\s/.test(k[0])) &&
+          !/\b(?:respuesta|aprobacion|autorizacion|confirmacion|visto bueno|firmas?|permiso|poco|mucho|tiempo|que|bastante|algunos?|algunas?|varios|varias|muchos?|muchas?)\b/.test(
+            re.slice(k[0].length, k[0].length + 24),
+          ) &&
+          !new RegExp('^(?:(?:los|las)\\s+)?' + NN + '\\b').test(re.slice(k[0].length)) &&
+          !(act && act.i - cab - k[0].length < 5 && !compuesta(act)) &&
+          !formas(re.slice(k[0].length).match(/^[a-zñ]+/)?.[0] || '').some((x) => x.t === 'i')
+        ) {
+          const i = cab + k[0].indexOf(k[1]);
+          pd(txt(cab + k[0].length, t.length), { i, l: k[1].length });
+          continue;
+        }
+        k = !vc.length && !act?.t.hito && re.match(/^por\s+([a-zñ]+(?:ar|er|ir))\s+(?=[a-zñ])/);
+        if (k && formas(k[1]).some((x) => x.t === 'i')) {
+          pd(inf(t, cab + 4, txt(cab + 4, t.length)), { i: cab + 4, l: k[1].length });
+          continue;
+        }
+        if (eq && !vc.length && fe && eqTodos.length === 1 && !cae(s.p, 1)) {
+          const a = eq.i + eq.l,
+            m1 = t.slice(a).match(/^\s*[-–:,]\s*(?=[a-zñ])/);
+          if (
+            eq.i <= cab + 1 &&
+            m1 &&
+            !(act && act.i <= a + m1[0].length + 4) &&
+            !vs.some((v) => v.i >= a && v.i < a + m1[0].length + 3)
+          ) {
+            const w = txt(a + m1[0].length, t.length).replace(/\s*[-–,]\s*$/, '');
+            if (w.length > 3) {
+              pd(w, { i: eq.i, l: eq.l }, eq.n);
+              continue;
+            }
+          }
+          if (
+            act &&
+            act.i <= cab + 4 &&
+            /^\s*[-–:,]\s*$/.test(t.slice(act.i + act.l, eq.i)) &&
+            /^\s*[-–:,]?\s*$/.test(t.slice(a, fe.ti ?? fe.i))
+          ) {
+            add({ o: 'fin', t: act.t.id, v: fe.v }, null, fe);
+            if (eq.n !== act.t.r) add({ o: 'resp', t: act.t.id, r: eq.n });
+            ult = act;
+            prev = { o: 'fin', f: fe };
+            continue;
+          }
+        }
+        const fa = (q) => !fe || (q && t.indexOf('por', q.index) < fe.i),
+          kr =
+            !vc.length && (!eq || solo) && re.match(/^(?:[^:]*:\s*)?([^:]*?[a-z0-9)]\s+)por\s+([a-zñ]+(?:ar|er|ir))\b/);
+        k = kr || t.match(/\(\s*([^()]*?[a-z0-9]\s+)por\s+([a-zñ]+(?:ar|er|ir))\b/);
+        if (
+          k &&
+          fa(k) &&
+          !/^(?:terminar|cerrar|ser|estar|haber|tener|decir|hacer|ver|no)$/.test(k[2]) &&
+          formas(k[2]).some((x) => x.t === 'i') &&
+          !act?.t.hito &&
+          !/\b(?:queda|quedan|falta|faltan|atras|problema|retras|complic|demor|quejas?|gracias|se)/.test(k[1])
+        ) {
+          const a = (kr ? cab : 0) + k.index + k[0].length - k[2].length,
+            b0 = t.lastIndexOf('por', a),
+            w = txt(b0 - k[1].length, b0);
+          pd(may(k[2]) + ' ' + (/^\S[A-Z]/.test(w) ? w : w[0].toLowerCase() + w.slice(1)), { i: a, l: k[2].length });
+          continue;
+        }
+        k = t.match(
+          /(?::|→|->|=>)\s*([a-zñ]+(?:ar|er|ir)(?:\s*(?:\/|,|y|o)\s*[a-zñ]+(?:ar|er|ir))*)[).\s]*(?:\s+para\s+(?:el\s+)?[a-z0-9 ]+?[.\s]*)?$/,
+        );
+        if (k && formas(k[1].match(/^[a-zñ]+/)[0]).some((x) => x.t === 'i') && !eq) {
+          const a = k.index + k[0].indexOf(k[1]),
+            h = t.slice(0, k.index),
+            p0 = Math.max(h.lastIndexOf('('), h.lastIndexOf(';')) + 1;
+          pd(
+            may(or(A + a, A + a + k[1].length)) +
+              ' ' +
+              txt(p0, k.index)
+                .replace(/^sin\s+/i, '')
+                .replace(/^\S(?=[a-záéíóúñ])/, (c) => c.toLowerCase()),
+            { i: a, l: k[1].length },
+          );
+          continue;
+        }
+      }
+
+      // Decisiones; si lo decidido cambia el plan, vale el cambio
+      q = t.match(
+        /\b(?:se\s+(?:decide|acuerda|define|opta|decidio|acordo|definio|opto|aprobo|descarto|eligio)(?:\s+por)?|se descarta|se tomo la decision de|(?<=^\s*[-*•]?\s*)(?:acuerdos?|decision(?:es)?)\s*:\s*|decidimos|decidi|opte por|acordamos|definimos|optamos por|descartamos|elegimos|quedamos (?:con [a-zñ]+ )?en|quedo en que|queda (?:decidido|acordado)|la decision (?:es|fue)|al final (?:se\s+|no\s+(?:se\s+)?)?(?:va|van|vamos)(?:\s+a)?)\b(?:\s+que)?/,
+      );
+      if (
+        q &&
+        !nega({ i: q.index }) &&
+        !(exS && /quedo en/.test(q[0])) &&
+        !(
+          /^quedamos/.test(q[0]) &&
+          fe &&
+          /^\s*(?!no\b)[a-zñ]+(?:ar|er|ir)(?:nos|se|la|lo|les|le)?\b/.test(t.slice(q.index + q[0].length)) &&
+          !act
+        )
+      ) {
+        const k0 = q.index + q[0].length,
+          n0 = /^al final/.test(q[0]) ? q.index + 8 : k0,
+          sub = leer(p, or(A + k0, id.b), s, 0).filter(
+            (x) => /^(fin|ini|mover|resp)$/.test(x.op.o) || (x.op.o === 'pend' && x.op.r),
+          ),
+          sg = L[L.indexOf(id) + 1];
+        if (sub.length && !/^al final/.test(q[0])) {
+          for (const x of sub) {
+            const k = m[A + k0] - sigIni;
+            add(x.op, null, null);
+            const y = r.at(-1);
+            y.v = x.v && { i: x.v.i + o + m[A + k0], l: x.v.l };
+            y.f = x.f && { ...x.f, i: x.f.i + x.ini + k };
+            if (x.op.t) ult = { t: s.t.find((t) => t.id === x.op.t) };
+          }
+          continue;
+        }
+        const fin1 =
+          sg &&
+          sg.t &&
+          sg.ora === id.ora &&
+          !/\b(?:queda|quedan|hay que|falta|faltan|hoy|manana|pendiente|debe|se envia)\b/.test(sg.t) &&
+          !acts(sg.t, s).length &&
+          !fechas(sg.t).length &&
+          !gentes(p, sg.t).length
+            ? sg.b
+            : id.b;
+        if (fin1 !== id.b) sg.t = '';
+        const d1 = or(A + n0, fin1)
+          .replace(/^[\s,:]+|[\s.,;!]+$/g, '')
+          .replace(/^(?:que|por|de)\s+/i, '')
+          .replace(/^con\s+(\S+)\s+/i, (a, n) => (quienes(p).some((x) => nor(x) === nor(n)) ? '' : a))
+          .replace(/[@#$]/g, '');
+        if (!d1) continue;
+        add(
+          { o: 'dec', id: 'd' + (o + A), q: may(/descart/.test(q[0]) ? or(A + q.index, A + k0) + ' ' + d1 : d1) },
+          { i: q.index, l: q[0].length },
+        );
+        if (tar) ult = tar;
+        continue;
+      }
+
+      const vCom = vs.find(
+          (v) =>
+            v.f.some((x) => GR.com.has(x.v)) &&
+            !v.f.every((x) => /[id]/.test(x.t)) &&
+            !/^(?:dice|dicen|dijo|dijeron)$/.test(v.w),
+        ),
+        vPas =
+          vCom &&
+          vCom.f.some((x) => x.t === 'a') &&
+          !(vCom.f.some((x) => x.t === 's') && /\bque\b/i.test(t.slice(0, vCom.i))) &&
+          (acento || !fe),
+        yoV = vs.find(
+          (v) =>
+            v.f.some((x) => /^y/.test(x.t)) &&
+            !v.f.some((x) => x.t === 'p') &&
+            !(v.f.some((x) => x.t === 'a') && (exS || (eq && !eq.yo) || /[óÓ]$/.test(or(A + v.i, A + v.i + v.l)))),
+        );
+      const hastaPara = t.match(/\btienen?\s+hasta\s.*?\bpara\s+(?=[a-zñ]+[aei]r\b)/),
+        debe =
+          hastaPara ||
+          t.match(
+            /\b(?:deb(?:en?|o|emos|eria|erian)|(?:tiene|tienen|tengo|tenemos)\s+(?:que|hasta)|va\s+a|van\s+a|voy\s+a|vamos\s+a|queda(?:n)?\s+en|quedo\s+en|quedaron\s+en|se\s+encargan?\s+de|se\s+encargara\s+de|le\s+toca|me\s+toca|se\s+comprometio\s+a)\s+/,
+          );
+      // Lo que se espera de alguien de fuera
+      const espV = V('esperar'),
+        espera = (de, a, b, v, f, fuera) => {
+          const dicho = pal(que(a, b, fuera)),
+            // "Falta la autorización" es la que ya se esperaba, si hay una sola.
+            iguales = s.e.filter((e) => !e.fin && (!de || e.de === de) && dicho.length && dicho.every((w) => comun(w, e.n))),
+            mio = ue?.op.de === de && ue,
+            y =
+              !mio &&
+              (cae(s.e, 1.4) &&
+              comun(t, cae(s.e, 1.4).n) >
+                mira.filter((w) => w !== nor(de) && !TIEMPO.test(w) && !comun(w, cae(s.e, 1.4).n)).length
+                ? cae(s.e, 1.4)
+                : (de && suya(de)) || (iguales.length === 1 && iguales[0]));
+          if (y) {
+            add(f ? { o: 'cambia', id: y.id, v: f.v } : { o: 'sigue', id: y.id }, v, f);
+            ue = null;
+          } else if (
+            ue &&
+            !mira.some(
+              (w) =>
+                w !== nor(de) &&
+                !formas(w).length &&
+                !/^(?:lunes|martes|miercoles|jueves|viernes|manana|enero|febrero|diciembre|proxima|semana)$/.test(w),
+            )
+          ) {
+            if (f) {
+              ue.op.v = f.v;
+            }
+          } else ue = add({ o: 'espera', id: 'e' + (o + A), de, q: que(a, b, fuera) || 'Respuesta', v: f?.v }, v, f);
+          fu0 = de;
+          prev = { o: 'espera' };
+        };
+      const dext =
+        ext &&
+        !(
+          /\bque\s+(?:el\s+|la\s+)?$/.test(t.slice(0, ext.i)) &&
+          pal(t.slice(0, ext.i)).filter((w) => !formas(w).length && !/^(?:faltan?|esperan?|pendientes?|estamos|estoy|seguimos|quedamos)$/.test(w)).length
+        )
+          ? [
+              {
+                i:
+                  ext.i -
+                  (t.slice(0, ext.i).match(/(?:\b(?:por parte del?|del?|que|al?|con)\s+)?(?:\b(?:la|el)\s+)?$/)?.[0].length ||
+                    0),
+                l: 0,
+              },
+            ].map((x) => ({ i: x.i, l: ext.i + ext.l - x.i }))
+          : [];
+      const cEsp = t.match(
+        /\b(?:(?:seguimos|sigo|estamos|estoy|quedamos|quedo|se esta)\s+)?(?:a la espera de|en espera de|esperando|esperar|se espera|esperamos(?!\s+[a-zñ]+r\b)|pendientes? de|pendientes?(?=\s*:?\s+(?:la|el|los|las|respuesta|aprobacion|confirmacion|que))|(?:sigo|seguimos|estoy|estamos)\s+sin(?=\s+(?:la|el|los|las)\b)|no\s+(?:tenemos|tengo|hay)(?=\s+(?:la|el|los|las|respuesta|noticias)\b)|no\s+(?:me\s+|nos\s+)?(?:ha\s+|han\s+)?(?:llegan?|llego|llegaron|llegado)(?=\s+(?:la|el|los|las)\b)|(?:nos\s+)?faltan?(?=\s+(?:que|la|el|los|las|su|una?|respuesta)\b)|nada de|sin (?:respuesta|noticias|novedades) de)\b(?:\s+(?:a\s+)?que\b|\s+a(?=\s+(?:la|el|los|las)\b))?|\bpendientes?\s*$/,
+      );
+      const hSust = /\b(?:respuesta|aprobacion|autorizacion|confirmacion|visto bueno|firma|permiso)\b/.test(t);
+      if (
+        cEsp &&
+        !nega({ i: cEsp.index }) &&
+        !/\bya no\s+$/.test(t.slice(0, cEsp.index)) &&
+        !/^\s*[-–*•]?\s*esper[oa]mos? (?:terminar|cerrar)/.test(t) &&
+        (ext || hSust || /esper/.test(cEsp[0])) &&
+        !(infF && infF.v !== 'esperar' && !/^pendiente/.test(cEsp[0]) && inf0[0].length <= cEsp.index)
+      ) {
+        const al = /\s*$/.test(cEsp[0]) && cEsp.index > 3 && /pendientes?\s*$/.test(cEsp[0]);
+        espera(
+          ext?.n || (/\bfirma|respuesta|aprob|confirm|autoriz/.test(t) || !tar ? fu0 : null) || '',
+          al ? 0 : cEsp.index + cEsp[0].length,
+          al ? cEsp.index : t.length,
+          { i: cEsp.index + (cEsp[0].length - cEsp[0].trimStart().length), l: cEsp[0].trim().length },
+          fe,
+          ext
+            ? [
+                ...dext,
+                ...vs.filter((v) => v.f.some((x) => x.t === 's' && GR.com.has(x.v))).map((v) => ({ i: v.i, l: v.l })),
+              ]
+            : [],
+        );
+        if (ac[0]) ult = ac[0];
+        continue;
+      }
+      if (cEsp && /\bya no\s+$/.test(t.slice(0, cEsp.index))) {
+        const y = cae(s.e, 0.5);
+        if (y) {
+          add({ o: 'llego', id: y.id });
+          continue;
+        }
+      }
+      q =
+        ext &&
+        t.match(
+          /\bno\s+dan?\s+(?:señales|respuesta|noticias|razon)\b|\b(?:todavia|aun)\s+nada\b|\bnada\s+(?:todavia|aun)\b|\bsin\s+(?:responder|contestar|confirmar|mandar|enviar|dar)\b/,
+        );
+      if (q && !infV) {
+        espera(ext.n, 0, t.length, { i: q.index, l: q[0].length }, null, [
+          ...dext,
+          { i: q.index, l: q[0].length },
+          ...vs.map((v) => ({ i: v.i, l: v.l })),
+        ]);
+        continue;
+      }
+      if (
+        fu0 &&
+        /^\s*(?:y\s+|pero\s+)?(?:(?:aun|todavia)\s+)?(?:nada|sin respuesta|no hay respuesta|sin novedad(?:es)?)(?:\s+(?:aun|todavia))?\s*[.!]?\s*$/.test(
+          t,
+        )
+      ) {
+        const y = suya(fu0) || cae(s.e, 0.4);
+        if (y && !ue) {
+          if (!r.some((x) => x.op.id === y.id)) add({ o: 'sigue', id: y.id });
+        }
+        continue;
+      }
+      const deF =
+        exS?.n ||
+        (!eq && !yoV && !infV && fu0) ||
+        (ext && !eq && !yoV && !infV && /\b(?:nos?|me)\s/.test(t) ? ext.n : null);
+      if (
+        vCom &&
+        deF &&
+        !infV &&
+        !(!exS && /\bse\s+$/.test(t.slice(0, vCom.i))) &&
+        !(tar && GR.fin.has(es(vCom).v) && !exS)
+      ) {
+        const neg = nega(vCom),
+          y = cae(s.e, 1) || suya(deF),
+          vm = neg
+            ? ((q) => ({ i: q.index, l: vCom.i + vCom.l - q.index }))(
+                t.slice(0, vCom.i + vCom.l).match(/\b(?:no|ni|aun no|todavia no)\s+[^,]*$/),
+              )
+            : vCom;
+        if (neg) {
+          espera(deF, vCom.i + vCom.l, t.length, vm, fe, dext);
+          continue;
+        }
+        if (vPas && !debe) {
+          if (y) {
+            add({ o: 'llego', id: y.id }, vCom);
+            fu0 = deF;
+            prev = null;
+            const k = t.slice(vCom.i).match(/^[a-zñ]+\s+que\s+/)?.[0].length;
+            if (k) {
+              const k0 = vCom.i + k;
+              for (const x of leer(p, or(A + k0, id.b), s, 0).filter((x) =>
+                /^(?:fin|ini|mover|hecho|riesgo)$/.test(x.op.o),
+              )) {
+                add(x.op);
+                const y = r.at(-1),
+                  dd = m[A + k0];
+                y.v = x.v && { i: x.v.i + o + dd, l: x.v.l };
+                y.f = x.f && { ...x.f, i: x.f.i + x.ini + dd - sigIni };
+              }
+            }
+            continue;
+          }
+          if (/^(?:mando|envio|respondio)/.test(vCom.w)) {
+            fu0 = deF;
+            continue;
+          }
+        } else if (
+          (fe && !vCom.f.every((x) => x.t === 'a')) ||
+          debe ||
+          (!vCom.f.every((x) => x.t === 'a') && /\b(?:nos|me)\b/.test(t)) ||
+          vCom.f.some((x) => x.t === 'f')
+        ) {
+          const a = vCom.i + vCom.l;
+          espera(deF, a, t.length, vCom, fe, dext);
+          if (ac[0] && !ue) ult = ac[0];
+          continue;
+        }
+      }
+      if (exS && debe && !infV) {
+        const a = debe.index + debe[0].length;
+        espera(
+          exS.n,
+          a + (t.slice(a).match(/^[a-zñ]+\s*/)?.[0].length || 0),
+          t.length,
+          { i: debe.index, l: debe[0].trim().length },
+          fe,
+          dext,
+        );
+        continue;
+      }
+      q = V(GR.ped, fe ? ['a', 'x', 'g'] : ['a', 'x', 'y', 'g']) || (/\bvolv(?:i|imos) a\s/.test(t) && V(GR.ped));
+      if (q && !/\b(?:nos|me)\s+$/.test(t.slice(0, q.i)) && ext && !exS && !infV && !nega(q)) {
+        espera(ext.n, q.i + q.l, t.length, q, fe, dext);
+        continue;
+      }
+      {
+        const l = V('llegar');
+        if (l && nega(l) && (ext || hSust) && !act) {
+          espera(ext?.n || fu0 || '', 0, l.i, l, fe, [
+            ...dext,
+            ...[...t.slice(0, l.i).matchAll(/\b(?:todavia|aun|no|nos|me|ha|han)\b/g)].map((m) => ({
+              i: m.index,
+              l: m[0].length,
+            })),
+          ]);
+          continue;
+        }
+      }
+      if (
+        (exS || ((fu0 || ext) && !eq && !yoV)) &&
+        act &&
+        fe &&
+        !infV &&
+        V(new Set(['pedir', 'querer', 'necesitar'])) &&
+        /^\s*(?:para|el|al|antes|en|[.,]|$)/.test(t.slice(act.i + act.l))
+      ) {
+        add({ o: 'fin', t: act.t.id, v: fe.v }, V(new Set(['pedir', 'querer', 'necesitar'])), fe);
+        ult = act;
+        continue;
+      }
+      {
+        const v =
+            (exS || (fu0 && !eq && !yoV)) &&
+            !infV &&
+            vs.find((v) => v.f.some((x) => /^(?:pedir|querer|solicitar)$/.test(x.v) && x.t !== 'i')),
+          k = v && t.slice(v.i + v.l).match(/^\s+(?:que\s+(?:se\s+|le\s+)?)?(?=[a-zñ]+)/),
+          w = k && vs.find((x) => x.i === v.i + v.l + k[0].length && x.f.some((y) => /[is]/.test(y.t)));
+        if (
+          w &&
+          !nega(v) &&
+          !/^(?:ver|revisar|tener|recibir|esperar|terminar|cerrar|saber|conocer|estar|ser|mover|pasar|cambiar la fecha|adelantar|ampliar|extender|alargar|postergar|aplazar|posponer|empezar|iniciar)$/.test(
+            w.f[0].v,
+          ) &&
+          !(act && fe)
+        ) {
+          add({ o: 'pend', id: 'p' + (o + A), r: null, q: inf(t, w.i, que(w.i, t.length)), v: fe?.v }, v, fe);
+          if (tar) ult = tar;
+          fu0 = fu0 || exS?.n;
+          continue;
+        }
+      }
+      {
+        const v =
+            exS &&
+            !infV &&
+            !(fe && act) &&
+            !du &&
+            exS.i < 6 &&
+            vs.find((v) => /^(?:pidio|pidieron|solicito|solicitaron|pide|piden)$/.test(v.w)),
+          k = v && t.slice(v.i + v.l).match(/^\s+(?=(?:el|la|los|las|un|una|otro|otra|dos|tres|mas)\s+[a-zñ]{4,})/);
+        if (
+          k &&
+          !nega(v) &&
+          vs.length === 1 &&
+          !/\b(?:permiso|tiempo|plazo|reunion|dias?|semanas?)\b/.test(t.slice(v.i + v.l))
+        ) {
+          add(
+            { o: 'pend', id: 'p' + (o + A), r: null, q: que(v.i + v.l, t.length) + ' para ' + exS.n, v: fe?.v },
+            v,
+            fe,
+          );
+          if (tar) ult = tar;
+          continue;
+        }
+      }
+      q = t.match(/\b(?:llegan?|llegara|vienen?)\b/);
+      if (q && fe && !nega({ i: q.index }) && (ext || cae(s.e, 1))) {
+        const y = cae(s.e, 1);
+        if (y) add({ o: 'cambia', id: y.id, v: fe.v }, { i: q.index, l: q[0].length }, fe);
+        else espera(ext.n, 0, q.index, { i: q.index, l: q[0].length }, fe, dext);
+        continue;
+      }
+      q = t.match(
+        /\b(?:esta|estan)\s+(?:conformes?|de acuerdo|ok)\b|\b(?:dio|dieron)\s+(?:el\s+|su\s+)?(?:ok|visto bueno|conformidad)\b|\bok con\b|\btodo ok\b|\b(?:acepto|aceptaron)\b/,
+      );
+      if (q && !nega({ i: q.index })) {
+        const y = cae(s.e, 1);
+        if (y) {
+          add({ o: 'llego', id: y.id }, { i: q.index, l: q[0].length });
+          prev = null;
+          continue;
+        }
+      }
+      q = t.match(/\b(?:ya\s+)?(?:llego|llegaron|recibimos|recibi|tenemos|(?<=ya )tengo|nos dio|dieron|dio)\b/);
+      if (q && !nega({ i: q.index })) {
+        const y = cae(s.e, 1);
+        if (y) {
+          add({ o: 'llego', id: y.id }, { i: q.index, l: q[0].length });
+          prev = null;
+          continue;
+        }
+      }
+      if (ext) fu0 = ext.n;
+
+      const vFin =
+          V(GR.fin) ||
+          (listoOk &&
+            fe && {
+              i: listo.index + listo[0].length - listo[0].trimStart().length,
+              l: listo[0].trim().length,
+              w: 'lista',
+              f: [{ v: 'terminar', t: 'p' }],
+            }),
+        vIni = V(GR.ini),
+        sMas = t.match(/\b(?:retraso|atraso|demora)\b/),
+        sMen = t.match(/\badelanto\b/),
+        sus = (q) => q && { i: q.index, l: q[0].length, w: q[0], f: [{ v: 'atrasar', t: 'p' }] },
+        vMas =
+          ((v) =>
+            v &&
+            v.f.every((x) => x.t === 'd') &&
+            !fe &&
+            !du &&
+            !/\b(?:esta|estan|ha|han|sido|va|van|muy)\s+$/.test(t.slice(0, v.i))
+              ? null
+              : v)(V(GR.mas)) || sus(sMas),
+        vMen = V(GR.menos) || sus(sMen),
+        vMov = V(GR.mov),
+        vNec = V(GR.nec),
+        X = objetivo,
+        // "El trabajo de campo termina el 26" habla de la actividad, aunque haya
+        // un pendiente que la nombre ("Preparar la guía de campo").
+        soloNombra = (x) =>
+          tar &&
+          !(eq && [].concat(x.rs ?? x.r ?? []).includes(eq.n)) &&
+          !comun(t.slice(0, tar.i) + ' ' + t.slice(tar.i + tar.l), x.n) &&
+          pal(x.n).filter((w) => !formas(w).some((f) => f.t === 'i')).length > comun(t, x.n),
+        // Con el nombre completo de la actividad no hay duda de cuál es.
+        entera = tar && /\s/.test(tar.t.n) && t.includes(nor(tar.t.n)),
+        pen = ((x) => (x && (soloNombra(x) || (entera && !t.includes(nor(x.n)))) ? null : x))(cae(s.p, 1));
+      const yaEsta =
+          t.match(/\bacab(?:a|an|o|amos|aron)\s+de\s+(?:terminar|cerrar|entregar|completar|finalizar)\b/) ||
+          (act && t.match(/^\s*[-*•]?\s*(?:(?:la|el|los|las)\s+)?[a-zñ ]+?\s*:?\s+(ok)\s*[.!]?\s*$/)) ||
+          (pen && t.match(/\bya\s+(?:tengo|tenemos)\b/)) ||
+          t.match(
+            /\bya\s+(?:esta|estan|quedo|quedaron|estuvo|salio|salieron)\b(?=\s*(?:[.!,]|$)|\s+(?:el|la|los|las)\s)/,
+          ),
+        noA = nega(vFin) || nega(vIni) || nega(vMas) || nega(vMen) || (nega(vMov) && !vFin);
+      // Algo que ya estaba pendiente: se terminó, cambió de fecha o sigue
+      if (pen && !(tar && !comun(or(A + tar.i, A + tar.i + tar.l), pen.n) && (fe || du) && !eq)) {
+        const hizo =
+          !noA &&
+          (listoOk ||
+            yaEsta ||
+            vs.some(
+              (v) =>
+                !GR.quieto.has(es(v).v) && v.f.some((x) => x.t === 'a' || x.t === 'x') && !nega(v) && !(fe && !acento),
+            ));
+        if (hizo && !(fe && !fe.pas && !acento && fe.v !== hoy)) {
+          add(
+            { o: 'hechop', id: pen.id },
+            listoOk
+              ? { i: listo.index + listo[0].length - listo[0].trimStart().length, l: listo[0].trim().length }
+              : yaEsta
+                ? { i: yaEsta.index, l: yaEsta[0].length }
+                : vs.find((v) => v.f.some((x) => x.t === 'a' || x.t === 'x')),
+          );
+          prev = null;
+          continue;
+        }
+        if (comun(t, pen.n) > 1 || !infV) {
+          if (fe) add({ o: 'cambia', id: pen.id, v: fe.v }, null, fe);
+          else if (du?.k) add({ o: 'cambia', id: pen.id, v: mas(pen.v ?? hoy, vMen ? -du.k : du.k) });
+          else if (
+            eq?.n === pen.r ||
+            /\b(?:sigue|siguen|seguimos|continua|continuan|falta|pendiente|avanza|todavia|aun)\b/.test(t)
+          )
+            add({ o: 'sigue', id: pen.id });
+          prev = null;
+          continue;
+        }
+      }
+      {
+        const y = r.at(-1);
+        if (
+          y?.op.o === 'sigue' &&
+          !y.op.f &&
+          fe &&
+          !ac.length &&
+          !ge.length &&
+          s.p.some((q) => q.id === y.op.id) &&
+          /\b(?:lo|la|los|las|para|hasta|queda|sale|seria|recien|termina)\b/.test(t)
+        ) {
+          y.op = { o: 'cambia', id: y.op.id, v: fe.v };
+          y.fin = o + finIdea;
+          continue;
+        }
+      }
+      // Terminado
+      if (
+        X &&
+        !noA &&
+        !(infV && !listoOk) &&
+        !/\blist[oa]s?\s+para\s+(?:la|el|los|las|empezar|iniciar)\b/.test(t) &&
+        (listoOk ||
+          yaEsta ||
+          (vFin &&
+            vFin.f.some(
+              (x) => /[ax]/.test(x.t) || (x.t === 'y' && !eq?.yo && /o$/.test(vFin.w) && (acento || !fe)),
+            ))) &&
+        !(fe && !(acento && fe.v0 <= hoy)) &&
+        !du?.mas &&
+        !cond &&
+        !/\bfalta|\bcon (?:errores|observaciones|fallas)/.test(t)
+      ) {
+        if (act || listoOk || yaEsta) {
+          add(
+            { o: 'hecho', t: X.t.id, ...(fp ? { v: fp.v0 } : {}) },
+            listoOk
+              ? { i: listo.index + listo[0].length - listo[0].trimStart().length, l: listo[0].trim().length }
+              : yaEsta
+                ? { i: yaEsta.index, l: yaEsta[0].length }
+                : vFin,
+            fp,
+          );
+          for (const a of junto) add({ o: 'hecho', t: a.t.id, ...(fp ? { v: fp.v0 } : {}) });
+          ult = X;
+          prev = null;
+          continue;
+        }
+      }
+      // Más o menos días
+      {
+        const y = r.at(-1);
+        if (
+          du?.k &&
+          !act &&
+          y?.op.o === 'riesgo' &&
+          y.mas &&
+          !vs.some((v) => !/^(?:son|es|seran|seria|serian)$/.test(v.w))
+        ) {
+          y.op = { o: 'mover', t: y.op.t, k: du.k };
+          y.fin = o + finIdea;
+          continue;
+        }
+      }
+      if (!act && du?.k && /\b(?:todo|todos|el cronograma|el plan|las fechas)\b/.test(t) && (vMas || vMen || vMov)) {
+        const y = s.t.find((x) => !x.hecho);
+        if (y) {
+          add({ o: 'mover', t: y.id, k: vMen ? -du.k : du.k }, vMas || vMen || vMov);
+          continue;
+        }
+      }
+      const deQuien =
+          (eq && s.t.find((x) => x.r === eq.n && !x.hecho && !x.hito && x.a <= hoy + 3)) ||
+          (eq && s.t.find((x) => x.r === eq.n && !x.hecho && !x.hito)),
+        Y = act || (eq ? deQuien && { t: deQuien } : ult);
+      if (
+        Y &&
+        !noA &&
+        !(fe && /\bhasta\b/.test(t)) &&
+        ((du && (du.mas || vMas || vMen || vNec || V('correr') || V('mover') || V('pasar'))) || (vMas && !fe && !du)) &&
+        !nega(vNec) &&
+        !(vNec?.w.startsWith('falta') && !du?.mas && !vMas)
+      ) {
+        const men = vMen || /antes|menos/.test(du?.mas || '');
+        // "empieza una semana después": se corre su inicio y conserva su duración.
+        if (du?.k && vIni && !vFin && !vMas && !vMen && Y.t.a > hoy)
+          add({ o: 'ini', t: Y.t.id, v: mas(Y.t.a, men ? -du.k : du.k) }, vIni);
+        else if (du?.k)
+          add(
+            { o: 'mover', t: Y.t.id, k: men ? -du.k : du.k },
+            vMas || vMen || (vNec !== undefined ? vNec : null) || null,
+          );
+        else if (duda) add({ o: 'riesgo', t: Y.t.id }, vMas);
+        else add({ o: 'riesgo', t: Y.t.id }, vMas).mas = 1;
+        if (du?.k) for (const a of junto) add({ o: 'fin', t: a.t.id, v: mas(a.t.b, men ? -du.k : du.k) });
+        ult = Y;
+        prev = { o: 'mover' };
+        continue;
+      }
+      if (X && fe && ult && !act && !eq && /^\s*(?:mejor|sino|seria|mas bien|sera|calcul|digamos|pongamos)/.test(t)) {
+        add({ o: 'fin', t: X.t.id, v: fe.v }, null, fe);
+        continue;
+      }
+      if ((noA || (act && vf[0] && nega(vf[0]) && !eq)) && (act || X)) {
+        add({ o: 'sobre', t: (act || X).t.id });
+        ult = act || X;
+        prev = null;
+        continue;
+      }
+      // Empieza
+      if (
+        act &&
+        vIni &&
+        (fe ||
+          fp ||
+          (!tras && !/\b(?:apenas|cuando|una vez que|en cuanto)\b/.test(t) && vIni.f.some((x) => /[ax]/.test(x.t)))) &&
+        !(infV && !GR.ini.has(infF.v))
+      ) {
+        add({ o: 'ini', t: act.t.id, v: fe ? fe.a : fp ? fp.v0 : hoy }, vIni, fe);
+        ult = act;
+        prev = { o: 'ini' };
+        continue;
+      }
+      if (act && !tras && act.t.a > hoy && /\bya\s+(?:esta|estan|estamos)\s+(?:con|en|trabajando)\b/.test(t)) {
+        add({ o: 'ini', t: act.t.id, v: hoy }, { i: t.search(/\bya\s+est/), l: t.match(/\bya\s+est[a-z]+/)[0].length });
+        ult = act;
+        continue;
+      }
+      // Otro responsable
+      {
+        const h = V(new Set(['hacer', 'ver', 'armar', 'llevar', 'redactar']), [
+          's',
+          ...(eqTodos.length > 1 ? ['x', 'p'] : []),
+        ]);
+        const de = eq || ge.find((g) => g.eq);
+        if (h && de && act && !fe && de.i < h.i && act.i > h.i && !compuesta(act)) {
+          add({ o: 'resp', t: act.t.id, r: eqTodos.length > 1 ? eqTodos : de.n }, h);
+          ult = act;
+          continue;
+        }
+      }
+      const aEq = ge.find((g) => g.eq && /\ba\s+$/.test(t.slice(0, g.i))),
+        lov =
+          /\b(?:lo|la|los|las)\s+[a-zñ]+/.test(t) &&
+          vs.some(
+            (v) =>
+              /\b(?:lo|la|los|las)\s+$/.test(t.slice(0, v.i)) &&
+              v.f.some((x) => /[pfxs]/.test(x.t) || (eq && !eq.yo && x.t === 'y')),
+          ),
+        rk = t.match(
+          /\b(?:se encargan?|se encargara|me encargo|nos encargamos|se ocupa|a cargo del?|(?:en|a) manos del?|es del?|son del?|asume|toma|reemplaza a|en lugar de|en vez de|responsable)\b/,
+        ),
+        pasaA =
+          aEq && V(new Set(['pasar', 'dar', 'dejar', 'encargar', 'asignar', 'entregar']), ['p', 'x', 'y', 'f', 'i']);
+      const actR = act || (lov ? ult : null),
+        soloEq =
+          eq &&
+          !vs.length &&
+          act &&
+          /^\s*[-*•]?\s*(?:el|la|los|las)?\s*$/.test(t.slice(0, act.i)) &&
+          new RegExp('^\\s*(?::|-|=|,|con|para)\\s*' + eq.x + '\\s*[.;]?\\s*$').test(t.slice(act.i + act.l));
+      if (
+        actR &&
+        !fe &&
+        !du &&
+        !nega(vs[0]) &&
+        (soloEq ||
+          (rk && /me encargo/.test(rk[0]) && act) ||
+          (pasaA && !(infV && !/pasar|dejar|asignar|encargar/.test(infF.v))) ||
+          (eqs.length &&
+            (lov || (rk && !/\bde\s+[a-z]+r\b/.test(t.slice(rk.index))) || (!vs.length && prev?.o === 'resp'))) ||
+          (rk && ge.some((g) => g.eq) && /cargo|manos|es de|son de/.test(rk[0])) ||
+          (act &&
+            !vs.length &&
+            new RegExp(
+              '^\\s*[-*•]?\\s*' + (eq?.x ?? '~') + '\\s*:?\\s*(?:de\\s+|con\\s+)?(?:el|la|los|las)?\\s*$',
+            ).test(t.slice(0, act.i)) &&
+            /^[\s.]*$/.test(t.slice(act.i + act.l))))
+      ) {
+        const n = pasaA
+          ? [aEq.n]
+          : /cargo|manos|es de|son de/.test(rk?.[0] || '')
+            ? [ge.find((g) => g.eq).n]
+            : /reemplaza/.test(rk?.[0] || '')
+              ? [eq.n]
+              : lov && eqs.length > 1 && eqs.some((g) => g.i > act?.i) && eqs.some((g) => g.i < (act?.i ?? 0))
+                ? eqs.filter((g) => g.i > act.i).map((g) => g.n)
+                : eqTodos.length
+                  ? eqTodos
+                  : [yo];
+        add(
+          { o: 'resp', t: actR.t.id, r: n.length > 1 ? n : n[0] },
+          lov
+            ? vs.find((v) => /\b(?:lo|la|los|las)\s+$/.test(t.slice(0, v.i)))
+            : rk
+              ? { i: rk.index, l: rk[0].length }
+              : null,
+        );
+        ult = actR;
+        prev = { o: 'resp' };
+        continue;
+      }
+      // "Rosa hoy", "Bruno" al final: de quién es lo anterior
+      if (
+        act &&
+        eq &&
+        fe &&
+        !vs.length &&
+        new RegExp('^\\s*[-*•]?\\s*' + eq.x + '\\s*[:,-]?\\s*(?:el|la|los|las)?\\s*$').test(t.slice(0, act.i)) &&
+        /^\s*(?:para|el|al|hasta)\b/.test(t.slice(act.i + act.l))
+      ) {
+        add({ o: 'fin', t: act.t.id, v: fe.v }, null, fe);
+        if (eq.n !== act.t.r) add({ o: 'resp', t: act.t.id, r: eq.n });
+        ult = act;
+        prev = { o: 'fin', f: fe };
+        continue;
+      }
+      if (
+        act &&
+        !fe &&
+        /^\s*(?:lo|la|los|las)\s+(?:veo|hago|llevo|armo|redacto|termino|cierro)\s+yo\b/.test(t.slice(act.i + act.l))
+      ) {
+        add({ o: yo === act.t.r ? 'sobre' : 'resp', t: act.t.id, r: yo }, yoV);
+        ult = act;
+        continue;
+      }
+      // "Rosa los anexos", después de "Bruno revisa las etiquetas"
+      {
+        const y = r.at(-1),
+          k = eq && t.slice(eq.i + eq.l).match(/^\s+(?=(?:el|la|los|las)\s+[a-zñ]{4,})/);
+        if (
+          k &&
+          !eq.i &&
+          !vs.length &&
+          !ac.length &&
+          y?.op.o === 'pend' &&
+          y.op.r &&
+          /^[A-ZÁÉÍÓÚ][a-záéíóúñ]+(?:ar|er|ir)\s/.test(y.op.q)
+        ) {
+          add(
+            {
+              o: 'pend',
+              id: 'p' + (o + A),
+              r: eq.n,
+              q:
+                y.op.q.split(' ')[0] +
+                ' ' +
+                or(A + eq.i + eq.l + k[0].length, id.b - (/[.,;\s]+$/.exec(t)?.[0].length || 0)).replace(/^(?=\S)/, ''),
+              v: fe?.v,
+            },
+            null,
+            fe,
+          );
+          continue;
+        }
+      }
+      // "Bruno limpia desde el lunes"
+      {
+        const fd0 = fs.find((q) => q.desde),
+          v = eq && fd0 && vs.find((v) => v.f.some((x) => /[pf]/.test(x.t))),
+          y =
+            v &&
+            s.t.find(
+              (x) =>
+                (act ? act.t === x : x.r === eq.n) &&
+                !x.hecho &&
+                raiz(nor(x.n).split(' ')[0]).slice(0, 5) === v.f[0].v.slice(0, 5),
+            );
+        if (y) {
+          add({ o: 'ini', t: y.id, v: fd0.v }, v, fd0);
+          if (y.r !== eq.n) add({ o: 'resp', t: y.id, r: eq.n }, v);
+          ult = { t: y };
+          continue;
+        }
+      }
+      const uo = r.at(-1);
+      if (
+        eqs.length === 1 &&
+        uo?.op.o === 'pend' &&
+        !uo.op.r &&
+        !act &&
+        lov &&
+        vs.length === 1 &&
+        uo.fin <= o + sigIni + 2
+      ) {
+        uo.op.r = eq.n;
+        if (fe) uo.op.v = fe.v;
+        uo.fin = o + finIdea;
+        continue;
+      }
+      if (
+        eqs.length &&
+        !vs.length &&
+        !ac.length &&
+        uo?.op.o === 'pend' &&
+        !uo.op.r &&
+        !mira.some(
+          (w) =>
+            !nombra(w) &&
+            !/^(?:lunes|martes|miercoles|jueves|viernes|manana|enero|febrero|diciembre|proxima|semana)$/.test(w),
+        )
+      ) {
+        uo.op.r = eqTodos.length > 1 ? eqTodos : eqTodos[0];
+        if (fe && !uo.op.v) {
+          uo.op.v = fe.v;
+        }
+        uo.fin = o + finIdea;
+        continue;
+      }
+      if (
+        fe &&
+        !vs.length &&
+        !ac.length &&
+        !ge.length &&
+        uo?.op.o === 'pend' &&
+        !uo.op.v &&
+        !mira.filter(
+          (w) => !/^(?:lunes|martes|miercoles|jueves|viernes|manana|enero|febrero|diciembre|proxima|semana)$/.test(w),
+        ).length
+      ) {
+        uo.op.v = fe.v;
+        uo.fin = o + finIdea;
+        continue;
+      }
+      // Cambia la fecha
+      const otraCosa =
+          debe &&
+          ((w) =>
+            w &&
+            w.f.some((x) => x.t === 'i') &&
+            !['fin', 'mov', 'mas', 'menos', 'ini'].some((k) => GR[k].has(w.f[0].v)) &&
+            !/^(?:estar|hacer|tener)$/.test(w.f[0].v))(verbos(t.slice(debe.index + debe[0].length))[0]),
+        objFin =
+          X &&
+          fe &&
+          !otraCosa &&
+          (act || !sobra) &&
+          !(infV && !GR.fin.has(infF.v) && !GR.mov.has(infF.v) && !GR.mas.has(infF.v) && !GR.menos.has(infF.v)) &&
+          (vFin ||
+            vMas ||
+            vMen ||
+            (act && V('estar', ['i', 'f'])) ||
+            (vMov && (act || !eq) && !(vMov.w === 'es' && !act)) ||
+            (t.match(/\bhasta\b|\bseguir\b|\bsigue\b/) && act && !eq) ||
+            (!vs.length && act && (prev?.o === 'fin' || prev?.o === 'ini' || prev == null) && !(eq && !prev))) &&
+          !/\bdepende\b/.test(t);
+      if (objFin && !(tar && infV && !act)) {
+        if (rg.length && !V(new Set(['mover', 'pasar', 'cambiar', 'correr', 'reprogramar', 'postergar']))) {
+          add({ o: 'ini', t: X.t.id, v: rg[0].a }, null, rg[0]);
+        }
+        if (!vs.length && prev?.o === 'ini') add({ o: 'ini', t: X.t.id, v: fe.a }, null, fe);
+        else {
+          add(
+            { o: 'fin', t: X.t.id, v: fe.v },
+            vFin || vMas || vMen || (vMov && !/^(es|va|van)$/.test(vMov.w) ? vMov : null),
+            fe,
+          );
+          if (eqs.length === 1 && lov && act && !vMov && eq.n !== act.t.r) add({ o: 'resp', t: act.t.id, r: eq.n });
+        }
+        for (const a of junto) add({ o: 'fin', t: a.t.id, v: fe.v });
+        prev = { o: !vs.length && prev?.o === 'ini' ? 'ini' : 'fin', f: fe };
+        ult = X;
+        continue;
+      }
+      if (act && fe && prev?.o === 'mover' && !vs.length) {
+        add({ o: 'fin', t: act.t.id, v: fe.v }, null, fe);
+        ult = act;
+        continue;
+      }
+
+      const hace = V(
+          new Set([
+            'hacer',
+            'armar',
+            'preparar',
+            'elaborar',
+            'realizar',
+            'redactar',
+            'tener',
+            'sacar',
+            'presentar',
+            'completar',
+          ]),
+        ),
+        limpio =
+          act &&
+          /^\s*(?:(?:para|el|la|los|las|del|desde|hasta|al|a|en|antes|hoy|manana|ya|mismo)\b|[.,;]|$)/.test(
+            t.slice(act.i + act.l),
+          );
+      const hace0 = hace || (!infV && !eq && !exS && V(new Set(['enviar', 'mandar'])));
+      if (
+        hace0 &&
+        act &&
+        fe &&
+        !otraCosa &&
+        limpio &&
+        !/\bde(?:l)?\s+(?:(?:el|la|los|las)\s+)?$/.test(t.slice(0, act.i)) &&
+        !nega(hace0) &&
+        !hace0.f.every((x) => x.t === 'a') &&
+        !(ext && !eq && hace)
+      ) {
+        if (rg.length) add({ o: 'ini', t: act.t.id, v: rg[0].a }, null, rg[0]);
+        add({ o: 'fin', t: act.t.id, v: fe.v }, hace0, fe);
+        if (eqs.length === 1 && eq.n !== act.t.r) add({ o: 'resp', t: act.t.id, r: eq.n });
+        ult = act;
+        prev = { o: 'fin', f: fe };
+        continue;
+      }
+      // Pendientes
+      const pide = t.match(
+          /\b(?:necesito|necesitamos|quiero|queremos|pedirle|decirle|que|avisarle|recordarle)\s+(?:a\s+)?(?=[a-zñ]+)/,
+        ),
+        quePer =
+          eq &&
+          /\b(?:que|necesito que|quiero que)\s+$/.test(t.slice(0, eq.i)) &&
+          vs.find((v) => v.i > eq.i && v.f.some((x) => x.t === 's'));
+      let vP = null;
+      const favor = eq && /^\s*,?\s*(?:por favor|porfa|porfavor)\b/.test(t.slice(eq.i + eq.l)),
+        trasEq = eq && vs.find((v) => v.i > eq.i && !v.f.every((x) => /[dg]/.test(x.t)));
+      q =
+        !vs.length &&
+        !act &&
+        t.match(
+          /^\s*[-–]?\s*(?:elaboracion|preparacion|redaccion|coordinacion|actualizacion|correccion|eliminacion|consolidacion|capacitacion|depuracion|validacion|digitacion|transcripcion|impresion|programacion|entrega|envio|sustentacion|revision)\b/,
+        );
+      if (
+        (q &&
+          (/^\s*[-–*•]/.test(t) ||
+            fe ||
+            eq ||
+            /^\s*(?:elaboracion|preparacion|redaccion|actualizacion|correccion|eliminacion)/.test(t))) ||
+        (q && /[-*•]/.test(texto.slice(0, 2)))
+      ) {
+        const rs = eqTodos;
+        add(
+          {
+            o: 'pend',
+            id: 'p' + (o + A),
+            r: rs.length > 1 ? rs : rs[0] || null,
+            q: que(
+              0,
+              t.length,
+              eqs.map((g) => ({ i: g.i, l: g.l })),
+            ),
+            v: fe?.v,
+          },
+          { i: q[0].search(/[a-z]/), l: q[0].trim().replace(/^[-–]\s*/, '').length },
+          fe,
+        );
+        prev = { o: 'pend' };
+        continue;
+      }
+      const leToca = t.match(/\b(?:le toca|le toco|le encargo|pedirle|le pedi|encargarle)\s+a\s+/),
+        quienA = leToca && ge.find((g) => g.eq && g.i === leToca.index + leToca[0].length);
+      if (quienA) {
+        const a = quienA.i + quienA.l;
+        const w = t.slice(a).match(/^\s*(?:que\s+)?/)[0].length;
+        add(
+          { o: 'pend', id: 'p' + (o + A), r: quienA.n, q: inf(t, a + w, que(a + w, t.length)), v: fe?.v },
+          { i: leToca.index, l: leToca[0].trim().length },
+          fe,
+        );
+        prev = null;
+        continue;
+      }
+      {
+        const g =
+            infV && /^(?:recordar|decir|pedir|avisar|encargar)$/.test(infF.v) && ge.find((g) => g.eq && g.i > infV.i),
+          k = g && t.slice(g.i + g.l).match(/^\s+que\s+(?:me\s+|nos\s+)?(?=([a-zñ]+))/),
+          w = k && formas(k[1]).find((x) => /[sp]/.test(x.t));
+        if (w) {
+          const a = g.i + g.l + k[0].length;
+          add(
+            { o: 'pend', id: 'p' + (o + A), r: g.n, q: may(que(a, t.length).replace(/^\S+/, w.v)), v: fe?.v },
+            infV,
+            fe,
+          );
+          prev = { o: 'pend' };
+          continue;
+        }
+      }
+      {
+        const k =
+            infV &&
+            fe &&
+            /^(?:decir|avisar|comunicar|informar|confirmar)$/.test(infF.v) &&
+            t.match(/\bque\s+(?=(?:el|la|los|las)\s)/),
+          j = k && k.index > infV.i && k.index + k[0].length,
+          sub = j && leer(p, or(A + j, id.b), s, 0).filter((x) => /^(?:fin|ini|mover)$/.test(x.op.o));
+        if (sub?.length) {
+          const dd = m[A + j];
+          add({ o: 'pend', id: 'p' + (o + A), r: null, q: may(or(A + infV.i, id.b).replace(/[\s.;,]+$/, '')) }, infV);
+          for (const x of sub) {
+            add(x.op);
+            const y = r.at(-1);
+            y.v = x.v && { i: x.v.i + o + dd, l: x.v.l };
+            y.f = x.f && { ...x.f, i: x.f.i + x.ini + dd - sigIni };
+          }
+          prev = null;
+          continue;
+        }
+      }
+      if (infV && !/^(?:ser|estar|haber|poder|tener|parecer|ir|esperar|necesitar|querer)$/.test(infF.v)) {
+        const paraQ =
+            /\b(?:tarea|encargo|pendiente)s?\s+(?:para|de)\s/.test(inf0[0]) && ge.find((g) => g.eq && g.i < infV.i),
+          cola = paraQ ? [paraQ] : eqs.filter((g) => g.i > infV.i && /(?:[,(–-]|\s-)\s*$/.test(t.slice(0, g.i))),
+          rs = [...new Set(cola.map((g) => g.n))];
+        const uf = paraQ
+          ? []
+          : cola.map((g) => {
+              const k = t.slice(0, g.i).search(/[\s,(–-]+$/);
+              return { i: k, l: g.i + g.l - k };
+            });
+        add(
+          {
+            o: 'pend',
+            id: 'p' + (o + A),
+            r: rs.length > 1 ? rs : rs[0] || null,
+            q: que(infV.i, t.length, uf),
+            v: fe?.v,
+          },
+          infV,
+          fe,
+        );
+        if (tar) ult = tar;
+        prev = { o: 'pend' };
+        continue;
+      }
+      if ((eq && !eq.yo && trasEq) || quePer) {
+        v = quePer || trasEq;
+        const md = debe && debe.index >= eq.i ? debe : null;
+        const ft =
+            (v.f.some((x) => x.t === 'a') && !v.f.some((x) => /[pfs]/.test(x.t))) ||
+            (!md && !fe && v.f.some((x) => x.t === 'x')),
+          a = md ? md.index + md[0].length : v.i,
+          sg = md ? verbos(t.slice(a))[0] : v;
+        if (
+          sg &&
+          !ft &&
+          !nega(v) &&
+          !(GR.quieto.has(es(sg).v) && sg === v && !favor) &&
+          v.f[0].v !== 'ser' &&
+          (md || !/^\s+que\b/.test(t.slice(v.i + v.l)))
+        ) {
+          const vi = md ? { i: md.index, l: md[0].trim().length } : v,
+            k = md ? a : v.i;
+          const qq = md ? que(a, t.length) : inf(t, v.i, que(v.i, t.length));
+          if (
+            (qq.split(' ').length > 1 || fe) &&
+            !(tar && !fe && !md && (GR.ini.has(es(v).v) || GR.fin.has(es(v).v)))
+          ) {
+            add({ o: 'pend', id: 'p' + (o + A), r: eqTodos.length > 1 ? eqTodos : eq.n, q: qq, v: fe?.v }, vi, fe);
+            if (tar) ult = tar;
+            prev = { o: 'pend' };
+            continue;
+          }
+        }
+      } else if (eq && !eq.yo && !PREP.test(t.slice(0, eq.i))) {
+        const w = t
+          .slice(eq.i + eq.l)
+          .match(
+            /^\s*(?:(?:ya|me|nos|se|le|les|lo|la|los|las|hoy|manana|recien|tambien)\s+)*([a-zñ]{4,}(?:a|e|an|en|ara|aran|era|ira))\b/,
+          );
+        if (
+          w &&
+          !VACIA.has(w[1]) &&
+          !ac.some((x) => x.i <= eq.i + eq.l + w[0].length && x.i + x.l > eq.i + eq.l) &&
+          fe
+        ) {
+          const k = eq.i + eq.l + w[0].length - w[1].length;
+          add({ o: 'pend', id: 'p' + (o + A), r: eq.n, q: que(k, t.length), v: fe?.v }, { i: k, l: w[1].length }, fe);
+          prev = { o: 'pend' };
+          continue;
+        }
+      }
+      // Yo
+      q = t.match(/\b(?:tengo que|debo|voy a|me toca|me encargo de|quede en)\s+/);
+      if (q || (yoV && !nega(yoV) && !GR.quieto.has(es(yoV).v) && (fe || !GR.ped.has(es(yoV).v)))) {
+        const a = q ? q.index + q[0].length : yoV.i,
+          qq =
+            q && act && lov && act.i < q.index
+              ? may(t.slice(a).match(/^[a-zñ]+/)[0]) +
+                ' ' +
+                or(A + t.slice(0, act.i).search(/(?:\b(?:el|la|los|las)\s+)?$/), A + act.i + act.l)
+              : q
+                ? que(a, t.length)
+                : inf(t, a, que(a, t.length));
+        if ((qq.split(' ').length > 1 || fe) && !fp) {
+          add(
+            { o: 'pend', id: 'p' + (o + A), r: yo, q: qq, v: fe?.v },
+            q ? { i: q.index, l: q[0].trim().length } : yoV,
+            fe,
+          );
+          prev = { o: 'pend' };
+          continue;
+        }
+      }
+      // "Hoy se envía el reporte", "vamos a revisar"
+      q = t.match(/\bse\s+([a-zñ]+)/) || t.match(/\bvamos a\s+(?=[a-zñ]+r)/);
+      if (q && !tar?.nada) {
+        const w = q[1] && formas(q[1]).find((x) => /[pf]/.test(x.t));
+        if (
+          ((w && !GR.quieto.has(w.v) && (fe || (w.t === 'f' && !act))) || (!q[1] && !(act && !fe && false))) &&
+          !(act && fe && GR.fin.has(w?.v))
+        ) {
+          const a = q.index + (q[1] ? 3 : q[0].length);
+          add(
+            {
+              o: 'pend',
+              id: 'p' + (o + A),
+              r: null,
+              q: q[1] ? inf(t, a, que(a, t.length)) : que(a, t.length),
+              v: fe?.v,
+            },
+            { i: a, l: q[1] ? q[1].length : t.slice(a).match(/^[a-zñ]+/)[0].length },
+            fe,
+          );
+          prev = { o: 'pend' };
+          continue;
+        }
+      }
+      for (const a of ac) add({ o: 'sobre', t: a.t.id });
+      if (ac.length) ult = ac.at(-1);
+      prev = null;
+    }
+    return r.filter((x) => x.op.o !== 'sobre' || !r.some((y) => y !== x && y.op.t === x.op.t && y.op.o !== 'sobre'));
+  }
+  return { leer, piezas, quienes, fechas, acts, durs, vocabulario: propios };
+}
+// "prepara la paleta" se guarda como "Preparar la paleta"
+const inf = (t, i, q) => {
+  const w = t.slice(i).match(/^[a-zñ]+/)?.[0],
+    v = w && (VB.get(w) || [])[0];
+  return v && v.t !== 'i' ? may(q.replace(/^\S+/, v.v)) : q;
+};

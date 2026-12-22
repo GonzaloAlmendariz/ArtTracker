@@ -51,8 +51,7 @@
 .anotador-flotante-tirador svg { width: var(--icon-standard); height: var(--icon-standard); }
 .anotador-flotante-head > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--ink-secondary); }
 .anotador-flotante-cuerpo { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
-.anotador-flotante-cuerpo .particular-form,
-.anotador-flotante-cuerpo .reunion-form { padding: 0; }
+.anotador-flotante-cuerpo .particular-form { padding: 0; }
 
 .anotador-globo {
   position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 900;

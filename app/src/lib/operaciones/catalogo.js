@@ -26,6 +26,7 @@ import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFin
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
 import { armarReporteEnApp, guardarReporteDia } from '../reporte-equipo.js';
 import { guardarRespuestaSemana, MAX_NOTA_SEMANA, preguntaVigente, proyectosDePregunta, RESPUESTAS_SEMANA } from '../pregunta-semanal.js';
+import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
 import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
@@ -131,16 +132,33 @@ const definiciones = [
       tipo: { type: 'string', enum: TIPOS_ENTRADA, default: 'avance' },
       fecha: DIA,
       autorId: ID,
+      reunionId: { ...ID, description: 'Reunión de estatus en la que se escribió; solo con tipo "reunion".' },
     }, ['proyectoId', 'texto']),
-    construir: ({ proyectoId, texto, tipo, fecha, autorId }, d, ctx) => {
+    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId }, d, ctx) => {
       proyecto(d, proyectoId);
       if (autorId) personasValidas(d, [autorId]);
       // Desde una sesión web, el autor es siempre la persona de la sesión: el
       // argumento no puede firmar a nombre de otra persona.
       const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
-      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor });
+      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId });
     },
     resumen: (a, d) => `Nota de ${a.tipo} en "${nombreDe(proyecto(d, a.proyectoId))}"`,
+  },
+  // Lo que una nota dijo del plan (dueño, 22 dic: "notas que mueven el plan"):
+  // qué actividades nombra y qué cambió en cada una. Solo lo escribe la app al
+  // guardar la nota; no cambia el plan.
+  {
+    nombre: 'nota.anotar_plan',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Anotar qué cambió una nota',
+    descripcion: 'Guarda junto a la nota las actividades que nombra y lo que cambió en cada una.',
+    esquema: objeto({ entradaId: ID, plan: { type: 'array', maxItems: MAX_CAMBIOS_DE_NOTA, items: { type: 'object' } } }, ['entradaId', 'plan']),
+    construir: ({ entradaId, plan }, d) => {
+      if (!(d.bitacora ?? []).some((e) => e.id === entradaId)) falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      return mut.anotarPlanDeEntrada(entradaId, plan);
+    },
+    resumen: (a) => `Lo que cambió la nota ${a.entradaId}`,
   },
   {
     nombre: 'reunion.registrar',
@@ -310,10 +328,11 @@ const definiciones = [
       fecha: DIA,
       motivo: MOTIVO,
       enlace: ENLACE,
+      origen: ORIGEN,
     }, ['tipo', 'id']),
     construir: (a, d) => {
       const actual = actividad(d, a.tipo, a.id);
-      const nota = notaDeCambio(a);
+      const nota = { ...notaDeCambio(a), ...origenValido(d, a.origen) };
       if (a.tipo === 'micro') {
         if (!a.fecha) falla('Una micro se mueve con "fecha"');
         return mut.updMicro(actual.id, { fecha: a.fecha }, nota);
@@ -360,14 +379,14 @@ const definiciones = [
     grupo: 'plan',
     titulo: 'Cambiar quién hace una actividad',
     descripcion: 'Reemplaza los responsables de una macro o micro por las personas indicadas (ids del equipo activo). No toca fechas ni avance.',
-    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, responsableIds: IDS }, ['tipo', 'id', 'responsableIds']),
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, responsableIds: IDS, motivo: MOTIVO, origen: ORIGEN }, ['tipo', 'id', 'responsableIds']),
     construir: (a, d) => {
       const actual = actividad(d, a.tipo, a.id);
       const ids = personasValidas(d, a.responsableIds);
       if (!ids.length) falla('Indica al menos una persona activa del equipo', 'invalida');
       const antes = [...(actual.responsableIds ?? [])].sort().join(',');
       if (antes === [...ids].sort().join(',')) falla('La actividad ya tiene esos responsables', 'sin_efecto');
-      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] });
+      return (a.tipo === 'macro' ? mut.updMacro : mut.updMicro)(actual.id, { responsableIds: ids, responsableId: ids[0] }, { ...notaDeCambio(a), ...origenValido(d, a.origen) });
     },
     resumen: (a, d) => `Cambiar quién hace "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
@@ -572,6 +591,18 @@ const definiciones = [
       return mut.addInsumo(a.proyectoId, a.nombre.trim(), { de: a.de ?? '', esperadoPara: a.esperadoPara ?? null });
     },
     resumen: (a) => `Insumo "${a.nombre}"${a.de ? ` de ${a.de}` : ''}`,
+  },
+  {
+    nombre: 'insumo.reprogramar',
+    grupo: 'esperas',
+    titulo: 'Cambiar para cuándo se espera',
+    descripcion: 'Cambia el día en que se espera recibir un insumo que todavía no llega.',
+    esquema: objeto({ proyectoId: ID, insumoId: ID, esperadoPara: DIA }, ['proyectoId', 'insumoId', 'esperadoPara']),
+    construir: (a, d) => {
+      if (insumo(d, a.proyectoId, a.insumoId).estado === 'recibido') falla('El insumo ya está recibido', 'conflicto');
+      return mut.updSub(a.proyectoId, 'insumos', a.insumoId, { esperadoPara: a.esperadoPara });
+    },
+    resumen: (a, d) => `"${nombreDe(insumo(d, a.proyectoId, a.insumoId))}" se espera para el ${a.esperadoPara}`,
   },
   {
     nombre: 'insumo.recibir',

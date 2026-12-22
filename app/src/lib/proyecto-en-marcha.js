@@ -7,7 +7,7 @@
 // Planificación, una actividad del plan ya empezó (por estado o por fecha) o un
 // entregable ya se movió.
 import { ETAPAS_ESTUDIO, hoyISO } from './domain.js';
-import { proyectoAprobado, proyectoFinalizado, proyectosOperativos } from './project-lifecycle.js';
+import { proyectoAprobado, proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const PRECAMPO = ETAPAS_ESTUDIO.indexOf('precampo');
@@ -25,6 +25,3 @@ export function proyectoEnMarcha(data, proyecto, hoy = hoyISO()) {
     || lista(data?.micros).some((micro) => delProyecto(micro) && actividadEmpezada(micro, micro.fecha, hoy))
     || lista(proyecto.entregables).some((entregable) => entregable?.estado && !entregable.noAplica && entregable.estado !== 'pendiente');
 }
-
-export const proyectosEnMarcha = (data, hoy = hoyISO()) => proyectosOperativos(data?.proyectos)
-  .filter((proyecto) => proyectoEnMarcha(data, proyecto, hoy));

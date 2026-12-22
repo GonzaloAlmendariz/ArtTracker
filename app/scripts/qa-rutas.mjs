@@ -12,7 +12,7 @@ export const MODOS = {
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
   '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
+  '/gestion-area/bitacora': ['?modo=diario', '?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
 };
 
 export function rutas(proyectoId, filtro = '') {
@@ -38,23 +38,25 @@ export function rutas(proyectoId, filtro = '') {
 const ESCENARIOS = [
   {
     // Vista explícita: la app recuerda la última vista de cada sección (U7).
-    ruta: '/gestion-area/bitacora?modo=diario',
+    ruta: '/gestion-area/bitacora?modo=escribir',
     toca: ['/gestion-area/bitacora', '/gestion-area/decisiones'],
     async *pasos(pagina) {
-      // «Escribir nota» (17 dic 2026): el editor con formato; lo decidido se
-      // escribe como «Decisión: …» y la nota se guarda tal cual.
-      await pagina.getByRole('button', { name: /Escribir nota/ }).first().click({ timeout: 5000 });
-      const dialogo = pagina.locator('dialog[open]').last();
-      await dialogo.locator('.ProseMirror').click();
-      await pagina.keyboard.type('Estado: piloto cerrado en dos distritos, sin incidencias mayores.');
+      // Escribir (22 dic 2026): la nota con el plan al lado. Se mide con lo
+      // leído a la vista y, guardada, con las notas de una actividad abiertas.
+      const hoja = pagina.locator('.np-hoja');
+      await hoja.locator('.ProseMirror').click({ timeout: 5000 });
+      await pagina.keyboard.type('El trabajo de campo se atrasa cinco días porque falta la autorización.', { delay: 3 });
       await pagina.keyboard.press('Enter');
-      await pagina.keyboard.type('Decisión: ampliar el piloto a tres distritos; la lleva Carla.');
-      await dialogo.locator('select').first().selectOption({ index: 1 });
-      await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
-      await pagina.waitForTimeout(400);
-      const listo = pagina.getByRole('button', { name: 'Listo, sin sugerencias' });
-      if (await listo.count()) await listo.first().click();
-      await pagina.waitForTimeout(500);
+      await pagina.keyboard.type('Carla prepara la guía de campo para el viernes.', { delay: 3 });
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('Decisión: ampliar el piloto a tres distritos.', { delay: 3 });
+      await pagina.waitForTimeout(1200);
+      yield '/gestion-area/bitacora · nota con cambios en el plan';
+      await hoja.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
+      await pagina.waitForTimeout(1200);
+      await pagina.locator('.np-fila--macro', { hasText: 'Trabajo de campo' }).locator('.np-fila-toque').click({ position: { x: 120, y: 12 }, timeout: 5000 });
+      await pagina.waitForTimeout(900);
+      yield '/gestion-area/bitacora · notas que movieron una actividad';
       await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/decisiones');
       await pagina.locator('.decisiones-tabla').waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);
@@ -139,36 +141,6 @@ const ESCENARIOS = [
     },
   },
   {
-    // Plan de notas (29 sep): el paso «Revisar lo acordado» con líneas en
-    // prosa («Para seguir»). Un borrador con chips abre la reunión ya escrita.
-    ruta: '/gestion-area/reuniones',
-    toca: ['/gestion-area/reuniones'],
-    async *pasos(pagina) {
-      await pagina.evaluate(() => { location.hash = '#/proyectos'; });
-      await pagina.waitForTimeout(800);
-      const pid = await pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1] ?? null);
-      const texto = [
-        '@[Ana](persona:r-x) @[Finalizar](accion:finalizar) el informe de campo para el @[2 oct](fecha:2026-10-02).',
-        '',
-        '@[Beto](persona:r-y) Ya se envió la base y estamos a la espera de su respuesta, antes del @[3 oct](fecha:2026-10-03).',
-        '',
-        'Mañana @[30 set](fecha:2026-09-30) es la reunión de retroalimentación del piloto a las 3pm.',
-      ].join('\n');
-      await pagina.evaluate(({ pid, texto }) => localStorage.setItem('arttracker:borrador-reunion:nueva', JSON.stringify({
-        fecha: new Date().toISOString().slice(0, 10), textos: { [pid]: texto }, incluidos: [pid], guardado: new Date().toISOString(),
-      })), { pid, texto });
-      await pagina.evaluate(() => { location.hash = '#/gestion-area/reuniones'; });
-      await pagina.waitForTimeout(1000);
-      await pagina.getByRole('button', { name: 'Registrar reunión de estatus', exact: true }).first().click({ timeout: 5000 });
-      await pagina.getByRole('button', { name: /Revisar lo acordado/ }).first().click({ timeout: 5000 });
-      await pagina.locator('.acordado-seguir li').first().waitFor({ timeout: 5000 });
-      yield '/gestion-area/reuniones · revisar lo acordado';
-      await pagina.getByRole('button', { name: 'Volver a la nota', exact: true }).click({ timeout: 5000 });
-      await pagina.locator('dialog[open]').last().getByRole('button', { name: 'Cancelar', exact: true }).click({ timeout: 5000 });
-      await pagina.evaluate(() => localStorage.removeItem('arttracker:borrador-reunion:nueva'));
-    },
-  },
-  {
     // Reporte del día (loop del reporte del día, U16): el reporte escrito como
     // lo escribe el dueño —título por proyecto con «:», viñetas y
     // «Adicionales:»— en el paso de pegado (con a dónde irá cada sección) y
@@ -247,6 +219,39 @@ const ESCENARIOS = [
       await pagina.mouse.move(0, 0);
       await pagina.waitForTimeout(400);
       yield '/panorama/resumen-operativo · con reunión de estatus, todo abierto';
+      await pagina.goto(`${origen}/?demo#/proyectos`);
+      await pagina.waitForTimeout(1500);
+      await encenderModulos(pagina);
+    },
+  },
+  {
+    // La reunión de estatus proyecto por proyecto: con lo que cambió desde la
+    // anterior, con una nota escrita y la sesión abierta en la lista. También
+    // recarga los datos y deja la página otra vez en ?demo.
+    ruta: '/gestion-area/reuniones',
+    toca: ['/gestion-area/reuniones'],
+    async *pasos(pagina) {
+      const origen = new URL(pagina.url()).origin;
+      await pagina.goto(`${origen}/?demo=reunion#/gestion-area/reuniones`);
+      const abrir = pagina.getByRole('button', { name: 'Empezar reunión', exact: true });
+      await abrir.waitFor({ timeout: 15000 });
+      yield '/gestion-area/reuniones · con una reunión anterior';
+      await abrir.click({ timeout: 5000 });
+      await pagina.locator('.np-gantt').waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(2200);
+      yield '/gestion-area/reuniones · la reunión, con el plan al lado';
+      await pagina.locator('.np-hoja .editor-rico-superficie').click();
+      await pagina.keyboard.type('El trabajo de campo se atrasa cinco días porque falta la autorización.');
+      await pagina.waitForTimeout(900);
+      yield '/gestion-area/reuniones · la reunión, con una nota que mueve el plan';
+      await pagina.getByRole('button', { name: 'Guardar y seguir', exact: true }).click({ timeout: 5000 });
+      await pagina.waitForTimeout(1500);
+      await pagina.locator('.reu-encabezado').getByRole('button', { name: 'Terminar', exact: true }).click({ timeout: 5000 });
+      await pagina.locator('.reu-sesion-cuerpo').waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(400);
+      yield '/gestion-area/reuniones · la reunión de hoy, abierta';
       await pagina.goto(`${origen}/?demo#/proyectos`);
       await pagina.waitForTimeout(1500);
       await encenderModulos(pagina);

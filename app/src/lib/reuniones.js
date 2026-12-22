@@ -5,10 +5,9 @@
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
-import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
-import { diffDays, entregableCerrado, fmtLargo, hoyISO, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
-import { proyectosEnMarcha } from './proyecto-en-marcha.js';
-import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
+import { expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+import { diffDays, entregableCerrado, fmtLargo, rangoMicro, ROL_LABEL } from './domain.js';
+import { compromisosDeCartera, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto, SIGUE_A_LA_ANTERIOR } from './transcripcion.js';
 import { momentoDeTexto } from './momento-dia.js';
@@ -63,98 +62,6 @@ export const nombreDeSesion = (sesion) => (sesion?.tipo === 'particular'
 // y las que la reunión siguiente retoma. Una reunión particular trata un tema
 // y no dice nada de los proyectos que no tocó.
 export const sesionesDeEstatus = (data) => sesionesDeReunion(data).filter((sesion) => sesion.tipo === 'estatus');
-
-// Lo que la reunión de estatus recorre son los proyectos en marcha; los que
-// aún no empiezan pueden conversarse, pero no cuentan como pendientes.
-//
-// Lectura ejecutiva de la subtab: ritmo de la reunión y qué tan completa fue
-// la última pasada por los proyectos en marcha.
-// `sesiones` y los totales son de estatus; `historial` junta ambas clases,
-// de la más reciente a la más antigua, para la lista de la subtab.
-export function resumenReuniones(data, hoy = hoyISO()) {
-  const historial = sesionesDeReunion(data);
-  const sesiones = historial.filter((sesion) => sesion.tipo === 'estatus');
-  const enMarcha = proyectosEnMarcha(data, hoy);
-  const ultima = sesiones[0] ?? null;
-  const cubiertosUltima = ultima
-    ? ultima.proyectoIds.filter((id) => enMarcha.some((proyecto) => proyecto.id === id)).length
-    : 0;
-  return {
-    sesiones,
-    historial,
-    particulares: historial.length - sesiones.length,
-    total: sesiones.length,
-    ultima,
-    proyectosEnMarcha: enMarcha.length,
-    cubiertosUltima,
-    // Sin proyectos en marcha no hay nada que cubrir; 0 % sería un dato falso.
-    coberturaUltima: enMarcha.length ? Math.round((cubiertosUltima / enMarcha.length) * 100) : null,
-    notasTotales: sesiones.reduce((suma, sesion) => suma + sesion.notas.length, 0),
-  };
-}
-
-// Proyectos en marcha que la última sesión no tocó: el pendiente accionable de
-// la subtab, no un adorno del resumen.
-export function proyectosSinCubrir(data, hoy = hoyISO()) {
-  const sesiones = sesionesDeEstatus(data);
-  const ultima = sesiones[0] ?? null;
-  const enMarcha = proyectosEnMarcha(data, hoy);
-  if (!ultima) return enMarcha;
-  return enMarcha.filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
-}
-
-// Lo último que se acordó de cada proyecto en una reunión anterior. Es el
-// insumo del ritual: al escribir la nota de esta semana hay que poder ver si lo
-// comprometido la semana pasada se cumplió. `excluyendo` deja fuera la sesión
-// que se está completando para no mostrarle al usuario su propio texto.
-export function notasPreviasPorProyecto(data, { excluyendo = null } = {}) {
-  const previas = new Map();
-  // Las sesiones vienen de la más reciente a la más antigua: la primera que
-  // toca un proyecto es la que vale.
-  for (const sesion of sesionesDeEstatus(data)) {
-    if (sesion.id === excluyendo) continue;
-    for (const nota of sesion.notas) {
-      if (previas.has(nota.proyectoId)) continue;
-      previas.set(nota.proyectoId, { texto: nota.texto, fecha: sesion.fecha, sesionId: sesion.id, entradaId: nota.id });
-    }
-  }
-  return previas;
-}
-
-// Los `- [ ]` de una nota son compromisos: quién hace qué y para cuándo. Son lo
-// que la reunión siguiente tiene que revisar, así que se leen aparte del texto.
-export function compromisosDeNota(texto) {
-  return bloquesBitacora(texto)
-    .filter((bloque) => bloque.tipo === 'tareas')
-    .flatMap((bloque) => bloque.items);
-}
-
-// Lo que sigue abierto en una nota, con su índice (el mismo que usan
-// `alternarCompromiso` y `anotarEnCompromiso`). Lee igual que el resto de la
-// app: un cierre en la línea («Listo») o un «Arrastrado» ya no está pendiente.
-export function pendientesDeNota(texto) {
-  return compromisosDeEntrada({ id: 'nota', texto })
-    .filter((compromiso) => !compromiso.completada && !compromiso.arrastrado)
-    .map((compromiso) => ({ indice: compromiso.indice, texto: compromiso.texto }));
-}
-
-// Arrastra a la nota de esta semana los compromisos que siguen abiertos, sin
-// repetir los que ya se escribieron a mano.
-export function arrastrarCompromisos(texto = '', items = []) {
-  const base = String(texto).replace(/\s+$/, '');
-  const yaPresentes = new Set(compromisosDeNota(base).map((item) => item.texto.trim()));
-  const nuevos = items.filter((item) => !yaPresentes.has(String(item).trim()));
-  if (!nuevos.length) return texto;
-  const lineas = nuevos.map((item) => `- [ ] ${item}`).join('\n');
-  return base ? `${base}\n\n${lineas}` : lineas;
-}
-
-// ¿La semana en curso ya tiene sesión? El ritual es semanal; saber si falta
-// vale más que el total histórico.
-export function haySesionEnLaSemana(data, hoyIso) {
-  const lunes = lunesDe(hoyIso);
-  return sesionesDeEstatus(data).some((sesion) => lunesDe(sesion.fecha) === lunes);
-}
 
 // El acta en texto plano, para pegarla en un correo sin pasar por un exportador.
 // Se proyecta a texto legible —viñetas con `•`, compromisos con `☐`/`☑`— en vez

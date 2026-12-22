@@ -6,10 +6,7 @@ import {
 } from './transcripcion.js';
 import { lineasDeDecision, origenDeDecision, registroDeDecisiones } from './decisiones.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import {
-  actaComoTexto, haySesionEnLaSemana, nombreDeSesion, notasPreviasPorProyecto, proyectosSinCubrir,
-  resumenReuniones, sesionesDeReunion,
-} from './reuniones.js';
+import { actaComoTexto, nombreDeSesion, sesionesDeEstatus, sesionesDeReunion } from './reuniones.js';
 import { addEntradasReunion, updEntrada } from './mutators.js';
 import { DATOS_BANCO, FECHA_BANCO } from './ingreso-banco.js';
 import { bloquesBitacora, referenciasDeTexto } from './bitacora-format.js';
@@ -588,19 +585,8 @@ test('Reuniones distingue la reunión particular y no la cuenta como de estatus'
   assert.equal(nombreDeSesion(sesiones[0]), 'Reunión particular: Muestra con el cliente');
   assert.equal(nombreDeSesion(sesiones[1]), 'Reunión de estatus');
 
-  const resumen = resumenReuniones(estado);
-  assert.equal(resumen.total, 1);
-  assert.equal(resumen.particulares, 1);
-  assert.equal(resumen.ultima.tipo, 'estatus');
-  assert.equal(resumen.historial.length, 2);
-  // La particular no cambia la cobertura: la cuenta la de estatus del lunes.
-  assert.deepEqual(proyectosSinCubrir(estado).map((p) => p.id), []);
-  assert.equal(haySesionEnLaSemana(estado, FECHA), true);
-  const soloParticular = registrarParticular(base());
-  assert.equal(haySesionEnLaSemana(soloParticular, FECHA), false);
-  assert.equal(resumenReuniones(soloParticular).total, 0);
   // La reunión siguiente retoma lo último de estatus, no la particular.
-  assert.equal(notasPreviasPorProyecto(estado).get('p-sat').texto, 'Nota de estatus');
+  assert.deepEqual(sesionesDeEstatus(estado).map((s) => s.id), [sesiones[1].id]);
   assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular: Muestra con el cliente, 25 set 2026/);
 });
 

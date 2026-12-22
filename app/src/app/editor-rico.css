@@ -76,6 +76,17 @@
   padding: var(--space-3);
 }
 
+/* Sin barra de formato: el marco lo pone la tarjeta que lo contiene. */
+.editor-rico.is-sin-barra {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.editor-rico.is-sin-barra:focus-within { box-shadow: none; }
+.editor-rico.is-sin-barra .editor-rico-lienzo { overflow: visible; }
+
 /* En el acta de la reunión la nota es un tramo del documento, no un campo de
    formulario: el marco lo pone la banda del proyecto. Y la barra de formato de
    cada tramo se atenúa hasta que se escribe en él, para que al recorrer el acta
@@ -445,7 +456,7 @@
   .editor-rico-herramienta kbd { font-size: var(--text-caption); }
 }
 /* Lo mismo en PC cuando el editor es angosto (17 dic, 1180 px: en
-   «Registrar reunión de estatus» el editor mide ~650 px junto a Fechas clave
+   una hoja con panel al lado el editor mide ~650 px
    y las cuatro teclas bajaban solas a una segunda fila). */
 .editor-rico-barra { container: editor-barra / inline-size; }
 @container editor-barra (max-width: 700px) {

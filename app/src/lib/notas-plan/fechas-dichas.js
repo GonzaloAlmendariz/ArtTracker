@@ -1,0 +1,346 @@
+// Fechas dichas como se dicen: "el lunes", "del 2 al 8 de febrero", "fines de
+// enero", "antes de navidad", "el 25, no, el 26". Un día es un número (días
+// desde 1970), y lo que cae en feriado o fin de semana pasa al hábil anterior.
+import { crearCalendario, deFecha, dia, dow, DOW, MES, MESES } from './dias.js';
+
+const NUM = {
+  un: 1,
+  una: 1,
+  uno: 1,
+  primero: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
+  once: 11,
+  doce: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veintiuno: 21,
+  veintidos: 22,
+  veintitres: 23,
+  veinticuatro: 24,
+  veinticinco: 25,
+  veintiseis: 26,
+  veintisiete: 27,
+  veintiocho: 28,
+  veintinueve: 29,
+  treinta: 30,
+};
+export const NN = `(\\d{1,2}|${Object.keys(NUM)
+    .sort((a, b) => b.length - a.length)
+    .join('|')})`,
+  num = (t) => NUM[t] || +t;
+export const DS = '(lunes|martes|miercoles|jueves|viernes|sabado|domingo|lun|mar|mie|jue|vie|sab|dom)',
+  DL = '(lunes|martes|miercoles|jueves|viernes|sabado|domingo)',
+  ME =
+    '(ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:tiembre)?|set(?:iembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\\b';
+export const ds = (t) => DOW.findIndex((x) => x.startsWith(t.slice(0, 3))),
+  mesN = (t) => MES.indexOf(t.slice(0, 3) === 'set' ? 'sep' : t.slice(0, 3));
+const PRE =
+  '((?:(?:para|hasta|al|a|del|de|desde|antes de|antes del|despues de|despues del|recien|por|ya)\\s+)*(?:el\\s+|la\\s+)?(?:dia\\s+)?)';
+
+export function crearFechas({ hoy, esHabil }) {
+  const { habil, sig, ant, mas } = crearCalendario(esHabil);
+  const anio = dia(hoy).getUTCFullYear();
+  const mesHoy = dia(hoy).getUTCMonth();
+  const enMes = (x, k, pas, lejos = 130) =>
+    [anio - 1, anio, anio + 1]
+      .map((a) => deFecha(a, k, x))
+      .reduce((a, b) => {
+        const q = (v) => Math.abs(v - hoy) + (v < hoy - 45 && !pas ? lejos : 0);
+        return q(b) < q(a) ? b : a;
+      });
+  // El último día de un mes: de este año, o del que viene si ya pasó hace meses.
+  const ultimo = (k) => {
+    const a = k < mesHoy - 5 ? anio + 1 : k > mesHoy + 6 ? anio - 1 : anio;
+    return deFecha(a, k + 1, 0);
+  };
+  const proximo15 = () => {
+    const n = deFecha(anio, mesHoy, 15);
+    return n >= hoy ? n : deFecha(anio, mesHoy + 1, 15);
+  };
+  // "navidad", "año nuevo" o "los feriados": en diciembre, los de fin de año; en
+  // otro mes, el próximo feriado del calendario del equipo.
+  const feriadoDicho = (cual) => {
+    if (cual === 'navidad') return enMes(25, 11);
+    if (cual === 'ano nuevo' || mesHoy === 11) return deFecha(anio + 1, 0, 1);
+    for (let n = hoy + 1; n < hoy + 120; n++) if (dow(n) % 6 !== 0 && !habil(n)) return n;
+    return deFecha(anio + 1, 0, 1);
+  };
+  const lunesDe = (n) => n - ((dow(n) + 6) % 7);
+  const FE = [
+    [
+      `${PRE}(?:${DS}\\.?,?\\s+)?${NN}(?:ro|er|°|º)?\\s+(?:de\\s+)?${ME}(?:\\.?\\s+(?:de\\s+|del\\s+)?20\\d\\d)?`,
+      (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2] }),
+    ],
+    [
+      `${PRE}(?:${DS}\\.?,?\\s+)?(\\d{1,2})[/-](\\d{1,2})(?:[/-]\\d{2,4})?(?!\\d)`,
+      (m, c) => (+m[4] > 12 || !+m[4] || +m[3] > 31 ? null : { v: enMes(+m[3], m[4] - 1, c.pas, 30), dd: m[2] }),
+    ],
+    [
+      `${PRE}${DS}\\.?\\s+${NN}\\b(?!\\s*(?:%|dias|semanas|casos))`,
+      (m, c) => ({ v: suelto(num(m[3]), c, ds(m[2])), dd: m[2] }),
+    ],
+    [
+      `${PRE}(?:los\\s+)?(?:fines|finales|fin)\\s+de\\s+(?:este\\s+)?(mes|ano|semana|${ME})`,
+      (m) =>
+        m[2] === 'semana'
+          ? { v: lunesDe(hoy) + 4 }
+          : m[2] === 'mes' || m[2] === 'ano'
+            ? { v: m[2] === 'ano' ? deFecha(anio, 11, 31) : deFecha(anio, mesHoy + 1, 0) }
+            : { v: ultimo(mesN(m[2])) },
+    ],
+    [
+      `${PRE}(?:mediados|mitad)\\s+de\\s+(mes|${ME})`,
+      (m) => ({ v: m[2] === 'mes' ? proximo15() : enMes(15, mesN(m[2])) }),
+    ],
+    [
+      `${PRE}(?:inicios|principios|comienzos)\\s+de\\s+(mes|ano|${ME})`,
+      (m) => ({
+        v:
+          m[2] === 'ano'
+            ? deFecha(anio + 1, 0, 5)
+            : m[2] === 'mes'
+              ? deFecha(anio, mesHoy + 1, 5)
+              : enMes(5, mesN(m[2])),
+        a:
+          m[2] === 'ano'
+            ? deFecha(anio + 1, 0, 1)
+            : m[2] === 'mes'
+              ? deFecha(anio, mesHoy + 1, 1)
+              : enMes(1, mesN(m[2])),
+      }),
+    ],
+    [
+      `${PRE}(primera|segunda|tercera|cuarta|ultima)\\s+semana\\s+de\\s+${ME}`,
+      (m) => {
+        const k = mesN(m[3]);
+        let l = lunesDe(enMes(1, k));
+        if (dia(l).getUTCMonth() !== k) l += dow(enMes(1, k)) > 3 || dow(enMes(1, k)) === 0 ? 7 : 0;
+        l = m[2] === 'ultima' ? lunesDe(ultimo(k)) : l + 7 * ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(m[2]);
+        return { a: l, v: l + 4 };
+      },
+    ],
+    [
+      `${PRE}semana\\s+del\\s+(?:${DS}\\s+)?${NN}(?:\\s+de\\s+${ME})?`,
+      (m, c) => {
+        const n = m[4] ? enMes(num(m[3]), mesN(m[4])) : suelto(num(m[3]), c);
+        return { a: n, v: lunesDe(n) + 4 };
+      },
+    ],
+    [
+      `${PRE}${DL}\\s+de\\s+(?:la\\s+)?(?:proxima semana|siguiente semana|otra semana|semana que viene|semana siguiente)`,
+      (m) => ({ v: lunesDe(hoy) + 7 + ((ds(m[2]) + 6) % 7) }),
+    ],
+    [
+      `${PRE}(?:proxima semana|semana que viene|(?<=la\\s+)otra semana|siguiente semana|semana siguiente|semana proxima)`,
+      () => ({ a: lunesDe(hoy) + 7, v: lunesDe(hoy) + 11 }),
+    ],
+    [`${PRE}(?:esta(?: misma)? semana)`, () => ({ a: hoy, v: lunesDe(hoy) + 4 })],
+    [`${PRE}(?:semana pasada)`, () => ({ v: lunesDe(hoy) - 3, pas: 1 })],
+    [
+      `${PRE}(?:proximo mes|mes que viene|siguiente mes)`,
+      () => ({ a: deFecha(anio, mesHoy + 1, 1), v: deFecha(anio, mesHoy + 2, 0) }),
+    ],
+    [`${PRE}quincena(?:\\s+de\\s+${ME})?`, (m) => ({ v: m[2] ? enMes(15, mesN(m[2])) : proximo15() })],
+    [
+      `(?:para\\s+)?((?:antes|despues)\\s+de\\s+)?(?:las?\\s+|los\\s+)?(ano nuevo|navidad|fiestas|feriados?)\\b`,
+      (m) =>
+        m[1] || /ano|navi/.test(m[2])
+          ? {
+              // "antes de" y "después de" ya suman o restan un día hábil más abajo.
+              v: feriadoDicho(m[2]),
+            }
+          : null,
+    ],
+    [`((?:para|hasta)\\s+)(${MESES.join('|')})\\b`, (m) => ({ a: enMes(1, mesN(m[2])), v: ultimo(mesN(m[2])) })],
+    [
+      `(hace)\\s+(?:unos\\s+)?${NN}\\s+(dia|semana)s?`,
+      (m) => ({ v: hoy - num(m[2]) * (m[3] === 'semana' ? 7 : 1), pas: 1 }),
+    ],
+    [
+      `((?:para\\s+)?(?:en|dentro de|de aqui a|de aca a))\\s+(?:unos\\s+|unas\\s+)?${NN}\\s+(dia|semana|mes)(?:e?s)?(?:\\s+mas)?(?!\\s+(?:antes|menos))`,
+      (m) => ({ v: hoy + num(m[2]) * { dia: 1, semana: 7, mes: 30 }[m[3]] }),
+    ],
+    [
+      `${PRE}(?:(este|proximo)\\s+)?${DL}(?:\\s+(que viene|proximo|siguiente|pasado|anterior))?\\b`,
+      (m, c) => {
+        const k = ds(m[3]),
+          pas =
+            /pasado|anterior/.test(m[4] || '') ||
+            (c.pas && !m[2] && !m[4] && !/para|hasta|antes/.test(m[1])) ||
+            (/desde/.test(m[1]) && !c.ini);
+        let n = hoy + (pas ? -1 : 1);
+        while (dow(n) !== k) n += pas ? -1 : 1;
+        return { v: n, pas };
+      },
+    ],
+    [
+      `${PRE}(pasado manana|antes de ayer|anteayer|ayer|anoche|hoy(?: mismo| dia)?|manana(?: mismo)?)\\b`,
+      (m, c) =>
+        /(?:por|en|de|a) la $/.test(c.z.slice(0, m.index) + m[1])
+          ? null
+          : {
+              v:
+                hoy +
+                (/^pasado/.test(m[2])
+                  ? 2
+                  : /^man/.test(m[2])
+                    ? 1
+                    : /^ant/.test(m[2])
+                      ? -2
+                      : /^(ay|ano)/.test(m[2])
+                        ? -1
+                        : 0),
+              pas: /^a/.test(m[2]),
+            },
+    ],
+    [
+      `((?:(?:para|hasta|antes de|antes del|despues de|despues del|desde|al|del|a)\\s+)?(?:el\\s+(?:dia\\s+)?|dia\\s+)|(?:antes\\s+|despues\\s+)?(?:al|del)\\s+)${NN}\\b(?!\\s*(?:%|por ciento|dias?|semanas?|casos|encuestas|de\\b|y\\b\\s*(?:medio|media)|[a-zñ]+(?:os|as)\\b))`,
+      (m, c) => (num(m[2]) > 31 ? null : { v: suelto(num(m[2]), c) }),
+    ],
+  ];
+  for (const e of FE) e[0] = new RegExp('\\b' + e[0], 'g');
+  // "el 25" sin mes: el más cercano a lo que ya dice el plan, o el último si se habla en pasado
+  function suelto(x, c, k) {
+    const son = [];
+    for (let n = hoy - 45; n < hoy + (k == null ? 110 : 46); n++)
+      if (dia(n).getUTCDate() === x && (k == null || dow(n) === k)) son.push(n);
+    if (!son.length) for (let n = hoy - 45; n < hoy + 60; n++) if (dia(n).getUTCDate() === x) son.push(n);
+    if (c.pas)
+      return c.amb
+        ? son.reduce((a, b) => (Math.abs(b - hoy) < Math.abs(a - hoy) ? b : a))
+        : (son.filter((n) => n <= hoy).at(-1) ?? son[0]);
+    const fut = son.filter((n) => n >= hoy);
+    if (c.mes != null) {
+      const m = fut.find((n) => dia(n).getUTCMonth() === c.mes);
+      if (m) return m;
+    }
+    return c.cerca != null
+      ? fut.reduce((a, b) => (Math.abs(b - c.cerca) < Math.abs(a - c.cerca) ? b : a), fut[0])
+      : fut[0];
+  }
+  function fechas(z, c = {}) {
+    const r = [],
+      ctx = { ...c, z },
+      libre = (i, l) => !r.some((q) => i < q.ti + q.tl && q.ti < i + l);
+    // "del 8 al 12 de febrero": el mes vale para las dos
+    for (const m of z.matchAll(
+      new RegExp(
+        `\\b((?:entre\\s+)?(?:del?|el|entre el|desde el)\\s+)(?:${DS}\\s+)?${NN}(\\s+(?:de\\s+${ME}\\s+)?(?:al?|y|hasta)\\s+(?:el\\s+)?)(?:${DS}\\s+)?${NN}(?:\\s+de\\s+${ME})?(?!\\s*(?:%|casos|de\\s+cada))`,
+        'g',
+      ),
+    )) {
+      if (num(m[3]) > 31 || num(m[7]) > 31 || (!m[8] && !/^\d/.test(m[3]))) continue;
+      const mb = m[8] ? mesN(m[8]) : null,
+        b = mb != null ? enMes(num(m[7]), mb) : suelto(num(m[7]), ctx);
+      let a = m[5] ? enMes(num(m[3]), mesN(m[5])) : mb != null ? enMes(num(m[3]), mb) : suelto(num(m[3]), { cerca: b });
+      if (a > b)
+        for (let n = b; n > b - 32; n--)
+          if (dia(n).getUTCDate() === num(m[3])) {
+            a = n;
+            break;
+          }
+      const i1 = m.index + m[1].length,
+        l1 = (m[2] ? m[2].length + 1 : 0) + m[3].length,
+        i2 = i1 + l1 + m[4].length,
+        l2 = m.index + m[0].length - i2;
+      r.push(
+        { v: a, i: i1, l: l1, ti: m.index, tl: m[1].length + l1, par: 1 },
+        { v: b, i: i2, l: l2, ti: i1 + l1, tl: m[4].length + l2, par: 2 },
+      );
+    }
+    for (const m of z.matchAll(
+      new RegExp(`\\b(entre\\s+(?:hoy|manana|el\\s+${DL})\\s+y\\s+(?:el\\s+)?)(manana|${DL})\\b`, 'g'),
+    )) {
+      const k = m[3];
+      let n = hoy + 1;
+      if (k !== 'manana') while (dow(n) !== ds(k)) n++;
+      r.push({ v: n, i: m.index + m[1].length, l: m[3].length, ti: m.index, tl: m[0].length });
+    }
+    for (const [re, fn] of FE)
+      for (const m of z.matchAll(re)) {
+        if (!m[0].trim() || !libre(m.index, m[0].length)) continue;
+        const q = fn(m, ctx);
+        if (!q || q.v == null) continue;
+        const pre = m[1] || '',
+          d0 = /^(hace|(para )?(en|dentro|de a))/.test(pre) ? 0 : pre.length;
+        if (/antes de/.test(pre)) q.v = mas(q.v, -1);
+        if (/despues de/.test(pre)) q.v = mas(q.v, 1);
+        q.desde = /desde/.test(pre);
+        if (q.dd) {
+          const k = ds(q.dd);
+          if (dow(q.v) !== k) q.otro = k;
+        }
+        r.push({ ...q, i: m.index + d0, l: m[0].trimEnd().length - d0, ti: m.index, tl: m[0].trimEnd().length });
+      }
+    for (const q of r) {
+      q.v0 = q.v;
+      if (q.v > hoy) q.v = ant(q.v);
+      if (q.a == null) q.a = q.v0;
+      q.a = q.a > hoy ? sig(q.a) : q.a;
+      q.pas ||= q.v < hoy;
+    }
+    r.sort((a, b) => a.i - b.i);
+    for (const q of r)
+      if (
+        (r.length > 1 && /\b(?:en\s+(?:vez|lugar)|antes\s+era|ya\s+no)\s*$/.test(z.slice(0, q.ti))) ||
+        (/^(?:de|del)\b/.test(z.slice(q.ti)) && /\ben\s+(?:vez|lugar)\s+$/.test(z.slice(0, q.ti)))
+      )
+        q.nula = 1;
+    for (const q of r)
+      if (/\bno\s+$/.test(z.slice(0, q.ti)) && r.some((x) => x !== q && !x.nula && !/\bno\s+$/.test(z.slice(0, x.ti))))
+        q.nula = 1;
+    // "el 25, no, perdón, el 26": vale la última
+    for (let j = 1; j < r.length; j++)
+      if (
+        !r[j].nula &&
+        /^[\s,]*(?:no|perdon|digo|mejor dicho|corrijo|mejor|mas bien)\b[\s,]*(?:no|perdon|digo|mejor|dicho|bien|que|sino)?[\s,]*$/.test(
+          z.slice(r[j - 1].i + r[j - 1].l, r[j].ti),
+        )
+      ) {
+        r[j - 1].nula = 1;
+        if (r[j - 1].v0 > r[j].v0 + 20 || dia(r[j - 1].v0).getUTCMonth() !== dia(r[j].v0).getUTCMonth())
+          r[j - 1].v = r[j].v;
+      }
+    return r;
+  }
+  function durs(z, fs = []) {
+    const r = [];
+    for (const m of z.matchAll(
+      new RegExp(
+        `\\b(?:(?:unos|unas|como|casi|otros|otras)\\s+)?(?:(un par de)|(?:${NN}\\s*(?:o|a|-|y)\\s*)?${NN}|(media|otra|otro)|(unos|unas|algunos|varios|algunas))\\s+(dias?|semanas?|mes(?:es)?)\\b(?:\\s+(?:habiles|laborables|utiles))?(\\s+(?:mas|antes|menos|despues|extras?|adicionales|tarde))?`,
+        'g',
+      ),
+    )) {
+      if (fs.some((f) => m.index < f.i + f.l && f.i < m.index + m[0].length)) continue;
+      const sem = /^sem/.test(m[6]),
+        mes = /^mes/.test(m[6]),
+        n = m[1] ? 2 : m[4] ? (m[4] === 'media' ? 0.5 : 1) : m[5] ? null : num(m[3]);
+      r.push({
+        n,
+        sem,
+        k: n == null ? null : n === 15 && !sem && !mes ? 10 : Math.ceil(n * (sem ? 5 : mes ? 21 : 1)),
+        i: m.index,
+        l: m[0].length,
+        mas: m[7] || (/^otr/.test(m[4] || '') ? ' mas' : '') || (/\+\s*$/.test(z.slice(0, m.index)) ? ' mas' : ''),
+      });
+    }
+    return r;
+  }
+  const fecha = (z, cerca) => fechas(z, { cerca })[0],
+    durac = (z) => durs(z)[0];
+  return { fechas, durs, fecha, durac };
+}

@@ -15,7 +15,7 @@ const BASE = leerOpcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '
 const VISTAS = [{ width: 390, height: 844 }, { width: 430, height: 932 }];
 const RUTAS = [
   '/panorama/hoy', '/panorama/vista-general', '/panorama/estado-semanal', '/proyectos/P/ficha', '/proyectos/P/plan-trabajo',
-  '/proyectos/P/insumos-entregables', '/gestion-area/bitacora', '/gestion-area/reporte',
+  '/proyectos/P/insumos-entregables', '/gestion-area/bitacora?modo=escribir', '/gestion-area/bitacora?modo=diario', '/gestion-area/reporte',
   '/gestion-area/reuniones', '/calendario/calendario',
 ];
 // Disparadores de capas: fecha, selectores de Astryx, menús y botones que abren diálogos.
@@ -26,7 +26,7 @@ const DISPARADORES = [
   'button[aria-haspopup="dialog"]:not(.sf-disparador)',
   'button[role="combobox"]',
 ];
-const DIALOGOS = ['Nuevo evento', 'Escribir nota', 'Nuevo entregable', 'Nueva fase', 'Pegar un reporte'];
+const DIALOGOS = ['Nuevo evento', 'Pegar un correo', 'Nuevo entregable', 'Nueva fase', 'Pegar un reporte'];
 const POR_TIPO = 3;
 
 function capasFuera() {

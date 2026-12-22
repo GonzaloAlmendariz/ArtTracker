@@ -1,0 +1,340 @@
+// La nota se lee mientras se escribe, dentro del mismo editor de siempre: esta
+// extensión dibuja las cápsulas (persona, actividad, fecha, tipo), ofrece lo
+// que sigue con Tab y corrige al terminar la palabra. No cambia el texto que se
+// guarda ni toca el plan: avisa a la pantalla lo que leyó y ella lo dibuja.
+import { Extension } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
+import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { aPosicion, aTexto, leerDocumento } from '../../../lib/notas-plan/documento.js';
+import { corregirPalabra, leerNota, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { conDia, corta } from '../../../lib/notas-plan/dias.js';
+import { fechaAlLado } from '../../../lib/notas-plan/edicion.js';
+import { colorPintado } from '../../../lib/colorProyecto.js';
+
+export const CLAVE_LECTURA = new PluginKey('lecturaDeNota');
+const PAUSA_DE_PALABRA = 420;
+const DURA_EL_NACER = 420;
+const PIXELES_POR_DIA = 15;
+
+export const lecturaDe = (editor) => (editor && !editor.isDestroyed ? CLAVE_LECTURA.getState(editor.state) : null);
+
+// Lo que se eligió a mano en una cápsula sigue a su frase aunque se escriba
+// antes o después; si se reescribe esa parte, se olvida.
+function moverAnclas(antes, ahora, anclas) {
+  if (!anclas.length || antes === ahora) return anclas;
+  const tope = Math.min(antes.length, ahora.length);
+  let a = 0;
+  while (a < tope && antes[a] === ahora[a]) a += 1;
+  let b = 0;
+  while (b < tope - a && antes[antes.length - 1 - b] === ahora[ahora.length - 1 - b]) b += 1;
+  return anclas.flatMap((x) => {
+    if (x.i < a) return [x];
+    return x.i >= antes.length - b ? [{ ...x, i: x.i + ahora.length - antes.length }] : [];
+  });
+}
+
+// La palabra que se está tecleando no mueve el plan hasta que se termina.
+function palabraEnCurso(texto, c) {
+  const antes = texto.slice(0, c).match(/[\p{L}\d/%]+$/u)?.[0];
+  if (!antes) return null;
+  const despues = texto.slice(c).match(/^[\p{L}\d]+/u)?.[0] ?? '';
+  return [c - antes.length, antes.length + despues.length];
+}
+
+const TONO_DE_TIPO = {
+  espera: 'aviso', sigue: 'aviso', quiza: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
+};
+const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
+
+function decorar(doc, estado, puente) {
+  const { documento, nota, nacidas, jala } = estado;
+  const ahora = Date.now();
+  const fijas = documento.lineas.flatMap((l) => l.partes.filter((p) => p.fija));
+  const proyectoDe = (id) => puente.taller.proyectos.find((p) => p.id === id)?.proyecto;
+  const decos = [];
+  for (const c of nota.capsulas) {
+    if (fijas.some((p) => c.i < p.i + p.l && p.i < c.i + c.l)) continue;
+    const desde = aPosicion(documento, c.i);
+    const hasta = aPosicion(documento, c.i + c.l, true);
+    if (hasta <= desde) continue;
+    const color = colorPintado(proyectoDe(c.k === 'cab' ? c.v : c.pid)?.color ?? 'var(--primary)');
+    const clases = ['np-cap', `np-cap--${c.k}`];
+    let icono = null;
+    const attrs = {};
+    if (c.k === 'per') icono = puente.iconoDePersona(c.pid, c.v);
+    else if (c.k === 'cab') icono = `proyecto-${c.v}`;
+    else if (c.k === 'ver') {
+      if (SIN_ICONO.has(c.v)) clases.push('es-texto');
+      else icono = `tipo-${c.v}`;
+      if (TONO_DE_TIPO[c.v]) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
+    } else if (c.k === 'fec') {
+      const lado = fechaAlLado(nota.texto, c, { corta, conDia });
+      if (lado) { attrs['data-fecha'] = lado.texto; if (lado.ojo) clases.push('es-aviso'); }
+    }
+    if (icono?.startsWith('persona-')) clases.push('con-cara');
+    if (jala != null && jala === c.i && (c.k === 'fec' || c.k === 'dur')) clases.push('es-jalada');
+    if (ahora - (nacidas.get(claveDe(nota.texto, c)) ?? 0) < DURA_EL_NACER) clases.push('es-nueva');
+    decos.push(Decoration.inline(desde, hasta, {
+      ...attrs, class: clases.join(' '), spellcheck: 'false',
+      style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}`,
+    }));
+  }
+  return DecorationSet.create(doc, decos);
+}
+const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
+
+function leer(doc, previo, { puente, tecleando, anclas, jala, documento = null }) {
+  const leido = documento ?? leerDocumento(doc.toJSON());
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas });
+  const ahora = Date.now();
+  const nacidas = new Map();
+  for (const c of nota.capsulas) {
+    const clave = claveDe(nota.texto, c);
+    nacidas.set(clave, previo ? previo.nacidas.get(clave) ?? ahora : 0);
+  }
+  const estado = { documento: leido, nota, tecleando, anclas, jala, nacidas };
+  return { ...estado, deco: decorar(doc, estado, puente) };
+}
+
+// ── Cambiar el texto desde fuera ────────────────────────────────────────────
+// `cambio`: { i, l, t } en letras del texto leído. `cursor`: 'final' lo deja al
+// terminar lo escrito; si no, se queda donde estaba.
+export function reemplazar(view, { i, l, t }, { jala = null, cursor = null, anclas = null } = {}) {
+  const { documento } = CLAVE_LECTURA.getState(view.state);
+  const desde = l ? aPosicion(documento, i) : aPosicion(documento, i, true);
+  const hasta = l ? aPosicion(documento, i + l, true) : desde;
+  const tr = view.state.tr.insertText(t, desde, hasta).setMeta(CLAVE_LECTURA, { quieto: true, jala, ...(anclas ? { anclas } : {}) });
+  if (cursor === 'final') tr.setSelection(TextSelection.near(tr.doc.resolve(tr.mapping.map(hasta)), -1));
+  view.dispatch(tr);
+}
+
+// Una frase nueva en su propio renglón, al final. `encabezado`: el proyecto, si
+// lo último que se escribió es de otro.
+export function agregarAlFinal(view, frase, { encabezado = null, jala = null } = {}) {
+  const { state } = view;
+  const { paragraph } = state.schema.nodes;
+  const parrafo = (t) => paragraph.create(null, t ? state.schema.text(t) : null);
+  const ultimo = state.doc.lastChild;
+  const vacio = ultimo?.type === paragraph && ultimo.content.size === 0;
+  const fin = state.doc.content.size;
+  const tr = state.tr.replaceWith(vacio ? fin - ultimo.nodeSize : fin, fin, [...(encabezado ? [parrafo(encabezado)] : []), parrafo(frase)]);
+  tr.setSelection(Selection.atEnd(tr.doc)).setMeta(CLAVE_LECTURA, { quieto: true, jala });
+  view.dispatch(tr);
+}
+
+export const conAnclas = (view, anclas) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, anclas }));
+export const releer = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { releer: true }).setMeta('addToHistory', false));
+export const soltar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, jala: null }).setMeta('addToHistory', false));
+
+// Tab, el toque o la flecha: lo que estaba en gris pasa a la nota. `palabra`:
+// solo la primera.
+export function aceptarLoQueSigue(view, puente, { palabra = false } = {}) {
+  if (!puente?.sugerida || !view.state.selection.empty) return false;
+  let t = palabra ? puente.sugerida.match(/^\s*\S+/)[0] : puente.sugerida;
+  const { documento } = CLAVE_LECTURA.getState(view.state);
+  const hasta = documento.texto.slice(0, aTexto(documento, view.state.selection.from)) + t;
+  // Si después viene algo más que ofrecer, el espacio ya queda puesto.
+  puente.espacioPuesto = !/\s$/.test(t) && Boolean(puente.sigue(`${hasta} `));
+  if (puente.espacioPuesto) t += ' ';
+  view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true }).scrollIntoView());
+  return true;
+}
+
+export const LecturaDeNota = Extension.create({
+  name: 'lecturaDeNota',
+  // Antes que los atajos del editor (Tab en listas) y después de los menús.
+  priority: 1050,
+  // Una función y no el objeto: `configure` copia las opciones en profundidad.
+  addOptions() { return { puente: () => null }; },
+
+  addKeyboardShortcuts() {
+    const puente = () => this.options.puente();
+    const aceptar = (palabra) => aceptarLoQueSigue(this.editor.view, puente(), { palabra });
+    const correrFecha = (paso) => {
+      const { view } = this.editor;
+      const { documento, nota } = CLAVE_LECTURA.getState(view.state);
+      const c = aTexto(documento, view.state.selection.from);
+      const capsula = nota.capsulas.filter((x) => (x.k === 'fec' || x.k === 'dur') && x.i <= c).at(-1);
+      const cambio = capsula && puente()?.correrCapsula(capsula, nota.texto.slice(capsula.i, capsula.i + capsula.l), paso);
+      if (!cambio) return false;
+      reemplazar(view, cambio);
+      return true;
+    };
+    const conPalabraCorregida = () => { corregirAntes(this.editor.view, puente()); return false; };
+    return {
+      Tab: () => aceptar(false),
+      ArrowRight: () => aceptar(true),
+      'Mod-Enter': () => { puente()?.guardar(); return true; },
+      'Alt-ArrowUp': () => correrFecha(1),
+      'Alt-ArrowDown': () => correrFecha(-1),
+      Enter: conPalabraCorregida,
+      Escape: () => {
+        const p = puente();
+        if (!p?.sugerida) return false;
+        p.callar();
+        return true;
+      },
+    };
+  },
+
+  addProseMirrorPlugins() {
+    const puente = () => this.options.puente();
+    return [new Plugin({
+      key: CLAVE_LECTURA,
+      state: {
+        init: (_, state) => leer(state.doc, null, { puente: puente(), tecleando: null, anclas: puente().anclasIniciales ?? [], jala: null }),
+        apply(tr, previo, _antes, state) {
+          const meta = tr.getMeta(CLAVE_LECTURA);
+          if (!tr.docChanged && !meta) return previo;
+          const documento = tr.docChanged ? leerDocumento(state.doc.toJSON()) : previo.documento;
+          const vacio = !documento.texto.trim();
+          const anclas = vacio ? [] : meta?.anclas ?? moverAnclas(previo.documento.texto, documento.texto, previo.anclas);
+          const deHistoria = tr.getMeta('history$') || tr.getMeta('paste') || tr.getMeta('preventUpdate') || !tr.selection.empty;
+          const tecleando = tr.docChanged && !meta && !deHistoria
+            ? palabraEnCurso(documento.texto, aTexto(documento, tr.selection.from))
+            : meta?.quieto || tr.docChanged ? null : previo.tecleando;
+          return leer(state.doc, previo, { puente: puente(), tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, documento });
+        },
+      },
+      props: {
+        decorations(state) { return CLAVE_LECTURA.getState(state).deco; },
+        handleDOMEvents: {
+          focus: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
+          blur: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
+          pointerdown: (view, evento) => tomarCapsula(view, evento, puente()),
+          mousedown: (view, evento) => {
+            const c = capsulaEn(view, evento.target);
+            // Correr una fecha o abrir el menú con el dedo no mueve el cursor
+            // ni abre el teclado.
+            if (!c || c.k === 'cab' || !(c.k === 'fec' || c.k === 'dur' || puente()?.conDedo)) return false;
+            evento.preventDefault();
+            return true;
+          },
+        },
+      },
+      view: (view) => {
+        let espera = 0;
+        return {
+          update(v, antes) {
+            const estado = CLAVE_LECTURA.getState(v.state);
+            if (estado === CLAVE_LECTURA.getState(antes) && antes.selection.eq(v.state.selection)) return;
+            window.clearTimeout(espera);
+            if (estado.tecleando) {
+              espera = window.setTimeout(() => {
+                if (!v.isDestroyed && !v.composing) v.dispatch(v.state.tr.setMeta(CLAVE_LECTURA, { quieto: true }).setMeta('addToHistory', false));
+              }, PAUSA_DE_PALABRA);
+            }
+            puente()?.alLeer(v);
+          },
+          destroy() { window.clearTimeout(espera); },
+        };
+      },
+    })];
+  },
+});
+
+// ── Corregir al terminar la palabra ─────────────────────────────────────────
+// Va en su propio paso del historial: ⌘Z devuelve lo que se tecleó.
+function corregirAntes(view, puente) {
+  if (!puente || view.composing || !view.state.selection.empty) return false;
+  const { documento, nota } = CLAVE_LECTURA.getState(view.state);
+  const c = aTexto(documento, view.state.selection.from);
+  const linea = documento.texto.slice(0, c);
+  const palabra = linea.match(/\p{L}{3,}$/u)?.[0];
+  if (!palabra || /[@#$/]$/.test(linea.slice(0, -palabra.length))) return false;
+  const obra = puente.taller.de(proyectoEn(nota, c, puente.base));
+  const bien = obra && corregirPalabra(obra, palabra, linea.slice(0, -palabra.length));
+  if (!bien) return false;
+  const hasta = view.state.selection.from;
+  view.dispatch(closeHistory(view.state.tr.insertText(bien, hasta - palabra.length, hasta)));
+  return true;
+}
+
+export const CorregirAlTerminar = Extension.create({
+  name: 'corregirAlTerminar',
+  // Al final: antes van las viñetas, los tipos y las piezas de los menús.
+  priority: 10,
+  addOptions() { return { puente: () => null }; },
+  addProseMirrorPlugins() {
+    const puente = () => this.options.puente();
+    return [new Plugin({
+      key: new PluginKey('corregirAlTerminar'),
+      props: {
+        handleTextInput(view, desde, hasta, texto) {
+          const p = puente();
+          if (!p || view.composing || desde !== hasta || texto.length !== 1) return false;
+          // Tras aceptar una sugerencia el espacio ya está: la coma va antes.
+          if (p.espacioPuesto && /[,.;:]/.test(texto) && view.state.doc.textBetween(Math.max(0, desde - 1), desde) === ' ') {
+            p.espacioPuesto = false;
+            view.dispatch(view.state.tr.insertText(texto, desde - 1, desde));
+            return true;
+          }
+          p.espacioPuesto = false;
+          if (!/[\s.,;:]/.test(texto) || !corregirAntes(view, p)) return false;
+          view.dispatch(view.state.tr.insertText(texto).scrollIntoView());
+          return true;
+        },
+      },
+    })];
+  },
+});
+
+// ── Tocar una cápsula ───────────────────────────────────────────────────────
+function capsulaEn(view, nodo) {
+  const el = nodo instanceof Element ? nodo.closest('.np-cap') : null;
+  if (!el || !view.dom.contains(el)) return null;
+  const pos = view.posAtDOM(el.firstChild ?? el, 0);
+  const { documento, nota } = CLAVE_LECTURA.getState(view.state);
+  const i = aTexto(documento, pos);
+  const c = nota.capsulas.find((x) => i >= x.i && i < x.i + x.l);
+  return c ? { ...c, el } : null;
+}
+
+// Dónde se ve una cápsula, para colgar su menú o el hilo hacia el plan.
+export function cajaDe(view, capsula) {
+  const { documento } = CLAVE_LECTURA.getState(view.state);
+  const a = view.coordsAtPos(aPosicion(documento, capsula.i), 1);
+  const b = view.coordsAtPos(aPosicion(documento, capsula.i + capsula.l, true), -1);
+  const mismaLinea = Math.abs(a.top - b.top) < 4;
+  return { left: mismaLinea ? a.left : b.left - 8, right: b.right, top: b.top, bottom: b.bottom };
+}
+
+// Un toque abre el menú; en una fecha o unos días, arrastrar los corre.
+function tomarCapsula(view, evento, puente) {
+  if (!puente || evento.button > 0) return false;
+  const capsula = capsulaEn(view, evento.target);
+  if (!capsula || capsula.k === 'cab') return false;
+  puente.conDedo = evento.pointerType !== 'mouse';
+  const seCorre = capsula.k === 'fec' || capsula.k === 'dur';
+  const dicho = CLAVE_LECTURA.getState(view.state).nota.texto.slice(capsula.i, capsula.i + capsula.l);
+  const x0 = evento.clientX;
+  const y0 = evento.clientY;
+  let paso = 0;
+  let movida = false;
+  const mover = (e) => {
+    const dx = e.clientX - x0;
+    if (!movida && Math.hypot(dx, e.clientY - y0) < 5) return;
+    movida = true;
+    if (!seCorre) return;
+    if (!paso) puente.alCorrer(true);
+    const k = Math.round(dx / PIXELES_POR_DIA);
+    if (k === paso) return;
+    paso = k;
+    const actual = CLAVE_LECTURA.getState(view.state).nota.capsulas.find((c) => c.k === capsula.k && c.i === capsula.i);
+    const cambio = actual && puente.correrCapsula({ ...capsula, l: actual.l }, dicho, k);
+    if (cambio) reemplazar(view, cambio, { jala: capsula.i });
+  };
+  const terminar = (e) => {
+    window.removeEventListener('pointermove', mover);
+    window.removeEventListener('pointerup', terminar);
+    window.removeEventListener('pointercancel', terminar);
+    if (movida) { if (seCorre) { puente.alCorrer(false); soltar(view); } return; }
+    // Después del toque: un globo abierto durante el toque se cierra con él.
+    if (e.type === 'pointerup') window.setTimeout(() => { if (!view.isDestroyed) puente.abrirMenu(capsula, view); });
+  };
+  window.addEventListener('pointermove', mover);
+  window.addEventListener('pointerup', terminar);
+  window.addEventListener('pointercancel', terminar);
+  return false;
+}

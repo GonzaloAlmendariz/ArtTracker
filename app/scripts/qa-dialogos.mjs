@@ -34,7 +34,6 @@ const CASOS = [
   ['/equipo/integrantes', 'Agregar integrante', 'campo'],
   ['/equipo/integrantes', 'Nuevo grupo', 'campo'],
   ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo', ['Límite de propuesta']],
-  ['/gestion-area/reuniones', 'Registrar reunión de estatus', 'campo'],
   ['/gestion-area/reuniones', ['Otra reunión', 'Programar reunión de estatus semanal'], 'campo'],
   ['/gestion-area/reuniones', ['Otra reunión', 'Registrar reunión particular'], 'campo'],
   ['/proyectos?nuevo=1', null, 'campo', ['Fecha final']],
@@ -47,8 +46,8 @@ const CASOS = [
   // Cambiar el estado desde la ficha pide confirmación (F8); el estado vive
   // en el menú de su píldora, junto a la etapa del estudio.
   ['/proyectos', [/^Estado:/, /^Planificación/], 'titulo'],
-  // Registrar una entrada de bitácora: su botón dice qué falta (U30).
-  ['/gestion-area/bitacora?modo=diario', 'Escribir nota', 'campo'],
+  // Bitácora: el correo pegado (su botón dice qué falta, U30).
+  ['/gestion-area/bitacora?modo=diario', 'Pegar un correo', 'campo'],
   // Cierre del día: tareas diarias fijas de cada persona.
   ['/panorama/cierre-dia', 'Tareas diarias', 'campo'],
   // Aplicar el estado sugerido (marcado en el mismo menú) pasa por la misma

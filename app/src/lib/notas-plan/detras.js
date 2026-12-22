@@ -1,0 +1,43 @@
+// Lo que hay detrás de la fecha de una actividad: cada vez que cambió, con la
+// frase que lo explica. Junta lo que guarda la propia actividad (historial.js:
+// arrastres, reuniones, notas) con las notas que la nombraron sin moverla.
+import { agruparMovimientosSeguidos } from '../historial-actividad.js';
+import { notasDeActividad } from '../plan-de-nota.js';
+
+export const diaLocal = (cuando) => {
+  const d = new Date(cuando);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const DE_FECHA = ['fin', 'fecha', 'inicio'];
+const DE_LA_NOTA = new Set(['fecha', 'inicio']);
+
+// [{ clave, fecha, notaId, reunion, autorId, frase, cambios: [{ que, de, a }] }]
+export function detrasDeLaFecha(data, { kind, ref }) {
+  const actividad = (kind === 'macro' ? data?.macros : data?.micros)?.find((x) => x.id === ref);
+  const notas = new Map((data?.bitacora ?? []).map((n) => [n.id, n]));
+  const salida = [];
+  const porNota = new Map();
+  agruparMovimientosSeguidos(actividad?.historial).forEach((h, i) => {
+    const cambio = DE_FECHA.map((campo) => h.cambios.find((c) => c.campo === campo)).find(Boolean);
+    if (!cambio) return;
+    const notaId = h.origen?.entradaId ?? null;
+    const nota = notaId ? notas.get(notaId) : null;
+    const item = {
+      clave: `h${i}`, fecha: nota?.fecha ?? diaLocal(h.cuando), cuando: h.cuando, notaId: nota ? notaId : null,
+      reunion: nota?.tipo === 'reunion' || Boolean(h.origen?.reunionId), autorId: h.autorId ?? null, frase: h.motivo ?? '',
+      cambios: [{ que: cambio.campo === 'inicio' ? 'inicio' : 'fecha', de: cambio.de, a: cambio.a }],
+    };
+    salida.push(item);
+    if (item.notaId) porNota.set(item.notaId, item);
+  });
+  for (const { nota, cambios } of notasDeActividad(data, kind, ref)) {
+    const previo = porNota.get(nota.id);
+    const otros = cambios.filter((c) => !previo || !DE_LA_NOTA.has(c.que));
+    if (previo) { previo.cambios.push(...otros); if (!previo.frase) previo.frase = cambios.find((c) => c.frase)?.frase ?? ''; continue; }
+    salida.push({
+      clave: `n${nota.id}`, fecha: nota.fecha, cuando: nota.creado ?? nota.fecha, notaId: nota.id, reunion: nota.tipo === 'reunion',
+      autorId: nota.autorId ?? null, frase: cambios.find((c) => c.frase)?.frase ?? '', cambios: otros,
+    });
+  }
+  return salida.sort((x, y) => (x.fecha === y.fecha ? String(y.cuando).localeCompare(String(x.cuando)) : x.fecha < y.fecha ? 1 : -1));
+}

@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { demoDataset } from './demo-dataset.js';
+import { textoADocumento } from './bitacora-richtext.js';
+import { aplicarLote } from './operaciones/index.js';
+import { notasDeActividad } from './plan-de-nota.js';
+import { aIso, deIso } from './notas-plan/dias.js';
+import { aPosicion, aTexto, leerDocumento, textoDeLineas } from './notas-plan/documento.js';
+import { corregirPalabra, crearTaller, leerNota } from './notas-plan/nota.js';
+import { conFecha, conQuien } from './notas-plan/completar.js';
+import { pedidosDeNota } from './notas-plan/guardar.js';
+
+const HOY = '2026-12-22';
+const hoy = deIso(HOY);
+const data = demoDataset({ hoy: HOY });
+const proyecto = (codigo) => data.proyectos.find((p) => p.codigo === codigo);
+const taller = crearTaller(data, { hoy });
+
+function guardar(codigo, texto, datos = data, obra = taller, anclas) {
+  const doc = textoADocumento(texto);
+  const documento = leerDocumento(doc);
+  const nota = leerNota(obra, documento.texto, { base: proyecto(codigo).id, anclas });
+  const r = pedidosDeNota({ data: datos, taller: obra, doc, documento, nota, hoy });
+  const hecho = aplicarLote(datos, r.pedidos, { canal: 'interfaz' });
+  assert.ok(hecho.ok, JSON.stringify(hecho.errores));
+  return { ...r, despues: hecho.datos, nuevas: hecho.datos.bitacora.slice(datos.bitacora.length) };
+}
+const macro = (d, codigo, nombre) => d.macros.find((m) => m.proyectoId === proyecto(codigo).id && m.nombre === nombre);
+
+test('cada letra del texto vuelve a su sitio en el documento', () => {
+  const texto = '## DIG-2026\n\nHola **mundo** y @[Rosa Vega](persona:r1) el @[lunes](fecha:2026-12-28)\n\n- [x] hecho\n- [ ] falta algo\n\n- uno\n- dos';
+  const doc = textoADocumento(texto);
+  const lectura = leerDocumento(doc);
+  assert.equal(lectura.texto, 'DIG-2026\nHola mundo y Rosa Vega el 28/12/2026\n-      \n- falta algo\n- uno\n- dos');
+  for (const linea of lectura.lineas) {
+    for (const parte of linea.partes) {
+      assert.equal(aPosicion(lectura, parte.i), parte.pos);
+      assert.equal(aTexto(lectura, parte.pos + parte.tam), parte.i + parte.l);
+      if (!parte.fija) for (let k = 0; k <= parte.l; k += 1) assert.equal(aTexto(lectura, aPosicion(lectura, parte.i + k, true)), parte.i + k);
+    }
+  }
+  assert.equal(textoDeLineas(doc, lectura, () => true), '## DIG-2026\n\nHola **mundo** y @[Rosa Vega](persona:r1) el @[lunes](fecha:2026-12-28)\n\n- [x] hecho\n- [ ] falta algo\n\n- uno\n- dos');
+  assert.equal(textoDeLineas(doc, lectura, (n) => n === 3 || n === 5), '- [ ] falta algo\n\n- dos');
+});
+
+test('guardar mueve la actividad, lo que le sigue y deja la frase como motivo', () => {
+  const frase = 'El diseño de instrumento termina el 12 de enero.';
+  const { despues, nuevas } = guardar('DIG-2026', frase);
+  const antes = macro(data, 'DIG-2026', 'Diseño de instrumento');
+  const movida = macro(despues, 'DIG-2026', 'Diseño de instrumento');
+  assert.equal(movida.fin, '2027-01-12');
+  assert.equal(movida.inicio, antes.inicio);
+  const siguiente = macro(despues, 'DIG-2026', 'Revisión de literatura');
+  assert.equal(siguiente.inicio, '2027-01-13');
+  const registro = JSON.stringify(movida.historial ?? despues.historial ?? movida);
+  assert.match(registro, /El diseño de instrumento termina el 12 de enero/);
+  assert.match(registro, new RegExp(nuevas[0].id));
+  assert.equal(nuevas.length, 1);
+  assert.equal(nuevas[0].texto, frase);
+  assert.deepEqual(nuevas[0].plan.map(({ que, a, arrastre }) => [que, a, Boolean(arrastre)]), [['fecha', '2027-01-12', false], ['fecha', '2027-01-26', true]]);
+  assert.equal(notasDeActividad(despues, 'macro', movida.id)[0].nota.id, nuevas[0].id);
+});
+
+test('la nota se reparte por proyecto y el renglón que lo nombra no se guarda', () => {
+  const { notas, nuevas } = guardar('SAT-2026', 'Se decidió ampliar el piloto.\n\n## DIG-2026\n- La revisión de literatura la ve Carla\n- Sin novedades');
+  assert.deepEqual(notas.map((n) => [n.proyectoId, n.texto, n.tipo]), [
+    [proyecto('SAT-2026').id, 'Se decidió ampliar el piloto.', 'decision'],
+    [proyecto('DIG-2026').id, '- La revisión de literatura la ve Carla\n- Sin novedades', 'avance'],
+  ]);
+  assert.equal(nuevas.length, 2);
+});
+
+test('esperas, llegadas y pendientes pasan a su sitio', () => {
+  const { despues, nuevas } = guardar('SAT-2026', 'Falta la base de egresados de Lucía. Carla debe revisar los filtros para el 5 de enero. Llegó la autorización de Lucía. Hay que pedir el logo.');
+  const p = despues.proyectos.find((x) => x.codigo === 'SAT-2026');
+  const espera = p.insumos.find((i) => /base de egresados/i.test(i.nombre));
+  assert.equal(espera.de, 'Lucía');
+  const paso = despues.micros.find((m) => m.nombre === 'Revisar los filtros');
+  assert.equal(paso.fecha, '2027-01-05');
+  assert.equal(despues.responsables.find((r) => r.id === paso.responsableIds[0]).nombre.split(' ')[0], 'Carla');
+  assert.equal(paso.origen.entradaId, nuevas[0].id);
+  // Sin día no se inventa uno: la nota queda por atender.
+  assert.equal(nuevas[0].seguimientoEstado, 'requiere_accion');
+  assert.ok(!despues.micros.some((m) => /logo/.test(m.nombre)));
+});
+
+test('lo dicho con duda no mueve nada y "Solo texto" tampoco', () => {
+  const duda = guardar('CLI-2026', 'Creo que el kickoff termina el 22 de enero.');
+  assert.equal(macro(duda.despues, 'CLI-2026', 'Kickoff y plan de trabajo').fin, macro(data, 'CLI-2026', 'Kickoff y plan de trabajo').fin);
+  assert.deepEqual(duda.nuevas[0].plan.map((c) => c.que), ['quizas']);
+  const frase = 'El kickoff termina el 22 de enero.';
+  const solo = guardar('CLI-2026', frase, data, taller, [{ k: 'solo', i: 3, o: 'fin' }]);
+  assert.equal(solo.pedidos.length, 1);
+});
+
+test('lo que el plan no permite queda dicho y la nota se guarda', () => {
+  const id = proyecto('DIG-2026').id;
+  const m = macro(data, 'DIG-2026', 'Diseño de instrumento');
+  const conEntregable = {
+    ...data,
+    proyectos: data.proyectos.map((p) => (p.id === id ? { ...p, entregables: [...(p.entregables ?? []), { id: 'e-1', nombre: 'Instrumento', clase: 'interno', macroId: m.id, fecha: m.fin, estado: 'pendiente' }] } : p)),
+  };
+  const r = guardar('DIG-2026', 'Terminamos el diseño de instrumento.', conEntregable, crearTaller(conEntregable, { hoy }));
+  assert.equal(r.fuera.length, 1);
+  assert.equal(r.fuera[0].op, 'actividad.marcar_hecha');
+  assert.equal(macro(r.despues, 'DIG-2026', m.nombre).estado, m.estado);
+  assert.equal(r.nuevas.length, 1);
+});
+
+test('lo gris que sigue sale del plan', () => {
+  const { base, completar } = taller.de(proyecto('DIG-2026').id);
+  assert.equal(completar.sigue(base, 'El diseño de instrumento'), ' termina el 12 de enero');
+  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa '), '2 días');
+  assert.equal(completar.sigue(base, 'Hay q'), 'ue ');
+  assert.equal(completar.sigue(base, 'Terminamos '), 'el diseño de instrumento');
+  assert.equal(completar.sigue(base, ''), '');
+  assert.ok(completar.rapidas(base).length > 0);
+});
+
+test('los errores de teclado se corrigen al terminar la palabra', () => {
+  const obra = taller.de(proyecto('SAT-2026').id);
+  assert.equal(corregirPalabra(obra, 'carla', ''), 'Carla');
+  assert.equal(corregirPalabra(obra, 'miercoles', 'el '), 'miércoles');
+  assert.equal(corregirPalabra(obra, 'mas', '2 dias '), 'más');
+  assert.equal(corregirPalabra(obra, 'casa', ''), null);
+  assert.equal(corregirPalabra(obra, 'Carla', ''), null);
+});
+
+test('elegir responsable o fecha en el plan completa la frase', () => {
+  const texto = 'Hay que revisar los filtros.';
+  const leer = (t) => leerNota(taller, t, { base: proyecto('SAT-2026').id }).lecturas[0];
+  const pon = (t, [i, l, x]) => t.slice(0, i) + x + t.slice(i + l);
+  const conNombre = pon(texto, conQuien(texto, leer(texto), 'Carla'));
+  assert.equal(conNombre, 'Carla debe revisar los filtros.');
+  const completa = pon(conNombre, conFecha(conNombre, leer(conNombre), deIso('2027-01-05')));
+  const { op } = leer(completa);
+  assert.equal(`${op.r} ${aIso(op.v)}`, 'Carla 2027-01-05');
+});
+
+test('sumar a alguien sin cambiar a quien ya estaba también se guarda', () => {
+  const antes = macro(data, 'SAT-2026', 'Redacción del informe de campo');
+  const { despues } = guardar('SAT-2026', 'La redacción del informe la hacen Bruno y Carla');
+  const quienes = macro(despues, 'SAT-2026', 'Redacción del informe de campo').responsableIds
+    .map((id) => despues.responsables.find((r) => r.id === id).nombre.split(' ')[0]);
+  assert.deepEqual(quienes, ['Bruno', 'Carla']);
+  assert.notDeepEqual(antes.responsableIds, macro(despues, 'SAT-2026', 'Redacción del informe de campo').responsableIds);
+});

@@ -1,0 +1,155 @@
+// Lee la nota entera mientras se escribe: la parte por proyecto, saca de cada
+// frase lo que cambia en el plan y dice qué cápsulas dibujar. No toca datos ni
+// pantalla; la vista de escribir y el guardado usan esta misma lectura.
+import { crearCompletar } from './completar.js';
+import { aliasDe, calendarioDe, planDeProyecto } from './desde-datos.js';
+import { crearLector, tramos } from './lector.js';
+import { crearPlan } from './plan.js';
+import { nombreCorto, responsablesActivos } from '../team-management.js';
+import { proyectoOperativo } from '../project-lifecycle.js';
+import { corrige, may, nor } from './palabras.js';
+import { VB } from './verbos.js';
+
+const VACIO = [];
+
+// Un lector por proyecto: cada uno tiene su gente, sus actividades y su plan.
+export function crearTaller(data, { hoy, yoId = null }) {
+  const esHabil = calendarioDe(data);
+  const operativos = (data?.proyectos ?? []).filter(proyectoOperativo);
+  const activas = responsablesActivos(data);
+  const persona = activas.find((r) => r.id === yoId);
+  const yo = persona ? nombreCorto(persona, activas) : null;
+  const planes = crearPlan({ hoy, esHabil });
+  const hechos = new Map();
+  const de = (id) => {
+    if (!hechos.has(id)) {
+      const base = planDeProyecto(data, id, { hoy });
+      if (!base) return null;
+      const lector = crearLector({ hoy, esHabil, equipo: base.personas, yo });
+      hechos.set(id, { base, lector, completar: crearCompletar({ hoy, esHabil, lector, equipo: base.personas }), plan: planes.conCambios(base, VACIO) });
+    }
+    return hechos.get(id);
+  };
+  const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos) }));
+  return { hoy, esHabil, yo, de, proyectos, ...planes };
+}
+
+const separadoDe = (a, b) => a.i + a.l <= b.i || b.i + b.l <= a.i;
+const ES_TIPO = /^(?:espera|pend|dec)$/;
+
+// `base`: el proyecto de lo que va antes del primer encabezado.
+// `tecleando`: [i, largo] de la palabra a medio escribir, que no mueve el plan.
+// `anclas`: lo que la persona eligió a mano en una cápsula ({ k, i, … }).
+export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO } = {}) {
+  const partes = tramos(texto, base, taller.proyectos);
+  const quieto = tecleando
+    ? texto.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + texto.slice(tecleando[0] + tecleando[1])
+    : texto;
+  const lecturas = [];
+  const capsulas = [];
+  const grupos = [];
+  for (const t of partes) {
+    const ultimo = grupos.at(-1);
+    if (t.cab) {
+      capsulas.push({ i: t.cab[0], l: t.cab[1], k: 'cab', v: t.pid, pid: t.pid });
+      grupos.push({ pid: t.pid, i: t.i + t.t.length, t: '' });
+    } else if (ultimo && ultimo.pid === t.pid) ultimo.t += t.t;
+    else grupos.push({ pid: t.pid, i: t.i, t: t.t });
+  }
+  grupos.forEach((g, gi) => {
+    const obra = taller.de(g.pid);
+    if (!obra || !g.t.trim()) return;
+    const { lector, base: plan } = obra;
+    const visto = quieto.slice(g.i, g.i + g.t.length);
+    const enTexto = lector.piezas(plan, g.t, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid }));
+    const quietas = tecleando ? lector.piezas(plan, visto, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid })) : enTexto;
+    capsulas.push(...enTexto.filter((x) => x.k === 'per' || x.k === 'act'));
+    for (const x of quietas) if ((x.k === 'fec' || x.k === 'dur') && capsulas.every((y) => separadoDe(x, y))) capsulas.push(x);
+    // La oración entera, con su porqué, sin el proyecto que la encabeza.
+    const oracionEn = (c) => {
+      const [desde, hasta] = fraseEn(texto, c);
+      const cab = capsulas.find((y) => y.k === 'cab' && y.i >= desde && y.i + y.l <= c);
+      return texto.slice(cab ? cab.i + cab.l : desde, hasta).replace(/^[\s:\-–*•]+|[\s.;]+$/g, '');
+    };
+    let n = 0;
+    const agregar = (x) => {
+      lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
+      n += 1;
+    };
+    for (const x of lector.leer(plan, visto, plan, g.i)) {
+      const mias = anclas.filter((a) => a.i >= x.ini && a.i < x.fin);
+      if (mias.some((a) => a.k === 'solo' && a.o === x.op.o)) continue;
+      let { op } = x;
+      if (op.o === 'quiza' && mias.some((a) => a.k === 'firme')) op = { o: op.c, t: op.t, k: op.k, v: op.v };
+      const tipo = mias.find((a) => a.k === 'tipo');
+      if (tipo && ES_TIPO.test(op.o)) {
+        const deFuera = enTexto.find((z) => z.k === 'per' && z.i >= x.ini && z.i < x.fin && !plan.personas.some((q) => q.n === z.v));
+        op = { o: tipo.a, q: op.q, v: op.v, r: op.r ?? null, de: op.de || deFuera?.v || '' };
+      }
+      if (ES_TIPO.test(op.o)) op = { ...op, id: `${op.o[0]}${gi}_${n}` };
+      agregar({ ...x, op });
+    }
+    // Una fecha suelta que la persona unió a mano con una actividad.
+    for (const a of anclas) {
+      if (a.k !== 'fin' || a.i < g.i || a.i >= g.i + g.t.length) continue;
+      const fecha = enTexto.find((z) => z.k === 'fec' && z.i === a.i);
+      if (!fecha) continue;
+      const [ini, fin] = fraseEn(texto, a.i);
+      agregar({ op: { o: 'fin', t: a.t, v: fecha.v }, ini, fin, f: { v: fecha.v, i: fecha.i - ini, l: fecha.l } });
+    }
+  });
+  for (const x of lecturas) {
+    if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: x.op.o, pid: x.pid });
+  }
+  capsulas.sort((a, b) => a.i - b.i);
+  return { texto, partes, grupos, lecturas, capsulas };
+}
+
+// De dónde a dónde va la frase que contiene la letra `c`.
+export function fraseEn(texto, c) {
+  const antes = Math.max(...['. ', '\n', '; '].map((s) => { const i = texto.lastIndexOf(s, c - 1); return i < 0 || c === 0 ? 0 : i + s.length; }));
+  const fin = texto.slice(c).search(/[.;](?:\s|$)|\n/);
+  return [antes, fin < 0 ? texto.length : c + fin + 1];
+}
+
+// El proyecto del renglón donde está el cursor.
+export function proyectoEn(lectura, c, base) {
+  let pid = base;
+  for (const t of lectura.partes) if (t.i <= c) pid = t.pid;
+  return pid;
+}
+
+export const lecturasDe = (lectura, pid) => lectura.lecturas.filter((x) => x.pid === pid);
+export const cambiosDe = (lectura, pid) => lecturasDe(lectura, pid).map((x) => ({ op: x.op }));
+
+// ── Corregir al terminar la palabra ─────────────────────────────────────────
+// Nombres, actividades y fechas mal tecleados o sin tilde; ⌘Z devuelve lo
+// tecleado. Lo que no se reconoce se queda como está.
+const CON_TILDE = new Map(
+  'lunes martes miércoles jueves viernes sábado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre mañana días próxima también todavía reunión revisión decisión confirmación aprobación autorización códigos código codificación gráficos presentación limpieza informe tablas cuestionario semana semanas'
+    .split(' ')
+    .map((w) => [nor(w).replace('ñ', 'n'), w]),
+);
+export function corregirPalabra(obra, palabra, antes) {
+  const n = nor(palabra);
+  if (n === 'mas' && palabra === 'mas' && /(?:d[ií]as?|semanas?)\s+$/i.test(antes)) return 'más';
+  const gente = obra.lector.quienes(obra.base);
+  const c = corrige(n, obra.lector.vocabulario(obra.base));
+  if (c === n && n === palabra.toLowerCase() && !CON_TILDE.has(c) && !gente.some((x) => nor(x) === c)) return null;
+  const persona = gente.find((x) => nor(x) === c);
+  if (persona) return /^[A-ZÁÉÍÓÚ]{2}/.test(palabra) || persona === palabra ? null : persona;
+  const verbo = c !== n && VB.has(c) && VB.get(c).every((x) => /[pxisgd]/.test(x.t)) ? c : null;
+  const bien = CON_TILDE.get(c) ?? verbo;
+  if (!bien || bien.length < 4) return null;
+  const salida = /^[A-ZÁÉÍÓÚ]/.test(palabra) ? may(bien) : bien;
+  return salida === palabra ? null : salida;
+}
+
+// La frase que da por terminada una actividad. Con el nombre corto se lee mejor;
+// si con él no queda claro cuál es ("el reporte de avance" de cada semana), va
+// el nombre completo.
+export function fraseDeTerminada(taller, pid, t) {
+  const { completar } = taller.de(pid);
+  const frases = [completar.terminada(t), completar.terminada({ ...t, c: t.n })];
+  return frases.find((f) => leerNota(taller, f, { base: pid }).lecturas.some((x) => x.op.o === 'hecho' && x.op.t === t.id)) ?? frases[1];
+}

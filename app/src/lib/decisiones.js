@@ -184,7 +184,27 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
         seguimiento: null,
       });
     }
-    if (lineas.length || entrada.tipo !== 'decision') continue;
+    // Las que se escribieron como cualquier frase ("Decidimos ampliar la
+    // muestra"): quedaron anotadas con la nota al guardarla.
+    const dichas = lista(entrada.plan).filter((c) => c.que === 'decision' && c.nombre && !esLineaDeDecision(c.frase));
+    dichas.forEach((dicha, indice) => {
+      items.push({
+        id: `nota:${entrada.id}:dicha-${indice}`,
+        fecha: entrada.fecha,
+        proyectoId: entrada.proyectoId ?? null,
+        texto: limpiar(dicha.nombre),
+        tema: null,
+        responsableIds: [],
+        autorId: entrada.autorId ?? null,
+        fechas: [],
+        cambia: [],
+        origen: 'nota',
+        reunion,
+        entradaId: entrada.id,
+        seguimiento: null,
+      });
+    });
+    if (lineas.length || dichas.length || entrada.tipo !== 'decision') continue;
 
     // 3. Entradas de tipo decisión. Las que vienen de un acta ya leída se
     // cuentan en su resolución.

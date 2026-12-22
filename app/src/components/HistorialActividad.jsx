@@ -1,6 +1,6 @@
 import { ESTADO_LABEL, fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import { lineasDeHistorial } from '../lib/historial-actividad.js';
-import { IconCita, IconHistorial, IconPasaA, IconSecReuniones } from '../lib/icons.js';
+import { IconBitacora, IconCita, IconHistorial, IconPasaA, IconSecReuniones } from '../lib/icons.js';
 import './historial-actividad.css';
 
 // «Cambios recientes» de una macro o micro (U31): lectura, sin editar. Una
@@ -19,9 +19,12 @@ export default function HistorialActividad({ data, actividad, className = '', si
   });
   if (sinVacio && lineas.length === 0) return null;
   const restantes = lineas.length - VISIBLES;
-  // Cambio acordado en una reunión: se nombra por su fecha.
-  const acordadoEn = (entradaId) => {
-    const entrada = (data.bitacora ?? []).find((item) => item.id === entradaId);
+  // De dónde salió el cambio, por su fecha: una nota o una reunión.
+  const entradaDe = (id) => (data.bitacora ?? []).find((item) => item.id === id);
+  const deNota = (id) => { const e = entradaDe(id); return Boolean(e?.fecha && !e.reunionId && e.tipo !== 'reunion'); };
+  const salioDe = (id) => {
+    const entrada = entradaDe(id);
+    if (deNota(id)) return `Nota del ${fmtCorto(entrada.fecha)}`;
     return entrada?.fecha ? `Acordado en la reunión del ${fmtCorto(entrada.fecha)}` : 'Acordado en una reunión';
   };
   return (
@@ -60,7 +63,7 @@ export default function HistorialActividad({ data, actividad, className = '', si
                 <p className="historial-actividad-nota"><a href={linea.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>
               )}
               {linea.entradaId && (
-                <p className="historial-actividad-nota"><IconSecReuniones aria-hidden="true" /><span>{acordadoEn(linea.entradaId)}</span></p>
+                <p className="historial-actividad-nota">{deNota(linea.entradaId) ? <IconBitacora aria-hidden="true" /> : <IconSecReuniones aria-hidden="true" />}<span>{salioDe(linea.entradaId)}</span></p>
               )}
               {linea.pasos > 1 && <span className="historial-actividad-pasos">{linea.pasos} movimientos seguidos</span>}
             </li>

@@ -514,6 +514,11 @@ export default function EditorRico({
   alListo = null,
   // Muestra los botones de «/ @ $ #» también fuera de la captura.
   herramientas = false,
+  // Sin la barra de formato: el lienzo solo (Notas › Escribir). El formato sigue
+  // al teclear «- », ⌘B y «/».
+  sinBarra = false,
+  // Extensiones propias de quien lo usa; se leen una vez, al crear el editor.
+  extensiones = [],
 }) {
   // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
   // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
@@ -690,6 +695,7 @@ export default function EditorRico({
         buscar: (consulta) => buscarPersonas(consulta, personasRef.current),
         render: () => puente(piezaPorNombre),
       }),
+      ...extensiones,
     ],
     content: textoADocumento(value),
     autofocus: autoFocus ? 'end' : false,
@@ -782,11 +788,10 @@ export default function EditorRico({
   if (!editor) return null;
 
   return (
-    <div className={`editor-rico ${compacto ? 'is-compacto' : ''} ${captura ? 'is-captura' : ''}`.replace(/\s+/g, ' ').trim()} ref={raizRef}>
+    <div className={`editor-rico ${compacto ? 'is-compacto' : ''} ${captura ? 'is-captura' : ''} ${sinBarra ? 'is-sin-barra' : ''}`.replace(/\s+/g, ' ').trim()} ref={raizRef}>
       {/* La barra también en la toma de notas (dueño, 29 sep: «esta barra está
           linda y el editor de la reunión la perdió»). */}
-      {(
-
+      {!sinBarra && (
         <div className="editor-rico-barra" role="toolbar" aria-label="Formato del texto">
           {construirAcciones(editor, compacto).map((grupo, indice) => (
             <div className="editor-rico-grupo" key={grupo[0].id}>

@@ -21,6 +21,7 @@ import {
 } from '../../components/ui.jsx';
 import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
+import { modoDeSeccion, seccionDeModo } from '../../lib/modos-bitacora.js';
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
@@ -295,7 +296,7 @@ function ReporteDelDia() {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, registrarSolicitado = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -303,11 +304,11 @@ export default function GestionArea({
   if (seccion === 'bitacora') {
     return (
       <Bitacora
-        bitacoraSeccion={modo === 'pendientes' ? 'seguimiento' : modo === 'lecciones' ? 'lecciones' : 'registro'}
+        bitacoraSeccion={seccionDeModo(modo, { conFiltro: Boolean(proyectoId || entradaId) })}
         onCambiarSeccion={cambiarParametro
           ? (valor) => (valor === 'decisiones'
             ? navegar?.('/gestion-area/decisiones')
-            : cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario'))
+            : cambiarParametro('modo', modoDeSeccion(valor)))
           : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}
@@ -320,9 +321,7 @@ export default function GestionArea({
 
   if (seccion === 'reuniones') {
     return (
-      <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
-        registrarSolicitado={registrarSolicitado === 'estatus'}
-        onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
+      <Reuniones navegar={navegar} reunion={reunion} proyectoId={proyectoId} cambiarParametro={cambiarParametro} />
     );
   }
 
@@ -337,7 +336,7 @@ export default function GestionArea({
         eventoId={eventoId}
         quitarEvento={() => cambiarParametro?.('evento', null)}
         abrirNota={(item) => navegar?.(`/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(item.proyectoId)}&entrada=${encodeURIComponent(item.entradaId)}`)}
-        irABitacora={(valor) => navegar?.(`/gestion-area/bitacora?modo=${valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario'}`)}
+        irABitacora={(valor) => navegar?.(`/gestion-area/bitacora?modo=${modoDeSeccion(valor)}`)}
       />
     );
   }
