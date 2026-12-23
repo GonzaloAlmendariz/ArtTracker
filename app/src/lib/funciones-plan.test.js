@@ -103,3 +103,13 @@ test('deshacer después de otro cambio devuelve lo pasado y conserva el resto', 
   assert.deepEqual(final.proyectos[0].entregables[0].responsableIds, ['b']);
   assert.equal(final.proyectos[0].entregables[0].encargadoEntregaId, 'b');
 });
+
+test('deshacer conserva el esfuerzo que se cambió después de pasar', () => {
+  const inicial = base();
+  const guardado = pasarPendientes(paso)(inicial);
+  const con = (esfuerzo) => devolverPendientes({ ...paso, previo: inicial })({
+    ...guardado, macros: guardado.macros.map((m) => (m.id === 'm1' ? { ...m, esfuerzoPorResponsable: esfuerzo } : m)),
+  }).macros[0].esfuerzoPorResponsable;
+  assert.deepEqual(con({ c: 8, a: 6 }), { a: 6, b: 8 });
+  assert.deepEqual(con({ c: 4, a: 3 }), { a: 3, b: 4 });
+});

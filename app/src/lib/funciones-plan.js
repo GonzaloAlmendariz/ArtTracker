@@ -133,19 +133,31 @@ export const pasarPendientes = ({ proyectoId, relevos }) => (d) => {
   return siguiente;
 };
 
+// El esfuerzo al devolver: el de cada quien se queda como está ahora. Quien
+// recupera la actividad toma el que tenía, o el que le puso quien la recibió.
+function esfuerzoDevuelto({ antes, luego, ahora, de, a }) {
+  const [era, quedo, hoy] = [antes, luego, ahora].map((x) => x.esfuerzoPorResponsable ?? {});
+  const mapa = { ...hoy };
+  const cambiado = hoy[a] !== quedo[a];
+  if (!responsablesDeActividad(antes).includes(a)) delete mapa[a];
+  const suyo = cambiado && !responsablesDeActividad(antes).includes(a) ? hoy[a] : era[de];
+  if (suyo !== undefined) mapa[de] = suyo;
+  return Object.keys(mapa).length || Object.keys(hoy).length ? { esfuerzoPorResponsable: mapa } : {};
+}
+
 // Deshacer cuando el proyecto ya cambió: devuelve solo lo que sigue en manos
 // de quien lo recibió, con las personas y el esfuerzo que tenía.
 export const devolverPendientes = ({ proyectoId, relevos, previo }) => (d) => {
   const hecho = pasarPendientes({ proyectoId, relevos })(previo);
   let siguiente = d;
-  for (const { items } of relevos) for (const { tipo, id } of items) {
+  for (const { de, a, items } of relevos) for (const { tipo, id } of items) {
     if (tipo === 'entregable') continue;
     const buscar = (x) => x[COLECCION[tipo]].find((y) => y.id === id);
     const [antes, luego, ahora] = [previo, hecho, siguiente].map(buscar);
     if (!antes || !luego || !ahora || antes === luego || !mismos(responsablesDeActividad(luego), responsablesDeActividad(ahora))) continue;
     siguiente = (tipo === 'macro' ? updMacro : updMicro)(id, {
       responsableIds: responsablesDeActividad(antes),
-      ...(antes.esfuerzoPorResponsable ? { esfuerzoPorResponsable: antes.esfuerzoPorResponsable } : {}),
+      ...esfuerzoDevuelto({ antes, luego, ahora, de, a }),
     })(siguiente);
   }
   const lista = (x) => new Map((x.proyectos.find((p) => p.id === proyectoId)?.entregables ?? []).map((e) => [e.id, e]));
