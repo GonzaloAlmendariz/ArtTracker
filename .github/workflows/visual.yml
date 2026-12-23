@@ -1,0 +1,51 @@
+# Revisión visual de ArtTracker en cada PR que toca la app: lo mismo que
+# `herramientas/comprobar.sh visual`. Va aparte de Gates para no demorar la
+# publicación, que solo espera a Gates.
+name: Visual
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'herramientas/comprobar.sh'
+      - '.github/workflows/visual.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Dependencias
+        working-directory: app
+        run: npm ci
+      # La app usa la letra del sistema. Sin esto, Chrome toma aquí una más ancha
+      # y corta textos que en la Mac y el iPhone entran. Inter es la que más se
+      # parece a la de Apple, y la que ya tienen los hilos en la nube. Va en /etc
+      # porque Chrome no lee la configuración de la carpeta del usuario.
+      - name: Letra parecida a la de Apple
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends fonts-inter
+          sudo tee /etc/fonts/conf.d/56-letra-de-apple.conf <<'XML'
+          <fontconfig>
+            <alias><family>-apple-system</family><prefer><family>Inter</family></prefer></alias>
+          </fontconfig>
+          XML
+          fc-match '\-apple\-system' | grep Inter
+      - name: Revisión visual sobre la demo compilada
+        run: herramientas/comprobar.sh visual

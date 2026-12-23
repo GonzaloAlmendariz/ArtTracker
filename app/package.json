@@ -12,6 +12,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
+    "ver": "node scripts/ver.mjs",
     "theme:build": "astryx theme build ./src/app/astryx-theme.js --out ./src/app/arttracker.css",
     "check:visual-kit": "node scripts/check-visual-kit.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",

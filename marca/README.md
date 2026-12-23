@@ -20,7 +20,7 @@ espeja en `app/src/app/tokens.css`) ·
 [identity/identity-reference.md](identity/identity-reference.md) (referencia
 compilada) · patrones maestros del ecosistema en
 `~/.claude/skills/build-branded-react-app/references/master-patterns.md` ·
-convenciones Astryx en `app/.claude/CLAUDE.md`.
+reglas de interfaz en `docs/tecnico/guia-diseno.md`.
 
 **Si gestionas** →
 [identity.json](identity.json) (manifiesto canónico: brief, decisiones d1–d19,

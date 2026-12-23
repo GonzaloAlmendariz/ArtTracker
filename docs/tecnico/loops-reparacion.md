@@ -36,10 +36,8 @@ Cada iteración debe identificar:
 - UI/CSS: build, ruta afectada en navegador, viewport pertinente y consola.
 - Dominio: tests focalizados y luego `node --test app/src/lib/*.test.js`.
 - Electron/persistencia: `node --test app/electron/*.test.cjs`.
-- Release: todos los anteriores, sincronía del agentic OS, empaquetado e
-  integridad del ZIP.
-- Documentación/skills: sincronizador y pruebas del agentic OS; no empaquetar la
-  aplicación si no cambió producto.
+- Release: todos los anteriores, empaquetado e integridad del ZIP.
+- Documentación/skills: no empaquetar la aplicación si no cambió producto.
 
 Detener cuando el comportamiento acordado esté demostrado, no existan errores
 nuevos y los pendientes fuera de alcance estén registrados.
