@@ -1253,7 +1253,7 @@ const cargaSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'carga', 'Car
 const capacityPlanningSource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'capacity-planning.js'), 'utf8');
 for (const capacityProjectionContract of [
   'const HORIZONTES = [4, 8, 12];',
-  "{ id: 'carga', label: 'Ver carga' }",
+  "{ id: 'carga', label: 'Detalle' }",
   "{ id: 'aliviar', label: 'Reducir sobrecarga' }",
   'responsables: responsablesActivos(data)',
   'data={datosFiltrados}',

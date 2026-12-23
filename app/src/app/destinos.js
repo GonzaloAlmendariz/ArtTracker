@@ -104,7 +104,7 @@ export const DESTINOS = Object.freeze([
     // equipo) y la prueba se abre desde Ajustes del espacio. Las rutas quedan.
     ['equipo:carga-actual', 'Carga'],
     ['equipo:proyeccion-carga', 'Proyección', { oculta: true }],
-    ['equipo:disponibilidad', 'Disponibilidad', { oculta: true }],
+    ['equipo:disponibilidad', 'Horarios', { oculta: true }],
     ['equipo:cobertura', 'Funciones'],
     ['equipo:trabajo', 'Trabajo del equipo', { oculta: true }],
     ['equipo:prueba', 'Prueba con el equipo', { oculta: true }],

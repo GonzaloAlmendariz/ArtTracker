@@ -1,16 +1,6 @@
 /* Vacíos de módulo: centrados en el lienzo completo del workbench (H-5). */
 .equipo-body.es-workbench > .empty-state { align-content: center; }
 
-.equipo-marca-tu {
-  flex: none;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-size: var(--text-micro); font-style: normal; font-weight: 600;
-  line-height: 1.6;
-}
-
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
 

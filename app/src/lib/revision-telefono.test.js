@@ -57,10 +57,10 @@ test('en el teléfono las barras de vista son planas y los selectores en píldor
   assert.match(css, /\.app-shell \.seg-switch\.con-pildora button\.is-active \{\s*\n\s*background: var\(--surface\);/);
 });
 
-test('Carga de la semana: los días bajan bajo el nombre en el teléfono', () => {
+test('Carga de la semana: en el teléfono la semana va bajo la persona, a todo el ancho', () => {
   const css = leer('../modules/equipo/carga-semana.css');
   const angosto = css.slice(css.indexOf('@container cs (max-width: 640px)'));
-  assert.match(angosto, /\.cs-act > \.cs-dias \{ grid-column: 1 \/ -1; grid-row: 2;/);
+  assert.match(angosto, /\.cs-persona \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 });
 
 test('en el teléfono los botones de control son píldora y los campos no', () => {

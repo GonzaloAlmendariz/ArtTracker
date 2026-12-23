@@ -3,6 +3,36 @@
 // pasado de la suya. Lectura pura, sin React.
 const redondo = (n) => Math.round(n * 10) / 10;
 
+// Lo que suma cada proyecto, del que más ocupa al que menos.
+export const partesDe = (porProyecto, proyectos) => proyectos
+  .filter((p) => porProyecto?.get(p.id) > 0)
+  .map((p) => ({ proyecto: p, dias: redondo(porProyecto.get(p.id)) }));
+
+// Una fila por persona y una celda por semana, con las mismas partes.
+export function filasDeCarga({ semanas, matriz, responsables, proyectos, capacidadDe }) {
+  return responsables.map((persona) => ({
+    persona,
+    celdas: semanas.map((semana) => {
+      const celda = matriz.get(semana)?.get(persona.id);
+      const dias = redondo(celda?.dias ?? 0);
+      const capacidad = capacidadDe(persona.id, semana);
+      return { semana, dias, capacidad, deMas: Math.max(0, redondo(dias - capacidad)), partes: partesDe(celda?.porProyecto, proyectos) };
+    }),
+  }));
+}
+
+// Lo primero que conviene mirar: a quién le sobra más y en qué semana (la más
+// cercana si hay empate). Si a nadie le sobra, quien más tiene esta semana.
+export function celdaPorMirar(filas, semana = null) {
+  const celdas = filas.flatMap((f) => f.celdas.map((c) => ({ personaId: f.persona.id, ...c })))
+    .filter((c) => !semana || c.semana === semana)
+    .sort((a, b) => a.semana.localeCompare(b.semana));
+  const mayor = (de) => celdas.reduce((m, c) => (de(c) > de(m) ? c : m), celdas[0]);
+  if (!celdas.length) return null;
+  const elegida = celdas.some((c) => c.deMas > 0) ? mayor((c) => c.deMas) : mayor((c) => (c.semana === celdas[0].semana ? c.dias : -1));
+  return { personaId: elegida.personaId, semana: elegida.semana };
+}
+
 export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe }) {
   const porId = new Map(proyectos.map((p) => [p.id, p]));
   const sumaTotal = new Map();
@@ -28,8 +58,6 @@ export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capac
   return {
     proyectos: orden,
     tope: Math.max(1, ...columnas.map((c) => Math.max(c.total, c.capacidad))),
-    columnas: columnas.map(({ porProyecto, ...c }) => ({
-      ...c, partes: orden.filter((p) => porProyecto.get(p.id) > 0).map((p) => ({ proyecto: p, dias: redondo(porProyecto.get(p.id)) })),
-    })),
+    columnas: columnas.map(({ porProyecto, ...c }) => ({ ...c, partes: partesDe(porProyecto, orden) })),
   };
 }
