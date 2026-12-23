@@ -15,15 +15,6 @@
 .equipo-region-cobertura .matriz-responsabilidades thead th:first-child,
 .equipo-region-cobertura .matriz-responsabilidades thead th:last-child { z-index: 4; }
 .equipo-region-cobertura .matriz-scroll[data-overflow] thead th:last-child { position: sticky; top: 0; right: auto; }
-.equipo-marca-tu {
-  flex: none;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-size: var(--text-micro); font-style: normal; font-weight: 600;
-  line-height: 1.6;
-}
 
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
