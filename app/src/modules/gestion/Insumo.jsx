@@ -1,94 +1,37 @@
 // El insumo de la reunión semanal (dueño, 22 dic: "tener el insumo de la reunión
 // semanal con todos los puntos para recapitular la semana y apuntar las
-// decisiones"). Una fila por proyecto con lo que se cuenta en ella: qué se
-// entrega y para cuándo, qué pasó desde la anterior y qué falta conversar. Abajo,
-// lo que le toca a cada persona hasta la siguiente. Se copia, se comparte o se
-// imprime para quien no entra a la app.
+// decisiones"). Una fila por proyecto con las tres cosas que se hacen en ella
+// (dueño, 23 dic): ver en resumen lo que pasó en la semana, ver lo que viene y
+// anotar los acuerdos. Abajo, lo que le toca a cada persona hasta la siguiente.
+// Se copia, se comparte o se imprime para quien no entra a la app.
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import Indicadores from '../../components/Indicadores.jsx';
+import { GrupoDeLineas, LineaConFecha, LineaDeCambio, LineaDePunto, seDice } from '../../components/LineasDeProyecto.jsx';
 import { Avatar, IconButton } from '../../components/ui.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
-  IconAbrir, IconActual, IconAgregar, IconCalendario, IconCerrar, IconCompartir, IconCopiar, IconImprimir, IconSecEntregables,
+  IconAbrir, IconActual, IconAgregar, IconCalendario, IconCompartir, IconCopiar, IconEditar, IconImprimir,
 } from '../../lib/icons.js';
-import { insumoEnTexto } from '../../lib/insumo-reunion.js';
+import { insumoEnTexto, tituloDePaso } from '../../lib/insumo-reunion.js';
 import { conDia, corta, deIso, enDias } from '../../lib/notas-plan/dias.js';
 import { agregarPunto, quitarPunto } from '../../lib/puntos-de-reunion.js';
 import { etiquetaProgramacion } from '../../lib/reunion-estatus.js';
-import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx';
+import { conSigno, detalleDePunto } from '../bitacora/escribir/rotulos.jsx';
 import './insumo.css';
 
-const A_LA_VISTA = 4;
 const dia = (iso) => conDia(deIso(iso));
 const conColor = (proyecto) => ({ '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') });
 const enTelefono = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches && navigator.share);
-
-const rotuloDelInsumo = (c) => (c.que === 'entregado' ? { Icono: IconSecEntregables, que: c.nombre, dato: <b>Entregado</b> } : rotuloDeCambio(c));
-
-function Grupo({ titulo, vacio = null, children, items, dibujar }) {
-  const [todo, setTodo] = useState(false);
-  const visibles = todo ? items : items.slice(0, A_LA_VISTA);
-  const resto = items.length - visibles.length;
-  return (
-    <div className="ins-grupo" data-vacio={items.length || children ? undefined : ''}>
-      <h4>{titulo}</h4>
-      {items.length > 0 ? <ul>{visibles.map(dibujar)}</ul> : vacio && <p className="ins-nada">{vacio}</p>}
-      {(resto > 0 || todo) && <button type="button" className="ins-mas" aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver menos' : `${resto} más`}</button>}
-      {children}
-    </div>
-  );
-}
-
-const Entrega = ({ e, porId }) => (
-  <li key={e.id} className="ins-entrega" data-tarde={e.tarde || undefined}>
-    <span className="ins-cuando tnum">
-      {dia(e.fecha)}
-      {e.corrida !== 0 && <em data-cambio={e.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(e.corrida)}</em>}
-    </span>
-    <span className="ins-que">
-      {e.nombre}
-      {(e.fase || e.tarde || e.dependeDe) && (
-        <small>
-          {e.tarde && <b>Atrasado</b>}{e.fase && <span>{e.fase}</span>}{e.dependeDe && <span>Depende de {e.dependeDe}</span>}
-        </small>
-      )}
-    </span>
-    <span className="ins-quienes">{e.quienes.map(porId).filter(Boolean).slice(0, 2).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>
-  </li>
-);
-
-const Cambio = ({ c }) => {
-  const r = rotuloDelInsumo(c);
-  if (!r) return null;
-  return (
-    <li className="ins-linea" data-que={c.que}>
-      <r.Icono aria-hidden="true" />
-      <span className="ins-que">{r.que}{r.que && r.dato ? ' ' : ''}{r.dato && <span className="ins-dato">{r.dato}</span>}{c.motivo && <small>{c.motivo}</small>}</span>
-    </li>
-  );
-};
-
-function Punto({ p, porId, alQuitar }) {
-  const Icono = ICONO_DE_PUNTO[p.que];
-  const detalle = detalleDePunto(p);
-  const quien = p.quien ? porId(p.quien) : null;
-  return (
-    <li className="ins-linea" data-que={p.que}>
-      {quien ? <Avatar resp={quien} title={quien.nombre} /> : <Icono aria-hidden="true" />}
-      <span className="ins-que">{p.texto}{detalle.length > 0 && <small>{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
-      {alQuitar && <IconButton label={`Quitar ${p.texto}`} tooltip="Quitar" Icon={IconCerrar} onClick={alQuitar} />}
-    </li>
-  );
-}
 
 function AgregarPunto({ nombre, alAgregar }) {
   const [texto, setTexto] = useState(null);
   const boton = useRef(null);
   const cerrar = () => { setTexto(null); requestAnimationFrame(() => boton.current?.focus()); };
-  if (texto === null) return <button ref={boton} type="button" className="ins-agregar" aria-label={`Agregar un punto de ${nombre}`} onClick={() => setTexto('')}><IconAgregar aria-hidden="true" />Agregar punto</button>;
+  if (texto === null) return <button ref={boton} type="button" className="lin-accion ins-agregar" aria-label={`Agregar un punto de ${nombre}`} onClick={() => setTexto('')}><IconAgregar aria-hidden="true" />Agregar punto</button>;
   return (
     <form className="ins-nuevo" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) { alAgregar(texto); setTexto(''); } else cerrar(); }}>
       {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
@@ -109,7 +52,7 @@ function Termina({ fila }) {
   );
 }
 
-export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }) {
+export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAbrir }) {
   const toast = useToast();
   const porId = (id) => (data.responsables ?? []).find((r) => r.id === id) ?? null;
   const comparte = enTelefono();
@@ -128,7 +71,11 @@ export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }
     cambio: agregarPunto({ proyectoId, texto, autorId: data.ajustes?.miResponsableId || null }),
   });
   const quitar = (p) => aplicarConDeshacer({ toast, mutate, colecciones: ['bitacora'], uniqueID: 'punto-de-reunion', mensaje: 'Punto quitado', cambio: quitarPunto(p) });
-  const desde = `Desde el ${dia(insumo.desde)}`;
+  const paso = tituloDePaso(insumo);
+  // La reunión de hoy ya se puede ir anotando.
+  const esHoy = insumo.fecha === hoy || Boolean(insumo.deHoy);
+  const cuantos = (f) => insumo.proyectos.reduce((n, p) => n + f(p), 0);
+  const del = (...que) => (p) => p.paso.filter((c) => que.includes(c.que)).length;
   return (
     <>
       <section className="panel reu-panel ins" aria-labelledby="ins-titulo">
@@ -141,10 +88,18 @@ export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }
             <button type="button" className="btn-ghost" onClick={() => window.print()}><IconImprimir aria-hidden="true" />Imprimir</button>
           </span>
         </header>
+        <Indicadores label="Resumen de la semana" items={[
+          { etiqueta: 'Terminado', valor: cuantos(del('hecha', 'entregado')), tono: 'ok' },
+          { etiqueta: 'Con otra fecha', valor: cuantos(del('fecha', 'inicio')) },
+          { etiqueta: 'Atrasado', valor: cuantos((p) => p.paso.filter((c) => c.que === 'vencida' && !c.fase).length), tono: 'warn' },
+          { etiqueta: `Se entrega hasta el ${dia(insumo.hasta)}`, valor: cuantos((p) => p.viene.filter((e) => e.fecha <= insumo.hasta).length) },
+          { etiqueta: 'Por conversar', valor: cuantos((p) => p.puntos.length) },
+          { etiqueta: 'Acuerdos', valor: cuantos((p) => p.acuerdos.length) },
+        ].filter((x) => x.valor > 0)} />
         {insumo.proyectos.length === 0 && <p className="reu-vacio">No hay proyectos en marcha</p>}
         {insumo.proyectos.length > 0 && (
           <div className="ins-tabla">
-            <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>Entregas</span><span>{desde}</span><span>Por conversar</span></div>
+            <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>{paso}</span><span>Lo que viene</span><span>Acuerdos</span></div>
             {insumo.proyectos.map((fila) => (
               <article key={fila.id} className="ins-proyecto" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
                 <div className="ins-cabeza">
@@ -156,11 +111,18 @@ export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }
                   </h3>
                   <Termina fila={fila} />
                 </div>
-                <Grupo titulo="Entregas" vacio="Sin entregas con fecha" items={fila.entregas} dibujar={(e) => <Entrega key={e.id} e={e} porId={porId} />} />
-                <Grupo titulo={desde} vacio="Sin cambios" items={fila.cambios.filter((c) => rotuloDelInsumo(c))} dibujar={(c, i) => <Cambio key={i} c={c} />} />
-                <Grupo titulo="Por conversar" items={fila.puntos} dibujar={(p) => <Punto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? () => quitar(p) : null} />}>
-                  <AgregarPunto nombre={fila.proyecto.nombre} alAgregar={(texto) => agregar(fila.id, texto)} />
-                </Grupo>
+                <GrupoDeLineas titulo={paso} vacio="Sin cambios" items={fila.paso.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
+                <GrupoDeLineas titulo="Lo que viene" vacio="Sin entregas con fecha" aLaVista={4} items={fila.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
+                <div className="ins-acuerdos">
+                  {(esHoy || fila.acuerdos.length > 0) && (
+                    <GrupoDeLineas titulo="Acuerdos" items={fila.acuerdos.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />}>
+                      {esHoy && <button type="button" className="lin-accion" aria-label={`Anotar un acuerdo de ${fila.proyecto.nombre}`} onClick={() => alAbrir(fila.id)}><IconEditar aria-hidden="true" />Anotar acuerdo</button>}
+                    </GrupoDeLineas>
+                  )}
+                  <GrupoDeLineas titulo={fila.puntos.length > 0 ? 'Por conversar' : null} Titulo="h5" items={fila.puntos} dibujar={(p) => <LineaDePunto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? () => quitar(p) : null} />}>
+                    <AgregarPunto nombre={fila.proyecto.nombre} alAgregar={(texto) => agregar(fila.id, texto)} />
+                  </GrupoDeLineas>
+                </div>
               </article>
             ))}
           </div>
@@ -175,13 +137,13 @@ export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }
                 <h3><Avatar resp={persona} title={persona.nombre} /><span>{persona.nombre}</span></h3>
                 <ul>
                   {tareas.map((t) => (
-                    <li key={t.id} className="ins-entrega" data-tarde={t.tarde || undefined} style={conColor(t.proyecto)}>
-                      <span className="ins-cuando tnum">{dia(t.fecha)}</span>
-                      <span className="ins-que">
+                    <li key={t.id} className="lin lin--fecha" style={conColor(t.proyecto)}>
+                      <span className="lin-cuando tnum">{dia(t.fecha)}</span>
+                      <span className="lin-que">
                         {t.nombre}
                         <small>{t.tarde && <b>Atrasado</b>}{t.para ? <span>{t.para.nombre}, se entrega el {dia(t.para.fecha)}</span> : <span>{t.proyecto.nombre}</span>}</small>
                       </span>
-                      <span className="ins-quienes" role="img" aria-label={t.proyecto.nombre} title={t.proyecto.nombre}><IconoProyecto proyecto={t.proyecto} size="compacto" /></span>
+                      <span className="lin-quienes" role="img" aria-label={t.proyecto.nombre} title={t.proyecto.nombre}><IconoProyecto proyecto={t.proyecto} size="compacto" /></span>
                     </li>
                   ))}
                 </ul>
@@ -190,14 +152,24 @@ export default function Insumo({ data, mutate, insumo, serie, navegar, alAbrir }
           </ul>
         </section>
       )}
-      <InsumoImpreso insumo={insumo} porId={porId} desde={desde} />
+      <InsumoImpreso insumo={insumo} porId={porId} paso={paso} />
     </>
   );
 }
 
+// Lo que acompaña a cada línea en el papel.
+const enPapel = (c) => [
+  {
+    fecha: c.a && `Del ${corta(deIso(c.de))} al ${corta(deIso(c.a))}`, inicio: c.a && `Empieza el ${corta(deIso(c.a))}`,
+    hecha: 'Terminado', entregado: 'Entregado', llego: 'Recibido', decision: 'Acuerdo',
+    vencida: c.que === 'vencida' && `${c.fase ?? 'Atrasado'}, era para el ${dia(c.fecha)}`,
+    encargo: c.hecho ? 'Terminado' : c.fecha && `Para el ${dia(c.fecha)}`,
+  }[c.que], c.motivo,
+].filter(Boolean).join('. ');
+
 // La hoja que sale al imprimir (o al guardar como PDF): lo mismo, con renglones
 // para apuntar a mano lo que se decida de cada proyecto.
-function InsumoImpreso({ insumo, porId, desde }) {
+function InsumoImpreso({ insumo, porId, paso }) {
   const linea = (clave, cuando, texto, mas = '') => <li key={clave}>{cuando && <b>{cuando}</b>}<span>{texto}{mas && <i>{mas}</i>}</span></li>;
   return createPortal(
     <div className="ins-hoja" aria-hidden="true">
@@ -209,11 +181,12 @@ function InsumoImpreso({ insumo, porId, desde }) {
             {p.termina != null && <p>Termina el {conDia(p.termina)}{p.corrida ? ` (${conSigno(p.corrida)})` : ''}{p.sePasa ? `, se pasa ${enDias(p.sePasa)} de la fecha final` : ''}</p>}
           </header>
           <div>
-            {p.entregas.length > 0 && <div><h3>Entregas</h3><ul>{p.entregas.map((e) => linea(e.id, dia(e.fecha), e.nombre, [e.tarde && 'Atrasado', e.fase, e.corrida && conSigno(e.corrida), e.dependeDe && `Depende de ${e.dependeDe}`].filter(Boolean).join(', ')))}</ul></div>}
-            {p.cambios.length > 0 && <div><h3>{desde}</h3><ul>{p.cambios.map((c, i) => linea(i, null, c.que === 'decision' ? c.texto : c.nombre, [{ fecha: c.a && `Del ${corta(deIso(c.de))} al ${corta(deIso(c.a))}`, inicio: c.a && `Empieza el ${corta(deIso(c.a))}`, hecha: 'Terminado', entregado: 'Entregado', llego: 'Recibido', decision: 'Acuerdo' }[c.que], c.motivo].filter(Boolean).join('. ')))}</ul></div>}
+            {p.paso.length > 0 && <div><h3>{paso}</h3><ul>{p.paso.map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul></div>}
+            {p.viene.length > 0 && <div><h3>Lo que viene</h3><ul>{p.viene.map((e) => linea(e.id, dia(e.fecha), e.nombre, [e.fase, e.corrida && conSigno(e.corrida), e.dependeDe && `Depende de ${e.dependeDe}`].filter(Boolean).join(', ')))}</ul></div>}
             {p.puntos.length > 0 && <div><h3>Por conversar</h3><ul>{p.puntos.map((x) => linea(x.id, null, `${x.quien ? `${porId(x.quien)?.nombre ?? ''}: ` : ''}${x.texto}`, detalleDePunto(x).join('. ')))}</ul></div>}
           </div>
-          <h3>Decisiones</h3>
+          <h3>Acuerdos</h3>
+          {p.acuerdos.length > 0 && <ul>{p.acuerdos.map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul>}
           <hr /><hr />
         </section>
       ))}

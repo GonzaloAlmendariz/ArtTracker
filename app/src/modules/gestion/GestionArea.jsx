@@ -24,7 +24,7 @@ import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../comp
 import { modoDeSeccion, seccionDeModo } from '../../lib/modos-bitacora.js';
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
-import ReunionParticular from './ReunionParticular.jsx';
+import ReporteDelDia from './ReporteDelDia.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
 import RegistroDecisiones from './RegistroDecisiones.jsx';
@@ -264,20 +264,17 @@ function CoberturaDatos({ data }) {
   );
 }
 
-// Reporte del día (loop de ingreso, U19): la organización propia del dueño,
-// en su subpestaña. Al registrar o descartar, queda listo para otro.
-function ReporteDelDia() {
+// Abierto en el panel o en su ventana aparte, aquí no se abre otro sobre el
+// mismo borrador.
+function SeccionReporte() {
   const { data, mutate } = useStore();
-  const [vuelta, setVuelta] = useState(0);
   const { flotante, cerrar, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
-  // Abierto en el panel o en su ventana aparte: aquí no se abre otro sobre el
-  // mismo borrador.
   const enOtraVentana = enVentana.has('reporte');
-  const enPanel = flotante?.tipo === 'reporte' || enOtraVentana;
+  if (flotante?.tipo !== 'reporte' && !enOtraVentana) return <ReporteDelDia data={data} mutate={mutate} />;
   return (
     <div className="page-frame gestion-frame">
       <PageHeader eyebrow="Notas" title="Reporte del día" />
-      {enPanel ? (
+      <div className="page-frame-body">
         <EmptyState
           title={enOtraVentana ? 'El reporte está abierto en su propia ventana' : 'El reporte está abierto en el panel aparte'}
           description="Puedes seguir escribiendo ahí mientras usas la app"
@@ -288,9 +285,7 @@ function ReporteDelDia() {
               <Button label="Traer aquí" variant="primary" onClick={cerrar} />
             </>)}
         />
-      ) : (
-        <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />
-      )}
+      </div>
     </div>
   );
 }
@@ -317,7 +312,7 @@ export default function GestionArea({
     );
   }
 
-  if (seccion === 'reporte') return <ReporteDelDia />;
+  if (seccion === 'reporte') return <SeccionReporte />;
 
   if (seccion === 'reuniones') {
     return (

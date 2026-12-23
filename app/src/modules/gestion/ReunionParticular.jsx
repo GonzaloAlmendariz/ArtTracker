@@ -45,7 +45,7 @@ import {
 import { IconActual, IconBitacora, IconBuscar, IconCerrar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
-import { extrasDeNotas, registrarExtras } from '../../lib/registro-reporte.js';
+import { extrasEnTexto, registrarExtras } from '../../lib/registro-reporte.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_NOTA = 3000;
@@ -313,11 +313,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
       });
     const entradas = (d) => registrarExtras(notas, { fecha, autorId })(conNotas(d));
-    const extras = extrasDeNotas(notas);
-    const extrasTexto = [
-      extras.lecciones.length === 1 ? '1 lección' : extras.lecciones.length > 1 ? `${extras.lecciones.length} lecciones` : '',
-      extras.insumos.length === 1 ? '1 insumo por recibir' : extras.insumos.length > 1 ? `${extras.insumos.length} insumos por recibir` : '',
-    ].filter(Boolean).map((parte) => `; ${parte}`).join('');
+    const extrasTexto = extrasEnTexto(notas).map((parte) => `; ${parte}`).join('');
     // La reunión agendada queda realizada y sabe qué sesión la registró.
     const cambio = acordado.cambioConPlan(agendada
       ? (d) => mut.updEvento(agendada.id, {

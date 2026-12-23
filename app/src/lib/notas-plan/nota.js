@@ -42,7 +42,7 @@ export function crearTaller(data, { hoy, yoId = null }) {
     return hechos.get(id);
   };
   const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos), apodos: apodosDe(p, operativos) }));
-  return { hoy, esHabil, yo, de, proyectos, ...planes };
+  return { hoy, esHabil, yo, yoId, de, proyectos, ...planes };
 }
 
 const enBlanco = (t) => t.replace(/[^\n]/g, ' ');
@@ -85,13 +85,18 @@ const ES_TIPO = /^(?:espera|pend|dec)$/;
 // `fijas`: lo que se eligió de una lista y quedó como una pieza en el texto.
 // `temas`: los puntos de la reunión. "Reforzar el norte: se contrata otro equipo"
 // no es un pendiente: el punto encabeza y lo que sigue es lo que se decidió.
-export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO, temas = VACIO, fijas = VACIO } = {}) {
+// "Lección: …" e "Insumo: …" dejan su lección o su insumo al guardar
+// (registro-reporte.js): no son pendientes ni mueven el plan.
+const CON_SU_LUGAR = /^[ \t]*(?:[-*•][ \t]+)?(?:lecci[oó]n(?: aprendida)?|insumo):.*$/gimu;
+const conSuLugar = (texto) => [...texto.matchAll(CON_SU_LUGAR)].map((m) => ({ i: m.index, l: m[0].length }));
+
+export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO, temas = VACIO, fijas = VACIO, aparte = false } = {}) {
   // Lo que va entre asteriscos acompaña a la nota y no se lee.
   const contextos = contextosEn(texto);
   const aclaraciones = texto.includes('(') ? aclaracionesEn(texto, taller.proyectos.flatMap((p) => taller.de(p.id)?.base.t.map((t) => t.n) ?? [])) : VACIO;
-  const callados = [...contextos, ...aclaraciones];
+  const callados = [...contextos, ...aclaraciones, ...conSuLugar(texto)];
   const dicho = callados.length ? sinContexto(texto, callados) : texto;
-  const partes = conOtros(tramos(dicho, base, taller.proyectos), taller);
+  const partes = conOtros(tramos(dicho, base, taller.proyectos, { aparte }), taller);
   const quieto = tecleando
     ? dicho.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + dicho.slice(tecleando[0] + tecleando[1])
     : dicho;

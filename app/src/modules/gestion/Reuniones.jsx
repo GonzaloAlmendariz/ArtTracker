@@ -181,7 +181,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
-        <Insumo data={data} mutate={mutate} insumo={insumo} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
+        <Insumo data={data} mutate={mutate} insumo={insumo} hoy={hoy} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
         <div className="reu-otras">
           {agendadas.length > 0 && (
             <section className="panel reu-panel" aria-labelledby="reu-agendadas">

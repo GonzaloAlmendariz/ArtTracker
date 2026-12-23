@@ -13,6 +13,7 @@ import { IconButton } from './ui.jsx';
 import './anotador-flotante.css';
 
 const ReunionParticular = lazy(() => import('../modules/gestion/ReunionParticular.jsx'));
+const ReporteDelDia = lazy(() => import('../modules/gestion/ReporteDelDia.jsx'));
 
 const Contexto = createContext(null);
 
@@ -177,7 +178,7 @@ export function PanelFlotante({ data, mutate }) {
       </header>
       <div className="anotador-flotante-cuerpo">
         <Suspense fallback={null}>
-          <ReunionParticular {...props} {...comun} reporte={tipo === 'reporte'} />
+          {tipo === 'reporte' ? <ReporteDelDia {...comun} /> : <ReunionParticular {...props} {...comun} />}
         </Suspense>
       </div>
       {!vista.acople && (
@@ -215,7 +216,7 @@ export function VentanaAnotador({ tipo, eventoId, data, mutate, guardarAhora }) 
       </header>
       <div className="anotador-flotante-cuerpo anotador-ventana-cuerpo">
         <Suspense fallback={null}>
-          <ReunionParticular {...comun} agendada={agendada} reporte={tipo === 'reporte'} />
+          {tipo === 'reporte' ? <ReporteDelDia {...comun} /> : <ReunionParticular {...comun} agendada={agendada} />}
         </Suspense>
       </div>
     </div>

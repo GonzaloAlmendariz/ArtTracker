@@ -69,6 +69,9 @@
 .anotador-flotante-cuerpo .reunion-proyectos { margin-inline: 0; }
 .anotador-flotante-cuerpo > .astryx-dialog-cuerpo { overflow: visible; max-height: none; grid-template-columns: minmax(0, 1fr); }
 
+/* La hoja del reporte trae su propia página: ocupa el panel entero. */
+.anotador-flotante-cuerpo:has(> .dia-flotante) { display: grid; padding: 0; overflow: hidden; background: var(--surface-3); }
+
 /* Ventana propia del anotador (app instalada). */
 .anotador-ventana { display: flex; flex-direction: column; height: 100vh; background: var(--surface-paper); }
 .anotador-ventana-head {

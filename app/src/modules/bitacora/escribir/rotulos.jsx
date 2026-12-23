@@ -148,3 +148,18 @@ export function detalleDePunto(p) {
   const cuando = p.fecha ? { abierta: `Previsto: ${dia(p.fecha)}`, espera: `${p.tarde ? 'Debía llegar' : 'Llega'} el ${dia(p.fecha)}`, quizas: `Puede pasar al ${dia(p.fecha)}` }[p.que] ?? dia(p.fecha) : null;
   return [p.detalle, cuando].filter(Boolean);
 }
+
+// Muchos cambios del mismo tipo se cuentan: "3 pendientes".
+const CAMBIOS_A_LA_VISTA = 4;
+export function rotulosDeNota(plan) {
+  const propios = plan.filter((c) => !c.arrastre).map((c, i) => ({ c, r: rotuloDeCambio(c), clave: i })).filter(({ r }) => r);
+  if (propios.length <= CAMBIOS_A_LA_VISTA) return propios.map(({ r, clave }) => ({ ...r, clave }));
+  const juntan = { pendiente: 'pendientes', espera: 'en espera', decision: 'decisiones' };
+  const salida = [];
+  for (const { c, r, clave } of propios) {
+    const iguales = juntan[c.que] ? propios.filter((x) => x.c.que === c.que) : [];
+    if (iguales.length < 2) salida.push({ ...r, clave });
+    else if (iguales[0].c === c) salida.push({ Icono: r.Icono, que: '', dato: <><b>{iguales.length}</b> {juntan[c.que]}</>, clave });
+  }
+  return salida;
+}
