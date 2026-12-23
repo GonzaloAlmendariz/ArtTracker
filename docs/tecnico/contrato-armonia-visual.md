@@ -183,7 +183,7 @@ Checklist reproducible por subtab × viewport (1280/1440) × tema:
 4. dueños de scroll = regiones designadas;
 5. vacíos ocupan su celda;
 6. roles tipográficos canónicos;
-7. gates: build · dominio · Electron · `check-visual-kit` · sync agentic.
+7. gates: build · dominio · Electron · `check-visual-kit`.
 
 Veredicto por vista: PASS / PASS_WITH_EXCEPTIONS (pins documentados) / FAIL.
 

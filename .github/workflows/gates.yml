@@ -1,4 +1,4 @@
-# Gates de ArtTracker (CLAUDE.md › Verificación) en cada PR y en main.
+# Gates de ArtTracker en cada PR y en main: la misma orden que corren los hilos.
 # Corre en UTC a propósito: así se nota si algo depende de la zona horaria
 # del equipo (el servidor web también estará en UTC).
 name: Gates
@@ -31,24 +31,5 @@ jobs:
       - name: Dependencias
         working-directory: app
         run: npm ci
-      - name: Tokens definidos y presión con escala (docs/tecnico/guia-diseno.md)
-        working-directory: app
-        run: npm run check:tokens
-      - name: Build de la app (con gate de bundle sin datos reales)
-        working-directory: app
-        run: npm run build
-      - name: Pruebas de dominio
-        run: node --test app/src/lib/*.test.js app/src/lib/operaciones/*.test.js
-      - name: Pruebas de Electron
-        run: node --test app/electron/*.test.cjs
-      - name: Build para la nube (Worker de servicios/web/)
-        working-directory: app
-        run: npm run build:nube
-      - name: Pruebas del Worker web
-        run: node --test servicios/web/test/*.test.mjs
-      - name: Pruebas del servicio de reporte del equipo
-        run: node --test servicios/reporte-equipo/test/*.test.mjs
-      - name: Pruebas del agentic OS
-        run: node --test herramientas/agentic/tests/*.test.mjs
-      - name: Sincronía del agentic OS
-        run: node herramientas/agentic/sync-agentic-os.mjs --check
+      - name: Tokens, pruebas y las dos compilaciones
+        run: herramientas/comprobar.sh

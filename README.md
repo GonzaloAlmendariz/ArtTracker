@@ -19,8 +19,8 @@ Funciona de dos formas con el mismo código:
 | [`servicios/reporte-equipo/`](servicios/reporte-equipo/) | El reporte diario del equipo: una página aparte donde cada persona cuenta cómo le fue |
 | [`marca/`](marca/) | Identidad visual: logos, colores, tokens y el manual de marca |
 | [`docs/`](docs/) | Documentación del producto y técnica, más los registros de los loops de mejora ([índice](docs/README.md)) |
-| [`herramientas/`](herramientas/) | Lanzador de desarrollo para Mac y el sincronizador de skills para agentes |
-| `.claude/`, `.agents/` | Skills para Claude Code y Codex (las de `.agents/` se generan, no se editan) |
+| [`herramientas/`](herramientas/) | Lanzador de desarrollo para Mac y `comprobar.sh`, la comprobación que corren los hilos y el CI |
+| `.claude/skills/` | Procedimientos que usa Claude: comprobar, pulir una vista, llevar un PR a la web, editar datos reales |
 | `.github/workflows/` | Gates de cada PR y publicación automática en Cloudflare |
 
 `CLAUDE.md` y `AGENTS.md` son las reglas para agentes de código.
@@ -41,16 +41,12 @@ Para ver datos de ejemplo sin tocar los tuyos, abre la app con `?demo`.
 ## Verificar antes de un PR
 
 ```bash
-cd app && npm run build && cd ..
-node --test app/src/lib/*.test.js
-node --test app/electron/*.test.cjs
-node --test servicios/web/test/*.test.mjs
-node --test servicios/reporte-equipo/test/*.test.mjs
-node --test herramientas/agentic/tests/*.test.mjs
-node herramientas/agentic/sync-agentic-os.mjs --check
+herramientas/comprobar.sh                    # tokens, pruebas y las dos compilaciones
+cd app && npm run ver -- /panorama/hoy       # la pantalla en Mac, iPad e iPhone
 ```
 
-GitHub corre lo mismo en cada PR (`.github/workflows/gates.yml`).
+GitHub corre lo primero en cada PR (`.github/workflows/gates.yml`) y, si cambia la app,
+también las revisiones visuales (`.github/workflows/visual.yml`).
 
 ## Publicar
 

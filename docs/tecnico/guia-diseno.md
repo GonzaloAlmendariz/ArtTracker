@@ -152,7 +152,7 @@ manda la identidad y la guía se corrige.
 Esto es lo que hace que Prosecnur mantenga su nivel, y es lo más importante de
 copiar:
 
-1. **Lo que se repite se vuelve prueba.** La tercera vez que se corrige lo mismo
+1. **Lo que se repite se vuelve prueba.** La segunda vez que se corrige lo mismo
    a mano, la corrección viene con una revisión automática que lo impide.
 2. **Las revisiones corren solas en cada PR.** Una revisión que solo se corre a
    mano se olvida y deja de pasar sin que nadie lo note.
@@ -207,6 +207,25 @@ casos.
   en Ajustes que muestre los datos que hacen falta en una sola captura.
 - **Cómo reportarlo:** decir qué se comprobó y qué falta ver en el
   dispositivo. Nunca dar por hecho algo que no se vio.
+
+### Qué falla solo en Safari
+
+La app se usa en Safari, y estas fallas no se ven en Chrome. `npm run ver` las
+muestra con el motor de Safari, siempre sobre lo compilado: en desarrollo el
+orden de las capas CSS es otro.
+
+- **Filas que se enciman.** Una consulta `@container` que cambia el texto dentro
+  de una fila con `subgrid` no vuelve a medir su alto. Se mide el grupo y no el
+  texto, y las columnas llevan un ancho fijo en vez de `auto` (PR 435).
+- **Renglones estirados.** En una rejilla, el alto se midió con la columna del
+  nombre en cero y cada renglón quedó de cientos de píxeles. Ahí la fila va en
+  `flex` (PR 413).
+- **Algo fijo que no se pinta.** Una animación de opacidad sobre un elemento
+  `sticky` recién mostrado lo deja invisible: va sin esa animación (PR 438).
+- **Globos fuera de la pantalla.** Anclado a su botón, un globo no se voltea ni
+  se achica. En el teléfono todo globo es una hoja inferior (PR 56).
+- **La página se cierra.** `document.startViewTransition` la cerró en el motor de
+  Safari para Linux; el cambio de tema solo lo usa en Chrome (PR 421).
 
 ### Cuántos intentos antes de parar
 
@@ -312,12 +331,9 @@ radios tienen que encajar entre sí. Es armonía geométrica, no gusto.
   menos el mismo aire que hacia los lados, para que su curva no choque con la
   de la caja.
 - No hay radios fuera de la escala ni a medio camino entre caja y píldora.
-- El icono de un proyecto tiene un solo sistema (13 dic 2026). Bajo 24 px
-  va solo, sin caja, junto al nombre: una caja de 16 px con un glifo de 12 se
-  leía como una mota. Desde 24 px lleva su caja con un tinte apenas del color
-  del proyecto, un filete del mismo tono y el radio de la escala cerca de un
-  cuarto del lado (24 con 6, 28 y 32 con 8, 40 con 12). Sin icono elegido,
-  un punto redondo.
+- El icono de un proyecto va sin caja en cualquier tamaño, en el color del
+  proyecto (dueño, 22 dic 2026; reemplaza la caja desde 24 px del 13 dic). Sin
+  icono elegido, un punto redondo.
 - El pie de una tarjeta («Abrir bitácora del proyecto») corre de borde a
   borde con su filete arriba, nunca a medio ancho.
 - En escritorio, por ahora, los botones conservan el radio de control.
@@ -327,17 +343,18 @@ radios tienen que encajar entre sí. Es armonía geométrica, no gusto.
 | Comando | Qué revisa | En cada PR |
 | --- | --- | --- |
 | `npm run check:tokens` | Que cada token usado exista y que la presión use `--press-*` | Sí, desde esta guía |
-| `npm run check:visual-kit` | Valores sueltos de geometría, letra y movimiento | No: hoy marca 55 hallazgos (41 valores en px y 14 textos de contrato desactualizados) |
+| `npm run check:visual-kit` | Valores sueltos de geometría, letra y movimiento | No: marca 753 hallazgos (23 dic 2026) |
 
-**Revisiones con la app abierta** (`npm run dev` con `?demo`): `qa:franjas`,
-`qa:brillos`, `qa:bordes`, `qa:recorte`, `qa:suelto`, `qa:truncados`,
-`qa:capas-movil`, `qa:choques`, `qa:dialogos`, `qa:estetica` y `qa:jerga`. Su
-detalle está en `CLAUDE.md`, sección "Verificación".
+**Revisiones con la app abierta.** Diez corren en cada PR que cambia la app, con
+`herramientas/comprobar.sh visual`; ahí está la lista, y cada script explica en sus
+primeras líneas qué mide. Quedan fuera `qa:choques`, `qa:dialogos` y `qa:estetica`,
+que hoy salen en rojo.
 
 **Lo que falta, según la sección 9.**
 
-- Poner `check:visual-kit` en cada PR. Antes hay que revisar sus 55 hallazgos o
-  pasarlo a línea base por archivo, como hace Prosecnur.
+- Poner en cada PR `check:visual-kit`, `qa:choques`, `qa:dialogos` y `qa:estetica`
+  con una línea base que solo baja, como hace Prosecnur. Sin nadie que lo mire,
+  `check:visual-kit` pasó de 82 hallazgos el 13 de diciembre a 753 el 23.
 - Hay unos 400 `<button>` escritos a mano frente a unos 220 botones de Astryx.
   No es un error en sí, pero vale revisar que cada uno use las clases del kit.
 - No hay una revisión para el punto 3 (controles dentro de otros y bloques que

@@ -1,0 +1,37 @@
+# Revisión visual de ArtTracker en cada PR que toca la app: lo mismo que
+# `herramientas/comprobar.sh visual`. Va aparte de Gates para no demorar la
+# publicación, que solo espera a Gates.
+name: Visual
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'herramientas/comprobar.sh'
+      - '.github/workflows/visual.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Dependencias
+        working-directory: app
+        run: npm ci
+      - name: Revisión visual sobre la demo compilada
+        run: herramientas/comprobar.sh visual

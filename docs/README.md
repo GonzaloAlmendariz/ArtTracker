@@ -24,7 +24,6 @@ código.
 | Documento | Para qué |
 | --- | --- |
 | [API y conector para agentes](tecnico/api.md) | API REST y MCP de la versión web |
-| [Agentic OS](tecnico/agentic-os.md) | Cómo se sincronizan las skills de Claude y Codex |
 | [Guía de diseño común](tecnico/guia-diseno.md) | Criterios de diseño y de revisión que comparte con FlowTracker |
 | [Lectura de notas](tecnico/lectura-de-notas.md) | Cómo se evalúa la lectura de Notas, qué se mide y los resultados |
 | [Contrato de armonía visual](tecnico/contrato-armonia-visual.md) | Reglas de espaciado, jerarquía y componentes |
@@ -37,7 +36,7 @@ código.
 ## Loops de mejora (`loops/`)
 
 Cada `loop-<tema>.md` guarda la vara, el tablero, el registro y lo que quedó
-abierto de una tanda de mejoras. `CLAUDE.md` indica cuáles siguen abiertos.
+abierto de una tanda de mejoras. Ninguno sigue en marcha: son de septiembre y octubre.
 
 ## Historial (`historial/`)
 
