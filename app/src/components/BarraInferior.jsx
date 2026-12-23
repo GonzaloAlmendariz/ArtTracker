@@ -34,6 +34,9 @@ export default function BarraInferior({ grupos, grupoActivoId, iconos = {}, avis
   );
 }
 
+// Tocar la sección abierta sube al inicio.
+const subir = () => document.querySelector('.app-main')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
 function Pestana({ pestana, Icono }) {
   const { titulo, to, activo, aviso } = pestana;
   return (
@@ -52,6 +55,7 @@ function Pestana({ pestana, Icono }) {
       <NavLink
         to={to}
         className="barra-inferior-item"
+        onClick={activo ? subir : undefined}
         aria-current={activo ? 'page' : undefined}
         aria-label={aviso ? `${titulo}: ${aviso.total} ${aviso.que}` : undefined}
       >

@@ -18,7 +18,7 @@ import EditorRico from '../../../components/EditorRico.jsx';
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
 import { EmptyState, IconButton, ViewToolbar } from '../../../components/ui.jsx';
-import { borrarBorrador, guardarBorrador, leerBorrador } from '../../../lib/borrador.js';
+import { borrarBorrador, diaDelBorrador, guardarBorrador, leerBorrador } from '../../../lib/borrador.js';
 import { colorPintado } from '../../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
@@ -45,7 +45,7 @@ import PlanVivo from './PlanVivo.jsx';
 import PorConfirmar from './PorConfirmar.jsx';
 import PuntosDeReunion from './PuntosDeReunion.jsx';
 import PasoYViene from './PasoYViene.jsx';
-import { DeQueProyecto, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
+import { DeQueProyecto, NotasDelEquipo, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
 import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, lecturaDe, reemplazar } from './lectura-en-editor.js';
 import { useLoGris, useNotaViva } from './useNotaViva.js';
@@ -75,8 +75,11 @@ const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduc
 // se cuenta y lo que pasó en cada proyecto (lib/reporte-del-dia.js).
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null }) {
   const toast = useToast();
-  const hoy = deIso(reporte?.fecha ?? hoyISO());
   const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? CLAVE_REUNION : CLAVE_NOTA;
+  const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
+  // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
+  // sigue siendo el mismo día aunque se abra después.
+  const hoy = deIso(reporte?.fecha ?? (recuperado && diaDelBorrador(recuperado)) ?? hoyISO());
   const taller = useMemo(() => crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null }), [data, hoy]);
   // En la reunión, los proyectos van en el orden en que se recorren.
   const proyectos = useMemo(() => {
@@ -86,7 +89,6 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taller, reunion?.orden.join()]);
   const existe = useCallback((id) => taller.proyectos.some((p) => p.id === id), [taller]);
-  const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   const [texto, setTexto] = useState(() => recuperado?.texto ?? '');
   // El proyecto de lo que va antes del primer encabezado: el del borrador, el
   // pedido en la dirección o el de la última nota.
@@ -106,6 +108,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const [repasado, setRepasado] = useState(null);
 
   const raiz = useRef(null);
+  const pestanas = useRef(null);
+  const pasoSolo = useRef(0);
   const hoja = useRef(null);
   const planRef = useRef(null);
 
@@ -138,14 +142,30 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const aLaVista = leido?.estado.vista.nota ?? null;
   const hayTexto = Boolean(texto.trim());
   const pid = visto && visto.firma === leido?.firma && (existe(visto.id) || (reporte && !visto.id)) ? visto.id : hayTexto && leido ? leido.donde : base;
+  // La pestaña del proyecto que se ve queda siempre a la vista.
+  useEffect(() => {
+    const fila = pestanas.current;
+    const suya = fila?.querySelector('[aria-pressed="true"]');
+    if (!suya || fila.scrollWidth <= fila.clientWidth) return;
+    fila.scrollTo({ left: suya.offsetLeft - fila.offsetLeft - (fila.clientWidth - suya.offsetWidth) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [pid]);
   const mirando = reunion?.alMirar;
   useEffect(() => { mirando?.(pid ?? null); }, [mirando, pid]);
   // En el reporte, un título de proyecto sin nada debajo todavía no dice nada.
   const algoEscrito = hayTexto && (!reporte || !nota || conAlgoEscrito(nota));
 
   useEffect(() => {
-    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(reporte ? { fecha: reporte.fecha } : {}) }, { campos: ['texto'] });
-  }, [texto, algoEscrito, base, leido?.estado.anclas, reporte?.fecha]);
+    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], fecha: aIso(hoy) }, { campos: ['texto'] });
+  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas, hoy]);
+  // Con la misma hoja abierta en dos ventanas, al guardar en una se borra el
+  // borrador: la otra vuelve a dejar el suyo.
+  const mio = useRef(null);
+  useLayoutEffect(() => { mio.current = algoEscrito ? { texto, proyectoId: base, anclas: leido?.estado.anclas ?? [], fecha: aIso(hoy) } : null; });
+  useEffect(() => {
+    const alCambiar = (e) => { if (e.key === CLAVE_BORRADOR && e.newValue == null && mio.current) guardarBorrador(CLAVE_BORRADOR, mio.current, { campos: ['texto'] }); };
+    window.addEventListener('storage', alCambiar);
+    return () => window.removeEventListener('storage', alCambiar);
+  }, [CLAVE_BORRADOR]);
 
   // ── El plan con lo que dice la nota ─────────────────────────────────────
   const obra = pid ? taller.de(pid) : null;
@@ -366,7 +386,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       alDeshacer: () => {
         const { vivo, texto: escrito, encabezado } = enPantalla.current;
         // Fuera de la reunión, lo deshecho queda como borrador.
-        if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas }, { campos: ['texto'] }); return; }
+        if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] }); return; }
         puente.anclasPorPoner = antes.anclas;
         setVisto(null);
         setBase(antes.base);
@@ -390,7 +410,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     // Con un cambio que no entró, se queda para leer por qué.
     if (r.fuera.length) return;
     if (hacia && hacia !== 'terminar') { setVisto(null); setTodos(false); setBase(hacia); return; }
-    window.setTimeout(() => {
+    pasoSolo.current = window.setTimeout(() => {
       if (!enPantalla.current.vivo) return;
       if (hacia === 'terminar') reunion.alTerminar(); else seguirRef.current();
     }, ANTES_DE_SEGUIR);
@@ -461,6 +481,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   };
 
   const mirar = (id) => {
+    // El proyecto que se toca manda sobre el paso automático al siguiente.
+    window.clearTimeout(pasoSolo.current);
     if (id === pid) { if (reporte && id) editor?.view.focus(); return; }
     setElegida(null);
     setTodos(false);
@@ -501,7 +523,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // con él y queda abierta para apuntar lo que se decide.
   const puntos = reunion?.puntosDe?.(pid) ?? [];
   const delDia = reporte && pid ? reporte.filas.find((f) => f.id === pid) : null;
-  const semana = delDia ? { titulo: reporte.titulo, ...delDia } : reunion?.semanaDe?.(pid) ?? null;
+  const semana = delDia ? { titulo: reporte.titulo, esHoy: reporte.esHoy, ...delDia } : reunion?.semanaDe?.(pid) ?? null;
   const conNota = (reunion ?? reporte)?.conNota;
   // Con puntos por conversar, las frases de ejemplo repetirían lo mismo.
   const parteVacia = reporte ? !nota || !conAlgoEscrito(nota, pid) : !hayTexto;
@@ -526,7 +548,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
         label={reunion ? 'Proyectos de la reunión' : reporte ? 'Proyectos del reporte' : 'Vista y proyecto'}
         modes={modos}
         filters={(
-          <div className="np-proyectos" role="group" aria-label="Proyecto" style={{ '--np-cuentas-libres': Math.max(0, 2 - taller.proyectos.filter(({ id }) => cuantas(id) > 0).length) }}>
+          <div ref={pestanas} className="np-proyectos" role="group" aria-label="Proyecto" style={{ '--np-cuentas-libres': Math.max(0, 2 - taller.proyectos.filter(({ id }) => cuantas(id) > 0).length) }}>
             {reporte && <button type="button" className="np-proyecto" aria-pressed={!pid} style={{ '--p-color': 'var(--primary)' }} onClick={() => mirar(null)}><span>Todos</span></button>}
             {proyectos.map(({ id, proyecto: p }) => (
               <button key={id} type="button" className="np-proyecto" aria-pressed={id === pid} title={p.nombre} data-listo={conNota?.has(id) || undefined} onClick={() => mirar(id)}
@@ -546,7 +568,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
           <div className="np-izquierda">
             <section className="np-hoja" aria-label={reunion ? 'Acuerdos' : reporte ? 'Reporte del día' : 'Escribir nota'}>
               {reunion && <header className="np-hoja-titulo"><h2>Acuerdos</h2></header>}
-              <AvisoBorrador borrador={recuperado} onDescartar={() => { borrarBorrador(CLAVE_BORRADOR); setTexto(''); setRecuperado(null); }} />
+              <AvisoBorrador borrador={recuperado} onDescartar={() => { borrarBorrador(CLAVE_BORRADOR); setTexto(''); setRecuperado(null); }}
+                alPasarAHoy={reporte ? null : () => setRecuperado(null)} />
               <div ref={hoja} className="np-lienzo" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editor?.commands.focus('end'); } }}>
                 <EditorRico
                   value={texto}
@@ -627,7 +650,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
               : (!reporte || notas.length > 0) && <NotasDelProyecto key={pid} notas={notas} hoy={hoy} porId={porId} reunionId={reunion?.id ?? null} soloUna={decisionElegida?.notaId ?? null} alCerrar={() => setElegida(null)} />}
           </div>
           <div ref={planRef} className="np-derecha">
-            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} filas={reporte.filas} porId={porId} alAbrir={mirar} />}
+            {reporte && !pid && <NotasDelEquipo notas={reporte.generales} porId={porId} />}
+            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} porId={porId} alAbrir={mirar} />}
             {semana && <PasoYViene key={`s${pid}`} semana={semana} porId={porId} />}
             {plan && (
               <PlanVivo

@@ -12,7 +12,7 @@ export default function PasoYViene({ semana, porId }) {
   const [cual, setCual] = useState('paso');
   const partes = [
     { id: 'paso', titulo: semana.titulo, vacio: 'Sin cambios', items: semana.paso.filter(seDice), dibujar: (c, i) => <LineaDeCambio key={i} c={c} porId={porId} /> },
-    { id: 'viene', titulo: 'Lo que viene', vacio: 'Nada con fecha', items: semana.viene, dibujar: (e) => <LineaConFecha key={e.id} e={e} porId={porId} /> },
+    { id: 'viene', titulo: 'Lo que viene', vacio: 'Nada con fecha', items: semana.viene, dibujar: (e) => <LineaConFecha key={e.id} e={e} porId={porId} conHoy={semana.esHoy !== false} /> },
   ];
   const lista = (p, titulo) => <GrupoDeLineas key={p.id} titulo={titulo} Titulo="h2" vacio={p.vacio} desliza={p.titulo} items={p.items} dibujar={p.dibujar} />;
   if (enTelefono) {

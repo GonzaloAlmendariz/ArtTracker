@@ -33,6 +33,12 @@ export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
 }
 
+// El día en que se escribió, en la hora de quien escribe.
+export function diaDelBorrador(borrador) {
+  if (borrador?.fecha) return borrador.fecha;
+  return borrador?.guardado ? new Date(borrador.guardado).toLocaleDateString('en-CA') : null;
+}
+
 export const horaDelBorrador = (borrador) => (borrador?.guardado
   ? new Date(borrador.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
   : '');
