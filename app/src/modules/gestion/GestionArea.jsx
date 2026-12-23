@@ -1,7 +1,8 @@
-// Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
-// subtabs (Decisiones, Cierres del año, Cobertura de datos). Banda
-// de resumen en fila auto y región principal con scroll interno.
-import { useMemo, useState } from 'react';
+// Notas: Bitácora, Reporte del día, Reuniones y, con la misma forma de trabajo,
+// Cierres del año y Cobertura de datos (banda de resumen en fila auto y región
+// principal con scroll interno).
+import { useMemo } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
@@ -27,13 +28,9 @@ import Reuniones from './Reuniones.jsx';
 import ReporteDelDia from './ReporteDelDia.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
-import RegistroDecisiones from './RegistroDecisiones.jsx';
 import './gestion-area.css';
 
 const TITULOS = {
-  decisiones: {
-    title: 'Decisiones',
-  },
   'cierres-anio': {
     title: 'Actas de cierre del año',
   },
@@ -295,16 +292,13 @@ export default function GestionArea({
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
+  const location = useLocation();
 
   if (seccion === 'bitacora') {
     return (
       <Bitacora
         bitacoraSeccion={seccionDeModo(modo, { conFiltro: Boolean(proyectoId || entradaId) })}
-        onCambiarSeccion={cambiarParametro
-          ? (valor) => (valor === 'decisiones'
-            ? navegar?.('/gestion-area/decisiones')
-            : cambiarParametro('modo', modoDeSeccion(valor)))
-          : undefined}
+        onCambiarSeccion={cambiarParametro ? (valor) => cambiarParametro('modo', modoDeSeccion(valor)) : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}
         abrirProyecto={abrirProyecto}
@@ -320,21 +314,10 @@ export default function GestionArea({
     );
   }
 
-  const destino = TITULOS[seccion] ? seccion : 'decisiones';
-  // La reunión de estatus ya no se programa aquí: Decisiones es el registro de
-  // lo decidido en todos los proyectos (la lógica del comité sigue en su
-  // componente hasta que se retire en otra unidad).
-  if (destino === 'decisiones') {
-    return (
-      <RegistroDecisiones
-        data={data}
-        eventoId={eventoId}
-        quitarEvento={() => cambiarParametro?.('evento', null)}
-        abrirNota={(item) => navegar?.(`/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(item.proyectoId)}&entrada=${encodeURIComponent(item.entradaId)}`)}
-        irABitacora={(valor) => navegar?.(`/gestion-area/bitacora?modo=${modoDeSeccion(valor)}`)}
-      />
-    );
-  }
+  // Las decisiones son un filtro de las notas (dueño, 23 dic); su dirección de
+  // antes lleva ahí, con la reunión de la que se venía.
+  if (!TITULOS[seccion]) return <Navigate replace state={location.state} to={`/gestion-area/bitacora?modo=diario&ver=decisiones${eventoId ? `&evento=${encodeURIComponent(eventoId)}` : ''}`} />;
+  const destino = seccion;
   const titulo = TITULOS[destino];
   return (
     <div className="page-frame gestion-frame">

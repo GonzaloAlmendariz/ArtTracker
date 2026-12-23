@@ -48,3 +48,11 @@ test('cambioDeshacible con colecciones: revierte el proyecto cambiado sin pisar 
   const vuelta = cambio.deshacer(otro);
   assert.deepEqual(vuelta.proyectos.map((p) => p.etapa), ['campo', 'campo']);
 });
+
+test('cambioDeshacible: lo eliminado vuelve aunque después haya llegado otra nota', () => {
+  const base = { bitacora: [{ id: 'b-1' }, { id: 'b-2' }, { id: 'b-3' }] };
+  const cambio = cambioDeshacible((d) => ({ ...d, bitacora: d.bitacora.filter((n) => n.id !== 'b-2') }), { colecciones: ['bitacora'] });
+  const despues = cambio.aplicar(base);
+  const otra = { ...despues, bitacora: [...despues.bitacora, { id: 'b-4' }] };
+  assert.deepEqual(cambio.deshacer(otra).bitacora.map((n) => n.id), ['b-1', 'b-2', 'b-3', 'b-4']);
+});

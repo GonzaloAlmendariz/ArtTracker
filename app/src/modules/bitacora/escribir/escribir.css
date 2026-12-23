@@ -474,7 +474,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
   .np-opcion, .np-calendario-dias button { min-height: var(--toque-minimo); }
   .np-menu[popover] { padding-inline: var(--space-3); }
-  .app-shell .app-main .np-plan :is(.np-marca, .np-falta-quien, .np-falta-cuando, .np-senal) { min-height: 0; }
+  .app-shell .app-main :is(.np-marca, .np-plan :is(.np-falta-quien, .np-falta-cuando, .np-senal)) { min-height: 0; }
 }
 
 @keyframes np-aparece { from { opacity: 0; } }

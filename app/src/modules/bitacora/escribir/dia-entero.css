@@ -79,6 +79,6 @@
 .dia-flotante.page-frame > .page-frame-toolbar { min-height: 0; }
 @media (max-width: 767px) {
   .es-reporte .np-hoja { scroll-margin-top: calc(var(--space-9) * 2); }
-  .page-header:has(.dia-fecha) .page-header-actions, .page-header:has(.dia-fecha) .dia-fecha { width: 100%; }
+  .page-header:has(.dia-fecha) .page-header-end, .page-header:has(.dia-fecha) .dia-fecha { width: 100%; }
   .dia-fecha { justify-content: space-between; }
 }

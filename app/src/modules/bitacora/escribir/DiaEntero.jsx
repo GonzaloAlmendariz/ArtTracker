@@ -4,11 +4,10 @@ import BitacoraFormattedContent from '../../../components/BitacoraFormattedConte
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, seDice } from '../../../components/LineasDeProyecto.jsx';
 import { IconActual, IconEditar } from '../../../lib/icons.js';
-import { colorPintado } from '../../../lib/colorProyecto.js';
+import { conColor } from '../ProyectosEnBarra.jsx';
 import { ListaDeCambios, rotulosDeNota } from './rotulos.jsx';
 import './dia-entero.css';
 
-const conColor = (proyecto) => ({ '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') });
 const PASO_A_LA_VISTA = 5;
 const VIENE_A_LA_VISTA = 3;
 

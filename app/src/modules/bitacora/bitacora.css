@@ -1,45 +1,3 @@
-/* Bitácora — Contrato de Armonía v1.0.0 (arquetipo Workbench): banda de pulso
-   en fila auto y diario cronológico como región dominante con scroll propio. */
-/* La lista de entradas conserva al menos cuatro módulos de alto; en una
-   ventana baja la grilla se desplaza en vez de aplastarla (900×560). */
-.bitacora-grid {
-  min-width: 0;
-  grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
-  overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--space-1); margin: calc(-1 * var(--space-1));
-}
-.bitacora-grid.is-vacia { grid-template-rows: minmax(0, 1fr); }
-.bitacora-region { min-width: 0; }
-.bitacora-pulso {
-  display: grid; gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
-}
-.bitacora-pulso-head {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-}
-.bitacora-pulso-copy { display: grid; gap: var(--space-1); }
-.bitacora-pulso-resumen { color: var(--text-faint); font-size: var(--text-caption); }
-.bitacora-pulso-resumen strong { color: var(--text); font-weight: 600; }
-.bitacora-pulso-visual { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(var(--column-context), .34fr); gap: var(--space-4); }
-.bitacora-pulso-visual > aside { min-width: 0; container: pulso-leyenda / inline-size; display: grid; align-content: center; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
-.bitacora-pulso-visual > aside > span { display: grid; }
-.bitacora-pulso-visual > aside > span strong { font-size: var(--text-micro); }
-/* Leyenda del kit (LeyendaDistribucion) en dos columnas dentro del raíl. */
-.bitacora-pulso-visual > aside .leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
-.bitacora-pulso-visual > aside .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
-/* Raíl angosto (900 px; y 1280 px desde el 17 dic, donde «Reporte del día»
-   se cortaba en dos columnas): cada ítem con su ancho natural, repartidos en
-   líneas; en dos columnas «Observación 0» se cortaba y en una sola la banda
-   crecía hasta aplastar la lista de entradas. */
-@container pulso-leyenda (max-width: 280px) {
-  .bitacora-pulso-visual > aside .leyenda { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
-  .bitacora-pulso-visual > aside .leyenda-item { overflow: visible; }
-}
-
 /* Diálogo de registro: tipo como segmentos con acento semántico */
 .registro-tipos {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-1);
@@ -156,162 +114,18 @@
 }
 .chip--meeting { background: var(--module-soft); border-color: var(--module-border); color: var(--module-accent); box-shadow: none; }
 
-.bitacora-body { justify-items: stretch; }
-.bitacora-seguimiento-body { justify-items: stretch; }
-/* El scroll pertenece al view-region-body (H-4); el diario solo compone.
-   El vacío centrado (H-5) conserva la celda completa de la región. */
-.bitacora-diario {
-  display: grid; gap: var(--space-4); align-content: start;
-}
-.bitacora-diario.view-region-body--center { place-content: center; }
-.bitacora-dia { display: grid; gap: var(--space-2); }
-.bitacora-dia-titulo {
-  display: flex; align-items: center; gap: var(--space-2);
-  position: sticky; top: 0; z-index: 2;
-  padding: var(--space-1) 0 var(--space-1);
-  background: linear-gradient(180deg, var(--surface) 78%, transparent);
-}
-/* Badge de conteo del día: escaneo rápido de la densidad del diario. */
-.bitacora-dia-n {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--space-5);
-  height: var(--space-5);
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--text-soft);
-  font-size: var(--text-micro);
-  font-weight: 600;
-}
-.bitacora-dia-linea { flex: 1; height: 1px; background: var(--border-strong); }
-.bitacora-lista { display: grid; gap: 0; }
-/* La lista va agrupada por día y el encabezado del grupo ya dice la fecha:
-   cada entrada no la repite bajo el autor (sí la conserva si no tiene autor). */
-.bitacora-lista .log-entry-quien-texto:has(> strong) > time { display: none; }
-/* Cada entrada es una fila de la hoja (identidad 1.3: sin cajas dentro de
-   cajas): sin relleno, separada por un filete. El borde transparente deja
-   marcar la entrada señalada (a la que se llega desde otra vista) sin mover
-   nada. */
-.bitacora-item {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
-}
-/* Entrada a la que se llegó desde otra vista (Registro de decisiones). */
-.bitacora-item[aria-current="true"] {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft);
-}
-.bitacora-item[aria-current="true"]:focus { outline: none; }
-.bitacora-lista > .bitacora-item:not(:last-child):not([aria-current="true"]) { border-bottom-color: var(--border); border-radius: 0; }
-.bitacora-item .log-entry {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: var(--space-4) var(--space-5);
-}
-.bitacora-item .log-entry-meta {
-  min-height: var(--h-control-standard);
-  padding-right: calc(var(--column-label) + var(--space-7));
-}
-.bitacora-item .log-entry > .bitacora-contenido {
-  width: min(92ch, 100%);
-  margin-top: var(--space-2);
-}
-.bitacora-item.is-collapsible:not(.is-expanded) .bitacora-item-contenido {
-  position: relative;
-}
-.bitacora-item.is-collapsible:not(.is-expanded) .log-entry > .bitacora-contenido {
-  max-height: calc(var(--row-tall) * 3);
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, var(--ink) 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, var(--ink) 72%, transparent 100%);
-}
-.bitacora-item-lectura {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--row-standard);
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
-  border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-subtle) 82%, transparent);
-}
-.bitacora-item-metrica {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-faint);
-  font-family: var(--font-data);
-  font-size: var(--text-micro);
-  font-variant-numeric: tabular-nums;
-}
-.bitacora-item-metrica-dot {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--module-accent);
-  box-shadow: 0 0 0 var(--space-1) var(--module-soft);
-}
-.bitacora-item-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--h-control-standard);
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  color: var(--module-accent);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
-}
-.bitacora-item-toggle svg {
-  width: var(--icon-standard);
-  height: var(--icon-standard);
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.bitacora-item.is-expanded .bitacora-item-toggle svg { transform: rotate(180deg); }
-.bitacora-item-toggle:active { transform: scale(var(--press-control)); }
-.bitacora-item-acciones {
-  position: absolute; right: var(--space-3); top: calc(var(--space-3) - 2px);
-  display: flex; align-items: center; gap: var(--space-1);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-std);
-}
-.bitacora-item:hover .bitacora-item-acciones,
-.bitacora-item:focus-within .bitacora-item-acciones { opacity: 1; }
-.bitacora-abrir { cursor: pointer; }
-.bitacora-origen { color: var(--text-faint); cursor: help; }
-
 @media (hover: hover) and (pointer: fine) {
   .bitacora-template-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--module-accent) 14%, var(--surface)); }
-  .bitacora-item:hover { border-color: var(--module-border); box-shadow: var(--shadow-low); }
-  .bitacora-item-toggle:hover { border-color: var(--module-border); background: var(--module-soft); }
 }
 
 @media (max-width: 900px) {
   .registro-tipos { grid-template-columns: repeat(3, 1fr); }
   .bitacora-editor-cabecera { align-items: stretch; flex-direction: column; }
   .bitacora-form-meta { grid-template-columns: 1fr; align-items: stretch; }
-  .bitacora-item .log-entry-meta { padding-right: 0; }
-  .bitacora-item-acciones {
-    position: static;
-    justify-content: flex-end;
-    padding: 0 var(--space-4) var(--space-3) var(--space-6);
-    opacity: 1;
-  }
 }
 
-/* Teléfono (17 dic): las notas empiezan antes. Los filtros por tipo y el
-   de proyecto van en una sola fila que se desliza (eran tres renglones) y el
-   gráfico de los 14 días queda para la pantalla grande. */
+/* Teléfono (17 dic): las notas empiezan antes. Los proyectos van en una sola
+   fila que se desliza. */
 @media (max-width: 767px) {
   .app-shell .bitacora-filtros .view-bar-filters {
     flex-wrap: nowrap;
@@ -327,21 +141,9 @@
   .app-shell .bitacora-filtros .view-bar-filters > .filter-chips { flex: none; flex-wrap: nowrap; }
   .app-shell .bitacora-filtros .view-bar-filters > :last-child { margin-right: var(--space-6); }
   .app-shell .bitacora-filtros .filter-chip { white-space: nowrap; }
-  .app-shell .bitacora-frame .bitacora-pulso { display: none; }
-  /* Cada nota usa el ancho del teléfono: menos sangría y las acciones
-     alineadas con el texto, no flotando a la derecha. */
-  .app-shell .bitacora-item .log-entry { padding: var(--space-3) var(--space-2); }
-  .app-shell .bitacora-item-acciones { justify-content: flex-start; padding: 0 var(--space-2) var(--space-3); gap: var(--space-2); }
-  .app-shell .bitacora-item-acciones > :last-child { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .registro-tipo,
-  .bitacora-template-btn,
-  .bitacora-item,
-  .bitacora-item-toggle,
-  .bitacora-item-toggle svg { transition-duration: 0ms; }
+  .bitacora-template-btn { transition-duration: 0ms; }
 }
-
-/* Entradas y días activos lado a lado, sin «·» entre ellos. */
-.bitacora-pulso-pieza { margin-left: var(--space-2); }

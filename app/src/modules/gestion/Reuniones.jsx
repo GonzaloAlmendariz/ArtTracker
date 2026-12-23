@@ -17,7 +17,7 @@ import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Avatar, IconButton, PageHeader } from '../../components/ui.jsx';
-import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
+import { FormularioEntrada } from '../bitacora/FormularioEntrada.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {

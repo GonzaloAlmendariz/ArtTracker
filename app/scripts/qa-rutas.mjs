@@ -12,7 +12,7 @@ export const MODOS = {
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
   '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=diario', '?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
+  '/gestion-area/bitacora': ['?modo=diario', '?modo=diario&ver=decisiones', '?modo=pendientes', '?modo=lecciones'],
 };
 
 export function rutas(proyectoId, filtro = '') {
@@ -57,14 +57,15 @@ const ESCENARIOS = [
       await pagina.locator('.np-fila--macro', { hasText: 'Trabajo de campo' }).locator('.np-fila-toque').click({ position: { x: 120, y: 12 }, timeout: 5000 });
       await pagina.waitForTimeout(900);
       yield '/gestion-area/bitacora · notas que movieron una actividad';
-      await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/decisiones');
-      await pagina.locator('.decisiones-tabla').waitFor({ timeout: 5000 });
+      await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/bitacora?modo=diario&ver=decisiones');
+      await pagina.locator('.nt-decision').first().waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);
-      yield '/gestion-area/decisiones · registro con la decisión nueva';
-      await pagina.getByRole('button', { name: /Abrir la nota de la decisión: ampliar/ }).first().click({ timeout: 5000 });
-      await pagina.locator('.bitacora-item[aria-current="true"]').waitFor({ timeout: 5000 });
+      yield '/gestion-area/bitacora · decisiones con la nueva';
+      await pagina.getByRole('button', { name: /Más acciones de la decisión: ampliar/i }).first().click({ timeout: 5000 });
+      await pagina.getByRole('menuitem', { name: 'Ver la nota' }).click({ timeout: 5000 });
+      await pagina.locator('.nt-nota[aria-current="true"]').waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);
-      yield '/gestion-area/bitacora · nota abierta desde el registro';
+      yield '/gestion-area/bitacora · nota abierta desde la decisión';
     },
   },
   {

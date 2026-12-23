@@ -1,7 +1,7 @@
 // Las notas del proyecto, de la más nueva a la más antigua, con lo que cada una
 // cambió en el plan. Con una actividad elegida, lo que hay detrás de su fecha:
 // cada cambio con la frase que lo explica.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.js';
@@ -23,18 +23,26 @@ function Cabeza({ iso, hoy, reunion, autor }) {
   );
 }
 
-function Texto({ children }) {
+export function TextoPlegable({ abierta: deInicio = false, children }) {
   const caja = useRef(null);
   const [larga, setLarga] = useState(false);
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(Boolean(deInicio));
+  useEffect(() => { if (deInicio) setAbierta(true); }, [deInicio]);
+  // Cortada o no depende del ancho: se mide otra vez cuando cambia.
   useLayoutEffect(() => {
     const el = caja.current;
-    if (el) setLarga(el.scrollHeight > el.clientHeight + 4);
-  }, [children]);
+    if (!el || abierta) return undefined;
+    const medir = () => setLarga(el.scrollHeight > el.clientHeight + 4);
+    medir();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const mira = new ResizeObserver(medir);
+    mira.observe(el);
+    return () => mira.disconnect();
+  }, [children, abierta]);
   return (
     <>
       <div ref={caja} className="np-nota-texto" data-corta={abierta ? undefined : ''}>{children}</div>
-      {(larga || abierta) && (
+      {(larga || (abierta && !deInicio)) && (
         <button type="button" className="btn-quiet np-nota-mas" aria-expanded={abierta} onClick={() => setAbierta((v) => !v)}>
           {abierta ? 'Menos' : 'Más'}<IconDesplegar aria-hidden="true" />
         </button>
@@ -87,7 +95,7 @@ export default function NotasDelProyecto({ notas, hoy, porId, reunionId = null, 
         {visibles.map((n) => (
           <li key={n.id} className="np-nota" data-nota={n.id} {...marcaRecien(recientes, n.id)}>
             <Cabeza iso={n.fecha} hoy={hoy} reunion={n.tipo === 'reunion'} autor={n.autorId ? porId(n.autorId) : null} />
-            <Texto><BitacoraFormattedContent texto={n.texto} /></Texto>
+            <TextoPlegable><BitacoraFormattedContent texto={n.texto} /></TextoPlegable>
             <ListaDeCambios rotulos={rotulosDeNota(n.plan ?? [])} />
           </li>
         ))}

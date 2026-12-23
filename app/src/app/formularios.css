@@ -71,7 +71,7 @@
   /* Buscadores con caja propia que ya marcan el foco con su borde (18 dic):
      el anillo recto quedaba dentro, pegado al texto. */
   .cal-search input:focus-visible,
-  .decisiones-busqueda input:focus-visible,
+  .nt-buscar input:focus-visible,
   .atencion-busqueda input:focus-visible,
   .indicadores-buscar input:focus-visible,
   .selector-objeto-busqueda input:focus-visible,

@@ -3,10 +3,10 @@
 // cuándo; tocar una barra abre esa actividad en el plan. Los grupos son el
 // título de su gente y sus acciones van en "Más".
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../../app/ir-a.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
+import MenuMas from '../../components/MenuMas.jsx';
 import { Avatar, EmptyState, IconButton, ViewRegion } from '../../components/ui.jsx';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -15,7 +15,7 @@ import {
   addDays, contar, diasLaborables, feriadosSet, fmtCorto, hoyISO, lunesDe, ROL_LABEL,
 } from '../../lib/domain.js';
 import { columnaDe, semanasDePersona } from '../../lib/equipo-semanas.js';
-import { IconAgregar, IconChat, IconEditar, IconEliminar, IconEquipo, IconMas, IconPendiente, IconActual, IconVolver } from '../../lib/icons.js';
+import { IconAgregar, IconChat, IconEditar, IconEliminar, IconEquipo, IconPendiente, IconActual, IconVolver } from '../../lib/icons.js';
 import { rutaActividad, rutaProducto } from '../../lib/que-te-toca.js';
 import { referenciasOperativasResponsable, referenciasHistoricasResponsable } from '../../lib/team-management.js';
 import { useChat } from '../chat/chat-contexto.jsx';
@@ -26,15 +26,7 @@ const COLUMNAS = SEMANAS * 5;
 const pct = (n) => `${(n / COLUMNAS) * 100}%`;
 const fmtDias = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
 
-const menu = (label, items) => (
-  <DropdownMenu
-    className="app-dropdown-menu"
-    button={{ label, isLabelHidden: true, isIconOnly: true, tooltip: 'Más acciones', variant: 'ghost', size: 'sm', icon: <IconMas aria-hidden="true" /> }}
-    hasChevron={false}
-    menuWidth="var(--popover-menu-width)"
-    items={items}
-  />
-);
+const menu = (label, items) => <MenuMas label={label} items={items} />;
 
 // Una fila de la línea: el proyecto en su color, de cuándo a cuándo, y un rombo
 // por cada entrega. El nombre va dentro de la barra; si es corta, al lado.

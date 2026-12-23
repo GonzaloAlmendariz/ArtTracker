@@ -1077,13 +1077,6 @@ svg.lucide { stroke-width: 1.5; }
 .view-region > .view-region-body:first-child { padding-top: var(--space-3); grid-row: 1 / -1; }
 /* flush gana siempre, incluso sin head (feedback builder Calendario). */
 .view-region .view-region-body--flush { padding: 0; }
-/* Reporte del día (tanda 4): el panel mide lo que su contenido y no deja un
-   cuadro vacío hasta el fondo de la ventana; si crece, se desplaza. */
-.view-region:has(> .reporte-pagina) { align-self: start; max-height: 100%; }
-/* En pantallas anchas (18 dic) el formulario no pasa de un ancho de lectura:
-   a 1920 el título iba de borde a borde y «Sin novedades» quedaba a 1 400 px
-   del nombre del proyecto. */
-.view-region:has(> .reporte-pagina) { width: min(100%, 72rem); justify-self: center; }
 /* El centrado del vacío prevalece sobre align-content de clases de contenido. */
 .view-region .view-region-body--center { align-content: center; }
 /* Cabecera de tabla sticky dentro de una región con scroll (kit §5). */

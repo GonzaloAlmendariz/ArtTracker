@@ -575,38 +575,9 @@
 .particular-nota header small { margin-left: auto; color: var(--text-faint); font-size: var(--text-micro); }
 .particular-nota header small[data-excede] { color: var(--danger-fg); font-weight: 600; }
 .particular-vista-pie { margin: 0; color: var(--text-faint); font-size: var(--text-micro); }
-/* Reporte del día: a dónde irá cada sección mientras se escribe (U9). */
-/* Reporte del día como la reunión semanal (U40). */
-.reporte-proyectos-acciones { display: inline-flex; align-items: center; gap: var(--space-3); }
-.reporte-pegar {
-  display: grid; gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--surface-paper);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.reporte-pegar-head { display: flex; align-items: center; gap: var(--space-2); }
-.reporte-pegar-head strong { flex: 1; font-size: var(--text-note); }
-.icon-btn.reporte-pegar-cerrar { padding: 0; }
-.reporte-pegar-editor .editor-rico-superficie { max-height: max(14rem, 34vh); overflow-y: auto; }
-.reporte-pegar-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.reporte-pegar-pie .reporte-destinos { margin: 0; }
-.reporte-sin-titulo { display: block; margin-bottom: var(--space-2); font-size: var(--text-note); }
-.reporte-asignar { display: flex; margin-top: var(--space-2); }
 /* Con un reporte largo, el editor se desplaza por dentro y la fila de
    destinos y «Leer el reporte» siguen a la vista (U37). */
 .particular-transcripcion .particular-fuente .editor-rico-superficie { max-height: max(16rem, 38vh); overflow-y: auto; }
-.reporte-destinos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
-.reporte-destinos li {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--surface-paper);
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-size: var(--text-note);
-}
-.reporte-destinos li small { color: var(--text-faint); font-size: var(--text-micro); }
-.reporte-revisar { cursor: pointer; border: 0; color: var(--warn-fg); background: var(--warn-bg); font: inherit; font-size: var(--text-micro); }
 
 @media (max-width: 900px) {
   .particular-meta { grid-template-columns: 1fr; }
@@ -633,81 +604,6 @@
   .gestion-col-id,
   .gestion-cell-id { display: none; }
 }
-
-/* Registro de decisiones: barra de filtros + tabla de lectura. */
-.decisiones-body { min-height: 0; }
-.decisiones-busqueda {
-  height: var(--h-control-standard);
-  min-width: var(--column-project);
-  display: flex; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-paper);
-  color: var(--text-soft);
-}
-/* El anillo de foco lo pone el input (regla global de accesibilidad). */
-.decisiones-busqueda:focus-within { border-color: var(--primary); }
-.decisiones-busqueda > svg { width: var(--icon-standard); height: var(--icon-standard); flex: none; }
-.decisiones-busqueda input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: var(--text-note); }
-.decisiones-busqueda button { display: grid; place-items: center; }
-.decisiones-frame .filter-chip svg { width: var(--icon-micro); height: var(--icon-micro); }
-
-.decisiones-tabla td { vertical-align: top; }
-.decisiones-col-fecha { width: calc(var(--space-9) + var(--space-5)); }
-.decisiones-col-proyecto { width: 22%; }
-.decisiones-col-responsable { width: 18%; }
-.decisiones-col-origen { width: 15%; }
-.decisiones-cell-fecha { color: var(--text-soft); white-space: nowrap; }
-.decisiones-cell-origen { color: var(--text-soft); }
-.decisiones-cell-texto { display: grid; gap: 2px; min-width: 0; }
-.decisiones-cell-texto strong { font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
-.decisiones-cell-texto small { color: var(--text-soft); }
-/* L8: las piezas del plan que cambia una decisión. Cada una es un enlace a su
-   lugar; «+ Qué cambia» es un selector con forma de botón fantasma. */
-.decisiones-cambia {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2);
-  margin-top: var(--space-1); min-width: 0;
-}
-.decisiones-cambia-rotulo { color: var(--text-soft); font-size: var(--text-caption); }
-.decisiones-pieza {
-  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
-  border: 1px solid var(--border); border-radius: var(--radius-control);
-  background: var(--surface-ice);
-}
-.decisiones-pieza-ir,
-.decisiones-pieza-quitar {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: var(--h-control); padding: 0 var(--space-2);
-  border: 0; background: transparent; cursor: pointer;
-  color: var(--primary); font: inherit; font-size: var(--text-caption); font-weight: 500;
-}
-.decisiones-pieza-ir { min-width: 0; text-align: left; }
-.decisiones-pieza-ir span { overflow-wrap: anywhere; }
-.decisiones-pieza-ir svg,
-.decisiones-pieza-quitar svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
-.decisiones-pieza-quitar { padding: 0 var(--space-1); color: var(--text-soft); }
-.decisiones-pieza-ir:hover { background: var(--primary-soft); }
-.decisiones-pieza-quitar:hover { color: var(--danger-fg); background: var(--danger-bg); }
-.decisiones-ligar select {
-  /* Tan ancho como su texto («+ Qué cambia»), no como la pieza más larga. */
-  field-sizing: content; width: auto; min-width: 0; max-width: 100%;
-  min-height: var(--h-control); padding-left: var(--space-2);
-  border: 1px dashed var(--border-strong); border-radius: var(--radius-control);
-  background-color: transparent; color: var(--primary);
-  font: inherit; font-size: var(--text-caption); font-weight: 500; cursor: pointer;
-}
-.decisiones-ligar select:hover { background: var(--primary-soft); }
-/* D14: los puntos de una decisión como lista, no pegados con «·» y «•». */
-.decisiones-puntos { margin: 0; padding-left: var(--space-4); display: grid; gap: 2px; list-style: disc; color: var(--text-body, var(--text)); font-size: var(--text-note); }
-.decisiones-puntos li::marker { color: var(--text-faint); }
-.decisiones-cell-personas { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.decisiones-cell-personas > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.decisiones-sin-dato { display: grid; color: var(--text-soft); }
-.decisiones-sin-dato small { color: var(--text-soft); font-size: var(--text-caption); }
-.decisiones-tabla .proyecto-identidad { max-width: 100%; }
-/* D17: el proyecto de cada decisión envuelve en vez de cortarse con «…». */
-.decisiones-tabla td .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 
 /* Agendar reunión: agenda definida de antemano. */
 .agendar-form { display: grid; gap: var(--space-3); }
@@ -919,14 +815,3 @@
    se viene a leer, en 100 px y siete renglones. Hasta 1024 px la columna
    «Origen» se oculta (la flecha de la fila abre la nota de origen) y la
    decisión toma ese ancho. */
-@media (min-width: 768px) and (max-width: 1024px) {
-  .decisiones-col-origen,
-  .decisiones-tabla .decisiones-cell-origen { display: none; }
-  .decisiones-col-proyecto { width: 24%; }
-  .decisiones-col-responsable { width: 16%; }
-  /* Los filtros quedaban apilados en tres renglones a la derecha de las
-     pestañas: bajan a una fila propia, como en Entradas. */
-  .decisiones-frame .view-bar { flex-wrap: wrap; }
-  .decisiones-frame .view-bar-filters { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-start; gap: var(--space-2); }
-  .decisiones-frame .view-bar-filters .decisiones-busqueda { flex: 1 1 auto; min-width: 0; }
-}

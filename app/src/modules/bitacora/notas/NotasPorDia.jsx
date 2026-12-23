@@ -1,0 +1,158 @@
+// Las notas de todos los proyectos, un bloque por día. Lo que se escribió de
+// una sola vez (una reunión, el reporte del día) va en una sola hoja, con una
+// parte por proyecto; y con el filtro de decisiones, una línea por decisión.
+import { useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
+import ConfirmActionDialog from '../../../components/ConfirmActionDialog.jsx';
+import IconoProyecto from '../../../components/IconoProyecto.jsx';
+import MenuMas from '../../../components/MenuMas.jsx';
+import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
+import { Avatar, IconButton } from '../../../components/ui.jsx';
+import { alternarCompromiso } from '../../../lib/bitacora-format.js';
+import { addDays, fmtLargo } from '../../../lib/domain.js';
+import { IconBitacora, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRiesgo, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
+import * as mut from '../../../lib/mutators.js';
+import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
+import { proyectoOperativo } from '../../../lib/project-lifecycle.js';
+import { marcaRecien } from '../../../lib/use-recien-agregados.js';
+import { conColor } from '../ProyectosEnBarra.jsx';
+import { FormularioEntrada } from '../FormularioEntrada.jsx';
+import RevisarEntrada from '../RevisarEntrada.jsx';
+import { TextoPlegable } from '../escribir/NotasDelProyecto.jsx';
+import { ListaDeCambios, rotulosDeNota } from '../escribir/rotulos.jsx';
+import CambiaDecision, { sePuedeLigar } from './CambiaDecision.jsx';
+
+// "Hoy", "Ayer" o su día; con el año, si es de otro.
+function Fecha({ iso, hoy }) {
+  const dicho = iso === hoy ? 'Hoy' : iso === addDays(hoy, -1) ? 'Ayer' : null;
+  const dia = iso?.slice(0, 4) === hoy.slice(0, 4) ? conDia(deIso(iso)) : fmtLargo(iso);
+  return <h2 className="nt-fecha"><time dateTime={iso}>{dicho && <b>{dicho}</b>}<span className={dicho ? '' : 'es-sola'}>{dia}</span></time></h2>;
+}
+
+export function Dia({ iso, hoy, children }) {
+  return <section className="nt-dia"><Fecha iso={iso} hoy={hoy} /><div className="nt-hojas">{children}</div></section>;
+}
+
+const CABEZA = { reunion: IconSecReuniones, reporte: IconSecReporte };
+const tituloDeHoja = (hoja) => (hoja.que === 'reporte' ? 'Reporte del día' : hoja.titulo ?? (hoja.notas[0].reunionId ? 'Reunión semanal' : 'Reunión'));
+// Las notas de antes llevan su tipo elegido a mano. Solo estos dos dicen algo
+// que el texto puede no decir.
+const TIPO_QUE_SE_DICE = { dificultad: { Icono: IconRiesgo, dice: 'Dificultad' }, decision: { Icono: IconSecDecisiones, dice: 'Decisión' } };
+
+function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, recientes }) {
+  const editable = mut.entradaBitacoraEditable(nota) && proyecto && proyectoOperativo(proyecto);
+  const rotulos = rotulosDeNota(nota.plan ?? []);
+  const tipo = sola && !rotulos.length && !/decisi[oó]n:/i.test(nota.texto) ? TIPO_QUE_SE_DICE[nota.tipo] : null;
+  return (
+    <section
+      className="nt-nota"
+      style={conColor(proyecto)}
+      data-nota={nota.id}
+      data-destacable={conDestino ? `entrada:${nota.id}` : undefined}
+      aria-current={senalada ? 'true' : undefined}
+      {...marcaRecien(recientes, nota.id)}
+    >
+      <header>
+        {proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
+        <h3>{proyecto?.nombre ?? 'Proyecto no disponible'}</h3>
+        {tipo && <span className="nt-tipo" data-tipo={nota.tipo}><tipo.Icono aria-hidden="true" />{tipo.dice}</span>}
+        {autor && <Avatar resp={autor} title={autor.nombre} />}
+        {editable && <IconButton label={`Editar la nota de ${proyecto.nombre}`} tooltip="Editar" Icon={IconEditar} onClick={(e) => acciones.editar(nota, e.currentTarget)} />}
+        <MenuMas label={`Más acciones de la nota de ${proyecto?.nombre ?? 'este proyecto'}`} items={[
+          ...(proyecto ? [{ label: 'Ver el proyecto', icon: <IconProyectos aria-hidden="true" />, onClick: () => acciones.abrirProyecto(proyecto.id) }] : []),
+          // Lo escrito con el plan al lado ya lo cambió al guardar.
+          ...(editable && !nota.plan?.length ? [{ label: 'Revisar lo acordado', icon: <IconCronograma aria-hidden="true" />, onClick: () => acciones.revisar(nota) }] : []),
+          ...(editable ? [
+            { type: 'divider' },
+            { label: 'Eliminar', icon: <IconEliminar aria-hidden="true" />, onClick: () => acciones.eliminar(nota) },
+          ] : []),
+        ]} />
+      </header>
+      <TextoPlegable abierta={senalada}><BitacoraFormattedContent texto={nota.texto} onToggleTarea={editable ? (indice) => acciones.alternar(nota, indice) : null} /></TextoPlegable>
+      <ListaDeCambios rotulos={rotulos} />
+    </section>
+  );
+}
+
+export function Hoja({ hoja, proyectos, personas, senaladaId, conDestino, acciones, recientes }) {
+  const Icono = CABEZA[hoja.que];
+  const deUno = hoja.notas.every((n) => n.autorId === hoja.autorId);
+  const autor = deUno ? personas.get(hoja.autorId) : null;
+  return (
+    <article className="nt-hoja" data-que={hoja.que}>
+      {Icono && <header className="nt-hoja-titulo"><Icono aria-hidden="true" /><strong>{tituloDeHoja(hoja)}</strong>{autor && <Avatar resp={autor} title={autor.nombre} />}</header>}
+      {hoja.notas.map((n) => (
+        <Nota key={n.id} nota={n} proyecto={proyectos.get(n.proyectoId)} autor={Icono && deUno ? null : personas.get(n.autorId)} sola={!Icono}
+          senalada={n.id === senaladaId} conDestino={conDestino} acciones={acciones} recientes={recientes} />
+      ))}
+    </article>
+  );
+}
+
+// En la nota se escribe "Decisión: ampliar…"; suelta, la frase empieza con
+// mayúscula. El texto guardado no cambia.
+const comoFrase = (texto) => String(texto ?? '').replace(/^\p{Ll}/u, (letra) => letra.toLocaleUpperCase('es'));
+
+export function Decision({ item, data, mutate, proyecto, personas, nota, alVerNota }) {
+  const [editando, setEditando] = useState(false);
+  const quienes = item.responsableIds.map((id) => personas.get(id)).filter(Boolean);
+  const caras = quienes.length ? quienes : [personas.get(item.autorId)].filter(Boolean);
+  const reunion = item.origen === 'acta' || item.reunion ? item.reunion?.titulo ?? 'Reunión semanal' : null;
+  return (
+    <article className="nt-nota nt-decision" style={conColor(proyecto)}>
+      <header>
+        {proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
+        <h3>{proyecto?.nombre ?? 'Todos los proyectos'}</h3>
+        {reunion && <span className="nt-de-donde"><IconSecReuniones aria-hidden="true" />{reunion}</span>}
+        {caras.slice(0, 3).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}
+        <MenuMas label={`Más acciones de la decisión: ${item.texto}`} items={[
+          ...(nota ? [{ label: 'Ver la nota', icon: <IconBitacora aria-hidden="true" />, onClick: () => alVerNota(nota) }] : []),
+          ...(sePuedeLigar(item, nota) ? [{ label: 'Elegir qué cambia', icon: <IconCronograma aria-hidden="true" />, onClick: () => setEditando(true) }] : []),
+        ]} />
+      </header>
+      <p>{comoFrase(item.texto)}</p>
+      {item.puntos?.length > 0 && <ul>{item.puntos.map((punto, i) => <li key={i}>{comoFrase(punto)}</li>)}</ul>}
+      <CambiaDecision data={data} mutate={mutate} item={item} nota={nota} editando={editando} alListo={() => setEditando(false)} />
+    </article>
+  );
+}
+
+// Lo que se puede hacer con una nota ya guardada, con sus diálogos.
+export function useAccionesDeNota({ data, mutate, abrirProyecto }) {
+  const toast = useToast();
+  const [abierto, setAbierto] = useState(null);
+  const cerrar = () => setAbierto(null);
+  const acciones = {
+    abrirProyecto,
+    editar: (nota, boton) => setAbierto({ que: 'editar', nota, boton }),
+    revisar: (nota) => setAbierto({ que: 'revisar', nota }),
+    eliminar: (nota) => setAbierto({ que: 'eliminar', nota }),
+    alternar: (nota, indice) => {
+      const texto = alternarCompromiso(nota.texto, indice);
+      if (texto !== nota.texto) mutate(mut.updEntrada(nota.id, { texto }));
+    },
+  };
+  const { que, nota } = abierto ?? {};
+  const dialogo = !abierto ? null
+    : que === 'editar' ? <FormularioEntrada data={data} mutate={mutate} entrada={nota} restoreFocusRef={{ current: abierto.boton }} onCerrar={cerrar} />
+      : que === 'revisar' ? <RevisarEntrada data={data} mutate={mutate} entrada={nota} onCerrar={cerrar} />
+        : (
+          <ConfirmActionDialog
+            title="Eliminar nota"
+            subtitle={data.proyectos.find((p) => p.id === nota.proyectoId)?.nombre}
+            tone="destructive"
+            confirmLabel="Eliminar nota"
+            details={[{ label: 'Fecha', value: conDia(deIso(nota.fecha)) }]}
+            note="Lo que la nota cambió en el plan se queda como está."
+            onClose={cerrar}
+            onConfirm={() => {
+              aplicarConDeshacer({ toast, mutate, cambio: mut.delEntrada(nota.id), colecciones: ['bitacora'], mensaje: 'Nota eliminada', uniqueID: 'nota-eliminada' });
+              cerrar();
+            }}
+          >
+            ¿Eliminar esta nota?
+          </ConfirmActionDialog>
+        );
+  return { acciones, dialogo };
+}

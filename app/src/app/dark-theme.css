@@ -117,8 +117,6 @@
 :root[data-theme="dark"] .cal-pulse-next,
 :root[data-theme="dark"] .cal-committee-resolution,
 :root[data-theme="dark"] .control-kpis > div,
-:root[data-theme="dark"] .seguimiento-metricas > span,
-:root[data-theme="dark"] .seguimiento-metricas > button,
 :root[data-theme="dark"] .oportunidad-col > header {
   background: color-mix(in srgb, var(--surface-paper) 88%, transparent);
 }

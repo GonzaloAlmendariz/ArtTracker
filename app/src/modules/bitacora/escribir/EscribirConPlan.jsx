@@ -34,7 +34,7 @@ import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
 import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { aTexto, fijasDe } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
-import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, fraseEn, leerNota, lecturasDe, loLeido, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, fraseEn, leerNota, lecturasDe, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
 import { soloTemas } from '../../../lib/puntos-de-reunion.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
