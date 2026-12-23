@@ -10,11 +10,10 @@ import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
 import ModosCarga from '../../components/ModosCarga.jsx';
-import SelectorFecha from '../../components/SelectorFecha.jsx';
-import { Cifras, PageHeader, ViewGrid, ViewRegion, ViewToolbar } from '../../components/ui.jsx';
-import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
+import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
-  addDays, correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
+  correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { actividadesAbiertasDe, resumenCarga } from '../../lib/equipo-semanas.js';
@@ -48,7 +47,6 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const [formGrupo, setFormGrupo] = useState(null);
   const [grupoEliminar, setGrupoEliminar] = useState(null);
   const [estructuraAbierta, setEstructuraAbierta] = useState(false);
-  const [semanaDisponibilidad, setSemanaDisponibilidad] = useState(() => lunesDe(hoyISO()));
   const agregarIntegranteRef = useRef(null);
   const nuevoGrupoRef = useRef(null);
   const seccionNormalizada = ALIASES_EQUIPO[equipoSeccion] ?? equipoSeccion;
@@ -98,20 +96,14 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     const dias = matrizCarga(datosOperativos, [semana]).get(semana);
     return new Map(responsablesMedibles(datosOperativos).map((persona) => [persona.id, {
       dias: dias?.get(persona.id)?.dias ?? 0,
-      capacidad: horasADias(leerDisponibilidadSemanal(data.disponibilidades, persona.id, semana)?.horasDisponibles),
+      capacidad: capacidadDisponibleDias(data, persona.id, semana),
     }]));
-  }, [datosOperativos, data.disponibilidades]);
+  }, [datosOperativos, data]);
   const semanal = useMemo(() => resumenCarga(
     [...cargas.values()], activos.flatMap((persona) => actividadesAbiertasDe(datosOperativos, persona.id)), hoyISO(),
   ), [cargas, activos, datosOperativos]);
   const matriz = useMemo(() => construirMatrizResponsabilidades(datosOperativos), [datosOperativos]);
   const sinGrupo = activos.filter((item) => !item.grupoId).length;
-  const resumenDisponibilidad = useMemo(() => ({
-    dias: activos.reduce((total, persona) => total + horasADias(
-      leerDisponibilidadSemanal(data.disponibilidades, persona.id, semanaDisponibilidad)?.horasDisponibles
-    ), 0),
-    excepciones: (data.disponibilidades ?? []).filter((item) => item.semana === semanaDisponibilidad).length,
-  }), [data.disponibilidades, activos, semanaDisponibilidad]);
 
   const seccionesPersonas = useMemo(() => [
     ...(data.gruposEquipo ?? []).map((grupo) => ({
@@ -155,7 +147,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     && grupo.nombre.localeCompare(formGrupo.nombre.trim(), 'es', { sensitivity: 'base' }) === 0);
 
   return (
-    <div className={`page-frame ${vista === 'disponibilidad' ? 'has-toolbar' : ''}`.trim()}>
+    <div className="page-frame">
       {/* Nivel 4: dónde estoy. Los conteos son una línea de estado; el detalle
           vive en la superficie (Distribución de estados, matriz, resumen). */}
       <PageHeader
@@ -175,12 +167,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               matriz.historicas > 0 && { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
               matriz.proyectosSinCoordinacion > 0 && { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
             ]
-            : vista === 'disponibilidad'
-              ? [
-                // Los días disponibles ya encabezan el resumen de la derecha (18 dic).
-                resumenDisponibilidad.excepciones > 0 && { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
-              ]
-              : [
+            : vista === 'disponibilidad' ? [] : [
                 // Personas y grupos ya se cuentan en la cabecera de su región
                 // (18 dic): aquí queda solo el aviso.
                 sinGrupo > 0 && { valor: sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
@@ -199,17 +186,6 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           </span>
         ) : null}
       />
-      {vista === 'disponibilidad' && (
-        <div className="page-frame-toolbar">
-          <ViewToolbar label="Semana de disponibilidad" className="view-bar equipo-availability-toolbar">
-            <div className="equipo-availability-period" role="group" aria-label="Cambiar semana">
-              <Button label="Anterior" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, -7))} />
-              <SelectorFecha etiqueta="Semana" valor={semanaDisponibilidad} onCambio={(v) => v && setSemanaDisponibilidad(lunesDe(v))} />
-              <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
-            </div>
-          </ViewToolbar>
-        </div>
-      )}
       <div className="page-frame-body equipo-body es-workbench">
         {activos.length === 0 && vista !== 'integrantes' ? (
         <div className="empty-state empty-brand">
@@ -251,13 +227,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           </ViewRegion>
         </ViewGrid>
         ) : vista === 'disponibilidad' ? (
-          <AvailabilityPanel
-            responsables={activos}
-            disponibilidades={data.disponibilidades}
-            semana={semanaDisponibilidad}
-            onDisponibilidadChange={(registro) => mutate(mut.setDisponibilidadSemanal(registro))}
-            onDisponibilidadReset={(registro) => mutate(mut.clearDisponibilidadSemanal(registro))}
-          />
+          <AvailabilityPanel data={data} mutate={mutate} responsables={activos} />
         ) : (
           <Personas
             data={data}

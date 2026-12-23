@@ -1291,3 +1291,12 @@ test('sin el módulo de cierre formal se finaliza sin acta y se puede reabrir', 
   const reabierto = cambiarEstadoProyecto({ proyectoId: pid, estado: 'ejecucion', fecha: '2026-07-21' })(finalizado);
   assert.equal(reabierto.proyectos[0].estado, 'ejecucion');
 });
+
+test('las horas de siempre se guardan en la persona y las 40 no se anotan', async () => {
+  const { setHorasHabituales } = await import('./mutators.js');
+  const base = { responsables: [{ id: 'a', nombre: 'Ana', estado: 'activo' }, { id: 'b', nombre: 'Beto', estado: 'retirado' }] };
+  const media = setHorasHabituales('a', 20)(base);
+  assert.equal(media.responsables[0].horasSemana, 20);
+  assert.equal('horasSemana' in setHorasHabituales('a', 40)(media).responsables[0], false);
+  assert.equal(setHorasHabituales('b', 20)(base), base);
+});

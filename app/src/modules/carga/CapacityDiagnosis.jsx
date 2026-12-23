@@ -62,7 +62,9 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
   const habiles = diagnostico.dias.filter((dia) => !diagnostico.feriados?.has(dia));
   const ocupacion = new Map(responsables.map((persona) => {
     const total = habiles.reduce((suma, dia) => suma + (diagnostico.porResponsable.get(persona.id)?.get(dia)?.esfuerzo ?? 0), 0);
-    const media = habiles.length ? Math.round((total / habiles.length) * 100) : 0;
+    // Contra las horas que tiene: quien trabaja media jornada se llena antes.
+    const puede = habiles.reduce((suma, dia) => suma + capacidadDisponibleDias(datos, persona.id, lunesDe(dia)) / 5, 0);
+    const media = puede > 0 ? Math.round((total / puede) * 100) : total > 0 ? 100 : 0;
     return [persona.id, { media, nivel: nivelCargaDiaria(media / 100, 1, ajustes) }];
   }));
 
