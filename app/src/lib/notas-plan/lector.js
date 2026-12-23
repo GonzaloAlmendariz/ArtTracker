@@ -8,7 +8,7 @@
 import { formas, GR, VB } from './verbos.js';
 import { art, con, llano, may, nor } from './palabras.js';
 import { crearBuscador, palabrasDeActividades } from './actividades.js';
-import { crearCalendario, dia } from './dias.js';
+import { crearCalendario, dia, pasoDesde, pasoHasta } from './dias.js';
 import { crearPersonas, nombresSueltos } from './personas.js';
 import { conLoDeLaReunion } from './en-reunion.js';
 import { comoSeDice, SE_CORRIGE } from './habla.js';
@@ -1542,6 +1542,29 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           continue;
         }
       }
+      // "El piloto dura tres días": termina contando desde su inicio.
+      if (act && du?.k && !du.mas && !vMas && !vMen && !act.t.hecho && !act.t.conHora) {
+        const dura = t.match(/\b(?:ahora\s+)?(?:va\s+a\s+durar|van\s+a\s+durar|dura|duran|durara|duraran)\b/);
+        const dicha = dura && dura.index > act.i && dura.index < du.i && !/\b(?:no|cada|al)\s+$/.test(t.slice(0, dura.index));
+        // "Pasa al 31 y dura tres días", "empieza el 29 y dura tres días": con uno
+        // de sus dos días y cuánto dura se sabe el otro.
+        const paso = Boolean(act.t.madre) || act.t.kind === 'micro';
+        if (dicha && fe && fe.i > act.i && !vs.some((v) => nega(v)) && !(paso && du.k > 4)) {
+          const alInicio = vIni && !vFin && vIni.i < fe.i;
+          const [a, b] = alInicio ? [fe.v, paso ? pasoDesde(fe.v, du.k, esHabil) : mas(fe.v, du.k - 1)] : [paso ? pasoHasta(fe.v, du.k, esHabil).a : mas(fe.v, 1 - du.k), fe.v];
+          add({ o: 'ini', t: act.t.id, v: a, rango: true }, alInicio ? vIni : null, alInicio ? fe : null);
+          add({ o: 'fin', t: act.t.id, v: b }, alInicio ? { i: dura.index, l: dura[0].length } : vMov ?? vFin ?? null, alInicio ? null : fe);
+          ult = act;
+          prev = { o: 'fin', f: fe };
+          continue;
+        }
+        if (dicha && (!vMov || /^van?$/.test(vMov.w))) {
+          add({ o: 'fin', t: act.t.id, v: mas(act.t.a, du.k - 1), dura: du.k }, { i: dura.index, l: dura[0].length });
+          ult = act;
+          prev = { o: 'fin' };
+          continue;
+        }
+      }
       // Más o menos días
       {
         const y = r.at(-1);
@@ -1895,7 +1918,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           !/\bdepende\b/.test(t);
       if (objFin && !(tar && infV && !act)) {
         if (rg.length && !V(new Set(['mover', 'pasar', 'cambiar', 'correr', 'reprogramar', 'postergar']))) {
-          add({ o: 'ini', t: X.t.id, v: rg[0].a }, null, rg[0]);
+          add({ o: 'ini', t: X.t.id, v: rg[0].a, rango: true }, null, rg[0]);
         }
         if (!vs.length && prev?.o === 'ini') add({ o: 'ini', t: X.t.id, v: fe.a }, null, fe);
         else {

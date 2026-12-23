@@ -53,5 +53,7 @@
   .app-shell .page-header.reu-encabezado { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-2); }
   .reu-encabezado > .page-header-copy { display: contents; }
   .reu-encabezado .page-header-eyebrow { grid-column: 1 / -1; }
+  /* En el teléfono no hay dos ventanas a la vez. */
+  .reu-al-lado { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .reu-sesion-cuerpo { animation: none; } }

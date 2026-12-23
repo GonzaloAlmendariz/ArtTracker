@@ -207,6 +207,46 @@ const ESCENARIOS = [
     },
   },
   {
+    // Mover una barra pide escribir la decisión: recién movida, con la frase y
+    // sus porqués, y con otra fecha. Luego, el cronograma en su propia ventana.
+    // Se vuelve atrás con "No mover": los datos quedan como estaban.
+    ruta: '/proyectos/x/cronograma',
+    toca: ['/proyectos'],
+    async *pasos(pagina) {
+      await pagina.getByRole('button', { name: 'Entendido', exact: true }).click({ timeout: 1500 }).catch(() => {});
+      const barra = pagina.locator('.gantt-barra[aria-label^="Piloto de campo"]').first();
+      await barra.focus({ timeout: 8000 });
+      await pagina.keyboard.press('Alt+ArrowRight');
+      const ventana = pagina.locator('.exp-cambio[data-lista]');
+      await ventana.waitFor({ timeout: 5000 });
+      const enReposo = async () => { await pagina.mouse.move(0, 0); await pagina.waitForTimeout(1200); };
+      await enReposo();
+      yield '/proyectos · cronograma, una barra recién movida';
+      const hoja = ventana.locator('.ProseMirror');
+      const frase = (await ventana.locator('.np-lo-que-sigue span, .np-rapidas button').first().textContent()).trim();
+      await hoja.click();
+      await pagina.keyboard.type(frase);
+      await enReposo();
+      yield '/proyectos · cronograma, la decisión escrita y sus porqués';
+      await hoja.click();
+      await pagina.keyboard.press('ControlOrMeta+a');
+      await pagina.keyboard.type('El piloto de campo termina el 15 de enero porque llueve');
+      await enReposo();
+      yield '/proyectos · cronograma, la nota con otra fecha';
+      await ventana.getByRole('button', { name: 'No mover', exact: true }).click({ timeout: 5000 });
+      await ventana.waitFor({ state: 'detached', timeout: 5000 });
+      // En el teléfono no hay ventana aparte.
+      if (pagina.viewportSize().width < 768) return;
+      await pagina.evaluate(() => { window.name = 'arttracker-cronograma'; location.reload(); });
+      await pagina.locator('.ventana-cabeza').waitFor({ timeout: 15000 });
+      await enReposo();
+      yield '/proyectos · cronograma en su propia ventana';
+      await pagina.evaluate(() => { window.name = ''; location.hash = '#/proyectos'; location.reload(); });
+      await pagina.waitForTimeout(1500);
+      await encenderModulos(pagina);
+    },
+  },
+  {
     // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
     // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
     // al final porque recarga los datos; deja la página otra vez en ?demo.

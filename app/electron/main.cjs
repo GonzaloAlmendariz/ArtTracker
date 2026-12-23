@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, session, screen, Notification, Menu, safeStorage } = require('electron');
 const { plantillaMenuContextual } = require('./menu-contextual.cjs');
 const { readFile, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
@@ -288,12 +288,35 @@ function anotadorEncima(evt, encima) {
   return win.isAlwaysOnTop();
 }
 
-function createWindow({ ruta = null, anotador = false } = {}) {
+// El cronograma en su propia ventana, para verlo mientras se lleva la reunión:
+// una sola, en la mitad derecha de la pantalla (lib/entre-ventanas.js). Si ya
+// está abierta se trae al frente: ella sigue al proyecto de la reunión.
+let ventanaCronograma = null;
+function abrirCronograma(evt, proyectoId) {
+  if (typeof proyectoId !== 'string' || !proyectoId) return false;
+  if (ventanaCronograma && !ventanaCronograma.isDestroyed()) {
+    ventanaCronograma.show();
+    ventanaCronograma.focus();
+    return true;
+  }
+  const desde = BrowserWindow.fromWebContents(evt.sender);
+  const { x, y, width, height } = screen.getDisplayMatching(desde.getBounds()).workArea;
+  const ancho = Math.min(width, Math.max(780, Math.round(width * 0.56)));
+  ventanaCronograma = createWindow({
+    ruta: `/proyectos/${encodeURIComponent(proyectoId)}/cronograma?ventana=cronograma`,
+    lugar: { x: x + width - ancho, y, width: ancho, height },
+  });
+  ventanaCronograma.on('closed', () => { ventanaCronograma = null; });
+  return true;
+}
+
+function createWindow({ ruta = null, anotador = false, lugar = null } = {}) {
   const win = new BrowserWindow({
     width: anotador ? 620 : 1440,
     height: anotador ? 820 : 900,
-    minWidth: anotador ? 420 : 1024,
-    minHeight: anotador ? 480 : 700,
+    minWidth: anotador ? 420 : lugar ? 780 : 1024,
+    minHeight: anotador ? 480 : lugar ? 480 : 700,
+    ...lugar,
     titleBarStyle: 'hiddenInset',
     // Centrado en la franja de título de 40px que cruza la ventana
     // (--window-titlebar-height, .app-titlebar): (40 - 12) / 2 = 14.
@@ -374,6 +397,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:load', loadData);
     ipcMain.handle('arttracker:save', saveData);
     ipcMain.handle('arttracker:abrir-anotador', abrirAnotador);
+    ipcMain.handle('arttracker:abrir-cronograma', abrirCronograma);
     ipcMain.handle('arttracker:anotador-encima', anotadorEncima);
     ipcMain.handle('arttracker:anotadores-abiertos', () => [...ventanasAnotador.keys()]);
     ipcMain.handle('arttracker:list-backups', listBackups);

@@ -25,21 +25,19 @@ import { hoyISO } from '../../../lib/domain.js';
 import { conAlgoEscrito, conEncabezados, encabezadoDe, loSuelto } from '../../../lib/reporte-del-dia.js';
 import { extrasEnTexto, registrarExtras } from '../../../lib/registro-reporte.js';
 import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona } from '../../../lib/icons.js';
-import { conFecha, conQuien, valeOfrecer } from '../../../lib/notas-plan/completar.js';
 import { aIso, deIso } from '../../../lib/notas-plan/dias.js';
-import { alCorrerBarra, alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
+import { alCorrerBarra } from '../../../lib/notas-plan/edicion.js';
 import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
 import { pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
 import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
-import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
-import { aTexto, fijasDe } from '../../../lib/notas-plan/documento.js';
+import { fijasDe } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
-import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, fraseEn, leerNota, lecturasDe, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, leerNota, lecturasDe } from '../../../lib/notas-plan/nota.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
 import { soloTemas } from '../../../lib/puntos-de-reunion.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
 import { actividadesDeProyecto } from '../../../lib/reuniones.js';
-import EstampasDeCapsulas, { claveDeEstampa } from './EstampasDeCapsulas.jsx';
+import EstampasDeCapsulas from './EstampasDeCapsulas.jsx';
 import Hilos from './Hilos.jsx';
 import MenuCapsula from './MenuCapsula.jsx';
 import NotasDelProyecto, { DetrasDeLaFecha } from './NotasDelProyecto.jsx';
@@ -49,9 +47,8 @@ import PuntosDeReunion from './PuntosDeReunion.jsx';
 import PasoYViene from './PasoYViene.jsx';
 import { DeQueProyecto, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
-import {
-  aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, CorregirAlTerminar, CLAVE_LECTURA, decirDeCual, escribirEnSuParte, LecturaDeNota, lecturaDe, reemplazar, releer,
-} from './lectura-en-editor.js';
+import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, lecturaDe, reemplazar } from './lectura-en-editor.js';
+import { useLoGris, useNotaViva } from './useNotaViva.js';
 import './escribir.css';
 
 const CLAVE_NOTA = 'arttracker:borrador-nota';
@@ -66,21 +63,12 @@ const LIMITE_REPORTE = 24000;
 // Con más frases que estas, solo se une la que se está escribiendo.
 const VARIAS = 3;
 const CTX = { canal: 'interfaz' };
-const SALIDA_DEL_MENU = 360;
-// Lo gris sale en una pausa corta; a mitad de una palabra rápida distrae.
-const PAUSA_ANTES_DE_OFRECER = 260;
 const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha, fin: IconSecCalendario };
-const conMenuAbierto = (linea) => /(?:^|\s)[@#$/][^@#$/\n]{0,28}$/.test(linea);
-const ultimaFrase = (linea) => {
-  let desde = 0;
-  for (const m of linea.matchAll(/[.;]\s+/g)) desde = m.index + m[0].length;
-  return linea.slice(desde);
-};
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // `reunion`: lo que da `reunionEnCurso` (lib/notas-plan/reunion.js) más
 // `semanaDe(pid)`, lo que pasó y lo que viene; `puntosDe(pid)`, lo que hay que
-// conversar; `alGuardar` y `alTerminar`.
+// conversar; `alMirar(pid)`, `alGuardar` y `alTerminar`.
 // `reporte`: { fecha, titulo, filas, conNota, guardadas, alGuardar }, el día que
 // se cuenta y lo que pasó en cada proyecto (lib/reporte-del-dia.js).
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null }) {
@@ -106,24 +94,18 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // El reporte es de todos: cada parte dice de qué proyecto es.
   const base = reporte ? null : existe(baseElegida) ? baseElegida : proyectos[0]?.id ?? null;
   const [visto, setVisto] = useState(null); // { id, firma }: mirar otro plan sin escribir en él; sin `id`, todos
-  const [leido, setLeido] = useState(null);
   const [elegida, setElegida] = useState(null);
   const [todosLosPendientes, setTodos] = useState(false);
-  const [menu, setMenu] = useState(null);
   const [moviendo, setMoviendo] = useState(false);
   const [fuera, setFuera] = useState([]);
   const [saltados, setSaltados] = useState(() => new Set());
   const [error, setError] = useState(null);
   // Lo que quedó por confirmar y ya se mostró al guardar.
   const [repasado, setRepasado] = useState(null);
-  const [marcada, setMarcada] = useState({ clave: null, n: 0 });
-  const [editor, setEditor] = useState(null);
 
   const raiz = useRef(null);
   const hoja = useRef(null);
-  const fantasmaRef = useRef(null);
   const planRef = useRef(null);
-  const [puente] = useState(() => ({ taller, base, sugerida: '', anclasIniciales: recuperado?.anclas ?? [] }));
 
   const personas = useMemo(() => responsablesActivos(data), [data]);
   const porId = useCallback((id) => (data.responsables ?? []).find((r) => r.id === id) ?? null, [data.responsables]);
@@ -138,64 +120,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Los puntos escritos por alguien encabezan lo que se decide de ellos; los que
   // nombran una actividad o algo que se espera se leen como cualquier frase.
   const temas = useMemo(() => (reunion?.puntosDe ? taller.proyectos.flatMap((p) => reunion.puntosDe(p.id)).filter((p) => ['tema', 'respuesta'].includes(p.que)).map((p) => p.texto) : []), [taller, reunion]);
-  Object.assign(puente, {
-    taller,
-    base,
-    temas,
-    aparte: Boolean(reporte),
-    iconoDePersona: (pid, nombre) => {
-      const id = taller.de(pid)?.base.personas.find((p) => p.n === nombre)?.id;
-      return id ? claveDeEstampa('persona', id) : 'fuera';
-    },
-    correrCapsula: (capsula, dicho, k) => alCorrerCapsula(capsula, dicho, k, taller),
-    sigue: (hasta) => sigue(ultimaFrase(hasta.slice(hasta.lastIndexOf('\n') + 1).replace(/^- /, '')), puente.donde ?? base),
-    callar: () => { puente.callado = puente.firma; puente.alLeer(puente.view); },
-    guardar: () => guardar(),
-    alCorrer: setMoviendo,
-    abrirMenu: (capsula, view) => abrirMenuDe(capsula, view),
-    alLeer: (view) => {
-      if (!view || view.isDestroyed) return;
-      puente.view = view;
-      const estado = CLAVE_LECTURA.getState(view.state);
-      const { nota, documento } = estado;
-      const { selection } = view.state;
-      const cursor = aTexto(documento, selection.from);
-      const donde = proyectoEn(nota, cursor, puente.base);
-      puente.donde = donde;
-      puente.firma = `${cursor}|${nota.texto}`;
-      const linea = nota.texto.slice(nota.texto.lastIndexOf('\n', cursor - 1) + 1, cursor).replace(/^- /, '');
-      const ofrece = view.hasFocus() && !view.composing && selection.empty && puente.callado !== puente.firma
-        && linea.trim() && !nota.texto.slice(cursor).trim() && !conMenuAbierto(linea)
-        && !nota.contextos.some((c) => cursor > c.i && cursor <= c.i + c.l);
-      const sugerida = ofrece ? sigue(ultimaFrase(linea), donde) : '';
-      // Si se teclea lo mismo que estaba en gris, sigue a la vista.
-      const continua = sugerida && puente.mostrada && puente.mostrada.endsWith(sugerida) && nota.texto.startsWith(puente.mostradaEn);
-      const nueva = !continua && valeOfrecer(sugerida);
-      window.clearTimeout(puente.esperaGris);
-      puente.mostrarYa = null;
-      const mostrar = (gris) => {
-        puente.sugerida = gris;
-        if (gris && !continua) { puente.mostrada = gris; puente.mostradaEn = nota.texto; }
-        setLeido({ estado, cursor, donde, firma: puente.firma, sugerida: gris, pos: selection.from });
-      };
-      if (!sugerida) puente.mostrada = '';
-      mostrar(continua ? sugerida : '');
-      if (nueva) {
-        puente.mostrarYa = () => {
-          window.clearTimeout(puente.esperaGris);
-          puente.mostrarYa = null;
-          if (!view.isDestroyed) mostrar(sugerida);
-          return true;
-        };
-        puente.esperaGris = window.setTimeout(puente.mostrarYa, PAUSA_ANTES_DE_OFRECER);
-      }
-    },
+  const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, abrirMenu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
+    taller, base, temas, aparte: Boolean(reporte), anclasIniciales: recuperado?.anclas ?? [], sigue, guardar: () => guardar(), alCorrer: setMoviendo,
   });
-  const extensiones = useMemo(() => [
-    LecturaDeNota.configure({ puente: () => puente }),
-    CorregirAlTerminar.configure({ puente: () => puente }),
-  ], [puente]);
-  useEffect(() => { if (editor && !editor.isDestroyed) releer(editor.view); }, [editor, taller, base]);
   // Al deshacer un guardado vuelve el texto y, con él, lo elegido a mano.
   useEffect(() => {
     if (!editor || !puente.anclasPorPoner || !texto) return;
@@ -209,6 +136,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const aLaVista = leido?.estado.vista.nota ?? null;
   const hayTexto = Boolean(texto.trim());
   const pid = visto && visto.firma === leido?.firma && (existe(visto.id) || (reporte && !visto.id)) ? visto.id : hayTexto && leido ? leido.donde : base;
+  const mirando = reunion?.alMirar;
+  useEffect(() => { mirando?.(pid ?? null); }, [mirando, pid]);
   // En el reporte, un título de proyecto sin nada debajo todavía no dice nada.
   const algoEscrito = hayTexto && (!reporte || !nota || conAlgoEscrito(nota));
 
@@ -305,27 +234,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     enfocar();
   };
 
-  // Contestar: la opción elegida mueve el plan; sin opción, la frase se queda
-  // como texto. Si no decía de qué actividad habla, su nombre se escribe.
-  const contestar = (x, op) => {
-    const { view } = editor;
-    const { nota: actual, anclas } = lecturaDe(editor);
-    const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.ini === x.ini && y.op.c.o === x.op.c.o) ?? x;
-    const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
-    const cambio = t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
-    if (cambio) {
-      const corre = cambio.t.length - cambio.l;
-      const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
-      reemplazar(view, cambio, {
-        cursor: cursor === cambio.i + cambio.l ? 'final' : null,
-        anclas: [...anclas.map((a) => (a.i >= cambio.i + cambio.l ? { ...a, i: a.i + corre, ...(a.f == null ? {} : { f: a.f + corre }) } : a)), { ...anclaDe(viva, op), i: cambio.i + cambio.t.length - 1 }],
-      });
-    } else conAnclas(view, [...anclas, anclaDe(viva, op)]);
-    setMarcada({ clave: null, n: 0 });
-    enfocar();
-  };
   const activa = preguntas[0] ?? null;
-  const sugerida = leido?.sugerida ?? '';
+  const { lugar, fantasma, sugerida } = useLoGris({ editor, leido, hoja });
   const elegidaAhora = activa && marcada.clave === activa.clave ? Math.min(marcada.n, activa.opciones.length - 1) : 0;
   // Tab confirma solo cuando la pregunta lo tiene marcado.
   const conTab = !sugerida && !tecleando;
@@ -346,7 +256,6 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     .map(({ n }) => n), [data.bitacora, pid, reunion]);
 
   // ── Escribir desde el plan ──────────────────────────────────────────────
-  const enfocar = () => { if (window.matchMedia?.('(pointer: fine)').matches) editor?.view.focus(); };
   const escribir = (frase) => {
     const { view } = editor;
     if (reporte) { escribirEnSuParte(view, { pid, titulo: encabezadoDe(proyecto), frase }); return; }
@@ -391,60 +300,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     enfocar();
   };
 
-  // ── Menú de una cápsula y lo que falta ──────────────────────────────────
-  // Espera a que el globo termine de salir; si mientras tanto se abrió otro,
-  // ese se queda.
-  const alCerrarMenu = useCallback((id) => {
-    window.setTimeout(() => setMenu((m) => (m?.id === id ? null : m)), SALIDA_DEL_MENU);
-  }, []);
-  const abrir = (datos) => setMenu({ ...datos, id: Date.now(), color: colorPintado(taller.proyectos.find((p) => p.id === datos.pid)?.proyecto.color ?? 'var(--primary)') });
-  const abrirMenuDe = (capsula, view) => {
-    const actual = CLAVE_LECTURA.getState(view.state).nota;
-    const suya = actual.lecturas.find((x) => x.op.o !== 'sobre' && capsula.i >= x.ini && capsula.i < x.fin) ?? null;
-    const deQuien = taller.de(capsula.pid);
-    const datos = { capsula, pid: capsula.pid, frase: capsula.k === 'per' ? null : suya, caja: cajaDe(view, capsula) };
-    if (capsula.k === 'per') abrir({ ...datos, clase: 'persona', personas: deQuien.lector.quienes(deQuien.base) });
-    else if (capsula.k === 'act') abrir({ ...datos, clase: 'actividad', actividades: deQuien.base.t.filter((t) => !t.madre || t.id === capsula.v) });
-    else if (capsula.k === 'dur') abrir({ ...datos, clase: 'dias' });
-    else if (capsula.k === 'ver') abrir({ ...datos, clase: 'tipo' });
-    else if (capsula.k === 'fec') {
-      // Una fecha suelta al lado de una actividad puede ser su cierre.
-      const [desde, hasta] = fraseEn(actual.texto, capsula.i);
-      const cerca = suya ? [] : [...new Set(actual.capsulas.filter((c) => c.k === 'act' && c.i >= desde && c.i < hasta).map((c) => c.v))];
-      abrir({ ...datos, clase: 'fecha', actividades: cerca.map((id) => deQuien.base.t.find((t) => t.id === id)).filter(Boolean) });
-    }
-  };
   const completar = (id, que, boton) => {
     const x = faltantes.get(id)?.lectura;
     if (!x) return;
-    abrir({
+    abrirMenu({
       pid, caja: boton.getBoundingClientRect(), completa: x, clase: que === 'quien' ? 'persona' : 'fecha',
       personas: obra.base.personas.map((p) => p.n), capsula: null,
     });
-  };
-  const verOtras = (x, boton) => {
-    const deQuien = taller.de(x.pid);
-    if (x.op.c.o === 'pend') { abrir({ pid: x.pid, caja: boton.getBoundingClientRect(), clase: 'fecha', capsula: null, deLaPregunta: x }); return; }
-    abrir({ pid: x.pid, caja: boton.getBoundingClientRect(), clase: 'actividad', capsula: null, deLaPregunta: x, actividades: deQuien.base.t.filter((t) => !t.hecho && !t.conHora && !x.opciones.some((o) => o.t === t.id)).sort((a, b) => a.b - b.b) });
-  };
-  const elegirEnMenu = (que, valor) => {
-    const { capsula, completa, frase, deLaPregunta } = menu;
-    const { view } = editor;
-    if (deLaPregunta) { contestar(deLaPregunta, { ...deLaPregunta.op.c, ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
-    const { nota: actual, anclas } = lecturaDe(editor);
-    const poner = (cambio) => reemplazar(view, cambio);
-    if (completa) {
-      const [i, l, t] = que === 'persona' ? conQuien(actual.texto, completa, valor) : conFecha(actual.texto, completa, valor);
-      poner({ i, l, t });
-    } else if (que === 'persona') poner({ i: capsula.i, l: capsula.l, t: valor });
-    else if (que === 'actividad') poner(otraActividad(actual.texto, capsula, valor.n));
-    else if (que === 'fecha') poner({ i: capsula.i, l: capsula.l, t: fechaComo(actual.texto.slice(capsula.i, capsula.i + capsula.l), valor) });
-    else if (que === 'dias') poner({ i: capsula.i, l: capsula.l, t: duracion(valor, { ...capsula.v, sem: false }) });
-    else if (que === 'fin') conAnclas(view, [...anclas, { k: 'fin', i: capsula.i, t: valor }]);
-    else if (que === 'tipo') conAnclas(view, [...anclas.filter((a) => !(a.k === 'tipo' && a.i === capsula.i)), { k: 'tipo', i: capsula.i, a: valor }]);
-    else if (que === 'firme') conAnclas(view, [...anclas, { k: 'firme', i: capsula.i }]);
-    else if (que === 'solo') conAnclas(view, [...anclas, frase.op.o === 'duda' ? anclaDe(frase, null) : { k: 'solo', i: capsula.i, o: frase.op.o }]);
-    enfocar();
   };
 
   // ── La reunión: el siguiente proyecto sin nota ──────────────────────────
@@ -516,38 +378,6 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   };
   const seguirRef = useRef(seguir);
   useLayoutEffect(() => { seguirRef.current = seguir; });
-
-  // ── La nota: lo que sigue en gris, junto al cursor ──────────────────────
-  const [lugar, setLugar] = useState(null);
-  useLayoutEffect(() => {
-    if (!sugerida || !editor || editor.isDestroyed || !hoja.current) { setLugar(null); return undefined; }
-    const medir = () => {
-      if (editor.isDestroyed || !hoja.current) return null;
-      const caja = hoja.current.getBoundingClientRect();
-      const c = editor.view.coordsAtPos(leido.pos);
-      // La letra va al medio de su renglón: lo gris empieza donde el renglón.
-      const renglon = parseFloat(getComputedStyle(editor.view.dom).lineHeight) || c.bottom - c.top;
-      return { top: (c.top + c.bottom - renglon) / 2 - caja.top, sangria: Math.min(c.right - caja.left, caja.width - 4) };
-    };
-    setLugar(medir());
-    // Lo que se acaba de entender todavía se está abriendo: lo gris va con el cursor.
-    const hasta = performance.now() + 320;
-    let cuadro = requestAnimationFrame(function seguirCursor() {
-      const ahora = medir();
-      if (!ahora) return;
-      setLugar((l) => (l && Math.abs(l.top - ahora.top) < 0.5 && Math.abs(l.sangria - ahora.sangria) < 0.5 ? l : ahora));
-      if (performance.now() < hasta) cuadro = requestAnimationFrame(seguirCursor);
-    });
-    return () => cancelAnimationFrame(cuadro);
-  }, [sugerida, leido, editor]);
-  useLayoutEffect(() => {
-    const el = hoja.current;
-    if (!el) return;
-    const f = fantasmaRef.current;
-    // Más alto que lo escrito solo si lo gris baja a otro renglón.
-    el.style.minHeight = '';
-    if (lugar && f && f.offsetTop + f.offsetHeight > el.offsetHeight) el.style.minHeight = `${f.offsetTop + f.offsetHeight}px`;
-  }, [lugar]);
 
   // La tarjeta de la nota crece con el texto y no se encoge mientras se escribe:
   // lo de abajo se queda en su sitio aunque entren y salgan botones.
@@ -705,7 +535,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                   extensiones={extensiones}
                 />
                 {lugar && (
-                  <div ref={fantasmaRef} className="np-lo-que-sigue" aria-hidden="true" style={{ top: lugar.top, textIndent: lugar.sangria }}
+                  <div ref={fantasma} className="np-lo-que-sigue" aria-hidden="true" style={{ top: lugar.top, textIndent: lugar.sangria }}
                     onPointerDown={(e) => { e.preventDefault(); editor.view.focus(); aceptarLoQueSigue(editor.view, puente); }}>
                     <span key={sugerida}>{sugerida}</span><kbd>Tab</kbd>
                   </div>

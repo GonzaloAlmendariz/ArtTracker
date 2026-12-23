@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
+import { esVentanaCronograma } from '../lib/entre-ventanas.js';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar, tieneC } from '../components/AppSidebar.jsx';
@@ -528,6 +529,8 @@ function Shell({ tema, onCambiarTema }) {
   const toast = useToast();
   useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
+  // El cronograma en su propia ventana, junto a la reunión: sin menús.
+  const soloCronograma = esVentanaCronograma();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
@@ -583,7 +586,7 @@ function Shell({ tema, onCambiarTema }) {
 
   useEffect(() => {
     const contextoRuta = contextoDePathname(pathnameCanonico);
-    if (!contextoRuta) return;
+    if (!contextoRuta || soloCronograma) return;
     setContextoNavegacion((actual) => {
       const siguiente = {
         proyectoId: contextoRuta.projectId ?? actual.proyectoId,
@@ -836,7 +839,7 @@ function Shell({ tema, onCambiarTema }) {
   return (
     <ChatProvider>
     <div
-      className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${rielVisible && grupoConC ? 'has-riel-c' : ''} ${cFija && grupoConC ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${soloCronograma ? 'es-solo-cronograma' : `${rielVisible && grupoConC ? 'has-riel-c' : ''} ${cFija && grupoConC ? 'riel-c-fija' : ''}`} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
@@ -849,7 +852,7 @@ function Shell({ tema, onCambiarTema }) {
       <RescateDeFoco />
       <AvisosEnEspanol />
       <TituloDeRuta proyecto={destinoActual?.deProyecto ? proyectoContexto?.nombre ?? null : null} />
-      <AppSidebar
+      {!soloCronograma && <AppSidebar
         modulos={gruposRiel}
         moduloActivo={grupoActual?.id ?? null}
         proyectoActivoId={proyectoContextoId}
@@ -871,12 +874,12 @@ function Shell({ tema, onCambiarTema }) {
         cRecogida={cRecogida}
         onRecoger={setCRecogida}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
-      />
+      />}
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
       <VolverA />
       <main className="app-main" id="contenido" tabIndex={-1}>
-        <BarraSuperior
+        {!soloCronograma && <BarraSuperior
           proyectos={objetoProyectos}
           esperas={esperasAbiertas}
           soloLectura={soloLectura}
@@ -888,7 +891,7 @@ function Shell({ tema, onCambiarTema }) {
           grupos={gruposRiel}
           grupoActivoId={grupoActual?.id ?? null}
           iconosGrupo={ICONO_GRUPO}
-        />
+        />}
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
@@ -941,7 +944,7 @@ function Shell({ tema, onCambiarTema }) {
         </PestanasContext.Provider>
         </ProyectosContext.Provider>
       </main>
-      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} />
+      {!soloCronograma && <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} />}
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />

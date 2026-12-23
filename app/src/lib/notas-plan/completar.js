@@ -12,7 +12,7 @@ export const valeOfrecer = (resto) => resto.trim().length >= 3;
 const LETRA = /[\p{L}\p{N}]/u;
 const ENLACE = /\s(?:de|del|para|con|por|entre)\s+$/;
 // "La codificación"; un nombre que ya es una acción va sin artículo.
-const conArticulo = (n) => (formas(nor(n).match(/^[a-zñ]+/)?.[0] ?? '').some((f) => f.t === 'i') ? min(n) : con(n));
+export const conArticulo = (n) => (formas(nor(n).match(/^[a-zñ]+/)?.[0] ?? '').some((f) => f.t === 'i') ? min(n) : con(n));
 const sinVerbo = (n) => n.replace(/^\S+(?:ar|er|ir)\s+/i, '').replace(/^(?:el|la|los|las)\s+/i, '');
 
 export function crearCompletar({ hoy, lector }) {

@@ -258,12 +258,14 @@ export function crearFechas({ hoy, esHabil }) {
             break;
           }
       const i1 = m.index + m[1].length,
-        l1 = (m[2] ? m[2].length + 1 : 0) + m[3].length,
-        i2 = i1 + l1 + m[4].length,
+        // "del 28 de diciembre al 20 de enero": su mes es parte de la fecha.
+        suMes = m[5] ? m[4].match(/^\s+de\s+[a-z]+/)[0].length : 0,
+        l1 = (m[2] ? m[2].length + 1 : 0) + m[3].length + suMes,
+        i2 = i1 + l1 + m[4].length - suMes,
         l2 = m.index + m[0].length - i2;
       r.push(
         { v: a, i: i1, l: l1, ti: m.index, tl: m[1].length + l1, par: 1 },
-        { v: b, i: i2, l: l2, ti: i1 + l1, tl: m[4].length + l2, par: 2 },
+        { v: b, i: i2, l: l2, ti: i1 + l1, tl: m[4].length - suMes + l2, par: 2 },
       );
     }
     for (const m of z.matchAll(

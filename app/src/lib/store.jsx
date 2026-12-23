@@ -26,6 +26,7 @@ import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
 import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
 import { COMO_EQUIPO, esVistaDelEquipo } from './como-equipo.js';
+import { avisarGuardado, conLoPropio, escucharVentanas, esVentanaCronograma, pedirDatos } from './entre-ventanas.js';
 import { novedadesDeDemo } from './novedades-demo.js';
 import { subirArchivoDemo } from './adjuntos-demo.js';
 
@@ -106,6 +107,10 @@ export function StoreProvider({ children }) {
   const loaded = useRef(false);
   const latestData = useRef(null);
   const skipNextSave = useRef(false);
+  // Sin servidor y con dos ventanas: lo último que ambas conocen, y lo que se
+  // tomó de la otra tal cual, que no se vuelve a guardar.
+  const enComun = useRef(null);
+  const tomado = useRef(null);
   // Si no se pudieron leer los datos, no se guarda nada hasta que el usuario
   // restaure un respaldo o importe datos (lib/carga-datos.js).
   const cargaFallida = useRef(false);
@@ -116,7 +121,18 @@ export function StoreProvider({ children }) {
   // todavía no incluyen lo adoptado (enviarlos desharía cambios de otros).
   const generacionRef = useRef(0);
   const adoptados = useRef(new WeakMap());
-  const guardar = (datos) => backendRef.current.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
+  const conServidorRef = useRef(conServidor);
+  conServidorRef.current = conServidor;
+  const guardar = async (datos) => {
+    const comun = enComun.current;
+    const listo = await backendRef.current.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
+    // Si mientras tanto llegó algo de la otra ventana, manda eso.
+    if (enComun.current === comun) { enComun.current = datos; tomado.current = null; }
+    // En la app instalada sin servidor, avisa el proceso principal.
+    if (conServidorRef.current) avisarGuardado();
+    else if (!window.arttracker) avisarGuardado(datos);
+    return listo;
+  };
   const puedeGuardar = () => guardadoPermitido({
     cargado: loaded.current, cargaFallida: cargaFallida.current, soloLectura: soloLecturaRef.current,
   });
@@ -180,6 +196,7 @@ export function StoreProvider({ children }) {
         });
       }
       setConServidor(esNube || usaServidor);
+      enComun.current = inicial;
       setData(inicial);
       loaded.current = true;
       // Con el servidor, el historial se firma con la persona de la sesión.
@@ -239,7 +256,7 @@ export function StoreProvider({ children }) {
       setError((actual) => actual ?? avisoCargaFallida());
       return;
     }
-    if (skipNextSave.current) {
+    if (skipNextSave.current || data === tomado.current) {
       skipNextSave.current = false;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
@@ -253,19 +270,33 @@ export function StoreProvider({ children }) {
     }, 400);
   }, [data]);
 
-  // Otra ventana de la app (el anotador en su propia ventana) guardó: se
-  // toman sus datos tal cual, sin volver a guardarlos.
+  // Otra ventana de la app (el anotador en la suya, o el cronograma mientras se
+  // lleva la reunión) guardó: se toman sus datos sin volver a guardarlos. Lo que
+  // aquí cambió y todavía no se guarda se pone encima y se guarda después. Con
+  // el servidor se le pregunta a él.
   useEffect(() => {
-    if (!window.arttracker?.onDatosActualizados) return undefined;
-    return window.arttracker.onDatosActualizados((datos) => {
+    const tomar = (datos) => {
       if (!loaded.current || cargaFallida.current || !datos) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      skipNextSave.current = true;
-      latestData.current = datos;
-      setData(datos);
+      const comun = enComun.current;
+      enComun.current = datos;
+      tomado.current = datos;
+      latestData.current = conLoPropio(datos, comun, latestData.current);
+      setData((actual) => conLoPropio(datos, comun, actual));
+    };
+    const dejarInstalada = window.arttracker?.onDatosActualizados?.(tomar);
+    const dejarVentanas = escucharVentanas({
+      alGuardar: (datos) => {
+        if (conServidorRef.current) backendRef.current.refrescar?.().catch?.(() => {});
+        else if (!window.arttracker) tomar(datos);
+      },
+      alPedir: () => { if (!conServidorRef.current && !window.arttracker && loaded.current) avisarGuardado(latestData.current); },
     });
+    return () => { dejarInstalada?.(); dejarVentanas(); };
   }, []);
+  const cargado = data !== null;
+  useEffect(() => { if (cargado && !conServidor && esVentanaCronograma()) pedirDatos(); }, [cargado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // App web: el servidor devolvió datos fusionados, o alguien más guardó.
   // Se adoptan sin perder lo editado aquí mientras tanto: los cambios desde

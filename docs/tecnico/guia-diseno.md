@@ -266,6 +266,10 @@ fluido y elegante»). Se siente así por cinco cosas, y cada una tiene su pieza 
 
 - Una lista larga dentro de una tarjeta se desliza por dentro (`GrupoDeLineas` con
   `desliza`): abrir más no empuja lo que está debajo.
+- Una ventana pequeña que sale por algo que se tocó no lo tapa: va encima o
+  debajo, crece hacia el lado contrario y en el teléfono la vista se corre hasta
+  dejarlo a la vista (`ExplicarCambio.jsx`).
+- Un botón apagado dice al lado qué falta, con la palabra "Falta".
 - Un icono de opción, de ajuste o de pantalla vacía va en `MarcaTono`.
 - Un bloque que aparece se arma con la clase `se-arma`: sus hijos suben uno tras
   otro. Solo al abrir, no al filtrar.

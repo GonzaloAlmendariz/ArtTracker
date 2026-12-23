@@ -428,3 +428,6 @@
   .app-shell .rail-utilidades { padding-top: var(--space-1); }
   .app-shell .rail-utilidades .rail-utilidad { min-height: var(--h-cta); }
 }
+
+/* El cronograma en su propia ventana (lib/entre-ventanas.js): sin riel. */
+.app-shell.is-collapsed.es-solo-cronograma { grid-template-columns: minmax(0, 1fr); }
