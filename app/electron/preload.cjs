@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('arttracker', {
   import: () => ipcRenderer.invoke('arttracker:import'),
   // Anotador en su propia ventana y datos compartidos entre ventanas.
   abrirAnotador: (tipo, eventoId = null) => ipcRenderer.invoke('arttracker:abrir-anotador', tipo, eventoId),
+  abrirCronograma: (proyectoId) => ipcRenderer.invoke('arttracker:abrir-cronograma', proyectoId),
   anotadorEncima: (encima) => ipcRenderer.invoke('arttracker:anotador-encima', encima),
   anotadoresAbiertos: () => ipcRenderer.invoke('arttracker:anotadores-abiertos'),
   onAnotadorVentana: (callback) => {

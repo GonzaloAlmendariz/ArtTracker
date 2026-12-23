@@ -13,7 +13,7 @@
 // después aunque no dependa; "lo que sigue se mantiene" no mueve nada más. Con su
 // propia cuenta ("lo que sigue se adelanta 7 días", "las demás se atrasan un día
 // menos el informe") cada una se corre eso desde su fecha del plan.
-import { crearCalendario } from './dias.js';
+import { crearCalendario, diasDeSemana, pasoDesde, pasoHasta } from './dias.js';
 
 export function crearPlan({ hoy, esHabil }) {
   const { mas, dif, sig } = crearCalendario(esHabil);
@@ -71,6 +71,14 @@ export function crearPlan({ hoy, esHabil }) {
     // "…pasa al 27, menos la supervisión": no la arrastra.
     const seQueda = (y, n) => Boolean(lecturas[n]?.op.menos?.some((id) => deCual.get(id) === deCual.get(y.id)));
 
+    // Si la nota dice el inicio y el final de una actividad y no se corre entera.
+    const finDe = (o) => lecturas.find(({ op }) => op.o === 'fin' && op.t === o.t && !op.dura)?.op;
+    const conSusDosFechas = (o) => {
+      const fin = finDe(o);
+      const antes = base.t.find((x) => x.id === o.t);
+      return Boolean(fin && fin.v >= o.v && (o.v > hoy || o.rango) && !antes.unDia && dif(antes.a, o.v) !== dif(antes.b, fin.v));
+    };
+
     // Lo que viene después de `t` en el orden del plan, antes de moverla.
     const siguientes = (t, k, n) => {
       if (dicho.get(n) === 'quedan') return [];
@@ -107,7 +115,8 @@ export function crearPlan({ hoy, esHabil }) {
       mover(t);
       if (t.a !== de.a || t.b !== de.b) t.h.push({ n, de, a: { a: t.a, b: t.b }, por });
     };
-    const lleva = (t, k, n, por) => {
+    const esPaso = (t) => Boolean(t.madre) || t.kind === 'micro';
+    const lleva = (t, k, n, por, { desde = false } = {}) => {
       if (t.hecho || !k) return;
       if (por) {
         const suya = conSuCuenta.get(t.id);
@@ -117,6 +126,11 @@ export function crearPlan({ hoy, esHabil }) {
       conMovimiento(t, n, por, () => {
         t.a = mas(t.a, k);
         t.b = t.unDia ? t.a : Math.max(t.a, mas(t.b, k));
+        // Un paso termina el día dicho aunque haya un feriado en medio.
+        if (!esPaso(t) || t.unDia) return;
+        const dias = Math.max(1, diasDeSemana(t.a0, t.b0));
+        if (desde) t.b = pasoDesde(t.a, dias, esHabil);
+        else t.a = pasoHasta(t.b, dias, esHabil).a;
       });
     };
     const llevaConPasos = (t, k, n, por) => {
@@ -135,8 +149,9 @@ export function crearPlan({ hoy, esHabil }) {
     };
 
     // Corre `t` k días hábiles y con ella lo que sigue. `entera`: también su
-    // inicio. Un paso siempre se corre entero: dura lo que dura.
-    const correr = (t, k, n, entera = false) => {
+    // inicio. Un paso se corre entero, dura lo que dura, salvo que la nota diga
+    // cuántos días toma (`dura`).
+    const correr = (t, k, n, { entera = false, dura = false } = {}) => {
       if (!k) return;
       const despues = siguientes(t, k, n);
       const borde = t.b;
@@ -144,7 +159,8 @@ export function crearPlan({ hoy, esHabil }) {
         const hermanos = k > 0 ? s.t.filter((x) => x.madre === t.madre && x !== t && !x.hecho && x.a >= t.b) : [];
         // Los días libres antes del paso que sigue absorben el atraso.
         const libres = hermanos.length ? Math.max(0, dif(t.b, Math.min(...hermanos.map((x) => x.a))) - 1) : 0;
-        lleva(t, k, n, null);
+        if (dura) conMovimiento(t, n, null, () => { t.b = Math.max(t.a, mas(t.b, k)); });
+        else lleva(t, k, n, null, { desde: entera });
         for (const x of hermanos) lleva(x, Math.max(0, k - libres), n, t.id);
         for (const x of despues) if (!hermanos.includes(x)) llevaConPasos(x, x.tras === t.id || k < 0 ? k : Math.max(0, k - libres), n, t.id);
         const macro = s.t.find((x) => x.id === t.madre);
@@ -157,10 +173,12 @@ export function crearPlan({ hoy, esHabil }) {
         }
       } else {
         const pasos = entera ? pasosDe(t) : pasosFinales(t, k);
-        conMovimiento(t, n, null, () => {
+        // Una micro sin macro también es un paso: se corre entera.
+        if (esPaso(t) && !dura) lleva(t, k, n, null, { desde: entera });
+        else conMovimiento(t, n, null, () => {
           const inicio = mas(t.a, k);
-          if (entera || t.unDia) t.a = inicio;
-          t.b = t.unDia ? t.a : mas(t.b, k);
+          if (entera || (t.unDia && !dura)) t.a = inicio;
+          t.b = t.unDia && !dura ? t.a : mas(t.b, k);
           // Terminaría antes de empezar: se corre completa, con su duración.
           if (t.b < t.a) t.a = Math.min(t.b, inicio);
         });
@@ -174,7 +192,7 @@ export function crearPlan({ hoy, esHabil }) {
       const t = o.t ? s.t.find((x) => x.id === o.t) : null;
       const suelto = o.id ? [...s.e, ...s.p].find((x) => x.id === o.id) : null;
       const abierta = t && !t.hecho;
-      if (o.o === 'fin' && abierta) { t.abierta = null; t.hora = o.hora ?? null; correr(t, dif(t.b, o.v), n); }
+      if (o.o === 'fin' && abierta) { t.abierta = null; t.hora = o.hora ?? null; correr(t, dif(t.b, o.v), n, { dura: Boolean(o.dura) }); }
       else if (o.o === 'mover' && abierta) correr(t, o.k - (arrastrado.get(t.id) ?? 0), n);
       else if (o.o === 'siguen' && o.k) {
         if (o.porConfirmar && t) t.porConfirmar = true;
@@ -182,8 +200,16 @@ export function crearPlan({ hoy, esHabil }) {
         const cuales = o.v === 'todos' ? s.t.filter((y) => deCual.get(y.id) === y.id && !y.hecho && !y.conHora) : t ? loQueSigue(t, o.todo) : [];
         for (const y of cuales) if (!nombradas.has(y.id) && !fuera.has(y.id)) llevaConPasos(y, o.k, n, o.v === 'todos' ? null : t.id);
       }
-      else if (o.o === 'ini' && abierta) {
-        if (o.v > hoy) correr(t, dif(t.a, o.v), n, true);
+      // "Va del 4 al 20": cambian su inicio y su final. Los pasos que quedarían
+      // antes del nuevo inicio se corren hasta él.
+      else if (o.o === 'ini' && abierta && conSusDosFechas(o)) {
+        const fin = finDe(o).v;
+        t.abierta = null;
+        correr(t, dif(t.b, fin), n);
+        conMovimiento(t, n, null, () => { t.a = o.v; t.b = Math.max(t.a, fin); });
+        for (const x of pasosDe(t)) if (x.a < t.a) lleva(x, dif(x.a, t.a), n, t.id);
+      } else if (o.o === 'ini' && abierta) {
+        if (o.v > hoy || o.rango) correr(t, dif(t.a, o.v), n, { entera: true });
         else {
           // Ya empezó: si fue antes de lo previsto se adelanta su inicio y nada más.
           t.empezo = true;

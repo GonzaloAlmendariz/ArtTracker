@@ -1542,6 +1542,16 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           continue;
         }
       }
+      // "El piloto dura tres días": termina contando desde su inicio.
+      if (act && du?.k && !du.mas && !vMas && !vMen && (!vMov || /^van?$/.test(vMov.w)) && !act.t.hecho && !act.t.conHora) {
+        const dura = t.match(/\b(?:ahora\s+)?(?:va\s+a\s+durar|van\s+a\s+durar|dura|duran|durara|duraran)\b/);
+        if (dura && dura.index > act.i && !/\b(?:no|cada|al)\s+$/.test(t.slice(0, dura.index))) {
+          add({ o: 'fin', t: act.t.id, v: mas(act.t.a, du.k - 1), dura: du.k }, { i: dura.index, l: dura[0].length });
+          ult = act;
+          prev = { o: 'fin' };
+          continue;
+        }
+      }
       // Más o menos días
       {
         const y = r.at(-1);
@@ -1895,7 +1905,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           !/\bdepende\b/.test(t);
       if (objFin && !(tar && infV && !act)) {
         if (rg.length && !V(new Set(['mover', 'pasar', 'cambiar', 'correr', 'reprogramar', 'postergar']))) {
-          add({ o: 'ini', t: X.t.id, v: rg[0].a }, null, rg[0]);
+          add({ o: 'ini', t: X.t.id, v: rg[0].a, rango: true }, null, rg[0]);
         }
         if (!vs.length && prev?.o === 'ini') add({ o: 'ini', t: X.t.id, v: fe.a }, null, fe);
         else {

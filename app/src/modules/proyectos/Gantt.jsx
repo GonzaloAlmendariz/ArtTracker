@@ -43,13 +43,16 @@ import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
   IconEditar, IconHistorial, IconHoy, IconImportar, IconInforme, IconMasAcciones,
-  IconDependenciaAtras,
+  IconDependenciaAtras, IconVentana,
 } from '../../lib/icons.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from './IconoPaso.jsx';
 import { MarcaFuera, useFueraDeVista } from './GanttFuera.jsx';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
+import { abrirCronograma, AVISO_SIN_VENTANA, esVentanaCronograma, useReunionAbierta } from '../../lib/entre-ventanas.js';
+import ExplicarCambio from './ExplicarCambio.jsx';
+import { useCambioPropuesto } from './useCambioPropuesto.js';
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import GanttDateHeader from './GanttDateHeader.jsx';
@@ -147,7 +150,7 @@ function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
 }
 
 export default function Gantt({
-  data, proyecto, alcance: alcanceControlado = null,
+  data: guardada, proyecto: proyectoGuardado, alcance: alcanceControlado = null,
   onNuevaMacro, onNuevaMicro, onEditarMacro, onEditarMicro, onEditarEtapa, onIrAFicha,
   onSeleccionarProyecto, onCambiarAlcance, onAbrirEntregables,
   readOnly = false,
@@ -157,10 +160,34 @@ export default function Gantt({
   proyectoFiltro = 'todos', onFiltrarProyecto = null,
   // ?actividad=macro:ID o micro:ID (U20, «Ver en el cronograma» del Plan).
   actividadSolicitada = null, onActividadAtendida = null,
+  // Fechas o responsables cambiados en un formulario del anfitrión, por explicar.
+  cambioSolicitado = null, onCambioAtendido = null,
 }) {
   const { mutate, setError, vistaDelEquipo = false } = useStore();
   const toast = useToast();
   const hoy = hoyISO();
+  // Lo que se mueve se explica antes de guardarse: mientras tanto el
+  // cronograma se dibuja como va a quedar.
+  const cambio = useCambioPropuesto({ data: guardada, hoy, toast });
+  const data = cambio.dibujo;
+  // Si hay una reunión abierta, lo que se mueva queda en ella; y en la ventana
+  // aparte el cronograma sigue al proyecto del que se conversa.
+  const reunion = useReunionAbierta();
+  const seguidoRef = useRef(null);
+  useEffect(() => {
+    const aCual = esVentanaCronograma() && alcanceControlado === 'proyecto' ? reunion?.proyectoId : null;
+    if (!aCual || cambio.hay || seguidoRef.current === aCual) return;
+    seguidoRef.current = aCual;
+    if (aCual !== proyectoGuardado?.id) onSeleccionarProyecto?.(aCual);
+  }, [reunion?.proyectoId, cambio.hay]); // eslint-disable-line react-hooks/exhaustive-deps
+  // El detalle abierto le deja su lugar a la ventana.
+  const proponer = (que) => { setSeleccion(null); cambio.proponer(que); };
+  const proyecto = data === guardada || !proyectoGuardado ? proyectoGuardado : data.proyectos.find((p) => p.id === proyectoGuardado.id) ?? proyectoGuardado;
+  useEffect(() => {
+    if (!cambioSolicitado) return;
+    proponer(cambioSolicitado);
+    onCambioAtendido?.();
+  }, [cambioSolicitado]); // eslint-disable-line react-hooks/exhaustive-deps
   const scrollRef = useRef(null);
   // Verdadero mientras un dedo arrastra una barra: bloquea el desplazamiento.
   const arrastreTactilRef = useRef(false);
@@ -176,6 +203,7 @@ export default function Gantt({
   const ganttBodyRef = useRef(null);
   const barrasRef = useRef(new Map());
   const inspectorTriggerRef = useRef(null);
+  const porTeclaRef = useRef(false);
   const ventanaTriggerRef = useRef(null);
   const ventanaInicioRef = useRef(null);
   const alcanceControladoValido = alcanceControlado === 'todos' || alcanceControlado === 'proyecto';
@@ -918,7 +946,7 @@ export default function Gantt({
       return;
     }
     if (!proyecto) return;
-    const baseline = capturarLineaBaseCronograma(data, proyecto.id);
+    const baseline = capturarLineaBaseCronograma(guardada, proyecto.id);
     mutate(mut.guardarLineaBaseProyecto({ proyectoId: proyecto.id, cronogramaBaseline: baseline }));
     setMostrarLineaBase(true);
     setConfirmarLineaBase(false);
@@ -996,7 +1024,7 @@ export default function Gantt({
       setInicioVisible(Math.round(el.scrollLeft / diaW));
       return;
     }
-    const angosto = Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 1100px)').matches);
+    const angosto = esVentanaCronograma() || Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 1100px)').matches);
     const destino = abrirEnAtrasado && !angosto ? 0
       : Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
     el.scrollTo({
@@ -1245,19 +1273,70 @@ export default function Gantt({
     window.addEventListener('keydown', alEscape);
   };
 
+  // La barra que se está explicando: su caja donde va a quedar (puede estar
+  // deslizándose) y, si la hoja del teléfono la tapa, a la vista encima.
+  const cajaDeBarra = (clave) => {
+    const pieza = barrasRef.current.get(clave);
+    if (!pieza) return null;
+    const pista = pieza.parentElement.getBoundingClientRect();
+    const [ini, dias] = ['--col', '--span'].map((v) => Number(pieza.style.getPropertyValue(v)));
+    const { top, bottom } = pieza.getBoundingClientRect();
+    return {
+      left: pista.left + ini * diaW, right: pista.left + (ini + dias) * diaW, top, bottom,
+      columna: pista.left + (scrollRef.current?.scrollLeft ?? 0), dias: scrollRef.current?.querySelector('.is-dias')?.getBoundingClientRect().bottom ?? 0,
+    };
+  };
+  // La hoja del teléfono no tapa lo que se movió: si es de las últimas filas, se
+  // abre sitio debajo hasta que la hoja se vaya.
+  const [aire, setAire] = useState(0);
+  const porDestapar = useRef(0);
+  const destapar = (clave, borde) => {
+    let falta = (cajaDeBarra(clave)?.bottom ?? 0) + 16 - borde;
+    for (const el of [scrollRef.current?.closest('.app-main'), scrollRef.current]) {
+      if (!el || falta <= 0) continue;
+      const cabe = Math.max(0, Math.min(falta, el.scrollHeight - el.clientHeight - el.scrollTop));
+      if (cabe) el.scrollBy({ top: cabe, behavior: 'smooth' });
+      falta -= cabe;
+    }
+    if (falta > 0) { porDestapar.current = falta; setAire((a) => a + falta); }
+  };
+  useLayoutEffect(() => {
+    if (!porDestapar.current) return;
+    scrollRef.current?.closest('.app-main')?.scrollBy({ top: porDestapar.current, behavior: 'smooth' });
+    porDestapar.current = 0;
+  }, [aire]);
+  const ultimaMovida = cambio.movidas.at(-1);
+  const terminarCambio = () => {
+    cambio.cerrar();
+    setAire(0);
+    if (ultimaMovida) barrasRef.current.get(ultimaMovida.clave)?.querySelector('.gantt-barra')?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const r = ultimaMovida && cajaDeBarra(ultimaMovida.clave);
+    if (!el || !r) return;
+    const caja = el.getBoundingClientRect();
+    const columna = el.querySelector('.gantt-label')?.getBoundingClientRect().right ?? caja.left;
+    if (r.right <= columna + 16 || r.left >= caja.right - 48) el.scrollBy({ left: r.left - columna - (caja.right - columna) / 3 });
+  }, [ultimaMovida]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const realizacion = accionesRealizacion({ toast, mutate, data });
-  // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17). Si
-  // lo arrastrado es oficial (pactado con el cliente), el cambio pide su
-  // motivo en ese momento; cancelar lo deshace (U5, dueño 1 oct).
-  const conDeshacer = (fila, cambio, inverso, mensaje) => {
+  // Al mover algo se pide explicarlo en una nota (ExplicarCambio, dueño 23
+  // dic). Mientras se construye el plan no: queda con su aviso y Deshacer
+  // (U17) y, si es algo pactado con el cliente, pide el motivo (U5).
+  const mover = (fila, campos, mensaje) => {
+    if (!construyendo || cambio.hay) { proponer({ kind: fila.kind, id: fila.id, ahora: campos }); return; }
+    const cambiar = fila.kind === 'macro' ? mut.updMacro : mut.updMicro;
+    const inverso = cambiar(fila.id, Object.fromEntries(Object.keys(campos).map((campo) => [campo, fila[campo] ?? 1])));
     if (pideMotivoCambio(data.proyectos.find((p) => p.id === fila.proyectoId), fila, fila.kind)) {
-      mutate(cambio);
+      mutate(cambiar(fila.id, campos));
       setMotivoPendiente({ kind: fila.kind, id: fila.id, nombre: fila.nombre, inverso });
       return;
     }
-    aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre' });
+    aplicarConDeshacer({ toast, mutate, cambio: cambiar(fila.id, campos), siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre' });
   };
-  const confirmarDrag = (fila, modo, delta) => {
+  const confirmarDrag = (fila, modo, delta, { conFlechas = false } = {}) => {
+    porTeclaRef.current = conFlechas;
     if (fila.kind === 'etapa') {
       // Construir: la fase se mueve entera, con sus macros y micros.
       aplicarConDeshacer({
@@ -1273,18 +1352,15 @@ export default function Gantt({
       if (modo === 'mover') { inicio = addDays(inicio, delta); fin = addDays(fin, delta); }
       if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
       if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
-      conDeshacer(fila, mut.updMacro(fila.id, { inicio, fin }), mut.updMacro(fila.id, { inicio: fila.inicio, fin: fila.fin }),
-        `"${fila.nombre}" ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
+      mover(fila, { inicio, fin }, `"${fila.nombre}" ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
     } else {
       if (modo === 'mover') {
         const fecha = addDays(fila.fecha, delta);
-        conDeshacer(fila, mut.updMicro(fila.id, { fecha }), mut.updMicro(fila.id, { fecha: fila.fecha }),
-          `"${fila.nombre}" ahora es el ${fmtCorto(fecha)}`);
+        mover(fila, { fecha }, `"${fila.nombre}" ahora es el ${fmtCorto(fecha)}`);
       } else if (modo === 'der') {
         // La micro dura de 1 a 4 días laborables por contrato de dominio
         const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
-        conDeshacer(fila, mut.updMicro(fila.id, { dias }), mut.updMicro(fila.id, { dias: fila.dias ?? 1 }),
-          `"${fila.nombre}" ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
+        mover(fila, { dias }, `"${fila.nombre}" ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
       }
     }
   };
@@ -1483,7 +1559,7 @@ export default function Gantt({
   if (sinEstructura && alcance === 'proyecto' && puedeConstruir) {
     return (<>
       <GanttInicio proyecto={proyecto} hoy={hoy} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
-      {importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+      {importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
     </>);
   }
@@ -1506,7 +1582,7 @@ export default function Gantt({
             </button>
           </div>}
       />
-      {importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+      {importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
     </>);
   }
@@ -1598,7 +1674,7 @@ export default function Gantt({
       const etiquetaAlcance = alcance === 'proyecto' && proyecto
         ? proyecto.codigo
         : 'cartera';
-      const contenido = generarCronogramaEjecutivo(data, {
+      const contenido = generarCronogramaEjecutivo(guardada, {
         proyectoIds: proyectosVisibles.map((item) => item.id),
         responsableId: responsableFiltro,
         soloFueraDeFecha,
@@ -1637,7 +1713,7 @@ export default function Gantt({
     try {
       const { generarCronogramaPublicado, nombreCronogramaPublicado } = await import('../../lib/schedule-publish.js');
       const etiquetaAlcance = alcance === 'proyecto' && proyecto ? proyecto.codigo : 'cartera';
-      const contenido = generarCronogramaPublicado(data, {
+      const contenido = generarCronogramaPublicado(guardada, {
         proyectoIds: proyectosVisibles.map((item) => item.id),
         hoy,
         fechaInicio: modelo.desdeReal,
@@ -1893,6 +1969,16 @@ export default function Gantt({
                   </button>
                 </section>
               )}
+              {alcanceControlado === 'proyecto' && proyecto && !enTelefono && !esVentanaCronograma() && (
+                <section aria-label="Ventana">
+                  <button type="button" className="btn-ghost" onClick={() => {
+                    setAccionesAbiertas(false);
+                    if (!abrirCronograma(proyecto.id)) toast({ body: AVISO_SIN_VENTANA, uniqueID: 'ventana-cronograma' });
+                  }}>
+                    <IconVentana aria-hidden="true" /> Abrir en otra ventana
+                  </button>
+                </section>
+              )}
               {!readOnly && mostrarControlLineaBase && cambiosPendientesControl === 0 && (
                 <section aria-label={confirmacionCartera ? 'Planes iniciales de los proyectos' : 'Plan inicial del proyecto'}>
                   <span className="gantt-opciones-titulo">Control</span>
@@ -1971,7 +2057,7 @@ export default function Gantt({
               <span><b>Arrastrar</b> mueve sus fechas</span>
               <span><b>Alt y flechas</b> también las mueven</span>
             </>)}
-            <span><b>Deshacer</b> aparece tras cada cambio</span>
+            <span><b>Al soltar</b> se pide el motivo</span>
           </span>
         </PistaPrimerUso>
       )}
@@ -1985,7 +2071,7 @@ export default function Gantt({
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>
-          <div className="gantt" style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
+          <div className={`gantt ${cambio.hay ? 'es-explicando' : ''}`.trim()} style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
           <GanttDateHeader
             meses={meses}
             semanas={semanas}
@@ -2216,7 +2302,10 @@ export default function Gantt({
               const enDrag = drag?.id === f.id;
               const fueraDeFecha = f.estado !== 'hecha' && f.fin < hoy;
               const baseItem = lineaBasePorActividad.get(claveCronograma(f.proyectoId, f.kind, f.id));
-              const basePos = baseItem ? recortarAPeriodo(baseItem.inicio, baseItem.fin) : null;
+              // Mientras se explica un cambio, el contorno es el de donde estaba.
+              const estaba = cambio.estaban.get(claveActividadCronograma(f.kind, f.id));
+              const previa = estaba ?? (mostrarLineaBase ? baseItem : null);
+              const basePos = previa ? recortarAPeriodo(previa.inicio, previa.fin) : null;
               const variacionBase = baseItem?.existeAhora && baseItem.variacionFin !== 0
                 ? `${baseItem.variacionFin > 0 ? '+' : '−'}${Math.abs(baseItem.variacionFin)} d`
                 : '';
@@ -2282,10 +2371,10 @@ export default function Gantt({
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
                   </div>
                   <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
-                    {mostrarLineaBase && basePos && (
-                      <div className={`gantt-baseline is-${f.kind}`}
+                    {basePos && (
+                      <div key={estaba ? 'estaba' : 'base'} className={`gantt-baseline is-${f.kind} ${estaba ? 'es-donde-estaba' : ''}`.trim()}
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
-                        title={`Línea base. ${fmtCorto(baseItem.inicio)} al ${fmtCorto(baseItem.fin)}`} />
+                        title={`${estaba ? 'Antes' : 'Línea base'}. ${fmtCorto(previa.inicio)} al ${fmtCorto(previa.fin)}`} />
                     )}
                     {pos && <MarcaFuera ini={pos.ini} fin={pos.fin} inicio={f.inicio} hasta={f.fin} />}
                     {pos && (
@@ -2321,7 +2410,7 @@ export default function Gantt({
                               seleccionarFila(f, e.currentTarget);
                             } else if (!readOnly && e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                               e.preventDefault();
-                              confirmarDrag(f, 'mover', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1));
+                              confirmarDrag(f, 'mover', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1), { conFlechas: true });
                             }
                           }}
                         >
@@ -2346,7 +2435,7 @@ export default function Gantt({
                               onKeyDown={(e) => {
                                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                                 e.preventDefault(); e.stopPropagation();
-                                confirmarDrag(f, 'izq', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1));
+                                confirmarDrag(f, 'izq', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1), { conFlechas: true });
                               }}
                               onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
                           )}
@@ -2356,7 +2445,7 @@ export default function Gantt({
                             onKeyDown={(e) => {
                               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                               e.preventDefault(); e.stopPropagation();
-                              confirmarDrag(f, 'der', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey && f.kind === 'macro' ? 7 : 1));
+                              confirmarDrag(f, 'der', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey && f.kind === 'macro' ? 7 : 1), { conFlechas: true });
                             }}
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
@@ -2497,8 +2586,7 @@ export default function Gantt({
           opcionesResponsables={opcionesResponsables}
           onAsignarResponsable={readOnly ? undefined : (personaId) => {
             if (!detalleSeleccionado || !['macro', 'micro'].includes(detalleSeleccionado.kind)) return;
-            const cambiar = detalleSeleccionado.kind === 'macro' ? mut.updMacro : mut.updMicro;
-            mutate(cambiar(detalleSeleccionado.id, { responsableIds: [personaId] }));
+            proponer({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id, ahora: { quienes: [personaId] } });
           }}
           criticidad={criticidadSeleccionada}
           lineaBase={lineaBaseSeleccionada}
@@ -2539,16 +2627,23 @@ export default function Gantt({
           onAbrirEntregable={(entregableId) => proyectoSeleccionado && onAbrirEntregables?.(proyectoSeleccionado.id, entregableId)}
         />}
       </div>
-      {!readOnly && importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+      {aire > 0 && <div aria-hidden="true" style={{ height: aire }} />}
+      {!readOnly && importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
       {!readOnly && (
         <GanttScheduleDialogs
-          data={data}
+          data={guardada}
           form={formTemporal}
+          onMover={proponer}
           onChange={setFormTemporal}
           onClose={() => setFormTemporal(null)}
           mutate={mutate}
         />
+      )}
+      {cambio.hay && (
+        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+          anclaDe={cajaDeBarra} porTecla={porTeclaRef} alTapar={destapar}
+          alProponer={cambio.proponer} alVer={cambio.setVisto} alCerrar={terminarCambio} />
       )}
       {!readOnly && motivoPendiente && (
         <MotivoCambioDialog

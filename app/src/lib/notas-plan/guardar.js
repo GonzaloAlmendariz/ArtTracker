@@ -6,7 +6,7 @@ import { may, nor } from './palabras.js';
 import { bloqueoFinalizacionActividad } from '../domain.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
-import { aIso } from './dias.js';
+import { aIso, diasDeSemana } from './dias.js';
 import { textoDeLineas } from './documento.js';
 import { lecturasDe } from './nota.js';
 
@@ -96,7 +96,11 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     const movida = [...t.h].reverse().find((h) => h.de);
     if (movida && (t.a !== t.a0 || t.b !== t.b0)) {
       const motivo = porqueDe(lecturas[movida.n]);
-      const donde = t.kind === 'micro' ? { fecha: aIso(t.a) } : { ...(t.a !== t.a0 ? { inicio: aIso(t.a) } : {}), ...(t.b !== t.b0 ? { fin: aIso(t.b) } : {}) };
+      const dura = t.kind === 'micro' && lecturas.findLast((x) => x.op.dura && x.op.t === t.id)?.op.dura;
+      // Con un feriado en medio, un paso toma un día más para terminar cuando se dijo.
+      const largo = diasDeSemana(t.a, t.b);
+      const dias = dura || (largo && largo !== diasDeSemana(t.a0, t.b0) ? Math.min(4, largo) : null);
+      const donde = t.kind === 'micro' ? { ...(t.a !== t.a0 || !dura ? { fecha: aIso(t.a) } : {}), ...(dias ? { dias } : {}) } : { ...(t.a !== t.a0 ? { inicio: aIso(t.a) } : {}), ...(t.b !== t.b0 ? { fin: aIso(t.b) } : {}) };
       pide('actividad.mover', { tipo: t.kind, id: t.ref, ...donde, ...(motivo ? { motivo } : {}), origen }, t.n);
       const soloInicio = t.b === t.b0;
       anota(soloInicio ? 'inicio' : 'fecha', t, movida.n, {
@@ -120,8 +124,8 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     const antes = op.t && base.t.find((y) => y.id === op.t);
     const suelto = op.id && [...base.e, ...base.p].find((y) => y.id === op.id);
     // Con una fecha de cierre, deja de estar abierta.
-    if (op.o === 'fin' && t && antes.abierta && !t.abierta) pide('espera.cerrar', { tipo: t.kind, id: t.ref }, t.n);
-    if (op.o === 'ini' && op.v <= taller.hoy && t && !antes.hecho) {
+    if (op.o === 'fin' && !op.prevista && t && antes.abierta && !t.abierta) pide('espera.cerrar', { tipo: t.kind, id: t.ref }, t.n);
+    if (op.o === 'ini' && !op.rango && op.v <= taller.hoy && t && !antes.hecho) {
       if (!antes.empezo) pide('actividad.cambiar_estado', { tipo: t.kind, id: t.ref, estado: 'en_curso' }, t.n);
       anota('empezo', t, n);
     } else if (op.o === 'hecho' && t && !antes.hecho) {
@@ -185,14 +189,14 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
 // `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus;
 // `reporte`, si es el reporte del día.
-export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false }) {
+export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false, tipo: tipoFijo = null }) {
   const lineas = lineasPorProyecto(documento, nota);
   const notas = [];
   for (const [pid, numeros] of lineas) {
     const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
     if (!texto) continue;
     const lecturas = lecturasDe(nota, pid);
-    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoDeNota(lecturas), lecturas });
+    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoFijo ?? tipoDeNota(lecturas), lecturas });
   }
   const vacio = { pedidos: [], notas: [], fuera: [] };
   if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };

@@ -31,6 +31,37 @@ export const corta = (n) => `${dia(n).getUTCDate()} ${MES[dia(n).getUTCMonth()]}
 export const conDia = (n) => `${DC[dow(n)]} ${corta(n)}`;
 export const enDias = (k) => `${Math.abs(k)} ${Math.abs(k) === 1 ? 'día' : 'días'}`;
 
+// Un paso toma de 1 a 4 días de lunes a viernes, y un feriado en medio cuenta
+// como uno de ellos (rangoMicro).
+export const diasDeSemana = (a, b) => {
+  let k = 0;
+  for (let x = a; x <= b; x += 1) if (![0, 6].includes(dow(x))) k += 1;
+  return k;
+};
+// Desde cuándo va un paso de `dias` para terminar el día `fin`. Si empezaría en
+// feriado, empieza antes y toma un día más.
+export function pasoHasta(fin, dias, esHabil) {
+  const desde = (n) => {
+    let x = fin;
+    for (let k = 1; k < n;) { x -= 1; if (![0, 6].includes(dow(x))) k += 1; }
+    return x;
+  };
+  for (let n = dias; n <= 4; n += 1) if (esHabil(desde(n))) return { a: desde(n), dias: n };
+  return { a: desde(dias), dias };
+}
+
+// Hasta cuándo va un paso de `dias` que empieza el día `inicio`: si terminaría
+// en feriado, toma un día más.
+export function pasoDesde(inicio, dias, esHabil) {
+  const hasta = (n) => {
+    let x = inicio;
+    for (let k = 1; k < n;) { x += 1; if (![0, 6].includes(dow(x))) k += 1; }
+    return x;
+  };
+  for (let n = dias; n <= 4; n += 1) if (esHabil(hasta(n))) return hasta(n);
+  return hasta(dias);
+}
+
 // Días hábiles según el calendario del equipo (fines de semana y feriados).
 export function crearCalendario(esHabil) {
   const habil = (n) => esHabil(n);

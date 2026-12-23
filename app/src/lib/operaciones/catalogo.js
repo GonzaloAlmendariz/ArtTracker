@@ -319,13 +319,14 @@ const definiciones = [
     nombre: 'actividad.mover',
     grupo: 'plan',
     titulo: 'Mover fechas de una actividad',
-    descripcion: 'Cambia las fechas de una macro (inicio y/o fin) o de una micro (fecha de inicio). Los entregables colgados siguen el nuevo fin. Usar para fechas renegociadas.',
+    descripcion: 'Cambia las fechas de una macro (inicio y/o fin) o de una micro (fecha de inicio y/o cuántos días dura, de 1 a 4). Los entregables colgados siguen el nuevo fin. Usar para fechas renegociadas.',
     esquema: objeto({
       tipo: TIPO_ACTIVIDAD,
       id: ID,
       inicio: DIA,
       fin: DIA,
       fecha: DIA,
+      dias: { type: 'integer', enum: [1, 2, 3, 4], description: 'Solo micros: cuántos días dura.' },
       motivo: MOTIVO,
       enlace: ENLACE,
       origen: ORIGEN,
@@ -334,8 +335,8 @@ const definiciones = [
       const actual = actividad(d, a.tipo, a.id);
       const nota = { ...notaDeCambio(a), ...origenValido(d, a.origen) };
       if (a.tipo === 'micro') {
-        if (!a.fecha) falla('Una micro se mueve con "fecha"');
-        return mut.updMicro(actual.id, { fecha: a.fecha }, nota);
+        if (!a.fecha && !a.dias) falla('Una micro se mueve con "fecha" o con "dias"');
+        return mut.updMicro(actual.id, { ...(a.fecha ? { fecha: a.fecha } : {}), ...(a.dias ? { dias: a.dias } : {}) }, nota);
       }
       if (!a.inicio && !a.fin) falla('Una macro se mueve con "inicio" y/o "fin"');
       const inicio = a.inicio ?? actual.inicio;

@@ -3,9 +3,14 @@
 // El plan parte de cómo estaba en la reunión anterior.
 // Cada nota se guarda al pasar al siguiente y queda en la sesión; al volver a
 // abrirla se sigue donde quedó.
-import { useMemo, useState } from 'react';
+// El cronograma puede ir al lado, en su propia ventana (dueño, 23 dic): muestra
+// el proyecto del que se conversa y lo que se mueva ahí queda en esta reunión.
+import { useEffect, useMemo, useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
 import { PageHeader } from '../../components/ui.jsx';
 import { hoyISO, uid } from '../../lib/domain.js';
+import { abrirCronograma, anunciarReunion, AVISO_SIN_VENTANA } from '../../lib/entre-ventanas.js';
+import { IconVentana } from '../../lib/icons.js';
 import { insumoDeReunion, tituloDePaso, vieneHasta } from '../../lib/insumo-reunion.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { reunionEnCurso } from '../../lib/notas-plan/reunion.js';
@@ -19,10 +24,11 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
   // solo se le agregan notas.
   const hoy = hoyISO();
   const insumo = useMemo(() => (sesion.fecha === hoy ? insumoDeReunion(data, { hoy, fecha: hoy }) : null), [data, hoy, sesion.fecha]);
+  const [mirado, alMirar] = useState(proyectoInicial);
   const reunion = useMemo(() => {
     const filas = new Map((insumo?.proyectos ?? []).map((p) => [p.id, p]));
     return {
-      ...sesion,
+      ...sesion, alMirar,
       puntosDe: (pid) => filas.get(pid)?.puntos ?? [],
       semanaDe: (pid) => {
         const fila = filas.get(pid);
@@ -31,13 +37,43 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
       alGuardar: () => alGuardar(id), alTerminar: () => alTerminar(id),
     };
   }, [sesion, insumo, id, alGuardar, alTerminar]);
+  // Lo primero que se guarda puede venir de la otra ventana.
+  const guardada = sesion.conNota.size > 0;
+  useEffect(() => { if (guardada && sesionId === 'nueva') alGuardar(id); }, [guardada, sesionId, alGuardar, id]);
+  useEffect(() => {
+    const decir = () => { if (document.visibilityState === 'visible') anunciarReunion({ id, fecha: sesion.fecha, proyectoId: mirado }); };
+    const callar = () => anunciarReunion(null);
+    decir();
+    window.addEventListener('pagehide', callar);
+    window.addEventListener('pageshow', decir);
+    window.addEventListener('focus', decir);
+    return () => {
+      window.removeEventListener('pagehide', callar);
+      window.removeEventListener('pageshow', decir);
+      window.removeEventListener('focus', decir);
+    };
+  }, [id, sesion.fecha, mirado]);
+  useEffect(() => () => anunciarReunion(null), []);
+  const toast = useToast();
+  const alLado = () => {
+    if (!abrirCronograma(mirado)) toast({ body: AVISO_SIN_VENTANA, uniqueID: 'ventana-cronograma' });
+  };
   return (
     <div className="page-frame has-toolbar gestion-frame">
       <PageHeader
         className="reu-encabezado"
         eyebrow="Reuniones"
         title={`Reunión del ${conDia(deIso(sesion.fecha))}`}
-        action={<button type="button" className="btn-ghost" onClick={() => alTerminar(id)}>Terminar</button>}
+        action={(
+          <>
+            {mirado && (
+              <button type="button" className="btn-ghost reu-al-lado" title="Abrir el cronograma en otra ventana" onClick={alLado}>
+                <IconVentana aria-hidden="true" /> Cronograma
+              </button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => alTerminar(id)}>Terminar</button>
+          </>
+        )}
       />
       <EscribirConPlan data={data} mutate={mutate} proyectoInicial={proyectoInicial} reunion={reunion} />
     </div>

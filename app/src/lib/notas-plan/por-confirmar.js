@@ -30,7 +30,7 @@ const MOTIVO = /^(?:[\s\S]*\s)?(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+qu
 // Palabras que acompañan a cualquier cambio y no dicen otra cosa.
 const DE_PASO = new Set(('una uno unos unas del las los para con sin sus que como mas menos muy bien igual tambien solo aun todavia recien por fin favor ahora luego despues antes desde hasta entre sobre '
   + 'hoy ayer manana dia dias semana semanas mes proximo proxima siguiente este esta esto ese esa eso esos esas ello ellos ella ellas nos les todo toda todos todas aca alla '
-  + 'trabajo fecha plazo parte tema actividad tarea final cierre inicio abierto abierta abiertos abiertas listo lista listos listas entregable entregables cliente equipo proyecto cronograma plan nuevo nueva mismo misma cada nada van vamos son era fue sera cual cuando donde responsable cargo lunes martes miercoles jueves viernes').split(' '));
+  + 'trabajo fecha plazo parte tema actividad tarea final cierre inicio abierto abierta abiertos abiertas listo lista listos listas entregable entregables cliente equipo proyecto cronograma plan nuevo nueva mismo misma cada nada van vamos son era fue sera cual cuando donde responsable cargo dura duran durar durara duraran lunes martes miercoles jueves viernes').split(' '));
 const significativas = (z) => (z.match(/[a-zñ]{3,}/g) ?? []).filter((w) => !DE_PASO.has(w) && !VACIAS.has(w) && !formas(w).length);
 
 const tapar = (texto, ini, capsulas) => {

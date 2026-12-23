@@ -94,6 +94,8 @@ import AppDateField from '../../components/AppDateField.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import { esVentanaCronograma } from '../../lib/entre-ventanas.js';
+import CabeceraDeVentana from './CabeceraDeVentana.jsx';
 import Gantt from './Gantt.jsx';
 import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
@@ -436,8 +438,27 @@ export default function Proyectos({
     });
   };
 
+  // Desde el cronograma, las fechas no se guardan aquí: el cambio se explica
+  // en una nota (ExplicarCambio.jsx, dueño 23 dic). Volver algo un evento de
+  // un día no es mover su fecha.
+  const [porExplicar, setPorExplicar] = useState(null);
+  const seExplica = (form, original) => form?.editor === 'cronograma' && Boolean(original) && Boolean(form.evento) === Boolean(original.evento);
+  const fechasMovidas = (kind, form, original) => {
+    if (!original) return null;
+    const ahora = kind === 'macro' ? { inicio: form.inicio, fin: form.fin } : { fecha: form.fecha, dias: form.dias ?? 1 };
+    return Object.entries(ahora).some(([campo, v]) => (original[campo] ?? 1) !== v) ? ahora : null;
+  };
+  // Lo que se guarda en el momento: todo, o todo menos las fechas.
+  const sinFechasPorExplicar = (kind, form, original, campos) => {
+    if (!seExplica(form, original)) return campos;
+    const ahora = fechasMovidas(kind, form, original);
+    if (ahora) setPorExplicar({ kind, id: form.id, ahora });
+    return Object.fromEntries(Object.entries(campos).filter(([campo]) => !['inicio', 'fin', 'fecha', 'dias'].includes(campo)));
+  };
+
   const guardarMacro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, motivo, ...campos } = formMacro;
+    const { id, proyectoId: actividadProyectoId, editor, motivo, ...todos } = formMacro;
+    const campos = sinFechasPorExplicar('macro', formMacro, macroOriginal, todos);
     mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMacro(null);
   };
@@ -456,7 +477,8 @@ export default function Proyectos({
     setFormMicro(null);
   };
   const guardarMicro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...campos } = formMicro;
+    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...todos } = formMicro;
+    const campos = sinFechasPorExplicar('micro', formMicro, microOriginal, todos);
     // «Repetir»: una micro de un día por entrega, con su entregable, en un
     // solo cambio que se puede deshacer.
     if (repetirSerie) {
@@ -480,11 +502,11 @@ export default function Proyectos({
   // Cambiar la fecha de algo oficial pide el motivo (U5, dueño 1 oct); si en
   // el mismo diálogo se marca como interno, ya no.
   const conOficialDelForm = (original, form) => (original && typeof form?.oficial === 'boolean' ? { ...original, oficial: form.oficial } : original);
-  const pideMotivoMacro = Boolean(macroOriginal) && pideMotivoCambio(proyectoFormMacro, conOficialDelForm(macroOriginal, formMacro), 'macro')
-    && (macroOriginal.inicio !== formMacro.inicio || macroOriginal.fin !== formMacro.fin);
+  const mueveMacro = Boolean(formMacro && fechasMovidas('macro', formMacro, macroOriginal));
+  const pideMotivoMacro = mueveMacro && !seExplica(formMacro, macroOriginal) && pideMotivoCambio(proyectoFormMacro, conOficialDelForm(macroOriginal, formMacro), 'macro');
   const microOriginal = formMicro?.id ? data.micros.find((mi) => mi.id === formMicro.id) : null;
-  const pideMotivoMicro = Boolean(microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro')
-    && (microOriginal.fecha !== formMicro.fecha || (microOriginal.dias ?? 1) !== (formMicro.dias ?? 1));
+  const mueveMicro = Boolean(formMicro && fechasMovidas('micro', formMicro, microOriginal));
+  const pideMotivoMicro = mueveMicro && !seExplica(formMicro, microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro');
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
   // Evento de un día: un solo día y, si se quiere, la hora. La de fin es
   // opcional, pero no sin la de inicio ni antes de ella.
@@ -555,7 +577,7 @@ export default function Proyectos({
       {/* Nivel 4 del contrato: el antetítulo es el objeto (código y nombre, con
           su color) y el título es la sección. El proyecto se elige en el
           sidebar; aquí no se repite el selector. */}
-      <PageHeader
+      {proyecto && seccionVisible === 'cronograma' && esVentanaCronograma() ? <CabeceraDeVentana proyecto={proyecto} /> : <PageHeader
         objeto={proyecto}
         eyebrow="Proyectos"
         title={proyecto ? tituloSeccion : 'Proyectos'}
@@ -590,7 +612,7 @@ export default function Proyectos({
             />}
           </>
         ) : null}
-      />
+      />}
       {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
           el arquetipo Documento (única región de scroll = body de página). */}
       <div className={`page-frame-body proy-body ${seccionVisible === 'cierre' ? 'es-documento' : 'es-workbench'} ${seccionVisible === 'cronograma' ? 'es-cronograma' : ''}`}>
@@ -644,6 +666,7 @@ export default function Proyectos({
                     predecesoraClave: mi.predecesoraClave ?? null, editor: 'cronograma',
                     ...(mi.espera ? { espera: mi.espera } : {}), ...(mi.momento ? { momento: mi.momento } : {}),
                   })}
+                  cambioSolicitado={porExplicar} onCambioAtendido={() => setPorExplicar(null)}
                   onEditarEtapa={(etapa) => setFormEtapaCronograma({
                     id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
                     inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
@@ -885,7 +908,7 @@ export default function Proyectos({
               )}
               <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : (esFrente(proyectoFormMacro) ? 'crear la iniciativa' : 'crear la macro')} faltantes={faltantesMacro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
-              <Button label={formMacro.id ? 'Guardar cambios' : (esFrente(proyectoFormMacro) ? 'Crear iniciativa' : 'Crear macro')} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
+              <Button label={mueveMacro && seExplica(formMacro, macroOriginal) ? 'Continuar' : formMacro.id ? 'Guardar cambios' : (esFrente(proyectoFormMacro) ? 'Crear iniciativa' : 'Crear macro')} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
                 isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || !horarioMacroValido || esperaIncompleta(formMacro.espera)}
                 onClick={guardarMacro} />
             </div>
@@ -1032,7 +1055,7 @@ export default function Proyectos({
               )}
               <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
-              <Button label={formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
+              <Button label={mueveMicro && seExplica(formMicro, microOriginal) ? 'Continuar' : formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
                 isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera)}
                 onClick={guardarMicro} />
             </div>

@@ -739,6 +739,16 @@
   );
   pointer-events: none;
 }
+/* Mientras se explica un cambio (ExplicarCambio.jsx): dónde estaba la barra. */
+.gantt-baseline.es-donde-estaba {
+  border-color: color-mix(in srgb, var(--p-color, var(--primary)) 62%, var(--border));
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 8%, transparent);
+  animation: gantt-estaba var(--dur-panel) var(--ease-out);
+}
+@keyframes gantt-estaba { from { opacity: 0; } }
+/* Lo que se mueve con el cambio se desliza hasta su sitio, y de vuelta. */
+.gantt.es-explicando .gantt-pieza:not(.is-en-drag) { transition: left var(--dur-panel) var(--ease-out), width var(--dur-panel) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .gantt.es-explicando .gantt-pieza:not(.is-en-drag) { transition: none; } }
 .gantt-baseline.is-project { top: var(--indicator-dot); bottom: var(--indicator-dot); border-radius: var(--radius-small); }
 .gantt-baseline.is-stage { top: var(--indicator-dot); bottom: var(--indicator-dot); border-radius: var(--radius-pill); }
 .gantt-baseline.is-micro { top: var(--space-1); bottom: var(--space-1); border-radius: var(--radius-compact); }
@@ -2443,3 +2453,12 @@
 @media (max-width: 767px) {
   .app-shell .gantt-toolbar.gantt-barra:has(> * > .gantt-construir[aria-pressed="true"]) .gantt-ventana { display: none; }
 }
+
+/* El cronograma en su propia ventana, junto a la reunión (CabeceraDeVentana). */
+.ventana-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ventana-cabeza .astryx-button { min-width: 0; max-width: 100%; font-size: var(--text-section); font-weight: 650; }
+.ventana-reunion {
+  display: inline-flex; align-items: center; gap: var(--space-1); flex: none;
+  color: var(--ink-secondary); font-size: var(--text-note);
+}
+.ventana-reunion svg { width: var(--icon-standard); height: var(--icon-standard); }
