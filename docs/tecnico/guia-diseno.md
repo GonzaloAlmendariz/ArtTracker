@@ -227,6 +227,29 @@ casos.
 - **Contrastar con esta guía:** formas, radios, color, vidrio y botones según
   los criterios acordados, y `npm run check:tokens` en verde.
 
+## 11. Piezas comunes: lo visual de Notas
+
+El dueño eligió la propuesta de Notas como referencia (22 dic 2026: «visual,
+fluido y elegante»). Se siente así por cinco cosas, y cada una tiene su pieza en
+`components/Piezas.jsx` con sus estilos en `app/piezas.css`:
+
+| Qué la hace sentirse así | Pieza | Cuándo |
+| --- | --- | --- |
+| Un dato manda y se lee desde lejos | `Destacado` | La fecha o la cifra por la que se abre la vista; uno o dos por pantalla |
+| Lo que cambió se ve al lado | `Cambio`, `CambioDeDias`, `AntesAhora` | "+3 días" junto a la fecha; "20 ene" tachado y "25 ene" |
+| Cada cosa se reconoce por su forma | `Capsula` | Persona gris con su cara, fecha con contorno, cosa con el tinte de su proyecto |
+| Lo que falta tiene su lugar | `Hueco` | Botón punteado: "Responsable", "Fecha" |
+| Lo tocado se une con su color | clase `fila-tinte` | Lista donde se elige una fila: el tinte la recorre con `aria-pressed`, `aria-selected`, `aria-current` o `data-elegida` |
+
+- Un icono de opción, de ajuste o de pantalla vacía va en `MarcaTono`.
+- Un bloque que aparece se arma con la clase `se-arma`: sus hijos suben uno tras
+  otro. Solo al abrir, no al filtrar.
+- Lo que cambia de lugar o de largo usa `--dur-asienta` y `--ease-asienta`.
+- El color es el del proyecto (`proyecto={p}` o `--p-color` heredado); el ámbar
+  y el rojo quedan para lo tarde y lo vencido.
+- El icono de un proyecto sigue sin caja: `MarcaTono` no es para él.
+- Se ven juntas en `/kit`, Datos, D05.
+
 ## En ArtTracker
 
 **Dónde vive la identidad.** `marca/identity.json` (identidad 1.3, "calma") y
