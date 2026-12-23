@@ -1369,9 +1369,9 @@ export default function Gantt({
     };
   };
 
-  // Lo que se arrastra se dibuja, y dice, donde va a quedar al soltarlo.
-  const tramoArrastrado = (fila) => {
-    if (!drag || drag.id !== fila.id || fila.kind === 'etapa') return null;
+  // La barra sigue al puntero; su rótulo dice las fechas con que va a quedar al
+  // soltarla, que saltan los días que no se trabajan.
+  const comoQuedara = (fila) => {
     const ahora = trasArrastre(fila, drag.modo, drag.delta);
     return !construyendo || cambio.hay ? cambio.comoQueda({ kind: fila.kind, id: fila.id, ahora })
       : tramoDe(fila.kind, { ...fila, dias: fila.dias ?? 1, ...ahora });
@@ -1386,8 +1386,12 @@ export default function Gantt({
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
       return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
     }
-    const queda = tramoArrastrado(fila);
-    return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
+    if (!drag || drag.id !== fila.id) return base;
+    const { modo, delta } = drag;
+    if (fila.kind === 'micro' && modo === 'der') return { ini: base.ini, fin: modelo.col(comoQuedara(fila).fin) };
+    if (modo === 'mover') return { ini: base.ini + delta, fin: base.fin + delta };
+    if (modo === 'izq') return { ini: Math.min(base.ini + delta, base.fin), fin: base.fin };
+    return { ini: base.ini, fin: Math.max(base.fin + delta, base.ini) };
   };
 
   const ventanaDuracion = ventanaBorrador.inicio && ventanaBorrador.fin
@@ -2451,7 +2455,7 @@ export default function Gantt({
                             {r && <PersonaGantt persona={r} />}
                           </span>
                         )}
-                        {enDrag && <span className="gantt-drag-hint tnum">{enTramo(tramoArrastrado(f))}</span>}
+                        {enDrag && <span className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"

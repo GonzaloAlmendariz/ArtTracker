@@ -37,8 +37,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
     const previa = movidas.find((x) => x.clave === claveActividadCronograma(kind, id));
     return loMovido(data, { kind, id, ahora: { ...(previa ? pedidoDe(previa) : {}), ...ahora } }, taller());
   };
-  // Del día en que empieza al día en que termina si se suelta ahí: mientras se
-  // arrastra ya salta fines de semana y feriados.
+  // Del día en que empieza al día en que termina si se suelta ahí.
   const comoQueda = ({ kind, id, ahora }) => {
     const m = sumado({ kind, id, ahora });
     // Una que la nota está creando todavía no está en el plan guardado.
