@@ -135,19 +135,18 @@ test('la cápsula de una fecha dice el mismo día que se movió en el plan', () 
   assert.deepEqual(leerNota(taller, 'Patricia todavía no da señales.', { base }).lecturas.map((x) => [x.op.o, x.op.de]), [['espera', 'Patricia']]);
 });
 
-test('lo gris que sigue sale del plan', () => {
+test('lo gris solo termina el nombre o la palabra que ya se empezó', () => {
   const { base, completar } = taller.de(proyecto('DIG-2026').id);
-  assert.equal(completar.sigue(base, 'El diseño de instrumento'), ' termina el 12 de enero');
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa '), '2 días');
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atra'), 'sa');
-  assert.equal(completar.sigue(base, 'Hay q'), 'ue ');
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa 2 d'), 'ías');
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa una se'), 'mana');
-  // El porqué y la fecha son de quien escribe.
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa porque '), '');
-  assert.equal(completar.sigue(base, 'Falta revisar el instrumento para el '), '');
-  assert.equal(completar.sigue(base, 'Terminamos '), 'el diseño de instrumento');
-  assert.equal(completar.sigue(base, ''), '');
+  const sigue = (texto) => completar.sigue(base, texto);
+  assert.equal(sigue('El diseño de instru'), 'mento');
+  assert.equal(sigue('Car'), 'la');
+  assert.equal(sigue('El diseño de instrumento se atrasa 2 di'), 'as');
+  assert.equal(sigue('El diseño de instrumento se atrasa una se'), 'mana');
+  assert.equal(sigue('El diseño de instrumento termina el 15 de en'), 'ero');
+  // Qué pasó, con qué, cuántos días y cuándo lo dice quien escribe.
+  for (const texto of ['', 'Carla', 'Carla ', 'El diseño de instrumento', 'El diseño de instrumento ', 'El diseño de instrumento se atrasa ', 'El diseño de instrumento se atrasa porque ', 'Falta revisar el instrumento para el ', 'Terminamos ', 'Hay q']) {
+    assert.equal(sigue(texto), '', texto);
+  }
   assert.ok(completar.rapidas(base).length > 0);
 });
 

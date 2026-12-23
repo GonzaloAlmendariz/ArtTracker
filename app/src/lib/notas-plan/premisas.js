@@ -4,6 +4,7 @@
 //   "…y lo que sigue se adelanta 7 días."
 //   "El cliente no manda los cruces, por lo que Bruno no puede empezar las
 //   tablas ni los gráficos y estamos a la espera."
+import { cadaUnaConSuFecha, PARECE_CADA_FECHA } from './cada-fecha.js';
 import { acuerdoDeDia, encargo, PARECE_ENCARGO, seQueda, soloPregunta } from './encargos.js';
 import { DL, NN } from './fechas-dichas.js';
 import { con, nor } from './palabras.js';
@@ -165,11 +166,23 @@ function deVarias([a, b], ctx) {
   return salida;
 }
 
+// "Rosa tiene exámenes hasta el 8", "Bruno sale temprano los martes por clases":
+// dice por qué alguien no está, no qué hay que hacer.
+const SU_TIEMPO = /\b(?:examen(?:es)?|clases|vacaciones|permiso|descanso\s+medico|licencia|cita\s+medica|enferm[oa]s?|viaja|viajara|viaje|mudanza|mudando)\b/;
+const LO_GESTIONA = /\b(?:ped|pid|solicit|gestion|tramit|entreg|envi|mand|prepar|coordin|organiz|revis)[a-z]*\b/;
+function deSuTiempo([a, b], { z, piezas, equipo }) {
+  const dicho = z.slice(a, b);
+  if (!SU_TIEMPO.test(dicho) || LO_GESTIONA.test(dicho)) return false;
+  const suyas = piezas.filter((x) => x.o >= a && x.fin <= b);
+  const quien = suyas.find((x) => x.k === 'per');
+  return Boolean(quien) && equipo.includes(quien.v) && !z.slice(a, quien.o).trim() && !suyas.some((x) => x.k === 'act');
+}
+
 // Lo leído, con posiciones en el texto recibido, y el texto que falta leer.
 export function leerPremisas(texto, { lector, plan, equipo }) {
   const z = nor(texto);
   DE_VARIAS.lastIndex = 0;
-  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera/.test(z) && !PARECE_ENCARGO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
+  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
   const ctx = { z, texto, plan, lector, equipo, piezas: lector.piezas(plan, texto, plan) };
   const lecturas = [];
   let resto = texto;
@@ -180,8 +193,9 @@ export function leerPremisas(texto, { lector, plan, equipo }) {
     const oracion = [i, m.index];
     i = m.index + 1;
     if (!z.slice(...oracion).trim()) continue;
+    if (deSuTiempo(oracion, ctx)) { tapar(...oracion); continue; }
     const anterior = anteriores.at(-1);
-    const entera = enEspera(oracion, ctx, anteriores) ?? encargo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx);
+    const entera = enEspera(oracion, ctx, anteriores) ?? encargo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
     anteriores.push(oracion);
     if (entera) { lecturas.push(...entera.lecturas); entera.tramos.forEach((t) => tapar(...t)); continue; }
     const pregunta = soloPregunta(oracion, ctx);

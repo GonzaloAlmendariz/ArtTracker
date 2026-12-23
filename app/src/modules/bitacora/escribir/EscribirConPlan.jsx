@@ -154,7 +154,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       puente.firma = `${cursor}|${nota.texto}`;
       const linea = nota.texto.slice(nota.texto.lastIndexOf('\n', cursor - 1) + 1, cursor).replace(/^- /, '');
       const ofrece = view.hasFocus() && !view.composing && selection.empty && puente.callado !== puente.firma
-        && linea.trim() && !nota.texto.slice(cursor).trim() && !conMenuAbierto(linea);
+        && linea.trim() && !nota.texto.slice(cursor).trim() && !conMenuAbierto(linea)
+        && !nota.contextos.some((c) => cursor > c.i && cursor <= c.i + c.l);
       const sugerida = ofrece ? sigue(ultimaFrase(linea), donde) : '';
       // Si se teclea lo mismo que estaba en gris, sigue a la vista.
       const continua = sugerida && puente.mostrada && puente.mostrada.endsWith(sugerida) && nota.texto.startsWith(puente.mostradaEn);
@@ -265,7 +266,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const dudasDe = (n) => (n ? n.lecturas.filter((x) => x.op.o === 'duda') : []);
   const dudas = dudasDe(notaVista);
   const suyas = dudas.filter((x) => x.pid === pid);
-  const preguntaAhora = suyas.length && !tecleando ? enElCursor(suyas) : null;
+  // Las fechas de una misma propuesta se preguntan en el orden en que se dijeron.
+  const enOrden = (x) => (x.tentativa ? suyas.find((y) => y.tentativa && y.oracion === x.oracion) : x);
+  const preguntaAhora = suyas.length && !tecleando ? enOrden(enElCursor(suyas)) : null;
   const incompletoAhora = incompletos.length && !tecleando ? enElCursor(incompletos) : null;
   // Si lo que viene detrás se corre o no con el cambio que se acaba de escribir.
   const deLoQueSigueAhora = useMemo(() => (obra && activas.length && !tecleando

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
 import { aIso, deIso } from './notas-plan/dias.js';
-import { crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
+import { anclaDe, crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 
 const HOY = '2026-12-22';
 const data = demoDataset({ hoy: HOY });
@@ -64,4 +64,50 @@ test('quien se queda con una actividad, dicho de varias formas', () => {
 test('una decisión se guarda entera', () => {
   assert.deepEqual(dice('Se decidió que los comentarios finales no se codifican y van en un anexo.'), [['dec', 'Los comentarios finales no se codifican y van en un anexo']]);
   assert.deepEqual(dice('Se acordó con la Municipalidad que los comentarios van en un anexo y no se codifican.'), [['dec', 'Los comentarios van en un anexo y no se codifican']]);
+});
+
+test('cada actividad se queda con la fecha que se dijo para ella', () => {
+  for (const texto of [
+    'Tener la limpieza el 7 de enero para poder tener la base final el 14 de enero.',
+    'Vamos a adelantar la limpieza al 7 de enero y así entregar la base final el 14 de enero.',
+    'Necesito la limpieza el 7 de enero para enviar la base final el 14.',
+  ]) assert.deepEqual(dice(texto), [['fin', 'Limpieza de encuestas', '01-07'], ['fin', 'Base final para la Municipalidad', '01-14']], texto);
+});
+
+test('lo que se va a conversar es un pendiente y sus fechas se preguntan', () => {
+  const tipos = (texto) => leidas(texto).map((x) => x.op.o);
+  const texto = 'Conversar con Bruno la posibilidad de tener  la limpieza el 7 de enero para poner tener la base final el 14 de enero';
+  assert.deepEqual(tipos(texto), ['pend', 'duda', 'duda']);
+  assert.deepEqual(dice(texto), [
+    ['pend', 'Conversar con Bruno la posibilidad de tener la limpieza el 7 de enero'],
+    ['fin', 'Limpieza de encuestas', '01-07'], ['fin', 'Base final para la Municipalidad', '01-14'],
+  ]);
+  // El día de la conversación es del pendiente; el otro, de la actividad.
+  assert.deepEqual(dice('Mañana hablar con Bruno para ver si puede terminar la limpieza el 7 de enero.'), [
+    ['pend', 'Hablar con Bruno para ver si puede terminar la limpieza el 7 de enero', '12-23'], ['fin', 'Limpieza de encuestas', '01-07'],
+  ]);
+  assert.deepEqual(tipos('Hay la posibilidad de que la limpieza termine el 7 de enero.'), ['duda']);
+});
+
+test('confirmar una de las fechas propuestas no confirma la otra', () => {
+  const texto = 'Conversar con Bruno la posibilidad de tener la limpieza el 7 de enero para tener la base final el 14 de enero.';
+  const [, limpieza, final] = leidas(texto);
+  const con = (...anclas) => leerNota(taller, texto, { base: proyecto.id, anclas }).lecturas.filter((x) => x.op.o !== 'sobre').map((x) => x.op.o);
+  assert.deepEqual(con(anclaDe(limpieza, limpieza.op.c)), ['pend', 'fin', 'duda']);
+  assert.deepEqual(con(anclaDe(limpieza, limpieza.op.c), anclaDe(final, null)), ['pend', 'fin']);
+});
+
+test('lo que va entre asteriscos es contexto y no cambia nada', () => {
+  assert.deepEqual(dice('Bruno asume el análisis. * La limpieza se atrasa 2 días y termina el 12 de enero. *'), dice('Bruno asume el análisis.'));
+  assert.deepEqual(dice('*Rosa entrega sus trabajos el 8 de enero* La limpieza se atrasa 2 días.'), dice('La limpieza se atrasa 2 días.'));
+  // Mientras no se cierra, llega hasta el final del renglón.
+  assert.deepEqual(dice('La limpieza se atrasa 2 días. *La base final termina el 20 de ene'), dice('La limpieza se atrasa 2 días.'));
+  const nota = leerNota(taller, 'La limpieza se atrasa 2 días *por la mudanza de Bruno*.', { base: proyecto.id });
+  assert.equal(nota.lecturas[0].oracion, 'La limpieza se atrasa 2 días por la mudanza de Bruno');
+  assert.deepEqual(nota.capsulas.filter((c) => c.k === 'per'), []);
+});
+
+test('por qué alguien no está tampoco es algo por hacer', () => {
+  for (const texto of ['Bruno tiene que rendir su último examen el 6 de enero.', 'Bruno sale temprano los martes por clases.', 'Bruno está de vacaciones hasta el 5 de enero.']) assert.deepEqual(dice(texto), [], texto);
+  assert.equal(dice('Bruno tiene que pedir permiso para usar el local el 6 de enero.')[0][0], 'pend');
 });

@@ -94,6 +94,8 @@
   font-weight: 500; cursor: pointer;
   transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
+/* El asterisco que abre o cierra un contexto. */
+.np-asterisco { color: var(--text-faint); font-style: normal; }
 /* Lo que se entiende se abre paso poco a poco: el cursor no salta. */
 .np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-out) backwards; }
 .np-cap.es-nueva::before { animation: np-abre-icono var(--dur-pop) var(--ease-out) backwards; }

@@ -37,6 +37,17 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   22" es un solo pendiente, con su responsable y su día.
 - **Acuerdos**: "…por lo que quedamos en el viernes" es la fecha de lo que se venía
   hablando. "Preguntó por la entrega y todo sigue igual" no cambia nada.
+- **Cada una con su fecha** (`notas-plan/cada-fecha.js`): "tener la limpieza el 7 para
+  entregar la base el 14" pone el 7 en una y el 14 en la otra. "Conversar con Bruno la
+  posibilidad de…" es un pendiente, y cada fecha se pregunta.
+
+Lo que va entre asteriscos es contexto (`contexto-de-nota.js`): se guarda y se ve en
+cursiva, y no se lee. Sin cerrar, llega hasta el final del renglón. Por qué alguien no
+está ("Rosa tiene exámenes hasta el 8") tampoco es algo por hacer.
+
+Lo gris que se ofrece con Tab solo termina el nombre, la medida o el mes que ya se
+empezó (`notas-plan/completar.js`). Qué pasó, cuántos días y cuándo lo dice quien
+escribe.
 
 La hora (`notas-plan/horas.js`) acompaña a la fecha de la frase. Si alguien terminó
 una actividad y su envío todavía falta, lo que terminó es el paso anterior.

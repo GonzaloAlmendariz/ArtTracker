@@ -94,6 +94,14 @@ function decorar(doc, estado, puente) {
     const dibujo = { ...attrs, class: clases.join(' '), spellcheck: 'false', style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}` };
     decos.push(fija ? Decoration.node(fija.pos, fija.pos + 1, dibujo) : Decoration.inline(desde, hasta, dibujo));
   }
+  // El contexto se ve aparte, con los asteriscos apenas marcados.
+  for (const { i, l, abierto, soloCierra } of nota.contextos) {
+    const de = aPosicion(documento, i);
+    const a = aPosicion(documento, i + l, true);
+    decos.push(Decoration.inline(de, a, { class: 'bitacora-contexto' }));
+    if (!soloCierra) decos.push(Decoration.inline(de, de + 1, { class: 'np-asterisco' }));
+    if (!abierto) decos.push(Decoration.inline(a - 1, a, { class: 'np-asterisco' }));
+  }
   return DecorationSet.create(doc, decos);
 }
 const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
@@ -223,6 +231,11 @@ export const LecturaDeNota = Extension.create({
       },
       props: {
         decorations(state) { return CLAVE_LECTURA.getState(state).deco; },
+        // "* " al empezar un renglón abre contexto, no una viñeta (esa va con "-").
+        handleTextInput(view, desde, hasta, escrito) {
+          const { $from } = view.state.selection;
+          return escrito === ' ' && desde === hasta && $from.parent.type.name === 'paragraph' && $from.parentOffset === 1 && $from.parent.textBetween(0, 1) === '*';
+        },
         handleDOMEvents: {
           focus: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
           blur: (view) => {

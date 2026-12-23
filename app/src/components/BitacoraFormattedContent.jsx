@@ -1,6 +1,15 @@
 import { bloquesBitacora, fragmentosInline } from '../lib/bitacora-format.js';
+import { partesConContexto } from '../lib/contexto-de-nota.js';
 
 export function ContenidoInline({ texto }) {
+  const partes = partesConContexto(String(texto ?? ''));
+  if (partes.length === 1 && !partes[0].contexto) return <Fragmentos texto={texto} />;
+  return partes.map((parte, index) => (parte.contexto
+    ? <span key={index} className="bitacora-contexto"><Fragmentos texto={parte.texto} /></span>
+    : <Fragmentos key={index} texto={parte.texto} />));
+}
+
+function Fragmentos({ texto }) {
   return fragmentosInline(texto).map((fragmento, index) => {
     if (fragmento.tipo === 'negrita') return <strong key={index}>{fragmento.texto}</strong>;
     if (fragmento.tipo === 'resaltado') return <mark key={index}>{fragmento.texto}</mark>;

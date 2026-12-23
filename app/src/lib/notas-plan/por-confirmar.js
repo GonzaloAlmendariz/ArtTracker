@@ -21,7 +21,7 @@ const PASO = /^(?:entregas?|envios?|revision|presentacion)$/;
 const lista = (v) => [].concat(v ?? []).filter(Boolean);
 
 const CORRIGE = /(?:^|[\s,.;])(?:pero|perdon|mejor dicho|digo|o sea|sino|aunque|me corrijo|corrijo|no,|mentira)(?=[\s,.;:]|$)/;
-const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal ?vez|a lo mejor|capaz|creo|podrian?|depende|puede|posible|posiblemente|probable|probablemente|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
+const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal ?vez|a lo mejor|capaz|creo|podrian?|depende|puede|posible|posiblemente|posibilidad|probable|probablemente|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
 const ANTES = /(?:^|\s)(?:era|iba|estaba|habia|antes|pasad[oa])(?=[\s,.;]|$)/;
 const DIAS_ANTES = /(?:dias?|semanas?)\s+antes(?!\s+(?:era|iba|estaba))/g;
 const PORQUE = /\s(?:porque|pq|xq|porq|ya que|por|debido|como|para que|asi que|entonces)\s/;

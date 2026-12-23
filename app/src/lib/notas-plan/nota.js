@@ -10,6 +10,7 @@ import { horasEn } from './horas.js';
 import { conLoDeAntes, leerPremisas } from './premisas.js';
 import { pasoQueTocaba, pasosDelVerbo, pasosDePendiente, pasosHechos } from './pasos-dichos.js';
 import { crearPlan } from './plan.js';
+import { contextosEn, sinAsteriscos, sinContexto } from '../contexto-de-nota.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { corrige, may, nor } from './palabras.js';
@@ -31,7 +32,7 @@ export function crearTaller(data, { hoy, yoId = null }) {
       const base = planDeProyecto(data, id, { hoy });
       if (!base) return null;
       const lector = crearLector({ hoy, esHabil, equipo: base.personas, yo });
-      hechos.set(id, { base, lector, completar: crearCompletar({ hoy, esHabil, lector, equipo: base.personas }), plan: planes.conCambios(base, VACIO) });
+      hechos.set(id, { base, lector, completar: crearCompletar({ hoy, lector }), plan: planes.conCambios(base, VACIO) });
     }
     return hechos.get(id);
   };
@@ -79,10 +80,13 @@ const ES_TIPO = /^(?:espera|pend|dec)$/;
 // `temas`: los puntos de la reunión. "Reforzar el norte: se contrata otro equipo"
 // no es un pendiente: el punto encabeza y lo que sigue es lo que se decidió.
 export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO, temas = VACIO } = {}) {
-  const partes = conOtros(tramos(texto, base, taller.proyectos), taller);
+  // Lo que va entre asteriscos acompaña a la nota y no se lee.
+  const contextos = contextosEn(texto);
+  const dicho = contextos.length ? sinContexto(texto, contextos) : texto;
+  const partes = conOtros(tramos(dicho, base, taller.proyectos), taller);
   const quieto = tecleando
-    ? texto.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + texto.slice(tecleando[0] + tecleando[1])
-    : texto;
+    ? dicho.slice(0, tecleando[0]) + ' '.repeat(tecleando[1]) + dicho.slice(tecleando[0] + tecleando[1])
+    : dicho;
   const lecturas = [];
   const capsulas = [];
   const grupos = [];
@@ -125,7 +129,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     const oracionEn = (c) => {
       const [desde, hasta] = fraseEn(texto, c);
       const cab = capsulas.find((y) => y.k === 'cab' && y.i >= desde && y.i + y.l <= c);
-      return texto.slice(cab ? cab.i + cab.l : desde, hasta).replace(/^[\s:\-–*•]+|[\s.;]+$/g, '');
+      return sinAsteriscos(texto.slice(cab ? cab.i + cab.l : desde, hasta)).replace(/^[\s:\-–*•]+|[\s.;]+$/g, '');
     };
     let n = 0;
     const agregar = (x) => {
@@ -193,7 +197,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     if (c >= 0 && capsulas[c].v !== x.f.v) capsulas[c] = { ...capsulas[c], v: x.f.v, f: { ...capsulas[c].f, v: x.f.v } };
   }
   capsulas.sort((a, b) => a.i - b.i);
-  return { texto, partes, grupos, lecturas, capsulas };
+  return { texto, partes, grupos, lecturas, capsulas, contextos };
 }
 
 // "Se decidió que no se codifican y van en un anexo": la decisión llega hasta el
@@ -276,7 +280,7 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
       if (suyo) return suyo;
       // "No entregó la matriz, se pospone al 28", y la matriz termina el 30: es el
       // paso que tocaba antes de ese día.
-      const tocaba = !igual && !confirmada(x, 'fin') && x.op.o === 'fin' ? pasoQueTocaba(x, { texto: visible, plan }) : [];
+      const tocaba = !igual && !x.conSuFecha && !confirmada(x, 'fin') && x.op.o === 'fin' ? pasoQueTocaba(x, { texto: visible, plan }) : [];
       if (tocaba.length) return tocaba.length === 1 ? { ...x, obvio: true, op: tocaba[0] } : enDuda(x, tocaba.slice(0, 3));
       // "Se mantiene para el 18": lo que ya termina ese día no cambia.
       if (!igual) return x;
@@ -302,7 +306,8 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
     const a = confirmada(x, x.op.o);
     if (a) return { ...x, op: conAncla(x.op, a), elegida: true };
     const pregunta = preguntaDe(x, { texto: visible, capsulas, lecturas: quedan, plan, antesDe: antesDe(x.ini), hoy, dif });
-    if (!pregunta) return x;
+    // "Conversar la posibilidad de tenerla el 7": todavía no está decidido.
+    if (!pregunta) return x.tentativa ? enDuda(x, [x.op]) : x;
     const { opciones, ...mas } = pregunta;
     return { ...enDuda(x, opciones), ...mas, leida: x.op.t };
   });

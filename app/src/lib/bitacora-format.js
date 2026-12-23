@@ -1,4 +1,5 @@
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { sinAsteriscos } from './contexto-de-nota.js';
 // Formato ligero de Bitácora. Se persiste como texto legible y se convierte a
 // bloques seguros al renderizar; nunca se almacena ni interpreta HTML.
 
@@ -426,7 +427,7 @@ export function bloquesBitacora(texto = '') {
 // correo. Nadie debería leer nunca `**` ni `- [ ]` en pantalla. El cierre que
 // pone la reunión al arrastrar un pendiente se guardó como «Arrastrado · 24 ago»;
 // en texto se lee como los que se escriben a mano, «Listo 25 ago», sin punto medio.
-const sinMarcas = (texto) => fragmentosInline(texto)
+const sinMarcas = (texto) => fragmentosInline(sinAsteriscos(texto))
   .map((fragmento) => (fragmento.clase === 'estado' ? fragmento.texto.replace(/\s*·\s*/g, ' ') : fragmento.texto))
   .join('');
 
