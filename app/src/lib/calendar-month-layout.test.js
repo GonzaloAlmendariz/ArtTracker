@@ -74,11 +74,18 @@ test('altosDeSemanasMes da más alto a las semanas con eventos cuando con filas 
   assert.ok(pesos.every((alto) => alto >= 34));
 });
 
-test('altosDeSemanasMes deja filas iguales cuando ya caben dos carriles', async () => {
+test('altosDeSemanasMes deja filas iguales si a todas les alcanza', async () => {
   const { altosDeSemanasMes } = await import('./calendar-month-layout.js');
-  const { pesos, carriles } = altosDeSemanasMes({ demanda: [1, 0, 3, 4, 3, 2], altoTotal: 578, altoCabecera: 28, altoCarril: 24, altoMas: 20 });
-  assert.deepEqual(pesos, [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual(carriles, [2, 2, 2, 2, 2, 2]);
+  const { pesos, carriles } = altosDeSemanasMes({ demanda: [1, 0, 3, 2, 3, 2], altoTotal: 660, altoCabecera: 28, altoCarril: 24, altoMas: 20 });
+  assert.ok(Math.max(...pesos) - Math.min(...pesos) < 0.1);
+  assert.deepEqual(carriles, [1, 1, 3, 2, 3, 2]);
+});
+
+test('altosDeSemanasMes encoge las semanas vacías para que la semana llena muestre todo', async () => {
+  const { altosDeSemanasMes } = await import('./calendar-month-layout.js');
+  const { pesos, carriles } = altosDeSemanasMes({ demanda: [0, 0, 3, 9, 7], altoTotal: 736, altoCabecera: 28, altoCarril: 24, altoMas: 20, altoMinimo: 48 });
+  assert.deepEqual(carriles, [1, 1, 3, 9, 7]);
+  assert.ok(pesos[0] < pesos[2] && pesos[2] < pesos[3]);
 });
 
 test('altosDeSemanasMes no deja una semana con eventos más baja que su cabecera y un carril', async () => {
