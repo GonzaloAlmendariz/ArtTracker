@@ -45,11 +45,11 @@ if [ "${1:-}" = visual ]; then
     sleep 0.3
   done
   for revision in "${VISUALES[@]}"; do
-    while [ "$(jobs -rp | grep -vc "^$servidor$")" -ge 3 ]; do wait -n; done
+    while [ "$(jobs -rp | grep -vc "^$servidor$")" -ge 3 ]; do sleep 1; done
     # shellcheck disable=SC2086 # la revisión lleva sus opciones
     paso "$revision" en_app npm run --silent ${revision%% *} -- --url http://localhost:5299 $([[ $revision == *' '* ]] && echo "${revision#* }") &
   done
-  while [ "$(jobs -rp | grep -vc "^$servidor$")" -gt 0 ]; do wait -n; done
+  while [ "$(jobs -rp | grep -vc "^$servidor$")" -gt 0 ]; do sleep 1; done
 else
   paso "tokens" en_app npm run --silent check:tokens
   paso "compilar la app" en_app npm run build &

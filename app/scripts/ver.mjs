@@ -90,11 +90,19 @@ const PULSAR = `((ventana) => {
   boton?.click();
   return Boolean(boton);
 })`;
+// Un módulo opcional nace apagado en la demo. Se enciende con el botón de su
+// propio aviso, para capturar la pantalla y no el aviso.
+const ENCENDER = `((ventana) => {
+  const boton = ventana.document.querySelector('.modulo-apagado button');
+  boton?.click();
+  return Boolean(boton);
+})`;
 const REVISAR = `((ventana) => {
   const texto = ventana.document.body.innerText;
   const sobra = ventana.document.documentElement.scrollWidth - ventana.innerWidth;
   return [
     (/no se pudo abrir/i.test(texto) || texto.trim().length < 40) && 'la sección no abrió',
+    ventana.document.querySelector('.modulo-apagado') && 'la sección está apagada en Ajustes',
     sobra > 1 && 'se desborda ' + sobra + ' px a lo ancho',
   ].filter(Boolean);
 })`;
@@ -114,6 +122,7 @@ async function abrirChrome() {
       pagina.on('pageerror', (e) => fallos.push(e.message.split('\n')[0]));
       await pagina.goto(direccion(base, ruta));
       await pausa(2500);
+      if (await pagina.evaluate(`${ENCENDER}(window)`)) await pausa(1500);
       if (pulsar && !await pagina.evaluate(`${PULSAR}(window)`)) fallos.push(`no está "${pulsar}"`);
       if (pulsar) await pausa(800);
       fallos.push(...await pagina.evaluate(`${REVISAR}(window)`));
@@ -164,6 +173,7 @@ async function abrirSafari() {
       await correr(`${PREPARAR} const m = document.getElementById('marco'); m.style.width = '${ancho}px'; m.style.height = '${alto}px'; m.src = ${JSON.stringify(direccion(origen, ruta))};`);
       await pausa(3500);
       const fallos = [];
+      if (await enElMarco(ENCENDER)) await pausa(1500);
       if (pulsar && !await enElMarco(PULSAR)) fallos.push(`no está "${pulsar}"`);
       if (pulsar) await pausa(900);
       fallos.push(...await enElMarco(REVISAR));
