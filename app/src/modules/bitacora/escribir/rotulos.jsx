@@ -88,10 +88,10 @@ export function rotuloDeOpcion(op, base, mas) {
   if (!t) return null;
   const Icono = ICONO_DE_TIPO[op.o];
   const fin = op.o === 'fin' ? op.v : op.o === 'mover' ? mas(t.b, op.k) : null;
-  const dato = fin != null ? <Paso de={fin === t.b ? '' : corta(t.b)} a={conHora(corta(fin), op.hora)} />
+  const dato = fin != null ? <Paso de={fin === t.b ? '' : corta(t.b)} a={conHora((op.porDia ? conDia : corta)(fin), op.hora)} />
     : op.o === 'siguen' ? <b>Se mantiene</b> : op.o === 'enespera' ? <b>En espera</b>
     : op.o === 'ini' ? <Paso de={corta(t.a)} a={corta(op.v)} />
-      : op.o === 'hecho' ? <b>Terminado</b>
+      : op.o === 'hecho' ? <b>{op.completo ? 'Terminado por completo' : 'Terminado'}</b>
         : op.o === 'resp' ? <b>{juntos(op.r)}</b>
           : op.o === 'abierta' ? <b>Sigue hasta {op.q}</b> : null;
   return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs, ...(op.o === 'enespera' ? { falta: loQueFalta(op, base.personas) } : {}) };

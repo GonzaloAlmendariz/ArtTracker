@@ -393,7 +393,7 @@ function conPreguntas(leido, { taller, texto, visto, g, plan, anclas, revisiones
     // "La revisión de la propuesta pasa al 13": ¿la del equipo o la del cliente?
     if (x.entre) return enDuda(x, x.entre);
     // "El campo de Lima Norte ya terminó": falta el resto.
-    if (soloUnaParte(x, { texto: visible, capsulas, plan, conocidos })) return enDuda(x, [x.op]);
+    if (soloUnaParte(x, { texto: visible, capsulas, plan, conocidos })) return enDuda(x, [{ ...x.op, completo: true }]);
     // "Desde hoy hasta el 22 de diciembre", dicho el 22: ¿de este mes o del que viene?
     const otroDia = x.op.o === 'pend' && x.f && rangoVacio(x);
     if (otroDia) return { ...enDuda(x, [x.op, { ...x.op, v: otroDia }]), op: { o: 'duda', id: x.op.id, c: x.op } };
