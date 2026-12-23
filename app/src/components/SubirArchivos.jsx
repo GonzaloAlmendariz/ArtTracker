@@ -5,7 +5,7 @@
 //
 // AdjuntosVersion muestra esa lista en el detalle de una versión, con
 // «Descargar» para coordinación y para quien la envió.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, extensionDe, tamanoLegible, urlDeAdjunto, urlDeZip } from '../lib/adjuntos.js';
 import { descargarZipDemo, urlDemo } from '../lib/adjuntos-demo.js';
@@ -15,63 +15,40 @@ import './subir-archivos.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
-export default function SubirArchivos({ proyecto, entregable, value, onChange, onOcupado }) {
+// `envio` y `cambiar`: lo que se prepara de este producto (lib/envios-en-curso.js).
+// Si se cierra el formulario o se mira otro producto, la subida termina igual.
+export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) {
   const store = useStoreOpcional();
   const subir = store?.subirArchivo ?? null;
   const entrada = useRef(null);
   const ayudaId = useId();
-  const [enCurso, setEnCurso] = useState([]); // [{ clave, nombre, bytes }]
-  const [errores, setErrores] = useState([]);
   const [encima, setEncima] = useState(false);
-  const listos = lista(value);
-  // Lo último elegido: cada subida suma al valor más reciente, no al que
-  // había cuando empezó.
-  const vigente = useRef(listos);
-  const pendientes = useRef(0);
-  // Si el formulario se cierra con subidas en curso, lo que llegue después ya
-  // no toca el formulario que se vuelva a abrir.
-  const vivo = useRef(true);
-  const avisarOcupado = useRef(onOcupado);
-  avisarOcupado.current = onOcupado;
-  useEffect(() => {
-    vivo.current = true;
-    return () => {
-      vivo.current = false;
-      if (pendientes.current > 0) avisarOcupado.current?.(false);
-    };
-  }, []);
-  vigente.current = listos;
+  const { adjuntos: listos, subiendo: enCurso, errores } = envio;
 
   if (!subir) return null;
 
   const recibir = async (archivos) => {
     const nuevos = [...archivos];
     if (!nuevos.length) return;
-    const lugar = MAX_ADJUNTOS - vigente.current.length - enCurso.length;
+    const lugar = MAX_ADJUNTOS - listos.length - enCurso.length;
     const tomados = nuevos.slice(0, Math.max(0, lugar));
     const avisos = nuevos.length > tomados.length ? [`Se pueden entregar hasta ${MAX_ADJUNTOS} archivos por versión.`] : [];
     const grandes = tomados.filter((f) => f.size > MAX_BYTES_ADJUNTO);
     for (const f of grandes) avisos.push(`"${f.name}" pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
     const aSubir = tomados.filter((f) => f.size <= MAX_BYTES_ADJUNTO);
-    setErrores(avisos);
-    if (!aSubir.length) return;
+    if (!aSubir.length) { cambiar({ errores: avisos }); return; }
     const marcas = aSubir.map((f, i) => ({ clave: `${Date.now()}-${i}-${f.name}`, nombre: f.name, bytes: f.size }));
-    setEnCurso((c) => [...c, ...marcas]);
-    pendientes.current += marcas.length;
-    onOcupado?.(true);
+    cambiar((e) => ({ errores: avisos, subiendo: [...e.subiendo, ...marcas] }));
     const resultados = await Promise.all(aSubir.map((f) => subir(f, { proyectoId: proyecto.id, entregableId: entregable.id })));
-    if (!vivo.current) return;
     const claves = new Set(marcas.map((m) => m.clave));
-    setEnCurso((c) => c.filter((m) => !claves.has(m.clave)));
-    pendientes.current -= marcas.length;
-    if (pendientes.current <= 0) onOcupado?.(false);
     const subidos = resultados.filter((r) => r?.ok).map((r) => r.archivo);
     const fallidos = resultados.filter((r) => !r?.ok).map((r) => r?.error || 'No se pudo subir un archivo.');
-    if (fallidos.length) setErrores((e) => [...e, ...fallidos]);
-    if (subidos.length) onChange([...vigente.current, ...subidos]);
+    cambiar((e) => ({
+      subiendo: e.subiendo.filter((m) => !claves.has(m.clave)), adjuntos: [...e.adjuntos, ...subidos], errores: [...e.errores, ...fallidos],
+    }));
   };
 
-  const quitar = (id) => onChange(listos.filter((a) => a.id !== id));
+  const quitar = (id) => cambiar((e) => ({ adjuntos: e.adjuntos.filter((a) => a.id !== id) }));
 
   return (
     <div className="subir-archivos">

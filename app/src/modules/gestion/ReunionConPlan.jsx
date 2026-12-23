@@ -5,7 +5,7 @@
 // abrirla se sigue donde quedó.
 // El cronograma puede ir al lado, en su propia ventana (dueño, 23 dic): muestra
 // el proyecto del que se conversa y lo que se mueva ahí queda en esta reunión.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { PageHeader } from '../../components/ui.jsx';
 import { hoyISO, uid } from '../../lib/domain.js';
@@ -17,9 +17,15 @@ import { reunionEnCurso } from '../../lib/notas-plan/reunion.js';
 import EscribirConPlan from '../bitacora/escribir/EscribirConPlan.jsx';
 
 // `sesionId`: 'nueva' o la reunión que se retoma.
-export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial = null, alGuardar, alTerminar }) {
+export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial = null, alGuardar, alTerminar: salir }) {
   const [id] = useState(() => (sesionId === 'nueva' ? uid('reu') : sesionId));
   const sesion = useMemo(() => reunionEnCurso(data, { id, hoy: hoyISO() }), [data, id]);
+  // "Terminar" guarda antes lo que se está escribiendo. Si falta confirmar algo o
+  // no se pudo guardar, la reunión sigue abierta para verlo.
+  const escritura = useRef(null);
+  const alTerminar = useCallback((reunionId) => {
+    if (escritura.current?.pendiente()) escritura.current.guardarYTerminar(); else salir(reunionId);
+  }, [salir]);
   // El resumen y lo que hay que conversar son de la reunión de hoy; a una pasada
   // solo se le agregan notas.
   const hoy = hoyISO();
@@ -75,7 +81,7 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
           </>
         )}
       />
-      <EscribirConPlan data={data} mutate={mutate} proyectoInicial={proyectoInicial} reunion={reunion} />
+      <EscribirConPlan data={data} mutate={mutate} proyectoInicial={proyectoInicial} reunion={reunion} escritura={escritura} />
     </div>
   );
 }

@@ -56,7 +56,7 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
-import { rutaArchivos, rutaArchivosV1 } from './archivos.js';
+import { archivoDeOtroProducto, rutaArchivos, rutaArchivosV1 } from './archivos.js';
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
@@ -195,6 +195,11 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false, c
         return errorV1(403, 'equipo_cerrado', 'La app todavía no está abierta al equipo.');
       }
       if (!yo.personaId) return errorV1(403, 'no_permitida', 'Tu correo no corresponde a una persona del equipo.');
+      for (const { args } of pedidos.filter((p) => p.op === 'equipo.enviar_version')) {
+        // eslint-disable-next-line no-await-in-loop
+        const ajeno = await archivoDeOtroProducto(bucket, args);
+        if (ajeno) return errorV1(409, 'conflicto', ajeno);
+      }
     }
     // Lo del equipo se vuelve a autorizar con los datos de cada intento: si
     // coordinación reasignó el producto entre medio, el reintento se niega.

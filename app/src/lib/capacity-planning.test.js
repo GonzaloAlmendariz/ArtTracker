@@ -56,6 +56,27 @@ test('prefiere reasignar dentro del equipo y del mismo rol cuando conserva las f
   assert.match(actualizado.bitacora[0].texto, /se reasignó de Ana a Luis/);
 });
 
+test('reasignar cambia la lista de responsables, con su esfuerzo, y la sugerencia no vuelve a salir', () => {
+  const data = escenario();
+  data.responsables.push({ id: 'r-2', nombre: 'Luis', rol: 'analista' }, { id: 'r-9', nombre: 'Coordinación', rol: 'coordinacion' });
+  data.responsables[0].rol = 'analista';
+  data.proyectos[0].responsableIds = ['r-1', 'r-2'];
+  const sugerencia = analizarPlanCapacidad(data, semanas).sugerencias[0];
+  assert.equal(sugerencia.tipoAjuste, 'reasignar');
+  // Lo guardado lleva la lista, que es la que manda, y puede tener a alguien más.
+  Object.assign(data.micros.find((mi) => mi.id === sugerencia.tareaId), {
+    responsableIds: ['r-9', 'r-1'], responsableId: 'r-9', esfuerzoPorResponsable: { 'r-9': 'alto', 'r-1': 'bajo' },
+  });
+  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-07-18')(data);
+  const micro = actualizado.micros.find((mi) => mi.id === sugerencia.tareaId);
+  assert.deepEqual(micro.responsableIds, ['r-9', 'r-2']);
+  assert.equal(micro.responsableId, 'r-9');
+  assert.deepEqual(micro.esfuerzoPorResponsable, { 'r-9': 'alto', 'r-2': 'bajo' });
+  assert.match(actualizado.bitacora.at(-1).texto, /se reasignó de Ana a Luis/);
+  // Ya no es de Ana: aplicarla otra vez no cambia nada ni deja otra nota.
+  assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-07-18')(actualizado), actualizado);
+});
+
 test('no recomienda movimientos que rompen el deadline contractual', () => {
   const plan = analizarPlanCapacidad(escenario('2026-08-07'), semanas);
   assert.equal(plan.excesoTotal, 1);

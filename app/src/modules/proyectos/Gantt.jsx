@@ -61,6 +61,7 @@ import GanttDeliverableRow from './GanttDeliverableRow.jsx';
 import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
+import { ignorarRestoDelToque } from '../../lib/toque.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -1260,6 +1261,7 @@ export default function Gantt({
       const delta = Math.round((e.clientX - inicioX) / diaW);
       if (!movido) {
         // Clic limpio = inspeccionar. La edición es una acción explícita.
+        if (esDedo) ignorarRestoDelToque();
         seleccionarFila(fila, trigger);
         return;
       }

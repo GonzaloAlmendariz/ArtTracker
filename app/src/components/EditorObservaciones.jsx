@@ -130,6 +130,7 @@ export default function EditorObservaciones({ value, onChange, autoFocus = false
                     }}
                   />
                 )}
+                {o.deRonda && <small className="observaciones-de-ronda">De la ronda {o.deRonda}</small>}
               </div>
               {escrita(o) && (
                 <button type="button" className="observaciones-quitar" aria-label={`Quitar la observación ${indice + 1}`} onClick={() => quitar(indice)}>

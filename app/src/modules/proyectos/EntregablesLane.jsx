@@ -377,7 +377,7 @@ export default function EntregablesLane({
 
       {/* Lo que el equipo hace con su producto va primero: es para lo que entra. */}
       {revision?.data && edicionEntregable?.id !== entregable.id && (
-        <AccionesDelEquipo data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
+        <AccionesDelEquipo key={`${proyecto.id}:${entregable.id}`} data={revision.data} proyecto={proyecto} entregable={entregable} hoy={hoyISO()} />
       )}
 
       {/* Aprobado: la versión final va a Drive (la sube coordinación; aquí se comprueba). */}
@@ -387,6 +387,7 @@ export default function EntregablesLane({
 
       {revision && !soloLectura && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
         <PanelRevision
+          key={`${proyecto.id}:${entregable.id}`}
           data={revision.data}
           proyecto={proyecto}
           entregable={entregable}
