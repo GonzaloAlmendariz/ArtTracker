@@ -33,11 +33,12 @@ export default function InsumosCommand({
     proyecto.entregables.length && !entregablesPorCerrar ? 'Todos cerrados' : null,
   ].filter(Boolean);
   void insumosRecibidos;
+  // La franja solo aporta con algo ya cerrado (cuánto va y cuál sigue): si no
+  // hay nada cerrado, repetía el total del título y la primera fila (22 dic).
+  const sinNovedad = !entregablesCerrados;
   return (
-    // Sin insumos ni entregables, la franja solo decía «Sin entregables
-    // definidos» encima de dos tarjetas que ya lo dicen: se oculta (la clase
-    // --linea se queda porque el arreglo de la vista depende de ella).
-    <header className={`insumos-command insumos-command--linea${!proyecto.insumos.length && !proyecto.entregables.length ? ' is-vacio' : ''}`}>
+    // Oculta y no ausente: el arreglo de la vista depende de la clase --linea.
+    <header className={`insumos-command insumos-command--linea${sinNovedad ? ' is-vacio' : ''}`}>
       <p className="insumos-command-meta tnum">
         {piezas.map((pieza, indice) => <span key={indice}>{pieza}</span>)}
       </p>

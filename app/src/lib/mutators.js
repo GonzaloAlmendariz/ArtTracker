@@ -18,6 +18,7 @@ import { validarOportunidad } from './opportunity-validation.js';
 import { MAX_ENTREGAS_SERIE, nombreDeEntrega } from './serie-entregas.js';
 import { hayCiclo } from './jerarquia.js';
 import { registrarEnColeccion } from './historial-actividad.js';
+import { macroSinNadaPendiente } from './cierre-de-macro.js';
 import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
@@ -65,6 +66,24 @@ export const autorDeSesion = () => autorSesion;
 const metaHistorial = (d) => ({ autorId: autorSesion || (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
 // `nota`: motivo del cambio o reunión donde se acordó (opcional).
 const conHistorial = (d, siguiente, coleccion, id, nota = {}) => registrarEnColeccion(d, siguiente, coleccion, id, { ...metaHistorial(d), ...nota });
+// Lo mismo, y la macro acompaña a su micro: al terminar la última se cierra
+// sola, y si una se vuelve a abrir, vuelve a estar en curso.
+const cerrarMacroSinPendientes = (d, macroId) => {
+  const macro = macroId ? d.macros.find((m) => m.id === macroId) : null;
+  if (!macro || !macroSinNadaPendiente(d, macroId) || pideConfirmarInicio(d, macro)) return d;
+  return conHistorial(d, { ...d, macros: patchList(d.macros, macroId, { estado: 'hecha' }) }, 'macros', macroId);
+};
+const conHistorialYMacro = (d, siguiente, coleccion, id, nota = {}) => {
+  const x = conHistorial(d, siguiente, coleccion, id, nota);
+  if (coleccion !== 'micros') return x;
+  const antes = d.micros.find((mi) => mi.id === id);
+  const ahora = x.micros.find((mi) => mi.id === id);
+  if (!ahora?.macroId || antes?.estado === ahora.estado) return x;
+  const macro = x.macros.find((m) => m.id === ahora.macroId);
+  if (ahora.estado === 'hecha') return cerrarMacroSinPendientes(x, ahora.macroId);
+  if (antes?.estado !== 'hecha' || macro?.estado !== 'hecha' || macro.noAplica) return x;
+  return conHistorial(x, { ...x, macros: patchList(x.macros, macro.id, { estado: 'en_curso', realizacion: null }) }, 'macros', macro.id);
+};
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) return false;
@@ -1212,8 +1231,20 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   };
   // Con el producto entregado, su envío y lo que faltaba antes quedan hechos.
   // Si se reabre, el envío de coordinación vuelve a estar en curso.
-  if (!cambiaEstadoEntregable || !limpioFinal.rondas?.length) return siguiente;
-  if (patch.estado === 'entregado') return avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
+  // Quien indica que ya se envió cierra también el paso que lo lleva, aunque
+  // el producto no haya pasado por versiones (dueño, 23 dic).
+  if (!cambiaEstadoEntregable) return siguiente;
+  if (!limpioFinal.rondas?.length) {
+    const lleva = patch.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
+    if (!lleva) return siguiente;
+    return lleva.estado === 'hecha' ? cerrarMacroSinPendientes(siguiente, lleva.macroId) : updMicro(lleva.id, { estado: 'hecha' })(siguiente);
+  }
+  if (patch.estado === 'entregado') {
+    // Si su paso ya había quedado hecho con el visto bueno, lo que cierra la
+    // macro es esta entrega.
+    const entregado = avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
+    return cerrarMacroSinPendientes(entregado, entregado.micros.find((mi) => mi.id === limpioFinal.microId)?.macroId);
+  }
   const envio = actual.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
   return envio?.estado === 'hecha' && !esDeQuienElabora(envio, pasosDelProducto(d, pid, limpioFinal), limpioFinal) ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;
 };
@@ -1293,7 +1324,7 @@ function avanzarPlanDelProducto(d, proyectoId, entregableId, paso) {
   // Si el producto cuelga de un paso del equipo («Entrega final»), ese paso
   // termina aquí aunque falte enviarlo: enviar no es suyo.
   if (revision && corte < pasos.indexOf(propia) && !deCoordinacion(propia)) {
-    return conHistorial(cerrados, { ...cerrados, micros: patchList(cerrados.micros, propia.id, { estado: 'hecha' }) }, 'micros', propia.id);
+    return conHistorialYMacro(cerrados, { ...cerrados, micros: patchList(cerrados.micros, propia.id, { estado: 'hecha' }) }, 'micros', propia.id);
   }
   const sigue = pasos.slice(corte + 1).find((mi) => mi.estado !== 'hecha' && deCoordinacion(mi));
   return sigue?.estado === 'pendiente' ? marcar([sigue], 'en_curso')(cerrados) : cerrados;
@@ -1842,7 +1873,7 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
       }
       : proyecto
   ));
-  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
+  return conHistorialYMacro(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
 };
 
 // «Mover a continuación» (C2): lo interno de una cadena atrasada pasa a sus
@@ -1886,7 +1917,7 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const registro = normalizarRealizacion(realizacion, { responsablesPermitidos });
   if (!registro) return d;
 
-  return conHistorial(d, {
+  return conHistorialYMacro(d, {
     ...d,
     [coleccion]: patchList(d[coleccion], id, { estado: 'hecha', realizacion: registro }),
   }, coleccion, id);
@@ -1896,7 +1927,7 @@ export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || actual.estado !== 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
-  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
+  return conHistorialYMacro(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
 };
 
 export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {

@@ -194,7 +194,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} data-lote={item.lote?.tipo} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />

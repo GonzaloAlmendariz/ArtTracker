@@ -869,9 +869,9 @@ for (const createFieldLabelContract of [
 for (const priorityContract of [
   'data-prioritario={esSiguiente || undefined}',
   "'próximo entregable, '",
-  // Sin «·» desde F9 de docs/loops/loop-flujos.md: piezas separadas, y «Próximo»
-  // solo mientras no venció (con atraso, el atraso lo dice).
-  "const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);",
+  // En la fila, cuánto falta va en un solo renglón; «próximo» lo dice el
+  // punto de estado para lectores de pantalla (22 dic).
+  "{temporal.texto && (temporal.vencido || !cicloTexto) &&",
   // Lo que no cuelga de ninguna actividad tiene su propio grupo (1 oct).
   "seccion.sinActividad ? 'Sin actividad vinculada'",
 ]) {
@@ -946,7 +946,7 @@ for (const quietDeleteContract of [
   }
 }
 for (const rowContextContract of [
-  '.lista-nombre-editable > .lista-nombre-texto {',
+  '.lista-nombre-copia > .lista-nombre-texto {',
   '.lista-nombre-editable > .astryx-badge { flex: 0 0 auto; }',
   '.lista-nombre-editable:focus-visible {',
   '.insumos-rows > li:focus-within,',

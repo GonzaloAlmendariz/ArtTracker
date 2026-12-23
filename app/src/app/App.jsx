@@ -644,7 +644,8 @@ function Shell({ tema, onCambiarTema }) {
   const pestanasActuales = useMemo(() => (grupoActual
     ? seccionesDeGrupo(grupoActual, ajustes)
       .filter((s) => !s.soloPestana && Boolean(s.deProyecto) === Boolean(destinoActual?.deProyecto) && aplicaAlContexto(s))
-      .map((s) => ({ ...s, etiqueta: s.titulo }))
+      // En Plan › Gantt la pestaña que manda sigue siendo «Plan».
+      .map((s) => ({ ...s, etiqueta: s.titulo, activa: destinoDeSeccion(s.moduleId, s.sectionId)?.id === destinoActual?.id && destinoActual?.id === 'plan' }))
     : pestanasDeDestino(destinoActual, ajustes)), [grupoActual, destinoActual, ajustes, proyectoContexto]); // eslint-disable-line react-hooks/exhaustive-deps
   // Modos junto al título: Plan › Lista | Gantt.
   const modosElemento = useMemo(() => (destinoActual?.id === 'plan'

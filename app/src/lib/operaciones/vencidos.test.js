@@ -55,7 +55,10 @@ test('vencidos.resolver: hecha, mover y no_aplica dejan el plan al día sin borr
   ]), ctx);
   assert.equal(r.ok, true, JSON.stringify(r));
   const despues = listarVencidos(r.datos, { hoy: HOY });
-  assert.equal(despues.total, antes.total - 3);
+  // Las tres resueltas y las macros que se quedaron sin nada pendiente.
+  const cerradasSolas = antes.items.filter((i) => i.tipo === 'macro' && !libres.includes(i)
+    && r.datos.macros.find((m) => m.id === i.id).estado === 'hecha').length;
+  assert.equal(despues.total, antes.total - 3 - cerradasSolas);
   const col = (i) => (i.tipo === 'micro' ? 'micros' : 'macros');
   const de = (i) => r.datos[col(i)].find((a) => a.id === i.id);
   assert.equal(de(libres[0]).estado, 'hecha');
