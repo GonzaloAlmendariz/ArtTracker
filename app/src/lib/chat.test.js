@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  agruparCanales, claveDeMensaje, conciliarMensajes, mensajeProvisional, mezclarMensajes, nombreDeAutor, quitarMensaje, totalNoLeidos,
+  agruparCanales, claveDeMensaje, conPendientes, mensajeProvisional, mezclarMensajes, nombreDeAutor, totalNoLeidos,
 } from './chat.js';
 
 test('mezclar une por id, el borrado reemplaza y ordena por fecha', () => {
@@ -80,59 +80,19 @@ test('aviso del riel: urgentes en su grupo y, en el chat, los no leídos', async
   assert.equal(cifraDeAviso(7), '7');
 });
 
-test('el mensaje provisional se reemplaza por el del servidor con la misma clave', () => {
+test('el mensaje provisional cede su lugar al del servidor con la misma clave', () => {
   const yo = { personaId: 'p1', nombre: 'Ana' };
   const previo = [{ id: 'a', canal: 'c', en: '2026-12-18T01:00:00.000Z', autorId: 'p2', texto: 'hola' }];
-  const local = mensajeProvisional({ canal: 'c', texto: 'qué tal ', yo, marca: 'nota', ahora: new Date('2026-12-18T02:00:00Z') });
+  const local = mensajeProvisional({ canal: 'c', texto: 'ok', yo, marca: 'nota', ahora: new Date('2026-12-18T02:00:00Z') });
   assert.equal(local.provisional, true);
   assert.equal(local.marca, 'nota');
-  const conLocal = conciliarMensajes(previo, [local]);
-  assert.equal(conLocal.length, 2);
-  const real = { id: 'srv-1', canal: 'c', en: '2026-12-18T02:00:01.000Z', autorId: 'p1', texto: 'qué tal' };
-  const final = conciliarMensajes(conLocal, [real]);
-  assert.equal(final.length, 2);
-  assert.equal(final[1].id, 'srv-1');
-  assert.equal(claveDeMensaje(final[1]), local.id);
-  assert.equal(final[1].provisional, undefined);
-  // Llega otra vez (respuesta del envío después del canal en vivo): no duplica y conserva la clave.
-  const otraVez = conciliarMensajes(final, [real]);
-  assert.equal(otraVez.length, 2);
-  assert.equal(claveDeMensaje(otraVez[1]), local.id);
-  // Un mensaje de otra persona no ocupa el lugar del provisional.
-  const ajeno = conciliarMensajes(conLocal, [{ ...real, id: 'srv-2', autorId: 'p2' }]);
-  assert.equal(ajeno.length, 3);
-  assert.equal(quitarMensaje(conLocal, local.id).length, 1);
-});
-
-test('una reacción o un borrado conservan la clave del mensaje que fue provisional', () => {
-  const lista = [{ id: 'srv-1', claveLocal: 'local-1', canal: 'c', en: '2026-12-18T02:00:00.000Z', texto: 'hola' }];
-  const conReaccion = mezclarMensajes(lista, [{ id: 'srv-1', canal: 'c', en: '2026-12-18T02:00:00.000Z', texto: 'hola', reacciones: [{ emoji: '👍' }] }]);
-  assert.equal(conReaccion[0].claveLocal, 'local-1');
-  assert.equal(conReaccion[0].reacciones.length, 1);
-});
-
-test('si una recarga trajo el mensaje real antes que la respuesta del envío, el provisional se quita igual', () => {
-  const yo = { personaId: 'p1', nombre: 'Ana' };
-  const local = mensajeProvisional({ canal: 'c', texto: 'hola', yo, ahora: new Date('2026-12-18T02:00:00Z') });
-  const real = { id: 'srv-9', canal: 'c', en: '2026-12-18T02:00:01.000Z', autorId: 'p1', texto: 'hola' };
-  // La recarga concilia: el provisional ya cede su lugar.
-  const recargada = conciliarMensajes([local], [real]);
-  assert.equal(recargada.length, 1);
-  // Aunque la recarga hubiera mezclado sin conciliar, la respuesta con deId lo quita.
-  const mezclada = mezclarMensajes([local], [real]);
-  assert.equal(mezclada.length, 2);
-  const final = conciliarMensajes(mezclada, [real], { deId: local.id });
-  assert.equal(final.length, 1);
-  assert.equal(claveDeMensaje(final[0]), local.id);
-});
-
-test('un mensaje viejo con el mismo texto no ocupa el lugar del provisional', () => {
-  const yo = { personaId: 'p1', nombre: 'Ana' };
-  const local = mensajeProvisional({ canal: 'c', texto: 'ok', yo, ahora: new Date('2026-12-18T02:00:00Z') });
-  const viejo = { id: 'srv-1', canal: 'c', en: '2026-12-17T10:00:00.000Z', autorId: 'p1', texto: 'ok' };
-  assert.equal(conciliarMensajes([local], [viejo]).length, 2);
-  // Y uno que ya estaba en la lista tampoco.
-  assert.equal(conciliarMensajes([viejo, local], [{ ...viejo, en: '2026-12-18T02:00:00.000Z' }]).length, 2);
+  assert.equal(conPendientes(previo, [local]).length, 2);
+  const real = { id: 'srv-1', envio: local.id, canal: 'c', en: '2026-12-18T02:00:01.000Z', autorId: 'p1', texto: 'ok' };
+  const final = conPendientes(mezclarMensajes(previo, [real]), [local]);
+  assert.deepEqual(final.map((m) => m.id), ['a', 'srv-1']);
+  assert.equal(claveDeMensaje(final[1]), claveDeMensaje(local));
+  // Otro mensaje con el mismo texto no ocupa el lugar del que falta enviar.
+  assert.equal(conPendientes([...previo, { ...real, envio: 'otra-clave' }], [local]).length, 3);
 });
 
 test('lo que no se había leído: el primero de otras personas, contando desde el final', async () => {

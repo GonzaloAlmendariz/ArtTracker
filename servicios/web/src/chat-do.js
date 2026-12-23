@@ -74,6 +74,7 @@ const comoMensaje = (f, original = null, reacciones = [], confirmaciones = []) =
   ...(f.autor_id ? { autorId: f.autor_id } : {}),
   ...(f.autor_nombre ? { autorNombre: f.autor_nombre } : {}),
   texto: f.borrado_en ? '' : f.texto,
+  ...(f.envio ? { envio: f.envio } : {}),
   ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
   ...(f.urgente && !f.borrado_en ? { urgente: true } : {}),
   ...(f.marca && !f.borrado_en ? { marca: f.marca } : {}),
@@ -83,6 +84,11 @@ const comoMensaje = (f, original = null, reacciones = [], confirmaciones = []) =
   ...(reacciones.length && !f.borrado_en ? { reacciones } : {}),
   ...(f.recordatorio && !f.borrado_en && conConfirmaciones(f, confirmaciones) ? { recordatorio: conConfirmaciones(f, confirmaciones) } : {}),
 });
+
+// La clave de un envío: la escribe la app, así que se revisa su forma.
+const envioValido = (v) => typeof v === 'string' && /^[\w-]{8,80}$/.test(v);
+const ENVIO_EN_CURSO_MS = 60_000;
+const ENVIO_GUARDADO_MS = 7 * 24 * 60 * 60 * 1000;
 
 // El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
 export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => crypto.randomUUID() } = {}) {
@@ -103,6 +109,12 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   // «/recordar»: a quién y qué (JSON) y el último día en que se volvió a recordar.
   if (!columnas.has('recordatorio')) sql.exec('ALTER TABLE mensajes ADD COLUMN recordatorio TEXT');
   if (!columnas.has('recordado')) sql.exec('ALTER TABLE mensajes ADD COLUMN recordado TEXT');
+  // La clave que la app le pone a cada mensaje al enviarlo: si el envío se repite
+  // porque se perdió la respuesta, no se guarda dos veces.
+  if (!columnas.has('envio')) sql.exec('ALTER TABLE mensajes ADD COLUMN envio TEXT');
+  sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS mensajes_envio ON mensajes (autor_clave, envio) WHERE envio IS NOT NULL');
+  // Lo que se guarda antes que su mensaje (el pendiente de «/tarea»), por la misma clave.
+  sql.exec('CREATE TABLE IF NOT EXISTS envios (autor TEXT NOT NULL, envio TEXT NOT NULL, en INTEGER NOT NULL, pieza TEXT, PRIMARY KEY (autor, envio))');
   sql.exec('CREATE TABLE IF NOT EXISTS confirmaciones (mensaje TEXT NOT NULL, persona TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (mensaje, persona))');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
@@ -112,6 +124,9 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
+  const filaDeEnvio = (autorClave, envio) => (envioValido(envio)
+    ? sql.exec('SELECT * FROM mensajes WHERE autor_clave = ? AND envio = ?', autorClave, envio).toArray()[0] ?? null
+    : null);
   const reaccionesDe = (id) => agruparReacciones(sql.exec('SELECT emoji, clave, en FROM reacciones WHERE mensaje = ?', id).toArray());
   const confirmacionesDe = (f) => (f.recordatorio ? sql.exec('SELECT persona, en FROM confirmaciones WHERE mensaje = ?', f.id).toArray() : []);
   const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id), confirmacionesDe(f));
@@ -121,12 +136,16 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
     // `marca` (lib/chat-marcas.js) da el tono; «urgente» además cuenta aparte.
     // `respondeA` es el id de un mensaje del mismo canal que no esté borrado.
     // `recordatorio` (lib/chat-recordar.js): a quién se le recuerda y qué.
-    publicar({ canal, autor, texto, respondeA = null, urgente = false, marca = null, aviso = false, recordatorio = null }) {
+    // `envio` es la clave que puso la app: si ya se guardó, devuelve ese mensaje
+    // con `repetido` y no agrega otro.
+    publicar({ canal, autor, texto, respondeA = null, urgente = false, marca = null, aviso = false, recordatorio = null, envio = null }) {
       if (!canalValido(canal)) return { error: 'canal' };
       const limpio = textoLimpio(texto);
       if (!limpio) return { error: 'vacio' };
       if (limpio.length > MAX_TEXTO_CHAT) return { error: 'largo' };
       if (!autor?.clave) return { error: 'autor' };
+      const previo = filaDeEnvio(autor.clave, envio);
+      if (previo) return { mensaje: mensajeDe(previo), repetido: true };
       const recuerda = recordatorio == null ? null : recordatorioValido(recordatorio);
       if (recordatorio != null && !recuerda) return { error: 'recordatorio' };
       if (respondeA != null) {
@@ -137,8 +156,8 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const en = ahora();
       const tono = esMarca(marca) ? marca : urgente === true ? 'urgente' : null;
       sql.exec(
-        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente, aviso, marca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, tono === 'urgente' ? 1 : null, aviso === true ? 1 : null, tono,
+        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto, responde_a, urgente, aviso, marca, envio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio, respondeA ?? null, tono === 'urgente' ? 1 : null, aviso === true ? 1 : null, tono, envioValido(envio) ? envio : null,
       );
       if (recuerda) sql.exec('UPDATE mensajes SET recordatorio = ? WHERE id = ?', JSON.stringify(recuerda), id);
       for (const persona of miembrosDeDirecto(canal) ?? []) {
@@ -148,6 +167,28 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       // sale al guardar fuera del chat y no debe dar por leído lo anterior.
       if (!aviso) sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
       return { mensaje: mensajeDe(fila(id)) };
+    },
+    // Antes de guardar algo que después lleva su mensaje: { mensaje } si ese envío
+    // ya terminó, { pieza } si solo faltó publicarlo, { error } si otro pedido
+    // igual está en curso, o { ok } y queda apartado.
+    apartarEnvio({ autorClave, envio }) {
+      if (!envioValido(envio)) return { ok: true };
+      const hecho = filaDeEnvio(autorClave, envio);
+      if (hecho) return { mensaje: mensajeDe(hecho) };
+      const t = ahora();
+      const previo = sql.exec('SELECT * FROM envios WHERE autor = ? AND envio = ?', autorClave, envio).toArray()[0];
+      if (previo?.pieza) return { pieza: previo.pieza };
+      if (previo && t - previo.en < ENVIO_EN_CURSO_MS) return { error: 'en_curso' };
+      sql.exec('DELETE FROM envios WHERE en < ?', t - ENVIO_GUARDADO_MS);
+      sql.exec('INSERT OR REPLACE INTO envios (autor, envio, en, pieza) VALUES (?, ?, ?, NULL)', autorClave, envio, t);
+      return { ok: true };
+    },
+    // Con `pieza`, lo guardado que falta publicar; sin ella, el envío se suelta.
+    anotarEnvio({ autorClave, envio, pieza = null }) {
+      if (!envioValido(envio)) return { ok: true };
+      if (pieza) sql.exec('UPDATE envios SET pieza = ? WHERE autor = ? AND envio = ?', pieza, autorClave, envio);
+      else sql.exec('DELETE FROM envios WHERE autor = ? AND envio = ?', autorClave, envio);
+      return { ok: true };
     },
     // Los últimos `limite` mensajes del canal antes de `antes` (ISO), del más antiguo al más reciente.
     listar({ canal, antes = null, limite = 50 }) {
@@ -175,6 +216,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('DELETE FROM confirmaciones');
       sql.exec('DELETE FROM lecturas');
       sql.exec('DELETE FROM directos');
+      sql.exec('DELETE FROM envios');
       sql.exec('DELETE FROM mensajes');
       return { ok: true, mensajes };
     },
@@ -363,6 +405,8 @@ export class ChatArtTracker {
     }
     const { op, ...args } = await request.json();
     const r = op === 'publicar' ? this.nucleo.publicar(args)
+      : op === 'apartarEnvio' ? this.nucleo.apartarEnvio(args)
+      : op === 'anotarEnvio' ? this.nucleo.anotarEnvio(args)
       : op === 'listar' ? this.nucleo.listar(args)
       : op === 'borrar' ? this.nucleo.borrar(args)
       : op === 'leido' ? this.nucleo.leido(args)
@@ -381,7 +425,7 @@ export class ChatArtTracker {
       : op === 'vaciar' ? this.nucleo.vaciar()
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
-    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar' || op === 'confirmar') && r.mensaje) {
+    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar' || op === 'confirmar') && r.mensaje && !r.repetido) {
       this.repartir({ tipo: op === 'publicar' ? 'mensaje' : op === 'borrar' ? 'borrado' : 'cambio', mensaje: r.mensaje });
     }
     return Response.json({ r });

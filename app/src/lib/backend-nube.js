@@ -469,7 +469,7 @@ export function crearBackendNube({
           });
           const r = await respuesta.json().catch(() => ({}));
           if (respuesta.ok && r?.ok !== false) return { ok: true, ...r };
-          return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo hablar con el chat.' };
+          return { ok: false, estado: respuesta.status, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo hablar con el chat.' };
         } catch {
           return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
         }
@@ -479,9 +479,10 @@ export function crearBackendNube({
         const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
         return this.pedir(`/api/chat/mensajes?${q}`);
       },
-      // opciones: { respondeA: id del mensaje citado, urgente: true, marca }.
-      enviar(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
-        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
+      // opciones: { respondeA: id del mensaje citado, urgente: true, marca, envio }.
+      // `envio` es la clave del mensaje: repetido, el servidor no lo guarda otra vez.
+      enviar(canal, texto, { respondeA = null, urgente = false, marca = null, envio = null } = {}) {
+        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
       // Pone o quita tu reacción (un emoji) en un mensaje.
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
@@ -502,14 +503,14 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
-      async tarea(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
-        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
+      async tarea(canal, texto, { respondeA = null, urgente = false, marca = null, envio = null } = {}) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
       // «/recordar»: avisa a las personas nombradas; «Confirmo» de quien lo recibe.
-      recordar(canal, texto, { respondeA = null, marca = null } = {}) {
-        return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}) } });
+      recordar(canal, texto, { respondeA = null, marca = null, envio = null } = {}) {
+        return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
       confirmar(mensajeId) { return this.pedir('/api/chat/confirmar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
