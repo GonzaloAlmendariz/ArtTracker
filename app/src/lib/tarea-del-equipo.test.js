@@ -55,6 +55,14 @@ test('Mi día: el borrador de hoy lleva Entregar y sus pasos', () => {
   assert.equal(lista.find((x) => x.nombre === 'Libro de códigos').entregar, false);
 });
 
+test('Mi día: si el borrador se llama igual que su producto, queda una fila con Entregar y sus pasos', () => {
+  const lista = filas(datos({ producto: { nombre: 'Borrador', fecha: HOY } })).filter((x) => x.nombre === 'Borrador');
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].entregar, true);
+  assert.equal(lista[0].tarea, 'micro:borrador');
+  assert.equal(lista[0].pasos.total, 2);
+});
+
 test('Mi día: tras el visto bueno no queda nada del producto ni de su macro, aunque falte enviarlo', () => {
   const d = datos({
     producto: { estado: 'aprobado', fecha: '2026-12-22', rondas: [{ enviadoPor: 'ana', enviadoEn: '2026-12-21T15:00:00.000Z', cerradaEn: '2026-12-22T15:00:00.000Z', resultado: 'visto_bueno' }] },

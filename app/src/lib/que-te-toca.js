@@ -418,9 +418,6 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     if (!fecha || fecha <= hoy) return 'hoy';
     return fecha <= finSemana ? 'semana' : 'despues';
   };
-  // El borrador que toca ya lleva «Entregar»: su producto, que vence después,
-  // no repite el botón.
-  const desdeSuTarea = new Set(espacio.cronograma.filter((a) => a.entrega && !a.espera).map((a) => a.entrega.id));
   for (const x of espacio.productos) {
     // Lo que espera revisión ya no está en sus manos hasta que vuelva.
     if (x.estado.tono === 'revision') continue;
@@ -436,31 +433,43 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     grupos[grupo].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: aviso?.dias === 0 ? aviso.corto : x.estado.texto, tono: x.estado.tono,
-      entregar: grupo !== 'despues' && !desdeSuTarea.has(x.id), rutaEntregar: x.ruta, urgente: Boolean(aviso && aviso.dias <= 0),
+      entregar: grupo !== 'despues', rutaEntregar: x.ruta, urgente: Boolean(aviso && aviso.dias <= 0),
     });
   }
   // Una actividad que se llama igual que un producto del mismo proyecto (la
   // serie de reportes, por ejemplo) es el mismo trabajo: se ve una vez.
-  const nombreProducto = new Set(Object.values(grupos).flat().map((x) => `${x.proyectoId}|${String(x.nombre).trim().toLowerCase()}`));
+  const claveNombre = (x) => `${x.proyectoId}|${String(x.nombre).trim().toLowerCase()}`;
+  const porNombre = new Map(Object.values(grupos).flat().map((x) => [claveNombre(x), x]));
+  const desdeSuTarea = new Set();
   for (const a of espacio.cronograma) {
     // Lo que espera a otra persona no está en sus manos ni es atraso suyo.
     if (a.espera) continue;
-    if (nombreProducto.has(`${a.proyectoId}|${String(a.nombre).trim().toLowerCase()}`)) continue;
+    const mismo = porNombre.get(claveNombre(a));
+    if (mismo) {
+      // La fila que queda conserva los pasos por marcar; lo devuelto abre
+      // su producto, donde están las observaciones.
+      if (a.pasos?.total > 0 && !mismo.tarea && mismo.tono !== 'espera') Object.assign(mismo, { tarea: a.clave, pasos: a.pasos });
+      continue;
+    }
     // Lo en curso que termina hoy es de hoy; si termina después, va en
     // «En curso». Lo que empieza, va por su inicio.
     const grupo = a.atraso ? 'atrasado'
       : a.enCurso ? (a.fin <= hoy ? 'hoy' : 'curso')
         : grupoDe(a.inicio ?? a.fin, false);
+    const entregar = Boolean(a.entrega) && grupo !== 'despues' && (a.atraso || a.enCurso || grupo === 'semana');
+    if (entregar) desdeSuTarea.add(`producto:${a.entrega.id}`);
     grupos[grupo].push({
       clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta,
       orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
       tarea: a.clave, pasos: a.pasos,
-      entregar: Boolean(a.entrega) && grupo !== 'despues' && (a.atraso || a.enCurso || grupo === 'semana'),
+      entregar,
       rutaEntregar: a.entrega ? rutaProducto(a.proyectoId, a.entrega.id) : null,
       urgente: Boolean(a.entrega) && a.fin <= hoy,
     });
   }
+  // Si el borrador a la vista ya lleva «Entregar», su producto no repite el botón.
+  for (const fila of Object.values(grupos).flat()) if (desdeSuTarea.has(fila.clave)) fila.entregar = false;
   for (const id of Object.keys(grupos)) grupos[id].sort((x, y) => String(x.orden).localeCompare(String(y.orden)));
   const enRevision = espacio.productos.filter((x) => x.estado.tono === 'revision').length;
   const total = Object.values(grupos).reduce((n, g) => n + g.length, 0);
