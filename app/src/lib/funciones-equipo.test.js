@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { cambioDeshacible } from './deshacer.js';
 import { candidatosDeFuncion, cambiarFunciones, tableroFunciones } from './funciones-equipo.js';
 
 const base = () => ({
@@ -52,4 +53,18 @@ test('sin cambios no se guarda nada', () => {
   const d = base();
   const antes = d.proyectos[0].asignaciones;
   assert.equal(cambiarFunciones({ proyectoId: 'p1', fecha: '2026-12-23', antes, despues: [...antes] })(d), d);
+});
+
+test('deshacer quita la función aunque el proyecto haya cambiado de nombre después', () => {
+  const inicial = base();
+  const antes = inicial.proyectos[0].asignaciones;
+  const despues = [...antes, { responsabilidad: 'campo', responsableId: 'c' }];
+  const cambio = (a, b) => cambiarFunciones({ proyectoId: 'p1', fecha: '2026-12-23', antes: a, despues: b });
+  const { aplicar, deshacer } = cambioDeshacible(cambio(antes, despues), { siCambioDespues: cambio(despues, antes) });
+  const guardado = aplicar(inicial);
+  const renombrado = { ...guardado, proyectos: guardado.proyectos.map((p) => (p.id === 'p1' ? { ...p, nombre: 'Otro' } : p)) };
+  const final = deshacer(renombrado);
+  assert.equal(final.proyectos[0].nombre, 'Otro');
+  assert.equal(final.proyectos[0].asignaciones.some((x) => x.responsabilidad === 'campo'), false);
+  assert.match(final.historialSistema.at(-1).texto, /Retirada: Campo, Caro/);
 });

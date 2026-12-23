@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { colorPintado } from '../lib/colorProyecto.js';
-import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { asignacionesDe, hoyISO, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO } from '../lib/domain.js';
 import {
   cambiarFunciones, candidatosDeFuncion, claveFuncion, DETALLE_FUNCION, FUNCIONES_CON_HERRAMIENTA, herramientaLimpia,
@@ -55,7 +54,9 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
         toast,
         mutate,
         cambio: cambiarFunciones({ proyectoId: proyecto.id, antes, despues: borrador, fecha: hoyISO() }),
-        colecciones: COLECCIONES_OPERACION,
+        // Si el proyecto cambió después de guardar, deshacer revierte solo las
+        // funciones y conserva lo demás.
+        siCambioDespues: cambiarFunciones({ proyectoId: proyecto.id, antes: borrador, despues: antes, fecha: hoyISO() }),
         mensaje: `Funciones de ${proyecto.nombre} guardadas`,
         uniqueID: 'funciones-proyecto',
       });
