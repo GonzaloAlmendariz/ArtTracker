@@ -18,6 +18,7 @@ import { validarOportunidad } from './opportunity-validation.js';
 import { MAX_ENTREGAS_SERIE, nombreDeEntrega } from './serie-entregas.js';
 import { hayCiclo } from './jerarquia.js';
 import { registrarEnColeccion } from './historial-actividad.js';
+import { macroSinNadaPendiente } from './cierre-de-macro.js';
 import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
@@ -65,6 +66,21 @@ export const autorDeSesion = () => autorSesion;
 const metaHistorial = (d) => ({ autorId: autorSesion || (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
 // `nota`: motivo del cambio o reunión donde se acordó (opcional).
 const conHistorial = (d, siguiente, coleccion, id, nota = {}) => registrarEnColeccion(d, siguiente, coleccion, id, { ...metaHistorial(d), ...nota });
+// Lo mismo, y la macro acompaña a su micro: al terminar la última se cierra
+// sola, y si una se vuelve a abrir, vuelve a estar en curso.
+const conHistorialYMacro = (d, siguiente, coleccion, id, nota = {}) => {
+  const x = conHistorial(d, siguiente, coleccion, id, nota);
+  if (coleccion !== 'micros') return x;
+  const antes = d.micros.find((mi) => mi.id === id);
+  const ahora = x.micros.find((mi) => mi.id === id);
+  if (!ahora?.macroId || antes?.estado === ahora.estado) return x;
+  const macro = x.macros.find((m) => m.id === ahora.macroId);
+  const estado = ahora.estado === 'hecha'
+    ? (macroSinNadaPendiente(x, ahora.macroId) ? 'hecha' : null)
+    : (antes?.estado === 'hecha' && macro?.estado === 'hecha' && !macro.noAplica ? 'en_curso' : null);
+  if (!estado || (estado === 'hecha' && pideConfirmarInicio(x, macro))) return x;
+  return conHistorial(x, { ...x, macros: patchList(x.macros, macro.id, estado === 'hecha' ? { estado } : { estado, realizacion: null }) }, 'macros', macro.id);
+};
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) return false;
@@ -1293,7 +1309,7 @@ function avanzarPlanDelProducto(d, proyectoId, entregableId, paso) {
   // Si el producto cuelga de un paso del equipo («Entrega final»), ese paso
   // termina aquí aunque falte enviarlo: enviar no es suyo.
   if (revision && corte < pasos.indexOf(propia) && !deCoordinacion(propia)) {
-    return conHistorial(cerrados, { ...cerrados, micros: patchList(cerrados.micros, propia.id, { estado: 'hecha' }) }, 'micros', propia.id);
+    return conHistorialYMacro(cerrados, { ...cerrados, micros: patchList(cerrados.micros, propia.id, { estado: 'hecha' }) }, 'micros', propia.id);
   }
   const sigue = pasos.slice(corte + 1).find((mi) => mi.estado !== 'hecha' && deCoordinacion(mi));
   return sigue?.estado === 'pendiente' ? marcar([sigue], 'en_curso')(cerrados) : cerrados;
@@ -1842,7 +1858,7 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
       }
       : proyecto
   ));
-  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
+  return conHistorialYMacro(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
 };
 
 // «Mover a continuación» (C2): lo interno de una cadena atrasada pasa a sus
@@ -1886,7 +1902,7 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const registro = normalizarRealizacion(realizacion, { responsablesPermitidos });
   if (!registro) return d;
 
-  return conHistorial(d, {
+  return conHistorialYMacro(d, {
     ...d,
     [coleccion]: patchList(d[coleccion], id, { estado: 'hecha', realizacion: registro }),
   }, coleccion, id);
@@ -1896,7 +1912,7 @@ export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || actual.estado !== 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
-  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
+  return conHistorialYMacro(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
 };
 
 export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {

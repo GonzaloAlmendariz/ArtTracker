@@ -86,6 +86,21 @@ test('urgenciasDeHoy: una micro vencida va a Atrasado con lote', () => {
   assert.deepEqual(piloto.lote, { tipo: 'micro', id: 'mi1', inicio: null, entregablesPendientes: 0 });
 });
 
+test('un producto aprobado y sin enviar sale una sola vez en Hoy, no también como paso y como macro', () => {
+  const hoy = '2026-12-23';
+  const micro = (id, nombre, estado) => ({ id, nombre, proyectoId: 'p1', macroId: 'm1', fecha: '2026-12-22', dias: 1, estado, responsableIds: ['yo'] });
+  const data = {
+    proyectos: [proyecto([{ id: 'e1', nombre: 'Base limpia', fecha: '2026-12-22', estado: 'aprobado', microId: 'mi2', responsableIds: ['ana'], rondas: [{ enviadoPor: 'ana', enviadoEn: '2026-12-22T15:00:00.000Z', cerradaEn: '2026-12-22T18:00:00.000Z', resultado: 'visto_bueno' }] }])],
+    macros: [{ id: 'm1', nombre: 'Primer producto', proyectoId: 'p1', inicio: '2026-12-18', fin: '2026-12-22', estado: 'pendiente' }],
+    micros: [micro('mi1', 'Revisión', 'hecha'), micro('mi2', 'Envío', 'en_curso')],
+    responsables: [{ id: 'ana', nombre: 'Ana' }, { id: 'yo', nombre: 'Yo' }], eventos: [],
+  };
+  assert.deepEqual(urgenciasDeHoy(data, hoy).grupos.atrasado.map((i) => i.titulo), ['Base limpia']);
+  // Sin nada abierto a la vista, la macro vencida sí se dice.
+  const sola = { ...data, proyectos: [proyecto([])], micros: [] };
+  assert.deepEqual(urgenciasDeHoy(sola, hoy).grupos.atrasado.map((i) => i.titulo), ['Primer producto']);
+});
+
 test('pedidosRapidos: un toque cierra la fila según lo que es', () => {
   const entregable = { grupo: 'atrasado', lote: { tipo: 'entregable', proyectoId: 'p1', entregableId: 'e1' } };
   assert.equal(textoRapido(entregable), 'Entregado');

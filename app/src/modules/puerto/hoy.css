@@ -176,6 +176,10 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 2; }
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 1 / -1; }
+  /* «Entregado» es más ancho que «Hecho» y tapaba el atraso: ahí el atraso
+     va en su renglón, encima de quién y del botón. */
+  .hoy-li-rapido.hoy-li-marcable[data-lote="entregable"] > .hoy-fila:has(> .hoy-fila-quien:not(:empty)) > .estado.hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; max-width: 100%; margin-block-start: var(--space-1); }
+  .hoy-li-rapido.hoy-li-marcable[data-lote="entregable"] > .hoy-fila:has(> .estado.hoy-fila-plazo) > .hoy-fila-quien { grid-row: 3; }
   /* Sin acciones (solo lectura) también van uno al lado del otro. */
   .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 3; }
   .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }

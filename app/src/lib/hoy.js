@@ -126,9 +126,17 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   }
   // El paso «Revisión» del plan es este mismo trabajo: no se lista dos veces.
   const yaEnRevision = new Set();
+  // Actividades cuyo producto o paso ya está en la lista: es el mismo trabajo.
+  const yaALaVista = new Set();
+  const macroDeMicro = new Map(lista(data?.micros).map((mi) => [mi.id, mi.macroId]));
+  const productoALaVista = (e) => {
+    const macroId = e.macroId ?? macroDeMicro.get(e.microId);
+    if (macroId) yaALaVista.add(`macro:${macroId}`);
+  };
   for (const item of [...bandeja.esperando, ...bandeja.revisando]) {
     const paso = pasoDeRevision(pasosDelProducto(data, item.proyecto.id, item.entregable), item.entregable);
     if (paso) yaEnRevision.add(paso.id);
+    productoALaVista(item.entregable);
     const atraso = item.entregable.fecha && item.entregable.fecha < hoy ? diffDays(item.entregable.fecha, hoy) : 0;
     poner('hoy', {
       clave: `entregable:${item.id}`, tipo: 'revision', proyectoId: item.proyecto.id,
@@ -155,6 +163,11 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
 
   // 3. Entregas al cliente (las que ya están en revisión salieron arriba).
   for (const item of entregasDeLaSemana(data, hoy)) {
+    if (item.fecha <= hoy) {
+      productoALaVista(item.entregable);
+      // Con versiones enviadas, «Entregado» también cierra el paso que lo lleva.
+      if (item.entregable.microId && item.entregable.rondas?.length) yaALaVista.add(`micro:${item.entregable.microId}`);
+    }
     poner(grupoPorFecha(item.fecha, hoy, limite), {
       clave: `entregable:${item.id}`, tipo: 'entregable', proyectoId: item.proyecto.id,
       titulo: item.nombre, detalle: enQueVa(item.entregable, hoy), fecha: item.fecha,
@@ -169,10 +182,13 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
 
   // 4. Actividades del plan: micros vencidas, de hoy o que cierran esta
   //    semana, y macros vencidas. Lo que espera a otro ya salió como espera.
+  //    Una macro vencida no se repite si lo que le falta ya está en la lista
+  //    (dueño, 23 dic: la misma entrega salía dos y tres veces).
   const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
   for (const [kind, coleccion] of [['micro', data?.micros], ['macro', data?.macros]]) {
     for (const a of lista(coleccion)) {
-      if (!operativos.has(a.proyectoId) || a.estado === 'hecha' || esperaActiva(a) || yaEnRevision.has(a.id)) continue;
+      if (!operativos.has(a.proyectoId) || a.estado === 'hecha' || esperaActiva(a) || yaEnRevision.has(a.id)
+        || yaALaVista.has(`${kind}:${a.id}`)) continue;
       const { inicio, fin } = kind === 'micro' && a.fecha ? rangoMicro(a) : { inicio: a.inicio, fin: a.fin };
       if (!fin) continue;
       let grupo = null;
@@ -180,6 +196,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       else if (kind === 'micro' && inicio <= hoy && hoy <= fin) grupo = 'hoy';
       else if (kind === 'micro' && inicio <= limite) grupo = 'semana';
       if (!grupo) continue;
+      if (kind === 'micro' && a.macroId && grupo !== 'semana') yaALaVista.add(`macro:${a.macroId}`);
       const dias = fin < hoy ? diffDays(fin, hoy) : 0;
       const madre = kind === 'micro' ? macros.get(a.macroId) : null;
       poner(grupo, {
