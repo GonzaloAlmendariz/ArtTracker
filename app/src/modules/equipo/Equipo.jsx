@@ -11,6 +11,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
 import ModosCarga from '../../components/ModosCarga.jsx';
 import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { partesDe } from '../../lib/carga-semanas.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
   contar, correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
@@ -125,6 +126,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     return new Map(responsablesMedibles(datosOperativos).map((persona) => [persona.id, {
       dias: dias?.get(persona.id)?.dias ?? 0,
       capacidad: capacidadDisponibleDias(data, persona.id, semana),
+      partes: partesDe(dias?.get(persona.id)?.porProyecto, data.proyectos).sort((a, b) => b.dias - a.dias),
     }]));
   }, [datosOperativos, data]);
   const semanal = useMemo(() => resumenCarga(

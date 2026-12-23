@@ -379,5 +379,5 @@ diciembre de 2026: se aplanan, y el vidrio queda para lo que flota.
 ### Equipo: las mismas piezas en sus tres vistas
 
 Personas, Carga y Funciones nombran a la gente con `modules/equipo/piezas-equipo.jsx`:
-`QuienEs` (cara, nombre y cargo; tocarla abre su ficha), `MedidorDias` ("2 de 5 días";
-lo que no cabe, en rojo) y `CabezaGrupo`. La ruta de una ficha es `rutaPersona(id)`.
+`QuienEs` (cara, nombre y cargo; tocarla abre su ficha), `MedidorDias` ("2 de 5 días"
+con la barra `MedidorCarga`) y `CabezaGrupo`. La ruta de una ficha es `rutaPersona(id)`.

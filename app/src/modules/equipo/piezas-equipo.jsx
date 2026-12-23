@@ -2,6 +2,7 @@
 // gente, su semana y su grupo con las mismas piezas, para leerse como un solo
 // lugar. Tocar a alguien abre su ficha desde cualquiera de las tres.
 import { useIrA } from '../../app/ir-a.jsx';
+import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { ROL_LABEL } from '../../lib/domain.js';
 import { rutaPersona } from '../../lib/que-te-toca.js';
@@ -33,21 +34,17 @@ export function QuienEs({ persona, esYo = false, detalle, fijo = false, classNam
   );
 }
 
-// "2 de 5 días" con su barra; sin nada, "Libre"; pasado de lo que cabe, la barra
-// entera es lo que tiene y lo que no cabe en la semana va en rojo.
-export function MedidorDias({ dias, capacidad, className = '', ...resto }) {
+// "2 de 5 días" con su barra por proyecto, la misma de Carga; sin nada, "Libre".
+// La línea roja marca hasta dónde cabe.
+export function MedidorDias({ dias, capacidad, partes, className = '', ...resto }) {
   const sobra = Math.round((dias - capacidad) * 10) / 10;
-  const entera = Math.max(dias, capacidad) || 1;
   return (
     <span className={`medidor-dias tnum ${className}`.trim()} data-sobre={sobra > 0 ? '' : undefined} {...resto}>
       <span className="medidor-dias-cifra">
         {dias > 0 ? <><strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días</> : <strong>Libre</strong>}
         {sobra > 0 && <em>{fmtDias(sobra)} de más</em>}
       </span>
-      <i aria-hidden="true">
-        <b style={{ width: `${(Math.min(dias, capacidad) / entera) * 100}%` }} />
-        {sobra > 0 && <b data-sobra="" style={{ width: `${(sobra / entera) * 100}%` }} />}
-      </i>
+      <MedidorCarga partes={partes} dias={dias} capacidad={capacidad} />
     </span>
   );
 }

@@ -39,7 +39,7 @@ function Tarjeta({ data, persona, hoy, sombras, carga, esYo }) {
           {carga && (carga.dias > 0 || linea.filas.length > 0) && (
             <span className="per-dato">
               <small>Esta semana</small>
-              <MedidorDias dias={carga.dias} capacidad={carga.capacidad} />
+              <MedidorDias {...carga} />
             </span>
           )}
           {entrega && (

@@ -101,7 +101,7 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
             </div>
           </div>
           <div className="fic-cifras">
-            {carga && <div className="fic-cifra"><span>Esta semana</span><MedidorDias dias={carga.dias} capacidad={carga.capacidad} /></div>}
+            {carga && <div className="fic-cifra"><span>Esta semana</span><MedidorDias {...carga} /></div>}
             {entrega && (
               <button type="button" className="fic-cifra fic-cifra-entrega" onClick={() => ir(rutaProducto(entrega.proyecto.id, entrega.id))}>
                 <Destacado etiqueta={<><Rombo proyecto={entrega.proyecto} />Próxima entrega</>} valor={cuandoCorto(entrega.fecha, hoy)} />
