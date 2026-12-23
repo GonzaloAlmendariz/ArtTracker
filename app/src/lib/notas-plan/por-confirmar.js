@@ -15,10 +15,12 @@ export const MUEVE_EL_PLAN = new Set(['fin', 'mover', 'ini', 'hecho', 'resp', 'a
 const MAXIMO = 3;
 // Un salto más largo que esto, en días hábiles, se pregunta.
 const SALTO = 10;
+// "El informe es para el 29" no es su revisión, aunque caiga ese día.
+const REVISION = /^(?:revision|comentarios|aprobacion|visto bueno)\b/;
 const lista = (v) => [].concat(v ?? []).filter(Boolean);
 
 const CORRIGE = /(?:^|[\s,.;])(?:pero|perdon|mejor dicho|digo|o sea|sino|aunque|me corrijo|corrijo|no,|mentira)(?=[\s,.;:]|$)/;
-const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal vez|capaz|creo|podrian?|depende|puede|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
+const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal ?vez|a lo mejor|capaz|creo|podrian?|depende|puede|posible|posiblemente|probable|probablemente|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
 const ANTES = /(?:^|\s)(?:era|iba|estaba|habia|antes|pasad[oa])(?=[\s,.;]|$)/;
 const PORQUE = /\s(?:porque|pq|xq|porq|ya que|por|debido|como|para que|asi que|entonces)\s/;
 // Palabras que acompañan a cualquier cambio y no dicen otra cosa.
@@ -92,7 +94,9 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
   const suyas = capsulas.filter((c) => c.i >= x.ini && c.i < x.fin);
   const nombrada = suyas.find((c) => c.k === 'act' && c.v === op.t)
     ?? capsulas.find((c) => c.k === 'act' && c.v === op.t && c.i >= desde && c.i < x.ini && !capsulas.some((y) => y.k === 'act' && y.v !== op.t && y.i >= desde && y.i < x.ini));
-  const dichas = nombrada ? palabrasDichas(texto, nombrada) : [];
+  // "La codificación de la abierta": lo que sigue también la nombra.
+  const detras = nombrada && texto.slice(nombrada.i + nombrada.l).match(/^\s+del?\s+(?:(?:el|la|los|las)\s+)?([a-záéíóúñ]{4,})/i)?.[1];
+  const dichas = nombrada ? [...palabrasDichas(texto, nombrada), ...(detras && raicesDe(t).has(raizDe(nor(detras))) ? [nor(detras)] : [])] : [];
   const conT = (id) => ({ ...op, t: id });
   const personas = suyas.filter((c) => c.k === 'per' && plan.personas.some((p) => p.n === c.v)).map((c) => c.v);
   const verbo = x.v && formas(nor(texto.slice(x.v.i, x.v.i + x.v.l))).map((f) => f.v);
@@ -117,7 +121,7 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     const exacta = nor(texto.slice(nombrada.i, nombrada.i + nombrada.l)).trim() === nor(t.c).trim() || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
     if (iguales.length && !exacta && !(iguales.every((y) => y.madre) && !t.madre)) { duda = true; suma(...iguales.map((y) => conT(y.id))); }
     // "Entrega la matriz mañana": el borrador se entrega justo ese día.
-    const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && conPalabras(dichas)(y)) : [];
+    const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && conPalabras(dichas)(y) && !(REVISION.test(nor(y.n)) && !/revis/.test(oracion))) : [];
     if (justo.length) { duda = true; opciones.unshift(...justo.map((y) => conT(y.id))); }
   }
   // "La supervisión no, el campo se corre dos días": se nombra más de una.
@@ -160,6 +164,7 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
 // ── Lo que no dice de qué habla ─────────────────────────────────────────────
 const TERMINA = ['terminar', 'acabar', 'completar', 'finalizar', 'culminar', 'cerrar', 'concluir'];
 const ENTREGA = ['entregar', 'mandar', 'enviar', 'presentar', 'remitir'];
+const ENVIA = /(?:^|\s)(?:mand|envi|entreg|present|remit)[a-z]*(?:\s+[a-z]+)?\s+a\s+$/;
 const CUMPLE = new Set([...TERMINA, ...ENTREGA]);
 const PASA = new Set(['pasar', 'mover', 'correr', 'postergar', 'aplazar', 'reprogramar', 'quedar', 'cambiar', 'adelantar', 'atrasar', 'retrasar']);
 const EMPIEZA = new Set(['empezar', 'iniciar', 'comenzar', 'arrancar']);
@@ -182,7 +187,8 @@ export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, pl
     if (fin <= ini) continue;
     const suyas = capsulas.filter((c) => c.i >= ini && c.i < fin);
     if (suyas.some((c) => c.k === 'act' || c.k === 'cab')) continue;
-    if (suyas.some((c) => c.k === 'per' && !plan.personas.some((p) => p.n === c.v))) continue;
+    // "Se lo mando a Rosa": a quien se le envía no es quien debe algo.
+    if (suyas.some((c) => c.k === 'per' && !plan.personas.some((p) => p.n === c.v) && !(/(?:^|\s)a\s+$/.test(nor(texto.slice(ini, c.i))) && ENVIA.test(nor(texto.slice(ini, c.i)))))) continue;
     const dichas = lecturas.filter((x) => x.ini < fin && ini < x.fin && x.op.o !== 'sobre');
     if (dichas.some((x) => !(x.op.o === 'pend' && /^(?:\S+)(?:\s+(?:eso|esto))?$/.test(x.op.q)))) continue;
     const dicho = texto.slice(ini, fin);
@@ -205,17 +211,23 @@ export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, pl
       const fue = pasado(verbo) || (ya && !fecha) || verbo.f.some((f) => f.t === 'x' && (!fecha || fecha.v <= hoy));
       if (fue && (!fecha || fecha.v <= hoy)) op = ya || fecha || pasado(verbo) ? { o: 'hecho', v: fecha?.v ?? hoy } : null;
       else if (fecha && !pasado(verbo)) op = { o: 'fin', v: fecha.v };
-    } else if (fecha && (verbo = de(EMPIEZA))) op = { o: 'ini', v: fecha.v };
+    } else if (fecha && (verbo = plazoDado(llana, ini))) op = { o: 'fin', v: fecha.v };
+    else if (fecha && (verbo = de(EMPIEZA))) op = { o: 'ini', v: fecha.v };
     else if (fecha && (verbo = de(PASA))) op = { o: 'fin', v: fecha.v };
     if (!op || !Number.isFinite(op.v ?? op.k)) continue;
     const cumple = Boolean(op.o !== 'mover' && verbo.f.some((f) => CUMPLE.has(f.v)));
     const f = fecha ?? dura;
     salida.push({
-      op, ini, fin, cumple, entrega: verbo.f.some((y) => ENTREGA.includes(y.v)), v: { i: verbo.i, l: verbo.l }, f: f && { v: op.v, i: f.i - ini, l: f.l },
+      op, ini, fin, cumple, plazo: verbo.f.length === 0, pronombre: /(?:^|\s)(?:lo|la|los|las)\s+[a-zñ]+/.test(llana), entrega: verbo.f.some((y) => ENTREGA.includes(y.v)), v: { i: verbo.i, l: verbo.l }, f: f && { v: op.v, i: f.i - ini, l: f.l },
       de: suyas.filter((c) => c.k === 'per').map((c) => c.v),
     });
   }
   return salida;
+}
+// "Se le da hasta el lunes", "tiene plazo hasta el 6".
+function plazoDado(llana, ini) {
+  const m = llana.match(/(?:^|\s)((?:se\s+)?(?:les?\s+)?(?:da|dan|di|dio|dimos|damos|doy|daremos|tiene|tienen)(?:\s+(?:plazo|tiempo|chance))?)\s+hasta\s/);
+  return m && { i: ini + m.index + m[0].indexOf(m[1]), l: m[1].length, f: [] };
 }
 const diasDe = (c) => (c.v?.sem ? c.v.n * 5 : c.v?.n);
 

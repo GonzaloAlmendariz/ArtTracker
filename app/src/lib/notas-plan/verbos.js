@@ -110,6 +110,7 @@ export const VB = new Map();
     venir: 'p:viene vienen|a:vino|s:venga|i:venir',
     sugerir: 'p:sugiere|a:sugirio sugirieron|i:sugerir',
     pedir: 'a:pidio pidieron|g:pidiendo|p:pide piden|y:pido',
+    corregir: 'a:corrigio corrigieron|g:corrigiendo|s:corrija corrijan|y:corrijo',
     seguir: 'a:siguio siguieron|p:sigue siguen|y:sigo|g:siguiendo|s:siga sigan',
     escribir: 'd:escrito',
     mover: 'p:mueve mueven',

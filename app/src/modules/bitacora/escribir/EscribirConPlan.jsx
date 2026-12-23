@@ -601,7 +601,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
   const leidas = activas.filter(juntoAlFoco).map((x) => ({ ...rotuloDeLectura(x.op, plan, obra.base), clave: x.clave })).filter((r) => r.Icono);
-  const otroSinTexto = hayTexto && pid !== leido?.donde && !nota.partes.some((p) => p.pid === pid);
+  const otroSinTexto = hayTexto && nota && pid !== leido.donde && !nota.partes.some((p) => p.pid === pid);
   return (
     <>
       <ViewToolbar

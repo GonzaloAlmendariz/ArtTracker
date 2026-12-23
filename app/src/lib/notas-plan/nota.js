@@ -6,6 +6,7 @@ import { aliasDe, calendarioDe, planDeProyecto } from './desde-datos.js';
 import { crearLector, tramos } from './lector.js';
 import { apodosDe, deOtros } from './otros-proyectos.js';
 import { candidatas, diaDicho, preguntaDe, sinNombrar } from './por-confirmar.js';
+import { pasosDelVerbo, pasosDePendiente, pasosHechos } from './pasos-dichos.js';
 import { crearPlan } from './plan.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -135,6 +136,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
         const deFuera = enTexto.find((z) => z.k === 'per' && z.i >= x.ini && z.i < x.fin && !plan.personas.some((q) => q.n === z.v));
         op = { o: tipo.a, q: op.q, v: op.v, r: op.r ?? null, de: op.de || deFuera?.v || '' };
       }
+      if (op.o === 'pend' && ![].concat(op.r ?? []).length) op = conSuCargo(op, plan);
       if (ES_TIPO.test(op.o)) op = { ...op, id: `${op.o[0]}${gi}_${n}` };
       agregar({ ...x, op });
     }
@@ -174,6 +176,15 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
   return { texto, partes, grupos, lecturas, capsulas };
 }
 
+// "Comparar con la anterior, a cargo de Rosa": el responsable va aparte.
+function conSuCargo(op, plan) {
+  const m = op.q?.match(/[\s,]*\(?\ba cargo de(?:l| la| el)?\s+([^,;()]+?)\)?\s*$/i);
+  const quien = m && plan.personas.find((p) => nor(p.n) === nor(m[1]));
+  return quien ? { ...op, q: op.q.slice(0, m.index).trim(), r: quien.n } : op;
+}
+
+const SE_MANTIENE = /^(?:se\s+)?(?:mantiene|mantienen|mantenemos|conserva|conservan)/;
+
 // Lo que no es obvio no cambia el plan todavía: queda como `duda`, con lo más
 // probable (`c`) y las opciones que caben, hasta que se confirma.
 function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, arma }) {
@@ -186,17 +197,52 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
   };
   // De quién se venía hablando: lo último que se nombró antes en la nota.
   const antesDe = (ini) => { const p = capsulas.filter((c) => c.k === 'per' && c.i < ini && plan.personas.some((y) => y.n === c.v)).at(-1); return p ? [p.v] : []; };
+  // "A las tablas les falta un corte, Rosa las corrige": también cuenta lo que se nombra de paso.
+  const nombradas = [...capsulas, ...taller.de(g.pid).lector.acts(nor(g.t), plan).map((x) => ({ k: 'act', i: g.i + x.i, l: x.l, v: x.t.id })).filter((x) => capsulas.every((c) => separadoDe(c, x)))].sort((a, b) => a.i - b.i);
+  // "Me pasa mañana el libro y la matriz el lunes": ya se leyó cada cosa por su nombre.
+  const repite = (x) => capsulas.filter((c) => c.k === 'act' && c.i >= x.ini && c.i < x.fin).some((c) => suyas.some((y) => y !== x && y.ini < x.fin && x.ini < y.fin && ['fin', 'mover', 'hecho'].includes(y.op.o) && y.op.t === c.v && nor(x.op.q).includes(nor(texto.slice(c.i, c.i + c.l)))));
   const enDuda = (x, opciones) => ({ ...x, op: { o: 'duda', t: opciones[0].t, c: opciones[0] }, opciones });
+  // "Los reviso mañana" es la revisión de lo que se nombró; con dos revisiones por delante se pregunta cuál.
+  const delVerbo = (x) => {
+    const con = { texto: visible, capsulas: nombradas, plan, hoy, dif };
+    const pasos = x.op.o === 'fin' ? pasosDelVerbo(x, con) : x.op.o === 'pend' ? pasosDePendiente(x, con) : [];
+    if (pasos.length > 1) return enDuda(x, pasos.slice(0, 3));
+    return pasos.length ? { ...x, obvio: true, op: pasos[0] } : null;
+  };
   const sueltas = sinNombrar(visible, { ini: g.i, fin: g.i + g.t.length, capsulas, lecturas: suyas, plan, hoy }).flatMap((q) => {
     const a = confirmada(q, q.op.o);
     if (a) return [arma({ ...q, op: conAncla(q.op, a), elegida: true })];
     if (anclas.some((y) => y.k === 'solo' && y.i >= q.ini && y.i < q.fin)) return [arma({ ...q, op: { o: 'texto' } })];
-    const cuales = candidatas(plan, { ...q.op, cumple: q.cumple, entrega: q.entrega, de: q.de, antesDe: antesDe(q.ini), hoy, dif }).slice(0, 3);
+    // "La DAA define las variables, quedó en mandarlas el 8": llega ese día.
+    const espera = q.entrega && suyas.findLast((x) => x.op.o === 'espera' && x.op.v == null && x.ini < q.ini && !/[.;\n]/.test(visible.slice(x.ini, q.ini).trimEnd().slice(0, -1)));
+    if (espera) { espera.op = { ...espera.op, v: q.op.v }; return []; }
+    // "No llega con los formularios, se le da hasta el lunes": es lo que se acaba de nombrar.
+    const deLoDicho = (q.plazo || q.pronombre) && plan.t.find((t) => !t.hecho && t.id === capsulas.filter((c) => c.k === 'act' && c.i < q.ini).at(-1)?.v);
+    if (deLoDicho && q.plazo && !/[.;\n]\s*\S/.test(visible.slice(capsulas.filter((c) => c.k === 'act' && c.i < q.ini).at(-1).i, q.ini))) return [arma({ ...q, op: { ...q.op, t: deLoDicho.id } })];
+    const paso = delVerbo(arma({ ...q, suelta: true }));
+    if (paso) return [paso];
+    const cuales = [...(deLoDicho ? [deLoDicho] : []), ...candidatas(plan, { ...q.op, cumple: q.cumple, entrega: q.entrega, de: q.de, antesDe: antesDe(q.ini), hoy, dif }).filter((t) => t !== deLoDicho)].slice(0, 3);
     return cuales.length ? [enDuda(arma({ ...q, suelta: true }), cuales.map((t) => ({ ...q.op, t: t.id })))] : [];
   });
-  const quedan = suyas.filter((x) => !(x.op.o === 'pend' && sueltas.some((q) => x.ini < q.fin && q.ini < x.fin)));
+  const quedan = suyas.filter((x) => !(x.op.o === 'pend' && (sueltas.some((q) => x.ini < q.fin && q.ini < x.fin) || repite(x))))
+    .map((x) => {
+      // "Los subsana para mañana" es un paso que el plan ya tiene.
+      const suyo = !confirmada(x, 'fin') && delVerbo(x);
+      if (suyo) return suyo;
+      // "Se mantiene para el 18": lo que ya termina ese día no cambia.
+      if (x.op.o !== 'fin' || !x.v || !SE_MANTIENE.test(nor(visible.slice(x.v.i, x.v.i + x.v.l)))) return x;
+      const dicho = nor(visible.slice(x.ini, x.fin));
+      const misma = plan.t.filter((t) => !t.hecho && t.b === x.op.v).map((t) => ({ t, k: (nor(t.n).match(/[a-zñ]{4,}/g) ?? []).filter((w) => dicho.includes(w)).length })).sort((a, b) => b.k - a.k)[0];
+      return misma?.k ? { ...x, op: { o: 'sobre', t: misma.t.id } } : x;
+    });
+  for (const q of pasosHechos(visible, { ini: g.i, fin: g.i + g.t.length, capsulas: nombradas, lecturas: [...quedan, ...sueltas], plan, hoy, dif })) {
+    const a = confirmada(q, 'hecho');
+    if (anclas.some((y) => y.k === 'solo' && y.i >= q.ini && y.i < q.fin)) continue;
+    const x = arma({ ...q, suelta: true });
+    sueltas.push(a ? { ...x, op: conAncla(q.op, a), elegida: true } : q.obvio ? x : enDuda(x, q.opciones));
+  }
   const leidas = quedan.map((x) => {
-    if (x.elegida) return x;
+    if (x.elegida || x.obvio || x.op.o === 'duda') return x;
     const a = confirmada(x, x.op.o);
     if (a) return { ...x, op: conAncla(x.op, a), elegida: true };
     const pregunta = preguntaDe(x, { texto: visible, capsulas, lecturas: quedan, plan, antesDe: antesDe(x.ini), hoy, dif });
@@ -206,6 +252,12 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
   });
   // "Se atrasa, no, se adelanta dos días": lo corregido no es un problema.
   for (let k = leidas.length - 1; k > 0; k -= 1) if (leidas[k].op.o === 'duda' && leidas[k - 1].op.o === 'riesgo' && leidas[k - 1].op.t === leidas[k].op.t && leidas[k - 1].oracion === leidas[k].oracion) leidas.splice(k - 1, 1);
+  // "Se adelanta un día, se entrega el 29": la fecha repite lo que ya se movió.
+  for (let k = leidas.length - 1; k > 0; k -= 1) {
+    const [a, b] = [leidas[k - 1], leidas[k]];
+    const repite = (op) => op.o === 'fin' && a.op.o === 'mover' && op.t === a.op.t && taller.mas(plan.t.find((t) => t.id === op.t).b, a.op.k) === op.v;
+    if (a.oracion === b.oracion && (b.op.o === 'duda' ? b.opciones.some(repite) : repite(b.op))) leidas.splice(k, 1);
+  }
   // Cada una en su lugar: un cambio parte de lo que dejó el anterior.
   for (const q of sueltas) {
     if (q.op.o === 'texto') continue;

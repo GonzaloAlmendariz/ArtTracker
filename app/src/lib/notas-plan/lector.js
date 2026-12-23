@@ -469,8 +469,12 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         mira = pal(t.replace(/\n/g, ' ')).filter((w) => !formas(w).length);
       const eq = suj.find((g) => g.eq),
         eqTodos = [...new Set(eqs.map((g) => g.n))],
-        ext = ge.find((g) => !g.eq),
-        exS = suj.find((g) => !g.eq),
+        // Quien solo sale en el porqué no debe nada: "porque no calzan con la plataforma".
+        razon = ((k) => (k > 0 && ac.some((x) => x.i < k) && (du || fs.some((f) => f.ti < k)) ? k : t.length))(
+          t.search(/\b(?:porque|ya que|pues|debido a|a causa de|por culpa de|por (?:(?:un|una|unos|unas|el|la|los|las) )?(?:problemas?|retrasos?|atrasos?|demoras?|inconvenientes?|complicacion(?:es)?))\b/),
+        ),
+        ext = ge.find((g) => !g.eq && g.i < razon),
+        exS = suj.find((g) => !g.eq && g.i < razon),
         compuesta = (a) =>
           /\b(?:avances?|cortes?|muestras?|pruebas?)\s+del?\s+(?:(?:el|la|los|las)\s+)?$/.test(t.slice(0, a.i)) ||
           /^\s+de\s+(?:la|las|el|los)\s+(?:preguntas?|primer|primera|segund[oa]|rondas?|facultad(?:es)?|seccion(?:es)?|partes?|mitad|bloques?|capitulos?|modulos?|variables?|categorias?)\b/.test(
@@ -692,6 +696,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       const seAcaba = !act && fe && ((x) => x && { t: x })(s.t.find((x) => !x.hecho && !x.madre && x.b >= hoy && dia(x.b).getUTCDate() === dia(fe.v0).getUTCDate()));
       if (
         q &&
+        q.index < razon &&
         !du?.k &&
         !/\b(?:no (?:hay|tiene|tienen|tenemos|veo|es un|tuvimos)|sin|ningun|ya no hay|cero)\s+(?:ningun\s+)?$/.test(
           t.slice(0, q.index),
@@ -1242,7 +1247,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         continue;
       }
       q = V(GR.ped, fe ? ['a', 'x', 'g'] : ['a', 'x', 'y', 'g']) || (/\bvolv(?:i|imos) a\s/.test(t) && V(GR.ped));
-      if (q && !/\b(?:nos|me)\s+$/.test(t.slice(0, q.i)) && ext && !exS && !infV && !nega(q)) {
+      if (q && !/\b(?:nos|me)\s+$/.test(t.slice(0, q.i)) && ext && !/\bpara\s+(?:(?:el|la)\s+)?$/.test(t.slice(0, ext.i)) && !exS && !infV && !nega(q)) {
         espera(ext.n, q.i + q.l, t.length, q, fe, dext);
         continue;
       }

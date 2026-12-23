@@ -107,6 +107,20 @@ test('lo que el plan no permite queda dicho y la nota se guarda', () => {
   assert.equal(r.nuevas.length, 1);
 });
 
+test('lo que se envía al cliente queda entregado', () => {
+  const { id } = proyecto('DIG-2026');
+  const m = macro(data, 'DIG-2026', 'Diseño de instrumento');
+  const conEnvio = {
+    ...data,
+    micros: [...data.micros, { id: 'mi-envio', proyectoId: id, macroId: m.id, nombre: 'Envío del instrumento al cliente', fecha: HOY, fechaFin: null, dias: 1, estado: 'pendiente', responsableId: m.responsableId ?? data.responsables[0].id, responsableIds: [m.responsableId ?? data.responsables[0].id], predecesoraClave: null }],
+    proyectos: data.proyectos.map((p) => (p.id === id ? { ...p, entregables: [{ id: 'e-1', nombre: 'Instrumento', microId: 'mi-envio', macroId: null, fecha: HOY, estado: 'en_revision' }] } : p)),
+  };
+  const r = guardar('DIG-2026', 'Se envió el instrumento al cliente.', conEnvio, crearTaller(conEnvio, { hoy }));
+  assert.deepEqual(r.fuera, []);
+  assert.equal(r.despues.micros.find((x) => x.id === 'mi-envio').estado, 'hecha');
+  assert.equal(r.despues.proyectos.find((p) => p.id === id).entregables.find((e) => e.id === 'e-1').estado, 'entregado');
+});
+
 test('la cápsula de una fecha dice el mismo día que se movió en el plan', () => {
   const base = proyecto('SAT-2026').id;
   const dia = (texto) => {

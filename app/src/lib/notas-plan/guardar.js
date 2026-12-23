@@ -2,7 +2,8 @@
 // escribió, los cambios del plan que se vieron correr al lado (con la frase
 // como motivo, dueño, 22 dic: "Basta la frase escrita") y, junto a la nota, qué
 // cambió. Devuelve los pedidos para `aplicarLote`; no guarda nada por su cuenta.
-import { may } from './palabras.js';
+import { may, nor } from './palabras.js';
+import { bloqueoFinalizacionActividad } from '../domain.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
 import { aIso } from './dias.js';
@@ -72,7 +73,7 @@ function macroDePendiente(plan, lecturas, x) {
 const porqueDe = (x, tope = 200) => may(enUnaLinea((x?.oracion ?? '').length <= tope ? x?.oracion : x?.frase, tope));
 
 // Los pedidos de un proyecto, con la frase de la que sale cada uno.
-function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
+function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
   const { base } = taller.de(pid);
   const ids = new Map(base.personas.map((p) => [p.n, p.id]));
   const plan = taller.conCambios(base, lecturas.map((x) => ({ op: x.op })));
@@ -123,6 +124,10 @@ function cambiosDelProyecto(taller, pid, lecturas, indiceNota) {
       if (!antes.empezo) pide('actividad.cambiar_estado', { tipo: t.kind, id: t.ref, estado: 'en_curso' }, t.n);
       anota('empezo', t, n);
     } else if (op.o === 'hecho' && t && !antes.hecho) {
+      // "Se la envié al cliente": con el envío, lo que se enviaba queda entregado.
+      if (/^envio\b/.test(nor(t.n))) {
+        for (const e of bloqueoFinalizacionActividad(data, t.kind, t.ref).pendientes) pide('entregable.cambiar_estado', { proyectoId: pid, entregableId: e.id, estado: 'entregado' }, e.nombre);
+      }
       pide('actividad.marcar_hecha', { tipo: t.kind, id: t.ref }, t.n);
       anota('hecha', t, n);
     } else if (op.o === 'hechop' && suelto) {
@@ -191,7 +196,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
   if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };
   const fuera = [];
   notas.forEach((n, i) => {
-    const { pedidos: suyos, cambios } = cambiosDelProyecto(taller, n.proyectoId, n.lecturas, i);
+    const { pedidos: suyos, cambios } = cambiosDelProyecto({ data, taller }, n.proyectoId, n.lecturas, i);
     // Unas esperan a otras (el paso cabe cuando su macro ya se alargó): se
     // intentan hasta que ninguna más entra. Las que no, quedan dichas.
     let faltan = suyos;

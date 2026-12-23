@@ -20,6 +20,11 @@ Las opciones, tres como máximo, se achican con lo que ya se sabe: lo que se ent
 ese día, de quién se habla (en la frase o antes) y las palabras usadas. Al
 confirmar, el nombre de la actividad se escribe en la nota.
 
+El verbo dice de qué paso se habla (`notas-plan/pasos-dichos.js`): "la revisé" tras
+nombrar la base es su revisión, "se la envié" su envío y "los subsana para mañana"
+su subsanación. Si queda un solo paso así, se aplica; si quedan dos, se pregunta
+cuál. Un encargo que el plan ya tiene como paso no crea otro pendiente.
+
 ```bash
 cd app
 npm run evaluar:notas                  # todo
