@@ -76,6 +76,8 @@ export function rotuloDeOpcion(op, base, mas) {
   if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
   const t = base.t.find((x) => x.id === op.t);
   if (!t) return null;
+  if (op.ya === 'mismo') return { Icono: IconFijar, que: op.k > 0 ? 'Es el mismo atraso' : 'Es el mismo adelanto', dato: <b>{corta(t.b)}</b>, quien: [] };
+  if (op.ya === 'suma') return { Icono: IconSecCalendario, que: `${enDias(op.k)} más`, dato: <Paso de={corta(t.b)} a={corta(op.v ?? mas(t.b, op.k))} />, quien: [] };
   const Icono = ICONO_DE_TIPO[op.o];
   const fin = op.o === 'fin' ? op.v : op.o === 'mover' ? mas(t.b, op.k) : null;
   const dato = fin != null ? <Paso de={fin === t.b ? '' : corta(t.b)} a={conHora(corta(fin), op.hora)} />

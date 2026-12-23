@@ -293,7 +293,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que se toca en el plan no se pregunta.
   const seguro = (id) => {
     const { nota: actual, anclas } = lecturaDe(editor);
-    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && y.pid === pid && y.opciones.some((o) => o.t === id));
+    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && !y.leidaComo && y.pid === pid && y.opciones.some((o) => o.t === id));
     if (x) conAnclas(editor.view, [...anclas, anclaDe(x, x.opciones.find((o) => o.t === id))]);
   };
   const marcar = (fila) => {
