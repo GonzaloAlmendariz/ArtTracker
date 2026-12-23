@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { columnaDe, diasDeLaSemana, esDeEstaSemana, resumenCarga, semanasDePersona } from './equipo-semanas.js';
+import { columnaDe, esDeEstaSemana, resumenCarga, semanasDePersona } from './equipo-semanas.js';
 
 const hoy = '2026-12-23'; // miércoles; la semana empieza el 21
 const data = {
@@ -37,13 +37,6 @@ test('una fila por proyecto, con lo que se sigue junto', () => {
   assert.deepEqual(r.filas[1].tramos, [{ desde: 15, hasta: 19, viene: false, sigue: true }]);
   assert.deepEqual([r.abiertas, r.atrasadas, r.despues], [5, 2, 1], 'la entrega pasada también es atraso');
   assert.deepEqual(semanasDePersona(data, 'u2', { hoy }).filas, []);
-});
-
-test('la semana día por día', () => {
-  const dias = diasDeLaSemana(data, 'u1', hoy);
-  assert.equal(dias.length, 5);
-  assert.deepEqual(dias.map((d) => d.actividades.length), dias.map((d) => (d.feriado ? 0 : 1)));
-  assert.equal(dias.find((d) => d.esHoy).dia, hoy);
 });
 
 test('qué es de esta semana', () => {

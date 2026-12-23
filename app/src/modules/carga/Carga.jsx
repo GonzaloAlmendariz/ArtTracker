@@ -1,49 +1,43 @@
-// Carga — matriz semana×responsable con intensidad secuencial del primario.
-// La sobrecarga real (>5 días-persona/semana) usa el semántico danger.
-// Sirve para leer la carga paralela de hoy y planificar las semanas siguientes.
+// Carga › Próximas semanas: el equipo y cada persona, semana por semana, y al
+// lado el detalle de lo que se toque o los cambios para reducir la sobrecarga.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ModosCarga from '../../components/ModosCarga.jsx';
-import { useEffect, useMemo, useState } from 'react';
-import { useToast } from '@astryxdesign/core/Toast';
-import { Button } from '@astryxdesign/core/Button';
-import { Dialog } from '../../components/DialogoFormulario.jsx';
-import { useStore } from '../../lib/store.jsx';
+import { Cifras, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import {
-  contar, hoyISO, lunesDe, addDays, fmtCorto, SOBRECARGA_DIAS,
-  responsablesDeActividad, responsablesMedibles,
-} from '../../lib/domain.js';
-import {
-  analizarPlanCapacidad, capacidadEfectivaPorSemana,
+  analizarPlanCapacidad, capacidadDisponibleDias, capacidadEfectivaPorSemana,
 } from '../../lib/capacity-planning.js';
-import { responsablesActivos } from '../../lib/team-management.js';
-import * as mut from '../../lib/mutators.js';
-import { IconAlerta, IconCronograma, IconHistorial } from '../../lib/icons.js';
-import { Cifras, PageHeader, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
-import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import CapacityDiagnosis from './CapacityDiagnosis.jsx';
-import './carga.css';
-import './capacity-planning.css';
+import { celdaPorMirar, filasDeCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
+import {
+  addDays, AJUSTES_CARGA_DEFAULT, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
+} from '../../lib/domain.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
+import * as mut from '../../lib/mutators.js';
+import { useStore } from '../../lib/store.jsx';
+import { responsablesActivos } from '../../lib/team-management.js';
+import AjustesSugeridos from './AjustesSugeridos.jsx';
+import CargaPorSemana from './CargaPorSemana.jsx';
+import DetalleCarga from './DetalleCarga.jsx';
+import NivelesCarga from './NivelesCarga.jsx';
+import './carga.css';
 
 const HORIZONTES = [4, 8, 12];
 const MODOS = [
-  { id: 'carga', label: 'Ver carga' },
+  { id: 'carga', label: 'Detalle' },
   { id: 'aliviar', label: 'Reducir sobrecarga' },
 ];
 const modoDesdeSeccion = (seccion) => ['ajustes', 'ajustes-propuestos', 'aliviar'].includes(seccion) ? 'aliviar' : 'carga';
-
-// Días de carga ponderados por esfuerzo (1 a 10; 5 = ×1): pueden ser
-// fraccionarios; se formatean con 1 decimal cuando no son enteros.
-const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
+// En el teléfono caben cuatro semanas sin deslizar.
+const horizonteInicial = () => (window.matchMedia('(max-width: 767px)').matches ? 4 : 8);
 
 export default function Carga({
-  abrirProyecto, capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null,
+  capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null,
 }) {
   const { data, mutate } = useStore();
-  const toast = useToast();
-  const [horizonte, setHorizonte] = useState(8);
-  const [propuestaPendiente, setPropuestaPendiente] = useState(null);
-  // El modo es una pestaña visible de la barra y vive en la URL (?modo=aliviar)
+  const [horizonte, setHorizonte] = useState(horizonteInicial);
+  const [editandoNiveles, setEditandoNiveles] = useState(false);
+  const [elegida, setElegida] = useState(null);
+  const lateral = useRef(null);
+  // El modo es una pestaña del panel y vive en la URL (?modo=aliviar)
   // cuando el anfitrión lo controla; aislado, se guarda en estado local.
   const [modoLocal, setModoLocal] = useState(() => modoDesdeSeccion(capacidadSeccion));
   const modo = modoControlado ?? modoLocal;
@@ -52,7 +46,6 @@ export default function Carga({
 
   useEffect(() => {
     setModoLocal(modoDesdeSeccion(capacidadSeccion));
-    setPropuestaPendiente(null);
   }, [capacidadSeccion]);
 
   const semanas = useMemo(() => {
@@ -108,257 +101,88 @@ export default function Carga({
     [datosFiltrados, responsablesFiltrados, semanas]
   );
 
-  const stats = useMemo(() => {
-    const primera = matriz.get(semanas[0]);
-    const diasSemana = [...(primera?.values() ?? [])].reduce((s, c) => s + c.dias, 0);
-    const sobrecargas = planCapacidad.sobrecargas.length;
-    // Capacidad efectiva de la semana en curso: respeta el override manual.
-    const capacidad = capacidadPorSemana.get(semanas[0])?.efectiva ?? 0;
-    const ocupacion = capacidad > 0 ? Math.round((diasSemana / capacidad) * 100) : 0;
-    return { diasSemana, capacidad, sobrecargas, ocupacion };
-  }, [capacidadPorSemana, matriz, planCapacidad.sobrecargas.length, semanas]);
-
-  const aplicarPropuesta = () => {
-    const sugerencia = propuestaPendiente;
-    if (!sugerencia) return;
-    const esReasignacion = sugerencia.tipoAjuste === 'reasignar';
-    mutate(mut.aplicarReprogramacionCarga(sugerencia, hoy));
-    setPropuestaPendiente(null);
-    toast({ body: `${esReasignacion ? 'Reasignación' : 'Reprogramación'} aplicada y registrada en la bitácora`, uniqueID: 'capacity-reschedule' });
+  const capacidadDe = (id, semana) => capacidadDisponibleDias(datosFiltrados, id, semana);
+  const equipo = semanasDeCarga({
+    semanas, matriz, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
+  });
+  const filas = filasDeCarga({ semanas, matriz, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe });
+  // Sin nada elegido, se abre en lo que más conviene mirar.
+  const vigente = elegida && semanas.includes(elegida.semana) && filas.some((f) => f.persona.id === elegida.personaId);
+  const seleccion = vigente ? elegida : celdaPorMirar(filas);
+  const fila = filas.find((f) => f.persona.id === seleccion?.personaId);
+  const elegir = (siguiente) => {
+    setElegida(siguiente);
+    if (modo !== 'carga') setModo('carga');
+    // Con el detalle debajo, se lleva hasta él.
+    requestAnimationFrame(() => {
+      const caja = lateral.current;
+      if (!caja || caja.getBoundingClientRect().top < window.innerHeight * 0.7) return;
+      const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      caja.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+    });
   };
-
-  const detallePropuesta = propuestaPendiente ? {
-    esReasignacion: propuestaPendiente.tipoAjuste === 'reasignar',
-    responsable: responsablesFiltrados.find((item) => item.id === propuestaPendiente.responsableId),
-    proyecto: datosFiltrados.proyectos.find((item) => item.id === propuestaPendiente.proyectoId),
-  } : null;
-
-  const diasEnHorizonte = [...matriz.values()].reduce((total, porResponsable) =>
-    total + [...porResponsable.values()].reduce((suma, carga) => suma + carga.dias, 0), 0);
-  const sinCargaHorizonte = diasEnHorizonte === 0;
+  const estaSemana = equipo.columnas[0];
+  const ocupacion = estaSemana.capacidad > 0 ? Math.round((estaSemana.total / estaSemana.capacidad) * 100) : 0;
+  const pasados = filas.filter((f) => f.celdas.some((c) => c.deMas > 0)).length;
+  const sinCarga = equipo.columnas.every((c) => c.total === 0);
+  const vacio = responsablesFiltrados.length > 0 ? null : datosOperativos.responsables.length > 0
+    ? { titulo: 'Nadie en el Equipo cuantitativo', texto: 'La carga se calcula solo para ese grupo. Se asigna en Equipo, Personas.' }
+    : { titulo: 'Sin integrantes activos', texto: 'Agrega o reactiva integrantes en Equipo, Personas.' };
 
   return (
-    <div className="page-frame has-toolbar">
+    <div className="page-frame">
       <PageHeader
         eyebrow="Equipo"
         title="Carga"
         modes={<ModosCarga actual="proyeccion-carga" />}
-        meta={<Cifras items={modo === 'carga'
-          ? [
-            // «23 de 25 días» y «92 %» decían lo mismo (18 dic): queda el
-            // porcentaje con su semana; las sobrecargas, solo si las hay.
-            { valor: `${stats.ocupacion}%`, etiqueta: 'de capacidad esta semana' },
-            stats.sobrecargas > 0 && { valor: stats.sobrecargas, etiqueta: stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas', tono: 'critica' },
-          ]
-          : [
-            planCapacidad.excesoTotal > 0 && { valor: fmtDias(planCapacidad.excesoTotal), etiqueta: planCapacidad.excesoTotal === 1 ? 'día de sobrecarga' : 'días de sobrecarga', tono: 'critica' },
-            planCapacidad.celdasSobrecargadas > 0 && { valor: planCapacidad.celdasSobrecargadas, etiqueta: 'por resolver' },
-            planCapacidad.sugerencias.length > 0 && { valor: planCapacidad.sugerencias.length, etiqueta: planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos' },
-          ]} />}
-      />
-      <ViewToolbar
-        className="page-frame-toolbar"
-        label="Vista de la proyección de carga"
-        modes={(
-          <ViewSwitch
-            value={modo}
-            onChange={(siguiente) => { setModo(siguiente); setPropuestaPendiente(null); }}
-            options={MODOS}
-            label="Modo de la proyección"
-          />
-        )}
-        filters={<span className="carga-alcance"><span>{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante' : 'integrantes'}</span><span>Equipo cuantitativo</span></span>}
-        end={(
-          <div className="seg-switch" role="group" aria-label="Periodo">
-            {HORIZONTES.map((h) => (
-              <button
-                key={h}
-                className={h === horizonte ? 'is-active' : ''}
-                aria-pressed={h === horizonte}
-                onClick={() => { setHorizonte(h); setPropuestaPendiente(null); }}
-              >
-                {h} <span className="etq-corta">semanas</span><span className="carga-sem">sem</span>
-              </button>
-            ))}
-          </div>
-        )}
+        meta={<Cifras items={vacio ? [] : [
+          { valor: `${ocupacion}%`, etiqueta: 'ocupado esta semana' },
+          pasados > 0 && { valor: pasados, etiqueta: `con carga de más en ${horizonte} semanas`, tono: 'alerta' },
+        ]} />}
       />
       <div className="page-frame-body carga-body es-workbench">
-        {responsablesFiltrados.length === 0 && datosOperativos.responsables.length > 0 && (
+        {vacio ? (
           <div className="empty-state empty-brand">
             <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
-            <h3>Nadie en el Equipo cuantitativo</h3>
-            <p>La proyección de carga se calcula solo para el grupo Equipo cuantitativo. Asigna ese grupo a los integrantes desde Equipo › Integrantes.</p>
+            <h3>{vacio.titulo}</h3>
+            <p>{vacio.texto}</p>
+          </div>
+        ) : (
+          <div className="carga-tablero">
+            <CargaPorSemana
+              columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={filas}
+              seleccion={seleccion} onElegir={elegir}
+              onElegirSemana={(semana) => elegir(celdaPorMirar(filas, semana))}
+              acciones={(
+                <div className="seg-switch" role="group" aria-label="Cuántas semanas">
+                  {HORIZONTES.map((h) => (
+                    <button key={h} type="button" className={h === horizonte ? 'is-active' : ''} aria-pressed={h === horizonte} onClick={() => setHorizonte(h)}>
+                      {h} semanas
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            <section className="carga-lateral" ref={lateral} aria-label={modo === 'aliviar' ? 'Reducir sobrecarga' : 'Detalle'}>
+              <ViewSwitch value={modo} onChange={setModo} options={MODOS} label="Detalle o cambios sugeridos" />
+              {modo === 'aliviar'
+                ? <AjustesSugeridos plan={planCapacidad} datos={datosFiltrados} sinCarga={sinCarga} mutate={mutate} />
+                : fila && (
+                  <DetalleCarga data={datosFiltrados} persona={fila.persona} celda={fila.celdas.find((c) => c.semana === seleccion.semana)}
+                    ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT} onNiveles={() => setEditandoNiveles(true)} />
+                )}
+            </section>
           </div>
         )}
-        {responsablesFiltrados.length === 0 && datosOperativos.responsables.length === 0 && (
-          <div className="empty-state empty-brand">
-            <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
-            <h3>Sin integrantes activos</h3>
-            <p>Registra o reactiva integrantes desde Equipo para proyectar su carga.</p>
-          </div>
-        )}
-        {responsablesFiltrados.length > 0 && (<>
-        {modo === 'carga' && (
-          <CapacityDiagnosis data={datosFiltrados} semanas={semanas} matriz={matriz} abrirProyecto={abrirProyecto}
-            onGuardarAjustes={(parcial) => mutate(mut.actualizarAjustesCarga(parcial))} />
-        )}
-
-        {modo === 'aliviar' && <section className={`panel carga-plan ${planCapacidad.excesoTotal ? 'is-tension' : 'is-balanced'}`} aria-labelledby="carga-plan-title">
-          <header className="carga-plan-head">
-            <span className="carga-plan-icon" aria-hidden="true">{planCapacidad.excesoTotal ? <IconAlerta /> : <IconCronograma />}</span>
-            <div>
-              <span className="micro-label">Calculados con el plan actual; no se guardan</span>
-              <h2 id="carga-plan-title" className="section-title">Ajustes propuestos</h2>
-              <p>{planCapacidad.excesoTotal
-                ? `${fmtDias(planCapacidad.excesoTotal)} ${planCapacidad.excesoTotal === 1 ? 'día' : 'días'} de sobrecarga en el Equipo cuantitativo, repartidos en ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'semana' : 'semanas'} de sus integrantes.`
-                : sinCargaHorizonte
-                  ? 'No hay actividades del Equipo cuantitativo en este periodo.'
-                  : 'La carga del Equipo cuantitativo cabe en su capacidad en este periodo.'}</p>
-            </div>
-            <span className="carga-plan-status tnum">{planCapacidad.sugerencias.length} {planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos'}</span>
-          </header>
-
-          {planCapacidad.sugerencias.length > 0 ? (
-            <div className="carga-plan-lista">
-              {planCapacidad.sugerencias.map((sugerencia) => {
-                const responsable = responsablesFiltrados.find((item) => item.id === sugerencia.responsableId);
-                const proyecto = datosFiltrados.proyectos.find((item) => item.id === sugerencia.proyectoId);
-                const esReasignacion = sugerencia.tipoAjuste === 'reasignar';
-                return (
-                  <article className="carga-plan-fila" key={sugerencia.id}>
-                    <div className="carga-plan-fila-copy">
-                      <header>
-                        <ProyectoIdentidad size="micro" mostrarCodigo={false} proyecto={proyecto ?? { nombre: sugerencia.proyectoCodigo, codigo: sugerencia.proyectoCodigo }} />
-                        {proyecto?.codigo && <span className="carga-plan-codigo tnum">{proyecto.codigo}</span>}
-                        <span>{sugerencia.kind === 'macro' ? 'Macro' : 'Micro'}</span>
-                        {sugerencia.lineaBaseAfectada && <span className="carga-plan-baseline"><IconHistorial aria-hidden="true" /> Línea base</span>}
-                      </header>
-                      <h3 title={sugerencia.tareaNombre}>{sugerencia.tareaNombre}</h3>
-                      <p>{esReasignacion
-                        ? <>{responsable?.nombre ?? 'Responsable'} → <strong>{sugerencia.responsableDestinoNombre}</strong>, fechas sin cambio</>
-                        : <>{responsable?.nombre ?? 'Responsable'}, {fmtCorto(sugerencia.original.inicio)}–{fmtCorto(sugerencia.original.fin)} → <strong>{fmtCorto(sugerencia.propuesta.inicio)}–{fmtCorto(sugerencia.propuesta.fin)}</strong></>}</p>
-                    </div>
-                    <dl className="carga-plan-cifras">
-                      <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${contar(sugerencia.desplazamientoDias, 'día', 'días')}`}</dd></div>
-                      <div><dt>Reduce</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} {sugerencia.beneficio === 1 ? 'día' : 'días'}</dd></div>
-                      <div><dt>{esReasignacion ? 'Carga de quien recibe' : 'Su sobrecarga'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
-                    </dl>
-                    <Button
-                      label={esReasignacion ? 'Revisar reasignación' : 'Revisar ajuste'}
-                      variant="secondary"
-                      onClick={() => setPropuestaPendiente(sugerencia)}
-                    />
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="carga-plan-empty">
-              <IconCronograma aria-hidden="true" />
-              <p>{planCapacidad.excesoTotal
-                ? 'Ningún cambio de una o dos semanas reduce la sobrecarga sin crear otra o pasar una fecha final. Cambia el responsable, ajusta el alcance o registra un acuerdo con el cliente.'
-                : sinCargaHorizonte
-                  ? 'No hay sobrecarga que resolver en este periodo.'
-                  : 'No hace falta mover nada. ArtTracker vuelve a calcular con cada cambio del cronograma.'}</p>
-            </div>
-          )}
-        </section>}
-
-        </>)}
       </div>
-
-      {propuestaPendiente && detallePropuesta && (
-        <Dialog
-          isOpen
-          onOpenChange={(open) => !open && setPropuestaPendiente(null)}
-          purpose="form"
-          width="var(--dialog-width-planning)"
-        >
-          <AppDialogHeader
-            title={detallePropuesta.esReasignacion ? 'Confirmar reasignación' : 'Confirmar reprogramación'}
-            subtitle="Revisa el cambio y su efecto antes de actualizar el cronograma"
-            onClose={() => setPropuestaPendiente(null)}
-          />
-          <div className="astryx-dialog-cuerpo carga-review">
-            <header className="carga-review-activity">
-              <div className="carga-review-tags">
-                <span className="chip chip--accent tnum">
-                  {detallePropuesta.proyecto?.codigo ?? propuestaPendiente.proyectoCodigo}
-                </span>
-                <span className="micro-label">
-                  Actividad {propuestaPendiente.kind === 'macro' ? 'macro' : 'micro'}
-                </span>
-              </div>
-              <h3>{propuestaPendiente.tareaNombre}</h3>
-              <p>{detallePropuesta.proyecto?.nombre}</p>
-            </header>
-
-            <div className="carga-review-change" aria-label="Antes y después del ajuste">
-              <section>
-                <span className="micro-label">Situación actual</span>
-                <strong>{detallePropuesta.responsable?.nombre ?? 'Responsable'}</strong>
-                <p className="tnum">
-                  {fmtCorto(propuestaPendiente.original.inicio)}–{fmtCorto(propuestaPendiente.original.fin)}
-                </p>
-              </section>
-              <span className="carga-review-arrow" aria-hidden="true">→</span>
-              <section className="is-proposed">
-                <span className="micro-label">Propuesta</span>
-                <strong>
-                  {detallePropuesta.esReasignacion
-                    ? propuestaPendiente.responsableDestinoNombre
-                    : detallePropuesta.responsable?.nombre ?? 'Responsable'}
-                </strong>
-                <p className="tnum">
-                  {detallePropuesta.esReasignacion
-                    ? `${fmtCorto(propuestaPendiente.original.inicio)}–${fmtCorto(propuestaPendiente.original.fin)}, fechas sin cambio`
-                    : `${fmtCorto(propuestaPendiente.propuesta.inicio)}–${fmtCorto(propuestaPendiente.propuesta.fin)}`}
-                </p>
-              </section>
-            </div>
-
-            <dl className="carga-review-impact">
-              <div>
-                <dt>{detallePropuesta.esReasignacion ? 'Decisión' : 'Desplazamiento'}</dt>
-                <dd>{detallePropuesta.esReasignacion ? 'Reasignar' : `+${contar(propuestaPendiente.desplazamientoDias, 'día', 'días')}`}</dd>
-              </div>
-              <div>
-                <dt>Reduce</dt>
-                <dd>−{fmtDias(propuestaPendiente.beneficio)} {propuestaPendiente.beneficio === 1 ? 'día' : 'días'}</dd>
-              </div>
-              <div>
-                <dt>{detallePropuesta.esReasignacion ? `Carga de ${propuestaPendiente.responsableDestinoNombre ?? 'quien recibe'}` : 'Su sobrecarga'}</dt>
-                <dd>
-                  {detallePropuesta.esReasignacion
-                    ? `${fmtDias(propuestaPendiente.cargaDestinoDespues)}/${propuestaPendiente.capacidadDestinoDias ?? SOBRECARGA_DIAS} días`
-                    : `${fmtDias(propuestaPendiente.excesoPersonaAntes)} → ${fmtDias(propuestaPendiente.excesoPersonaDespues)} días`}
-                </dd>
-              </div>
-            </dl>
-
-            {propuestaPendiente.lineaBaseAfectada && (
-              <div className="carga-review-warning" role="note">
-                <IconHistorial aria-hidden="true" />
-                <p>
-                  <strong>Impacta la línea base.</strong> El cambio quedará visible como desviación en el seguimiento del proyecto.
-                </p>
-              </div>
-            )}
-
-            <p className="carga-review-audit">
-              Al confirmar, ArtTracker actualizará la {propuestaPendiente.kind === 'macro' ? 'macro' : 'micro'} y registrará automáticamente la decisión en la bitácora.
-            </p>
-            <div className="dialog-actions">
-              <Button label="Cancelar" variant="ghost" onClick={() => setPropuestaPendiente(null)} />
-              <Button
-                label={detallePropuesta.esReasignacion ? 'Confirmar reasignación' : 'Confirmar reprogramación'}
-                variant="primary"
-                onClick={aplicarPropuesta}
-              />
-            </div>
-          </div>
-        </Dialog>
+      {editandoNiveles && (
+        <NivelesCarga
+          ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT}
+          semanas={semanas}
+          capacidad={capacidadPorSemana}
+          onChange={(parcial) => mutate(mut.actualizarAjustesCarga(parcial))}
+          onClose={() => setEditandoNiveles(false)}
+        />
       )}
     </div>
   );
