@@ -164,8 +164,14 @@ function loQueSigue([a, b], z, lecturas) {
   const m = quedan ?? frase.match(SIGUEN);
   if (!m) return null;
   // De qué cambio habla: el último dicho antes, en esta oración o en la anterior.
-  const de = lecturas.filter((x) => MUEVE.has(x.op.o) && x.ini < a + m.index + m[0].length).at(-1);
-  return de ? { op: { o: 'siguen', t: de.op.t, v: quedan ? 'quedan' : 'igual' }, ini: a + m.index, fin: b, v: { i: a + m.index, l: m[0].length } } : null;
+  const previas = lecturas.filter((x) => MUEVE.has(x.op.o) && x.ini < a + m.index + m[0].length);
+  const de = previas.at(-1);
+  if (!de) return null;
+  // "La propuesta y el informe terminan un día antes, pero lo que sigue se
+  // mantiene": vale para todo lo que cambió en esta oración.
+  const otras = quedan ? [...new Set(previas.filter((x) => x.ini >= a && x.op.t !== de.op.t).map((x) => x.op.t))] : [];
+  const todo = !quedan && /\btod[oa]s?\b|\bdemas\b|\bresto\b/.test(m[0]);
+  return { op: { o: 'siguen', t: de.op.t, v: quedan ? 'quedan' : 'igual', ...(todo ? { todo } : {}), ...(otras.length ? { de: otras } : {}) }, ini: a + m.index, fin: b, v: { i: a + m.index, l: m[0].length } };
 }
 
 // `lecturas`: lo que ya leyó el lector; sus posiciones cuentan desde `inicio`.

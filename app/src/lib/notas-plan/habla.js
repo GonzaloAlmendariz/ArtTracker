@@ -112,6 +112,12 @@ const GIROS = [
   [`\\b(me|nos)\\s+acaban?\\s+de\\s+(mandar|enviar|pasar|entregar|compartir|dar)\\b`, (m) => `$1 ya ${{ mandar: 'mando', enviar: 'envio', pasar: 'paso', entregar: 'entrego', compartir: 'compartio', dar: 'dio' }[m[2]]}`],
   [`\\b(${PERSONA})\\s*,?\\s*(?:es[ae]s?\\s+)?(?:me\\s+|nos\\s+)?(lo|la|los|las)\\s+([a-zñ]+)s\\s+tu\\b`, (m) => (esTercera(m[3]) ? '$1 $2 $3' : null)],
 
+  // ── Lo que eso significa ──
+  [/\s*,?\s*\b(?:lo\s+(?:cual|que)|(?:y\s+)?(?:eso|esto))\s+(?:significa|implica|quiere\s+decir|supone)\s+que\s+/, ', '],
+  // "Que pueda adelantar un avance del informe": se pide el avance.
+  [/\bque\s+(?:(?:me|nos)\s+)?(?:pueda[ns]?\s+)?(?:adelantar|adelante|adelanten)(?:me|nos)?\s+(?=(?:un|el|algun)\s+avance\b)/, ''],
+  [`\\b((?:le|les)\\s+(?:dije|digo|pedi|pido|encargue|comente|escribi)|dile|pidele)\\s+a\\s+(${PERSONA})\\s+que\\s+(?:(?:me|nos)\\s+)?pueda\\s+(${INFINITIVO})(?:me|nos|le|les)?(?:l[oa]s?)?\\b`, '$2 debe $3'],
+
   // ── Muletillas ──
   [`(?<=^|[\\n.;:!?]\\s*)${AL_EMPEZAR}\\s*,?\\s*`, ''],
   [`(?<=^|[\\n.;:!?,]\\s*)(?:y\\s+)?${ENTRE_PAUSAS}\\s*(?:,|\\.{3}|…)\\s*`, ''],

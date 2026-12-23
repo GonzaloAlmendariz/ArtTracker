@@ -41,7 +41,7 @@ import NotasDelProyecto, { DetrasDeLaFecha } from './NotasDelProyecto.jsx';
 import PlanVivo from './PlanVivo.jsx';
 import PorConfirmar from './PorConfirmar.jsx';
 import PuntosDeReunion from './PuntosDeReunion.jsx';
-import { ListaDeCambios, rotuloDeLectura, tonoDe } from './rotulos.jsx';
+import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
 import {
   aceptarLoQueSigue, agregarAlFinal, cajaDe, conAnclas, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer,
 } from './lectura-en-editor.js';
@@ -207,10 +207,11 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const notaVista = useMemo(() => {
     if (!nota) return nota;
     const sinCuanto = (x) => escribiendo != null && faltaDecirCuanto(x, nota.texto, escribiendo);
-    // El plan sigue a la opción marcada de lo que se pregunta.
-    const mirada = (x) => x.clave === marcada.clave && x.op.o === 'duda' && x.opciones[marcada.n];
+    // El plan sigue a la opción marcada de lo que se pregunta. "Todo se atrasa,
+    // menos el informe": solo falta saber cuál se queda, y se ve con la primera.
+    const mirada = (x) => x.op.o === 'duda' && (x.clave === marcada.clave ? x.opciones[marcada.n] : x.op.c.o === 'siguen' && x.op.c);
     if (!nota.lecturas.some((x) => sinCuanto(x) || mirada(x))) return nota;
-    return { ...nota, lecturas: nota.lecturas.map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, c: mirada(x) } } : x)) };
+    return { ...nota, lecturas: nota.lecturas.map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, c: mirada(x), ...(mirada(x).o === 'siguen' ? { mirando: true } : {}) } } : x)) };
   }, [nota, escribiendo, marcada]);
   const lecturas = useMemo(() => (notaVista && obra ? lecturasDe(notaVista, pid) : []), [notaVista, obra, pid]);
   // Cómo estaba el plan en la reunión anterior: de ahí parte cada barra.
@@ -600,7 +601,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const dichas = activas.flatMap((x) => [x.op.t, x.op.id]).filter(Boolean);
   const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
-  const leidas = activas.filter(juntoAlFoco).map((x) => ({ ...rotuloDeLectura(x.op, plan, obra.base), clave: x.clave })).filter((r) => r.Icono);
+  const leidas = activas.filter(juntoAlFoco).flatMap((x) => rotulosDeLectura(x.op, plan, obra.base).map((r) => ({ ...r, clave: `${x.clave}${r.aparte ?? ''}` })));
   const otroSinTexto = hayTexto && nota && pid !== leido.donde && !nota.partes.some((p) => p.pid === pid);
   return (
     <>
@@ -651,7 +652,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                   </div>
                 )}
               </div>
-              <div className="np-leido"><ListaDeCambios rotulos={leidas} /></div>
+              <div className="np-leido"><ListaDeCambios rotulos={leidas} porNombre={porNombre} /></div>
               {preguntas.length > 0 && (
                 <PorConfirmar preguntas={preguntas} faltan={dudas.length} elegida={elegidaAhora} conTab={!sugerida} conFrase={repasando || suyas.length > 1}
                   base={(id) => taller.de(id).base} mas={taller.mas} porNombre={porNombre} alMarcar={(x, n) => setMarcada({ clave: x.clave, n })} alElegir={contestar} alVerOtras={verOtras} />

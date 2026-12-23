@@ -103,13 +103,14 @@
   -webkit-mask: var(--np-icono) center / contain no-repeat; mask: var(--np-icono) center / contain no-repeat;
 }
 /* Un nombre, una fecha o unos días no se parten; una actividad larga sí. */
-.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur) { white-space: nowrap; }
+.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur, .np-cap--hor) { white-space: nowrap; }
 .np-cap.np-cap--per { background: var(--surface-deep); color: var(--text); }
 .np-cap.np-cap--per.con-cara::before {
   width: var(--space-5); height: var(--space-5); border-radius: 50%; vertical-align: -5px;
   -webkit-mask: none; mask: none; background: var(--np-icono) center / cover no-repeat var(--surface-mist);
 }
 .np-cap:is(.np-cap--fec, .np-cap--dur) { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--np-color) 34%, var(--surface)); cursor: ew-resize; touch-action: none; }
+.np-cap.np-cap--hor { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--np-color) 34%, var(--surface)); cursor: text; }
 .np-cap.np-cap--fec[data-fecha]::after { content: attr(data-fecha); margin-left: var(--space-2); font-size: var(--text-note); opacity: .74; }
 .np-cap.np-cap--fec.es-aviso::after { color: var(--warn-fg); opacity: 1; font-weight: 600; }
 .np-cap.es-jalada { background: var(--np-color); box-shadow: inset 0 0 0 1.5px var(--np-color); color: var(--surface); }
@@ -121,6 +122,9 @@
 .np-cap.np-cap--ver.es-aviso { color: var(--warn-fg); }
 .np-cap.np-cap--ver.es-bien { color: var(--success-fg); }
 .np-cap.np-cap--ver.es-mal { color: var(--danger-fg); }
+/* Lo puesto con @ toma la misma forma que un nombre escrito. */
+.editor-rico-superficie .np-cap.bitacora-ref { padding: 2px calc(var(--space-1) + 1px) 3px; border-radius: var(--radius-compact); font-size: inherit; font-weight: 500; cursor: pointer; }
+.np-cap.np-cap--act.bitacora-ref { background: color-mix(in srgb, var(--np-color) 13%, var(--surface)); box-shadow: none; color: color-mix(in srgb, var(--np-color) 82%, var(--ink)); }
 .np-cap.np-cap--cab { padding: 0; background: none; color: var(--text); font-weight: 600; cursor: text; }
 .np-cap.np-cap--cab::before { width: calc(var(--icon-standard) + 2px); height: calc(var(--icon-standard) + 2px); vertical-align: -3px; background: var(--np-color); }
 

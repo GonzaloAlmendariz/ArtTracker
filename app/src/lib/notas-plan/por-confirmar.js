@@ -17,11 +17,13 @@ const MAXIMO = 3;
 const SALTO = 10;
 // "El informe es para el 29" no es su revisión, aunque caiga ese día.
 const REVISION = /^(?:revision|comentarios|aprobacion|visto bueno)\b/;
+const PASO = /^(?:entregas?|envios?|revision|presentacion)$/;
 const lista = (v) => [].concat(v ?? []).filter(Boolean);
 
 const CORRIGE = /(?:^|[\s,.;])(?:pero|perdon|mejor dicho|digo|o sea|sino|aunque|me corrijo|corrijo|no,|mentira)(?=[\s,.;:]|$)/;
 const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal ?vez|a lo mejor|capaz|creo|podrian?|depende|puede|posible|posiblemente|probable|probablemente|seria|ojala|supuestamente|en teoria)(?=[\s,.;]|$)|\?/;
 const ANTES = /(?:^|\s)(?:era|iba|estaba|habia|antes|pasad[oa])(?=[\s,.;]|$)/;
+const DIAS_ANTES = /(?:dias?|semanas?)\s+antes(?!\s+(?:era|iba|estaba))/g;
 const PORQUE = /\s(?:porque|pq|xq|porq|ya que|por|debido|como|para que|asi que|entonces)\s/;
 // Palabras que acompañan a cualquier cambio y no dicen otra cosa.
 const DE_PASO = new Set(('una uno unos unas del las los para con sin sus que como mas menos muy bien igual tambien solo aun todavia recien por fin favor ahora luego despues antes desde hasta entre sobre '
@@ -71,6 +73,19 @@ export function candidatas(plan, { o, v = null, cumple = false, entrega = false,
   return [...quedan].sort((a, b) => lejos(a) - lejos(b) || a.a - b.a);
 }
 
+// Las actividades abiertas que se llaman como lo dicho ("el informe"), primero
+// las que empiezan así y, de ellas, la que termina al final.
+export function seLlaman(plan, texto, c) {
+  const t = plan.t.find((y) => y.id === c.t);
+  const dichas = palabrasDichas(texto, c);
+  const raices = new Set(dichas.map(raizDe));
+  if (!t || !dichas.length || palabrasEn(t.n).every((w) => raices.has(raizDe(w)))) return t ? [t] : [];
+  const iguales = abiertas(plan).filter((y) => !y.madre && (y === t || conPalabras(dichas)(y)));
+  const abre = (y) => raices.has(raizDe(palabrasEn(y.n)[0] ?? ''));
+  const primeras = iguales.filter(abre);
+  return (primeras.length ? primeras : iguales).sort((a, b) => b.b - a.b);
+}
+
 // "Pasa al 20 de enero, no, al 22": un día suelto es del mes que se venía diciendo.
 export function diaDicho(texto, c, otro) {
   const solo = texto.slice(c.i, c.i + c.l).match(/^\D*(\d{1,2})\D*$/);
@@ -89,7 +104,9 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
   if (!MUEVE_EL_PLAN.has(op.o) || !t) return null;
   const [desde, hasta] = oracionDe(texto, x);
   // Hasta donde empieza otra cosa que también se entendió.
-  const otra = lecturas.filter((y) => y !== x && y.ini > x.ini && y.ini < hasta).reduce((m, y) => Math.min(m, y.ini), hasta);
+  // "Terminó el libro, pero no entregó la matriz": lo que sigue es de la matriz.
+  const deOtra = /^\s*,?\s*pero\s/i.test(texto.slice(x.fin)) && capsulas.some((c) => c.k === 'act' && c.v !== op.t && c.i >= x.fin && c.i < hasta);
+  const otra = lecturas.filter((y) => y !== x && y.ini > x.ini && y.ini < hasta).reduce((m, y) => Math.min(m, y.ini), deOtra ? x.fin : hasta);
   const oracion = ` ${nor(texto.slice(desde, Math.max(otra, x.fin))).replace(/[\s,]*(?:pero|aunque)?\s*$/, '')} `;
   const suyas = capsulas.filter((c) => c.i >= x.ini && c.i < x.fin);
   const nombrada = suyas.find((c) => c.k === 'act' && c.v === op.t)
@@ -118,16 +135,23 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     const iguales = abiertas(plan).filter(conPalabras(dichas)).filter((y) => y.id !== t.id && y.madre !== t.id && y.id !== t.madre);
     // "El campo" es "Trabajo de campo" y no "Supervisión de campo".
     const raices = new Set(dichas.map(raizDe));
-    const exacta = nor(texto.slice(nombrada.i, nombrada.i + nombrada.l)).trim() === nor(t.c).trim() || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
+    const suNombre = nor(texto.slice(nombrada.i, nombrada.i + nombrada.l)).trim();
+    // "Informe con análisis" es "Informe con análisis en PPT" y no "Análisis del informe".
+    const abre = (y) => nor(y.n).startsWith(suNombre);
+    const exacta = suNombre === nor(t.c).trim() || (/\s/.test(suNombre) && abre(t) && !iguales.some(abre)) || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
     if (iguales.length && !exacta && !(iguales.every((y) => y.madre) && !t.madre)) { duda = true; suma(...iguales.map((y) => conT(y.id))); }
     // "Entrega la matriz mañana": el borrador se entrega justo ese día.
-    const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && conPalabras(dichas)(y) && !(REVISION.test(nor(y.n)) && !/revis/.test(oracion))) : [];
+    // Y "la entrega" a secas es la que sale ese día.
+    const aSecas = dichas.every((w) => PASO.test(w));
+    const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && (aSecas ? !y.madre : conPalabras(dichas)(y)) && !(REVISION.test(nor(y.n)) && !/revis/.test(oracion))) : [];
     if (justo.length) { duda = true; opciones.unshift(...justo.map((y) => conT(y.id))); }
   }
   // "La supervisión no, el campo se corre dos días": se nombra más de una.
   const llanaEntera = nor(texto.slice(x.ini, x.fin));
   const porque = llanaEntera.search(PORQUE);
-  const otras = suyas.filter((c) => c.k === 'act' && c.v !== op.t && (porque < 0 || c.i < x.ini + porque))
+  // "La propuesta y el informe terminan un día antes": de cada una ya se leyó lo suyo.
+  const leidaAparte = (id) => lecturas.some((y) => y !== x && y.ini === x.ini && y.op.t === id && y.op.o !== 'sobre');
+  const otras = suyas.filter((c) => c.k === 'act' && c.v !== op.t && !leidaAparte(c.v) && (porque < 0 || c.i < x.ini + porque))
     .map((c) => plan.t.find((y) => y.id === c.v)).filter((y) => y && y.madre !== t.id && y.id !== t.madre);
   if (otras.length) { duda = true; suma(...otras.filter((y) => !y.hecho).map((y) => conT(y.id))); }
   // "Cierra el 6. No, el 7": hay más de una fecha.
@@ -148,8 +172,10 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     if (cumple && personas.length) suma(...candidatas(plan, { ...op, cumple, de: personas, hoy, dif }).filter((y) => y.b === op.v).map((y) => conT(y.id)));
   }
   // Terminó algo que no empezó, o se mueve lo que la nota dio por terminado.
-  if (op.o === 'hecho' ? t.a > hoy : lecturas.some((y) => y.ini < x.ini && y.op.o === 'hecho' && y.op.t === op.t)) duda = true;
-  if (CORRIGE.test(oracion) || DUDA.test(oracion) || ANTES.test(oracion)) duda = true;
+  // Quien la tiene a cargo pudo acabarla un día antes de lo previsto.
+  const reciente = t.unDia && dif(hoy, t.a) <= 1 && personas.some((n) => t.rs.includes(n));
+  if (op.o === 'hecho' ? t.a > hoy && !reciente : lecturas.some((y) => y.ini < x.ini && y.op.o === 'hecho' && y.op.t === op.t)) duda = true;
+  if (CORRIGE.test(oracion) || DUDA.test(oracion) || ANTES.test(oracion.replace(DIAS_ANTES, ' '))) duda = true;
   // Lo que la frase dice además y no se entendió.
   if (!duda) {
     const llana = nor(tapar(texto.slice(x.ini, x.fin), x.ini, capsulas));

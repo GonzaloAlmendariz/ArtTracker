@@ -109,7 +109,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   // Solo entra animada la que aparece con el plan ya a la vista.
   const [animada] = useState(entra);
   const actividad = esActividad(fila);
-  const { tarde, corrida, quiza, sigue } = fila;
+  const { tarde, corrida, quiza, sigue, espera } = fila;
   const fecha = useContando(actividad ? fila.b : fila.fin ?? fila.v, { retraso, seguido });
   // Lo que empezó antes de lo que se ve arranca en el borde de la pista.
   const caja = (a, b) => ({ left: `${Math.max(X(a), 0)}%`, width: `${Math.max(X(b + 1) - Math.max(X(a), 0), 0.5)}%` });
@@ -144,7 +144,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
           {(fila.de || fila.dice || fila.riesgo || micros) && (
             <small>
               {fila.de && <span>{fila.de}</span>}
-              {fila.dice && <span className={!fila.porConfirmar && (tarde || quiza || sigue) ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
+              {fila.dice && <span className={!fila.porConfirmar && (tarde || quiza || sigue || espera) ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
               {fila.riesgo && <span className="es-aviso"><IconRiesgo aria-hidden="true" />Problema</span>}
               {micros && <span>{micros}<IconDesplegar className="np-abre" data-abierta={fila.abierta || undefined} aria-hidden="true" /></span>}
             </small>

@@ -22,7 +22,7 @@ const SINONIMOS = [
 ];
 // Palabras del nombre que no dicen de qué actividad se trata.
 export const VACIAS = new Set(
-  'para sobre desde hasta este esta cada todo toda segun entre hacia como versión version final finales primer primera segundo segunda tercer tercera nuevo nueva parte partes etapa fase trabajo proceso equipo proyecto actividad tarea semana dias inicio cierre plan general varios varias proxima ultima'.split(
+  'para sobre desde hasta este esta cada todo toda segun entre hacia como versión version final finales primer primera segundo segunda tercer tercera nuevo nueva parte partes etapa fase trabajo proceso equipo proyecto actividad tarea semana dias inicio cierre plan general varios varias proxima ultima lunes martes miercoles jueves viernes sabado domingo'.split(
     ' ',
   ),
 );
@@ -80,6 +80,12 @@ function principales(nombre) {
   return salida;
 }
 
+// El nombre completo, aunque cambie una palabra de enlace: "envío de la oficina"
+// por "envío a la oficina".
+const ENLACE = /\\s\+(?:al?|del?|para|en|con)(?:\\s\+(?:el|la|los|las))?(?=\\s\+)/g;
+const enteroCon = (nombre) => nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  .replace(ENLACE, '\\s+(?:al?|del?|para|en|con)(?:\\s+(?:el|la|los|las))?');
+
 // Dos palabras seguidas del nombre dicen cuál es mejor que una: "el informe de
 // campo" no es el informe final, y "las variables de cruce", un paso concreto.
 function parejas(nombre) {
@@ -106,7 +112,7 @@ function preparar(actividades) {
     const cabezas = principales(t.n);
     const patrones = cabezas.map((w, k) => [conPlural(w), k ? 1.5 : 1]);
     const entero = nor(t.n).trim();
-    if (/\s/.test(entero)) patrones.push([entero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), -1]);
+    if (/\s/.test(entero)) patrones.push([enteroCon(entero), -1]);
     const orden = nor(t.n).match(
       /\b([1-5])(?:er|ra|do|da|ro|to|ta|°|º)?\.?\s+([a-zñ]{5,})|\b([a-zñ]{5,})\s+(?:n[°º.]?\s*)?([1-5])\b/,
     );
@@ -164,6 +170,11 @@ function deTodas(x, dicho, indice) {
   // informe", es el paso que se llama así.
   if (!x.t.madre) {
     const suyas = (dicho.match(/[a-zñ]{4,}/g) ?? []).map(raizDe);
+    // "El comunicador", en "Revisión del comunicador y envío", es ese paso.
+    if (suyas.length === 1 && !principales(x.t.n).some((w) => raizDe(w) === suyas[0])) {
+      const justas = indice.filter((y) => y.t.madre === x.t.id && !y.t.hecho && [...y.raices].filter((w) => !PASO.has(w)).join() === suyas[0]);
+      if (justas.length === 1) return justas[0];
+    }
     if (suyas.length < 2 || suyas.includes(raizDe(principales(x.t.n)[0] ?? ''))) return x;
     const hijas = indice.filter((y) => y.t.madre === x.t.id && suyas.every((w) => y.raices.has(w)));
     return hijas.length === 1 ? hijas[0] : x;
@@ -199,6 +210,8 @@ export function crearBuscador() {
           if (nivel === 4 && !ES_TEMA.test(antes) && !traeVerbo(antes) && !(ABRE.test(antes) && !formas(m[0]).some((f) => !f.n))) continue;
           // "Rosa entrega las tablas" es lo que hace; "la entrega", la actividad.
           if (/^entregas?$/.test(m[0]) && !/\b(?:la|una|las|de)\s+$/.test(z.slice(0, m.index)) && nivel > 0) continue;
+          // "Todavía no entrega los cruces": tampoco es la entrega.
+          if (/^entregas?\s/.test(m[0]) && /\b(?:no|nos|me|se|le|les|ya|aun|todavia)\s+$/.test(antes)) continue;
           halladas.push({ x, i: m.index, l: m[0].length, nivel });
         }
       }

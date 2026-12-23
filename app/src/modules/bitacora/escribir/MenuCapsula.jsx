@@ -14,7 +14,7 @@ import { ICONO_DE_TIPO } from './rotulos.jsx';
 const TIPOS = [['pend', IconSeleccionar, 'Pendiente'], ['espera', IconSecEsperas, 'En espera'], ['dec', IconSecDecisiones, 'Decisión']];
 const LO_LEIDO = {
   hecho: 'Terminado', hechop: 'Terminado', llego: 'Recibido', riesgo: 'Problema', sinriesgo: 'Resuelto', resp: 'Responsable',
-  mover: 'Cambia la fecha', fin: 'Cambia la fecha', cambia: 'Cambia la fecha', ini: 'Cambia el inicio', sigue: 'Ya anotado',
+  enespera: 'En espera', mover: 'Cambia la fecha', fin: 'Cambia la fecha', cambia: 'Cambia la fecha', ini: 'Cambia el inicio', sigue: 'Ya anotado',
 };
 const lunesDe = (n) => n - ((dow(n) + 6) % 7);
 const SEMANAS = 5;

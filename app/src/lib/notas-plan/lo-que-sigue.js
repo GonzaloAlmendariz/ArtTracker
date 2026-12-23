@@ -28,13 +28,16 @@ export function opcionesDeLoQueSigue({ taller, base, lecturas, texto, cerca = nu
   if (n < 0) return [];
   const { op } = lecturas[n];
   if (lecturas.slice(n + 1).some((x) => x.op.o === 'siguen' && x.op.t === op.t)) return [];
-  const con = (v) => {
+  const con = (v, todo) => {
     const cambios = lecturas.map((x) => ({ op: x.op }));
-    if (v) cambios.splice(n + 1, 0, { op: { o: 'siguen', t: op.t, v } });
+    if (v) cambios.splice(n + 1, 0, { op: { o: 'siguen', t: op.t, v, todo } });
     return arrastra(taller.conCambios(base, cambios), n, op.t, taller.dif);
   };
   const ahora = con(null);
-  const todo = con('igual');
+  // Primero lo que depende de ella; si eso ya se corre, también lo demás.
+  const suyas = con('igual', false);
+  const conTodo = suyas.ids === ahora.ids;
+  const todo = conTodo ? con('igual', true) : suyas;
   const fin = finDeOracion(texto, lecturas[n]);
   // Con su punto, para seguir con otra frase.
   const l = /[.;]/.test(texto[fin] ?? '') ? 1 : 0;
@@ -43,7 +46,7 @@ export function opcionesDeLoQueSigue({ taller, base, lecturas, texto, cerca = nu
   if (todo.dias && todo.ids !== ahora.ids) {
     const k = Math.abs(todo.dias);
     const verbo = todo.dias > 0 ? 'atrasa' : 'adelanta';
-    salida.push(opcion('igual', `${ahora.ids ? 'Todo lo que sigue' : 'Lo que sigue también'} se ${verbo} ${k} ${k === 1 ? 'día' : 'días'}`, `, y lo que sigue se ${verbo} igual`, todo.nombres));
+    salida.push(opcion('igual', `${ahora.ids ? 'Todo lo que sigue' : 'Lo que sigue también'} se ${verbo} ${k} ${k === 1 ? 'día' : 'días'}`, `, y ${conTodo ? 'todo ' : ''}lo que sigue se ${verbo} igual`, todo.nombres));
   }
   if (ahora.ids) salida.push(opcion('quedan', 'Lo que sigue se mantiene', ', pero lo que sigue se mantiene', ahora.nombres));
   return salida;

@@ -25,6 +25,22 @@ nombrar la base es su revisión, "se la envié" su envío y "los subsana para ma
 su subsanación. Si queda un solo paso así, se aplica; si quedan dos, se pregunta
 cuál. Un encargo que el plan ya tiene como paso no crea otro pendiente.
 
+Lo que se cuenta en varias partes se lee antes que lo demás, y ya entendido no se
+vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
+
+- **En espera**: "no manda los cruces, por lo que no podemos empezar las tablas" deja
+  las tablas en espera de los cruces, sin cambiar su fecha.
+- **Varias a la vez**: "todo lo demás se atrasa un día, menos el informe" y "lo que
+  sigue se adelanta 7 días" (una semana, cinco días hábiles) mueven esos días. Si hay
+  más de un informe, se pregunta cuál se queda.
+- **Encargos**: "piden una comparación, por lo que le pedí a Bruno que la haga para el
+  22" es un solo pendiente, con su responsable y su día.
+- **Acuerdos**: "…por lo que quedamos en el viernes" es la fecha de lo que se venía
+  hablando. "Preguntó por la entrega y todo sigue igual" no cambia nada.
+
+La hora (`notas-plan/horas.js`) acompaña a la fecha de la frase. Si alguien terminó
+una actividad y su envío todavía falta, lo que terminó es el paso anterior.
+
 ```bash
 cd app
 npm run evaluar:notas                  # todo
@@ -67,6 +83,10 @@ Las 233 notas nuevas reciben 107 preguntas, en 98 notas. En 75 la opción correc
 está entre las que se muestran, y en 64 es la primera. "Completas y bien" cuenta la
 primera opción como confirmada. Las señales de duda se eligieron mirando también
 estas notas, así que la próxima medida necesita textos nuevos.
+
+Tras corregir con las nueve primeras notas del dueño (23 dic), las mismas 480 dan 86 %
+en las vistas al corregir y 53 % en las nuevas; ninguna cambia algo no dicho. Cinco
+notas mejoran y ninguna empeora.
 
 ## Aprender de muchos textos, sin depender de un modelo
 

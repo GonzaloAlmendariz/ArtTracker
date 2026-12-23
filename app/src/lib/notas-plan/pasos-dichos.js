@@ -15,7 +15,10 @@ const FAMILIAS = [
 const familiaDe = (palabra) => { const f = formas(nor(palabra).replace(/(?<=r)l[oa]s?$/, '')); return FAMILIAS.find((x) => f.some((y) => x.verbos.has(y.v))) ?? null; };
 
 const FRENA = /(?:^|\s)(?:no|ni|nunca|sin|falta|faltan|si|cuando|apenas|quizas?|tal ?vez|creo(?: que)?|parece(?: que)?|iba a|habia que|debe|debio|por|para)\s+(?:(?:se|me|nos|lo|la|los|las|le|les|ya)\s+)*$/;
-const pasado = (dicho, f) => /(?:é|ó|aron|ieron)$/i.test(dicho) || f.some((y) => y.t === 'a' && !/[eé]$/i.test(dicho)) || f.some((y) => y.t === 'd') || (/[ai]mos$/i.test(dicho) && f.some((y) => y.t === 'x'));
+// "Yo se la mando hoy" todavía no pasó; "Rosa la mando", sin tilde, sí.
+const deAhora = (dicho, f, antes, conSujeto) => /o$/i.test(dicho) && f.some((y) => y.t === 'y') && !/\bya\s/.test(antes) && (/\byo\b/.test(antes) || !conSujeto);
+const pasado = (dicho, f, antes = '', conSujeto = true) => !deAhora(dicho, f, antes, conSujeto) && (/(?:é|ó|aron|ieron)$/i.test(dicho) || f.some((y) => y.t === 'a' && !/[eé]$/i.test(dicho)) || f.some((y) => y.t === 'd') || (/[ai]mos$/i.test(dicho) && f.some((y) => y.t === 'x')));
+const sujetoAntes = (capsulas, ini, i, texto) => capsulas.some((c) => c.k === 'per' && c.i >= ini && c.i < i && !/(?:^|\s)(?:a|de|con|para)\s+(?:la\s+|el\s+)?$/i.test(texto.slice(ini, c.i)));
 
 // "Me lo mandas el 29" llega a quien escribe: no es el envío del plan.
 const LLEGA = /(?:^|\s)(?:me|nos)\s+(?:(?:lo|la|los|las)\s+)?(?:mand|envi|pas|entreg|remit)/;
@@ -46,7 +49,7 @@ export function pasosHechos(texto, { ini: base, fin: tope, capsulas, lecturas, p
     if (suyas.some((c) => c.k === 'fec' && Number.isFinite(c.v) && c.v > hoy)) continue;
     for (const m of dicho.matchAll(/[a-záéíóúñ]{4,}/gi)) {
       const familia = familiaDe(m[0]);
-      if (!familia || !pasado(m[0], formas(nor(m[0]))) || FRENA.test(nor(dicho.slice(0, m.index)))) continue;
+      if (!familia || !pasado(m[0], formas(nor(m[0])), nor(dicho.slice(0, m.index)), sujetoAntes(capsulas, ini, ini + m.index, texto)) || FRENA.test(nor(dicho.slice(0, m.index)))) continue;
       const i = ini + m.index;
       const act = suyas.find((c) => c.k === 'act') ?? capsulas.filter((c) => c.k === 'act' && c.i < ini).at(-1);
       let t = act && plan.t.find((x) => x.id === act.v);
@@ -85,12 +88,13 @@ export function pasosDelVerbo(x, { texto, capsulas, plan, hoy, dif }) {
   // Sin verbo leído ("Hoy se le envió a Rosa"), el que diga que ya pasó.
   const desde = x.v?.i ?? x.ini;
   const dichas = [...texto.slice(desde, x.fin).matchAll(/[a-záéíóúñ]{4,}/gi)].filter((m) => familiaDe(m[0]));
-  const palabra = x.v ? dichas.find((m) => (texto.slice(desde, desde + m.index).match(/[a-záéíóúñ]{4,}/gi) ?? []).length < 2) : dichas.find((m) => x.op.v <= hoy && pasado(m[0], formas(nor(m[0]))));
+  const yaPaso = (m) => x.op.v <= hoy && pasado(m[0], formas(nor(m[0])), nor(texto.slice(x.ini, desde + m.index)), sujetoAntes(capsulas, x.ini, desde + m.index, texto));
+  const palabra = x.v ? dichas.find((m) => (texto.slice(desde, desde + m.index).match(/[a-záéíóúñ]{4,}/gi) ?? []).length < 2) : dichas.find(yaPaso);
   // "Antes de mandarle el informe": eso solo sitúa lo que se cuenta.
   if (!palabra || LLEGA.test(nor(texto.slice(x.ini, x.fin))) || /\b(?:antes|despues|luego|previo)\s+(?:de|a)\s+$/.test(nor(texto.slice(x.ini, desde + palabra.index)))) return [];
   const familia = familiaDe(palabra[0]);
   // "Hoy se le envió" ya pasó: no es una fecha nueva.
-  const paso = x.op.v <= hoy && pasado(palabra[0], formas(nor(palabra[0])));
+  const paso = yaPaso(palabra);
   const act = capsulas.filter((c) => c.k === 'act' && c.i < x.fin).at(-1);
   const t = act && (paso || !/[.;\n]\s*\S/.test(texto.slice(act.i, x.ini))) && plan.t.find((y) => y.id === act.v);
   const { abiertos } = t ? pasosDe(plan, familia, t, hoy, dif) : { abiertos: [] };
@@ -103,6 +107,19 @@ export function pasosDelVerbo(x, { texto, capsulas, plan, hoy, dif }) {
 // El que ya tocaba ese día es del que se habla, y no cambia.
 const elDeEseDia = (pasos, v) => (pasos.some((y) => y.b === v) ? pasos.filter((y) => y.b === v) : pasos);
 const conFecha = (pasos, v) => elDeEseDia(pasos, v).map((y) => (y.b === v ? { o: 'sobre', t: y.id } : { o: 'fin', t: y.id, v }));
+
+// "No entregó la matriz, se pospone al 28", y la matriz termina el 30: lo que se
+// pospone es lo que tocaba antes de ese día. Los pasos abiertos, el último primero.
+const POSPONE = new Set(['posponer', 'atrasar', 'retrasar', 'postergar', 'aplazar', 'demorar']);
+export function pasoQueTocaba(x, { texto, plan }) {
+  const t = plan.t.find((y) => y.id === x.op.t);
+  if (!t || t.madre || !Number.isFinite(x.op.v) || x.op.v >= t.b) return [];
+  const antes = Math.max(...['.', ';', '\n'].map((s) => texto.lastIndexOf(s, x.ini - 1)));
+  const dicho = nor(texto.slice(antes + 1, x.fin));
+  const pospone = [...dicho.matchAll(/[a-zñ]{5,}/g)].some((m) => formas(m[0]).some((f) => POSPONE.has(f.v)));
+  if (!pospone && !/\brecien\b|\btenia[ns]?\s+(?:que|para)\b|\bno\s+(?:(?:me|nos|lo|la|los|las|ha|han)\s+)*(?:entreg|termin|acab|lleg|alcanz|tuvo|tiene|mand|pas)/.test(dicho)) return [];
+  return plan.t.filter((y) => y.madre === t.id && !y.hecho && y.b < x.op.v).sort((a, b) => b.b - a.b).map((y) => ({ o: 'fin', t: y.id, v: x.op.v }));
+}
 
 // "Bruno los subsana para mañana", "corregir los formularios": el pendiente ya es un
 // paso del plan. Devuelve qué le pasa a cada paso posible.

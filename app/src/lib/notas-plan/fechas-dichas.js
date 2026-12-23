@@ -323,11 +323,13 @@ export function crearFechas({ hoy, esHabil }) {
       }
     return r;
   }
+  // "7 días" es una semana y "15 días", dos: al hablar se cuentan los corridos.
+  const enHabiles = (n, sem, mes, contados) => (sem || mes || contados ? Math.ceil(n * (sem ? 5 : mes ? 21 : 1)) : n === 15 ? 10 : n === 30 ? 21 : n % 7 === 0 ? (n / 7) * 5 : n);
   function durs(z, fs = []) {
     const r = [];
     for (const m of z.matchAll(
       new RegExp(
-        `\\b(?:(?:unos|unas|como|casi|otros|otras)\\s+)?(?:(un par de)|(?:${NN}\\s*(?:o|a|-|y)\\s*)?${NN}|(media|otra|otro)|(unos|unas|algunos|varios|algunas))\\s+(dias?|semanas?|mes(?:es)?)\\b(?:\\s+(?:habiles|laborables|utiles))?(\\s+(?:mas|antes|menos|despues|extras?|adicionales|tarde))?`,
+        `\\b(?:(?:unos|unas|como|casi|otros|otras)\\s+)?(?:(un par de)|(?:${NN}\\s*(?:o|a|-|y)\\s*)?${NN}|(media|otra|otro)|(unos|unas|algunos|varios|algunas))\\s+(dias?|semanas?|mes(?:es)?)\\b(?:\\s+(?:habiles|laborables|utiles))?(\\s+(?:mas|antes|menos(?!\\s+(?:el|la|los|las|lo|que)\\b)|despues|extras?|adicionales|tarde))?`,
         'g',
       ),
     )) {
@@ -338,7 +340,7 @@ export function crearFechas({ hoy, esHabil }) {
       r.push({
         n,
         sem,
-        k: n == null ? null : n === 15 && !sem && !mes ? 10 : Math.ceil(n * (sem ? 5 : mes ? 21 : 1)),
+        k: n == null ? null : enHabiles(n, sem, mes, /habiles|laborables|utiles/.test(m[0])),
         i: m.index,
         l: m[0].length,
         mas: m[7] || (/^otr/.test(m[4] || '') ? ' mas' : '') || (/\+\s*$/.test(z.slice(0, m.index)) ? ' mas' : ''),

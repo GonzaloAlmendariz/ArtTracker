@@ -46,13 +46,16 @@ function palabraEnCurso(texto, c) {
 }
 
 const TONO_DE_TIPO = {
-  espera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
+  espera: 'aviso', enespera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
 };
 const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
 
 // La frase donde se está escribiendo se dibuja sin adornos que ensanchen el
 // texto: el icono y el tono del tipo, y el día de una fecha, entran al pasar a otra.
 const juntoA = (texto, c, cursor) => cursor != null && c.i <= cursor && /^\s*(?:d(?:e(?:\s+\p{L}*)?)?)?$/u.test(texto.slice(c.i + c.l, Math.max(cursor, c.i + c.l)));
+
+// Lo puesto desde un menú (@, #, $) se ve igual que lo escrito a mano.
+const CAPSULA_DE_PIEZA = { persona: 'per', fecha: 'fec', macro: 'act', micro: 'act', entregable: 'act' };
 
 function decorar(doc, estado, puente) {
   const { documento, nota, nacidas, jala, escribiendo, tecleando } = estado;
@@ -62,7 +65,8 @@ function decorar(doc, estado, puente) {
   const proyectoDe = (id) => puente.taller.proyectos.find((p) => p.id === id)?.proyecto;
   const decos = [];
   for (const c of nota.capsulas) {
-    if (fijas.some((p) => c.i < p.i + p.l && p.i < c.i + c.l)) continue;
+    const fija = fijas.find((p) => c.i < p.i + p.l && p.i < c.i + c.l);
+    if (fija && CAPSULA_DE_PIEZA[doc.nodeAt(fija.pos)?.attrs.clase] !== c.k) continue;
     // Un nombre toma su forma al terminar la palabra, no en la última letra.
     if (tecleando && c.k !== 'cab' && c.i + c.l === tecleando[0] + tecleando[1] && !nacidas.has(claveDe(nota.texto, c))) continue;
     const desde = aPosicion(documento, c.i);
@@ -81,16 +85,14 @@ function decorar(doc, estado, puente) {
       else icono = `tipo-${c.v}`;
       if (TONO_DE_TIPO[c.v] && !enCurso && !c.duda) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
     } else if (c.k === 'fec') {
-      const lado = !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });
+      const lado = !fija && !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });
       if (lado) { attrs['data-fecha'] = lado.texto; if (lado.ojo) clases.push('es-aviso'); }
     }
     if (icono?.startsWith('persona-')) clases.push('con-cara');
     if (jala != null && jala === c.i && (c.k === 'fec' || c.k === 'dur')) clases.push('es-jalada');
     if (ahora - (nacidas.get(claveDe(nota.texto, c)) ?? 0) < DURA_EL_NACER) clases.push('es-nueva');
-    decos.push(Decoration.inline(desde, hasta, {
-      ...attrs, class: clases.join(' '), spellcheck: 'false',
-      style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}`,
-    }));
+    const dibujo = { ...attrs, class: clases.join(' '), spellcheck: 'false', style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}` };
+    decos.push(fija ? Decoration.node(fija.pos, fija.pos + 1, dibujo) : Decoration.inline(desde, hasta, dibujo));
   }
   return DecorationSet.create(doc, decos);
 }
@@ -299,8 +301,12 @@ export const CorregirAlTerminar = Extension.create({
         handleTextInput(view, desde, hasta, texto) {
           const p = puente();
           if (!p || view.composing || desde !== hasta || texto.length !== 1) return false;
-          // Tras aceptar una sugerencia el espacio ya está: la coma va antes.
-          if (p.espacioPuesto && /[,.;:]/.test(texto) && view.state.doc.textBetween(Math.max(0, desde - 1), desde) === ' ') {
+          // Tras aceptar una sugerencia, o a una persona con @, el espacio ya está:
+          // el que se teclea no lo repite y la coma va antes.
+          const conEspacio = /^[ \u00a0]$/.test(view.state.doc.textBetween(Math.max(0, desde - 1), desde));
+          const trasPieza = conEspacio && view.state.doc.resolve(desde - 1).nodeBefore?.type.name === 'referencia';
+          if (trasPieza && texto === ' ') return true;
+          if ((p.espacioPuesto || trasPieza) && conEspacio && /[,.;:]/.test(texto)) {
             p.espacioPuesto = false;
             view.dispatch(view.state.tr.insertText(texto, desde - 1, desde));
             return true;

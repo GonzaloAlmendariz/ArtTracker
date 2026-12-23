@@ -73,3 +73,9 @@ test('la razón explica y no agrega cambios', () => {
   assert.deepEqual(directo('Se atrasan los formularios al 4 de enero porque los nombres de las variables no calzan.'), ['fin Formularios de docentes 01-04']);
   assert.equal(leer('Se atrasan los formularios al 4 de enero porque los nombres de las variables no calzan.').filter((x) => x.op.o === 'riesgo').length, 0);
 });
+
+test('si el envío queda para después, lo que terminó es el paso anterior', () => {
+  const texto = 'Bruno terminó la base y hoy yo se la mando al cliente a las 5pm.';
+  assert.deepEqual(preguntas(texto), [['hecho Revisión de la base codificada', 'hecho Borrador de la base codificada', 'hecho Base codificada']]);
+  assert.deepEqual(leer(texto).filter((x) => x.op.o === 'fin').map((x) => [dicho(x.op), x.op.hora]), [['fin Envío de la base codificada 12-22', '17:00']]);
+});

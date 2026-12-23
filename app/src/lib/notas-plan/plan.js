@@ -8,15 +8,19 @@
 // pegado y no está pactado con el cliente. Un paso (micro) empuja a los pasos
 // que le siguen y, si ya no cabe, alarga su macro.
 //
-// La nota puede decir otra cosa: "y lo que sigue se adelanta igual" lleva todo
-// lo que termina después, también las entregas; "lo que sigue se mantiene" no
-// mueve nada más.
+// La nota puede decir otra cosa: "y lo que sigue se adelanta igual" lleva lo que
+// depende de ella, también las entregas; "todo lo que sigue", lo que termina
+// después aunque no dependa; "lo que sigue se mantiene" no mueve nada más. Con su
+// propia cuenta ("lo que sigue se adelanta 7 días", "las demás se atrasan un día
+// menos el informe") cada una se corre eso desde su fecha del plan.
 import { crearCalendario } from './dias.js';
 
 export function crearPlan({ hoy, esHabil }) {
   const { mas, dif, sig } = crearCalendario(esHabil);
 
-  function conCambios(base, lecturas) {
+  function conCambios(base, dichas) {
+    // `mirando`: se enseña cómo quedaría con la opción marcada, por confirmar.
+    const lecturas = dichas.map((x) => (x.op.o === 'duda' && x.op.mirando ? { ...x, op: { ...x.op.c, porConfirmar: true } } : x));
     const copia = (x) => ({ ...x, h: [] });
     const s = {
       ...base,
@@ -29,15 +33,46 @@ export function crearPlan({ hoy, esHabil }) {
     const dicho = new Map();
     lecturas.forEach(({ op }, n) => {
       if (op.o !== 'siguen') return;
-      for (let i = n - 1; i >= 0; i -= 1) if (lecturas[i].op.t === op.t && lecturas[i].op.o !== 'siguen') { dicho.set(i, op.v); return; }
+      const de = new Set([op.t, ...(op.de ?? [])]);
+      const v = op.k ? 'quedan' : op.v === 'igual' && op.todo ? 'todo' : op.v;
+      for (let i = n - 1; i >= 0; i -= 1) {
+        const antes = lecturas[i].op;
+        if (antes.o === 'siguen' || !(op.v === 'todos' ? antes.t : de.has(antes.t))) continue;
+        dicho.set(i, v);
+        if (op.v !== 'todos') de.delete(antes.t);
+      }
     });
+    const seLleva = (n) => ['igual', 'todo'].includes(dicho.get(n));
     const conDependencias = s.t.some((t) => t.tras);
+    // Lo que depende de `t`, directo o por otra: también si depende uno de sus pasos.
+    const deCual = new Map(s.t.map((t) => [t.id, t.madre && s.t.some((x) => x.id === t.madre) ? t.madre : t.id]));
+    const dependen = (t) => {
+      const salida = new Set();
+      for (const cola = [deCual.get(t.id)]; cola.length;) {
+        const x = cola.shift();
+        for (const y of s.t) {
+          const suya = deCual.get(y.id);
+          if (!y.tras || deCual.get(y.tras) !== x || suya === x || salida.has(suya)) continue;
+          salida.add(suya);
+          cola.push(suya);
+        }
+      }
+      salida.delete(deCual.get(t.id));
+      return s.t.filter((y) => salida.has(y.id) && !y.hecho && !y.conHora);
+    };
+    const posteriores = (t) => s.t.filter((y) => !y.madre && y !== t && y.id !== t.madre && !y.hecho && !y.conHora && y.b > t.b);
+    const loQueSigue = (t, todo) => { const suyas = todo || !conDependencias ? [] : dependen(t); return suyas.length ? suyas : posteriores(t); };
+    // Lo que la nota mueve por su nombre: dice cuánto en total, y lo que otra la
+    // arrastre no se suma.
+    const nombradas = new Set(lecturas.filter(({ op }) => ['fin', 'mover', 'ini', 'hecho'].includes(op.o)).map(({ op }) => deCual.get(op.t)));
+    const conSuCuenta = new Map(lecturas.flatMap(({ op }, n) => (op.o === 'mover' && op.k ? [[op.t, n]] : [])));
+    const arrastrado = new Map();
     const pasosDe = (t) => s.t.filter((x) => x.madre === t.id && !x.hecho);
 
     // Lo que viene después de `t` en el orden del plan, antes de moverla.
     const siguientes = (t, k, n) => {
       if (dicho.get(n) === 'quedan') return [];
-      if (dicho.get(n) === 'igual') return s.t.filter((y) => !y.madre && y !== t && y.id !== t.madre && !y.hecho && !y.conHora && y.b > t.b);
+      if (seLleva(n)) return loQueSigue(t, dicho.get(n) === 'todo');
       const directas = (x) => s.t.filter((y) => y !== t && y.madre !== x.id && y.id !== x.madre && (conDependencias
         ? y.tras === x.id
         : !x.madre && !y.madre && !y.conHora && y.a > x.b));
@@ -71,7 +106,12 @@ export function crearPlan({ hoy, esHabil }) {
       if (t.a !== de.a || t.b !== de.b) t.h.push({ n, de, a: { a: t.a, b: t.b }, por });
     };
     const lleva = (t, k, n, por) => {
-      if (t.hecho) return;
+      if (t.hecho || !k) return;
+      if (por) {
+        const suya = conSuCuenta.get(t.id);
+        if (suya < n) return;
+        if (suya > n) arrastrado.set(t.id, (arrastrado.get(t.id) ?? 0) + k);
+      }
       conMovimiento(t, n, por, () => {
         t.a = mas(t.a, k);
         t.b = t.unDia ? t.a : Math.max(t.a, mas(t.b, k));
@@ -86,7 +126,7 @@ export function crearPlan({ hoy, esHabil }) {
     // Lo que va a la par y termina después cambia su cierre, no su inicio; con
     // `borde`, hasta dónde llegaba la que se movió.
     const llevaDesde = (y, k, n, por, borde) => {
-      if (y.a >= borde || dicho.get(n) !== 'igual') { llevaConPasos(y, k, n, por); return; }
+      if (y.a >= borde || !seLleva(n)) { llevaConPasos(y, k, n, por); return; }
       const pasos = pasosDe(y).filter((x) => x.a >= borde);
       conMovimiento(y, n, por, () => { y.b = Math.max(y.a, mas(y.b, k)); });
       for (const x of pasos) lleva(x, k, n, por);
@@ -99,10 +139,12 @@ export function crearPlan({ hoy, esHabil }) {
       const despues = siguientes(t, k, n);
       const borde = t.b;
       if (t.madre) {
-        const hermanos = k > 0 ? s.t.filter((x) => x.madre === t.madre && x !== t && !x.hecho && x.a >= t.b && !despues.includes(x)) : [];
+        const hermanos = k > 0 ? s.t.filter((x) => x.madre === t.madre && x !== t && !x.hecho && x.a >= t.b) : [];
+        // Los días libres antes del paso que sigue absorben el atraso.
+        const libres = hermanos.length ? Math.max(0, dif(t.b, Math.min(...hermanos.map((x) => x.a))) - 1) : 0;
         lleva(t, k, n, null);
-        for (const x of hermanos) lleva(x, k, n, t.id);
-        for (const x of despues) llevaConPasos(x, k, n, t.id);
+        for (const x of hermanos) lleva(x, Math.max(0, k - libres), n, t.id);
+        for (const x of despues) if (!hermanos.includes(x)) llevaConPasos(x, x.tras === t.id || k < 0 ? k : Math.max(0, k - libres), n, t.id);
         const macro = s.t.find((x) => x.id === t.madre);
         const fin = macro ? Math.max(t.b, ...pasosDe(macro).map((x) => x.b)) : t.b;
         if (macro && !macro.hecho && fin > macro.b) {
@@ -129,8 +171,14 @@ export function crearPlan({ hoy, esHabil }) {
       const t = o.t ? s.t.find((x) => x.id === o.t) : null;
       const suelto = o.id ? [...s.e, ...s.p].find((x) => x.id === o.id) : null;
       const abierta = t && !t.hecho;
-      if (o.o === 'fin' && abierta) { t.abierta = null; correr(t, dif(t.b, o.v), n); }
-      else if (o.o === 'mover' && abierta) correr(t, o.k, n);
+      if (o.o === 'fin' && abierta) { t.abierta = null; t.hora = o.hora ?? null; correr(t, dif(t.b, o.v), n); }
+      else if (o.o === 'mover' && abierta) correr(t, o.k - (arrastrado.get(t.id) ?? 0), n);
+      else if (o.o === 'siguen' && o.k) {
+        if (o.porConfirmar && t) t.porConfirmar = true;
+        const fuera = new Set((o.menos ?? []).flatMap((id) => { const x = s.t.find((y) => y.id === id); return x ? [deCual.get(id), ...(o.conLoQueSigue ? loQueSigue(x).map((y) => y.id) : [])] : []; }));
+        const cuales = o.v === 'todos' ? s.t.filter((y) => deCual.get(y.id) === y.id && !y.hecho && !y.conHora) : t ? loQueSigue(t, o.todo) : [];
+        for (const y of cuales) if (!nombradas.has(y.id) && !fuera.has(y.id)) llevaConPasos(y, o.k, n, o.v === 'todos' ? null : t.id);
+      }
       else if (o.o === 'ini' && abierta) {
         if (o.v > hoy) correr(t, dif(t.a, o.v), n, true);
         else {
@@ -142,11 +190,12 @@ export function crearPlan({ hoy, esHabil }) {
       } else if (o.o === 'hecho' && t) {
         // Terminó antes o después de lo previsto: lo que sigue se corre esos
         // días solo si la nota lo dice.
-        const k = abierta && dicho.get(n) === 'igual' ? o.k ?? dif(t.b, o.v ?? hoy) : 0;
+        const k = abierta && seLleva(n) ? o.k ?? dif(t.b, o.v ?? hoy) : 0;
         if (k) for (const y of siguientes(t, k, n)) llevaDesde(y, k, n, t.id, t.b);
         t.hecho = o.v ?? hoy;
         t.h.push({ n, hecho: true });
       } else if (o.o === 'abierta' && abierta) { t.abierta = o.q; t.h.push({ n }); }
+      else if (o.o === 'enespera' && abierta) { t.espera = { de: o.de, q: o.q, v: o.v ?? null }; t.h.push({ n }); }
       else if (o.o === 'quiza' && t) { t.quiza = o.c === 'ini' ? null : (o.v ?? mas(t.b, o.k)); t.h.push({ n }); }
       // Falta confirmarlo: se ve hasta dónde llegaría y nada se corre.
       else if (o.o === 'duda' && t) { t.quiza = o.c.o === 'fin' ? o.c.v : o.c.o === 'mover' ? mas(t.b, o.c.k) : null; t.porConfirmar = true; t.h.push({ n }); }
@@ -157,13 +206,19 @@ export function crearPlan({ hoy, esHabil }) {
         t.rs = quien;
       } else if ((o.o === 'riesgo' || o.o === 'sinriesgo') && t) { t.riesgo = o.o === 'riesgo'; t.h.push({ n }); }
       else if (o.o === 'sobre' && t) t.h.push({ n });
-      else if (o.o === 'espera') s.e.push({ id: o.id, de: o.de, n: o.q, v: o.v ?? null, a: hoy, nueva: true, h: [{ n }] });
+      else if (o.o === 'espera') s.e.push({ id: o.id, de: o.de, n: o.q, v: o.v ?? null, hora: o.hora ?? null, a: hoy, nueva: true, h: [{ n }] });
       else if (o.o === 'pend') {
         const rs = [].concat(o.r).filter(Boolean);
-        s.p.push({ id: o.id, r: rs[0] ?? null, rs, n: o.q, v: o.v ?? null, a: hoy, nueva: true, h: [{ n }] });
+        s.p.push({ id: o.id, r: rs[0] ?? null, rs, n: o.q, v: o.v ?? null, hora: o.hora ?? null, a: hoy, nueva: true, h: [{ n }] });
       } else if (o.o === 'dec') s.d.push({ id: o.id, n: o.q, a: hoy, nueva: true, h: [{ n }] });
-      else if ((o.o === 'llego' || o.o === 'hechop') && suelto) { suelto.fin = hoy; suelto.h.push({ n }); }
-      else if ((o.o === 'cambia' || o.o === 'sigue') && suelto) { suelto.h.push({ n }); if (o.v) suelto.v = o.v; }
+      else if ((o.o === 'llego' || o.o === 'hechop') && suelto) {
+        suelto.fin = hoy;
+        suelto.h.push({ n });
+        // Llegó lo que tenía parada a una actividad: ya puede seguir.
+        const parada = s.t.find((x) => `espera:${x.id}` === suelto.id);
+        if (parada) parada.espera = null;
+      }
+      else if ((o.o === 'cambia' || o.o === 'sigue') && suelto) { suelto.h.push({ n }); if (o.v) suelto.v = o.v; if (o.hora) suelto.hora = o.hora; }
     });
     return s;
   }

@@ -98,6 +98,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
       hecho: a.estado === 'hecha' ? deIso(fin) : null,
       empezo: a.estado === 'en_curso',
       abierta: actividadAbierta(a) ? a.espera.que : null,
+      espera: esperaActiva(a) && !actividadAbierta(a) ? { de: a.espera.de ?? '', q: a.espera.que ?? '', v: a.espera.hasta ? deIso(a.espera.hasta) : null } : null,
     };
   };
   const t = macros

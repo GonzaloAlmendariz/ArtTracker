@@ -5,8 +5,10 @@ import { crearCompletar } from './completar.js';
 import { aliasDe, calendarioDe, planDeProyecto } from './desde-datos.js';
 import { crearLector, tramos } from './lector.js';
 import { apodosDe, deOtros } from './otros-proyectos.js';
-import { candidatas, diaDicho, preguntaDe, sinNombrar } from './por-confirmar.js';
-import { pasosDelVerbo, pasosDePendiente, pasosHechos } from './pasos-dichos.js';
+import { candidatas, diaDicho, preguntaDe, seLlaman, sinNombrar } from './por-confirmar.js';
+import { horasEn } from './horas.js';
+import { conLoDeAntes, leerPremisas } from './premisas.js';
+import { pasoQueTocaba, pasosDelVerbo, pasosDePendiente, pasosHechos } from './pasos-dichos.js';
 import { crearPlan } from './plan.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -111,6 +113,10 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       const claro = [...t.slice(i, i + l)].map((letra, k) => (enTexto.some((x) => x.k === 'act' && x.i <= g.i + i + k && g.i + i + k < x.i + x.l) ? letra : ' ')).join('');
       return t.slice(0, i) + claro + t.slice(i + l);
     }, [...quieto.slice(g.i, g.i + g.t.length)].map((c, k) => (g.t[k] === ' ' ? ' ' : c)).join(''));
+    // La hora se anota aparte: el plan va por días.
+    const horas = horasEn(visto).map((h) => ({ ...h, i: g.i + h.i, k: 'hor', pid: g.pid }));
+    const sinHoras = horas.reduce((t, h) => t.slice(0, h.desde) + ' '.repeat(h.fin - h.desde) + t.slice(h.fin), visto);
+    capsulas.push(...horas.filter((h) => enTexto.every((x) => separadoDe(h, x))));
     const primera = lecturas.length;
     const quietas = tecleando ? lector.piezas(plan, visto, plan, g.i).map((x) => ({ ...x, i: x.o, pid: g.pid })) : enTexto;
     capsulas.push(...enTexto.filter((x) => x.k === 'per' || x.k === 'act'));
@@ -126,7 +132,20 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
       n += 1;
     };
-    for (const x of lector.leer(plan, visto, plan, g.i, g.tema)) {
+    const premisas = leerPremisas(sinHoras, { lector, plan, equipo: plan.personas.map((p) => p.n) });
+    const enSuLugar = (x) => ({ ...x, ini: g.i + x.ini, fin: g.i + x.fin, v: { ...x.v, i: g.i + x.v.i }, ...(x.fuera ? { fuera: x.fuera.map((c) => ({ ...c, i: g.i + c.i })) } : {}) });
+    const suyo = premisas.lecturas.map(enSuLugar);
+    // Lo que se espera no es la actividad que lo espera: "no entrega los cruces".
+    for (const { op, causa } of premisas.lecturas) {
+      const madre = (id) => { const t = plan.t.find((y) => y.id === id); return t?.madre ?? id; };
+      const deSi = (c) => causa && c.k === 'act' && c.i >= g.i + causa.i && c.i < g.i + causa.i + causa.l && madre(c.v) === madre(op.t);
+      for (let k = capsulas.length - 1; k >= 0; k -= 1) if (deSi(capsulas[k])) capsulas.splice(k, 1);
+    }
+    // Una frase llega hasta donde empieza la que ya se leyó aparte.
+    const hastaAhi = (x) => { const p = suyo.find((y) => y.ini > (x.v?.i ?? x.ini) && y.ini < x.fin); return p ? { ...x, fin: p.ini } : x; };
+    const leido = lector.leer(plan, premisas.resto, plan, g.i, g.tema);
+    const todas = suyo.length ? conLoDeAntes([...leido.map(hastaAhi), ...suyo].sort((a, b) => a.ini - b.ini), enTexto) : leido;
+    for (const x of todas) {
       const mias = anclas.filter((a) => a.i >= x.ini && a.i < x.fin);
       if (mias.some((a) => a.k === 'solo' && a.o === x.op.o)) continue;
       let { op } = x;
@@ -160,8 +179,9 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       const [ini, fin] = fraseEn(texto, a.i);
       agregar({ op: { o: 'fin', t: a.t, v: fecha.v }, ini, fin, f: { v: fecha.v, i: fecha.i - ini, l: fecha.l }, elegida: true });
     }
-    const suyas = lecturas.splice(primera);
-    lecturas.push(...conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas: [...capsulas, ...quietas].filter((c, k, todas) => c.pid === g.pid && todas.indexOf(c) === k && c.i >= g.i && c.i < g.i + g.t.length), arma: (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length }) }));
+    const suyas = lecturas.splice(primera).map((x, _, todas) => (x.op.o === 'dec' ? decisionEntera(x, todas, texto) : x));
+    const conHora = (x, _, lista) => { const h = horas.find((y) => y.i >= x.ini && y.i < x.fin && !lista.some((z) => z !== x && z.ini > x.ini && z.ini <= y.i)); return h ? ponHora(x, h.v, plan) : x; };
+    lecturas.push(...conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, capsulas: [...capsulas, ...quietas].filter((c, k, todas) => c.pid === g.pid && todas.indexOf(c) === k && c.i >= g.i && c.i < g.i + g.t.length), arma: (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length }) }).map(conHora));
   });
   for (const x of lecturas) {
     if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: x.op.o === 'duda' ? x.op.c.o : x.op.o, pid: x.pid, ...(x.op.o === 'duda' ? { duda: true } : {}) });
@@ -176,6 +196,26 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
   return { texto, partes, grupos, lecturas, capsulas };
 }
 
+// "Se decidió que no se codifican y van en un anexo": la decisión llega hasta el
+// final de la oración si lo demás no se leyó como otra cosa.
+function decisionEntera(x, todas, texto) {
+  const q = x.op.q.replace(/^con (?:(?:la|el|los|las) )?[^\s,]+ que /i, '');
+  const desde = texto.indexOf(q.slice(1), x.ini) + q.length - 1;
+  const fin = desde + texto.slice(desde).search(/[.;](?=\s|$)|\n|$/);
+  const cola = desde > x.ini + q.length - 2 ? texto.slice(desde, fin).trimEnd() : '';
+  const sigue = /^,?\s+(?:y|e|ni|sino)\s/i.test(cola) && !todas.some((y) => y !== x && y.op.o !== 'sobre' && y.fin > desde && y.ini < fin);
+  return { ...x, op: { ...x.op, q: may(sigue ? q + cola : q) }, ...(sigue ? { fin: Math.max(x.fin, fin) } : {}) };
+}
+
+// "Hoy se la mando a las 5 p. m.": lo que ya tocaba ese día queda con su hora.
+const CON_HORA = new Set(['fin', 'ini', 'hecho', 'quiza', 'pend', 'espera', 'cambia']);
+function ponHora(x, hora, plan) {
+  if (CON_HORA.has(x.op.o)) return { ...x, op: { ...x.op, hora } };
+  if (x.op.o === 'duda') return { ...x, op: { ...x.op, c: { ...x.op.c, hora } }, opciones: x.opciones.map((o) => (CON_HORA.has(o.o) ? { ...o, hora } : o)) };
+  const t = x.op.o === 'sobre' && x.obvio && plan.t.find((y) => y.id === x.op.t);
+  return t ? { ...x, op: { o: 'fin', t: t.id, v: t.b, hora } } : x;
+}
+
 // "Comparar con la anterior, a cargo de Rosa": el responsable va aparte.
 function conSuCargo(op, plan) {
   const m = op.q?.match(/[\s,]*\(?\ba cargo de(?:l| la| el)?\s+([^,;()]+?)\)?\s*$/i);
@@ -183,6 +223,8 @@ function conSuCargo(op, plan) {
   return quien ? { ...op, q: op.q.slice(0, m.index).trim(), r: quien.n } : op;
 }
 
+// "No hay cambios, se entrega el 18" tampoco mueve nada.
+const NADA_CAMBIA = /\b(?:(?:no\s+(?:hay|hubo|habra|tenemos)|sin)\s+(?:ningun\s+)?cambios?|nada\s+(?:ha\s+)?(?:cambia|cambio|cambiado)|(?:sigue|mantiene|queda)\s+(?:todo\s+)?igual)\b/;
 const SE_MANTIENE = /^(?:se\s+)?(?:mantiene|mantienen|mantenemos|conserva|conservan)/;
 
 // Lo que no es obvio no cambia el plan todavía: queda como `duda`, con lo más
@@ -201,6 +243,7 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
   const nombradas = [...capsulas, ...taller.de(g.pid).lector.acts(nor(g.t), plan).map((x) => ({ k: 'act', i: g.i + x.i, l: x.l, v: x.t.id })).filter((x) => capsulas.every((c) => separadoDe(c, x)))].sort((a, b) => a.i - b.i);
   // "Me pasa mañana el libro y la matriz el lunes": ya se leyó cada cosa por su nombre.
   const repite = (x) => capsulas.filter((c) => c.k === 'act' && c.i >= x.ini && c.i < x.fin).some((c) => suyas.some((y) => y !== x && y.ini < x.fin && x.ini < y.fin && ['fin', 'mover', 'hecho'].includes(y.op.o) && y.op.t === c.v && nor(x.op.q).includes(nor(texto.slice(c.i, c.i + c.l)))));
+  const nadaCambia = (x) => NADA_CAMBIA.test(nor(visible.slice(...fraseEn(visible, x.ini))));
   const enDuda = (x, opciones) => ({ ...x, op: { o: 'duda', t: opciones[0].t, c: opciones[0] }, opciones });
   // "Los reviso mañana" es la revisión de lo que se nombró; con dos revisiones por delante se pregunta cuál.
   const delVerbo = (x) => {
@@ -213,7 +256,8 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
     const a = confirmada(q, q.op.o);
     if (a) return [arma({ ...q, op: conAncla(q.op, a), elegida: true })];
     if (anclas.some((y) => y.k === 'solo' && y.i >= q.ini && y.i < q.fin)) return [arma({ ...q, op: { o: 'texto' } })];
-    // "La DAA define las variables, quedó en mandarlas el 8": llega ese día.
+    if (q.op.o === 'fin' && nadaCambia(q) && plan.t.some((t) => !t.hecho && t.b === q.op.v)) return [];
+    // "La oficina define las variables, quedó en mandarlas el 8": llega ese día.
     const espera = q.entrega && suyas.findLast((x) => x.op.o === 'espera' && x.op.v == null && x.ini < q.ini && !/[.;\n]/.test(visible.slice(x.ini, q.ini).trimEnd().slice(0, -1)));
     if (espera) { espera.op = { ...espera.op, v: q.op.v }; return []; }
     // "No llega con los formularios, se le da hasta el lunes": es lo que se acaba de nombrar.
@@ -227,11 +271,16 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
   const quedan = suyas.filter((x) => !(x.op.o === 'pend' && (sueltas.some((q) => x.ini < q.fin && q.ini < x.fin) || repite(x))))
     .map((x) => {
       // "Los subsana para mañana" es un paso que el plan ya tiene.
-      const suyo = !confirmada(x, 'fin') && delVerbo(x);
+      const igual = x.v && ((x.op.o === 'fin' && SE_MANTIENE.test(nor(visible.slice(x.v.i, x.v.i + x.v.l)))) || (/^(?:fin|pend)$/.test(x.op.o) && Number.isFinite(x.op.v) && nadaCambia(x)));
+      const suyo = !igual && !x.entera && !confirmada(x, 'fin') && delVerbo(x);
       if (suyo) return suyo;
+      // "No entregó la matriz, se pospone al 28", y la matriz termina el 30: es el
+      // paso que tocaba antes de ese día.
+      const tocaba = !igual && !confirmada(x, 'fin') && x.op.o === 'fin' ? pasoQueTocaba(x, { texto: visible, plan }) : [];
+      if (tocaba.length) return tocaba.length === 1 ? { ...x, obvio: true, op: tocaba[0] } : enDuda(x, tocaba.slice(0, 3));
       // "Se mantiene para el 18": lo que ya termina ese día no cambia.
-      if (x.op.o !== 'fin' || !x.v || !SE_MANTIENE.test(nor(visible.slice(x.v.i, x.v.i + x.v.l)))) return x;
-      const dicho = nor(visible.slice(x.ini, x.fin));
+      if (!igual) return x;
+      const dicho = nor(visible.slice(...fraseEn(visible, x.ini)));
       const misma = plan.t.filter((t) => !t.hecho && t.b === x.op.v).map((t) => ({ t, k: (nor(t.n).match(/[a-zñ]{4,}/g) ?? []).filter((w) => dicho.includes(w)).length })).sort((a, b) => b.k - a.k)[0];
       return misma?.k ? { ...x, op: { o: 'sobre', t: misma.t.id } } : x;
     });
@@ -243,6 +292,13 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
   }
   const leidas = quedan.map((x) => {
     if (x.elegida || x.obvio || x.op.o === 'duda') return x;
+    // "Menos el informe": puede haber más de uno.
+    if (x.op.o === 'siguen' && x.fuera?.length === 1) {
+      const a = confirmada(x, 'siguen');
+      if (a) return { ...x, op: { ...x.op, menos: [a.t] }, elegida: true };
+      const cuales = seLlaman(plan, texto, x.fuera[0]).slice(0, 3);
+      return cuales.length > 1 ? enDuda(x, cuales.map((t) => ({ ...x.op, t: t.id, menos: [t.id] }))) : x;
+    }
     const a = confirmada(x, x.op.o);
     if (a) return { ...x, op: conAncla(x.op, a), elegida: true };
     const pregunta = preguntaDe(x, { texto: visible, capsulas, lecturas: quedan, plan, antesDe: antesDe(x.ini), hoy, dif });
@@ -264,8 +320,17 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, capsulas, 
     const k = leidas.findIndex((x) => x.ini > q.ini);
     leidas.splice(k < 0 ? leidas.length : k, 0, q);
   }
-  return leidas;
+  // "Bruno terminó la base y hoy la mando": si el envío todavía falta, la base
+  // no se cierra entera; lo que terminó es lo que iba antes.
+  return leidas.map((x) => {
+    const t = x.op.o === 'hecho' && !x.elegida && plan.t.find((y) => y.id === x.op.t && !y.madre);
+    const falta = t && leidas.map((y) => y !== x && y.ini > x.ini && (['fin', 'ini'].includes(y.op.o) || (y.op.o === 'sobre' && y.obvio)) && plan.t.find((z) => z.id === y.op.t && z.madre === t.id && !z.hecho)).find(Boolean);
+    if (!falta) return x;
+    const antes = plan.t.filter((y) => y.madre === t.id && !y.hecho && y !== falta && y.b <= falta.b && y.tras !== falta.id && !PASO_APARTE.test(nor(y.n)));
+    return antes.length ? enDuda(x, [...antes.slice(-2).reverse().map((y) => ({ ...x.op, t: y.id })), x.op]) : { ...x, op: { o: 'sobre', t: t.id } };
+  });
 }
+const PASO_APARTE = /^avance\b/;
 
 // Lo que la frase dice, confirmado o no.
 export const loLeido = (x) => (x.op.o === 'duda' ? x.op.c : x.op);

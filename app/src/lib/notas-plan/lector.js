@@ -110,7 +110,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
     z.slice(a.i, a.i + a.l) === 'campo' &&
     (/\b(?:fui|fue|fuimos|fueron|voy|va|vamos|van|ire|ira|iremos|iran|ir|volvi|volvio|volvimos|volver|regrese|regreso|regresamos|regresar|visite|visito|visita|visitas)\s+(?:(?:hoy|ayer|manana|temprano|otra vez|de visita)\s+)?(?:al?|del?)\s+$/.test(z.slice(0, a.i)) ||
       /(?:^|[.,;]\s*|\b(?:que|y)\s+)(?!(?:el|la|los|las|todo|equipo)\b)[a-zñ]+\s+(?:se\s+queda|se\s+quedo|estara|estuvo|va\s+a\s+estar)\s+en\s+$/.test(z.slice(0, a.i)));
-  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema).filter((a) => !comoLugar(z, a));
+  // "Rosa llamó": es ella, no el "Envío a Rosa" del plan.
+  const comoPersona = (z, a, s) => s.fuera?.some((n) => nor(n) === z.slice(a.i, a.i + a.l)) && !/\b(?:de|del|a|al|para)\s+(?:la\s+|el\s+)?$/.test(z.slice(0, a.i)) && !/^\s*(?:[:,–-]\s*)?(?:el\s+)?(?:\d|lunes|martes|miercoles|jueves|viernes)/.test(z.slice(a.i + a.l));
+  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema).filter((a) => !comoLugar(z, a) && !comoPersona(z, a, s));
   const verbos = (z) =>
     [...z.matchAll(/(?<!\d)[a-zñ]+/g)]
       .map((m) => ({ w: m[0], i: m.index, l: m[0].length, f: formas(m[0]) }))
@@ -222,7 +224,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
                 /^(y|e)$/.test(c.t) &&
                 ge.some((g) => Math.abs(g.i + g.l - c.i) < 2) &&
                 ge.some((g) => Math.abs(g.i - c.i - c.l) < 2)
-              ),
+              ) &&
+              // "Informe y envío a la oficina" es el nombre de una sola actividad.
+              !ac.some((a) => c.i > a.i && c.i + c.l < a.i + a.l),
           );
       const cortes = new Set();
       let u = null;
@@ -234,7 +238,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         const entre = f.slice(u.i + u.l, v.i),
           entreellos = cs.filter((c) => c.i >= u.i + u.l && c.i + c.l <= v.i),
           // "…, porque el 11 y el 12 los colegios": se corta en "porque".
-          c = entreellos.find((c) => /porque|ya que|debido/.test(c.t)) ?? entreellos.at(-1);
+          // "…, por lo que la propuesta y el informe terminan antes": esa "y" une dos actividades.
+          une = (c) => /^(?:y|e|,)?$/.test(c.t) && /(?:n|mos)$/.test(v.w) && ac.some((a) => Math.abs(a.i + a.l - c.i) < 2) && ac.some((a) => a.i >= c.i + c.l && a.i - c.i - c.l < 5 && a.i < v.i),
+          c = entreellos.find((c) => /porque|ya que|debido/.test(c.t)) ?? (une(entreellos.at(-1) ?? { t: '-' }) ? entreellos.filter((c) => /[a-z]{3}/.test(c.t)).at(-1) : null) ?? entreellos.at(-1);
         if (c) cortes.add(c.i + (/^,?$/.test(c.t) || c.t === '-' ? c.l : f.slice(c.i).match(/^[\s,]*/)[0].length));
         else if (
           (!/\b(?:que|si|como|quien|cuando|donde|en|a)\s+(?:[a-zñ]+\s+){0,5}$/.test(entre) &&
@@ -412,9 +418,11 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         /^\s*(?:hola|estimad[oa]s?|buen[oa]s? (?:dias|tardes))\b[^,]{0,20},?\s*$/.test(t)
       )
         continue;
-      const ge = gentes(p, t),
+      const enPlan = acts(t, s, ult?.t),
+        // "Informe y envío a la oficina": ahí la oficina es parte del nombre.
+        ge = gentes(p, t).filter((g) => g.eq || !enPlan.some((a) => g.i > a.i && g.i + g.l <= a.i + a.l && /\b(?:envio|entrega|presentacion)\b/.test(t.slice(a.i, g.i)))),
         nombra = (w) => ge.some((g) => g.x.split(' ').includes(w)),
-        ac = acts(t, s, ult?.t).map((a) => elDe({ ...a, dicho: t.slice(a.i, a.i + a.l) }, z.slice(0, id.a + a.i), s)),
+        ac = enPlan.map((a) => elDe({ ...a, dicho: t.slice(a.i, a.i + a.l) }, z.slice(0, id.a + a.i), s)),
         vs = verbos(t).filter((v) => !ac.some((a) => v.i >= a.i && v.i < a.i + a.l && !v.f.some((x) => x.t === 'i'))),
         V = (g, ts) =>
           vs.find((v) => v.f.some((x) => (g instanceof Set ? g.has(x.v) : g === x.v) && (!ts || ts.includes(x.t)))),

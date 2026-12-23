@@ -164,7 +164,7 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
       termina: plan.fin, corrida: plan.corrida, final,
       sePasa: plan.fin != null && final != null && plan.fin > final ? dif(final, plan.fin) : 0,
       entregas: entregasDe(data, proyecto, { hoy, antes, dif, abiertas }),
-      cambios: cambios.filter((c) => !['riesgo', 'quizas', 'espera', 'sin_riesgo', 'pendiente', 'abierta'].includes(c.que)),
+      cambios: cambios.filter((c) => !['riesgo', 'quizas', 'espera', 'sin_riesgo', 'pendiente', 'abierta', 'en_espera'].includes(c.que)),
       puntos: porConversar(data, proyecto, {
         temas: temas.get(id) ?? [], abiertas, esperas: esperas.filter((e) => e.proyectoId === id), cambios, fecha,
         respuestas: pregunta?.salio ? pregunta.porProyecto.get(id)?.respuestas ?? [] : [],

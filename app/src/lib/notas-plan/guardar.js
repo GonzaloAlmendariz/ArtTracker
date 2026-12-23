@@ -45,8 +45,8 @@ export function tipoDeNota(lecturas) {
   const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
   if (hay('dec')) return 'decision';
   if (hay('riesgo')) return 'dificultad';
-  if (hay('mover', 'fin', 'ini', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
-  return hay('espera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
+  if (hay('mover', 'fin', 'ini', 'siguen', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
+  return hay('espera', 'enespera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 
 // Dónde va un pendiente con fecha: en la actividad que nombra la frase; si no,
@@ -70,6 +70,7 @@ function macroDePendiente(plan, lecturas, x) {
 
 // El motivo es la oración completa ("se atrasa cinco días porque falta la
 // autorización"); si no cabe, la parte que dice el cambio.
+const conHora = (op) => (op?.hora ? { hora: op.hora } : {});
 const porqueDe = (x, tope = 200) => may(enUnaLinea((x?.oracion ?? '').length <= tope ? x?.oracion : x?.frase, tope));
 
 // Los pedidos de un proyecto, con la frase de la que sale cada uno.
@@ -99,7 +100,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       pide('actividad.mover', { tipo: t.kind, id: t.ref, ...donde, ...(motivo ? { motivo } : {}), origen }, t.n);
       const soloInicio = t.b === t.b0;
       anota(soloInicio ? 'inicio' : 'fecha', t, movida.n, {
-        de: aIso(soloInicio ? t.a0 : t.b0), a: aIso(soloInicio ? t.a : t.b), ...(movida.por ? { arrastre: true } : {}),
+        de: aIso(soloInicio ? t.a0 : t.b0), a: aIso(soloInicio ? t.a : t.b), ...(movida.por ? { arrastre: true } : conHora(lecturas[movida.n]?.op)),
       });
     }
     const otra = [...t.h].reverse().find((h) => h.r);
@@ -142,16 +143,24 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       if (suelto.tipo === 'insumo') pide('insumo.reprogramar', { proyectoId: pid, insumoId: suelto.ref, esperadoPara: dia }, suelto.n);
       else if (suelto.tipo === 'micro') pide('actividad.mover', { tipo: 'micro', id: suelto.ref, fecha: dia, motivo: porqueDe(x), origen }, suelto.n);
       else pide('espera.registrar', { tipo: suelto.kind, id: suelto.ref, de: suelto.deQuien, que: enUnaLinea(suelto.n, 160), hasta: dia }, suelto.n);
-      anota('fecha', suelto, n, { ...(suelto.v ? { de: aIso(suelto.v) } : {}), a: dia });
+      anota('fecha', suelto, n, { ...(suelto.v ? { de: aIso(suelto.v) } : {}), a: dia, ...conHora(op) });
+    } else if (op.o === 'enespera' && t && !antes.hecho) {
+      const que = enUnaLinea(op.q, 160);
+      pide('espera.registrar', { tipo: t.kind, id: t.ref, de: enUnaLinea(op.de, 80), que, ...(op.v ? { hasta: aIso(op.v) } : {}) }, t.n);
+      anota('en_espera', t, n, { a: que });
+    } else if (['fin', 'ini'].includes(op.o) && op.hora && t && t.a === t.a0 && t.b === t.b0) {
+      // Se dijo la hora de algo que ya tenía ese día.
+      const dia = aIso(op.o === 'ini' ? t.a : t.b);
+      anota(op.o === 'ini' ? 'inicio' : 'fecha', t, n, { de: dia, a: dia, hora: op.hora });
     } else if (op.o === 'espera') {
       const nuevo = pide('insumo.registrar', { proyectoId: pid, nombre: enUnaLinea(op.q), ...(op.de ? { de: op.de.slice(0, 80) } : {}), ...(op.v ? { esperadoPara: aIso(op.v) } : {}) }, op.q);
-      anota('espera', { n: op.q }, n, { nuevo, ...(op.de ? { de: op.de } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+      anota('espera', { n: op.q }, n, { nuevo, ...(op.de ? { de: op.de } : {}), ...(op.v ? { a: aIso(op.v), ...conHora(op) } : {}) });
     } else if (op.o === 'pend') {
       const quienes = [].concat(op.r).filter(Boolean);
       const responsableIds = quienes.map((q) => ids.get(q)).filter(Boolean);
       const macro = op.v && macroDePendiente(plan, lecturas, x);
       const nuevo = macro && pide('micro.crear', { macroId: macro.ref, nombre: enUnaLinea(op.q), fecha: aIso(op.v), ...(responsableIds.length ? { responsableIds } : {}), origen }, op.q);
-      anota('pendiente', { n: op.q }, n, { nuevo, ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v) } : {}) });
+      anota('pendiente', { n: op.q }, n, { nuevo, ...(quienes.length ? { de: quienes.join(', ') } : {}), ...(op.v ? { a: aIso(op.v), ...conHora(op) } : {}) });
     } else if (op.o === 'abierta' && t?.abierta && !antes.hecho) {
       const que = enUnaLinea(op.q, 160);
       pide('actividad.dejar_abierta', { tipo: t.kind, id: t.ref, hastaQue: que }, t.n);
