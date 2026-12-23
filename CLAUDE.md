@@ -24,6 +24,12 @@
 2. Pide una crítica a un agente nuevo que solo reciba la lámina y las reglas de arriba.
    Corrige lo que sea cierto y termina ahí. El skill `pulir-vista` tiene el detalle.
 
+## Textos
+
+Antes de escribir o corregir un texto que lee una persona, carga el skill
+`criterio-redaccion` si está disponible. Donde difiera de `AGENTS.md` o de
+`docs/producto/decisiones.md`, valen estos.
+
 ## Pruebas
 
 Antes de cada commit que cambia la app, sigue el skill `verify`: las pruebas de lo que
