@@ -61,6 +61,20 @@ button.fun-persona { cursor: pointer; }
 .fun-elegir-herramienta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 .fun-elegir-herramienta input { width: 100%; min-width: 0; min-height: var(--h-cta); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: var(--text-note); }
 
+/* Pasar los pendientes: de quién a quién, y qué pasa. */
+.fun-relevos, .fun-relevos section { display: grid; gap: var(--space-4); }
+.fun-relevos section { gap: var(--space-2); }
+.fun-relevo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-body); }
+.fun-relevo > .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
+.fun-relevo > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.fun-relevo small { margin-left: auto; color: var(--text-soft); font-size: var(--text-note); }
+.fun-pendientes { margin: 0; padding: 0; list-style: none; }
+.fun-pendientes li + li { border-top: 1px solid var(--border); }
+.fun-pendientes label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2); border-radius: var(--radius-control); font-size: var(--text-note); line-height: 1.35; cursor: pointer; transition: background var(--dur-base) var(--ease-std); }
+.fun-pendientes input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.fun-pendientes small { color: var(--text-soft); font-size: var(--text-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (hover: hover) { .fun-pendientes label:hover { background: color-mix(in srgb, var(--fun-color, var(--p-color)) 8%, var(--surface)); } }
+
 @media (max-width: 767px) {
   .fun-lista > div { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-3); }
   .fun-faltan > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
