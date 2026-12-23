@@ -144,10 +144,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const pid = visto && visto.firma === leido?.firma && (existe(visto.id) || (reporte && !visto.id)) ? visto.id : hayTexto && leido ? leido.donde : base;
   // La pestaña del proyecto que se ve queda siempre a la vista.
   useEffect(() => {
-    const fila = pestanas.current;
-    const suya = fila?.querySelector('[aria-pressed="true"]');
-    if (!suya || fila.scrollWidth <= fila.clientWidth) return;
-    fila.scrollTo({ left: suya.offsetLeft - fila.offsetLeft - (fila.clientWidth - suya.offsetWidth) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const suya = pestanas.current?.querySelector('[aria-pressed="true"]');
+    // Según el ancho, se desliza la fila o la barra que la lleva.
+    let fila = suya?.parentElement;
+    while (fila && !(fila.scrollWidth > fila.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(fila).overflowX))) fila = fila.parentElement?.closest('.page-frame *') ?? null;
+    if (!fila) return;
+    const [a, b] = [suya.getBoundingClientRect(), fila.getBoundingClientRect()];
+    fila.scrollTo({ left: fila.scrollLeft + a.left - b.left - (b.width - a.width) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [pid]);
   const mirando = reunion?.alMirar;
   useEffect(() => { mirando?.(pid ?? null); }, [mirando, pid]);
