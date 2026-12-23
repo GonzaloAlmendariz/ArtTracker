@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { colorPintado } from '../lib/colorProyecto.js';
-import { asignacionesDe, hoyISO, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO } from '../lib/domain.js';
+import { asignacionesDe, fmtCorto, hoyISO, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO } from '../lib/domain.js';
 import {
   cambiarFunciones, candidatosDeFuncion, claveFuncion, DETALLE_FUNCION, FUNCIONES_CON_HERRAMIENTA, herramientaLimpia,
 } from '../lib/funciones-equipo.js';
-import { IconAgregar, IconCerrar, IconHerramienta } from '../lib/icons.js';
+import { devolverPendientes, pasarPendientes, pendientesDelRelevo } from '../lib/funciones-plan.js';
+import { IconAgregar, IconCerrar, IconHerramienta, IconPasaA } from '../lib/icons.js';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { Dialog } from './DialogoFormulario.jsx';
@@ -24,6 +25,8 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
   const [borrador, setBorrador] = useState(antes);
   const [abierta, setAbierta] = useState(funcion);
   const [herramienta, setHerramienta] = useState('');
+  // Segundo paso, solo si una función cambia de persona y hay pendientes.
+  const [relevos, setRelevos] = useState(null);
   useEffect(() => {
     if (abierta) listaRef.current?.querySelector('[data-abierta]')?.scrollIntoView({ block: 'nearest' });
   }, [abierta]);
@@ -47,22 +50,38 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
     const recurso = herramientaLimpia(herramienta);
     if (recurso) agregar({ responsabilidad, sujetoTipo: 'recurso', responsableId: null, recurso });
   };
-  const guardar = () => {
-    const eran = antes.map(claveFuncion).sort().join('|');
-    if (borrador.map(claveFuncion).sort().join('|') !== eran) {
-      aplicarConDeshacer({
-        toast,
-        mutate,
-        cambio: cambiarFunciones({ proyectoId: proyecto.id, antes, despues: borrador, fecha: hoyISO() }),
-        // Si el proyecto cambió después de guardar, deshacer revierte solo las
-        // funciones y conserva lo demás.
-        siCambioDespues: cambiarFunciones({ proyectoId: proyecto.id, antes: borrador, despues: antes, fecha: hoyISO() }),
-        mensaje: `Funciones de ${proyecto.nombre} guardadas`,
-        uniqueID: 'funciones-proyecto',
-      });
-    }
+  const aplicar = (pasan = []) => {
+    const proyectoId = proyecto.id;
+    const cuantos = pasan.reduce((n, r) => n + r.items.length, 0);
+    const funciones = cambiarFunciones({ proyectoId, antes, despues: borrador, fecha: hoyISO() });
+    // Si el proyecto cambió después de guardar, deshacer revierte solo las
+    // funciones y lo que se pasó, y conserva lo demás.
+    const sinFunciones = cambiarFunciones({ proyectoId, antes: borrador, despues: antes, fecha: hoyISO() });
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: (d) => pasarPendientes({ proyectoId, relevos: pasan })(funciones(d)),
+      siCambioDespues: (d) => sinFunciones(devolverPendientes({ proyectoId, relevos: pasan, previo: data })(d)),
+      mensaje: cuantos ? `Funciones guardadas. ${cuantos === 1 ? '1 pendiente pasó' : `${cuantos} pendientes pasaron`} a ${[...new Set(pasan.map((r) => personas.get(r.a)?.nombre))].join(' y ')}` : `Funciones de ${proyecto.nombre} guardadas`,
+      uniqueID: 'funciones-proyecto',
+    });
     onCerrar();
   };
+  const guardar = () => {
+    const eran = antes.map(claveFuncion).sort().join('|');
+    if (borrador.map(claveFuncion).sort().join('|') === eran) { onCerrar(); return; }
+    const conPendientes = pendientesDelRelevo(data, proyecto.id, antes, borrador);
+    if (conPendientes.length) setRelevos(conPendientes);
+    else aplicar();
+  };
+
+  if (relevos) {
+    return (
+      <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-medium)">
+        <PasarPendientes proyecto={proyecto} personas={personas} relevos={relevos} onVolver={() => setRelevos(null)} onAplicar={aplicar} />
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-medium)">
@@ -128,5 +147,58 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
         </div>
       </div>
     </Dialog>
+  );
+}
+
+// "Bruno ya no tiene Campo: ¿sus pendientes pasan a Carla?" Se marca lo que
+// pasa; con cualquiera de las dos respuestas, las funciones quedan guardadas.
+// La X regresa al editor sin perder lo elegido.
+function PasarPendientes({ proyecto, personas, relevos, onVolver, onAplicar }) {
+  const [marcados, setMarcados] = useState(() => new Set(relevos.flatMap((r) => r.items.filter((x) => x.marcado).map((x) => `${r.de}:${x.clave}`))));
+  const alternar = (clave) => setMarcados((actual) => {
+    const siguiente = new Set(actual);
+    if (!siguiente.delete(clave)) siguiente.add(clave);
+    return siguiente;
+  });
+  const pasan = relevos.map((r) => ({ ...r, items: r.items.filter((x) => marcados.has(`${r.de}:${x.clave}`)) })).filter((r) => r.items.length);
+  const cuantos = pasan.reduce((n, r) => n + r.items.length, 0);
+  const reciben = [...new Set(relevos.map((r) => r.a))];
+  const aQuien = reciben.length === 1 ? ` a ${personas.get(reciben[0])?.nombre.split(' ')[0]}` : '';
+  return (
+    <>
+      <AppDialogHeader title="Pasar los pendientes" subtitle={proyecto.nombre} onClose={onVolver} />
+      <div className="astryx-dialog-cuerpo" style={{ '--p-color': colorPintado(proyecto.color) }}>
+        <div className="fun-relevos">
+          {relevos.map((r) => {
+            const [de, a] = [personas.get(r.de), personas.get(r.a)];
+            return (
+              <section key={`${r.de}>${r.a}`} aria-label={`De ${de?.nombre} a ${a?.nombre}`}>
+                <header className="fun-relevo">
+                  <Avatar resp={de} title="" /><strong>{de?.nombre}</strong>
+                  <IconPasaA role="img" aria-label="pasa a" />
+                  <Avatar resp={a} title="" /><strong>{a?.nombre}</strong>
+                  <small>{r.funciones.map((f) => RESPONSABILIDAD_LABEL[f]).join(', ')}</small>
+                </header>
+                <ul className="fun-pendientes">
+                  {r.items.map((x) => (
+                    <li key={x.clave}>
+                      <label>
+                        <input type="checkbox" checked={marcados.has(`${r.de}:${x.clave}`)} onChange={() => alternar(`${r.de}:${x.clave}`)} />
+                        <span>{x.nombre}</span>
+                        {x.fecha && <small>{fmtCorto(x.fecha)}</small>}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+        <div className="dialog-actions">
+          <Button label="Dejar como están" variant="ghost" onClick={() => onAplicar()} />
+          <Button label={cuantos ? `Pasar ${cuantos}${aQuien}` : 'Pasar'} variant="primary" isDisabled={!cuantos} onClick={() => onAplicar(pasan)} />
+        </div>
+      </div>
+    </>
   );
 }

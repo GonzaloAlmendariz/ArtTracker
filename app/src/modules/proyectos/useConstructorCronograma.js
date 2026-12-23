@@ -11,6 +11,7 @@ import {
   crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, interpretarEntrada,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
+import { responsablePorFuncion } from '../../lib/funciones-plan.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 
 // Clave estable de cada fila creadora: también decide a cuál va el foco.
@@ -63,6 +64,8 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const entrada = interpretarEntrada(texto, personas);
     let fechas = null;
     let responsable = entrada.responsable;
+    // Sin @nombre, quien tiene en el proyecto la función que dice el nombre.
+    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(data, proyecto.id, entrada.nombre)?.persona ?? null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
       fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null });
