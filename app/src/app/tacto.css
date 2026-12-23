@@ -162,7 +162,6 @@
   /* Listas sin selectores compuestos: :is() toma la especificidad del más
      específico y un «x button» aquí le ganaba a la regla del teléfono. */
   .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar) { min-width: var(--h-cta); min-height: var(--h-cta); }
-  .app-shell .asignacion-resource-add button { min-width: var(--h-cta); min-height: var(--h-cta); }
   .app-shell :is(.study-phase-step-action, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
   .app-shell .seg-switch button { min-width: var(--h-cta); }
   .app-shell .btn-quiet,
@@ -258,13 +257,9 @@
     min-height: var(--h-cta);
   }
   :root .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid) .sf-disparador { min-height: var(--h-cta); }
-  /* En Equipo y funciones la lista cubre la caja punteada: crece la caja. */
-  .app-main :is(.asignacion-add, .asignacion-resource-add) { height: var(--h-cta); }
 }
 @media (pointer: coarse) and (max-width: 767px) {
-  .app-main :is(.asignacion-add, .asignacion-resource-add) { height: var(--toque-minimo); }
   :root .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid) .sf-disparador { min-height: var(--toque-minimo); }
-  .app-main :is(.asignacion-add select, .asignacion-resource-add input) { font-size: 16px; }
   .app-main :is(.compuerta-fila, .riesgo-card, .riesgo-nuevo, .desempeno-grid, .project-budget-propuesta, .view-filter) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]), textarea) {
     min-height: var(--toque-minimo);
     font-size: 16px;

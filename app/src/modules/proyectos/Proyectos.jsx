@@ -70,6 +70,7 @@ import {
 import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import { esFrente, NATURALEZA_FRENTE, resumenDeFrente, seccionAplica, textoResumenFrente } from '../../lib/frentes.js';
+import { personaConFuncion, responsablePorFuncion } from '../../lib/funciones-plan.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -149,6 +150,31 @@ const reconciliarEsfuerzoPersona = (ids, previo = {}) =>
     id,
     nivelDeEsfuerzo(previo?.[id]) ?? ESFUERZO_NORMAL,
   ]));
+
+// Quién hace una actividad nueva: al escribir su nombre se propone a quien
+// tiene esa función en el proyecto. Si se elige a mano, ya no cambia.
+const conNombreYQuien = (data, form, nombre) => {
+  if (form.id || form.quienElegido || !moduloActivo(data.ajustes, 'equipo')) return { ...form, nombre };
+  const propuesta = responsablePorFuncion(data, form.proyectoId, nombre);
+  const quienInicial = form.quienInicial ?? { ids: form.responsableIds ?? [], esfuerzo: form.esfuerzoPorResponsable, funcion: form.quienFuncion ?? null };
+  const ids = propuesta ? [propuesta.persona.id] : quienInicial.ids;
+  return {
+    ...form, nombre, quienInicial, responsableIds: ids, quienFuncion: propuesta?.funcion ?? quienInicial.funcion,
+    esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, { ...quienInicial.esfuerzo, ...form.esfuerzoPorResponsable }),
+  };
+};
+const conQuien = (form, ids) => ({
+  ...form, responsableIds: ids, quienElegido: true, quienFuncion: null,
+  esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, form.esfuerzoPorResponsable),
+});
+const ayudaDeQuien = (form) => (form.quienFuncion ? `Por su función: ${RESPONSABILIDAD_LABEL[form.quienFuncion]}` : undefined);
+// Sin nada escrito, quien ejecuta el proyecto; si nadie lo hace, la primera persona.
+const quienDeEntrada = (data, proyectoId) => {
+  const ejecuta = personaConFuncion(data, proyectoId, 'ejecuta');
+  const persona = ejecuta?.persona ?? responsablesActivos(data)[0];
+  const ids = persona ? [persona.id] : [];
+  return { responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids), quienFuncion: ejecuta?.funcion ?? null };
+};
 
 // Semilla del esfuerzo por persona al abrir una actividad en edición: toma el
 // valor efectivo de cada responsable (mapa por persona, o fallback al escalar
@@ -379,34 +405,33 @@ export default function Proyectos({
   }, [estaFinalizado, vistaDelEquipo, esFrenteInterno, proyecto?.id, seccionActiva, seccionVisible, navegar]);
 
   // «Quién» es opcional (núcleo simple): solo con el módulo de equipo
-  // encendido se propone a la primera persona para que cuente en su carga.
+  // encendido se propone a alguien para que cuente en su carga.
   const conEquipo = moduloActivo(data.ajustes, 'equipo');
-  const personaPorDefecto = conEquipo && responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
+  const porDefecto = conEquipo && proyecto ? quienDeEntrada(data, proyecto.id)
+    : { responsableIds: [], esfuerzoPorResponsable: {}, quienFuncion: null };
   const abrirNuevaMacro = () => {
-    const idsIniciales = personaPorDefecto;
     setFormMacro({
       proyectoId: proyecto.id,
       etapaId: proyecto.etapas[0]?.id ?? null,
       nombre: '',
       inicio: proyecto.etapas[0]?.inicio ?? hoyISO(),
       fin: proyecto.etapas[0]?.fin ?? hoyISO(),
-      responsableIds: idsIniciales,
-      esfuerzoPorResponsable: reconciliarEsfuerzoPersona(idsIniciales),
+      ...porDefecto,
       predecesoraClave: null,
     });
   };
   const abrirNuevaMicro = () => {
     const macroInicial = macrosDe(data, proyecto.id)[0];
     const heredados = macroInicial ? responsablesDeActividad(macroInicial) : [];
-    const idsIniciales = heredados.length ? heredados : personaPorDefecto;
     setFormMicro({
       proyectoId: proyecto.id,
       macroId: macroInicial?.id ?? null,
       nombre: '',
       fecha: macroInicial?.inicio ?? hoyISO(),
       dias: 1,
-      responsableIds: idsIniciales,
-      esfuerzoPorResponsable: reconciliarEsfuerzoPersona(idsIniciales, macroInicial?.esfuerzoPorResponsable),
+      ...(heredados.length
+        ? { responsableIds: heredados, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(heredados, macroInicial.esfuerzoPorResponsable) }
+        : porDefecto),
       predecesoraClave: null,
     });
   };
@@ -725,7 +750,7 @@ export default function Proyectos({
               label="Nombre"
               value={formMacro.nombre}
               placeholder={esFrente(proyectoFormMacro) ? 'Guía de uso de la herramienta de campo' : 'Despliegue de campo en la zona norte'}
-              onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
+              onChange={(v) => setFormMacro(conNombreYQuien(data, formMacro, v))}
             />}
             {!macroFormConMicros && (
               <Switch label="Evento de un día"
@@ -784,11 +809,11 @@ export default function Proyectos({
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
-                  description={conEquipo ? 'Cada persona declara abajo cuánto le pesa la actividad.' : undefined}
+                  description={ayudaDeQuien(formMacro)}
                   options={opcionesResponsables(data)}
                   renderOption={renderOpcionTarjeta}
                   value={formMacro.responsableIds ?? []}
-                  onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
+                  onChange={(ids) => setFormMacro(conQuien(formMacro, ids))} />
               </div>}
             </div>
             {oficialMacroForm !== null && (
@@ -888,7 +913,7 @@ export default function Proyectos({
               label="Nombre"
               value={formMicro.nombre}
               placeholder="Supervisión de ruta"
-              onChange={(v) => setFormMicro({ ...formMicro, nombre: v })}
+              onChange={(v) => setFormMicro(conNombreYQuien(data, formMicro, v))}
             />}
             <div className="form-inline is-arriba">
               <AppDateField label="Fecha" value={formMicro.fecha}
@@ -911,11 +936,11 @@ export default function Proyectos({
               {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
-                  description={conEquipo ? 'Cada persona declara abajo cuánto le pesa la actividad.' : undefined}
+                  description={ayudaDeQuien(formMicro)}
                   options={opcionesResponsables(data)}
                   renderOption={renderOpcionTarjeta}
                   value={formMicro.responsableIds ?? []}
-                  onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
+                  onChange={(ids) => setFormMicro(conQuien(formMicro, ids))} />
               </div>}
             </div>
             {!formMicro.id && formMicro.macroId && formMicro.editor !== 'cronograma' && (
@@ -2409,7 +2434,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               ...micros.filter((mi) => macros.some((m) => m.id === mi.macroId && m.etapaId === e.id)),
             ])} />}
             <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} a {fmtCorto(e.fin)}</span>
-            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id)) ?? { inicio: e.inicio, fin: e.fin }), responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
+            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id)) ?? { inicio: e.inicio, fin: e.fin }), ...quienDeEntrada(data, proyecto.id), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
             </button>
           </div>

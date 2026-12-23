@@ -1,0 +1,85 @@
+/* Funciones de un proyecto: quién la tiene, dónde se lee y cómo se cambia. */
+.fun-persona, .fun-puesta, .fun-opcion { --fun-color: var(--p-color); }
+/* En oscuro el color del proyecto se aclara; si no, el tinte no se distingue. */
+@supports (color: oklch(from red 0.7 c h)) {
+  :root[data-theme="dark"] :is(.fun-persona, .fun-puesta, .fun-opcion) { --fun-color: oklch(from var(--p-color) .73 c h); }
+}
+.fun-persona {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%;
+  min-height: var(--h-cta); padding: 2px var(--space-3) 2px var(--space-1);
+  border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--fun-color) 14%, var(--surface)); color: var(--text);
+  font-size: var(--text-note); font-weight: 500; line-height: 1.3; text-align: left;
+  transition: background var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std);
+}
+.fun-persona > :is(.avatar, .fun-herramienta) { flex: none; width: var(--h-control); height: var(--h-control); }
+.fun-persona > span:last-child { min-width: 0; overflow-wrap: break-word; }
+.fun-herramienta { display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--fun-color); }
+.fun-herramienta svg { width: var(--icon-compact); height: var(--icon-compact); }
+button.fun-persona { cursor: pointer; }
+@media (pointer: coarse) and (max-width: 767px) { button.fun-persona { min-height: var(--toque-minimo); } }
+
+/* En el proyecto: se lee; el lápiz abre el editor. */
+.fun-proyecto { position: relative; display: grid; gap: var(--space-4); max-height: 100%; overflow-y: auto; }
+.fun-lista { margin: 0; }
+.fun-lista > div { display: grid; grid-template-columns: minmax(160px, 280px) minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-5); min-height: 60px; padding-block: var(--space-2); }
+.fun-lista > div + div { border-top: 1px solid var(--border); }
+.fun-lista dt { display: grid; }
+.fun-lista dt strong { font-size: var(--text-body); font-weight: 600; }
+.fun-lista dt small, .fun-editor-nombre small { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.35; }
+.fun-lista dd { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; }
+.fun-lista .fun-persona { min-width: 200px; }
+.fun-faltan h3 { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 600; }
+.fun-faltan > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fun-lista + .fun-faltan { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.fun-editar { justify-self: start; }
+.fun-nota { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+
+/* El editor: una función por fila y, debajo, a quién elegir. */
+.fun-editor, .fun-editor-puestas { margin: 0; padding: 0; list-style: none; }
+/* Al abrirse, la fila sube hasta verse entera sobre los botones del pie. */
+.fun-editor > li { scroll-margin-bottom: 88px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding-block: var(--space-3); }
+.fun-editor > li:first-child { padding-top: 0; }
+.fun-editor > li + li { border-top: 1px solid var(--border); }
+.fun-editor-nombre { display: grid; }
+.fun-editor-agregar { min-width: 96px; justify-content: center; }
+.fun-editor-nombre strong { font-size: var(--text-body); font-weight: 600; }
+.fun-editor-puestas, .fun-elegir { grid-column: 1 / -1; }
+/* Todas las casillas miden lo mismo. Llena y en el color del proyecto: ya tiene
+   la función. Con borde y un más: se puede elegir. */
+.fun-editor-puestas, .fun-elegir-personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--space-2); }
+.fun-puesta, .fun-opcion { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: 44px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-control); color: var(--text); font-size: var(--text-note); font-weight: 500; line-height: 1.3; text-align: left; }
+.fun-puesta { background: color-mix(in srgb, var(--fun-color) 16%, var(--surface)); animation: pieza-brota var(--dur-pop) var(--ease-arrive); }
+.fun-opcion { padding-right: var(--space-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); cursor: pointer; transition: background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-out); }
+.fun-opcion:active { transform: scale(var(--press-control)); }
+@media (hover: hover) { .fun-opcion:hover { background: color-mix(in srgb, var(--fun-color) 8%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fun-color) 45%, var(--surface)); } }
+:is(.fun-puesta, .fun-opcion) > .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
+:is(.fun-puesta, .fun-opcion) > span:not(.avatar) { flex: 1; min-width: 0; overflow-wrap: break-word; }
+:is(.fun-puesta, .fun-opcion) > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--fun-color); }
+.fun-puesta > svg { width: var(--h-control); }
+.fun-elegir { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.fun-elegir p { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.fun-elegir-herramienta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+.fun-elegir-herramienta input { width: 100%; min-width: 0; min-height: var(--h-cta); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: var(--text-note); }
+
+/* Pasar los pendientes: de quién a quién, y qué pasa. */
+.fun-relevos, .fun-relevos section { display: grid; gap: var(--space-4); }
+.fun-relevos section { gap: var(--space-2); }
+.fun-relevo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-body); }
+.fun-relevo > .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
+.fun-relevo > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.fun-relevo small { margin-left: auto; color: var(--text-soft); font-size: var(--text-note); }
+.fun-pendientes { margin: 0; padding: 0; list-style: none; }
+.fun-pendientes li + li { border-top: 1px solid var(--border); }
+.fun-pendientes label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2); border-radius: var(--radius-control); font-size: var(--text-note); line-height: 1.35; cursor: pointer; transition: background var(--dur-base) var(--ease-std); }
+.fun-pendientes input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.fun-pendientes small { color: var(--text-soft); font-size: var(--text-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (hover: hover) { .fun-pendientes label:hover { background: color-mix(in srgb, var(--fun-color, var(--p-color)) 8%, var(--surface)); } }
+
+@media (max-width: 767px) {
+  .fun-lista > div { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-3); }
+  .fun-faltan > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fun-editar { justify-self: stretch; justify-content: center; min-height: var(--toque-minimo); }
+  .fun-elegir-herramienta :is(input, button) { min-height: var(--toque-minimo); }
+  .fun-elegir-herramienta input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .fun-puesta { animation: none; } .fun-persona, .fun-opcion { transition: none; } }
