@@ -16,6 +16,7 @@ import { Avatar } from '../../../components/ui.jsx';
 import { useEfectoAlCumplir } from '../../../components/useEfectoAlCumplir.jsx';
 import { propuestaParaCompromiso } from '../../../lib/acordado.js';
 import { alternarCompromiso } from '../../../lib/bitacora-format.js';
+import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { IconActual, IconBandera, IconBitacora, IconCronograma, IconDesplegar, IconEditar } from '../../../lib/icons.js';
 import * as mut from '../../../lib/mutators.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
@@ -59,6 +60,7 @@ function conOperacion(data, { op, args }) {
   const ctx = { canal: 'interfaz' };
   const prueba = aplicarLote(data, pedidos, ctx);
   return {
+    colecciones: COLECCIONES_OPERACION,
     error: prueba.ok ? null : prueba.errores?.[0] ?? 'No se pudo guardar',
     cambio: (d) => { const r = aplicarLote(d, pedidos, ctx); return r.ok ? r.datos : d; },
   };

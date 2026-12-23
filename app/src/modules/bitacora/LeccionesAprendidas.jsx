@@ -21,7 +21,7 @@ import { Avatar, EmptyState, IconButton, ViewSwitch, ViewToolbar } from '../../c
 import { ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { autorDeRegistro } from '../../lib/enfoque.js';
 import {
-  addLeccion, APRENDIZAJE_LABEL, delLeccion, leccionesPorEtapa, LIMITE_TEXTO, TIPO_LECCION_LABEL, TIPOS_LECCION, updLeccion,
+  addLeccion, APRENDIZAJE_LABEL, delLeccion, leccionesPorEtapa, LIMITE_TEXTO, LIMITE_TITULO, TIPO_LECCION_LABEL, TIPOS_LECCION, updLeccion,
 } from '../../lib/lecciones.js';
 import { IconEditar, IconEliminar, IconHecha, IconLibro, IconProyectos, IconRehacer } from '../../lib/icons.js';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
@@ -32,10 +32,15 @@ import './lecciones.css';
 
 const ICONO_TIPO = { repetir: IconHecha, mejorar: IconRehacer };
 
-// La cuenta de letras sale recién cuando falta poco.
 // Hasta aquí se leen de un vistazo y buscar sobra.
 const CABEN_SIN_BUSCAR = 6;
+// La cuenta de letras sale recién cuando falta poco; si se pasa, basta el aviso.
 const tope = (texto) => (texto.length > LIMITE_TEXTO * 0.8 ? LIMITE_TEXTO : undefined);
+// Lo que no cabe se dice y no se guarda: al guardar se cortaría sin avisar.
+const sobran = (texto, limite) => {
+  const n = texto.trim().length - limite;
+  return n > 0 ? { type: 'error', message: n === 1 ? 'Sobra 1 letra' : `Sobran ${n} letras` } : undefined;
+};
 
 function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCerrar }) {
   const toast = useToast();
@@ -54,6 +59,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
   const opcionesProyecto = proyectos.map(opcionProyecto);
   const opcionesEtapa = ETAPAS_ESTUDIO.map((etapa) => ({ value: etapa, label: ETAPA_ESTUDIO_LABEL[etapa] }));
   const faltantes = [!form.titulo.trim() && 'el título', !form.proyectoId && 'el proyecto'];
+  const deMas = { titulo: sobran(form.titulo, LIMITE_TITULO), quepaso: sobran(form.quepaso, LIMITE_TEXTO), aprendizaje: sobran(form.aprendizaje, LIMITE_TEXTO) };
   const guardar = () => {
     const campos = { ...form, autorId: leccion?.autorId ?? autorDeRegistro(data) };
     mutate(leccion ? updLeccion(leccion.id, campos) : addLeccion(campos));
@@ -75,7 +81,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
           onChange={(tipo) => cambiar({ tipo })}
           options={TIPOS_LECCION.map((id) => ({ id, label: TIPO_LECCION_LABEL[id] }))}
         />
-        <TextInput label="Título" value={form.titulo} hasAutoFocus maxLength={140}
+        <TextInput label="Título" value={form.titulo} hasAutoFocus status={deMas.titulo}
           placeholder={form.tipo === 'repetir' ? 'Piloto en dos distritos' : 'La base del cliente llegó tarde'}
           onChange={(titulo) => cambiar({ titulo })} />
         <div className="form-inline is-arriba leccion-form-ubicacion">
@@ -90,10 +96,10 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
           </div>
           <AppDateField label="Fecha" value={form.fecha} onChange={(fecha) => cambiar({ fecha: fecha ?? hoyISO() })} />
         </div>
-        <TextArea label="Qué pasó" rows={3} maxLength={tope(form.quepaso)} value={form.quepaso}
+        <TextArea label="Qué pasó" rows={3} maxLength={deMas.quepaso ? undefined : tope(form.quepaso)} status={deMas.quepaso} value={form.quepaso}
           placeholder="El hecho, en una o dos frases"
           onChange={(quepaso) => cambiar({ quepaso })} />
-        <TextArea label={APRENDIZAJE_LABEL[form.tipo]} rows={3} maxLength={tope(form.aprendizaje)} value={form.aprendizaje}
+        <TextArea label={APRENDIZAJE_LABEL[form.tipo]} rows={3} maxLength={deMas.aprendizaje ? undefined : tope(form.aprendizaje)} status={deMas.aprendizaje} value={form.aprendizaje}
           placeholder={form.tipo === 'repetir' ? 'Qué conviene hacer igual en el próximo proyecto' : 'Qué cambiaremos la próxima vez'}
           onChange={(aprendizaje) => cambiar({ aprendizaje })} />
         <div className="dialog-actions">
@@ -101,7 +107,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label={leccion ? 'Guardar cambios' : 'Registrar lección'} variant="primary"
             {...motivoFaltante('faltante-leccion', faltantes)}
-            isDisabled={faltantes.some(Boolean)} onClick={guardar} />
+            isDisabled={faltantes.some(Boolean) || Object.values(deMas).some(Boolean)} onClick={guardar} />
         </div>
       </div>
     </Dialog>

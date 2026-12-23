@@ -10,7 +10,7 @@ export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mej
 // Rótulo del segundo bloque según el tipo: qué conviene repetir o qué cambiar.
 export const APRENDIZAJE_LABEL = Object.freeze({ repetir: 'Qué repetir', mejorar: 'Qué haremos distinto' });
 
-const LIMITE_TITULO = 140;
+export const LIMITE_TITULO = 140;
 export const LIMITE_TEXTO = 2000;
 const texto = (valor, limite) => String(valor ?? '').trim().slice(0, limite);
 const esFecha = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor);
