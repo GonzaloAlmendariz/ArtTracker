@@ -1014,7 +1014,7 @@ button.chat-pieza:hover,
   cursor: pointer;
   transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
-.chat-hecho:not(:disabled):active { transform: scale(.88); }
+.chat-hecho:not(:disabled):active { transform: scale(var(--press-icono)); }
 .chat-hecho:disabled { cursor: default; opacity: .7; }
 @media (hover: hover) { .app-shell .app-main button.chat-hecho:not(:disabled, [aria-pressed="true"]):hover { border-color: var(--success-fg); color: var(--success-fg); } }
 .app-shell .app-main button.chat-hecho[aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-fg); color: var(--surface); }
