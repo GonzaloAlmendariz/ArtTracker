@@ -52,7 +52,7 @@ test('partes de un mensaje: piezas, Drive y enlaces', () => {
   assert.equal(partes[3].id, 'ARCHIVO_V1_456');
   assert.equal(partes.find((p) => p.tipo === 'drive').tipo, 'drive');
   assert.equal(partes[5].url, 'https://ejemplo.org/a');
-  assert.equal(textoLegible('@[Bruno](persona:p2) y @[Informe](entregable:x/e) el @[16 dic](fecha:2026-12-16)'), '@Bruno y #Informe el 16 dic');
+  assert.equal(textoLegible('@[Bruno](persona:p2) y @[Informe](entregable:x/e) el @[16 dic](fecha:2026-12-16)'), 'Bruno y Informe el 16 dic');
 });
 
 test('enlaces de Drive y su contexto', () => {
@@ -71,7 +71,7 @@ test('con dos piezas del mismo nombre vale la última elegida', () => {
 });
 
 test('la vista previa de un /tarea dice «Pendiente:» sin la pieza de enlace', () => {
-  assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar @Ana');
+  assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar Ana');
 });
 
 test('rangos de piezas: dónde se dibuja cada cápsula y el nombre más largo primero', () => {

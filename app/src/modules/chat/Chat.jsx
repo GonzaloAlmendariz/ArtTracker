@@ -4,14 +4,20 @@
 // no hay ventana en las demás pantallas (Gonzalo, 22 dic 2026). En el celular
 // es como un chat de teléfono: la lista ocupa la pantalla y la
 // conversación se abre encima, a pantalla completa, con «atrás» arriba.
-import { useEffect, useRef } from 'react';
-import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
-import { IconChat, IconVolver } from '../../lib/icons.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useIrA } from '../../app/ir-a.jsx';
+import { EmptyState, IconButton, PageHeader, ViewRegion } from '../../components/ui.jsx';
+import { IconChat, IconCronograma, IconEnlaceExterno, IconVolver } from '../../lib/icons.js';
+import { aCargoDe } from '../../lib/chat-estado.js';
+import { entregasDelPanel, filasNombradas, pendientesDelPanel } from '../../lib/chat-panel.js';
+import { hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { useStore } from '../../lib/store.jsx';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
-import { AvatarCanal, claveDeCanal } from './Avatar.jsx';
+import Avatar, { AvatarCanal, claveDeCanal } from './Avatar.jsx';
 import EditorAvatar from './EditorAvatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
+import PanelPlan from './PanelPlan.jsx';
 import './chat.css';
 import './emoji-letra.css';
 
@@ -42,12 +48,72 @@ function useAltoVisible(ref, activo) {
   }, [ref, activo]);
 }
 
+// Las entregas al lado de la conversación: en una pantalla ancha quedan
+// abiertas (y se recuerda si se cerraron); en iPad y iPhone se abren encima.
+const CLAVE_PLAN = 'arttracker:chat-entregas';
+const cabeAlLado = () => Boolean(globalThis.matchMedia?.('(min-width: 1200px)').matches);
+function usePlan() {
+  const [alLado, setAlLado] = useState(cabeAlLado);
+  const [guardado, setGuardado] = useState(() => { try { return localStorage.getItem(CLAVE_PLAN) !== 'no'; } catch { return true; } });
+  const [encima, setEncima] = useState(false);
+  useEffect(() => {
+    const mq = globalThis.matchMedia?.('(min-width: 1200px)');
+    const alCambiar = () => { setAlLado(mq.matches); setEncima(false); };
+    mq?.addEventListener?.('change', alCambiar);
+    return () => mq?.removeEventListener?.('change', alCambiar);
+  }, []);
+  const poner = (abierto) => {
+    if (!alLado) { setEncima(abierto); return; }
+    setGuardado(abierto);
+    try { localStorage.setItem(CLAVE_PLAN, abierto ? 'si' : 'no'); } catch { /* sin almacenamiento */ }
+  };
+  return { alLado, abierto: alLado ? guardado : encima, poner };
+}
+
+// Bajo el nombre: quién lleva el proyecto, el cargo de la persona o el equipo.
+function Subtitulo({ canal, estado, data }) {
+  const personas = data?.responsables ?? [];
+  if (canal.tipo === 'directo') {
+    const rol = personas.find((r) => r.id === claveDeCanal(canal, estado))?.rol;
+    const cargo = rol && rol !== 'sin_definir' ? ROL_LABEL[rol] : null;
+    return cargo ? <span>{cargo}</span> : null;
+  }
+  const ids = canal.tipo === 'general'
+    ? estado.personas.map((p) => p.id)
+    : aCargoDe((data?.proyectos ?? []).find((p) => p.id === (canal.proyectoId ?? canal.id.slice(2))));
+  const quienes = ids.map((id) => personas.find((r) => r.id === id) ?? estado.personas.find((p) => p.id === id)).filter(Boolean);
+  if (!quienes.length) return null;
+  return (
+    <span className="chat-pagina-quienes">
+      <span className="chat-caras">{quienes.slice(0, 6).map((p) => <Avatar key={p.id} nombre={p.nombre} clave={p.id} tamano="mini" />)}</span>
+      <span>{canal.tipo === 'general' ? 'Todo el equipo' : quienes.map((p) => p.nombre.split(/\s+/)[0]).join(', ')}</span>
+    </span>
+  );
+}
+
 const esAncha = () => Boolean(globalThis.matchMedia?.('(min-width: 768px)').matches);
 
 export default function Chat({ canal: canalUrl = null, onCanal }) {
   const ctx = useChat();
+  const { data } = useStore();
+  const irA = useIrA();
   const convRef = useRef(null);
+  const ponerRef = useRef(null);
+  const plan = usePlan();
+  const [nombrado, setNombrado] = useState(null);
   useAltoVisible(convRef, Boolean(canalUrl) && !esAncha());
+
+  const hoy = hoyISO();
+  // En la pantalla ancha siempre hay una conversación abierta; en el celular,
+  // solo la que se eligió.
+  const canalId = canalUrl ?? (esAncha() ? ctx?.estado?.canales?.[0]?.id ?? null : null);
+  const actual = ctx?.estado ? datosDeCanal(ctx.estado, canalId) : null;
+  const proyectoId = actual?.proyectoId ?? (actual?.id?.startsWith('p:') ? actual.id.slice(2) : null);
+  const personaId = actual?.tipo === 'directo' ? claveDeCanal(actual, ctx.estado) : null;
+  const conPlan = Boolean(actual) && (actual.tipo !== 'directo' || Boolean(personaId));
+  const grupos = useMemo(() => (conPlan ? entregasDelPanel(data, { proyectoId, personaId, hoy }) : []), [conPlan, data, proyectoId, personaId, hoy]);
+  const pendientes = useMemo(() => (conPlan ? pendientesDelPanel(data, { proyectoId, personaId }) : []), [conPlan, data, proyectoId, personaId]);
+  const nombradas = useMemo(() => filasNombradas(grupos, nombrado ?? {}), [grupos, nombrado]);
 
   if (!ctx?.chat) {
     return (
@@ -73,11 +139,12 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
     );
   }
 
-  const ancha = esAncha();
-  // En la pantalla ancha siempre hay una conversación abierta; en el celular,
-  // solo la que se eligió.
-  const canalId = canalUrl ?? (ancha ? estado.canales[0]?.id ?? null : null);
-  const actual = datosDeCanal(estado, canalId);
+  const abierto = conPlan && plan.abierto;
+  const conAtraso = grupos.find((g) => g.id === 'atraso')?.filas.length ?? 0;
+  const nombrar = (opcion) => {
+    if (!plan.alLado) plan.poner(false);
+    ponerRef.current?.(opcion);
+  };
 
   return (
     <div className="page-frame chat-frame">
@@ -91,10 +158,24 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
               <AvatarCanal canal={actual} estado={estado} />
               <span className="chat-pagina-titulo">
                 <strong>{actual.nombre}</strong>
-                <span>{actual.tipo === 'directo' ? 'Mensaje directo, solo ustedes' : actual.tipo === 'general' ? 'Todo el equipo' : 'Canal del proyecto'}</span>
+                <Subtitulo canal={actual} estado={estado} data={data} />
+              </span>
+              <span className="chat-pagina-acciones">
+                {proyectoId && <IconButton label="Abrir el proyecto" Icon={IconEnlaceExterno} onClick={() => irA(`/proyectos/${encodeURIComponent(proyectoId)}/ficha`)} />}
+                {conPlan && (
+                  <button type="button" className="chat-plan-boton" aria-expanded={abierto} aria-label={conAtraso ? `Entregas, ${conAtraso} con atraso` : 'Entregas'} onClick={() => plan.poner(!plan.abierto)}>
+                    <IconCronograma size={16} aria-hidden="true" /><span>Entregas</span>
+                    {conAtraso > 0 && <b className="tnum" aria-hidden="true">{conAtraso}</b>}
+                  </button>
+                )}
               </span>
             </header>
-            <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} />
+            <div className="chat-pagina-cuerpo" data-con-plan={abierto ? '' : undefined}>
+              <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} alNombrar={setNombrado} ponerRef={ponerRef} />
+              {abierto && (
+                <PanelPlan key={`plan:${actual.id}`} grupos={grupos} pendientes={pendientes} nombradas={nombradas} hoy={hoy} conProyecto={!proyectoId} conCara={!personaId} onNombrar={nombrar} onCerrar={() => plan.poner(false)} />
+              )}
+            </div>
           </section>
         )}
       </div>

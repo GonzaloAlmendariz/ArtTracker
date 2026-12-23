@@ -15,7 +15,7 @@ test('una observación sale del canal del proyecto o del # que nombra', () => {
 test('la nota conserva las piezas y dice de quién es', () => {
   assert.equal(notaDeObservacion({ texto: ' Falta @[Ana](persona:r1) ', autor: 'Luis' }), 'Falta @[Ana](persona:r1) (del chat, Luis)');
   assert.ok(notaDeObservacion({ texto: 'x'.repeat(5000), autor: 'Luis' }).length <= 3000);
-  assert.equal(resumenDeObservacion({ texto: 'Falta @[Ana](persona:r1)', quien: 'Luis' }), 'Luis propone una observación: Falta @Ana');
+  assert.equal(resumenDeObservacion({ texto: 'Falta @[Ana](persona:r1)', quien: 'Luis' }), 'Luis propone una observación: Falta Ana');
   assert.equal(etiquetaDeObservacion({ entradaId: 'e' }), 'Guardado como observación');
   assert.equal(etiquetaDeObservacion(null), null);
 });

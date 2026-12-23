@@ -11,7 +11,7 @@ import { fechaRevisionPlan, planRecuperacion } from './health-actions.js';
 import {
   inicialesUnicas, referenciasOperativasResponsable, responsablesActivos,
 } from './team-management.js';
-import { normalizarDisponibilidadSemanal } from './availability.js';
+import { HORAS_SEMANA_POR_DEFECTO, horasHabituales, normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
@@ -2410,6 +2410,20 @@ export const reactivarResponsable = (id) => (d) => {
 // Compatibilidad temporal con la acción de UI existente: retirar nunca borra
 // la identidad que necesitan los proyectos y registros históricos.
 export const delResponsable = (id) => retirarResponsable(id, new Date().toISOString());
+
+// Las horas de siempre de una persona; las 40 no se anotan.
+export const setHorasHabituales = (responsableId, horas) => (d) => {
+  if (!responsablesActivos(d).some((persona) => persona.id === responsableId)) return d;
+  const valor = horasHabituales([{ id: responsableId, horasSemana: horas }], responsableId);
+  return {
+    ...d,
+    responsables: d.responsables.map((item) => {
+      if (item.id !== responsableId) return item;
+      const { horasSemana: _anterior, ...resto } = item;
+      return valor === HORAS_SEMANA_POR_DEFECTO ? resto : { ...resto, horasSemana: valor };
+    }),
+  };
+};
 
 export const setDisponibilidadSemanal = (registro) => (d) => {
   const normalizada = normalizarDisponibilidadSemanal(registro);

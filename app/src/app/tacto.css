@@ -167,9 +167,8 @@
   .app-shell .seg-switch button { min-width: var(--h-cta); }
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--h-cta); }
-  /* Campos en fila: horas de Disponibilidad y el estado de cada compromiso
-     del seguimiento (28 px). */
-  .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--h-cta); }
+  /* El estado de cada compromiso del seguimiento (28 px). */
+  .app-shell .seguimiento-campo select { height: var(--h-cta); }
   /* Casillas: la fila entera ya marca (label), pero la caja de 13 px no se
      veía como algo que tocar. Fila de toque y casilla de 20 px; las tareas
      del editor (16 px) igual. El buscador de Decisiones medía 20 px. */
@@ -187,7 +186,7 @@
   .app-shell :is(.volver-a-ir, .decisiones-ligar select) { min-height: var(--toque-minimo); }
   .app-shell .volver-a-cerrar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
   .app-shell .decisiones-busqueda { height: var(--toque-minimo); }
-  .app-shell :is(.availability-hours input, .seguimiento-campo select) { height: var(--toque-minimo); }
+  .app-shell .seguimiento-campo select { height: var(--toque-minimo); }
   .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
   /* La barra del cronograma en el teléfono deja min-width: 0 a sus hijos. */
   .app-shell .btn-quiet,

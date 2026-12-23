@@ -134,3 +134,24 @@ test('un mensaje viejo con el mismo texto no ocupa el lugar del provisional', ()
   // Y uno que ya estaba en la lista tampoco.
   assert.equal(conciliarMensajes([viejo, local], [{ ...viejo, en: '2026-12-18T02:00:00.000Z' }]).length, 2);
 });
+
+test('lo que no se había leído: el primero de otras personas, contando desde el final', async () => {
+  const { primeroSinLeer, agruparMensajes: agrupar } = await import('./chat.js');
+  const m = (id, autorId, min) => ({ id, autorId, texto: id, en: `2026-12-23T10:0${min}:00.000Z` });
+  const lista = [m('a', 'u1', 0), m('b', 'u1', 1), m('c', 'yo', 2), m('d', 'u2', 3)];
+  const propio = (x) => x.autorId === 'yo';
+  assert.equal(primeroSinLeer(lista, 0, propio), null);
+  assert.equal(primeroSinLeer(lista, 2, propio), 'b');
+  assert.equal(primeroSinLeer(lista, 9, propio), 'a');
+  assert.deepEqual(agrupar(lista, { corte: 'b' }).map((g) => g.mensajes.map((x) => x.id)), [['a'], ['b'], ['c'], ['d']]);
+});
+
+test('buscar en la lista: conversaciones y personas a las que aún no se escribe', async () => {
+  const { buscarConversaciones } = await import('./chat.js');
+  const canales = [{ id: 'general', nombre: 'General' }, { id: 'd:1', nombre: 'Andrés Díaz' }];
+  const personas = [{ id: '1', nombre: 'Andrés Díaz', canal: 'd:1' }, { id: '2', nombre: 'Andrea Torres', canal: 'd:2' }];
+  const r = buscarConversaciones('andre', { canales, personas });
+  assert.deepEqual([r.canales.map((c) => c.id), r.personas.map((p) => p.id)], [['d:1'], ['2']]);
+  assert.equal(buscarConversaciones('', { canales, personas }).canales.length, 2);
+  assert.equal(buscarConversaciones('z', { canales, personas }).canales.length, 0);
+});

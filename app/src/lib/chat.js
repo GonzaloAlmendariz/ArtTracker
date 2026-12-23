@@ -138,20 +138,48 @@ export function canalesRecientes(canales) {
 
 // Mensajes seguidos de la misma persona en pocos minutos van juntos: el
 // nombre y la hora se muestran una vez por grupo.
-export function agruparMensajes(mensajes, { minutos = 5 } = {}) {
+// `corte`: el id donde empieza lo que no se había leído; ahí siempre empieza
+// un grupo, para que la línea «Sin leer» caiga entre dos.
+export function agruparMensajes(mensajes, { minutos = 5, corte = null } = {}) {
   const grupos = [];
   for (const m of lista(mensajes)) {
     // Un aviso del trabajo va solo, como línea del canal.
     if (m.aviso) { grupos.push({ clave: `aviso:${m.id}`, autorId: m.autorId ?? null, aviso: true, mensajes: [m] }); continue; }
     const clave = m.autorId ?? `n:${m.autorNombre ?? ''}`;
     const previo = grupos.at(-1);
-    const seguido = previo && previo.clave === clave
+    const seguido = previo && previo.clave === clave && m.id !== corte
       && Date.parse(m.en) - Date.parse(previo.mensajes.at(-1).en) <= minutos * 60000
       && m.en.slice(0, 10) === previo.mensajes[0].en.slice(0, 10);
     if (seguido) previo.mensajes.push(m);
     else grupos.push({ clave, autorId: m.autorId ?? null, mensajes: [m] });
   }
   return grupos;
+}
+
+// El primer mensaje sin leer: contando desde el final los de otras personas
+// (así los cuenta el servidor). Si hay más de los que se cargaron, el primero.
+export function primeroSinLeer(mensajes, cuantos, esPropio = () => false) {
+  let faltan = Number(cuantos) || 0;
+  let primero = null;
+  for (const m of [...lista(mensajes)].reverse()) {
+    if (faltan <= 0) break;
+    if (m.borradoEn || esPropio(m)) continue;
+    primero = m.id;
+    faltan -= 1;
+  }
+  return primero;
+}
+
+// Buscar en la lista: las conversaciones y las personas a las que aún no se
+// escribe, por nombre, sin tildes ni mayúsculas.
+export function buscarConversaciones(consulta, { canales = [], personas = [] } = {}) {
+  const plano = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const aguja = plano(consulta);
+  const va = (nombre) => !aguja || ` ${plano(nombre)}`.includes(` ${aguja}`) || (aguja.length > 2 && plano(nombre).includes(aguja));
+  return {
+    canales: lista(canales).filter((c) => va(c.nombre)),
+    personas: lista(personas).filter((p) => p.canal && !lista(canales).some((c) => c.id === p.canal) && va(p.nombre)),
+  };
 }
 
 // Fechas del chat, como en un chat de teléfono. El día es el de quien mira.
