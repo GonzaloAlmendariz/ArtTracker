@@ -78,9 +78,11 @@ const GIROS = [
   [`(?<=${FECHA})\\s*,?\\s*(?:o\\s+sea|es\\s+decir|son|que\\s+son)\\s*,?\\s*${CANTIDAD}\\s+(?:dias?|semanas?)\\s+(?:despues|antes|mas|menos)(?:\\s+de\\s+lo\\s+que\\s+(?:decia|dice|estaba|habia)(?:\\s+(?:en\\s+)?el\\s+(?:plan|cronograma))?)?`, ''],
   // Al dictar, el año sale en letras.
   [/\bdos\s+mil\s+veinti(cuatro|cinco|seis|siete|ocho)\b/, (m) => `202${{ cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8 }[m[1]]}`],
+  // "Carla con Bruno envían el reporte": lo hacen los dos.
+  [`(${PERSONA})\\s+con\\s+(${PERSONA})(?=\\s+(?:l[oa]s?\\s+|se\\s+)?[a-zñ]+n\\b)`, '$1 y $2'],
   // "El lunes 18, no el 14": el segundo es el que se descarta.
   [`(?<=${FECHA})\\s*(?:,\\s*(?:y\\s+)?|\\by\\s+)(?:ya\\s+)?no\\s+${FECHA}(?!\\s*,?\\s*(?:sino|es|mejor|el\\s+\\d))`, ''],
-  [`\\s+(?:en\\s+(?:lugar|vez)\\s+de|(?:y|,)?\\s*(?:ya\\s+)?no)\\s+${PERSONA}\\b(?!\\s+(?:[a-zñ]+[aeo]n?\\b(?<!\\beste))(?=\\s+(?:el|la|los|las)\\s))`, ','],
+  [`(?<!\\s)\\s+(?:en\\s+(?:lugar|vez)\\s+de|(?:y|,)?\\s*(?:ya\\s+)?no)\\s+${PERSONA}\\b(?!\\s+(?:[a-zñ]+[aeo]n?\\b(?<!\\beste))(?=\\s+(?:el|la|los|las)\\s))`, ','],
   [`\\b(?:la|las|los)\\s+(?:hago|hare|hacemos|haremos)\\s+(?:yo\\s+)?(?:recien\\s+)?(?=${FECHA})`, 'termina '],
   [`\\b(?:porfa|porfavor|por\\s+favor)\\s*,?\\s*([a-zñ]{3,})(?:me|nos)\\b`, (m) => (infinitivoDe(m[1], 'ps') ? `debe ${infinitivoDe(m[1], 'ps')}` : null)],
   // Dictado de corrido: "el 6 de enero la revisión…", "el 19 de enero Bruno…".
@@ -113,7 +115,7 @@ const GIROS = [
   [`\\b(${PERSONA})\\s*,?\\s*(?:es[ae]s?\\s+)?(?:me\\s+|nos\\s+)?(lo|la|los|las)\\s+([a-zñ]+)s\\s+tu\\b`, (m) => (esTercera(m[3]) ? '$1 $2 $3' : null)],
 
   // ── Lo que eso significa ──
-  [/\s*,?\s*\b(?:lo\s+(?:cual|que)|(?:y\s+)?(?:eso|esto))\s+(?:significa|implica|quiere\s+decir|supone)\s+que\s+/, ', '],
+  [/(?<!\s)\s*,?\s*\b(?:lo\s+(?:cual|que)|(?:y\s+)?(?:eso|esto))\s+(?:significa|implica|quiere\s+decir|supone)\s+que\s+/, ', '],
   // "Que pueda adelantar un avance del informe": se pide el avance.
   [/\bque\s+(?:(?:me|nos)\s+)?(?:pueda[ns]?\s+)?(?:adelantar|adelante|adelanten)(?:me|nos)?\s+(?=(?:un|el|algun)\s+avance\b)/, ''],
   [`\\b((?:le|les)\\s+(?:dije|digo|pedi|pido|encargue|comente|escribi)|dile|pidele)\\s+a\\s+(${PERSONA})\\s+que\\s+(?:(?:me|nos)\\s+)?pueda\\s+(${INFINITIVO})(?:me|nos|le|les)?(?:l[oa]s?)?\\b`, '$2 debe $3'],
@@ -202,7 +204,7 @@ const reglas = (nombres) => {
   return compilados.get(clave);
 };
 // Sin ninguna de estas palabras la frase ya está como la lee el lector.
-const PISTA = /\?|\.\.|…|\dd|\d\s+d\s?e?\s|\bel\d|\b(?:o sea|osea|verdad|como|realidad|hecho|basicamente|obviamente|justamente|e+h+|m{2,}|pues|me|digamos|bueno|a ver|miren?|oye|oigan|es que|que|cuento|comento|aviso|informo|agrega|anota|apunta|registra|pon|crea|suma|nada|este|ya|ok|okey|okay|listo|perfecto|genial|claro|dale|si|entonces|no|iban?|ahora|se|dura|duran|toma|toman|demora|demoran|hasta|ir|dije|pedi|dile|pidele|avisale|recuerda[a-z]*|encarg[a-z]*|quedo|quedaron|quedamos|porfa|porfavor|favor|damos|doy|den[a-z]*|hable|hablamos|converse|conversamos|reuni[a-z]*|estuve|coordine|acord[a-z]*|acuerdate|hazme|tengo|entregan?|yo|suelen?|hace|hara|hacer|los de|gente|equipo|les?|ponle|mientras|partes?|perdon|digo|miento|mentira|corrijo|dicho|equivoque|tanto|espera|vez|ano|patea[a-z]*|jala[a-z]*|empuja[a-z]*|van?|empi?ez[a-z]+|comi?en[a-z]+|arranc[a-z]+|metio|puso|tend[a-z]+|dej[a-z]+|super|recien|vemos|definimos|movemos|cerramos|pasamos|corremos|era|estaba|teniamos|tenia|llegan?|sino|alguien|mil|vez|lugar|hago|hare|hacemos|haremos|igual|agarra|toma|asume|coge|cierre|fin|termino|arranque|inicio|comienzo|ojo|mandamos|enviamos|entregamos|presentamos|antes|despues|decir|son|acaban?|ves|es|lado|acaso|todavia|aun|faltan?|tardar|tu|debe|tengan?|pued[a-z]+|podria[a-z]*|[a-zñ]{3,}s)\b/;
+const PISTA = /\b[a-zñ]+\s+con\s+[a-zñ]+(?:\s+[a-zñ]+)?\s+(?:l[oa]s?\s+|se\s+)?[a-zñ]+n\b|\?|\.\.|…|\dd|\d\s+d\s?e?\s|\bel\d|\b(?:o sea|osea|verdad|como|realidad|hecho|basicamente|obviamente|justamente|e+h+|m{2,}|pues|me|digamos|bueno|a ver|miren?|oye|oigan|es que|que|cuento|comento|aviso|informo|agrega|anota|apunta|registra|pon|crea|suma|nada|este|ya|ok|okey|okay|listo|perfecto|genial|claro|dale|si|entonces|no|iban?|ahora|se|dura|duran|toma|toman|demora|demoran|hasta|ir|dije|pedi|dile|pidele|avisale|recuerda[a-z]*|encarg[a-z]*|quedo|quedaron|quedamos|porfa|porfavor|favor|damos|doy|den[a-z]*|hable|hablamos|converse|conversamos|reuni[a-z]*|estuve|coordine|acord[a-z]*|acuerdate|hazme|tengo|entregan?|yo|suelen?|hace|hara|hacer|los de|gente|equipo|les?|ponle|mientras|partes?|perdon|digo|miento|mentira|corrijo|dicho|equivoque|tanto|espera|vez|ano|patea[a-z]*|jala[a-z]*|empuja[a-z]*|van?|empi?ez[a-z]+|comi?en[a-z]+|arranc[a-z]+|metio|puso|tend[a-z]+|dej[a-z]+|super|recien|vemos|definimos|movemos|cerramos|pasamos|corremos|era|estaba|teniamos|tenia|llegan?|sino|alguien|mil|vez|lugar|hago|hare|hacemos|haremos|igual|agarra|toma|asume|coge|cierre|fin|termino|arranque|inicio|comienzo|ojo|mandamos|enviamos|entregamos|presentamos|antes|despues|decir|son|acaban?|ves|es|lado|acaso|todavia|aun|faltan?|tardar|tu|debe|tengan?|pued[a-z]+|podria[a-z]*|[a-zñ]{3,}s)\b/;
 
 // Recibe el texto llano y de dónde salió cada letra (palabras.js). Devuelve lo
 // mismo ya ordenado y `texto(a, b)`, lo que se escribió en ese tramo sin las

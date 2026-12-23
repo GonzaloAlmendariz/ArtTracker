@@ -14,7 +14,11 @@ posible y solo cuenta al confirmarlo, con Tab o con un toque
 - nombra más de una actividad o más de una fecha;
 - se corrige, duda o habla en pasado ("no, al 22", "creo que", "iba a ser");
 - mueve una fecha más de diez días hábiles, o termina algo que no empezó;
-- trae palabras que no se entendieron.
+- trae palabras que no se entendieron;
+- da un rango para el final ("termina entre el 25 y el 27"), o un día que no se
+  trabaja: se ofrece el hábil de antes y el de después;
+- termina solo una parte ("el campo de Lima Norte ya terminó", "el 80 % está listo");
+- pone una condición ("salvo que el cliente pida otra cosa").
 
 Las opciones, tres como máximo, se achican con lo que ya se sabe: lo que se entrega
 ese día, de quién se habla (en la frase o antes) y las palabras usadas. Al
@@ -34,6 +38,12 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   sigue se adelanta 7 días" (una semana, cinco días hábiles) mueven esos días. Si hay
   más de un informe, se pregunta cuál se queda. "El campo pasa al 27, menos la
   supervisión" mueve el campo sin arrastrar la supervisión.
+  "Todo se corre una semana" mueve lo que falta: lo empezado conserva su inicio, y si
+  hay algo vencido se pregunta si también se corre.
+- **Se corrige después**: "se atrasa una semana. Mejor dos" vale por lo último, y lo
+  primero queda tachado (`notas-plan/matices.js`).
+- **Lecciones**: "Lección: …" pregunta si funcionó bien o está por mejorar, y lo
+  elegido queda escrito.
 - **Encargos**: "piden una comparación, por lo que le pedí a Bruno que la haga para el
   22" es un solo pendiente, con su responsable y su día.
 - **Acuerdos**: "…por lo que quedamos en el viernes" es la fecha de lo que se venía

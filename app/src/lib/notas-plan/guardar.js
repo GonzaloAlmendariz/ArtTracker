@@ -45,7 +45,7 @@ export function tipoDeNota(lecturas) {
   const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
   if (hay('dec')) return 'decision';
   if (hay('riesgo')) return 'dificultad';
-  if (hay('mover', 'fin', 'ini', 'siguen', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
+  if (hay('mover', 'fin', 'ini', 'siguen', 'vencidas', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
   return hay('espera', 'enespera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 

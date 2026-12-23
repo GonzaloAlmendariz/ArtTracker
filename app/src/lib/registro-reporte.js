@@ -3,11 +3,10 @@
 // "Insumo: …" el insumo por recibir, con la fecha esperada si la línea la trae. Las
 // notas guardan lo escrito tal cual; esto es su efecto en Lecciones e Insumos.
 import { fragmentosInline, textoPlano } from './bitacora-format.js';
-import { addLeccion } from './lecciones.js';
+import { addLeccion, LINEA_DE_LECCION, tipoDeLeccionDicha } from './lecciones.js';
 import { addInsumo } from './mutators.js';
 import { nombreComparable, nombreLimpio } from './reuniones.js';
 
-const LECCION = /^\s*(?:[-*]\s+)?(?:\*\*)?Lecci[oó]n(?: aprendida)?:(?:\*\*)?\s*(.+)$/i;
 const INSUMO = /^\s*(?:[-*]\s+)?(?:\*\*)?Insumo:(?:\*\*)?\s*(.+)$/i;
 
 // Lo que traen las notas, por proyecto: { lecciones: [...], insumos: [...] }.
@@ -16,10 +15,10 @@ export function extrasDeNotas(notas = []) {
   const insumos = [];
   for (const nota of notas) {
     for (const linea of String(nota.texto ?? '').split('\n')) {
-      const leccion = linea.match(LECCION);
+      const leccion = linea.match(LINEA_DE_LECCION);
       if (leccion) {
-        const texto = textoPlano(leccion[1], { unaLinea: true }).trim();
-        if (texto) lecciones.push({ proyectoId: nota.proyectoId, texto });
+        const texto = textoPlano(leccion[2], { unaLinea: true }).trim();
+        if (texto) lecciones.push({ proyectoId: nota.proyectoId, texto, tipo: tipoDeLeccionDicha(leccion[1], texto) });
         continue;
       }
       const insumo = linea.match(INSUMO);
@@ -52,7 +51,7 @@ export const registrarExtras = (notas, { fecha, autorId }) => (d) => {
     const corto = leccion.texto.split(/(?<=[.:;])\s/)[0].replace(/[.:;]$/, '').slice(0, 140);
     const titulo = corto.charAt(0).toLocaleUpperCase('es') + corto.slice(1);
     siguiente = addLeccion({
-      proyectoId: leccion.proyectoId, etapa: proyecto?.etapaEstudio ?? 'campo', tipo: 'mejorar',
+      proyectoId: leccion.proyectoId, etapa: proyecto?.etapaEstudio ?? 'campo', tipo: leccion.tipo,
       titulo, quepaso: '', aprendizaje: leccion.texto, autorId, fecha,
     })(siguiente);
   }
