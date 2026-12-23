@@ -26,7 +26,7 @@
 .exp-movida h2 { margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .exp-partes { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .exp-partes > li {
-  display: grid; grid-template-columns: var(--icon-standard) calc(var(--space-9) + var(--space-5)) minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2);
+  display: grid; grid-template-columns: var(--icon-standard) calc(var(--space-9) * 2 - var(--space-2)) minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2);
   min-height: var(--space-6); font-size: var(--text-note);
 }
 .exp-partes > li > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }

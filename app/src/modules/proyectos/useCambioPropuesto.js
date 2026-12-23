@@ -42,7 +42,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
       return;
     }
     if (otras.some((x) => x.proyectoId !== m.proyectoId)) {
-      toast({ body: 'Primero explica lo que ya moviste, o déjalo como estaba', uniqueID: 'gantt-arrastre' });
+      toast({ body: 'Falta guardar la decisión del cambio anterior', uniqueID: 'gantt-arrastre' });
       return;
     }
     if (!frasesDe(m, { data, taller: taller(), hoy, cuantas: 1 }).length) {

@@ -34,7 +34,7 @@ const SALIDA = 180;
 const PAUSA_DE_FLECHAS = 900;
 const ESPERA_DE_HOJA = 320; // ya subió y dejó de crecer
 const CRECE = 170; // lo que gana de alto la ventana con los porqués
-const ROTULO = { inicio: 'Empieza', fin: 'Termina', fecha: 'Fecha', dias: 'Dura', quienes: 'A cargo' };
+const ROTULO = { inicio: 'Inicio', fin: 'Fin', fecha: 'Fecha', dias: 'Duración', quienes: 'Responsable' };
 const conRaton = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
 const enTelefono = () => Boolean(window.matchMedia?.('(max-width: 767px)').matches);
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -43,7 +43,7 @@ const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduc
 function Parte({ parte, porId, alCorregir, alMover }) {
   const { campo, de, a, listo, dice } = parte;
   const gente = campo === 'quienes';
-  const decir = (v) => (gente ? v.map((id) => porId(id)?.nombre ?? '').filter(Boolean).join(', ') || 'Nadie' : campo === 'dias' ? duracion(v) : corta(deIso(v)));
+  const decir = (v) => (gente ? v.map((id) => porId(id)?.nombre ?? '').filter(Boolean).join(', ') || 'Sin responsable' : campo === 'dias' ? duracion(v) : corta(deIso(v)));
   const Icono = listo ? IconHecha : dice ? IconRiesgo : IconEstadoPendiente;
   return (
     <li data-estado={listo ? 'listo' : dice ? 'otro' : 'falta'}>
@@ -51,8 +51,8 @@ function Parte({ parte, porId, alCorregir, alMover }) {
       <span className="exp-rotulo">{ROTULO[campo]}</span>
       <span className="exp-dato tnum">
         {de !== a && <s>{decir(de)}</s>}
-        <b>{decir(a)}</b>
         {gente && a.map((id) => porId(id)).filter(Boolean).map((r) => <Avatar key={r.id} resp={r} />)}
+        <b>{decir(a)}</b>
       </span>
       {!listo && !dice && <span className="exp-falta" aria-hidden="true">Falta</span>}
       {dice && (
@@ -353,7 +353,7 @@ export default function ExplicarCambio(entradas) {
           <div className="exp-sigue">
             {lectura.tambien.length > 0 && (
               <>
-                <h3>También se {lectura.tambien.length === 1 ? 'mueve' : 'mueven'}</h3>
+                <h3>Otros cambios</h3>
                 <ul>
                   {conNombre.map((x) => <li key={x.clave}><span>{x.nombre}</span><span className="tnum"><s>{corta(deIso(x.antes.fin))}</s><b>{corta(deIso(x.ahora.fin))}</b></span></li>)}
                   {pasos > 0 && <li><span>{deLaMacro && !enMacros.length ? 'Sus micros' : 'Micros'}</span><b className="tnum">{pasos}</b></li>}
