@@ -69,6 +69,8 @@
 .observaciones-editor .observaciones-detalle > textarea { min-height: 0; padding-block: 0 var(--space-2); font-weight: 400; color: var(--text-soft); }
 .observaciones-editor textarea::placeholder { font-weight: 400; }
 .observaciones-editor textarea::placeholder { color: var(--text-faint); }
+/* Lo que quedó sin resolver en la ronda anterior dice de cuál viene. */
+.observaciones-de-ronda { padding-bottom: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
 .observaciones-quitar {
   width: var(--h-control);
   height: var(--h-control);

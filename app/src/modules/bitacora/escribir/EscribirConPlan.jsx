@@ -69,9 +69,11 @@ const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduc
 // `reunion`: lo que da `reunionEnCurso` (lib/notas-plan/reunion.js) más
 // `semanaDe(pid)`, lo que pasó y lo que viene; `puntosDe(pid)`, lo que hay que
 // conversar; `alMirar(pid)`, `alGuardar` y `alTerminar`.
+// `escritura`: una ref donde deja { pendiente, guardarYTerminar }, para que el
+// botón "Terminar" de la reunión no deje fuera lo que se está escribiendo.
 // `reporte`: { fecha, titulo, filas, conNota, guardadas, alGuardar }, el día que
 // se cuenta y lo que pasó en cada proyecto (lib/reporte-del-dia.js).
-export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null }) {
+export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null }) {
   const toast = useToast();
   const hoy = deIso(reporte?.fecha ?? hoyISO());
   const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? CLAVE_REUNION : CLAVE_NOTA;
@@ -325,7 +327,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   };
 
   // ── Guardar ─────────────────────────────────────────────────────────────
-  const guardar = () => {
+  // `hacia`, en la reunión: 'terminar' o el proyecto que se tocó mientras se
+  // escribía; sin él, sigue el que falta.
+  const guardarHacia = (hacia) => {
     if (!editor) return;
     if (!texto.trim()) { if (reunion) { setSaltados((s) => new Set(s).add(pid)); seguir(); } return; }
     const doc = editor.getJSON();
@@ -359,7 +363,17 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
         return registrarExtras(r.notas, { fecha: reunion?.fecha ?? aIso(hoy), autorId: taller.yoId })(res.datos);
       },
       mensaje: `${reporte ? 'Reporte guardado' : 'Nota guardada'}${r.notas.length === 1 ? '' : ` en ${r.notas.length} proyectos`}${extrasEnTexto(r.notas).map((x) => `; ${x}`).join('')}`,
-      alDeshacer: () => { puente.anclasPorPoner = antes.anclas; setBase(antes.base); setTexto(antes.texto); setFuera([]); },
+      alDeshacer: () => {
+        const { vivo, texto: escrito, encabezado } = enPantalla.current;
+        // Fuera de la reunión, lo deshecho queda como borrador.
+        if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas }, { campos: ['texto'] }); return; }
+        puente.anclasPorPoner = antes.anclas;
+        setVisto(null);
+        setBase(antes.base);
+        // Lo que ya se escribe del proyecto siguiente se conserva debajo.
+        setTexto(reunion && escrito.trim() ? `${antes.texto.trimEnd()}\n${encabezado}\n${escrito}` : antes.texto);
+        setFuera([]);
+      },
     });
     borrarBorrador(CLAVE_BORRADOR);
     if (!r.notas.some((n) => n.proyectoId === pid)) setBase(r.notas[0].proyectoId); else setBase(pid);
@@ -374,8 +388,20 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!reunion) return;
     reunion.alGuardar(r.notas.map((n) => n.proyectoId));
     // Con un cambio que no entró, se queda para leer por qué.
-    if (!r.fuera.length) window.setTimeout(() => seguirRef.current(), ANTES_DE_SEGUIR);
+    if (r.fuera.length) return;
+    if (hacia && hacia !== 'terminar') { setVisto(null); setTodos(false); setBase(hacia); return; }
+    window.setTimeout(() => {
+      if (!enPantalla.current.vivo) return;
+      if (hacia === 'terminar') reunion.alTerminar(); else seguirRef.current();
+    }, ANTES_DE_SEGUIR);
   };
+  const guardar = () => guardarHacia(null);
+  const enPantalla = useRef({ vivo: false, texto: '', encabezado: '' });
+  useLayoutEffect(() => {
+    enPantalla.current = { vivo: true, texto, encabezado: `${taller.de(base)?.base.c ?? ''}:` };
+    if (escritura) escritura.current = { pendiente: () => Boolean(editor && texto.trim()), guardarYTerminar: () => guardarHacia('terminar') };
+  });
+  useEffect(() => () => { enPantalla.current.vivo = false; if (escritura) escritura.current = null; }, [escritura]);
   const seguirRef = useRef(seguir);
   useLayoutEffect(() => { seguirRef.current = seguir; });
 
@@ -452,6 +478,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       });
       return;
     }
+    // En la reunión cada nota es de su proyecto: al pasar a otro se guarda la que
+    // se escribe. Si falta confirmar algo, se pregunta antes de pasar.
+    if (reunion && hayTexto) { guardarHacia(id); return; }
     if (hayTexto) setVisto({ id, firma: leido?.firma });
     else setBase(id);
   };

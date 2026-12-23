@@ -132,6 +132,19 @@ test('enviar con un archivo que no se reconoce falla y no abre la ronda', async 
   assert.equal(leidos.proyectos[0].entregables[0].rondas, undefined);
 });
 
+test('un archivo subido para un producto no se entrega en otro', async () => {
+  const env = await preparar();
+  const { archivo } = await (await subir(env, EDITOR, new Uint8Array([1, 2, 3]), { nombre: 'Base.xlsx', proyecto: 'p2', entregable: 'e2' })).json();
+  const op = await pedir(env, '/api/equipo/operaciones', {
+    metodo: 'POST', correo: ANA,
+    cuerpo: { operaciones: [{ op: 'equipo.enviar_version', args: { proyectoId: 'p1', entregableId: 'e1', adjuntos: [archivo] } }] },
+  });
+  assert.equal(op.status, 409);
+  assert.match(await op.text(), /Base\.xlsx.*se subió para otro producto/);
+  const leidos = await (await pedir(env, '/api/datos')).json();
+  assert.equal(leidos.proyectos[0].entregables[0].rondas, undefined);
+});
+
 test('una entrega se baja completa en un zip, con los mismos permisos', async () => {
   const env = await preparar();
   const uno = new Uint8Array(3000).map((_, i) => i % 256);
