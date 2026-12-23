@@ -13,7 +13,7 @@
   min-height: 0;
   display: grid;
   grid-template-rows:
-    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), .6fr)
+    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), .55fr)
     minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), 1.4fr);
   gap: var(--view-gap);
 }
@@ -40,8 +40,7 @@
 
 .capacity-section-head > span:first-child { display: grid; gap: var(--space-1); }
 
-.capacity-threshold,
-.capacity-unit-note {
+.capacity-threshold {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -87,9 +86,7 @@
   min-height: 0;
   padding: var(--space-3) 0 var(--space-2);
   display: grid;
-  /* La TABLA (fila 2) es la región flexible que scrollea; la síntesis toma su
-     altura natural para que las cards nunca se recorten sobre la leyenda. */
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
 }
 
@@ -216,14 +213,18 @@
    debajo de la leyenda de integrantes de la Trayectoria. */
 /* «Cómo leer el mapa»: qué cuenta cada casilla y, en tarjetas, qué
    significa cada nivel con sus umbrales vigentes. */
-.capacity-heatmap-legend {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) 0;
-  border-top: 1px solid var(--border);
-}
-.capacity-legend-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-.capacity-legend-head p { flex: 1 1 var(--column-inspector-roomy); margin: 0; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
+.capacity-heatmap-legend { padding: var(--space-2) var(--space-4) 0; border-top: 1px solid var(--border); }
+.capacity-heatmap-legend summary { color: var(--text-soft); font-size: var(--text-note); cursor: pointer; }
+.capacity-heatmap-legend[open] summary { margin-bottom: var(--space-2); }
+/* Cuánto de su capacidad ocupa, bajo el nombre: la mitad del medidor es el 100 %. */
+.capacity-person-nombre { flex: 1; }
+.capacity-ocupacion { --oc-tono: var(--primary); display: flex; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: 12px; font-weight: 500; }
+.capacity-ocupacion.nivel-0 { --oc-tono: var(--border-strong); }
+.capacity-ocupacion.nivel-3 { --oc-tono: var(--warn-fg); color: var(--warn-fg); }
+.capacity-ocupacion.nivel-4 { --oc-tono: var(--danger-fg); color: var(--danger-fg); }
+.capacity-ocupacion > i { position: relative; width: 4.5rem; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
+.capacity-ocupacion > i::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--surface); }
+.capacity-ocupacion b { display: block; height: 100%; background: var(--oc-tono); }
 .capacity-legend-scale {
   margin: 0; padding: 0; list-style: none;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--column-label), 1fr)); gap: var(--space-2);
@@ -272,73 +273,6 @@
 }
 .capacity-semana-reset:disabled { color: var(--text-faint); text-decoration: none; cursor: default; opacity: .6; }
 .capacity-semana-reset:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-control); }
-
-.capacity-horizon-summary {
-  min-height: 0;
-  padding: var(--space-3) var(--space-4);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--column-project), 1fr));
-  gap: var(--space-2);
-  align-items: stretch;
-}
-
-/* Síntesis por persona: una franja compacta (nombre y nivel; ocupación y
-   medidor) para que el mapa de esfuerzo conserve el alto. El detalle del
-   pico y de macros/micros está en su aria-label, en la tabla y en el
-   inspector. */
-.capacity-horizon-card {
-  position: relative;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-  overflow: hidden;
-  /* Dentro del panel: relleno suave sin segundo borde ni raya lateral; el
-     nivel lo dicen la píldora, la cifra y el medidor. */
-  border-radius: var(--radius-card);
-  background: var(--contenedor-interior);
-  --chz-color: var(--text-faint);
-  --chz-bar: var(--border-strong);
-  --chz-soft: var(--surface-mist);
-}
-.capacity-horizon-card > header { min-width: 0; }
-.capacity-horizon-card .chz-meta,
-.capacity-horizon-card > footer { display: none; }
-.capacity-horizon-card.nivel-1,
-.capacity-horizon-card.nivel-2 { --chz-color: var(--primary); --chz-bar: var(--seq-2); --chz-soft: color-mix(in srgb, var(--seq-1) 45%, var(--surface)); }
-.capacity-horizon-card.nivel-3 { --chz-color: var(--warn-fg); --chz-bar: var(--warn); --chz-soft: color-mix(in srgb, var(--warn-bg) 70%, var(--surface)); }
-.capacity-horizon-card.nivel-4 { --chz-color: var(--danger-fg); --chz-bar: var(--danger); --chz-soft: color-mix(in srgb, var(--danger-bg) 76%, var(--surface)); }
-
-.capacity-horizon-card header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.chz-persona { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.chz-nivel { white-space: nowrap; }
-.chz-persona-texto { min-width: 0; display: grid; line-height: 1.2; }
-.chz-persona strong { font-size: var(--text-note); overflow-wrap: break-word; }
-.chz-persona small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
-.chz-nivel {
-  flex: 0 0 auto; padding: 1px var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-micro); font-weight: 600;
-  color: var(--chz-color); background: var(--chz-soft);
-  border: 1px solid color-mix(in srgb, var(--chz-color) 34%, transparent);
-}
-.chz-ocupacion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.chz-ocupacion > strong { font-size: var(--text-section); letter-spacing: -.02em; line-height: 1; color: var(--chz-color); }
-.chz-ocupacion > strong span { font-size: var(--text-note); margin-left: 1px; }
-.chz-ocupacion small { color: var(--text-faint); font-size: var(--text-caption); }
-.chz-medidor {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  height: var(--space-1);
-  display: flex; overflow: hidden;
-  background: var(--surface-mist);
-}
-.chz-medidor-dentro { background: color-mix(in srgb, var(--seq-1) 72%, var(--surface)); }
-.chz-medidor-sobre { background: var(--chz-bar); }
-.chz-medidor-ref { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--surface); }
-.chz-meta { color: var(--text-soft); font-size: var(--text-caption); }
-.chz-meta strong { color: var(--text-body); }
-
 
 /* Muestra de la leyenda: radio compacto de la escalera, en proporción con la
    celda del mapa (antes un token de espacio usado como radio). */
@@ -444,14 +378,6 @@
 
 @media (max-height: 740px) {
   .capacity-heatmap-panel { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .capacity-horizon-summary { display: none; }
-}
-
-@media (min-height: 741px) and (max-height: 850px) {
-  .capacity-horizon-summary { padding: var(--space-1) var(--space-4); }
-  .capacity-horizon-card { padding: var(--space-2); gap: var(--space-1); }
-  .chz-meta { display: none; }
-  .chz-ocupacion > strong { font-size: var(--text-section); }
 }
 
 /* Notas en piezas: aire entre ellas en vez de punto y coma. */
@@ -459,20 +385,6 @@
 /* Riel de 68 px (dic 2026): el nombre del proyecto pide su ancho y los días
    bajan de línea antes que estrujarlo en tres. */
 .capacity-project-line .proyecto-identidad { flex-basis: calc(var(--space-9) * 4); }
-
-/* PC de 1280 × 800 (17 dic): con cinco personas las tarjetas del resumen
-   bajaban a una segunda fila y el mapa por día quedaba con una sola fila
-   visible. Las tarjetas van siempre en una fila (con 120 px de mínimo cada
-   una; si no caben, la fila se desliza) y el mapa conserva al menos tres
-   filas de alto. */
-.capacity-horizon-summary {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(var(--column-label), 1fr);
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto auto; }
 @media (max-height: 740px) {
   .capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto; }
 }
@@ -489,7 +401,6 @@
    740: lo mismo se lee en cada fila del mapa y en el inspector del día. */
 @media (max-height: 800px) {
   .capacity-heatmap-panel { grid-template-rows: auto minmax(calc(var(--space-9) * 3), 1fr) auto; }
-  .capacity-horizon-summary { display: none; }
 }
 
 /* iPad (18 dic): el bloque de la gráfica tomaba un 0,6 fr del alto y el
@@ -500,9 +411,6 @@
   .app-shell .capacity-diagnosis-workbench { grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
   .app-shell .capacity-forecast .grafico { height: auto; }
-  /* Cinco tarjetas en 650 px: la píldora del nivel se cortaba en el borde
-     («Disponib…»). Baja bajo la cifra cuando no cabe al lado. */
-  .chz-ocupacion { flex-wrap: wrap; row-gap: var(--space-1); }
 }
 /* Teléfono: las claves de la gráfica bajan bajo el título; a su lado el
    título se partía en «Carga por / semana». */

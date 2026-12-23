@@ -60,15 +60,14 @@ export function partesDeMensaje(texto = '') {
   return partes;
 }
 
-// El mensaje en texto legible (vista previa, avisos): «@Diana», «#Encuesta».
+// El mensaje en texto legible (vista previa, avisos). Lo ya nombrado va sin su
+// signo, igual que en el mensaje: «Diana», «Encuesta».
 export function textoLegible(texto = '') {
   const cuerpo = String(texto ?? '').replace(/^\s*\/tarea\b\s*/i, 'Pendiente: ').replace(/^\s*\/estado\b\s*/i, '¿Cómo va? ');
   return partesDeMensaje(cuerpo).map((p) => {
     if (p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta')) return '';
-    if (p.tipo === 'pieza' && p.clase === 'estado') return p.texto;
     if (p.tipo === 'pieza' && p.clase === 'nota') return `"${p.texto}"`;
-    if (p.tipo === 'pieza' && p.clase === 'archivo') return p.texto;
-    if (p.tipo === 'pieza') return `${p.clase === 'persona' ? '@' : p.clase === 'fecha' ? '' : '#'}${p.texto}`;
+    if (p.tipo === 'pieza') return p.texto;
     if (p.tipo === 'drive') return 'enlace de Drive';
     if (p.tipo === 'enlace') return p.url;
     return p.texto;

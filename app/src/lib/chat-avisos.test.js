@@ -28,8 +28,8 @@ test('etapa, producto nuevo y plazo movido se avisan; sin cambios, nada', () => 
   const textos = avisosDelCambio(base(), despues, { autor: { nombre: 'Ana' } }).map((a) => textoLegible(a.texto));
   assert.deepEqual(textos, [
     'Ana pasó el proyecto a la etapa "Procesamiento"',
-    'Cambió el plazo de #Base de datos: pasó del 10 al 17 de diciembre',
-    'Ana agregó el producto #Informe',
+    'Cambió el plazo de Base de datos: pasó del 10 al 17 de diciembre',
+    'Ana agregó el producto Informe',
   ]);
 });
 
@@ -67,8 +67,8 @@ test('empezar a revisar, devolver y dar visto bueno se avisan en el proyecto y e
   const revisando = conRonda({ revisionDesde: '2026-12-21T11:00:00Z' });
   const empezo = avisosDelCambio(listo, revisando, { autor: { nombre: 'Gonzalo' } });
   assert.deepEqual(empezo.map((a) => [a.canal, textoLegible(a.texto)]), [
-    ['p:p1', 'Gonzalo está revisando #Base de datos'],
-    ['general', 'Gonzalo está revisando #Base de datos de #Estudio'],
+    ['p:p1', 'Gonzalo está revisando Base de datos'],
+    ['general', 'Gonzalo está revisando Base de datos de Estudio'],
   ]);
   const aprobado = conRonda({ revisionDesde: '2026-12-21T11:00:00Z', resultado: 'visto_bueno', cerradaEn: '2026-12-21' }, 'aprobado');
   assert.deepEqual(avisosDelCambio(revisando, aprobado).map((a) => a.canal), ['p:p1', 'general']);

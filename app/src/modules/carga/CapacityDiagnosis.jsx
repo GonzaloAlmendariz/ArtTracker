@@ -6,7 +6,7 @@ import {
 } from '../../lib/capacity-planning.js';
 import {
   addDays, AJUSTES_CARGA_DEFAULT, fmtCorto, fmtDiaSemana, fmtLargo, lunesDe,
-  responsablesDeActividad, ROL_LABEL,
+  responsablesDeActividad,
 } from '../../lib/domain.js';
 import { IconAbrir, IconAlerta, IconCronograma } from '../../lib/icons.js';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
@@ -36,9 +36,6 @@ const NIVEL_ARIA = ['sin asignación', 'carga normal', 'carga normal', 'carga al
 // Etiqueta visible de la señal del inspector, derivada del nivel calculado
 // (respeta los umbrales configurables, no un mapeo fijo del conteo).
 const NIVEL_SIGNAL = ['Disponible', 'Carga normal', 'Carga normal', 'Carga alta', 'Carga crítica'];
-// Etiqueta corta para chips densos (la tarjeta ya implica "carga").
-const NIVEL_BADGE = ['Disponible', 'Normal', 'Normal', 'Alta', 'Crítica'];
-
 // Días ponderados por esfuerzo (1 a 10; 5 = ×1): pueden ser fraccionarios.
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 // Unidad legible: "día" en singular, "días" en plural (evita la abreviatura "d").
@@ -84,7 +81,6 @@ function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
     <section className="capacity-forecast" aria-labelledby="capacity-forecast-title">
       <header className="capacity-section-head">
         <span>
-          <span className="micro-label">Carga frente a capacidad</span>
           <h2 id="capacity-forecast-title" className="section-title">Carga por semana</h2>
         </span>
         <div className="capacity-forecast-keys">
@@ -106,32 +102,23 @@ function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
 }
 
 function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion, onSelect, ajustes, onEditarNiveles }) {
-  const resumenes = responsables.map((persona) => {
-    const celdas = diagnostico.dias.map((dia) => ({
-      dia,
-      ...(diagnostico.porResponsable.get(persona.id)?.get(dia) ?? { esfuerzo: 0, macros: 0, micros: 0 }),
-    }));
-    const total = celdas.reduce((suma, celda) => suma + celda.esfuerzo, 0);
-    const macros = celdas.reduce((suma, celda) => suma + celda.macros, 0);
-    const micros = celdas.reduce((suma, celda) => suma + celda.micros, 0);
-    const pico = celdas.reduce((mayor, celda) => celda.esfuerzo > mayor.esfuerzo ? celda : mayor, celdas[0]);
-    // La ocupación media se mide sobre días laborables reales: los feriados no
-    // son días de trabajo, así que no diluyen el promedio.
-    const diasHabiles = diagnostico.dias.filter((dia) => !diagnostico.feriados?.has(dia)).length;
-    const ocupacionMedia = diasHabiles ? Math.round((total / diasHabiles) * 100) : 0;
-    // Nivel de la persona = el mismo umbral del mapa aplicado a su ocupación
-    // media (capacidad = 1 = 100%): une la síntesis con el lenguaje del mapa.
-    const nivel = nivelCargaDiaria(ocupacionMedia / 100, 1, ajustes);
-    return { persona, total, macros, micros, pico, ocupacionMedia, nivel };
-  });
+  const [verLeyenda, setVerLeyenda] = useState(false);
+  // Cuánto de su capacidad ocupa cada persona en el periodo, con el nivel del
+  // mismo mapa. Los feriados no son días de trabajo: no diluyen el promedio.
+  const habiles = diagnostico.dias.filter((dia) => !diagnostico.feriados?.has(dia));
+  const ocupacion = new Map(responsables.map((persona) => {
+    const total = habiles.reduce((suma, dia) => suma + (diagnostico.porResponsable.get(persona.id)?.get(dia)?.esfuerzo ?? 0), 0);
+    const media = habiles.length ? Math.round((total / habiles.length) * 100) : 0;
+    return [persona.id, { media, nivel: nivelCargaDiaria(media / 100, 1, ajustes) }];
+  }));
 
   return (
     <section className="capacity-heatmap-panel panel" aria-labelledby="capacity-heatmap-title">
       <header className="capacity-section-head capacity-heatmap-head">
         <span>
-          <span className="micro-label">Por día</span>
-          <h2 id="capacity-heatmap-title" className="section-title">Carga diaria por integrante</h2>
+          <h2 id="capacity-heatmap-title" className="section-title">Actividades por día</h2>
         </span>
+        {onEditarNiveles && <button type="button" className="btn-ghost capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
       </header>
       <section className="capacity-heatmap-scroll" tabIndex="0" aria-label="Carga diaria por integrante">
         <table className="capacity-heatmap">
@@ -153,7 +140,13 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               <tr key={persona.id}>
                 <th scope="row" className="capacity-person-cell">
                   <Avatar resp={persona} />
-                  <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}</small></span>
+                  <span className="capacity-person-nombre">
+                    <strong>{persona.nombre}</strong>
+                    <span className={`capacity-ocupacion nivel-${ocupacion.get(persona.id).nivel}`} title="De su capacidad, en promedio">
+                      <i aria-hidden="true"><b style={{ width: `${Math.min(ocupacion.get(persona.id).media, 200) / 2}%` }} /></i>
+                      <span className="tnum">{ocupacion.get(persona.id).media}%</span>
+                    </span>
+                  </span>
                 </th>
                 {diagnostico.dias.map((dia) => {
                   if (diagnostico.feriados?.has(dia)) {
@@ -188,58 +181,17 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           </tbody>
         </table>
       </section>
-      <section className="capacity-horizon-summary" aria-label="Resumen por integrante">
-        {resumenes.map((resumen) => {
-          // Barra-medidor en escala 0–200% (capacidad = 100% = línea media):
-          // el relleno hasta la línea es carga dentro de capacidad; lo que la
-          // cruza es sobrecarga, en el color del nivel.
-          const dentro = Math.min(resumen.ocupacionMedia, 100) / 2;
-          const sobre = Math.min(Math.max(resumen.ocupacionMedia - 100, 0), 100) / 2;
-          return (
-            <article key={resumen.persona.id} className={`capacity-horizon-card nivel-${resumen.nivel}`}
-              aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ${resumen.ocupacionMedia}% de su capacidad en promedio. ${plural(resumen.total, 'día de carga', 'días de carga')}${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
-              {/* Quién arriba; su ocupación y su nivel juntos debajo; el medidor
-                  es una barra fina al pie (no roba alto al mapa). El cargo ya está
-                  en la fila del mapa. */}
-              <header>
-                <span className="chz-persona">
-                  <Avatar resp={resumen.persona} title="" />
-                  <strong title={resumen.persona.nombre}>{resumen.persona.nombre}</strong>
-                </span>
-              </header>
-              <div className="chz-ocupacion" title="Porcentaje de su capacidad, en promedio">
-                <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
-                <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
-              </div>
-              <div className="chz-medidor" aria-hidden="true">
-                <span className="chz-medidor-dentro" style={{ width: `${dentro}%` }} />
-                {sobre > 0 && <span className="chz-medidor-sobre" style={{ width: `${sobre}%` }} />}
-                <i className="chz-medidor-ref" title="Capacidad (100%)" />
-              </div>
-              <p className="chz-meta">{resumen.total > 0
-                ? <><strong className="tnum">{resumen.total}</strong> {unidadDias(resumen.total)} de carga; el pico, <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
-                : 'Sin asignación futura'}</p>
-              <footer><span>Macros <b className="tnum">{resumen.macros}</b></span><span>Micros <b className="tnum">{resumen.micros}</b></span></footer>
-            </article>
-          );
-        })}
-      </section>
-      <footer className="capacity-heatmap-legend" aria-label="Cómo leer el mapa">
-        <div className="capacity-legend-head">
-          <span className="micro-label">Cómo leer el mapa</span>
-          {/* En piezas, sin punto y coma (dueño, 3 oct). */}
-          <p className="capacity-piezas"><span>Cada casilla cuenta las actividades activas de la persona ese día hábil</span><span>El nivel dice cuántas pasan su capacidad diaria</span></p>
-          {onEditarNiveles && <button type="button" className="btn-ghost capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
-        </div>
-        <ul className="capacity-legend-scale">
+      <details className="capacity-heatmap-legend" onToggle={(e) => setVerLeyenda(e.currentTarget.open)}>
+        <summary>Cómo leer los colores</summary>
+        {verLeyenda && <ul className="capacity-legend-scale">
           {nivelesLeyenda(ajustes).map((item) => (
             <li key={item.clave}>
               <i className={item.clave} aria-hidden="true" />
               <span><strong>{item.nombre}</strong><small>{item.significa}</small></span>
             </li>
           ))}
-        </ul>
-      </footer>
+        </ul>}
+      </details>
     </section>
   );
 }

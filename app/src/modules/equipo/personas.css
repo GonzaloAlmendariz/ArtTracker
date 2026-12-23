@@ -1,0 +1,116 @@
+/* Equipo › Personas: una línea por persona, con sus próximas semanas. Las
+   columnas son las mismas en todas las filas para leer de arriba abajo. */
+.per-region { container: per / inline-size; --per-quien: 13.5rem; --per-carga: 9rem; --per-acciones: 5.25rem; --per-hueco: var(--space-4); }
+.per-fila, .per-semanas {
+  display: grid;
+  grid-template-columns: var(--per-quien) var(--per-carga) minmax(0, 1fr) var(--per-acciones);
+  align-items: center;
+  column-gap: var(--per-hueco);
+  padding-inline: var(--space-4);
+}
+.per-semanas { position: sticky; top: 0; z-index: 4; min-height: 2.25rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+.per-semanas-linea { position: relative; grid-column: 3; height: 1rem; }
+.per-semanas-linea > span { position: absolute; padding-left: var(--space-2); color: var(--text-soft); font-size: var(--text-caption, 12px); line-height: 1rem; white-space: nowrap; }
+.per-semanas-linea > span:first-child { padding-left: 0; color: var(--text); font-weight: 600; }
+
+.per-grupo > header { display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: var(--space-2) var(--space-4) 0; }
+.per-grupo h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.per-grupo > header > .tnum { color: var(--text-soft); font-size: var(--text-note); }
+.per-grupo + .per-grupo { border-top: 1px solid var(--border); }
+.per-grupo ul { margin: 0; padding: 0 0 var(--space-2); list-style: none; }
+.per-grupo-vacio { margin: 0; padding: var(--space-2) var(--space-4) var(--space-4); color: var(--text-soft); font-size: var(--text-note); }
+
+.per-fila { min-height: 4.75rem; transition: background var(--dur-fast) var(--ease-std); }
+.per-fila + .per-fila { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+@media (hover: hover) { .per-fila:hover { background: color-mix(in srgb, var(--text) 2.5%, transparent); } }
+.per-quien { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2) 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.per-quien .avatar { flex: none; width: 2.5rem; height: 2.5rem; font-size: 13px; }
+.per-quien > span:last-child { display: grid; gap: 1px; min-width: 0; line-height: 1.3; }
+.per-quien strong { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-weight: 600; overflow-wrap: anywhere; }
+.per-quien small { color: var(--text-soft); font-size: 12px; }
+
+.per-carga { display: grid; gap: 4px; min-width: 0; color: var(--text-soft); font-size: 12px; line-height: 1.3; }
+.per-carga strong { color: var(--text); font-size: 14px; font-weight: 600; }
+.per-carga[data-sobre] > span:first-child, .per-carga[data-sobre] strong { color: var(--danger-fg); }
+.per-medidor { display: block; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
+.per-medidor > b { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width var(--dur-asienta) var(--ease-asienta); }
+.per-carga[data-sobre] .per-medidor > b { background: var(--danger-fg); }
+.per-carga small { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: 12px; }
+.per-carga [data-tono="warn"] { color: var(--warn-fg); font-weight: 500; }
+
+/* La línea: un renglón por proyecto y una raya fina en cada lunes. */
+.per-linea {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 100%;
+  padding-block: var(--space-3);
+  background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 25%);
+}
+.per-hoy { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--primary) 55%, transparent); pointer-events: none; }
+.per-feriado { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 5%, transparent); pointer-events: none; }
+.per-libre { position: relative; justify-self: start; margin-left: var(--space-2); padding: 2px var(--space-1); background: var(--surface); color: var(--text-soft); font-size: var(--text-note); }
+.app-shell .app-main button.per-proyecto,
+.per-proyecto { --per-tono: var(--p-color); position: relative; display: block; width: 100%; min-width: 0; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-compact); background: none; color: var(--text); font: inherit; cursor: pointer; }
+@supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] .per-proyecto { --per-tono: oklch(from var(--p-color) .7 c h); } }
+.per-barra {
+  position: absolute; inset-block: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--per-tono) 20%, var(--surface));
+  transform-origin: left center;
+  animation: per-crece var(--dur-asienta) var(--ease-asienta) backwards;
+  transition: background var(--dur-base) var(--ease-std);
+}
+.per-barra[data-viene] { border-start-start-radius: 0; border-end-start-radius: 0; }
+.per-barra[data-sigue] { border-start-end-radius: 0; border-end-end-radius: 0; }
+@media (hover: hover) { .per-proyecto:hover .per-barra { background: color-mix(in srgb, var(--per-tono) 34%, var(--surface)); } }
+.per-proyecto:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.per-nombre { position: absolute; inset-block: 0; z-index: 2; display: flex; align-items: center; gap: 5px; padding-inline: 8px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
+.per-proyecto[data-nombre="dentro"] .per-nombre { overflow: hidden; color: color-mix(in srgb, var(--per-tono) 75%, var(--ink)); }
+.per-proyecto:not([data-nombre="dentro"]) .per-nombre { color: var(--text-soft); }
+/* Sin sitio en la barra ni a los lados: el nombre va encima. */
+.app-shell .app-main button.per-proyecto[data-nombre="arriba"] { height: 40px; }
+.app-shell .app-main button.per-proyecto[data-nombre="arriba"][data-entregas] { height: 52px; }
+.per-proyecto[data-nombre="arriba"] .per-barra { top: 24px; }
+.per-proyecto[data-nombre="arriba"] .per-nombre { bottom: auto; height: 22px; background: var(--surface); }
+/* Una entrega: rombo bajo su día, sin tapar el nombre. */
+.app-shell .app-main button.per-proyecto[data-entregas] { height: 36px; }
+.per-proyecto[data-entregas] :is(.per-barra, .per-nombre) { bottom: 12px; }
+.per-entrega { position: absolute; bottom: 1px; z-index: 3; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 2px; background: var(--per-tono); box-shadow: 0 0 0 2px var(--surface); transform: rotate(45deg); }
+@keyframes per-crece { from { opacity: 0; transform: scaleX(.6); } }
+@media (prefers-reduced-motion: reduce) { .per-barra { animation: none; } .per-medidor > b { transition: none; } }
+
+.per-acciones { display: flex; justify-content: flex-end; gap: 2px; }
+.per-nuevo-grupo { margin: var(--space-2) var(--space-2) var(--space-3); }
+.per-retirados { border-top: 1px solid var(--border); }
+.per-retirados summary { padding: var(--space-3) var(--space-4); color: var(--text-soft); font-size: var(--text-note); font-weight: 600; cursor: pointer; }
+.per-retirados ul { margin: 0; padding: 0 var(--space-4) var(--space-3); list-style: none; }
+.per-retirados li { display: flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; }
+.per-retirados li strong { flex: 1; font-size: var(--text-note); font-weight: 500; }
+
+/* iPad: la carga baja bajo el nombre y la línea conserva su ancho. */
+@container per (max-width: 860px) {
+  .per-fila { grid-template-columns: 11rem minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--space-2); }
+  .per-semanas { grid-template-columns: 11rem minmax(0, 1fr) 5.25rem; }
+  .per-semanas-linea { grid-column: 2; }
+  .per-fila > .per-acciones { grid-column: 3; grid-row: 1 / 3; width: 5.25rem; }
+  .per-fila > .per-linea { grid-column: 2; grid-row: 1 / 3; }
+  .per-fila > .per-carga { grid-column: 1; grid-row: 2; padding-bottom: var(--space-2); }
+}
+/* iPhone: una tarjeta por persona; el nombre del proyecto va sobre su barra. */
+@container per (max-width: 600px) {
+  .per-semanas { display: none; }
+  .per-fila { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+  .per-fila > :is(.per-quien, .per-acciones, .per-carga, .per-linea) { grid-row: auto; }
+  .per-fila > .per-quien { grid-area: 1 / 1; }
+  .per-fila > .per-acciones { grid-area: 1 / 2; width: auto; }
+  .per-fila > .per-carga { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px var(--space-3); padding: 0; }
+  .per-carga small { grid-column: 1 / -1; }
+  .per-fila > .per-linea { grid-column: 1 / -1; gap: var(--space-2); min-height: 2.5rem; padding-block: var(--space-2); }
+  .app-shell .app-main button.per-proyecto, .per-proyecto { height: 44px; }
+  .per-barra { top: auto; bottom: 4px; height: 14px; }
+  .app-shell .app-main button.per-proyecto[data-entregas] { height: 54px; }
+  .per-proyecto[data-entregas] .per-barra { bottom: 14px; }
+  .per-proyecto .per-nombre { inset: 0 auto auto 0 !important; width: auto !important; height: 24px; padding-inline: 6px; background: var(--surface); font-size: 13px; }
+}

@@ -686,33 +686,6 @@
   }
 }
 @media (max-width: 767px) {
-  /* Equipo › Carga actual: el proyecto de cada actividad quedaba en una
-     columna de 14 px y su nombre bajaba letra por letra (filas de casi
-     500 px de alto). En el teléfono la actividad usa todo el ancho y el
-     proyecto pasa a la línea de abajo. */
-  .app-shell .equipo-tarea { grid-template-columns: auto minmax(0, 1fr) max-content; row-gap: var(--space-1); }
-  .app-shell .equipo-tarea-estado,
-  .app-shell .equipo-tarea-proy { grid-column: 2 / -1; }
-  .app-shell .equipo-tarea-estado.is-callado { position: absolute; }
-  /* Abajo, el proyecto va como texto, sin caja: una caja por actividad
-     alargaba cada fila (dic 2026). */
-  .app-shell .equipo-tarea-proy { justify-self: start; min-height: 0; padding: 0; border-color: transparent; background: none; }
-  /* 17 dic: «Vencida» y el proyecto iban cada uno en su renglón y la fila
-     crecía a cuatro líneas. Comparten la segunda: el estado en su propia
-     columna y el proyecto a su lado (o en su lugar si no hay estado). */
-  .app-shell .equipo-tarea { grid-template-columns: auto max-content minmax(0, 1fr) max-content; }
-  .app-shell .equipo-tarea > .equipo-tarea-info { grid-column: 2 / 4; }
-  .app-shell .equipo-tarea > .equipo-tarea-estado:not(.is-callado) { grid-column: 2; grid-row: 2; justify-self: start; }
-  .app-shell .equipo-tarea > .equipo-tarea-proy { grid-column: 3 / -1; grid-row: 2; }
-  .app-shell .equipo-tarea > .equipo-tarea-estado.is-callado + .equipo-tarea-proy { grid-column: 2 / -1; }
-  /* El proyecto conserva su área táctil de 44 px, pero se acerca a la línea
-     de fechas (no es un control) para que no parezca otra fila. */
-  .app-shell .equipo-tarea > :is(.equipo-tarea-proy, .equipo-tarea-estado:not(.is-callado)) { margin-top: calc(var(--space-2) * -1); }
-  /* Las piezas de la fecha bajan enteras y sin sangría al partirse. */
-  .app-shell .equipo-tarea-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-1); }
-  .app-shell .equipo-tarea-meta > span + span { margin-left: 0; }
-}
-@media (max-width: 767px) {
   /* Equipo › Proyección: la gráfica ya se dibuja a escala (graficos.jsx);
      el bloque toma el alto de su contenido en vez de un mínimo de escritorio
      que dejaba media pantalla vacía. */
