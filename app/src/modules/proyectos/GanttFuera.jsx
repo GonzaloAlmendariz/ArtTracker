@@ -46,7 +46,11 @@ export function useFueraDeVista(scrollRef, { diaW, modelo, nivel }) {
       const boton = evento.target.closest?.('.gantt-fuera-boton');
       if (!boton) return;
       const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const izquierda = Number(boton.dataset.ini) * diaW - ancho() / 5;
+      // Queda a la vista el día que anuncia: el del comienzo si lo de la fila
+      // viene después, el del final si ya pasó.
+      const izquierda = boton.dataset.lado === 'antes'
+        ? (Number(boton.dataset.fin) + 1) * diaW - ancho() * 0.6
+        : Number(boton.dataset.ini) * diaW - ancho() / 5;
       el.scrollTo({ left: Math.max(0, Math.round(izquierda / diaW) * diaW), behavior: quieto ? 'instant' : 'smooth' });
     };
     marcar();

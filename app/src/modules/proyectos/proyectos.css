@@ -1807,6 +1807,14 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .insumos-lanes[data-insumos-vacio] .insumos-lane--deliverables { border-inline-start: 0; }
 }
 
+/* iPad acostado: el título va arriba para que el texto y el botón quepan. */
+@container proyecto (min-width: 821px) and (max-width: 1100px) {
+  .insumos-lanes[data-insumos-vacio] .insumos-lane--inputs { grid-template-columns: minmax(0, 1fr); }
+  .insumos-lanes[data-insumos-vacio] .insumos-lane--inputs > .insumos-lane-header { padding-block-end: 0; }
+  .insumos-lanes[data-insumos-vacio] .insumos-lane--inputs > .astryx-empty-state,
+  .insumos-lanes[data-insumos-vacio] .insumos-lane--inputs > .insumos-create-form { border-inline-start: 0; }
+}
+
 @container proyecto (max-width: 1000px) {
   .insumos-command { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .insumos-flow { grid-column: 1 / -1; grid-row: 2; }
