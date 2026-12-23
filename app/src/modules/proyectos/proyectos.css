@@ -40,14 +40,17 @@
 /* Ficha — Workbench (Contrato v1.0.0 §4.1): cabecera en banda auto y una
    grilla main+aside que reparte el alto restante; cada región es dueña de su
    propio scroll y los hermanos igualan altura (H-2/H-3). */
+/* La página se desplaza entera: con cada columna corriendo por su cuenta, el
+   plan y las fechas quedaban en dos ventanas de media pantalla. */
 .ficha {
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: var(--view-gap);
+  overflow-y: auto;
 }
-.ficha.tiene-aviso { grid-template-rows: auto auto minmax(0, 1fr); }
 .proyecto-finalizado-aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3); border-color: var(--success); background: var(--success-bg); }
 .proyecto-finalizado-aviso > span { display: grid; gap: var(--space-1); }
 .proyecto-finalizado-aviso strong { color: var(--success-fg); }
@@ -62,48 +65,34 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  /* Una fila: identidad · avance · chips · enlaces. El nombre vive en el
-     antetítulo de la página; esta región no lo repite. */
-  grid-template-columns: auto minmax(var(--column-context), 1fr) auto auto;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
-  align-items: center;
-  overflow: hidden;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
   /* Identidad 1.3 (D25): sin banda teñida; el proyecto se reconoce por su icono. */
   background: var(--surface);
 }
-.ficha-cabecera-links .cat-paleta { align-self: center; max-width: calc(var(--column-context) + var(--space-2)); }
-.ficha-cabecera-titulo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.ficha-cabecera-quien { display: grid; gap: 1px; min-width: 0; }
-.ficha-cabecera-sub { font-size: var(--text-note); color: var(--text-soft); padding-left: 1px; }
+/* Arriba, quién es y qué se puede cambiar; debajo, los tres datos que mandan. */
+.ficha-cabecera-alto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.ficha-cabecera-sub { min-width: 0; color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.ficha-cabecera-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-inline-start: auto; }
+.ficha-cabecera-links { display: flex; gap: var(--space-2); }
 .ficha-identidad-btn .icono-proyecto { transition: transform var(--dur-base) var(--ease-arrive); }
 .ficha-identidad-btn:not(:disabled):hover .icono-proyecto { transform: scale(1.06) rotate(-3deg); }
-.ficha-cabecera-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: flex-end; grid-row: 1; grid-column: 3; }
-.ficha-cabecera-progreso {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center; gap: var(--space-2);
-  grid-row: 1; grid-column: 2;
+.ficha-cabecera-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); align-items: start; }
+.ficha-cabecera-datos small { color: var(--text-soft); font-size: var(--text-note); font-weight: 400; letter-spacing: 0; }
+.ficha-cabecera-datos .destacado[data-tono="danger"] small { color: inherit; }
+.ficha-cabecera-datos .ficha-etapas, .ficha-dato-nombre, .ficha-dato-avance { flex: 1 0 100%; }
+.ficha-cabecera-datos .ficha-etapas { margin-top: var(--space-1); }
+.ficha-dato-nombre {
+  min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  color: var(--text); font: inherit; font-size: var(--text-note); font-weight: 400; line-height: 1.4; letter-spacing: 0;
+  overflow-wrap: anywhere; text-wrap: pretty;
 }
-.ficha-cabecera-progreso span { font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
-.ficha-cabecera-links { display: flex; gap: var(--space-2); justify-content: flex-end; grid-row: 1; grid-column: 4; }
-/* PC de 1180 (18 dic): el enlace a Drive bajaba solo a una segunda fila y
-   dejaba media cabecera vacía. Hasta 760 px de marco sigue en la misma fila;
-   la barra de avance cede el ancho. */
-@container page-frame (max-width: 1100px) {
-  .ficha-cabecera { grid-template-columns: auto minmax(var(--space-7), 1fr) auto auto; }
-}
-/* iPad: cliente y avance arriba; etiquetas y enlaces comparten la segunda fila. */
-@container page-frame (max-width: 760px) {
-  .ficha-cabecera { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .ficha-cabecera-progreso { grid-column: 2 / -1; }
-  .ficha-cabecera-chips { grid-row: 2; grid-column: 1 / 3; justify-content: flex-start; align-self: center; }
-  .ficha-cabecera-links { grid-row: 2; grid-column: 3; }
-}
-/* Teléfono: el cliente se lee de corrido y el avance ocupa su propia fila. */
-@container page-frame (max-width: 560px) {
-  .ficha-cabecera-titulo { grid-row: 1; grid-column: 1 / -1; }
-  .ficha-cabecera-progreso { grid-row: 2; grid-column: 1 / -1; }
-  .ficha-cabecera-chips, .ficha-cabecera-links { grid-row: 3; }
+.ficha-dato-nombre:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-compact); }
+.ficha-dato-avance { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; letter-spacing: 0; }
+@container proyecto (max-width: 640px) {
+  .ficha-cabecera { padding: var(--space-4); }
+  .ficha-cabecera-datos { grid-template-columns: minmax(0, 1fr); }
+  .ficha-cabecera-acciones { flex: 1 0 100%; justify-content: flex-start; margin-inline-start: 0; }
 }
 /* Enlaces externos: acciones de primera clase con estado explícito. */
 .ficha-link {
@@ -128,29 +117,7 @@
 /* Sin enlace no es un riesgo: va en gris, sin ámbar (D25). */
 .ficha-link[data-vacio] small { color: var(--text-faint); }
 
-/* Ciclo administrativo: cuatro estados con significado y transición explícita;
-   la pausa acompaña como condición ortogonal y la detección como sugerencia. */
-.ficha-ciclo {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-}
-.ficha-ciclo-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.ficha-ciclo-copy { display: grid; gap: 2px; min-width: 0; }
-.ficha-ciclo-copy .section-title { margin: 0; }
-.ficha-ciclo-copy p,
-.ficha-ciclo-nota {
-  margin: 0;
-  color: var(--text-faint);
-  font-size: var(--text-note);
-  line-height: 1.45;
-}
-.ficha-ciclo-nota { font-size: var(--text-caption); }
+/* Estado del proyecto: la píldora abre su menú. */
 .ficha-ciclo-condicion button.chip { cursor: pointer; }
 .ficha-ciclo-condicion button.chip:hover { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
 .ficha-ciclo-condicion { display: flex; align-items: center; gap: var(--space-2); }
@@ -188,14 +155,10 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  /* Lista de lectura (H-3 enmendada): principal de 760 px y carril de
-     300 px; cada columna mide su contenido y, si no cabe, se desplaza. */
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--lectura-carril));
   align-items: start;
   gap: var(--view-gap);
 }
-.ficha-columnas > .ficha-col-main,
-.ficha-columnas > .ficha-resumenes { max-height: 100%; }
 .ficha-col-main {
   min-height: 0;
   min-width: 0;
@@ -209,7 +172,6 @@
   grid-auto-rows: max-content;
   align-content: start;
   gap: var(--view-gap);
-  overflow-y: auto;
 }
 .ficha-fila-final {
   min-height: 0;
@@ -265,9 +227,14 @@
      se desplaza; tres cajas iguales recortaban su «Abrir…» al pie. */
   grid-auto-rows: max-content;
   align-content: start;
-  overflow-y: auto;
   gap: var(--view-gap);
 }
+/* El alcance escrito va a todo el ancho si no hay nada conversado a su lado. */
+.ficha-fila-final[data-apilada] { grid-template-columns: minmax(0, 1fr); }
+/* Una región que solo tiene título: no reserva cuerpo. */
+.view-region.ficha-solo-titulo { grid-template-rows: auto; }
+.ficha-solo-titulo .view-region-head { border-bottom: 0; }
+.ficha-solo-titulo .view-region-body { display: none; }
 /* Columna angosta: título a todo el ancho y la cifra debajo, en vez de
    apretar el título a dos líneas junto a ella. */
 .ficha-resumen-card .view-region-head-copy { flex-basis: 100%; }
@@ -413,40 +380,17 @@
 .ficha-propuesta-tipo { justify-self: start; }
 /* «Editar» junto al tipo, arriba a la derecha (17 dic): en media columna
    bajaba bajo el título y quedaba entre el título y el resumen. */
-.ficha-region-propuesta .view-region-head { flex-wrap: nowrap; align-items: flex-start; }
-.ficha-region-propuesta .view-region-head-copy { flex: 1 1 auto; min-width: 0; }
-/* El título usa todo el ancho: «Editar» se alinea con el antetítulo
-   («Alcance») y no le quita columna al título, que en media tarjeta de iPad
-   partía «Propuesta / técnica y alcance» en dos renglones. */
-.ficha-region-propuesta .view-region-head {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-content: center;
-}
-.ficha-region-propuesta .view-region-head-copy { display: contents; }
-/* El primer renglón mide lo que el botón: con el margen negativo, «Editar»
-   (36 px al tacto) bajaba sobre el renglón del título y lo tapaba en la
-   media tarjeta del iPad vertical. El antetítulo se centra con el botón. */
-.ficha-region-propuesta .view-region-head-copy .micro-label { grid-column: 1; grid-row: 1; align-self: center; }
-.ficha-region-propuesta .view-region-head-copy .section-title { grid-column: 1 / -1; grid-row: 2; }
-.ficha-region-propuesta .view-region-actions { grid-column: 2; grid-row: 1; align-self: center; }
+.ficha :is(.ficha-region-propuesta, .ficha-plan, .ficha-solo-titulo) > .view-region-head { flex-wrap: nowrap; align-items: center; }
+.ficha :is(.ficha-region-propuesta, .ficha-plan, .ficha-solo-titulo) .view-region-head-copy { flex: 1 1 auto; min-width: 0; }
 .ficha-propuesta-area { height: 100%; min-height: var(--row-tall); resize: none; }
+/* Una sola columna (iPad vertical y teléfono): las fechas suben junto al
+   plan y lo que se consulta poco queda al final. */
 @container proyecto (max-width: 860px) {
-  .ficha-columnas {
-    grid-template-columns: minmax(0, 1fr);
-    /* Una sola columna (iPad vertical): cada parte mide lo que dice y se
-       desplaza el conjunto. Con filas 1.6fr/1fr quedaba un hueco vacío
-       entre «Datos del proyecto» y «Fechas clave» (dic 2026). */
-    grid-template-rows: max-content max-content;
-    align-content: start;
-    overflow-y: auto;
-  }
-  .ficha-columnas > .ficha-col-main,
-  .ficha-columnas > .ficha-resumenes { max-height: none; overflow: visible; }
-  .ficha-resumenes {
-    grid-template-rows: max-content;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  /* Las fechas clave ocupan su propia fila sobre los tres resúmenes. */
-  .ficha-fechas-clave { grid-column: 1 / -1; }
+  .ficha-columnas { grid-template-columns: minmax(0, 1fr); }
+  .ficha-columnas > :is(.ficha-col-main, .ficha-resumenes) { display: contents; }
+  .ficha-columnas > .ficha-resumenes > .ficha-fechas-clave { order: 1; }
+  .ficha-columnas > .ficha-col-main > :is(.ficha-fila-final, .ficha-region-propuesta, .ficha-region-datos, .ficha-region-datos ~ *) { order: 2; }
+  .ficha-columnas > .ficha-resumenes > :not(.ficha-fechas-clave) { order: 1; }
 }
 .ficha-panel { padding: var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
 .ficha-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -530,6 +474,12 @@
    tapaba a «Tipo de cliente», y los de una fila quedaban a distinta altura. */
 .ficha-grid :is(.input, .select) { width: 100%; min-width: 0; }
 .ficha-propuesta { grid-column: 1 / -1; }
+/* Teléfono: un campo por renglón, todos del mismo alto. */
+@media (max-width: 559px) {
+  form.ficha-grid { grid-template-columns: minmax(0, 1fr); }
+  form.ficha-grid > * { grid-column: 1 / -1; }
+  form.ficha-grid :is(.input, .select) { min-height: var(--toque-minimo); }
+}
 /* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
    valores como texto. El vacío se dice, no se deja en blanco. */
 .ficha-datos-lectura { margin: 0; }
@@ -1737,6 +1687,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   min-width: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
+  align-items: start;
 }
 
 /* Bitácora del proyecto: vive en el módulo Bitácora (salto pre-filtrado) */

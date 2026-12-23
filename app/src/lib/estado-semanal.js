@@ -1,10 +1,12 @@
 // Estado semanal (tanda 6 del plan del equipo): una línea por estudio con su
-// salud, lo que cambió en la semana y lo trabado, armada para el día y la
+// salud, lo que se entrega, lo que cambió en la semana y lo trabado, armada para el día y la
 // hora de la reunión de estatus que se configuran en Ajustes del espacio (los
 // de partida: lunes a las 10:00). Se arma sola con lo que ya se registra: la
 // salud y lo que pasó vienen de «Cómo van» (resumen-operativo.js) y lo
 // trabado, de las esperas (esperas.js). Solo lee.
 import { addDays, fmtCorto, hoyISO, ZONA_HORARIA } from './domain.js';
+import { fechasClaveDeProyecto } from './fechas-clave.js';
+import { conDia, deIso } from './notas-plan/dias.js';
 import { leerEspacio, nombreTipoCliente } from './espacio.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 import { resumenOperativo } from './resumen-operativo.js';
@@ -54,6 +56,16 @@ const textoEspera = (espera) => {
   return `Espera ${quien ? `${quien}: ` : ''}${que}${desde ? ` (pedido${desde})` : ''}`;
 };
 
+// Lo que se entrega hasta la semana que sigue a la reunión, con lo que ya
+// venció; si no hay nada tan cerca, la siguiente entrega.
+function entregasDe(data, proyecto, hoy, hasta) {
+  const abiertas = fechasClaveDeProyecto(data, proyecto, hoy)
+    .filter((f) => f.tipo === 'entregable' && f.estado !== 'cumplida')
+    .map((f) => ({ id: f.id, nombre: f.titulo, fecha: f.fecha, dia: conDia(deIso(f.fecha)), vencida: f.estado === 'vencida', responsableIds: f.responsableIds }));
+  const cerca = abiertas.filter((e) => e.fecha <= hasta);
+  return cerca.length ? cerca : abiertas.slice(0, 1);
+}
+
 export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), horaActual = horaLima(ahora), tipoCliente = null } = {}) {
   const config = leerEspacio(data).estadoSemanal;
   const reunion = proximaReunion(config, hoy, horaActual);
@@ -74,6 +86,7 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
       ...esperas.filter((e) => e.proyectoId === p.proyectoId).map(textoEspera),
       ...p.necesita.items.filter((n) => n.prioridad === 'critica').map((n) => n.texto),
     ];
+    const entregas = proyecto.id ? entregasDe(data, proyecto, hoy, addDays(reunion.fecha, 7)) : [];
     return {
       proyectoId: p.proyectoId,
       nombre: p.nombre,
@@ -83,6 +96,8 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
       tipoCliente: proyecto.tipoProyecto ?? null,
       tipoClienteNombre: nombreTipoCliente(data, proyecto.tipoProyecto),
       salud: { nivel: p.salud.nivel, ...(SALUD_SEMANAL[p.salud.nivel] ?? SALUD_SEMANAL.vigilado) },
+      entregas: entregas.slice(0, TOPE),
+      entregasMas: Math.max(0, entregas.length - TOPE),
       cambios: cambios.slice(0, TOPE),
       cambiosMas: Math.max(0, cambios.length - TOPE) + p.paso.mas,
       trabado: trabado.slice(0, TOPE),
@@ -111,6 +126,8 @@ export function estadoSemanalEnTexto(estado) {
   const lineas = [estado.titulo, estado.periodo, ''];
   for (const fila of estado.filas) {
     lineas.push(`${fila.nombre}: ${fila.salud.texto}`);
+    for (const e of fila.entregas) lineas.push(`  * ${e.vencida ? 'Se debía entregar' : 'Se entrega'} ${e.dia}: ${e.nombre}`);
+    if (fila.entregasMas) lineas.push(`  * y ${fila.entregasMas} ${fila.entregasMas === 1 ? 'entrega más' : 'entregas más'}`);
     for (const cambio of fila.cambios) lineas.push(`  - ${cambio}`);
     if (fila.cambiosMas) lineas.push(`  - y ${fila.cambiosMas} ${fila.cambiosMas === 1 ? 'cambio más' : 'cambios más'}`);
     if (!fila.cambios.length) lineas.push('  - Sin cambios en la semana');
