@@ -33,3 +33,9 @@
 .opcion-marca-nivel[data-nivel="3"] { background: var(--warn-bg); color: var(--warn-fg); }
 .opcion-marca-nivel[data-nivel="4"],
 .opcion-marca-nivel[data-nivel="5"] { background: var(--danger-bg); color: var(--danger-fg); }
+
+/* Icono de una acción (en la marca) o de un lugar (neutro). */
+.opcion-marca-icono { width: calc(var(--icon-standard) + 2px); height: calc(var(--icon-standard) + 2px); stroke-width: 1.75; color: var(--text-soft); }
+.opcion-marca-icono[data-accion] { color: var(--brand-primary); }
+/* Lo que coincide con lo escrito. */
+.opcion-tarjeta-nombre mark { border-radius: 3px; background: var(--brand-primary-soft); color: var(--brand-primary); }

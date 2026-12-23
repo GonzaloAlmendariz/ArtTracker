@@ -126,7 +126,7 @@ button.capsula:active { transform: scale(var(--press-control)); }
 .marca-tono[data-tamano="chica"] > svg { width: calc(var(--icon-standard) + 2px); height: calc(var(--icon-standard) + 2px); }
 .marca-tono[data-tamano="grande"] { width: var(--row-tall); height: var(--row-tall); border-radius: var(--radius-panel); }
 .marca-tono[data-tamano="grande"] > svg { width: var(--space-7); height: var(--space-7); stroke-width: 1.5; }
-.marca-tono[data-apagada] { background: var(--surface-3); color: var(--text-faint); }
+.marca-tono[data-apagada] { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text-faint); }
 
 /* 8. Se arma: los hijos de un bloque que aparece suben uno tras otro. Del
  *    sexto en adelante llegan juntos, para no hacer esperar. */

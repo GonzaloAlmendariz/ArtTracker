@@ -1,17 +1,21 @@
 // Paleta de comandos (⌘K / Ctrl+K): saltar a módulos, proyectos y acciones.
 // Astryx bajo la identidad ArtTracker (D6); textos es-PE en input y pie propios.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
-import { createStaticSource } from '@astryxdesign/core/Typeahead';
 import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
 import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
-import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
+import { OpcionTarjeta, opcionPersona, opcionProyecto } from './OpcionTarjeta.jsx';
 import { antetituloDe } from '../app/destinos.js';
 import { textoPlano } from '../lib/bitacora-format.js';
 import { RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
+import { fuenteDeBusqueda } from '../lib/buscar.js';
+import {
+  IconActividades, IconAgregar, IconBitacora, IconExportar, IconHistorial, IconImportar, IconLibro, IconOportunidades,
+  IconPegarReporte, IconSecReuniones, IconSecRevisiones, IconTeclado,
+} from '../lib/icons.js';
 import './paleta.css';
 import { useEnTelefono } from '../lib/use-en-telefono.js';
 
@@ -25,10 +29,22 @@ const DESCRIPCION_MODULO = {
   'gestion-area': 'bitácora, reuniones y decisiones',
 };
 
-// La búsqueda de Astryx compara letra por letra: «bitacora» no encontraba
-// «Bitácora». Cada palabra clave va también sin tildes.
-const sinTildes = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const conVariantes = (lista) => [...new Set(lista.flatMap((texto) => [texto, sinTildes(texto)]))];
+const ICONO_ACCION = {
+  'nuevo-proyecto': IconAgregar,
+  reunion: IconSecReuniones,
+  revisar: IconSecRevisiones,
+  reporte: IconPegarReporte,
+  registrar: IconBitacora,
+  lecciones: IconLibro,
+  atajos: IconTeclado,
+  respaldos: IconHistorial,
+  exportar: IconExportar,
+  importar: IconImportar,
+};
+
+// Al abrir, sin escribir: a dónde ir y qué hacer. El plan, los entregables y
+// las notas son cientos de filas y solo salen al buscar.
+const AL_ABRIR = new Set(['Recientes', 'Proyectos fijados', 'Acciones', 'Proyectos', 'Ir a']);
 
 // En el teléfono (12 dic) la paleta es un buscador: sin pie de teclas ni
 // «Ver atajos de teclado», un texto de ayuda que cabe y «Cancelar» para
@@ -37,7 +53,7 @@ const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
   item.kind === 'group' ? item.items : [item]
 ));
 
-export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [] }) {
+export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [], iconos = {} }) {
   const enTelefono = useEnTelefono();
   // En el teléfono el buscador ocupa la parte visible sobre el teclado: así
   // la lista no queda detrás del teclado (dueño, 13 dic 2026).
@@ -60,6 +76,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       raiz.style.removeProperty('--paleta-arriba');
     };
   }, [enTelefono, abierta]);
+  const consulta = useRef('');
   const source = useMemo(() => {
     const fijados = new Set(data.ajustes?.proyectosFijados ?? []);
     // Recientes (ola 3, dic 2026): los últimos proyectos abiertos encabezan la
@@ -102,15 +119,15 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
         id: `nav:${modulo.id}:${seccion.id}`,
         label: `${seccion.label} en ${antetituloDe(modulo.id, seccion.id) ?? modulo.label}`,
         auxiliaryData: {
-          tarjeta: { label: seccion.label, detalle: `En ${antetituloDe(modulo.id, seccion.id) ?? modulo.label}` },
-          group: 'Destinos',
+          tarjeta: { label: seccion.label, Icon: iconos.seccion?.[`${modulo.id}:${seccion.id}`], detalle: `En ${antetituloDe(modulo.id, seccion.id) ?? modulo.label}` },
+          group: 'Ir a',
           aliases: [...navigationSearchTerms(seccion), ...navigationSearchTerms(modulo)],
         },
       }))),
       ...NAVIGATION_MODULES.map((modulo) => ({
         id: `mod:${modulo.id}`,
         label: `${modulo.label}: ${DESCRIPCION_MODULO[modulo.id]}`,
-        auxiliaryData: { tarjeta: { label: modulo.label, detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Módulos', aliases: navigationSearchTerms(modulo) },
+        auxiliaryData: { tarjeta: { label: modulo.label, Icon: iconos.modulo?.[modulo.id], detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Ir a', aliases: navigationSearchTerms(modulo) },
       })),
       ...data.proyectos.filter((p) => !fijados.has(p.id) && !yaListados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
@@ -181,17 +198,26 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       ...responsablesActivos(data).map((persona) => ({
         id: `per:${persona.id}`,
         label: persona.nombre,
-        auxiliaryData: { group: 'Personas', aliases: [ROL_LABEL[persona.rol] ?? '', 'persona', 'integrante'] },
+        auxiliaryData: { tarjeta: opcionPersona(persona), group: 'Personas', aliases: [ROL_LABEL[persona.rol] ?? '', 'persona', 'integrante'] },
       })),
       ...(enTelefono ? [] : [
-        { id: 'act:exportar', label: 'Exportar datos a JSON', auxiliaryData: { group: 'Acciones' } },
-        { id: 'act:importar', label: 'Importar datos desde JSON', auxiliaryData: { group: 'Acciones' } },
+        { id: 'act:exportar', label: 'Exportar los datos', auxiliaryData: { group: 'Acciones', aliases: ['JSON', 'descargar', 'copia'] } },
+        { id: 'act:importar', label: 'Importar datos', auxiliaryData: { group: 'Acciones', aliases: ['JSON', 'subir', 'cargar'] } },
       ]),
     ];
-    return createStaticSource(items, {
-      keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
+    // Las acciones llevan su icono, como los lugares y los proyectos.
+    items.forEach((item) => {
+      const [tipo, id] = item.id.split(':');
+      if (tipo === 'act') item.auxiliaryData.tarjeta = { label: item.label, Icon: ICONO_ACCION[id] ?? IconActividades, accion: true };
+      if (tipo === 'opp') item.auxiliaryData.tarjeta.Icon = IconOportunidades;
+      if (tipo === 'nota' && !item.auxiliaryData.tarjeta.marca) item.auxiliaryData.tarjeta.Icon = IconBitacora;
     });
-  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, enTelefono]);
+    return fuenteDeBusqueda(items, {
+      // Los módulos repiten sus secciones: solo salen al buscar.
+      inicio: items.filter((item) => AL_ABRIR.has(item.auxiliaryData.group) && !item.id.startsWith('mod:')),
+      alBuscar: (q) => { consulta.current = q; },
+    });
+  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, iconos, enTelefono]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
@@ -239,21 +265,21 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       isOpen={abierta}
       onOpenChange={onOpenChange}
       searchSource={source}
-      label="Paleta de comandos"
-      maxHeight={enTelefono ? '100%' : undefined}
+      label="Buscar"
+      maxHeight={enTelefono ? '100%' : 'min(560px, 72dvh)'}
       input={enTelefono ? (
         <CommandPaletteInput
           placeholder="Proyectos, personas o acciones"
           endContent={<button type="button" className="paleta-cancelar" onClick={() => onOpenChange(false)}>Cancelar</button>}
         />
-      ) : <CommandPaletteInput placeholder="Busca un proyecto, una persona, una sección o una acción…" />}
+      ) : <CommandPaletteInput placeholder="Buscar en ArtTracker" />}
       footer={enTelefono
         ? <span className="paleta-pie-movil" hidden />
-        : <span className="paleta-pie tnum"><span>↑↓ navegar</span> <span>⏎ abrir</span> <span>Esc cerrar</span></span>}
+        : <span className="paleta-pie tnum"><span><kbd>↑</kbd><kbd>↓</kbd> Recorrer</span> <span><kbd>↵</kbd> Abrir</span> <span><kbd>Esc</kbd> Cerrar</span></span>}
       emptySearchText="Nada con ese nombre. Prueba con el código del proyecto o el nombre de una persona."
       emptyBootstrapText="Escribe para buscar."
       onValueChange={ejecutar}
-      renderItem={(item) => (item.auxiliaryData?.tarjeta ? <OpcionTarjeta opcion={item.auxiliaryData.tarjeta} /> : item.label)}
+      renderItem={(item) => (item.auxiliaryData?.tarjeta ? <OpcionTarjeta opcion={item.auxiliaryData.tarjeta} consulta={consulta.current} /> : item.label)}
     />
     </div>
   );
