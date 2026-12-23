@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -16,6 +17,7 @@ import { leerEspacio } from '../../lib/espacio.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
+import { IconInforme, IconLista, IconMas, IconPegarReporte } from '../../lib/icons.js';
 import ReporteCliente from './ReporteCliente.jsx';
 import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { fechasDeSerie } from '../../lib/serie-entregas.js';
@@ -50,7 +52,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
 
   return (
     <section
-      className={`lo-que-entregamos ${enCabecera ? 'en-cabecera' : ''}`.trim()}
+      className={`lo-que-entregamos ${enCabecera ? 'en-cabecera' : ''} ${enCabecera && entregables.length > 0 ? 'con-menu' : ''}`.trim()}
       aria-labelledby={enCabecera ? undefined : 'lo-que-entregamos-titulo'}
       aria-label={enCabecera ? 'Lo que entregamos' : undefined}
       data-falta={revision.faltaDefinir || undefined}
@@ -61,13 +63,28 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
         {!enCabecera && <strong id="lo-que-entregamos-titulo">Lo que entregamos</strong>}
         {(revision.faltaDefinir || resumen) && <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>}
       </span>
-      <span className="lo-que-entregamos-acciones">
+      {enCabecera && entregables.length > 0 ? (
+        // Tres botones iguales competían con «Nuevo entregable»: van en «Más».
+        <span className="lo-que-entregamos-acciones">
+          <DropdownMenu
+            hasChevron={false}
+            menuWidth="var(--popover-menu-width)"
+            button={{ label: 'Más acciones de los entregables', icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true }}
+            items={[
+              ...(!lectura ? [{ label: 'Anotar varios a la vez', icon: <IconPegarReporte aria-hidden="true" />, onClick: () => setDialogo('anotar') }] : []),
+              { label: 'Revisar la lista', icon: <IconLista aria-hidden="true" />, onClick: () => setDialogo('lista') },
+              ...((alCliente.length > 0 || proyecto.campo?.meta > 0) && !esVistaDelEquipo(data)
+                ? [{ label: 'Reporte al cliente', icon: <IconInforme aria-hidden="true" />, onClick: () => setDialogo('reporte') }] : []),
+            ]}
+          />
+        </span>
+      ) : <span className="lo-que-entregamos-acciones">
         {(alCliente.length > 0 || proyecto.campo?.meta > 0) && !esVistaDelEquipo(data) && (
           <Button label="Reporte al cliente" variant="ghost" onClick={() => setDialogo('reporte')} />
         )}
         {entregables.length > 0 && <Button label="Revisar la lista" variant="ghost" onClick={() => setDialogo('lista')} />}
         {!lectura && <Button label="Anotar entregables" variant={entregables.length ? 'ghost' : 'primary'} onClick={() => setDialogo('anotar')} />}
-      </span>
+      </span>}
       {dialogo === 'anotar' && <DialogoAnotar data={data} proyecto={proyecto} mutate={mutate} onCerrar={() => setDialogo(null)} />}
       {dialogo === 'reporte' && <ReporteCliente data={data} proyecto={proyecto} onCerrar={() => setDialogo(null)} />}
       {dialogo === 'lista' && <DialogoLista data={data} proyecto={proyecto} mutate={mutate} lectura={lectura} onCerrar={() => setDialogo(null)} />}

@@ -222,7 +222,7 @@ export default function InsumosLane({
           title="Aún no hay insumos registrados"
           description={soloLectura ? 'Coordinación los anota cuando hacen falta.' : hayBorradorNuevoInsumo
             ? 'El borrador sigue disponible.'
-            : 'Registra lo que necesitas recibir y márcalo cuando llegue.'}
+            : undefined}
           actions={soloLectura ? undefined : (
             <Button
               ref={primerInsumoRef}
