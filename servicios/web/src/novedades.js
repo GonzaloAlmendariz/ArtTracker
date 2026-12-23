@@ -143,7 +143,9 @@ export async function leerBandejas(bucket, paras) {
   return todas.sort((a, b) => String(b.en).localeCompare(String(a.en)));
 }
 
-const idsLeidas = (v) => lista(v).filter((id) => typeof id === 'string' && id && id.length <= 80).slice(-MAX_EN_BANDEJA);
+// Quien coordina y además está en el equipo lee dos bandejas llenas a la vez.
+const MAX_LEIDAS = MAX_EN_BANDEJA * 2;
+const idsLeidas = (v) => lista(v).filter((id) => typeof id === 'string' && id && id.length <= 80).slice(-MAX_LEIDAS);
 
 export async function leerEstado(bucket, lector) {
   const { valor } = await leerJson(bucket, claveEstado(lector));

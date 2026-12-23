@@ -232,3 +232,14 @@ test('una novedad que ya no vale sale de la bandeja, sin tocar las demás', asyn
   await retirarNovedades(bucketDe(env), PARA_COORDINACION, [{ tipo: 'terminada', objetivo: { tipo: 'micro', id: 'mi1' } }]);
   assert.deepEqual((await leerBandejas(bucketDe(env), [PARA_COORDINACION])).map((x) => x.id), ['b']);
 });
+
+test('con dos bandejas llenas, abrir una más no borra las ya leídas', async () => {
+  const { env } = await preparar();
+  const llena = (para, letra) => Array.from({ length: MAX_EN_BANDEJA }, (_, i) => ({
+    id: `${letra}${i}`, en: new Date(Date.UTC(2026, 11, 18, 12) + i * 1000).toISOString(), para, tipo: 'asignado', texto: `${letra}${i}`,
+  }));
+  const novedades = [...llena('r1', 'a'), ...llena(PARA_COORDINACION, 'c')];
+  await guardarNovedades(bucketDe(env), novedades, { ahora: Date.UTC(2026, 11, 18, 14) });
+  const r = await (await pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { ids: novedades.map((n) => n.id) } })).json();
+  assert.equal(r.leidas.length, MAX_EN_BANDEJA * 2);
+});

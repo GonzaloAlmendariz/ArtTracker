@@ -7,7 +7,7 @@
 //
 // En los datos completos se leen de `propuestas`; en la vista del equipo
 // llegan solo los de quien la abre, en `pedidosPlazo`.
-import { addDays, diffDays, entregableCerrado, rangoMicro, responsablesDeActividad } from './domain.js';
+import { addDays, diffDays, entregableCerrado, esFinDeSemana, rangoMicro, responsablesDeActividad } from './domain.js';
 import { sumarHabiles } from './rondas.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -73,10 +73,20 @@ export function tambienEseDia(data, personaId, fecha, { proyectos, esSuyo, salvo
 }
 
 // La operación que mueve la pieza si se acepta. Una micro conserva cuántos
-// días dura: se corre entera hasta terminar en la fecha pedida.
+// días dura: se corre entera hasta terminar en la fecha pedida, contando hacia
+// atrás los mismos días de lunes a viernes que cuenta rangoMicro.
+function inicioParaTerminar(micro, fin) {
+  let inicio = fin;
+  for (let restantes = (micro.dias ?? 1) - 1; restantes > 0;) {
+    inicio = addDays(inicio, -1);
+    if (!esFinDeSemana(inicio)) restantes -= 1;
+  }
+  return inicio;
+}
+
 export function operacionDelPedido({ tipo, actividad = null, entregable = null, proyectoId, fecha, motivo }) {
   const nota = motivo ? { motivo } : {};
   if (tipo === 'entregable') return { op: 'entregable.mover_fecha', args: { proyectoId, entregableId: entregable.id, fecha, ...nota } };
-  if (tipo === 'micro') return { op: 'actividad.mover', args: { tipo, id: actividad.id, fecha: addDays(actividad.fecha, diffDays(rangoMicro(actividad).fin, fecha)), ...nota } };
+  if (tipo === 'micro') return { op: 'actividad.mover', args: { tipo, id: actividad.id, fecha: inicioParaTerminar(actividad, fecha), ...nota } };
   return { op: 'actividad.mover', args: { tipo, id: actividad.id, fin: fecha, ...nota } };
 }
