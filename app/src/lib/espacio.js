@@ -58,7 +58,7 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   // Plantilla con que se exportan las observaciones de una ronda
   // (lib/exportar-observaciones.js): encabezado y columnas en orden.
   plantillaObservaciones: Object.freeze({
-    encabezado: 'Observaciones a {entregable}\n{proyecto}, versión {ronda}, {fecha}',
+    encabezado: 'Observaciones a {entregable}\n{proyecto}, Ronda {ronda}, {fecha}',
     columnas: Object.freeze(['numero', 'punto', 'ubicacion', 'observacion', 'estado']),
   }),
 });
@@ -129,7 +129,7 @@ export const COLUMNAS_OBSERVACIONES = Object.freeze([
   Object.freeze({ id: 'ubicacion', nombre: 'Ubicación' }),
   Object.freeze({ id: 'observacion', nombre: 'Observación' }),
   Object.freeze({ id: 'estado', nombre: 'Estado' }),
-  Object.freeze({ id: 'ronda', nombre: 'Versión' }),
+  Object.freeze({ id: 'ronda', nombre: 'Ronda' }),
   Object.freeze({ id: 'fecha', nombre: 'Fecha' }),
   Object.freeze({ id: 'entregable', nombre: 'Producto' }),
   Object.freeze({ id: 'proyecto', nombre: 'Proyecto' }),

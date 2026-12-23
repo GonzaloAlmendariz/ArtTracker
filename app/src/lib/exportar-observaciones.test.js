@@ -24,7 +24,7 @@ test('elige la última ronda con observaciones y agrupa por punto', () => {
   assert.deepEqual(rondasConObservaciones(entregable).map((r) => r.n), [2, 1]);
   const tabla = tablaDeObservaciones({}, { proyecto, entregable, nombrePunto: (p) => ({ ortografia: 'Ortografía' })[p] });
   assert.equal(tabla.ronda, 2);
-  assert.deepEqual(tabla.encabezado, ['Observaciones a Cuestionario', 'Estudio A, versión 2, 10 dic 2026']);
+  assert.deepEqual(tabla.encabezado, ['Observaciones a Cuestionario', 'Estudio A, Ronda 2, 10 dic 2026']);
   assert.deepEqual(tabla.columnas, ['N.°', 'Punto de la pauta', 'Ubicación', 'Observación', 'Estado']);
   assert.deepEqual(tabla.filas.map((f) => f[1]), ['Ortografía', 'Ortografía', 'restricciones', 'Otras observaciones']);
   assert.deepEqual(tabla.filas[0], ['1', 'Ortografía', 'P12', 'Tilde en "acción"', 'Resuelta']);

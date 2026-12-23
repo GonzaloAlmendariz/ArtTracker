@@ -47,7 +47,7 @@ export function etapasDelCiclo(entregable, hoy) {
   const etapas = [];
   for (const r of rondas.slice(-2)) {
     etapas.push({ id: `version-${r.n}`, nombre: `Versión ${r.n}`, cuando: dia(r.enviadoEn), estado: 'hecha' });
-    if (r.resultado === 'comentarios') etapas.push({ id: `ronda-${r.n}`, nombre: 'Observaciones', cuando: dia(r.cerradaEn), estado: 'hecha' });
+    if (r.resultado === 'comentarios') etapas.push({ id: `ronda-${r.n}`, nombre: `Observaciones, ronda ${r.n}`, cuando: dia(r.cerradaEn), estado: 'hecha' });
     else if (!r.resultado) etapas.push({ id: 'revision', nombre: 'Tu revisión', cuando: r.revisionDesde ? `Desde ${corta(diaDe(r.revisionDesde), hoy)}` : 'Por empezar', estado: 'actual' });
   }
   if (ciclo.fase === 'comentarios') {

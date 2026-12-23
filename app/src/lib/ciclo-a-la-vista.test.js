@@ -11,7 +11,7 @@ const resumen = (e) => etapasDelCiclo(e, HOY).map((x) => `${x.nombre}:${x.estado
 
 test('devuelto: la etapa actual es la subsanación y sigue la versión 2', () => {
   const e = { estado: 'en_curso', fecha: '2026-12-23', rondas: [devuelta(1)] };
-  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones:hecha', 'Subsanación:actual', 'Versión 2:pendiente', 'Visto bueno o versión 3:por-definir', 'Entrega:pendiente']);
+  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Subsanación:actual', 'Versión 2:pendiente', 'Visto bueno o versión 3:por-definir', 'Entrega:pendiente']);
   assert.equal(etapasDelCiclo(e, HOY)[2].cuando, 'Hasta hoy');
   assert.equal(estadoDelCiclo(e, HOY).texto, 'En subsanación');
   assert.equal(estadoDelCiclo(e, '2026-12-23').texto, 'Subsanación atrasada');
@@ -19,12 +19,12 @@ test('devuelto: la etapa actual es la subsanación y sigue la versión 2', () =>
 
 test('la versión subsanada llega y pasa a tu revisión', () => {
   const e = { estado: 'en_revision', fecha: '2026-12-23', rondas: [devuelta(1), abierta(2)] };
-  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones:hecha', 'Versión 2:hecha', 'Tu revisión:actual', 'Visto bueno o versión 3:por-definir', 'Entrega:pendiente']);
+  assert.deepEqual(resumen(e), ['Versión 1:hecha', 'Observaciones, ronda 1:hecha', 'Versión 2:hecha', 'Tu revisión:actual', 'Visto bueno o versión 3:por-definir', 'Entrega:pendiente']);
 });
 
 test('con tres versiones solo salen las dos últimas; aprobado, toca la entrega', () => {
   const e = { estado: 'aprobado', fecha: '2026-12-23', rondas: [devuelta(1), devuelta(2), { ...abierta(3), resultado: 'visto_bueno', cerradaEn: '2026-12-22T20:00:00Z' }] };
-  assert.deepEqual(resumen(e), ['Versión 2:hecha', 'Observaciones:hecha', 'Versión 3:hecha', 'Visto bueno:hecha', 'Entrega:actual']);
+  assert.deepEqual(resumen(e), ['Versión 2:hecha', 'Observaciones, ronda 2:hecha', 'Versión 3:hecha', 'Visto bueno:hecha', 'Entrega:actual']);
 });
 
 test('el plazo dice la fecha y cuánto queda', () => {
