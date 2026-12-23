@@ -72,7 +72,7 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
         const to = navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
         if (!to) return null;
         return (
-          <NavLink key={p.clave} to={to} end className="pestanas-destino-item" title={etiquetaCorta(p.etiqueta) ? p.etiqueta : undefined}>
+          <NavLink key={p.clave} to={to} end className={({ isActive }) => `pestanas-destino-item ${isActive || p.activa ? 'active' : ''}`.trim()} title={etiquetaCorta(p.etiqueta) ? p.etiqueta : undefined}>
             <EtiquetaPestana texto={p.etiqueta} />
           </NavLink>
         );

@@ -2384,3 +2384,65 @@
   pointer-events: none;
   z-index: 3;
 }
+
+/* Fuera de los días a la vista (22 dic): la fila dice en el borde cuándo es y
+   al tocarla el cronograma va hasta ahí. El sostén cubre la pista y no captura
+   el puntero; el botón se pega al borde mientras se desliza. */
+.gantt-fuera { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; pointer-events: none; }
+.gantt-fuera-boton { display: none; }
+.gantt-fuera-boton[data-lado] {
+  position: sticky; left: calc(var(--label-w) + var(--space-2)); right: var(--space-2);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--space-6); padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-compact);
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 10%, var(--surface));
+  color: color-mix(in srgb, var(--p-color, var(--primary)) 62%, var(--ink));
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+  pointer-events: auto; cursor: pointer;
+  animation: gantt-fuera-llega var(--dur-panel) var(--ease-asienta);
+  transition: background var(--dur-fast) var(--ease-std);
+}
+:root[data-theme="dark"] .gantt-fuera-boton[data-lado] { color: var(--text); }
+.gantt-fuera-boton > svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
+.gantt-fuera-boton[data-lado="antes"] > svg { transform: rotate(180deg); }
+.gantt-fuera-boton[data-lado="antes"] > .gantt-fuera-despues,
+.gantt-fuera-boton[data-lado="despues"] > .gantt-fuera-antes { display: none; }
+.gantt-fuera-boton[data-lado="despues"] { margin-inline-start: auto; }
+.gantt-fuera-boton[data-lado="despues"] > svg { order: 1; }
+/* En pantallas táctiles la fila entera hace de zona de toque. */
+.app-shell .app-main .gantt-scroll button.gantt-fuera-boton { min-height: var(--space-6); }
+@media (hover: hover) {
+  .gantt-fuera-boton:hover { background: color-mix(in srgb, var(--p-color, var(--primary)) 20%, var(--surface)); }
+}
+@keyframes gantt-fuera-llega { from { opacity: 0; } }
+.gantt-body.is-asentando .gantt-dependencies { opacity: 0; }
+.gantt-dependencies { transition: opacity var(--dur-base) var(--ease-std); }
+@media (prefers-reduced-motion: reduce) {
+  .gantt-fuera-boton[data-lado] { animation: none; }
+  .gantt-dependencies { transition: none; }
+}
+
+/* iPad y iPhone: el entregable lleva su rombo junto al nombre; sin él se leía
+   como otra macro, porque suele llamarse igual. */
+.gantt-deliverable-marca { display: none; }
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1400px) {
+  .app-shell .gantt-deliverable-action { display: flex; align-items: center; gap: var(--space-2); }
+  .app-shell .gantt-deliverable-marca { display: block; position: static; flex: none; transform: rotate(45deg); }
+}
+
+/* iPhone: dos filas de controles en vez de tres. Filtros, hoy, fechas, escala
+   y «Acciones» comparten la segunda; «Construir» va dentro de «Acciones». */
+.gantt-acciones-construir { display: none; }
+@media (max-width: 767px) {
+  .gantt-acciones-construir { display: grid; }
+  .app-shell .gantt-toolbar.gantt-barra .gantt-niveles { flex: 1 1 100%; }
+  .app-shell .gantt-toolbar.gantt-barra:not(.con-filtro-proyecto) :is(.gantt-barra-filtros, .gantt-barra-derecha) { display: contents; }
+  .app-shell .gantt-toolbar.gantt-barra:not(.con-filtro-proyecto) { column-gap: var(--space-1); }
+  .app-shell .gantt-construir[aria-pressed="false"],
+  .app-shell .gantt-filtros-texto,
+  .app-shell .gantt-filtros-disparador > svg:last-child,
+  .app-shell .gantt-ventana > svg:last-child { display: none; }
+}
+@media (max-width: 767px) {
+  .app-shell .gantt-toolbar.gantt-barra:has(> * > .gantt-construir[aria-pressed="true"]) .gantt-ventana { display: none; }
+}

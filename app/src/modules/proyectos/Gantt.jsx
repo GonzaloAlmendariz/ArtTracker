@@ -46,6 +46,7 @@ import {
 } from '../../lib/icons.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from './IconoPaso.jsx';
+import { MarcaFuera, useFueraDeVista } from './GanttFuera.jsx';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
@@ -232,6 +233,7 @@ export default function Gantt({
   // su rombo en el canvas, la macro productora y una guía vertical en la fecha.
   const [vinculo, setVinculo] = useState(null);
   const [conectores, setConectores] = useState([]);
+  const [accionesAbiertas, setAccionesAbiertas] = useState(false);
   // Barra bajo el cursor: sus vínculos se resaltan y el resto se atenúa.
   const [barraEnFoco, setBarraEnFoco] = useState(null);
   const [ventanaManual, setVentanaManual] = useState(null);
@@ -334,7 +336,6 @@ export default function Gantt({
     if (alcanceFijo) return;
     cambiarAlcance('proyecto');
     setNivel('detalle');
-    setZoom(2);
     setColapsadas(new Set());
     setSeleccion(null);
   };
@@ -596,16 +597,18 @@ export default function Gantt({
         ...macrosCoincidentes.map((actividad) => criticidadDe('macro', actividad.id)),
         ...micros.map((actividad) => criticidadDe('micro', actividad.id)),
       ].filter((item) => item?.critica).length;
-      filas.push({
+      // Dentro de un proyecto su propia fila repetía el encabezado de la página
+      // y se llevaba la primera fila del cronograma (22 dic).
+      if (alcance === 'todos') filas.push({
         kind: 'proyecto', id: p.id, p, pColor: pc,
         inicio: r.inicio, fin: p.deadline > r.fin ? p.deadline : r.fin,
         avance: progresoProyecto(data, p.id),
         actividades: actividades.length,
         criticas: criticasProyecto,
         dependencias: analisisCritico?.dependencias ?? 0,
-        wbs: alcance === 'todos' ? `${pIndex + 1}` : '0',
+        wbs: `${pIndex + 1}`,
       });
-      if (colapsadas.has(`p:${p.id}`)) continue;
+      if (alcance === 'todos' && colapsadas.has(`p:${p.id}`)) continue;
 
       for (const [eIndex, e] of p.etapas.entries()) {
         const macrosEtapa = macros.filter((m) => m.etapaId === e.id);
@@ -968,6 +971,10 @@ export default function Gantt({
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, [diaElegido]);
+  // Al cambiar de escala se conserva el día que estaba al centro: antes el
+  // cronograma volvía a hoy y se perdía lo que se estaba mirando (22 dic).
+  const vistaPrevia = useRef(null);
+  const claveApertura = `${proyecto?.id}|${alcance}|${idxHoy}`;
   const abrirEnAtrasado = !ventanaManual && Boolean(primeraAbierta) && primeraAbierta < addDays(hoy, -7);
   useEffect(() => {
     const el = scrollRef.current;
@@ -975,6 +982,14 @@ export default function Gantt({
     // En el teléfono caben pocos días: abrir al comienzo de lo atrasado dejaba
     // la pantalla en blanco (las barras quedaban fuera, a la derecha). Ahí se
     // abre en hoy, cerca del borde izquierdo; lo atrasado se ve deslizando.
+    const previa = vistaPrevia.current;
+    vistaPrevia.current = null;
+    if (previa?.clave === claveApertura) {
+      const etiqueta = el.querySelector('.gantt-label')?.offsetWidth ?? 0;
+      el.scrollTo({ left: Math.max(0, Math.round(previa.centro - (el.clientWidth - etiqueta) / 2 / diaW) * diaW), behavior: 'instant' });
+      setInicioVisible(Math.round(el.scrollLeft / diaW));
+      return;
+    }
     const angosto = Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 1100px)').matches);
     const destino = abrirEnAtrasado && !angosto ? 0
       : Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
@@ -987,22 +1002,55 @@ export default function Gantt({
     setInicioVisible(Math.round(el.scrollLeft / diaW));
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
-  // M6: al cambiar de escala las barras saltaban a su nueva posición. Las
-  // filas reaparecen con un fundido corto (--dur-base) para que el cambio se
-  // lea como uno solo; con movimiento reducido no se anima.
-  const zoomPrevio = useRef(zoom);
+  useFueraDeVista(scrollRef, { diaW, modelo, nivel });
+
+  // Al cambiar de escala, cada barra a la vista se desliza y se estira hasta su
+  // nuevo lugar (22 dic; antes las filas solo se fundían). Las flechas vuelven
+  // cuando todo se asentó. Con movimiento reducido no se anima.
+  const piezasPrevias = useRef(null);
+  const cambiarEscala = (siguiente) => {
+    const el = scrollRef.current;
+    if (el && siguiente !== zoom) {
+      const etiqueta = el.querySelector('.gantt-label')?.offsetWidth ?? 0;
+      vistaPrevia.current = { clave: claveApertura, centro: (el.scrollLeft + (el.clientWidth - etiqueta) / 2) / diaW };
+      const marco = el.getBoundingClientRect();
+      piezasPrevias.current = new Map([...el.querySelectorAll('.gantt-body :is(.gantt-pieza, .gantt-deliverable-event, .gantt-serie-marca)')]
+        .map((pieza) => [pieza, pieza.getBoundingClientRect()])
+        .filter(([, caja]) => caja.bottom > marco.top && caja.top < marco.bottom));
+    }
+    setZoom(siguiente);
+  };
   useEffect(() => {
-    if (zoomPrevio.current === zoom) return;
-    zoomPrevio.current = zoom;
+    const previas = piezasPrevias.current;
+    piezasPrevias.current = null;
     const cuerpo = ganttBodyRef.current;
-    if (!cuerpo || typeof cuerpo.animate !== 'function') return;
+    if (!previas || !cuerpo || typeof cuerpo.animate !== 'function') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const raiz = getComputedStyle(document.documentElement);
-    const duracion = parseFloat(raiz.getPropertyValue('--dur-base')) || 0;
-    const curva = raiz.getPropertyValue('--ease-out').trim() || 'ease-out';
-    cuerpo.querySelectorAll('.gantt-track').forEach((pista) => {
-      pista.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: duracion, easing: curva });
-    });
+    const raiz = getComputedStyle(cuerpo);
+    const duration = parseFloat(raiz.getPropertyValue('--dur-panel')) * 2 || 0;
+    const easing = raiz.getPropertyValue('--ease-asienta').trim() || 'ease-out';
+    const marco = scrollRef.current.getBoundingClientRect();
+    const alcanceX = marco.width;
+    const cajas = [...previas].filter(([pieza]) => pieza.isConnected).map(([pieza, antes]) => [pieza, antes, pieza.getBoundingClientRect()]);
+    for (const [pieza, antes, ahora] of cajas) {
+      if (Math.max(antes.right, ahora.right) < marco.left || Math.min(antes.left, ahora.left) > marco.right) continue;
+      // Lo que viene de muy lejos entra desde el borde, no de miles de px.
+      const dx = Math.max(-alcanceX, Math.min(alcanceX, antes.left - ahora.left));
+      const estira = antes.width > 1 && Math.abs(antes.width - ahora.width) > 1;
+      pieza.animate([
+        { transform: `translateX(${dx}px)`, ...(estira ? { width: `${Math.min(antes.width, alcanceX * 2)}px` } : {}) },
+        { transform: 'none', ...(estira ? { width: `${ahora.width}px` } : {}) },
+      ], { duration, easing });
+    }
+    cuerpo.parentElement?.querySelectorAll('.gantt-track-meses, .gantt-track-semanas, .gantt-track-dias, .gantt-ribbon-track')
+      .forEach((pista) => pista.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration, easing }));
+    cuerpo.classList.add('is-asentando');
+    const fin = setTimeout(() => {
+      cuerpo.classList.remove('is-asentando');
+      // Las flechas se midieron con las barras en camino.
+      window.dispatchEvent(new Event('resize'));
+    }, duration + 20);
+    return () => { clearTimeout(fin); cuerpo.classList.remove('is-asentando'); };
   }, [zoom]);
 
   // «Hoy»: lleva la columna de hoy a un tercio del ancho, como al abrir.
@@ -1729,7 +1777,7 @@ export default function Gantt({
           >
             <button type="button" className={`btn-ghost gantt-filtros-disparador ${cantidadFiltros ? 'is-active' : ''}`.trim()}
               aria-label={cantidadFiltros ? `Filtros: ${cantidadFiltros} ${cantidadFiltros === 1 ? 'activo' : 'activos'}` : 'Filtros'}>
-              <IconFiltros aria-hidden="true" /> Filtros
+              <IconFiltros aria-hidden="true" /> <span className="gantt-filtros-texto">Filtros</span>
               {cantidadFiltros > 0 && <span className="gantt-focus-count tnum" aria-hidden="true">{cantidadFiltros}</span>}
               <IconDesplegar aria-hidden="true" />
             </button>
@@ -1813,7 +1861,7 @@ export default function Gantt({
           className="gantt-escala"
           label="Escala"
           value={String(escalaElegida)}
-          onChange={(valor) => setZoom(Number(valor))}
+          onChange={(valor) => cambiarEscala(Number(valor))}
           options={ESCALAS.map((escala) => ({ id: String(escala.zoom), label: escala.label }))}
         />
 
@@ -1823,8 +1871,18 @@ export default function Gantt({
             alignment="end"
             label="Acciones del cronograma"
             closeButtonLabel="Cerrar acciones"
+            isOpen={accionesAbiertas}
+            onOpenChange={setAccionesAbiertas}
             content={(
               <div className="gantt-opciones gantt-acciones-panel">
+              {/* En el teléfono construir vive aquí: la barra cabe en una fila. */}
+              {puedeConstruir && !construyendo && (
+                <section className="gantt-acciones-construir" aria-label="Plan">
+                  <button type="button" className="btn-ghost" onClick={() => { setAccionesAbiertas(false); alternarConstruir(); }}>
+                    <IconEditar aria-hidden="true" /> Construir
+                  </button>
+                </section>
+              )}
               {!readOnly && mostrarControlLineaBase && cambiosPendientesControl === 0 && (
                 <section aria-label={confirmacionCartera ? 'Planes iniciales de los proyectos' : 'Plan inicial del proyecto'}>
                   <span className="gantt-opciones-titulo">Control</span>
@@ -2095,6 +2153,7 @@ export default function Gantt({
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"
                         style={{ '--col': baseEtapaPos.ini, '--span': baseEtapaPos.fin - baseEtapaPos.ini + 1 }}
                         title={`Línea base. ${fmtCorto(baseEtapa.inicio)} al ${fmtCorto(baseEtapa.fin)}`} />}
+                      {posEtapa && <MarcaFuera ini={posEtapa.ini} fin={posEtapa.fin} inicio={rangoBanda.inicio} hasta={rangoBanda.fin} />}
                       {posEtapa && <div className={`gantt-pieza is-etapa ${drag?.tipo === 'etapa' && drag.id === f.id ? 'is-en-drag' : ''}`.trim()} style={{ '--col': posEtapa.ini, '--span': spanEtapa }}>
                         <div className={`gantt-barra is-etapa ${construyendo && !f.agrupador ? 'es-movible' : ''} ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} role="button" tabIndex={0} data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
                           onPointerDown={construyendo && !f.agrupador && !ejecutiva ? (event) => iniciarDrag(event, f, 'mover') : undefined}
@@ -2218,6 +2277,7 @@ export default function Gantt({
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
                         title={`Línea base. ${fmtCorto(baseItem.inicio)} al ${fmtCorto(baseItem.fin)}`} />
                     )}
+                    {pos && <MarcaFuera ini={pos.ini} fin={pos.fin} inicio={f.inicio} hasta={f.fin} />}
                     {pos && (
                       <div
                         className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}

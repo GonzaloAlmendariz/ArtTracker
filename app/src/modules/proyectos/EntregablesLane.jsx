@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { useRelevo } from '../../lib/use-relevo.js';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
@@ -39,10 +39,12 @@ import {
   IconCerrar,
   IconCronograma,
   IconDesplegar,
+  IconEditar,
   IconEliminar,
   IconEntregable,
   IconInsumos,
 } from '../../lib/icons.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 import { entregablesPorPlan } from '../../lib/entregables-plan.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
@@ -98,6 +100,18 @@ const macroRepetidaEn = (macroNombre, entregables) => {
   const clave = primerasPalabras(macroNombre);
   return Boolean(clave) && entregables.some((e) => primerasPalabras(e.nombre) === clave);
 };
+
+// De qué actividad sale, bajo su nombre: una línea tenue en vez de un rótulo
+// por grupo («Micro», «Macro», «Serie») que duplicaba el alto de cada fila.
+// Lo que el nombre del entregable ya dice no se repite.
+function origenDe(grupo) {
+  if (grupo.tipo === 'sin') return null;
+  const macro = grupo.tipo === 'macro' ? grupo.actividad : grupo.macro;
+  return [
+    grupo.tipo === 'micro' ? grupo.actividad.nombre : null,
+    macro && !macroRepetidaEn(macro.nombre, grupo.entregables) ? macro.nombre : null,
+  ].filter(Boolean).join(', ') || null;
+}
 
 export default function EntregablesLane({
   cabeceraExtra = null,
@@ -245,14 +259,12 @@ export default function EntregablesLane({
     const temporal = lecturaTemporal(entregable, fechaReferencia);
     const estado = ESTADO_ENTREGABLE[entregable.estado] ?? ESTADO_ENTREGABLE.pendiente;
     const esSiguiente = entregable.id === siguienteEntregable?.id;
-    // «Próximo» solo si todavía no venció: con atraso, el atraso lo dice.
-    const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);
     const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
     const ciclo = cicloDe(entregable);
     const cicloTexto = textoCiclo(ciclo, delEquipo);
     // La revisión prevista solo informa antes de la primera ronda; luego lo dice el ciclo.
     const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
-    return { temporal, estado, esSiguiente, piezasTemporales, indiceActual, ciclo, cicloTexto, revisionDesde };
+    return { temporal, estado, esSiguiente, indiceActual, ciclo, cicloTexto, revisionDesde };
   };
   // Inspector (dic 2026): seleccionar muestra el detalle a la derecha, sin
   // desplegar la fila. Cambiar de estado y revisar se hace desde aquí.
@@ -260,7 +272,7 @@ export default function EntregablesLane({
   const hoyCierre = revision?.hoy ?? hoyISO();
   const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
   const renderInspector = (entregable) => {
-    const { temporal, estado, indiceActual, ciclo } = vistaDe(entregable);
+    const { temporal, estado, indiceActual, ciclo, revisionDesde } = vistaDe(entregable);
     const aCargo = responsablesDeEntregable(entregable).map((id) => personaDe(id)).filter(Boolean);
     const nuevaFecha = !entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha ? temporal.plazo.fecha : null;
     const avances = avancesDe(proyecto, entregable.id);
@@ -277,11 +289,20 @@ export default function EntregablesLane({
       <aside ref={inspectorRef} id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
         <header className="entregables-inspector-cabeza">
           <h3>{entregable.nombre}</h3>
+          {/* Al dedo la fila queda limpia: editar y eliminar van en el detalle. */}
+          {!soloLectura && (
+            <span className="entregables-inspector-acciones">
+              <IconButton label={`Editar ${palabra} ${entregable.nombre}`} tooltip={`Editar ${palabra}`} Icon={IconEditar} onClick={() => abrirEdicionEntregable(entregable)} />
+              <IconButton danger label={`Eliminar ${palabra} ${entregable.nombre}`} tooltip={`Eliminar ${palabra}`} Icon={IconEliminar}
+                onClick={() => onSolicitarEliminacion({ kind: 'entregable', item: entregable })} />
+            </span>
+          )}
           <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
             <time dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
             {/* Con una nueva fecha de corrección, cuánto falta va con esa fecha. */}
-            {temporal.texto && !nuevaFecha && <span>{temporal.texto}</span>}
-            <span>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno'}</span>
+            {temporal.texto && !nuevaFecha && <span>{temporal.texto.charAt(0).toLowerCase() + temporal.texto.slice(1)}</span>}
+            <span>{claseDe(entregable) === 'cliente' ? 'al cliente' : 'interno'}</span>
+            {revisionDesde && <span>revisión desde el {fmtSegunAnio(revisionDesde, fechaReferencia)}</span>}
           </p>
           {nuevaFecha && (
             <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
@@ -453,10 +474,11 @@ export default function EntregablesLane({
 
   return (
     <>
-    <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
+    <section className="insumos-lane insumos-lane--deliverables" style={{ '--p-color': colorPintado(proyecto.color) }} aria-labelledby="entregables-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Lo que damos nosotros</span>
+          {/* Solo hace falta distinguirlos cuando también hay insumos. */}
+          {proyecto.insumos?.length > 0 && <span className="micro-label">Lo que damos nosotros</span>}
           <h2 id="entregables-title">{vistaDelEquipo ? 'Productos' : 'Entregables'} <span className="tnum">{proyecto.entregables.length}</span></h2>
         </div>
         {proyecto.entregables.length > 0 && (
@@ -653,29 +675,22 @@ export default function EntregablesLane({
                 </header>
                 {seccion.grupos.map((grupo) => (
                   <div key={grupo.clave} className="entregables-actividad">
-                    {grupo.tipo !== 'sin' && (
-                      <p className="entregables-actividad-cabeza">
-                        <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{(vistaDelEquipo ? { macro: 'Actividad', micro: 'Actividad', serie: 'Serie' } : { macro: 'Macro', micro: 'Micro', serie: 'Serie' })[grupo.tipo]}</span>
-                        {/* Una macro cuyo entregable se llama igual: el nombre ya está en la fila. */}
-                        {!(grupo.tipo === 'macro' && macroRepetidaEn(grupo.actividad.nombre, grupo.entregables)) && <strong>{grupo.actividad.nombre}</strong>}
-                        {grupo.tipo !== 'macro' && grupo.macro && !macroRepetidaEn(grupo.macro.nombre, grupo.entregables) && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} "{grupo.macro.nombre}"</small>}
-                      </p>
-                    )}
                     <ol
                       className="entregables-rows"
                       aria-label={grupo.tipo === 'sin' ? `${vistaDelEquipo ? 'Productos' : 'Entregables'} sin actividad vinculada` : `${vistaDelEquipo ? 'Productos' : 'Entregables'} de ${grupo.actividad.nombre}, ordenados por fecha`}
                     >
                       {grupo.entregables.map((entregable) => {
-                        const { temporal, estado, esSiguiente, piezasTemporales, ciclo, cicloTexto, revisionDesde } = vistaDe(entregable);
+                        const { temporal, estado, esSiguiente, ciclo, cicloTexto } = vistaDe(entregable);
                         const seleccionado = seleccionadoId === entregable.id;
                         return (
                           <li
                             key={entregable.id}
+                            className="fila-tinte"
+                            data-elegida={seleccionado || undefined}
                             data-entregable-id={entregable.id}
                             data-estado={entregable.estado}
                             data-vencido={temporal.vencido || undefined}
                             data-prioritario={esSiguiente || undefined}
-                            data-seleccionado={seleccionado || undefined}
                             data-destacable={`entregable:${entregable.id}`}
                             {...marcaRecien(recientes, entregable.id)}
                           >
@@ -777,6 +792,7 @@ export default function EntregablesLane({
                             ) : (
                               <NombreListaEditable
                                 nombre={entregable.nombre}
+                                detalle={origenDe(grupo)}
                                 tipo={palabra}
                                 Icon={IconEntregable}
                                 tieneBorrador={borradorTieneCambios('entregable', entregable, borradoresEdicion[`entregable:${entregable.id}`])}
@@ -798,20 +814,16 @@ export default function EntregablesLane({
                                   variant={temporal.vencido && !vistaDelEquipo ? 'error' : estado.variant}
                                   label={`${estado.label}: ${esSiguiente ? `próximo ${palabra}, ` : ''}${temporal.texto ?? cicloTexto ?? ''}`}
                                 />
+                                {/* Dos renglones: cuándo y para quién; y debajo en qué va o
+                                    cuánto falta. Desde cuándo se revisa va en el detalle. */}
                                 <span>
-                                  <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
-                                  {/* De qué macro o micro sale ya lo dice el grupo. */}
-                                  <small className="entregable-meta">{piezasTemporales.map((pieza, indice) => (
-                                    <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
-                                  ))}</small>
-                                  {(claseDe(entregable) === 'cliente' || revisionDesde || marcarInternos) && (
-                                    <small className="entregable-revision">
-                                      {claseDe(entregable) === 'cliente' && <span className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-                                      {/* Con cronograma oficial, lo interno se dice. */}
-                                      {marcarInternos && !esOficial(entregable) && <span className="entregable-clase" data-clase="interna">Interno</span>}
-                                      {revisionDesde && <span>Revisión desde el {fmtSegunAnio(revisionDesde, fechaReferencia)}</span>}
-                                    </small>
-                                  )}
+                                  <span className="entregable-cuando">
+                                    <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
+                                    {claseDe(entregable) === 'cliente' && <small className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</small>}
+                                    {/* Con cronograma oficial, lo interno se dice. */}
+                                    {marcarInternos && !esOficial(entregable) && <small className="entregable-clase" data-clase="interna">Interno</small>}
+                                  </span>
+                                  {temporal.texto && (temporal.vencido || !cicloTexto) && <small className="entregable-meta"><span>{temporal.texto}</span></small>}
                                   {cicloTexto && <small className="entregable-ciclo-texto" data-fase={ciclo.fase}>{cicloTexto}</small>}
                                 </span>
                                 {/* Quién lo entrega, junto a su fecha (U19). */}

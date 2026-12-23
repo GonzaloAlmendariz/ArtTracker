@@ -4,6 +4,7 @@
 // estado. Elegir una marca abre esa entrega en el detalle.
 import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { IconRepetir } from '../../lib/icons.js';
+import { MarcaFuera } from './GanttFuera.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
 export default function GanttSerieRow({ fila, col, hoy, rango = null, seleccionadaId = null, onSeleccionar }) {
@@ -34,6 +35,10 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
         </button>
       </div>
       <div className="gantt-track">
+        {visibles.length > 0 && (
+          <MarcaFuera ini={col(visibles[0].micro.inicio)} fin={col(visibles.at(-1).micro.inicio)}
+            inicio={visibles[0].micro.inicio} hasta={visibles.at(-1).micro.inicio} />
+        )}
         {/* Las marcas de borde van antes y debajo (z-index 1): una entrega
             visible junto al borde queda encima y se sigue pudiendo tocar. */}
         {[['antes', antes, rango?.inicio], ['despues', despues, rango?.fin]].map(([lado, grupo, borde]) => grupo.length > 0 && (

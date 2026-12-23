@@ -7,6 +7,7 @@ import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
 import { tramosDeRevision } from '../../lib/recorrido-entregable.js';
 import { IconEntregable } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { MarcaFuera } from './GanttFuera.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
 
 // Elegir el entregable (su nombre o su rombo) abre su detalle de lectura,
@@ -57,6 +58,8 @@ export default function GanttDeliverableRow({
           onClick={(event) => onSeleccionar?.(event.currentTarget)}
         >
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
+          {/* Sin sitio para el icono (iPad, iPhone), el rombo dice qué es. */}
+          <i className={`gantt-rombo gantt-deliverable-marca ${vencido ? 'is-vencido' : ''}`} data-estado={fila.estado} aria-hidden="true" />
           <span className="gantt-deliverable-label">
             <strong>{fila.nombre}</strong>
             {/* El icono ya dice que es un entregable: la línea de abajo solo
@@ -90,6 +93,7 @@ export default function GanttDeliverableRow({
             })}
           </span>
         )}
+        <MarcaFuera ini={columna} fin={columna} inicio={fila.fecha} />
         <span
           className={`gantt-deliverable-event ${alFinal ? 'is-before' : ''}`}
           style={{ '--col': columna }}

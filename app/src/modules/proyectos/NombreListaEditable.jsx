@@ -9,6 +9,8 @@ import { IconDesplegar, IconEditar } from '../../lib/icons.js';
 // esquina (dueño, 1 oct). Sin `onAbrir` (insumos), el nombre se edita directo.
 export default function NombreListaEditable({
   nombre,
+  // Una línea tenue bajo el nombre (de qué actividad sale el entregable).
+  detalle = null,
   tipo,
   Icon,
   buttonRef,
@@ -61,7 +63,10 @@ export default function NombreListaEditable({
         onClick={onAbrir ?? onEdit}
       >
         {Icon && <Icon aria-hidden="true" />}
-        <span ref={etiquetaRef} className="lista-nombre-texto">{nombre}</span>
+        <span className="lista-nombre-copia">
+          <span ref={etiquetaRef} className="lista-nombre-texto">{nombre}</span>
+          {detalle && <small>{detalle}</small>}
+        </span>
         {tieneBorrador && <Badge variant="neutral" label="Borrador" />}
         {/* El detalle se abre de a uno: la flecha dice cuál está abierto. */}
         {onAbrir && !selecciona && <IconDesplegar className="lista-nombre-flecha" data-abierto={abierto || undefined} aria-hidden="true" />}
