@@ -17,12 +17,12 @@
 //     escribe en una conversación o deja una propuesta en la bandeja
 // Nunca a quien hizo el cambio.
 import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
-import { cicloDe } from './revision.js';
+import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -47,6 +47,23 @@ export function rangoLlano(antes, despues) {
     return `del ${Number(antes.slice(8))} al ${fechaLlana(despues)}`;
   }
   return `del ${fechaLlana(antes)} al ${fechaLlana(despues)}`;
+}
+
+// «3 de 4 observaciones corregidas», según lo que marcó quien envió.
+export const correccionLlana = ({ marcadas, total }) => `${marcadas} de ${total} ${total === 1 ? 'observación corregida' : 'observaciones corregidas'}`;
+
+// Las entregas que se avisan en pantalla a quien coordina: sin leer, llegadas
+// después de `desde` y que siguen esperando su revisión, una por producto. Si los
+// datos en pantalla aún no traen la versión, la entrega sale en la vuelta siguiente.
+export function entregasPorAvisar(novedades, data, desde = '') {
+  const productos = new Map(entregablesPlanos(data).map(({ e }) => [e.id, e]));
+  const vistas = new Set();
+  return [...lista(novedades)].sort((a, b) => String(b.en).localeCompare(String(a.en))).filter((n) => {
+    const e = productos.get(n?.objetivo?.id);
+    if (n?.tipo !== 'para_revisar' || n.leida || n.en <= desde || !e || vistas.has(e.id) || cicloDe(e).fase !== 'listo') return false;
+    vistas.add(e.id);
+    return true;
+  });
 }
 
 export function normalizarNovedad(n) {
@@ -127,10 +144,12 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
       sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `"${nombre}" quedó entregado` });
     }
     if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
+      const correccion = correccionEnviada(e);
+      const quien = autorNombre ?? 'Alguien del equipo';
       sumar(PARA_COORDINACION, {
         ...base, tipo: 'para_revisar',
-        texto: `${autorNombre ?? 'Alguien del equipo'} mandó "${nombre}" para revisar`,
-        ...(rondas > 1 ? { detalle: `Versión ${rondas}` } : {}),
+        texto: correccion ? `${quien} mandó la versión corregida de "${nombre}"` : `${quien} mandó "${nombre}" para revisar`,
+        ...(rondas > 1 ? { detalle: [`Versión ${rondas}`, correccion?.marcadas ? correccionLlana(correccion) : null].filter(Boolean).join(', ') } : {}),
       });
     }
     if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {

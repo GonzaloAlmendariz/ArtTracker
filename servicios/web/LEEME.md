@@ -382,6 +382,28 @@ Si un correo no sale, el recordatorio igual queda en el chat y se avisa a quien 
 mandó. No usa `correo.js` (resumen diario, apagado) ni necesita dominio.
 Código: `src/gmail.js`; el texto, `correoDeRecordatorio` en `app/src/lib/chat-recordar.js`.
 
+Devolver una entrega con observaciones también manda un correo corto, con
+el plazo (que se puede agregar al calendario), en qué paso va la entrega y dos botones:
+ver las observaciones y enviar la versión corregida. Va a quien la envió y a quienes tienen el producto a cargo
+(menos a quien devuelve). La app lo pide a `POST /api/devoluciones/correo` después
+de guardar y dice si salió; si falla, el aviso queda en pantalla con "Reintentar".
+Dar el visto bueno manda otro igual de corto (`tipo: 'visto_bueno'`): dice que su
+parte ya terminó. Sale al cerrarse el aviso con "Deshacer".
+Cuando alguien del equipo envía una versión, coordinación recibe otro (`avisarEntrega`):
+quién envió, cuántas observaciones corrigió, cuántos archivos y lo que escribió de su
+entrega. Lo manda el servidor después de guardar, sin que coordinación tenga la app
+abierta; va al correo de su persona en Equipo o, si no tiene, a la cuenta de Gmail
+conectada, y responderlo le escribe a quien envió. Si no sale, el envío queda igual y
+el aviso está en Novedades, en el chat y en pantalla.
+Lo que va al equipo (recordatorios, devoluciones y vistos buenos) fuera del horario de
+trabajo sale a las 8:00 a. m. del siguiente día de trabajo: es horario de 8:00 a. m. a
+6:30 p. m., en los días del espacio y sin feriados (`app/src/lib/horario-correo.js`). Espera en
+`correos/pendientes.json` y lo manda la tarea de cada 10 minutos
+(`src/correos-programados.js`), solo si todavía corresponde. Lo que Gmail no acepta se
+reintenta cada media hora, hasta 7 días, y coordinación lo ve en Novedades.
+Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`
+y `app/src/lib/correo-devolucion.js`.
+
 Para activarlo (mismo cliente web de Drive y Calendar):
 
 1. Google Cloud › APIs y servicios › Biblioteca › **Gmail API** › Habilitar.

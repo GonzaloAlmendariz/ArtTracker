@@ -17,7 +17,7 @@ const COOKIE = 'at_sesion';
 const ID_ARCHIVO = /^ad-[a-z0-9]{8,32}$/;
 const MAX_BYTES_ARCHIVO = 21 * 1024 * 1024;
 const MAX_ARCHIVOS_ZIP = 12; // los que caben en una versión (MAX_ADJUNTOS)
-const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista']);
+const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista', '/api/devoluciones/correo']);
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
 // Lectura de Drive de un proyecto y «Actualizar ahora» (tanda 6).
 // Chat del equipo (versión 2): estado, mensajes (con ?canal=…), leído y borrar.

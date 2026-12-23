@@ -1,8 +1,9 @@
 // Selector de fechas de toda la app (reemplaza el calendario de macOS).
 //
-// Un globo con atajos a la izquierda y uno o dos meses a la derecha. Nada se
-// aplica al tocar un atajo o un día: se marca, el pie lo describe en fichas
-// y se confirma con «Usar esta fecha» (o Enter, o doble clic en el día).
+// Un globo con atajos a la izquierda y uno o dos meses a la derecha. Un toque
+// en un día o en un atajo lo usa y cierra, como en el selector de hora. Con
+// las flechas o escribiendo se marca primero: el pie lo describe y Enter lo
+// usa. Un rango se arma con dos toques y se confirma.
 //
 // Con `contexto`, la fecha vive dentro de su macro o su fase: el mes la pinta
 // como barra o píldora bajo los días, suma atajos propios y no deja elegir
@@ -98,11 +99,11 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
 
   const elegirAtajo = (a) => {
     if (modoRango) { setSeleccion([a.inicio, a.fin]); setEnCurso(null); irAlMes(a.inicio); }
-    else { setPendiente(a.inicio); irAlMes(a.inicio); }
+    else { onUsar(a.inicio); return; }
     requestAnimationFrame(() => panelRef.current?.querySelector('[data-usar]')?.focus());
   };
   const elegirDia = (d) => {
-    if (!modoRango) { setPendiente(d); return; }
+    if (!modoRango) { onUsar(d); return; }
     if (!enCurso) { setEnCurso(d); setPrevia(null); return; }
     setSeleccion(enCurso <= d ? [enCurso, d] : [d, enCurso]);
     setEnCurso(null);
@@ -190,7 +191,6 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
                 data-rango-fin={(modoRango && r0 && r1 && d === r1 && r1 > r0) || undefined}
                 data-antes={(!modoRango && valor && d === valor && d !== pendiente) || undefined}
                 onClick={() => elegirDia(d)}
-                onDoubleClick={() => { if (!modoRango) onUsar(d); }}
                 onPointerEnter={() => { if (enCurso && d !== previa) setPrevia(d); }}
                 onKeyDown={(event) => teclaEnDia(event, d)}
               >
@@ -225,7 +225,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
       data-dos={dosMeses || undefined}
       data-angosto={(anchoDisponible ?? 0) < ANCHO_ANGOSTO || undefined}
       ref={panelRef}
-      onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCerrar(); } }}
+      onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCerrar(); } }}
     >
       <div className="sf-atajos" role="listbox" aria-label="Atajos">
         {propios.length > 0 && (
@@ -273,7 +273,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
           {lim && (lim.inicio || lim.fin) && <span><i className="sf-ley-fuera">12</i>{contexto ? `Fuera de ${contexto.tipo === 'fase' ? 'la fase' : 'la macro'}` : 'No disponible'}</span>}
         </div>
       </div>
-      <div className="sf-pie">
+      {(modoRango || (pendiente && pendiente !== valor)) && <div className="sf-pie">
         <div className="sf-fichas" style={{ '--sf-n': fichas.length }}>
           {fichas.map((ficha) => <Ficha key={ficha.etiqueta} ficha={ficha} />)}
         </div>
@@ -283,7 +283,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
           </button>
           <button type="button" className="btn-ghost" onClick={onCerrar}>Cancelar</button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -291,7 +291,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
 export default function SelectorFecha({
   valor = null, rango = null, onCambio, etiqueta = 'Fecha', contexto = null, min, max, fechaFinal = null,
   isDisabled = false, permiteVaciar = false, variante = 'campo', aviso = null, detalle = null, className = '', id,
-  invalido = false, describedBy, refDisparador, plazoDe,
+  invalido = false, describedBy, refDisparador, plazoDe, texto = null,
 }) {
   const store = useStoreOpcional();
   const [abierto, setAbierto] = useState(false);
@@ -359,13 +359,13 @@ export default function SelectorFecha({
           data-aviso={avisoFinal ? true : undefined}
           title={avisoPlazo || undefined}
           disabled={isDisabled}
-          aria-label={`${etiqueta}: ${vacio ? 'sin fecha' : titulo}`}
+          aria-label={`${texto ? `${texto}. ` : ''}${etiqueta}: ${vacio ? 'sin fecha' : titulo}`}
           aria-invalid={invalido || undefined}
           aria-describedby={describedBy}
         >
           <span className="sf-disparador-ico" aria-hidden="true"><IconCalendario /></span>
           <span className="sf-disparador-texto">
-            <b className="tnum">{titulo}</b>
+            <b className="tnum">{texto ?? titulo}</b>
             {variante === 'doble' && sub && <span>{sub}</span>}
           </span>
           <IconDesplegar className="sf-disparador-chev" aria-hidden="true" />

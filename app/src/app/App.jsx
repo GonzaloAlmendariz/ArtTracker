@@ -22,7 +22,6 @@ import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
-import DockChat from '../modules/chat/DockChat.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
@@ -34,6 +33,7 @@ import {
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
   IconSecTuEspacio, IconSecTrabajoEquipo, IconSecPruebaEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
+import { useAvisoDeEntregas } from '../components/useAvisoDeEntregas.jsx';
 import { useNovedadesSinLeer } from '../lib/novedades-sin-leer.js';
 import {
   NAVIGATION_MODULES,
@@ -177,10 +177,10 @@ function ModuleFallback({ titulo }) {
   return (
     <div className="module-loading" role="status" aria-label={`Cargando ${titulo ?? 'módulo'}`}>
       <div className="panel module-loading-card">
-        <span className="micro-label">Preparando {titulo ?? 'módulo'}</span>
         <div className="module-loading-line is-title" aria-hidden="true" />
-        <div className="module-loading-line" aria-hidden="true" />
-        <div className="module-loading-grid" aria-hidden="true"><i /><i /><i /></div>
+        <ul className="module-loading-filas" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => <li key={i}><i /><span><b /><b /></span></li>)}
+        </ul>
       </div>
     </div>
   );
@@ -427,6 +427,9 @@ const ICONO_GRUPO = {
   equipo: IconEquipo,
 };
 
+// Los mismos iconos del menú, en el buscador.
+const ICONOS_PALETA = { seccion: ICONO_SECCION, modulo: { ...ICONO_MODULO, panorama: ICONO_GRUPO.hoy } };
+
 // La C queda fija y con nombres desde 1280 px; en pantallas táctiles (iPad
 // horizontal) desde 1000 px, porque ahí no hay «pasar el puntero» para leer
 // los nombres de una C angosta.
@@ -489,7 +492,7 @@ function contextoDePathname(pathname) {
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false } = useStore();
   // Novedades sin leer: el número junto a «Novedades» en la C del riel.
-  const novedadesSinLeer = useNovedadesSinLeer(novedades);
+  const novedadesSinLeer = useNovedadesSinLeer(novedades, useAvisoDeEntregas({ data, navegar: useIrA() }));
   useSincronizarReporte(data, mutate);
   // El servidor ya no acepta guardados de esta copia de la app (426): un solo
   // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».
@@ -865,6 +868,9 @@ function Shell({ tema, onCambiarTema }) {
           onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
           tema={tema}
           onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
+          grupos={gruposRiel}
+          grupoActivoId={grupoActual?.id ?? null}
+          iconosGrupo={ICONO_GRUPO}
         />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
@@ -929,7 +935,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onEspacio={() => { setAjustesAbierto(false); setEspacioAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos tema={tema} onCambiarTema={onCambiarTema} data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onEspacio={() => { setAjustesAbierto(false); setEspacioAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
@@ -952,6 +958,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             recientes={recientes}
+            iconos={ICONOS_PALETA}
             acciones={{
               irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
               abrirSeccion: (moduleId, sectionId) => {
@@ -975,7 +982,6 @@ function Shell({ tema, onCambiarTema }) {
           />
         </Suspense>
       )}
-      <DockChat />
       <Bienvenida data={data} personaId={personaEquipo} />
     </div>
     </ChatProvider>

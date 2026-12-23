@@ -1,0 +1,35 @@
+/* Observaciones de una ronda (ObservacionesRonda.jsx), como una hoja escrita:
+   el mensaje, los puntos y el cierre comparten los dos márgenes y todo el
+   texto va justificado. */
+.observaciones-ronda { container: observaciones / inline-size; min-width: 0; }
+.observaciones-hoja {
+  display: grid; gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-small);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: var(--text-body); line-height: 1.6;
+}
+.observaciones-hoja > p { margin: 0; font-size: inherit; line-height: inherit; color: inherit; overflow-wrap: anywhere; }
+.observaciones-hoja ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.observaciones-hoja li { padding-block: var(--space-4); border-top: 1px solid var(--border); }
+.observaciones-hoja li:last-child:not(:only-child),
+.observaciones-hoja li:only-child { border-bottom: 1px solid var(--border); }
+/* Sin mensaje arriba o cierre abajo, el borde de la hoja ya hace de línea. */
+.observaciones-hoja > ol:first-child > li:first-child { padding-top: 0; border-top: 0; }
+.observaciones-hoja > ol:last-child > li:last-child { padding-bottom: 0; border-bottom: 0; }
+.observaciones-hoja li:not(:has(> label)),
+.observaciones-hoja label { display: grid; grid-template-columns: var(--space-5) minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.observaciones-hoja label { cursor: pointer; }
+.observaciones-hoja input { margin-top: 2px; border-radius: var(--radius-compact); }
+.observaciones-numero { color: var(--text-soft); font-weight: 600; }
+.observaciones-hoja .texto-observacion { gap: var(--space-1); line-height: inherit; }
+.observaciones-hoja .texto-observacion-enunciado { text-align: justify; text-wrap: wrap; hyphens: auto; -webkit-hyphens: auto; }
+.observaciones-hoja .texto-observacion-detalle { color: inherit; }
+.observaciones-hoja small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.observaciones-hoja small[data-tono="success"] { color: var(--success-fg); }
+/* En el teléfono y en el panel del entregable: márgenes y letra más chicos. */
+@container observaciones (max-width: 479px) {
+  .observaciones-hoja { padding: var(--space-3); font-size: var(--text-note); line-height: 1.5; }
+  .observaciones-hoja input { margin-top: 0; }
+}

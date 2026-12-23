@@ -29,6 +29,8 @@ import './app/editor-rico.css';
 import './app/tacto.css';
 // Lo recién agregado llega con una marca y el estado que cambia da un pulso.
 import './app/movimiento.css';
+// Destacado, cápsulas, filas con tinte: lo visual de Notas para toda la app.
+import './app/piezas.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';

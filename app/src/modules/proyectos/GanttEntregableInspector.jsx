@@ -14,14 +14,14 @@ import {
   ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
 import {
-  CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
+  avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
 } from '../../lib/revision.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
-import { ReadInspector, abrirEnlace } from '../../components/ui.jsx';
+import { Avatar, ReadInspector, abrirEnlace } from '../../components/ui.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
-  IconBandera, IconCalendario, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
+  IconAprobado, IconArchivo, IconBandera, IconCalendario, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
 import { useStoreOpcional } from '../../lib/store.jsx';
@@ -44,19 +44,27 @@ export default function GanttEntregableInspector({
   const ciclo = cicloDe(entregable);
   const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
   const nombreDe = (id) => responsables.find((persona) => persona.id === id)?.nombre ?? null;
-  const aCargo = responsablesDeEntregable(entregable).map(nombreDe).filter(Boolean);
+  const aCargo = responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean);
   const encargado = entregable.encargadoEntregaId ? nombreDe(entregable.encargadoEntregaId) : null;
+  const camino = caminoDeEntregable({ macros, micros }, entregable, hoy);
+  const conCamino = Boolean(camino?.tramos.length);
+  const conRecorrido = ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0;
 
   return (
     <ReadInspector
       className="gantt-inspector"
       ariaLabel={`Detalle de ${entregable.nombre}`}
-      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: colorPintado(proyecto.color) }} />{delEquipo ? 'Producto' : 'Entregable'}</span>}
+      eyebrow={<span className="gantt-inspector-cabeza">
+        <span className="gantt-inspector-kind"><i style={{ background: colorPintado(proyecto.color) }} />{delEquipo ? 'Producto' : 'Entregable'}</span>
+        <span className={`gantt-inspector-state estado-entregable-${entregable.estado}`}>
+          <i />{ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
+        </span>
+      </span>}
       title={entregable.nombre}
       lead={entregable.fecha ? <p className={`gantt-inspector-fecha${vencido ? ' is-vencida' : ''}`}>
         <IconCalendario aria-hidden="true" />
         <span>
-          <strong className="tnum">Entrega {rangoLegible(entregable.fecha, entregable.fecha, hoy)}</strong>
+          <strong className="tnum">Entrega: {rangoLegible(entregable.fecha, entregable.fecha, hoy).toLocaleLowerCase('es')}</strong>
           {plazoDicho(entregable, hoy) && <small>{plazoDicho(entregable, hoy)}</small>}
         </span>
         {vencido && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
@@ -70,13 +78,6 @@ export default function GanttEntregableInspector({
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
 
-      <div className="gantt-inspector-summary">
-        <span className={`gantt-inspector-state estado-entregable-${entregable.estado}`}>
-          <i />{ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
-        </span>
-        {claseDe(entregable) === 'cliente' && <span className="gantt-inspector-state">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-      </div>
-
       <dl className="gantt-inspector-details">
         {(!entregable.fecha || revisionDesde) && (
           <div>
@@ -89,23 +90,26 @@ export default function GanttEntregableInspector({
           </div>
         )}
         <div>
-          <dt><IconJerarquia aria-hidden="true" />Sale de</dt>
+          <dt><IconJerarquia aria-hidden="true" />{micro ? 'Micro' : macro ? 'Macro' : 'Actividad'}</dt>
           <dd>
             {macro || micro ? <>
               <strong>{micro ? micro.nombre : macro.nombre}</strong>
-              <span>{[micro ? `Micro de la macro "${macro?.nombre ?? 'sin macro'}"` : 'Macro', etapa ? `fase "${etapa.nombre}"` : null].filter(Boolean).join(', ')}</span>
-            </> : <strong>Sin actividad vinculada</strong>}
+              {micro && <span>{macro ? `Macro: ${macro.nombre}` : 'Sin macro'}</span>}
+              {etapa && <span>Fase: {etapa.nombre}</span>}
+            </> : <strong>Sin vincular</strong>}
           </dd>
         </div>
         <div>
           <dt><IconParticipantes aria-hidden="true" />A cargo</dt>
           <dd>
-            <strong>{aCargo.length ? aCargo.join(', ') : 'Sin responsable'}</strong>
+            {aCargo.length
+              ? aCargo.map((persona) => <span key={persona.id} className="gantt-inspector-person"><Avatar resp={persona} /><strong>{persona.nombre}</strong></span>)
+              : <strong>Sin responsable</strong>}
             {encargado && <span>Lo entrega {encargado}</span>}
           </dd>
         </div>
         <div>
-          <dt><IconEntregable aria-hidden="true" />Revisión</dt>
+          <dt><IconAprobado aria-hidden="true" />Revisión</dt>
           <dd>
             <strong>{claseDe(entregable) === 'cliente' ? 'Va al cliente' : (delEquipo ? 'Interno, lo revisa coordinación' : 'Interno, para tu revisión')}</strong>
             {/* El estado ya lo dicen el chip y el recorrido: aquí, si cumplieron. */}
@@ -115,20 +119,21 @@ export default function GanttEntregableInspector({
           </dd>
         </div>
         {(() => {
-          // Dónde va en Drive y qué versión se envió por última vez (tanda 6).
+          // Dónde va en Drive (tanda 6). Los archivos subidos por la app salen en
+          // Versiones: sin carpeta ni archivo de Drive, esta fila no dice nada.
           const carpeta = carpetaDeEntregable({ macros, micros }, entregable);
           const version = versionVigente(entregable);
-          if (carpeta == null && !version) return null;
+          if (carpeta == null && !version?.archivo) return null;
           return (
             <div>
-              <dt><IconEntregable aria-hidden="true" />Archivo</dt>
+              <dt><IconArchivo aria-hidden="true" />Archivo</dt>
               <dd>
                 {version?.archivo ? (
                   version.archivo.enlace
                     ? <button type="button" className="ficha-link" onClick={() => abrirEnlace(version.archivo.enlace)}>{version.archivo.nombre ?? 'Abrir en Drive'}</button>
                     : <strong>{version.archivo.nombre ?? 'Archivo enviado'}</strong>
-                ) : <strong>{carpeta != null ? `Carpeta ${carpeta}` : 'Sin carpeta'}</strong>}
-                <span>{[version ? `Versión ${version.n}` : null, version?.archivo && carpeta != null ? `carpeta ${carpeta}` : null].filter(Boolean).join(', ')}</span>
+                ) : <strong>Carpeta {carpeta}</strong>}
+                {version?.archivo && <span>{[`Versión ${version.n}`, carpeta != null ? `carpeta ${carpeta}` : null].filter(Boolean).join(', ')}</span>}
               </dd>
             </div>
           );
@@ -157,15 +162,19 @@ export default function GanttEntregableInspector({
 
       <AprobacionFinalEntregable proyecto={proyecto} entregable={entregable} readOnly={readOnly} />
 
-      {/* El camino de punta a punta y sus versiones con lo que cambió. */}
-      <CaminoEntregable camino={caminoDeEntregable({ macros, micros }, entregable, hoy)} nombre={entregable.nombre} className="gantt-inspector-camino" />
-      <HistorialVersiones proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />
-      {/* El ciclo de revisión, paso a paso: lo mismo que el carril de su fila. */}
-      {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
-        <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" delEquipo={delEquipo} />
-      )}
+      <HistorialVersiones proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura className="gantt-inspector-parte" />
       {/* La conversación, solo para leer: se escribe desde Entregables. */}
-      <ConversacionEntregable proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />
+      <ConversacionEntregable proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura className="gantt-inspector-parte" />
+      {/* Lo que ya pasó se abre cuando hace falta, como en Entregables. */}
+      {(conCamino || conRecorrido) && (
+        <details key={entregable.id} className="gantt-inspector-parte gantt-inspector-mas">
+          <summary>Historial y tiempos</summary>
+          <div>
+            {conCamino && <CaminoEntregable camino={camino} nombre={entregable.nombre} />}
+            {conRecorrido && <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto delEquipo={delEquipo} />}
+          </div>
+        </details>
+      )}
     </ReadInspector>
   );
 }

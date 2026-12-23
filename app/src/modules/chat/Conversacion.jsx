@@ -1,7 +1,7 @@
 // Una conversación del chat: los mensajes como globos (los tuyos a la
 // derecha, los demás a la izquierda con sus iniciales) y el cuadro para
-// escribir abajo. La usan la página del chat, las ventanas de abajo en la
-// pantalla ancha y la pantalla completa del celular.
+// escribir abajo. La usan la página del chat y la pantalla
+// completa del celular.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -53,9 +53,9 @@ export { Iniciales };
 // no ve ni envía lo que dejó la anterior.
 export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${quien ?? 'yo'}:${canal}`;
 
-export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
+export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -297,7 +297,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   };
 
   return (
-    <div className="chat-conv" data-compacta={compacta ? '' : undefined}>
+    <div className="chat-conv">
       <ol ref={listaRef} onScroll={alDesplazarLista} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
         {cargado && !lista.length && (
@@ -406,7 +406,6 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           placeholder={recordar ? 'Agrega un saludo (opcional)' : 'Escribe un mensaje'}
           value={texto}
           rows={1}
-          autoFocus={autoFoco}
           onChange={(valor) => {
             // «/recordar » escrito a mano abre el editor igual que elegirlo.
             if (!recordar && COMANDO_RECORDAR.test(valor) && /^\s*\/recordar\s/i.test(valor)) { abrirRecordar(valor.replace(COMANDO_RECORDAR, '')); return; }
@@ -416,7 +415,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           onClick={seguirCursor}
           onInput={seguirCursor}
           onFocus={(e) => { campoRef.current = e.target; }}
-          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: 'error', message: aviso } : undefined}
+          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: avisoBien ? 'success' : 'error', message: aviso } : undefined}
           onKeyDown={(evento) => {
             if (menuAbierto) {
               if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && opciones.length) {

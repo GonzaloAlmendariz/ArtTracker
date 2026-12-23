@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, PARA_COORDINACION, rangoLlano,
+  agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, PARA_COORDINACION, rangoLlano, entregasPorAvisar,
 } from './novedades.js';
 import { resumenDelDia, tocaResumen } from './resumen-diario.js';
 
@@ -45,6 +45,28 @@ test('una versión mandada por el equipo llega a coordinación, nunca a quien la
   assert.equal(n[0].texto, 'Ana mandó "Informe" para revisar');
   // Si lo hace coordinación, no se avisa a sí misma.
   assert.equal(novedadesDelCambio(antes, despues, coordinacion).length, 0);
+});
+
+test('una versión corregida se dice como tal, con lo que marcó el equipo', () => {
+  const devuelta = (observaciones) => ({ n: 1, enviadoEn: EN, resultado: 'comentarios', cerradaEn: EN, observaciones });
+  const enviar = (observaciones) => {
+    const ronda = devuelta(observaciones);
+    return novedadesDelCambio(base({ rondas: [ronda] }), base({ rondas: [ronda, { n: 2, enviadoEn: EN, enviadoPor: 'r1' }] }), { autor: { personaId: 'r1', rol: 'equipo' }, en: EN })[0];
+  };
+  const n = enviar([{ id: 'o1', texto: 'Uno', atendidaEn: EN }, { id: 'o2', texto: 'Dos' }]);
+  assert.equal(n.texto, 'Ana mandó la versión corregida de "Informe"');
+  assert.equal(n.detalle, 'Versión 2, 1 de 2 observaciones corregidas');
+  assert.equal(enviar([{ id: 'o1', texto: 'Uno' }]).detalle, 'Versión 2');
+});
+
+test('en pantalla se avisan las entregas sin leer que siguen por revisar, una vez', () => {
+  const porRevisar = base({ rondas: [{ n: 1, enviadoEn: EN, enviadoPor: 'r1' }] });
+  const nov = (id, en, extra = {}) => ({ id, en, tipo: 'para_revisar', objetivo: { tipo: 'entregable', id: 'e1' }, ...extra });
+  const ids = (...args) => entregasPorAvisar(...args).map((n) => n.id);
+  assert.deepEqual(ids([nov('a', '2026-12-01'), nov('b', '2026-12-02')], porRevisar), ['b'], 'solo la última del producto');
+  assert.deepEqual(ids([nov('a', '2026-12-01')], porRevisar, '2026-12-01'), [], 'ya se avisó');
+  assert.deepEqual(ids([nov('a', '2026-12-01', { leida: true })], porRevisar), []);
+  assert.deepEqual(ids([nov('a', '2026-12-01')], base()), [], 'retirada o aún sin llegar a pantalla');
 });
 
 test('asignar avisa a la persona nueva; una retirada no recibe nada', () => {

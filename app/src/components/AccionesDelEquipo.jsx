@@ -7,6 +7,8 @@
 //
 // Lectura y edición separadas: el detalle se lee arriba; cada acción es un
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
+import TextoObservacion, { MensajeDevolucion } from './TextoObservacion.jsx';
+import { leerDevolucion } from '../lib/devolucion.js';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
@@ -53,9 +55,6 @@ export function rondaPorCorregir(entregable) {
   return ultima?.resultado === 'comentarios' && lista(ultima.observaciones).length ? ultima : null;
 }
 
-// Cuántas ya corrigió (o confirmó coordinación), para la cuenta de arriba.
-const corregidas = (ronda) => lista(ronda?.observaciones).filter((o) => o.atendidaEn || o.estado === 'resuelta').length;
-
 export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const store = useStoreOpcional();
   const personaId = usePersonaDelEquipo(data, { entregable });
@@ -78,10 +77,12 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const desplazar = useRef(false);
   useEffect(() => {
     if (!pideEnviar) return;
-    desplazar.current = true;
-    setAbierto('enviar');
+    // El enlace también llega por correo y se puede abrir tarde: con la versión
+    // ya enviada o el producto cerrado, solo se muestra el producto.
+    const admite = !rondaAbierta(entregable) && !entregableCerrado(entregable) && !['entregado', 'aprobado'].includes(entregable.estado);
+    if (admite) { desplazar.current = true; setAbierto('enviar'); }
     setParametros((p) => { const sig = new URLSearchParams(p); sig.delete('enviar'); return sig; }, { replace: true });
-  }, [pideEnviar, setParametros]);
+  }, [pideEnviar, setParametros, entregable]);
   useEffect(() => {
     if (abierto !== 'enviar' || !desplazar.current) return undefined;
     desplazar.current = false;
@@ -97,6 +98,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const enEspera = Boolean(rondaAbierta(entregable));
   const retirable = envioRetirable(entregable, personaId);
   const porCorregir = rondaPorCorregir(entregable);
+  // El saludo y la despedida se leen aparte; los puntos, uno por uno.
+  const lectura = porCorregir ? leerDevolucion(porCorregir) : null;
   const aviso = avisoDeEntrega(entregable, hoy);
   const pauta = pautaDeEntregable(data, entregable);
   const args = { proyectoId: proyecto.id, entregableId: entregable.id };
@@ -133,10 +136,16 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, motivo: motivo.trim() } }],
       `Pedido enviado: coordinación decide si pasa al ${fmtLargo(fecha)}.`).then((ok) => { if (ok) { setFecha(null); setMotivo(''); } });
   };
-  const marcar = (o) => correr(`obs:${o.id}`, [{
-    op: 'equipo.marcar_atendida',
-    args: { ...args, observacionId: o.id, ronda: porCorregir.n, atendida: !o.atendidaEn },
-  }], o.atendidaEn ? 'Observación desmarcada.' : 'Marcada como corregida. Coordinación la confirma al revisar.');
+  // Un punto puede reunir varias observaciones guardadas: se marcan juntas,
+  // solo las que cambian.
+  const marcar = (punto) => {
+    const atendida = !punto.atendida;
+    const ids = porCorregir.observaciones
+      .filter((o) => punto.ids.includes(o.id) && o.estado !== 'resuelta' && Boolean(o.atendidaEn) !== atendida).map((o) => o.id);
+    return correr(`obs:${punto.ids[0]}`, ids.map((observacionId) => ({
+      op: 'equipo.marcar_atendida', args: { ...args, observacionId, ronda: porCorregir.n, atendida },
+    })), atendida ? 'Marcada como corregida. Coordinación la confirma al revisar.' : 'Observación desmarcada.');
+  };
 
   // Con visto bueno o entregado no queda nada por hacer aquí.
   if (cerrado && !enEspera && !hecho && !error) return null;
@@ -151,35 +160,37 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
+          <MensajeDevolucion parrafos={lectura.apertura} />
           <p className="acciones-equipo-ayuda acciones-equipo-cuenta">
             <span>Marca lo que ya corregiste de la versión {porCorregir.n}.</span>
-            <strong className="tnum">{corregidas(porCorregir)} de {porCorregir.observaciones.length}</strong>
+            <strong className="tnum">{lectura.puntos.filter((p) => p.resuelta || p.atendida).length} de {lectura.puntos.length}</strong>
           </p>
           <ul>
-            {porCorregir.observaciones.map((o) => {
-              const confirmada = o.estado === 'resuelta';
-              const atendida = Boolean(o.atendidaEn) || confirmada;
+            {lectura.puntos.map((punto) => {
+              const confirmada = punto.resuelta;
+              const atendida = punto.atendida || confirmada;
+              const clave = punto.ids[0];
               const Icono = atendida ? IconHecha : IconPendiente;
               return (
-                <li key={o.id}>
+                <li key={clave}>
                   <button
                     type="button"
                     className="acciones-equipo-observacion"
                     aria-pressed={atendida}
                     disabled={confirmada || ocupado !== null}
-                    aria-busy={ocupado === `obs:${o.id}` || undefined}
-                    onClick={() => marcar(o)}
+                    aria-busy={ocupado === `obs:${clave}` || undefined}
+                    onClick={() => marcar(punto)}
                   >
                     <Icono aria-hidden="true" />
-                    <span>
-                      {o.texto}
+                    <TextoObservacion observacion={punto}>
                       <small>{confirmada ? 'Confirmada por coordinación' : atendida ? 'Corregida' : 'Por corregir'}</small>
-                    </span>
+                    </TextoObservacion>
                   </button>
                 </li>
               );
             })}
           </ul>
+          <MensajeDevolucion parrafos={lectura.cierre} />
         </div>
       )}
 

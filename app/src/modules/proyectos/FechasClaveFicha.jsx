@@ -2,7 +2,7 @@
 // cliente, controles de etapa con fecha límite y fecha final, en orden de fecha.
 // Seleccionar una fila lleva a la sección donde se edita; aquí no se cambia
 // ningún dato.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
 import { Avatar, EmptyState, ViewRegion } from '../../components/ui.jsx';
@@ -27,6 +27,8 @@ const SECCION_LABEL = {
   'control-riesgos': 'Controles y riesgos',
 };
 
+const TOPE = 5;
+
 const textoPlazo = (item) => {
   if (item.estado === 'cumplida') return 'Cumplida';
   if (item.estado === 'vencida') return `Vencida hace ${contar(Math.abs(item.dias), 'día', 'días')}`;
@@ -43,6 +45,9 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   };
   const hoy = hoyISO();
   const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
+  // Las primeras cinco; el resto, a un toque.
+  const [todas, setTodas] = useState(false);
+  const visibles = todas || items.length <= TOPE + 1 ? items : items.slice(0, TOPE);
   const personaDe = (id) => (data.responsables ?? []).find((persona) => persona.id === id);
   const vencidas = items.filter((item) => item.estado === 'vencida').length;
   const abrir = (item) => {
@@ -62,7 +67,6 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
 
   return (
     <ViewRegion
-      eyebrow="Seguimiento"
       title="Fechas clave"
       meta={meta && <span className={`tnum ${vencidas > 0 ? 'ficha-fechas-meta-vencida' : ''}`}>{meta}</span>}
       className="ficha-resumen-card ficha-fechas-clave"
@@ -74,11 +78,10 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
         </p>
       )}
       {items.length === 0 ? (
-        <EmptyState variant="compact" Icon={IconDeadline} title="Sin fechas clave"
-          description="Aquí aparecen la fecha final, los entregables y los controles con fecha límite." />
+        <EmptyState variant="compact" Icon={IconDeadline} title="Sin fechas clave" />
       ) : (
         <ul className="ficha-fechas-lista" aria-label="Fechas clave en orden de fecha">
-          {items.map((item) => {
+          {visibles.map((item) => {
             const Icono = ICONO_TIPO[item.tipo] ?? IconDeadline;
             const personas = item.responsableIds.map(personaDe).filter(Boolean);
             return (
@@ -109,6 +112,11 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
             );
           })}
         </ul>
+      )}
+      {items.length > TOPE + 1 && (
+        <button type="button" className="btn-quiet" aria-expanded={todas} onClick={() => setTodas((valor) => !valor)}>
+          {todas ? 'Ver menos' : `Ver ${items.length - TOPE} más`}
+        </button>
       )}
     </ViewRegion>
   );

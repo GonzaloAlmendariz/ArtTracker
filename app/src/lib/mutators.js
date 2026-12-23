@@ -39,6 +39,7 @@ import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
+import { limpiarMensaje, observacionesEscritas } from './devolucion.js';
 import { textoDeCambios } from './historial-versiones.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
@@ -1411,19 +1412,18 @@ export const pasarEntregableA = ({ proyectoId, entregableId, estado, fecha = new
 // se indica otro). Con `observaciones` (una por punto) cada una queda
 // pendiente, para verificarla en la ronda siguiente; el comentario de siempre
 // se arma con ellas, una por línea.
-export const devolverConComentarios = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha = new Date().toISOString() }) => (d) => {
+export const devolverConComentarios = ({ proyectoId, entregableId, comentarios = '', mensaje = '', observaciones = null, plazo = null, fecha = new Date().toISOString() }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   const abierta = e && rondaAbierta(e);
-  const lista = (Array.isArray(observaciones) ? observaciones : [])
-    .map((texto) => String(texto ?? '').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .map((texto, i) => ({ id: `o${i + 1}`, texto, estado: 'pendiente' }));
+  const lista = observacionesEscritas(observaciones).map((o, i) => ({ id: `o${i + 1}`, ...o, estado: 'pendiente' }));
+  const saludo = limpiarMensaje(mensaje);
   const texto = String(comentarios ?? '').trim() || lista.map((o) => o.texto).join('\n');
   if (!abierta || !texto) return d;
   const plazoCorreccion = plazo || plazoCorreccionPorDefecto(hoyISO(new Date(fecha)), feriadosSet(d));
   const rondas = conRondas(e.rondas, {
     revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: texto, plazoCorreccion, cerradaEn: fecha,
     ...(lista.length ? { observaciones: lista } : {}),
+    ...(saludo ? { mensaje: saludo } : {}),
   });
   return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_curso' })(d);
 };

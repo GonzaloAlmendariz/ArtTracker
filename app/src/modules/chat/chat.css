@@ -1,7 +1,6 @@
-/* Chat del equipo. Tres formas de la misma conversación:
+/* Chat del equipo. Dos formas de la misma conversación (la ventana de abajo
+   se quitó el 22 dic 2026: tapaba el trabajo de las demás pantallas):
    - Página (Chat en el menú): lista a la izquierda y conversación a la derecha.
-   - Ventanas abajo a la derecha en la pantalla ancha (DockChat), como en
-     Messenger web: se pliegan en su barra de título o se cierran.
    - Celular: lista a pantalla completa y la conversación encima, también a
      pantalla completa, con «atrás» arriba y el cuadro para escribir abajo.
    Sin franjas de acento ni brillos: el mensaje propio se distingue con un
@@ -184,20 +183,6 @@
   transform: translate(0, -50%);
   transition-delay: 0s;
 }
-/* En las ventanas angostas de abajo no cabe al lado: va sobre el globo, en
-   su esquina de adentro. */
-.chat-ventana .chat-globo-acciones,
-.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones {
-  top: auto;
-  bottom: calc(100% - 6px);
-  left: 0;
-  right: auto;
-  transform: translateY(4px);
-}
-.chat-ventana .chat-grupo-msj[data-propio] .chat-globo-acciones { left: auto; right: 0; }
-.chat-ventana .chat-globo:hover .chat-globo-acciones,
-.chat-ventana .chat-globo:focus-within .chat-globo-acciones,
-.chat-ventana .chat-globo-acciones:has([aria-expanded="true"]) { transform: translateY(0); }
 .app-shell .app-main .chat-globo-acciones button,
 .chat-globo-acciones button {
   display: inline-grid;
@@ -525,10 +510,6 @@
 }
 .app-shell .app-main .chat-caja-barra button.chat-enviar:disabled,
 .chat-caja-barra .chat-enviar:disabled { background: transparent; color: var(--text-faint, var(--text-soft)); }
-/* En las ventanas de abajo y en el teléfono, los signos sin su nombre. */
-.chat-conv[data-compacta] .chat-signo span { display: none; }
-.chat-conv[data-compacta] .chat-signo { padding: 0 4px; }
-.chat-conv[data-compacta] .chat-sug-pie { display: none; }
 .chat-enviar { color: var(--primary); }
 .chat-respondiendo {
   display: grid;
@@ -596,67 +577,6 @@
 }
 .chat-atras svg { width: 24px; height: 24px; }
 
-/* — Ventanas abajo (pantalla ancha) — */
-.chat-dock {
-  position: fixed;
-  right: var(--space-4);
-  bottom: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-end;
-  gap: var(--space-3);
-  pointer-events: none;
-}
-.chat-dock > * { pointer-events: auto; }
-.chat-dock-lista,
-.chat-ventana {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  flex: none;
-  width: 20rem;
-  border: 1px solid var(--border);
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: var(--surface);
-  box-shadow: var(--shadow-popover);
-  overflow: hidden;
-}
-.chat-dock-lista { width: 18rem; }
-.chat-dock-lista[data-abierta] { height: min(30rem, calc(100dvh - 6rem)); }
-.chat-dock-lista[data-abierta] .chat-lista { padding: var(--space-2); }
-.chat-ventana { height: min(28rem, calc(100dvh - 6rem)); }
-.chat-ventana[data-plegada] { height: auto; width: 15rem; }
-.chat-barra {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 3rem;
-  padding: 0 var(--space-2) 0 0;
-  border-bottom: 1px solid var(--border);
-}
-.chat-dock-lista:not([data-abierta]) .chat-barra,
-.chat-ventana[data-plegada] .chat-barra { border-bottom: 0; }
-.chat-barra-titulo {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 var(--space-3);
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-/* El icono del proyecto lleva su propio color y tamaño (Gonzalo, 18 dic: el
-   birrete salía en verde de marca, no en el color del proyecto). */
-.chat-barra-titulo svg:not(.icono-proyecto *) { width: 18px; height: 18px; color: var(--primary); }
 .chat-accion {
   display: inline-grid;
   place-items: center;
@@ -673,13 +593,6 @@
 .chat-accion svg { display: block; width: 16px; height: 16px; }
 .chat-accion:hover { background: var(--surface-2); color: var(--text); }
 .chat-accion:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.chat-barra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-ventana-cuerpo { min-height: 0; }
-.chat-ventana-cuerpo[hidden] { display: none; }
-.chat-ventana .chat-mensajes { padding: var(--space-2) var(--space-3); }
-.chat-ventana .chat-grupo-msj { max-width: 92%; }
-.chat-ventana .chat-escribir { padding: var(--space-2); }
-
 /* — Celular: pantalla completa, como un chat de teléfono — */
 @media (max-width: 767px) {
   .chat-pagina { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }

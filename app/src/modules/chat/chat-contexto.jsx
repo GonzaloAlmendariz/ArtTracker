@@ -1,10 +1,9 @@
 // Estado compartido del chat: la lista de canales, una sola conexión en vivo
-// para toda la app y las ventanas abiertas abajo en la pantalla ancha. La
-// página del chat, las ventanas y el aviso del riel leen de aquí.
+// para toda la app. La página del chat y el aviso del riel leen de aquí.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  abrirVentana, cerrarVentana, conciliarMensajes, mensajeProvisional, mezclarMensajes, plegarVentana, quitarMensaje, recortarVentanas, totalNoLeidos, totalUrgentes,
+  conciliarMensajes, mensajeProvisional, mezclarMensajes, quitarMensaje, totalNoLeidos,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
@@ -13,35 +12,11 @@ import { alternarReaccion } from '../../lib/chat-reacciones.js';
 const CADA_MS = 5000;
 const ChatContexto = createContext(null);
 
-// Cuántas ventanas caben abajo: tres en escritorio ancho, dos en una
-// pantalla mediana, una en el iPad. En el celular no hay ventanas: el chat
-// ocupa toda la pantalla.
-export function ventanasQueCaben(ancho) {
-  if (ancho < 768) return 0;
-  if (ancho < 1180) return 1;
-  if (ancho < 1440) return 2;
-  return 3;
-}
-
-function useAncho() {
-  const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
-  useEffect(() => {
-    const medir = () => setAncho(window.innerWidth);
-    window.addEventListener('resize', medir);
-    return () => window.removeEventListener('resize', medir);
-  }, []);
-  return ancho;
-}
-
 export function ChatProvider({ children }) {
   const { chat } = useStore();
   const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [], avatares: {} });
   const [vivo, setVivo] = useState(false);
-  const [ventanas, setVentanas] = useState([]);
-  const [listaAbierta, setListaAbierta] = useState(false);
   const oyentes = useRef(new Set());
-  const ancho = useAncho();
-  const caben = ventanasQueCaben(ancho);
 
   const cargarEstado = useCallback(async () => {
     if (!chat) return;
@@ -68,27 +43,20 @@ export function ChatProvider({ children }) {
     return () => { clearInterval(reloj); cerrar?.(); };
   }, [chat, cargarEstado]);
 
-  useEffect(() => { setVentanas((v) => recortarVentanas(v, caben)); }, [caben]);
-
   const escuchar = useCallback((oyente) => {
     oyentes.current.add(oyente);
     return () => oyentes.current.delete(oyente);
   }, []);
 
   const valor = useMemo(() => ({
-    chat, estado, vivo, cargarEstado, escuchar, caben,
-    ventanas, listaAbierta, setListaAbierta,
-    abrir: (canal) => { setVentanas((v) => abrirVentana(v, canal, { maximo: caben })); },
-    plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
-    cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
+    chat, estado, vivo, cargarEstado, escuchar,
     guardarAvatar: async (rasgos) => {
       const r = await chat.avatar(rasgos);
       if (r.ok) await cargarEstado();
       return r;
     },
     noLeidos: totalNoLeidos(estado.canales),
-    urgentes: totalUrgentes(estado.canales),
-  }), [chat, estado, vivo, cargarEstado, escuchar, caben, ventanas, listaAbierta]);
+  }), [chat, estado, vivo, cargarEstado, escuchar]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
 }
@@ -103,6 +71,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   const [mensajes, setMensajes] = useState({ canal: null, lista: [], hayMas: false });
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [avisoBien, setAvisoBien] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!chat || !canal) return;
@@ -151,12 +120,14 @@ export function useConversacion(canal, { visible = true } = {}) {
         : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) {
+      setAvisoBien(false);
       setAviso(r.error);
       if (local) setMensajes((previo) => ({ ...previo, lista: quitarMensaje(previo.lista, local.id) }));
       return false;
     }
-    // El recordatorio quedó, pero algún correo no salió: se dice a quién.
+    // El recordatorio quedó: a qué hora sale su correo, o a quién no le salió.
     setAviso(r.avisoCorreo ?? null);
+    setAvisoBien(Boolean(r.correoEnHora));
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [r.mensaje], { deId: local?.id }) } : previo));
     if (!local) alEnviar?.();
     void ctx?.cargarEstado();
@@ -164,7 +135,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const responderEstado = async (preguntaId, opcion, nota) => {
     const r = await chat.responderEstado(canal, preguntaId, opcion, nota);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     void ctx?.cargarEstado();
@@ -172,14 +143,14 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const confirmar = async (mensajeId) => {
     const r = await chat.confirmar(mensajeId);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
   const guardarObservacion = async (mensajeId) => {
     const r = await chat.observacion(canal, mensajeId);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
@@ -203,7 +174,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const borrar = async (id) => {
     const r = await chat.borrar(id);
-    if (!r.ok) { setAviso(r.error); return; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return; }
     setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) }));
   };
   const masAntiguos = async () => {
@@ -217,6 +188,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
   };
 }

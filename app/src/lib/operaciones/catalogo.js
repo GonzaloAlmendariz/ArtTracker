@@ -788,15 +788,16 @@ const definiciones = [
     nombre: 'entregable.devolver',
     grupo: 'entregables',
     titulo: 'Devolver con observaciones',
-    descripcion: 'Cierra la ronda de revisión con observaciones (una por punto) y un plazo de corrección. Si el plan tiene un paso de revisión, le agrega la subsanación y la revisión siguiente.',
+    descripcion: 'Cierra la ronda de revisión con observaciones (una por punto) y un plazo de corrección. En cada observación, la primera línea es el enunciado y las siguientes, su detalle (opcional). El saludo o comentario general va en mensaje, no en la lista. Si el plan tiene un paso de revisión, le agrega la subsanación y la revisión siguiente.',
     esquema: objeto({
       proyectoId: ID, entregableId: ID,
-      observaciones: { type: 'array', minItems: 1, maxItems: 40, items: TEXTO(500) },
+      mensaje: TEXTO(4000, 'Saludo o comentario general que acompaña la lista (opcional).'),
+      observaciones: { type: 'array', minItems: 1, maxItems: 40, items: TEXTO(4500) },
       plazo: DIA,
     }, ['proyectoId', 'entregableId', 'observaciones']),
     construir: (a, d, ctx) => {
       entregable(d, a.proyectoId, a.entregableId);
-      return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
+      return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, mensaje: a.mensaje ?? '', observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
     resumen: (a, d) => `Devolver "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" con ${a.observaciones.length} observación(es)`,
   },

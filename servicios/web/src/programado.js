@@ -13,12 +13,17 @@
 //   4. El día de la fecha de un «/recordar», desde HORA_RECORDATORIO, lo
 //      vuelve a decir en el chat (una vez) y lo deja en Novedades de quien
 //      aún no confirmó.
+//   5. Envía los correos que esperaban su hora o que Gmail no aceptó
+//      (correos-programados.js).
 //   3. Deja la pregunta semanal (versión 2, tanda 12) en la bandeja de cada
 //      persona a quien se le pregunta, una vez por semana, cuando sale.
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { lecturaDeProyecto, modoDrive } from './drive.js';
 import { entornoDrive } from './drive-conexion.js';
+import { enviarPendientes } from './correos-programados.js';
+import { correoPendienteDeCoordinacion, correoPendienteDeEntrega } from './devoluciones.js';
+import { correoPendienteDeRecordatorio } from './chat.js';
 import { correoConfigurado, enviarCorreo } from './correo.js';
 import {
   bandejasDe, cambiarEstado, conLeidas, guardarNovedades, leerBandejas, leerEstado,
@@ -227,5 +232,16 @@ export async function tareaProgramada(env, opciones = {}) {
   try { resultado.correo = await mandarResumenes(env, datos, opciones); } catch (e) { console.error('Resumen diario:', e); }
   try { resultado.pregunta = await avisarPreguntaSemanal(env, datos, opciones); } catch (e) { console.error('Pregunta semanal:', e); }
   try { resultado.recordar = await recordarDelDia(env, datos, opciones); } catch (e) { console.error('Recordatorios del día:', e); }
+  try {
+    resultado.pendientes = await enviarPendientes(env, bucketDe(env), datos, {
+      ...opciones,
+      armar: {
+        devolucion: correoPendienteDeEntrega,
+        visto_bueno: correoPendienteDeEntrega,
+        entrega: correoPendienteDeCoordinacion,
+        recordatorio: (p, d) => correoPendienteDeRecordatorio(env, p, d),
+      },
+    });
+  } catch (e) { console.error('Correos pendientes:', e); }
   return resultado;
 }

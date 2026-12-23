@@ -316,7 +316,7 @@ export const GRUPOS_MI_DIA = Object.freeze([
   { id: 'atrasado', titulo: 'Atrasado' },
   { id: 'hoy', titulo: 'Hoy' },
   { id: 'curso', titulo: 'En curso' },
-  { id: 'semana', titulo: 'Esta semana' },
+  { id: 'semana', titulo: 'Próximos días' },
   { id: 'despues', titulo: 'Más adelante' },
 ]);
 

@@ -7,7 +7,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CampoMotivoCambio, { motivoValido } from '../../components/CampoMotivoCambio.jsx';
 
-export default function MotivoCambioDialog({ nombre, onClose, onGuardar }) {
+export default function MotivoCambioDialog({ nombre, textoCancelar = 'Deshacer el cambio', onClose, onGuardar }) {
   const [motivo, setMotivo] = useState('');
   const listo = motivoValido(motivo);
   return (
@@ -17,7 +17,7 @@ export default function MotivoCambioDialog({ nombre, onClose, onGuardar }) {
         <CampoMotivoCambio valor={motivo} onCambio={setMotivo} autoFocus />
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
-          <Button label="Deshacer el cambio" variant="ghost" onClick={onClose} />
+          <Button label={textoCancelar} variant="ghost" onClick={onClose} />
           <Button label="Guardar motivo" variant="primary" isDisabled={!listo} tooltip={listo ? undefined : 'Elige el motivo del cambio'} onClick={() => onGuardar(motivo)} />
         </div>
       </form>

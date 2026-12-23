@@ -5,7 +5,7 @@ import {
   IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconSecBitacora, IconTema,
 } from '../lib/icons.js';
 import {
-  atajosDelPanel, cambiarDeProyecto, cifrasDelPanel, herramientasDelPanel, proyectosDelPanel,
+  atajosDelPanel, cambiarDeProyecto, cifrasDelPanel, gruposFueraDeBarra, herramientasDelPanel, proyectosDelPanel,
 } from '../lib/barra-telefono.js';
 
 const ICONO_HERRAMIENTA = { personas: IconEquipo };
@@ -20,6 +20,7 @@ const ICONO_ATAJO = { nota: IconSecBitacora };
 // dibuja (CSS).
 export default function BarraSuperior({
   proyectos: objeto, esperas = 0, soloLectura = false, onBuscar, onAjustes, onPersonas, tema = 'light', onCambiarTema,
+  grupos = [], grupoActivoId = null, iconosGrupo = {},
 }) {
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
@@ -43,6 +44,7 @@ export default function BarraSuperior({
   const todos = objeto?.proyectos ?? [];
   const cifras = cifrasDelPanel({ proyectos: todos, esperas });
   const atajos = atajosDelPanel({ soloLectura });
+  const masGrupos = gruposFueraDeBarra(grupos, grupoActivoId);
   const publicacion = typeof __PUBLICACION__ === 'undefined' ? null : __PUBLICACION__;
 
   const filaProyecto = (p) => (
@@ -87,6 +89,19 @@ export default function BarraSuperior({
               </dl>
             </header>
             <nav className="panel-lateral-lista" aria-label="Más de ArtTracker">
+              {masGrupos.length > 0 && (
+                <section className="panel-lateral-grupo" aria-label="Más secciones">
+                  {masGrupos.map((g) => {
+                    const Icon = iconosGrupo[g.id];
+                    return (
+                      <button key={g.id} type="button" className={`panel-lateral-fila ${g.activo ? 'is-actual' : ''}`.trim()} aria-current={g.activo ? 'page' : undefined} onClick={cerrarY(() => navigate(g.to))}>
+                        <span className="panel-lateral-icono">{Icon && <Icon aria-hidden="true" />}</span>
+                        <span className="panel-lateral-texto"><strong>{g.titulo}</strong></span>
+                      </button>
+                    );
+                  })}
+                </section>
+              )}
               {(actual || otros.length > 0) && (
                 <section className="panel-lateral-grupo" aria-label="Proyectos">
                   {/* Como la C de escritorio: el abierto arriba y los demás en

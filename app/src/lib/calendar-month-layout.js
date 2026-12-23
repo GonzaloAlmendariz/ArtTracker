@@ -96,38 +96,30 @@ export function carrilesQueCaben({ altoFila, altoCabecera, altoCarril, altoMas, 
   return Math.max(1, Math.min(maximo, caben));
 }
 
-// Alto de cada semana del mes cuando la ventana es baja (1180×720): con filas
-// iguales cabía un solo carril y, bajo una barra de varios días, la celda solo
-// decía «+N más» aunque la semana anterior estuviera vacía. Si con filas
-// iguales caben menos de dos carriles, las semanas con más eventos reciben más
-// alto (peso 2 + carriles que piden, hasta 3) y las vacías se encogen.
+// Alto de cada semana del mes según lo que tiene. Con filas iguales, tres
+// semanas ya pasadas y vacías se llevaban media pantalla y la semana en curso
+// decía «+6 más» (22 dic). Ahora ninguna baja de lo que necesita mientras
+// alcance: el espacio sobrante iguala las más bajas y, si no alcanza, ceden
+// primero las más altas. Un mes tranquilo sigue con filas iguales.
 // Devuelve { pesos, carriles }: un peso fr y los carriles visibles por semana.
-export function altosDeSemanasMes({ demanda, altoTotal, altoCabecera, altoCarril, altoMas, altoMinimo = 0, maximo = 3 }) {
-  const semanas = demanda.length;
-  if (!semanas) return { pesos: [], carriles: [] };
-  const iguales = carrilesQueCaben({ altoFila: altoTotal / semanas, altoCabecera, altoCarril, altoMas, maximo });
-  const necesita = demanda.some((d) => d > iguales);
-  if (iguales >= 2 || !necesita) {
-    return { pesos: demanda.map(() => 1), carriles: demanda.map(() => iguales) };
-  }
-  const pesos = demanda.map((d) => 2 + Math.min(Math.max(d, 0), maximo));
-  const suma = pesos.reduce((a, b) => a + b, 0);
-  // Una fila nunca baja de su mínimo (el del tema y, si tiene eventos, la
-  // cabecera más un carril); lo que falte se descuenta del resto.
+export function altosDeSemanasMes({ demanda, altoTotal, altoCabecera, altoCarril, altoMas, altoMinimo = 0 }) {
+  if (!demanda.length) return { pesos: [], carriles: [] };
   const minimoBase = Number.isFinite(altoMinimo) ? altoMinimo : 0;
-  const minimos = demanda.map((d) => Math.max(minimoBase, d > 0 ? altoCabecera + altoCarril : 0));
-  let altos = pesos.map((peso) => (altoTotal * peso) / suma);
-  const bajos = altos.map((alto, i) => alto < minimos[i]);
-  if (bajos.some(Boolean)) {
-    const reservado = minimos.reduce((a, minimo, i) => (bajos[i] ? a + minimo : a), 0);
-    const sumaResto = pesos.reduce((a, peso, i) => (bajos[i] ? a : a + peso), 0);
-    altos = pesos.map((peso, i) => (bajos[i] ? minimos[i] : ((altoTotal - reservado) * peso) / sumaResto));
+  const pide = demanda.map((d) => Math.max(minimoBase, altoCabecera + d * altoCarril));
+  const piso = demanda.map((d, i) => Math.min(pide[i], Math.max(minimoBase, d > 0 ? altoCabecera + altoCarril : 0)));
+  const suma = (lista) => lista.reduce((a, b) => a + b, 0);
+  const alcanza = suma(pide) <= altoTotal;
+  const conNivel = (nivel) => pide.map((alto, i) => (alcanza ? Math.max(alto, nivel) : Math.max(piso[i], Math.min(alto, nivel))));
+  // El nivel que hace que las filas sumen justo el alto disponible.
+  let bajo = 0;
+  let alto = altoTotal;
+  for (let paso = 0; paso < 40; paso += 1) {
+    const medio = (bajo + alto) / 2;
+    if (suma(conNivel(medio)) > altoTotal) alto = medio; else bajo = medio;
   }
-  const carriles = altos.map((alto, i) => {
-    const caben = carrilesQueCaben({ altoFila: alto, altoCabecera, altoCarril, altoMas, maximo });
-    // Si la semana pide justo lo que cabe sin el «+N más», gana un carril.
-    const sinMas = carrilesQueCaben({ altoFila: alto, altoCabecera, altoCarril, altoMas: 0, maximo });
-    return demanda[i] <= sinMas ? Math.max(caben, Math.min(demanda[i], sinMas)) : caben;
-  });
-  return { pesos: altos.map((alto) => Math.round(alto * 100) / 100), carriles };
+  const altos = conNivel(bajo);
+  const carriles = altos.map((altoFila, i) => (altoFila >= altoCabecera + demanda[i] * altoCarril - 0.5
+    ? Math.max(1, demanda[i])
+    : carrilesQueCaben({ altoFila, altoCabecera, altoCarril, altoMas, maximo: demanda[i] })));
+  return { pesos: altos.map((valor) => Math.round(valor * 100) / 100), carriles };
 }

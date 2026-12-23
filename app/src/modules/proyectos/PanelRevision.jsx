@@ -9,14 +9,18 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
+import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
+import { observacionesDeRonda } from '../../lib/ciclo-a-la-vista.js';
+import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
+import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
 import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
 import { cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.js';
-import { IconCita, IconEditar, IconHecha, IconPendiente } from '../../lib/icons.js';
+import { IconCita, IconEditar, IconHecha } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import './panel-revision.css';
@@ -28,19 +32,22 @@ const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.
 
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
+  const avisarPorCorreo = useCorreoDeDevolucion();
+  const correoDeVistoBueno = useCorreoDeVistoBueno();
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const ciclo = cicloDe(entregable);
   const rondas = normalizarRondas(entregable.rondas);
   const verificar = observacionesAVerificar(entregable);
-  const [observaciones, setObservaciones] = useState(['']);
+  const [devolucion, setDevolucion] = useState(devolucionVacia);
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   // La llegada que estás corrigiendo (solo de rondas que registraste tú).
   const [llegada, setLlegada] = useState(null);
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };
   const nombre = entregable.nombre;
-  const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
+  const escritas = observacionesEscritas(devolucion.observaciones);
   const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
-  const pendientes = verificar && !verificar.soloLectura ? verificar.observaciones.filter((o) => o.estado === 'pendiente').length : 0;
+  const observado = verificar ? observacionesDeRonda(rondas[verificar.ronda - 1]) : null;
+  const pendientes = observado?.marcable ? observado.puntos.length - observado.resueltas : 0;
   const ultima = rondas.at(-1);
   const quien = (ronda) => (ronda.enviadoPor ? personaDe(ronda.enviadoPor)?.nombre ?? 'Alguien que ya no está en el equipo' : null);
   const aCargo = responsablesDeEntregable(entregable).map((id) => personaDe(id)?.nombre).filter(Boolean);
@@ -57,18 +64,23 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     setLlegada(null);
   };
 
-  const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos']) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID });
+  const accion = (cambio, mensaje, uniqueID, colecciones = ['proyectos'], alCerrar = {}) => aplicarConDeshacer({ toast, mutate, cambio, colecciones, mensaje, uniqueID, ...alCerrar });
   const empezar = () => mutate(mut.empezarRevision(ids));
-  const vistoBueno = () => accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros']);
+  const vistoBueno = () => {
+    const correo = correoDeVistoBueno({ ...ids, ronda: ciclo.ronda });
+    accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros'], { alDeshacer: correo.cancelar, alCerrar: correo.salir });
+  };
   const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
-  const marcar = (observacion) => mutate(mut.marcarObservacion({
-    ...ids, ronda: verificar.ronda, observacionId: observacion.id, estado: observacion.estado === 'resuelta' ? 'pendiente' : 'resuelta',
-  }));
-  const cancelarDevolucion = () => { onDevolviendo(false); setObservaciones(['']); };
+  // Un punto puede reunir varias observaciones guardadas: se marcan juntas.
+  const marcar = (punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => mut.marcarObservacion({
+    ...ids, ronda: verificar.ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta',
+  })(datos), d));
+  const cancelarDevolucion = () => { onDevolviendo(false); setDevolucion(devolucionVacia()); };
   const devolver = () => {
     if (!escritas.length || !plazo) return;
-    accion(devolverYAlargar({ ...ids, observaciones: escritas, plazo }),
+    accion(devolverYAlargar({ ...ids, mensaje: devolucion.mensaje, observaciones: escritas, plazo }),
       `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
+    avisarPorCorreo({ ...ids, ronda: ciclo.ronda });
     cancelarDevolucion();
   };
 
@@ -122,41 +134,13 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
           <EntregaRecibida producto={entregable.nombre} ronda={ultima} quien={quien(ultima)} plana />
         )}
 
-        {verificar && verificar.observaciones.length > 0 && (
+        {observado && observado.puntos.length > 0 && (
           <div className="revision-panel-observaciones">
             <h4 className="micro-label">
               {ciclo.fase === 'comentarios' ? 'Lo que debe corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
             </h4>
-            <ul>
-              {verificar.observaciones.map((observacion) => {
-                const resuelta = observacion.estado === 'resuelta';
-                const Icono = resuelta ? IconHecha : IconPendiente;
-                // Se marca cuando vuelve a tus manos; mientras el equipo corrige, se lee.
-                const marcable = !verificar.soloLectura && ciclo.fase !== 'comentarios';
-                // Tanda 7: el equipo marca lo que corrigió; tú lo confirmas aquí.
-                const atendida = !resuelta && observacion.atendidaEn
-                  ? `Corregida por ${personaDe?.(observacion.atendidaPor)?.nombre ?? 'el equipo'}`
-                  : null;
-                return (
-                  <li key={observacion.id} data-estado={observacion.estado}>
-                    {marcable ? (
-                      <button type="button" aria-pressed={resuelta} onClick={() => marcar(observacion)}
-                        aria-label={`${observacion.texto}: ${resuelta ? 'resuelta' : 'por verificar'}`}>
-                        <Icono aria-hidden="true" />
-                        <span>{observacion.texto}</span>
-                        <small>{resuelta ? 'Resuelta' : atendida ? `Por verificar, ${atendida}` : 'Por verificar'}</small>
-                      </button>
-                    ) : (
-                      <span className="revision-panel-observacion">
-                        <Icono aria-hidden="true" />
-                        <span>{observacion.texto}</span>
-                        {!verificar.soloLectura && <small>{resuelta ? 'Resuelta' : atendida ?? 'Pendiente'}</small>}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ObservacionesRonda observaciones={observado} nombreDe={(id) => personaDe?.(id)?.nombre ?? null}
+              onMarcar={observado.marcable && ciclo.fase !== 'comentarios' ? marcar : null} />
           </div>
         )}
 
@@ -171,8 +155,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             </header>
             <div className="devolucion-cuerpo">
               <div className="devolucion-observaciones">
-                <span className="micro-label">Observaciones</span>
-                <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
+                <EditorObservaciones value={devolucion} onChange={setDevolucion} autoFocus />
               </div>
               <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alargue} />
             </div>
@@ -198,7 +181,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
               </>
             )}
             {ciclo.fase === 'comentarios' && (
-              <Button label="Ya lo reenviaron" variant="secondary" size="sm" onClick={reenviado} />
+              <Button label={`Recibí la versión ${ciclo.ronda + 1} por otro medio`} variant="secondary" size="sm" onClick={reenviado} />
             )}
           </div>
         )}

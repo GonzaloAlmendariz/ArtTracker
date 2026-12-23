@@ -18,11 +18,12 @@ import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
-  IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
+  IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadCorreo, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
   IconActual, IconRecordatorio,
 } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { MarcaTono } from '../../components/Piezas.jsx';
 import './novedades.css';
 
 const ICONO = {
@@ -37,6 +38,7 @@ const ICONO = {
   mencion: IconNovedadMencion,
   pregunta: IconNovedadPregunta,
   recordatorio: IconRecordatorio,
+  correo: IconNovedadCorreo,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
@@ -172,23 +174,23 @@ export default function Novedades({ navegar }) {
                         onClick={() => ir(n)}
                         aria-label={`${n.leida ? '' : 'Sin leer: '}${n.texto}${n.proyecto ? `, ${n.proyecto}` : ''}`}
                       >
-                        <span className="novedad-icono" aria-hidden="true"><Icono /></span>
+                        <MarcaTono Icon={Icono} tamano="chica" proyecto={proyectoDe(n)} apagada={n.leida} />
                         <span className="novedad-cuerpo">
                           <span className="novedad-texto">{n.texto}</span>
-                          {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
                           <span className="novedad-pie">
                             {proyectoDe(n)
                               ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
                               : n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
-                            {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí
-                                solo la hora (17 dic; en el teléfono el pie bajaba a
-                                dos renglones). El día completo queda en el globo. */}
-                            <time className="tnum" dateTime={n.en} title={cuandoConHora(n.en, hoy)}>{horaDe(n.en)}</time>
+                            {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
                           </span>
                         </span>
+                        {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí solo
+                            la hora, siempre en la misma columna. El día completo
+                            queda en el globo. */}
+                        <time className="novedad-hora tnum" dateTime={n.en} title={cuandoConHora(n.en, hoy)}>{horaDe(n.en)}</time>
                         {/* Sin leer: el tono de la fila y un punto (18 dic); la palabra
                             «Nueva» repetida en cada fila competía con los títulos. */}
-                        {!n.leida && <span className="novedad-marca" title="Sin leer"><span className="sr-only">Nueva</span></span>}
+                        <span className="novedad-marca" data-leida={n.leida ? '' : undefined} title={n.leida ? undefined : 'Sin leer'}>{!n.leida && <span className="sr-only">Nueva</span>}</span>
                       </button>
                       {pideConfirmar && (n.confirmada
                         ? <span className="novedad-confirmada"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={n.confirmada}>{horaDe(n.confirmada)}</time></span>
