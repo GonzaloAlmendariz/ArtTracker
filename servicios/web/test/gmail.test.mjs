@@ -335,7 +335,7 @@ test('de noche, la devolución espera a las 8:00 del siguiente día de trabajo',
   const { conectar, devolver, g, vuelta, env } = await prepararDevolucion({ hora: '22:50' });
   await conectar();
   const r = await devolver();
-  assert.deepEqual([r.enviados, r.programados, r.faltan, r.cuando], [[], ['Ana Rojas'], [], 'mañana a las 8:00 a. m.']);
+  assert.deepEqual([r.enviados, r.programados, r.faltan, r.cuando], [[], ['Ana Rojas'], [], 'mañana a las 8:00\u00a0a.\u00a0m.']);
   await devolver(); // pedirlo otra vez no lo duplica
   assert.equal((await leerPendientes(env.DATOS)).length, 1);
   aLas('2026-12-23', '07:50');
@@ -355,7 +355,7 @@ test('si al llegar la hora ya no corresponde, el correo no sale', async () => {
   await conectar();
   await devolver();
   const r = await recordar();
-  assert.deepEqual([r.avisoCorreo, r.correoEnHora], ['El correo a Ana Rojas sale mañana a las 8:00 a. m.', true]);
+  assert.deepEqual([r.avisoCorreo, r.correoEnHora], ['El correo a Ana Rojas sale mañana a las 8:00\u00a0a.\u00a0m.', true]);
   const { token } = await crearEnlace(env.DATOS, { nombre: 'Ana', correo: 'ana@ejemplo.com', personaId: 'r1' });
   assert.equal((await pedir('/api/chat/confirmar', { metodo: 'POST', cookie: await entrar(token), cuerpo: { mensajeId: r.mensaje.id } })).status, 200);
   const d = devuelta({ estado: 'en_revision' });

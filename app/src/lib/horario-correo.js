@@ -40,5 +40,5 @@ export function cuandoSale(salida, ahora) {
   const cual = dia === diaEnLima(ahora) ? 'hoy'
     : dia === diaEnLima(ahora + DIA) ? 'mañana'
       : `el ${DIAS_LARGOS[new Date(`${dia}T12:00:00Z`).getUTCDay()]} ${fechaLlana(dia)}`;
-  return `${cual} a las 8:00 a. m.`;
+  return `${cual} a las 8:00\u00a0a.\u00a0m.`; // con espacios que no se cortan al final del renglón
 }
