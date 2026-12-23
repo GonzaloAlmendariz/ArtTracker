@@ -4,6 +4,7 @@
 import { textoPlano } from '../bitacora-format.js';
 import { lineasDeDecision } from '../decisiones.js';
 import { rangoMicro } from '../domain.js';
+import { conComillasRectas } from '../motivo-cambio.js';
 import { sesionesDeEstatus } from '../reuniones.js';
 import { equipoDeLaReunion, proyectosDelRecorrido } from '../reunion-estatus.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
@@ -62,7 +63,7 @@ export function planEntonces(data, proyectoId, sesion, { sin = null } = {}) {
         if (ahoraMismo.has(c.campo)) continue;
         if (enCurso(h)) { ahoraMismo.add(c.campo); alEmpezar[c.campo] = c.de; if (!vistos.has(c.campo)) antes[c.campo] = c.de; continue; }
         if (!vistos.has(c.campo)) { vistos.add(c.campo); antes[c.campo] = c.de; }
-        if (h.motivo && ['fin', 'fecha', 'inicio'].includes(c.campo)) motivo = h.motivo;
+        if (h.motivo && ['fin', 'fecha', 'inicio'].includes(c.campo)) motivo = conComillasRectas(h.motivo);
       }
     }
     if (!vistos.size) return;

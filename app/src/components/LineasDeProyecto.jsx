@@ -1,7 +1,7 @@
 // Lo que se cuenta de un proyecto, en líneas: lo que pasó, lo que viene, lo que
 // falta conversar y lo que se acordó. Es la misma lectura en la reunión semanal
 // (una fila por proyecto), en su recorrido y en el reporte del día.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
 import { IconCerrar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
@@ -94,9 +94,46 @@ export function LineaDePunto({ p, porId, alQuitar = null }) {
   );
 }
 
-// `aLaVista`: cuántas líneas se ven antes de "N más".
-export function GrupoDeLineas({ titulo, Titulo = 'h4', vacio = null, items, dibujar, aLaVista = 6, children = null }) {
+// La lista entera en un alto fijo: lo que no cabe se desliza por dentro y no
+// empuja lo de abajo (dueño, 23 dic). El borde se desvanece hacia donde hay más.
+function ListaQueDesliza({ titulo, children }) {
+  const lista = useRef(null);
+  const [hayMas, setHayMas] = useState({ arriba: false, abajo: false });
+  useLayoutEffect(() => {
+    const el = lista.current;
+    const medir = () => {
+      const arriba = el.scrollTop > 1;
+      const abajo = el.scrollHeight - el.clientHeight - el.scrollTop > 1;
+      setHayMas((h) => (h.arriba === arriba && h.abajo === abajo ? h : { arriba, abajo }));
+    };
+    medir();
+    const mira = new ResizeObserver(medir);
+    mira.observe(el);
+    for (const linea of el.children) mira.observe(linea);
+    el.addEventListener('scroll', medir, { passive: true });
+    return () => { mira.disconnect(); el.removeEventListener('scroll', medir); };
+  }, [children]);
+  // Safari no lleva el foco a lo que se desliza si no se le dice.
+  const desliza = hayMas.arriba || hayMas.abajo;
+  return (
+    <ul ref={lista} className="lin-desliza" data-arriba={hayMas.arriba || undefined} data-abajo={hayMas.abajo || undefined}
+      tabIndex={desliza ? 0 : undefined} aria-label={desliza ? titulo : undefined}>{children}</ul>
+  );
+}
+
+// `aLaVista`: cuántas líneas se ven antes de "N más". `desliza`: todas, en una
+// lista que se desliza por dentro.
+export function GrupoDeLineas({ titulo, Titulo = 'h4', vacio = null, items, dibujar, aLaVista = 6, desliza = null, children = null }) {
   const [todo, setTodo] = useState(false);
+  if (desliza && items.length) {
+    return (
+      <div className="lin-grupo">
+        {titulo && <Titulo>{titulo}</Titulo>}
+        <ListaQueDesliza titulo={desliza}>{items.map(dibujar)}</ListaQueDesliza>
+        {children}
+      </div>
+    );
+  }
   // Esconder una sola línea ocupa lo mismo que mostrarla.
   const corta = items.length > aLaVista + 1 && !todo;
   const visibles = corta ? items.slice(0, aLaVista) : items;

@@ -260,6 +260,8 @@ fluido y elegante»). Se siente así por cinco cosas, y cada una tiene su pieza 
 | Lo que falta tiene su lugar | `Hueco` | Botón punteado: "Responsable", "Fecha" |
 | Lo tocado se une con su color | clase `fila-tinte` | Lista donde se elige una fila: el tinte la recorre con `aria-pressed`, `aria-selected`, `aria-current` o `data-elegida` |
 
+- Una lista larga dentro de una tarjeta se desliza por dentro (`GrupoDeLineas` con
+  `desliza`): abrir más no empuja lo que está debajo.
 - Un icono de opción, de ajuste o de pantalla vacía va en `MarcaTono`.
 - Un bloque que aparece se arma con la clase `se-arma`: sus hijos suben uno tras
   otro. Solo al abrir, no al filtrar.
