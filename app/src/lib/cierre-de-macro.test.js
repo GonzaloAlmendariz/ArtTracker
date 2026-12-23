@@ -31,6 +31,16 @@ test('visto bueno y envío: la macro se cierra sola al entregar el producto', ()
   assert.equal(estadoMacro(updSub('p1', 'entregables', 'e1', { estado: 'pendiente' })(entregado)), 'en_curso');
 });
 
+test('un producto sin versiones, al indicar que se envió, cierra su paso y la macro', () => {
+  const d = base({
+    entregables: [{ id: 'e1', nombre: 'Base', fecha: '2099-12-30', estado: 'pendiente', microId: 'a' }],
+    micros: [{ id: 'a', nombre: 'Envío' }],
+  });
+  const entregado = updSub('p1', 'entregables', 'e1', { estado: 'entregado' })(d);
+  assert.equal(entregado.micros[0].estado, 'hecha');
+  assert.equal(estadoMacro(entregado), 'hecha');
+});
+
 test('la última micro hecha cierra la macro, y reabrirla la vuelve a abrir', () => {
   const d = base({ micros: [{ id: 'a', nombre: 'Uno', estado: 'hecha' }, { id: 'b', nombre: 'Dos' }] });
   const hecha = confirmarActividadRealizada({ kind: 'micro', id: 'b', ejecutor: 'pulso', responsableIds: ['yo'], confirmadoEn: '2026-12-23T12:00:00.000Z' })(d);

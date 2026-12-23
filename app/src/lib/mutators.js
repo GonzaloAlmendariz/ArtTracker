@@ -1228,7 +1228,13 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   };
   // Con el producto entregado, su envío y lo que faltaba antes quedan hechos.
   // Si se reabre, el envío de coordinación vuelve a estar en curso.
-  if (!cambiaEstadoEntregable || !limpioFinal.rondas?.length) return siguiente;
+  // Quien indica que ya se envió cierra también el paso que lo lleva, aunque
+  // el producto no haya pasado por versiones (dueño, 23 dic).
+  if (!cambiaEstadoEntregable) return siguiente;
+  if (!limpioFinal.rondas?.length) {
+    const lleva = patch.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
+    return lleva && lleva.estado !== 'hecha' ? updMicro(lleva.id, { estado: 'hecha' })(siguiente) : siguiente;
+  }
   if (patch.estado === 'entregado') return avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
   const envio = actual.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
   return envio?.estado === 'hecha' && !esDeQuienElabora(envio, pasosDelProducto(d, pid, limpioFinal), limpioFinal) ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;

@@ -96,6 +96,8 @@ test('un producto aprobado y sin enviar sale una sola vez en Hoy, no también co
     responsables: [{ id: 'ana', nombre: 'Ana' }, { id: 'yo', nombre: 'Yo' }], eventos: [],
   };
   assert.deepEqual(urgenciasDeHoy(data, hoy).grupos.atrasado.map((i) => i.titulo), ['Base limpia']);
+  // Quien lo hizo ya terminó: lo que falta es de quien lo envía.
+  assert.deepEqual(urgenciasDeHoy(data, hoy).grupos.atrasado[0].responsableIds, ['yo']);
   // Sin nada abierto a la vista, la macro vencida sí se dice.
   const sola = { ...data, proyectos: [proyecto([])], micros: [] };
   assert.deepEqual(urgenciasDeHoy(sola, hoy).grupos.atrasado.map((i) => i.titulo), ['Primer producto']);

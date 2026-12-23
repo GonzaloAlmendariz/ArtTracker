@@ -2,9 +2,9 @@
 // solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro, responsablesDeEntregable } from './domain.js';
+import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { bandejaRevision, cicloDe, diaEnFrase } from './revision.js';
-import { pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
+import { esDeQuienElabora, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 import { esperandoConformidad } from './operaciones/consultas.js';
@@ -93,6 +93,16 @@ function enQueVa(entregable, hoy) {
   return ciclo.fase === 'visto_bueno' ? 'con visto bueno, falta enviarlo' : null;
 }
 
+// De quién es lo que falta. Con visto bueno, quien lo hizo ya terminó (dueño,
+// 23 dic): queda enviarlo, que es del responsable de ese paso o de coordinación.
+function quienLoTiene(data, { proyecto, entregable }) {
+  if (cicloDe(entregable).fase !== 'visto_bueno') return responsablesDeEntregable(entregable);
+  const pasos = pasosDelProducto(data, proyecto.id, entregable);
+  const envio = pasos.find((mi) => mi.id === entregable.microId);
+  if (envio && !esDeQuienElabora(envio, pasos, entregable)) return responsablesDeActividad(envio);
+  return [data?.ajustes?.miResponsableId].filter(Boolean);
+}
+
 // «Hace 12 días»: en Hoy, bajo el título «Atrasado», no hace falta decir más.
 const haceDias = (dias) => `Hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
 
@@ -165,13 +175,13 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   for (const item of entregasDeLaSemana(data, hoy)) {
     if (item.fecha <= hoy) {
       productoALaVista(item.entregable);
-      // Con versiones enviadas, «Entregado» también cierra el paso que lo lleva.
-      if (item.entregable.microId && item.entregable.rondas?.length) yaALaVista.add(`micro:${item.entregable.microId}`);
+      // «Entregado» también cierra el paso que lo lleva.
+      if (item.entregable.microId) yaALaVista.add(`micro:${item.entregable.microId}`);
     }
     poner(grupoPorFecha(item.fecha, hoy, limite), {
       clave: `entregable:${item.id}`, tipo: 'entregable', proyectoId: item.proyecto.id,
       titulo: item.nombre, detalle: enQueVa(item.entregable, hoy), fecha: item.fecha,
-      responsableIds: responsablesDeEntregable(item.entregable),
+      responsableIds: quienLoTiene(data, item),
       aviso: item.vencida ? `Atrasada ${-item.dias} ${-item.dias === 1 ? 'día' : 'días'}` : null,
       avisoCorto: item.vencida ? haceDias(-item.dias) : null,
       tono: item.vencida ? 'vencido' : null,
