@@ -11,6 +11,8 @@ export default function ConfirmActionDialog({
   eyebrow = 'Revisión antes de confirmar',
   tone = 'default',
   details = [],
+  // Alternativas con consecuencias distintas: { nombre, valor, lista: [{ id, titulo, detalle }], alCambiar }.
+  opciones = null,
   note,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
@@ -51,6 +53,16 @@ export default function ConfirmActionDialog({
           <dl className="confirm-action-details">
             {details.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
           </dl>
+        )}
+        {opciones && (
+          <fieldset className="confirm-action-opciones" aria-label={opciones.nombre}>
+            {opciones.lista.map((o) => (
+              <label key={o.id} data-elegida={opciones.valor === o.id || undefined}>
+                <input type="radio" name={`${descriptionId}-opcion`} checked={opciones.valor === o.id} onChange={() => opciones.alCambiar(o.id)} />
+                <span><b>{o.titulo}</b>{o.detalle && <small>{o.detalle}</small>}</span>
+              </label>
+            ))}
+          </fieldset>
         )}
         {note && <p className="confirm-action-note">{note}</p>}
         <div className="dialog-actions">

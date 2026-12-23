@@ -6,7 +6,9 @@ import {
   ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
   macroAceptaEntregables, entregableRequiereReasignacion,
   diasLaborables, feriadosSet, esFeriado, feriadoDe,
+  fechasDeEvento,
 } from './domain.js';
+import { omitirFechaDeEvento, updEvento } from './mutators.js';
 
 const idsUnicos = (lista) => new Set(lista.map((item) => item.id)).size === lista.length;
 
@@ -466,4 +468,17 @@ test('fmtCorto y fmtLargo no rompen sin fecha', async () => {
   assert.equal(fmtLargo(undefined), '');
   assert.equal(fmtCorto(''), '');
   assert.equal(fmtCorto('2027-02-05'), '5 feb');
+});
+
+test('eliminar una fecha de un evento que se repite deja las demás', () => {
+  const evento = { id: 'ev', titulo: 'Estatus', fecha: '2026-12-14', recurrencia: 'semanal', recurrenciaHasta: '2027-01-04' };
+  const base = { proyectos: [], eventos: [evento] };
+  const sinUna = omitirFechaDeEvento('ev', '2026-12-28')(base);
+  assert.deepEqual(fechasDeEvento(sinUna.eventos[0]), ['2026-12-14', '2026-12-21', '2027-01-04']);
+  assert.equal(omitirFechaDeEvento('ev', '2026-12-29')(base), base);
+  // Mover la serie corre también la fecha eliminada.
+  const movida = updEvento('ev', { ...sinUna.eventos[0], fecha: '2026-12-15', recurrenciaHasta: '2027-01-05' })(sinUna);
+  assert.deepEqual(fechasDeEvento(movida.eventos[0]), ['2026-12-15', '2026-12-22', '2027-01-05']);
+  const ninguna = fechasDeEvento(evento).reduce((d, fecha) => omitirFechaDeEvento('ev', fecha)(d), base);
+  assert.deepEqual(ninguna.eventos, []);
 });

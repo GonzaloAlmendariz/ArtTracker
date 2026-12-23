@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -1347,6 +1347,21 @@ const definiciones = [
       return mut.delEvento(a.id);
     },
     resumen: (a, d) => `Eliminar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}"`,
+  },
+  {
+    nombre: 'evento.omitir_fecha',
+    grupo: 'agenda',
+    titulo: 'Eliminar una fecha de un evento que se repite',
+    descripcion: 'Quita una sola fecha de un evento que se repite; las demás quedan igual. Solo desde la interfaz.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ id: ID, fecha: DIA }, ['id', 'fecha']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (!fechasDeEvento(evento).includes(a.fecha)) falla(`El evento no tiene la fecha ${a.fecha}`, 'no_encontrado');
+      return mut.omitirFechaDeEvento(a.id, a.fecha);
+    },
+    resumen: (a, d) => `Eliminar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}" del ${a.fecha}`,
   },
   {
     nombre: 'entregable.eliminar',

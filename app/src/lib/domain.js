@@ -953,6 +953,7 @@ export function responsableIdsOperativosProyecto(proyecto) {
 
 // Expande una serie editable sin duplicarla en persistencia. El tope evita que
 // un dato importado con una fecha extrema bloquee el render o una exportación.
+// `fechasOmitidas`: las que se eliminaron por separado.
 export function fechasDeEvento(evento, limite = 120) {
   if (!evento?.fecha) return [];
   const recurrencia = RECURRENCIAS_EVENTO.includes(evento.recurrencia)
@@ -960,6 +961,7 @@ export function fechasDeEvento(evento, limite = 120) {
   const hasta = evento.recurrenciaHasta || evento.fecha;
   const fechas = [evento.fecha];
   if (recurrencia === 'ninguna' || hasta <= evento.fecha) return fechas;
+  const omitidas = new Set(lista(evento.fechasOmitidas));
 
   const origen = parseISO(evento.fecha);
   for (let i = 1; i < limite; i += 1) {
@@ -974,7 +976,7 @@ export function fechasDeEvento(evento, limite = 120) {
     if (siguiente > hasta) break;
     fechas.push(siguiente);
   }
-  return fechas;
+  return omitidas.size ? fechas.filter((fecha) => !omitidas.has(fecha)) : fechas;
 }
 
 // Un entregable vinculado es el resultado de una macro: conserva su estado
