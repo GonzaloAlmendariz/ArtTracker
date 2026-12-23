@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { columnaDe, esDeEstaSemana, resumenCarga, semanasDePersona } from './equipo-semanas.js';
+import { columnaDe, esDeEstaSemana, funcionesDePersona, proximaEntregaDe, resumenCarga, semanasDePersona } from './equipo-semanas.js';
 
 const hoy = '2026-12-23'; // miércoles; la semana empieza el 21
 const data = {
@@ -53,4 +53,17 @@ test('las cifras de la semana cuentan una vez lo compartido', () => {
 test('lo enviado a revisión no cuenta como atraso', () => {
   const d = { feriados: [], macros: [], micros: [], proyectos: [{ id: 'p', nombre: 'P', estado: 'en_curso', entregables: [{ id: 'e', nombre: 'Base', fecha: '2026-12-21', estado: 'en_revision', responsableIds: ['u1'] }] }] };
   assert.equal(semanasDePersona(d, 'u1', { hoy }).atrasadas, 0);
+});
+
+test('la próxima entrega salta la vencida y llega más allá de las cuatro semanas', () => {
+  assert.equal(proximaEntregaDe(data, 'u1', hoy).id, 'e1');
+  assert.equal(proximaEntregaDe(data, 'u1', '2026-12-31'), null);
+  const lejos = { ...data, proyectos: [{ ...data.proyectos[0], entregables: [{ id: 'e9', nombre: 'Final', fecha: '2027-03-30', responsableIds: ['u1'] }] }] };
+  assert.equal(proximaEntregaDe(lejos, 'u1', hoy).id, 'e9');
+});
+
+test('las funciones de una persona, solo de proyectos en marcha y sin repetir', () => {
+  const con = { ...data, proyectos: data.proyectos.map((p) => ({ ...p, asignaciones: [{ responsableId: 'u1', responsabilidad: 'ejecuta' }, { responsableId: 'u1', responsabilidad: 'ejecuta' }, { responsableId: 'u2', responsabilidad: 'coordina' }] })) };
+  assert.deepEqual(funcionesDePersona(con, 'u1').map((f) => [f.proyecto.id, f.funciones]), [['p1', ['ejecuta']], ['p2', ['ejecuta']]]);
+  assert.deepEqual(funcionesDePersona(data, 'u1'), []);
 });

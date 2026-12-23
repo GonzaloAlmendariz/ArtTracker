@@ -29,6 +29,8 @@ export const rutaProducto = (proyectoId, entregableId) =>
   `/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`;
 export const rutaActividad = (proyectoId, kind, id) =>
   `/proyectos/${encodeURIComponent(proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${kind}:${id}`)}`;
+// La ficha de una persona, en Equipo › Personas.
+export const rutaPersona = (id) => `/equipo/integrantes?persona=${encodeURIComponent(id)}`;
 
 const contarDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

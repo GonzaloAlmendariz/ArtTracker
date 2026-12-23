@@ -122,7 +122,7 @@
 .ritmo-pila span[data-serie="actividades"],
 .ritmo-leyenda i[data-serie="actividades"] { background: var(--data-bright); }
 .ritmo-leyenda i[data-serie="versiones"] { background: var(--data-primary); }
-.ritmo-etiqueta { font-size: var(--text-micro); color: var(--text-soft); white-space: nowrap; }
+.ritmo-etiqueta { min-height: 1.5em; font-size: var(--text-micro); color: var(--text-soft); white-space: nowrap; }
 .ritmo-col[data-actual] .ritmo-etiqueta { color: var(--text); font-weight: 600; }
 
 /* Carga del equipo: persona por semana, tono por cuánto ocupa. */
