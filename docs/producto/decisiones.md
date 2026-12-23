@@ -236,6 +236,13 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Equipo se rehace entero: Personas, Carga y Funciones. En Personas (criterio de Claude), una tarjeta por persona con su semana, su próxima entrega y sus proyectos; tocarla abre su ficha dentro de Equipo, que reemplaza al "Espacio de" que veía coordinación | 23 dic 2026 | «Todo equipo merece varias sesiones profundas de mejorar visual y revamp completo» |
 | Las funciones de cada proyecto intervienen en el plan: al crear una actividad se propone a quien tiene la función que dice su nombre (se cambia con un toque), y al cambiar de persona una función se pregunta si sus pendientes pasan a quien entra | 23 dic 2026 | «siento que de momento es eso, solo información»; eligió «Proponer y pasar el trabajo» en la tarjeta |
 | Los textos de toda la app siguen el criterio de redacción del dueño: rótulos que nombran, términos del oficio, sin explicar lo evidente y una oración por idea. Los nombres que él ya eligió se conservan ("Mi día", "Lo que viene", "Semana pasada", "Cómo van"), y en Por revisar se sigue diciendo "ronda" y "subsanada". Las palabras elegidas en cada caso son criterio de Claude | 23 dic 2026 | «Tasa toda la all por el critorios de redaccion» |
+| Lo que se guarda sin conexión queda en el equipo, dice "Pendiente de envío" y se envía solo al volver la conexión | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un atraso dicho otra vez para lo mismo se pregunta antes de mover el plan de nuevo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Lo escrito en una reunión o un reporte no sale en el chat del equipo: sale solo la fecha, el encargo o la persona que cambió | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Al eliminar un evento que se repite se elige entre esa fecha y todas; por defecto, solo esa | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Cargar otra vez el Excel conserva lo cambiado en ArtTracker y muestra cada cambio, con la opción de usar la del Excel | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un mensaje del chat que no sale se queda en su lugar como "No enviado", con "Reintentar" y "Borrar" | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| "Publicar cronograma" y "Exportar PDF" se retiran. Queda "Descargar PDF", una hoja por proyecto, para el equipo o para el cliente; la del cliente no lleva responsables, atrasos ni lo interno | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

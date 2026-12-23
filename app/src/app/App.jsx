@@ -942,9 +942,8 @@ function Shell({ tema, onCambiarTema }) {
             <Route path="/calendario/:seccion" element={<CalendarioRoute />} />
             {/* Las notas son de coordinación: lo que el equipo escribiera aquí no
                 se guardaría en ninguna parte. */}
-            {vistaDelEquipo && <Route path="/gestion-area/*" element={<Navigate to="/panorama/hoy" replace />} />}
-            <Route path="/gestion-area" element={<RedirectConContexto to="/gestion-area/bitacora" />} />
-            <Route path="/gestion-area/:seccion" element={<GestionAreaRoute />} />
+            <Route path="/gestion-area" element={<RedirectConContexto to={vistaDelEquipo ? '/panorama/hoy' : '/gestion-area/bitacora'} />} />
+            <Route path="/gestion-area/:seccion" element={vistaDelEquipo ? <Navigate to="/panorama/hoy" replace /> : <GestionAreaRoute />} />
             {IS_DEVELOPMENT && KitVisual && <Route path="/kit" element={<KitVisual />} />}
             {IS_DEVELOPMENT && PrototipoBloques && <Route path="/prototipo-bloques" element={<PrototipoBloques />} />}
             <Route path="*" element={<RedirectLegacy />} />
