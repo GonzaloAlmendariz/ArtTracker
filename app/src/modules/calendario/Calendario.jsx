@@ -343,7 +343,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, recie
       {evento.horaInicio && <time className="tnum">{evento.horaInicio}</time>}
       {/* La micro primero (es lo que distingue en una celda angosta) y luego
           de qué macro es, más suave: «Entrega final · Tablas de Acreditación». */}
-      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && !(compacto && evento.titulo.length > 20) && <span className="cal-event-macro">, {evento.macroNombre}</span>}</span>
+      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}{evento.macroNombre && !(compacto && evento.titulo.length > 18) && <span className="cal-event-macro">, {evento.macroNombre}</span>}</span>
       {evento.quienes?.length > 0 && <QuienEnPildora evento={evento} />}
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
