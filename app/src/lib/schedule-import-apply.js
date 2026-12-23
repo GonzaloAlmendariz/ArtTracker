@@ -94,15 +94,23 @@ function importedPhases(activities) {
   });
 }
 
-function applyPhases(project, phasePlans, mode, importId) {
+// `quedan`: las macros que el Excel no trae y siguen en su fase.
+function applyPhases(project, phasePlans, mode, importId, quedan = []) {
   const stages = mode === 'integrate' ? [...(project.etapas ?? [])] : [];
   const ids = new Map();
   for (const phase of phasePlans) {
     const existing = stages.find((item) => normalizarTexto(item.nombre) === normalizarTexto(phase.name));
     if (existing) {
-      existing.inicio = phase.inicio;
-      existing.fin = phase.fin;
-      existing.importSource = { importId, inferred: phase.inferred };
+      // Una fase marcada en ArtTracker no se acorta, y ninguna deja fuera lo que ya tiene.
+      const suyas = quedan.filter((macro) => macro.etapaId === existing.id && macro.inicio && macro.fin);
+      const propia = !existing.importSource && existing.inicio && existing.fin ? [existing] : [];
+      const rangos = [phase, ...suyas, ...propia];
+      stages[stages.indexOf(existing)] = {
+        ...existing,
+        inicio: rangos.map((x) => x.inicio).sort()[0],
+        fin: rangos.map((x) => x.fin).sort().at(-1),
+        ...(existing.importSource ? { importSource: { importId, inferred: phase.inferred } } : {}),
+      };
       ids.set(phase.name, existing.id);
       continue;
     }
@@ -202,7 +210,6 @@ export function aplicarImportacionCronograma(data, {
     ? captureCurrentSchedule(data, project, appliedAt)
     : null;
   const phases = importedPhases(activities);
-  const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId);
   const comparisonByKey = new Map(comparison.items.map((item) => [item.key, item]));
   const existingMacros = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
   // Filas que entraron como micro en una importación anterior (L5).
@@ -211,6 +218,7 @@ export function aplicarImportacionCronograma(data, {
   const untouchedProjectMacros = mode === 'integrate'
     ? existingMacros.filter((item) => !comparison.items.some((candidate) => candidate.existingId === item.id))
     : [];
+  const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId, untouchedProjectMacros);
   const sourceBase = {
     importId,
     fileName: plan.fileName,

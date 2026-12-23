@@ -224,6 +224,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       return [];
     }
   }, [data, projectId, reviewedPlan, existingCount, elecciones]);
+  // Un Excel que termina antes no adelanta solo la fecha final del proyecto.
+  const terminaAntes = existingCount > 0 && Boolean(project?.deadline && finImportado && finImportado < project.deadline);
+  useEffect(() => { setUpdateDeadline(!terminaAntes); }, [terminaAntes, projectId]);
   const [cerrarDesaparecidas, setCerrarDesaparecidas] = useState(false);
 
   const apply = () => {
@@ -373,7 +376,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         )}
         <section className="schedule-options">
           {/* Opciones de sí o no: interruptores, no casillas. */}
-          <div><Switch label="Actualizar la fecha final del proyecto" description="Usará el último día confirmado del cronograma." value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
+          <div><Switch label="Actualizar la fecha final del proyecto" description={project.deadline && finImportado && project.deadline !== finImportado ? `Pasa del ${fmtLargo(project.deadline)} al ${fmtLargo(finImportado)}.` : 'Usará el último día confirmado del cronograma.'} value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
           <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan aprobado guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
           {feriadosPropuestos.nuevos.length > 0 && <div><Switch
             label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
