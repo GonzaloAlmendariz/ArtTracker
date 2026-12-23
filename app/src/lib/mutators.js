@@ -68,6 +68,11 @@ const metaHistorial = (d) => ({ autorId: autorSesion || (typeof d.ajustes?.miRes
 const conHistorial = (d, siguiente, coleccion, id, nota = {}) => registrarEnColeccion(d, siguiente, coleccion, id, { ...metaHistorial(d), ...nota });
 // Lo mismo, y la macro acompaña a su micro: al terminar la última se cierra
 // sola, y si una se vuelve a abrir, vuelve a estar en curso.
+const cerrarMacroSinPendientes = (d, macroId) => {
+  const macro = macroId ? d.macros.find((m) => m.id === macroId) : null;
+  if (!macro || !macroSinNadaPendiente(d, macroId) || pideConfirmarInicio(d, macro)) return d;
+  return conHistorial(d, { ...d, macros: patchList(d.macros, macroId, { estado: 'hecha' }) }, 'macros', macroId);
+};
 const conHistorialYMacro = (d, siguiente, coleccion, id, nota = {}) => {
   const x = conHistorial(d, siguiente, coleccion, id, nota);
   if (coleccion !== 'micros') return x;
@@ -75,11 +80,9 @@ const conHistorialYMacro = (d, siguiente, coleccion, id, nota = {}) => {
   const ahora = x.micros.find((mi) => mi.id === id);
   if (!ahora?.macroId || antes?.estado === ahora.estado) return x;
   const macro = x.macros.find((m) => m.id === ahora.macroId);
-  const estado = ahora.estado === 'hecha'
-    ? (macroSinNadaPendiente(x, ahora.macroId) ? 'hecha' : null)
-    : (antes?.estado === 'hecha' && macro?.estado === 'hecha' && !macro.noAplica ? 'en_curso' : null);
-  if (!estado || (estado === 'hecha' && pideConfirmarInicio(x, macro))) return x;
-  return conHistorial(x, { ...x, macros: patchList(x.macros, macro.id, estado === 'hecha' ? { estado } : { estado, realizacion: null }) }, 'macros', macro.id);
+  if (ahora.estado === 'hecha') return cerrarMacroSinPendientes(x, ahora.macroId);
+  if (antes?.estado !== 'hecha' || macro?.estado !== 'hecha' || macro.noAplica) return x;
+  return conHistorial(x, { ...x, macros: patchList(x.macros, macro.id, { estado: 'en_curso', realizacion: null }) }, 'macros', macro.id);
 };
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
@@ -1233,9 +1236,15 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   if (!cambiaEstadoEntregable) return siguiente;
   if (!limpioFinal.rondas?.length) {
     const lleva = patch.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
-    return lleva && lleva.estado !== 'hecha' ? updMicro(lleva.id, { estado: 'hecha' })(siguiente) : siguiente;
+    if (!lleva) return siguiente;
+    return lleva.estado === 'hecha' ? cerrarMacroSinPendientes(siguiente, lleva.macroId) : updMicro(lleva.id, { estado: 'hecha' })(siguiente);
   }
-  if (patch.estado === 'entregado') return avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
+  if (patch.estado === 'entregado') {
+    // Si su paso ya había quedado hecho con el visto bueno, lo que cierra la
+    // macro es esta entrega.
+    const entregado = avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
+    return cerrarMacroSinPendientes(entregado, entregado.micros.find((mi) => mi.id === limpioFinal.microId)?.macroId);
+  }
   const envio = actual.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
   return envio?.estado === 'hecha' && !esDeQuienElabora(envio, pasosDelProducto(d, pid, limpioFinal), limpioFinal) ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;
 };

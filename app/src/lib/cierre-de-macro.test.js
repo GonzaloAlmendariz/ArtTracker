@@ -31,6 +31,21 @@ test('visto bueno y envío: la macro se cierra sola al entregar el producto', ()
   assert.equal(estadoMacro(updSub('p1', 'entregables', 'e1', { estado: 'pendiente' })(entregado)), 'en_curso');
 });
 
+test('si el producto cuelga de un paso del equipo, la macro espera al envío y se cierra con él', () => {
+  const d = base({
+    entregables: [{ id: 'e1', nombre: 'Base', fecha: '2099-12-30', estado: 'en_revision', microId: 'c', responsableIds: ['ana'], rondas: [{ enviadoPor: 'ana', enviadoEn: '2026-12-22T15:00:00.000Z' }] }],
+    micros: [
+      { id: 'a', nombre: 'Borrador', estado: 'hecha', responsableIds: ['ana'] },
+      { id: 'b', nombre: 'Revisión', predecesoraClave: 'micro:a' },
+      { id: 'c', nombre: 'Entrega final', predecesoraClave: 'micro:b', responsableIds: ['ana'] },
+    ],
+  });
+  const aprobado = darVistoBueno({ proyectoId: 'p1', entregableId: 'e1' })(d);
+  assert.ok(aprobado.micros.every((mi) => mi.estado === 'hecha'));
+  assert.equal(estadoMacro(aprobado), 'pendiente');
+  assert.equal(estadoMacro(updSub('p1', 'entregables', 'e1', { estado: 'entregado' })(aprobado)), 'hecha');
+});
+
 test('un producto sin versiones, al indicar que se envió, cierra su paso y la macro', () => {
   const d = base({
     entregables: [{ id: 'e1', nombre: 'Base', fecha: '2099-12-30', estado: 'pendiente', microId: 'a' }],
