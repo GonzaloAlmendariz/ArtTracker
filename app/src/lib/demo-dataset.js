@@ -361,12 +361,16 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
       fin: addDays(campo.fin, 5),
       espera: { de: '', que: 'completar las cuotas de Lima Sur', desde: addDays(hoy, -2), abierta: true },
     }, { motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' }))(datos);
+  // Una semana con muchos cambios: la lista de la reunión no cabe entera.
+  const conReportes = datos.micros
+    .filter((m) => m.proyectoId === sat && m.nombre.startsWith('Reporte de avance del campo'))
+    .reduce((d, m) => enFecha(addDays(hoy, -1), updMicro(m.id, { fecha: addDays(m.fecha, -1) }))(d), corrido);
   // Lo que alguien anotó para conversar en la reunión que viene.
   const punto = (codigo, n, texto) => ({
     id: `b-demo-punto-${n}`, tipo: 'observacion', proyectoId: proyecto(codigo), fecha: addDays(hoy, -1), autorId, texto: `**Tema para reunión:** ${texto}`,
   });
   return {
-    ...corrido,
+    ...conReportes,
     eventos: [...(datos.eventos ?? []), siguiente],
     bitacora: [
       ...datos.bitacora,

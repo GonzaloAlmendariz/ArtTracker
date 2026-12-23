@@ -5,7 +5,7 @@
 // retire junto con el cambio.
 import { resumenEspera } from './esperas.js';
 import { MOMENTOS } from './momento-dia.js';
-import { partirMotivo } from './motivo-cambio.js';
+import { conComillasRectas, partirMotivo } from './motivo-cambio.js';
 
 const CAMPOS = ['nombre', 'inicio', 'fin', 'fecha', 'dias', 'responsableIds', 'esfuerzo', 'estado', 'espera', 'momento'];
 export const TOPE_HISTORIAL = 40;
@@ -116,7 +116,7 @@ export function agruparMovimientosSeguidos(historial = []) {
       ...previo,
       cuando: entrada.cuando,
       cambios: [...porCampo.values()].filter((c) => !igual(c.de, c.a)),
-      ...(entrada.motivo ? { motivo: entrada.motivo } : {}),
+      ...(entrada.motivo ? { motivo: conComillasRectas(entrada.motivo) } : {}),
       ...(entrada.enlace ? { enlace: entrada.enlace } : {}),
       pasos: previo.pasos + (entrada.pasos ?? 1),
     };

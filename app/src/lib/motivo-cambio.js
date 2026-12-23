@@ -40,6 +40,9 @@ export const motivoValido = (valor) => {
   const { tipo, enlace } = leerMotivo(valor);
   return Boolean(tipo) && (!enlace || enlaceValido(enlace));
 };
+// Lo guardado antes del 22 dic citaba con «»: en pantalla se lee con comillas
+// rectas.
+export const conComillasRectas = (texto) => String(texto ?? '').replace(/[«»]/g, '"');
 // Lo que guarda el historial: el motivo en una línea y el enlace aparte, solo
 // si es una dirección web. Acepta también un enlace dado por separado.
 export function partirMotivo(valor, enlaceAparte = '') {
