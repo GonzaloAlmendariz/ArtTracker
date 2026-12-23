@@ -223,6 +223,11 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
       }
       faltan = quedan;
     }
+    // Entregar el producto ya cerró su paso, y la última micro, su macro: lo que
+    // la nota pedía terminar quedó terminado.
+    const yaHecha = (p) => p.op === 'actividad.marcar_hecha'
+      && ensayo.datos[p.args.tipo === 'macro' ? 'macros' : 'micros']?.find((x) => x.id === p.args.id)?.estado === 'hecha';
+    faltan = faltan.filter((p) => !yaHecha(p));
     fuera.push(...faltan.map(({ op, args, nombre, motivo, codigo }) => ({ op, id: args.id ?? null, tipo: args.tipo ?? null, nombre, motivo, codigo })));
     const noEntraron = (c) => faltan.some((f) => f.args.id && f.args.id === c.id && f.args.tipo === c.kind
       && ({ hecha: 'actividad.marcar_hecha', fecha: 'actividad.mover', inicio: 'actividad.mover', responsable: 'actividad.asignar', empezo: 'actividad.cambiar_estado' })[c.que] === f.op);
