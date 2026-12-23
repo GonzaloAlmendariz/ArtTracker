@@ -6,14 +6,16 @@ import { Extension } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { aPosicion, aTexto, leerDocumento } from '../../../lib/notas-plan/documento.js';
+import { aPosicion, aTexto, fijasDe, leerDocumento } from '../../../lib/notas-plan/documento.js';
+import { loQueSeVe, oracionCerrada } from '../../../lib/notas-plan/mientras-se-escribe.js';
 import { corregirPalabra, leerNota, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { fechaAlLado } from '../../../lib/notas-plan/edicion.js';
 import { colorPintado } from '../../../lib/colorProyecto.js';
 
 export const CLAVE_LECTURA = new PluginKey('lecturaDeNota');
-const PAUSA_DE_PALABRA = 420;
+// Una pausa de verdad: entre dos palabras de quien escribe rápido no alcanza.
+const PAUSA_AL_ESCRIBIR = 560;
 const DURA_EL_NACER = 420;
 // Al dictar, el teléfono reemplaza lo dicho varias veces: hasta que calla no se
 // redibuja la nota, para no cortarle el dictado.
@@ -58,10 +60,10 @@ const juntoA = (texto, c, cursor) => cursor != null && c.i <= cursor && /^\s*(?:
 const CAPSULA_DE_PIEZA = { persona: 'per', fecha: 'fec', macro: 'act', micro: 'act', entregable: 'act' };
 
 function decorar(doc, estado, puente) {
-  const { documento, nota, nacidas, jala, escribiendo, tecleando } = estado;
+  const { documento, vista: { nota }, nacidas, jala, escribiendo, tecleando } = estado;
   const ahora = Date.now();
   const frase = escribiendo == null ? null : nota.lecturas.find((x) => escribiendo >= x.ini && escribiendo <= x.fin && !/[.;!?\n]\s*$/.test(nota.texto.slice(x.ini, escribiendo)));
-  const fijas = documento.lineas.flatMap((l) => l.partes.filter((p) => p.fija));
+  const fijas = fijasDe(documento);
   const proyectoDe = (id) => puente.taller.proyectos.find((p) => p.id === id)?.proyecto;
   const decos = [];
   for (const c of nota.capsulas) {
@@ -109,9 +111,10 @@ function decorar(doc, estado, puente) {
 }
 const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
-function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, documento = null, sinDibujar = null }) {
+function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, asentada = true, documento = null, sinDibujar = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
-  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas });
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido) });
+  const vista = loQueSeVe(nota, previo?.vista, { cursor: escribiendo, asentada });
   const ahora = Date.now();
   const nacidas = new Map();
   for (const c of nota.capsulas) {
@@ -120,7 +123,7 @@ function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null
     if (tecleando && previo && !previo.nacidas.has(clave) && c.i + c.l === tecleando[0] + tecleando[1]) continue;
     nacidas.set(clave, previo ? previo.nacidas.get(clave) ?? ahora : 0);
   }
-  const estado = { documento: leido, nota, tecleando, anclas, jala, nacidas, escribiendo };
+  const estado = { documento: leido, nota, vista, tecleando, anclas, jala, nacidas, escribiendo, asentada };
   return { ...estado, deco: sinDibujar ? previo.deco.map(sinDibujar, doc) : decorar(doc, estado, puente), porDibujar: Boolean(sinDibujar) };
 }
 
@@ -151,6 +154,8 @@ export function agregarAlFinal(view, frase, { encabezado = null, jala = null } =
 }
 
 export const conAnclas = (view, anclas) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, anclas }));
+// Sin esperar la pausa: se ve todo lo que la nota dice hasta aquí.
+export const asentar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, alSalir: true }).setMeta('addToHistory', false));
 export const releer = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { releer: true }).setMeta('addToHistory', false));
 export const soltar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, jala: null }).setMeta('addToHistory', false));
 
@@ -190,9 +195,15 @@ export const LecturaDeNota = Extension.create({
     };
     const conPalabraCorregida = () => { corregirAntes(this.editor.view, puente()); return false; };
     return {
-      // Antes de la pausa, Tab enseña lo que viene; nunca pone algo que no se vio.
-      // Con una pregunta a la vista y nada en gris, Tab la confirma.
-      Tab: () => aceptar(false) || Boolean(puente()?.confirmar?.()) || Boolean(puente()?.mostrarYa?.()),
+      // Tab hace una sola cosa a la vez: pone lo que está en gris; si no hay nada en
+      // gris, confirma la pregunta que lo tiene marcado. Tecleando todavía no hay
+      // ninguna de las dos: enseña lo que viene y nunca pone algo que no se vio.
+      Tab: () => {
+        if (aceptar(false) || puente()?.confirmar?.() || puente()?.mostrarYa?.()) return true;
+        if (CLAVE_LECTURA.getState(this.editor.state).asentada) return false;
+        asentar(this.editor.view);
+        return true;
+      },
       ArrowDown: () => Boolean(puente()?.elegirOtra?.(1)),
       ArrowUp: () => Boolean(puente()?.elegirOtra?.(-1)),
       ArrowRight: () => aceptar(true),
@@ -228,8 +239,10 @@ export const LecturaDeNota = Extension.create({
           const p = puente();
           const escribiendo = meta?.alSalir || vacio ? null
             : tr.docChanged && (!meta || meta.sigue) && !deHistoria ? aTexto(documento, tr.selection.from) : tr.docChanged ? null : previo.escribiendo;
+          // Al cerrar la oración no hace falta esperar la pausa.
+          const asentada = tr.docChanged ? escribiendo == null || oracionCerrada(documento.texto.slice(0, escribiendo)) : meta?.releer ? previo.asentada : true;
           const dictando = tr.docChanged && !meta && Date.now() - (p.dictando ?? 0) < PAUSA_AL_DICTAR;
-          return leer(state.doc, previo, { puente: p, tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, escribiendo, documento, sinDibujar: dictando ? tr.mapping : null });
+          return leer(state.doc, previo, { puente: p, tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, escribiendo, asentada, documento, sinDibujar: dictando ? tr.mapping : null });
         },
       },
       props: {
@@ -244,7 +257,7 @@ export const LecturaDeNota = Extension.create({
           blur: (view) => {
             requestAnimationFrame(() => {
               if (view.isDestroyed) return;
-              if (CLAVE_LECTURA.getState(view.state).escribiendo != null) view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, alSalir: true }).setMeta('addToHistory', false));
+              if (CLAVE_LECTURA.getState(view.state).escribiendo != null) asentar(view);
               puente()?.alLeer(view);
             });
             return false;
@@ -273,10 +286,10 @@ export const LecturaDeNota = Extension.create({
             const estado = CLAVE_LECTURA.getState(v.state);
             if (estado === CLAVE_LECTURA.getState(antes) && antes.selection.eq(v.state.selection)) return;
             window.clearTimeout(espera);
-            if (estado.tecleando || estado.porDibujar) {
+            if (estado.tecleando || !estado.asentada || estado.porDibujar) {
               espera = window.setTimeout(() => {
                 if (!v.isDestroyed && !v.composing) v.dispatch(v.state.tr.setMeta(CLAVE_LECTURA, { quieto: true }).setMeta('addToHistory', false));
-              }, estado.porDibujar ? PAUSA_AL_DICTAR : PAUSA_DE_PALABRA);
+              }, estado.porDibujar ? PAUSA_AL_DICTAR : PAUSA_AL_ESCRIBIR);
             }
             puente()?.alLeer(v);
           },

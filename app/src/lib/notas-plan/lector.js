@@ -605,7 +605,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         // "Le voy a escribir mañana": a quien se acaba de nombrar.
         if (/^(?:Escribir|Llamar|Preguntar|Avisar|Insistir|Responder|Contestar)(?:le)?$/.test(q) && fu0) return `${q.replace(/le$/, '')} ${/^Insistir/.test(q) ? 'con' : 'a'} ${fu0}`;
         if (!pro || !ult || act || art(ult.t.n).replace('el', 'lo') !== pro) return q;
-        return `${k[1]} ${con(ult.t.c ?? ult.t.n)}${q.slice(k[0].length)}`;
+        return `${k[1]} ${con(ult.t.n)}${q.slice(k[0].length)}`;
       };
       const cae = (lista, req) =>
         lista

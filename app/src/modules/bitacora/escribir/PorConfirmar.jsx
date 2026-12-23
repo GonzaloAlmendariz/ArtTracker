@@ -38,7 +38,7 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
                   <span className="np-pregunta-que">{r.que}</span>
                   <span className="np-pregunta-dato">{r.dato}</span>
                   {r.quien.slice(0, 1).map((q) => porNombre(q) && <Avatar key={q} resp={porNombre(q)} />)}
-                  {marcada && conTab && <kbd>Tab</kbd>}
+                  {marcada && <kbd data-ausente={!conTab || undefined} aria-hidden={!conTab || undefined}>Tab</kbd>}
                 </button>
               );
             })}

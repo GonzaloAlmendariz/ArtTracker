@@ -93,7 +93,7 @@ export default function MenuCapsula({ menu, alElegir, alCerrar, hoy, esHabil, po
       {clase === 'fecha' && (
         <>
           {menu.actividades?.map((t) => (
-            <Opcion key={t.id} alElegir={() => elegir('fin', t.id)}><IconSecCalendario aria-hidden="true" /><span>Termina {con(t.c)}</span></Opcion>
+            <Opcion key={t.id} alElegir={() => elegir('fin', t.id)}><IconSecCalendario aria-hidden="true" /><span>Termina {con(t.n)}</span></Opcion>
           ))}
           {menu.actividades?.length > 0 && <hr />}
           <Calendario valor={capsula?.v ?? null} hoy={hoy} esHabil={esHabil} alElegir={(n) => elegir('fecha', n)} />

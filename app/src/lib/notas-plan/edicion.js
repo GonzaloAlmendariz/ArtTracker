@@ -23,7 +23,7 @@ export function alCorrerBarra({ nota, pid, actividad, dia, hoy, dif }) {
   const x = dichas.at(-1);
   const k = dif(actividad.b, tope);
   if (x?.op.o === 'fin' && x.f) return { i: x.ini + x.f.i, l: x.f.l, t: fechaComo(nota.texto.slice(x.ini + x.f.i, x.ini + x.f.i + x.f.l), tope) };
-  const n = actividad.c ?? actividad.n;
+  const { n } = actividad;
   const pasa = `${plural(n) ? 'pasan' : 'pasa'} al ${larga(tope)}`;
   if (x?.op.o === 'mover') {
     const suyas = nota.capsulas.filter((q) => q.i >= x.ini && q.i < x.fin);

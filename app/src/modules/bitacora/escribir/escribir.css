@@ -195,7 +195,8 @@
 .np-pregunta-dato b { color: var(--text); font-weight: 600; }
 .np-pregunta-dato s { text-decoration-thickness: 1px; }
 .np-pregunta .avatar { width: var(--space-5); height: var(--space-5); }
-.np-pregunta kbd { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); }
+.np-pregunta kbd { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); transition: opacity var(--dur-fast) var(--ease-std); }
+.np-pregunta kbd[data-ausente] { opacity: 0; }
 .np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
 .np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
 .np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }

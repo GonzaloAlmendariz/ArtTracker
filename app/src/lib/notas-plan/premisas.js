@@ -4,10 +4,12 @@
 //   "…y lo que sigue se adelanta 7 días."
 //   "El cliente no manda los cruces, por lo que Bruno no puede empezar las
 //   tablas ni los gráficos y estamos a la espera."
+import { arreglo, PARECE_ARREGLO } from './arreglos.js';
 import { cadaUnaConSuFecha, PARECE_CADA_FECHA } from './cada-fecha.js';
 import { acuerdoDeDia, encargo, PARECE_ENCARGO, seQueda, soloPregunta } from './encargos.js';
 import { DL, NN } from './fechas-dichas.js';
 import { con, dist, nor } from './palabras.js';
+import { PARECE_RECLAMO, trasEnviar } from './tras-enviar.js';
 import { formas } from './verbos.js';
 
 const suelta = (re) => re.replace(/\((?!\?)/g, '(?:');
@@ -155,7 +157,7 @@ function sinTerminar([a, b], { z, texto, piezas, plan, lector }, abierta) {
   const cortes = suya.o < tras ? [] : [...z.slice(tras, fin).matchAll(/\s+del?\s+/g)].map((c) => [tras + c.index, tras + c.index + c[0].length - 1]);
   const corta = cortes.find(([, d]) => lector.acts(z.slice(d, fin), plan).some((x) => x.t.id === suya.v));
   const parte = corta && texto.slice(tras, corta[0]).trim();
-  const nombre = plan.t.find((x) => x.id === suya.v).c;
+  const nombre = plan.t.find((x) => x.id === suya.v).n;
   const lo = { el: 'lo', la: 'la', los: 'los', las: 'las' }[con(nombre).split(' ')[0]] ?? 'lo';
   const fecha = piezas.find((x) => x.k === 'fec' && !x.f?.pas && x.o >= tras && x.fin <= b);
   const hasta = tras + espera.index + espera[0].length;
@@ -229,23 +231,29 @@ function deSuTiempo([a, b], { z, piezas, equipo }) {
 }
 
 // Lo leído, con posiciones en el texto recibido, y el texto que falta leer.
-export function leerPremisas(texto, { lector, plan, equipo }) {
+export function leerPremisas(texto, { lector, plan, equipo, hoy, dif }) {
   const z = nor(texto);
   DE_VARIAS.lastIndex = 0;
-  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
-  const ctx = { z, texto, plan, lector, equipo, piezas: lector.piezas(plan, texto, plan) };
+  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !PARECE_ARREGLO.test(z) && !PARECE_RECLAMO.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
+  const ctx = { z, texto, plan, lector, equipo, hoy, dif, piezas: lector.piezas(plan, texto, plan) };
   const lecturas = [];
   let resto = texto;
   const tapar = (i, j) => { resto = resto.slice(0, i) + resto.slice(i, j).replace(/[^\n]/g, ' ') + resto.slice(j); };
   let i = 0;
   const anteriores = [];
+  let reclamo = null;
   for (const m of `${texto}\n`.matchAll(/[.;!?](?=\s)|\n/g)) {
     const oracion = [i, m.index];
     i = m.index + 1;
     if (!z.slice(...oracion).trim()) continue;
     if (deSuTiempo(oracion, ctx)) { tapar(...oracion); continue; }
     const anterior = anteriores.at(-1);
-    const entera = enEspera(oracion, ctx, anteriores) ?? dependeDeEso(oracion, ctx) ?? encargo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
+    // "Rosa encontró un error, Bruno lo corrige hoy y mañana se envía".
+    const vuelve = trasEnviar(oracion, ctx, reclamo);
+    if (vuelve) { lecturas.push(...vuelve.lecturas); vuelve.tramos.forEach((t) => tapar(...t)); }
+    reclamo = vuelve ? { ...vuelve.reclamo, quedan: vuelve.reclamo.quedan ?? 2 } : reclamo?.quedan > 1 ? { ...reclamo, quedan: reclamo.quedan - 1 } : null;
+    if (vuelve) { anteriores.push(oracion); continue; }
+    const entera = enEspera(oracion, ctx, anteriores) ?? dependeDeEso(oracion, ctx) ?? encargo(oracion, ctx, anterior) ?? arreglo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
     anteriores.push(oracion);
     if (entera) { lecturas.push(...entera.lecturas); entera.tramos.forEach((t) => tapar(...t)); continue; }
     const pregunta = soloPregunta(oracion, ctx);

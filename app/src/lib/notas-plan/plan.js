@@ -162,7 +162,8 @@ export function crearPlan({ hoy, esHabil }) {
           // Terminaría antes de empezar: se corre completa, con su duración.
           if (t.b < t.a) t.a = Math.min(t.b, inicio);
         });
-        for (const x of pasos) lleva(x, k, n, t.id);
+        // Un paso no se adelanta a antes de que empiece su actividad.
+        for (const x of pasos) lleva(x, x.a >= t.a ? Math.max(k, -dif(t.a, x.a)) : k, n, t.id);
         for (const x of despues) llevaDesde(x, k, n, t.id, borde);
       }
     };

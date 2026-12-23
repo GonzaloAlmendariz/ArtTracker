@@ -6,7 +6,7 @@
 // Las opciones se achican con lo que ya se sabe: lo que se entrega ese día, de
 // quién se habla y las palabras de la frase. "Mañana se entrega", tras nombrar
 // a Rosa, deja solo lo que ella entrega mañana.
-import { raizDe, VACIAS } from './actividades.js';
+import { raizDe, sinAclaracion, VACIAS } from './actividades.js';
 import { deFecha, dia } from './dias.js';
 import { fechaComo } from './edicion.js';
 import { con, min, nor, plural } from './palabras.js';
@@ -26,6 +26,7 @@ const DUDA = /(?:^|\s)(?:si|cuando|apenas|quizas?|tal ?vez|a lo mejor|capaz|creo
 const ANTES = /(?:^|\s)(?:era|iba|estaba|habia|antes|pasad[oa])(?=[\s,.;]|$)/;
 const DIAS_ANTES = /(?:dias?|semanas?)\s+antes(?!\s+(?:era|iba|estaba))/g;
 const PORQUE = /\s(?:porque|pq|xq|porq|ya que|por|debido|como|para que|asi que|entonces)\s/;
+const MOTIVO = /^(?:[\s\S]*\s)?(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|entonces|de\s+(?:modo|manera)\s+que)\s/;
 // Palabras que acompañan a cualquier cambio y no dicen otra cosa.
 const DE_PASO = new Set(('una uno unos unas del las los para con sin sus que como mas menos muy bien igual tambien solo aun todavia recien por fin favor ahora luego despues antes desde hasta entre sobre '
   + 'hoy ayer manana dia dias semana semanas mes proximo proxima siguiente este esta esto ese esa eso esos esas ello ellos ella ellas nos les todo toda todos todas aca alla '
@@ -139,7 +140,7 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     const suNombre = nor(texto.slice(nombrada.i, nombrada.i + nombrada.l)).trim();
     // "Informe con análisis" es "Informe con análisis en PPT" y no "Análisis del informe".
     const abre = (y) => nor(y.n).startsWith(suNombre);
-    const exacta = suNombre === nor(t.c).trim() || (/\s/.test(suNombre) && abre(t) && !iguales.some(abre)) || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
+    const exacta = [t.c, sinAclaracion(t.n)].some((n) => suNombre === nor(n).trim()) || (/\s/.test(suNombre) && abre(t) && !iguales.some(abre)) || palabrasEn(t.n).every((w) => raices.has(raizDe(w)));
     if (iguales.length && !exacta && !(iguales.every((y) => y.madre) && !t.madre)) { duda = true; suma(...iguales.map((y) => conT(y.id))); }
     // "Entrega la matriz mañana": el borrador se entrega justo ese día.
     // Y "la entrega" a secas es la que sale ese día.
@@ -179,7 +180,10 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
   if (CORRIGE.test(oracion) || DUDA.test(oracion) || ANTES.test(oracion.replace(DIAS_ANTES, ' '))) duda = true;
   // Lo que la frase dice además y no se entendió.
   if (!duda) {
-    const llana = nor(tapar(texto.slice(x.ini, x.fin), x.ini, capsulas));
+    const entera = nor(tapar(texto.slice(x.ini, x.fin), x.ini, capsulas));
+    // "El campo terminó, por lo que Rosa empieza la limpieza": lo de antes es el motivo.
+    const motivo = x.v ? entera.slice(0, Math.max(0, x.v.i - x.ini)).match(MOTIVO)?.[0].length ?? 0 : 0;
+    const llana = entera.slice(motivo);
     const razon = llana.search(PORQUE);
     const propias = new Set([...raicesDe(t), ...palabrasEn(op.o === 'abierta' ? op.q ?? '' : '').map(raizDe)]);
     if (significativas(razon < 0 ? llana : llana.slice(0, razon)).some((w) => !propias.has(raizDe(w)))) duda = true;
@@ -266,10 +270,10 @@ export function conSuNombre(texto, x, t) {
   if (!x.suelta && (!x.sinNombre || t.id === x.leida)) return null;
   const fin = x.v.i + x.v.l;
   const eso = texto.slice(fin, x.fin).match(ES_ESO)?.[0] ?? '';
-  const nombre = con(t.c);
+  const nombre = con(t.n);
   const verbo = texto.slice(x.v.i, fin);
   const conSujeto = x.de.length > 0;
-  const enPlural = plural(t.c) && !conSujeto && /[aeó]$/i.test(verbo) && !/r[aá]$/i.test(verbo);
+  const enPlural = plural(t.n) && !conSujeto && /[aeó]$/i.test(verbo) && !/r[aá]$/i.test(verbo);
   const concuerda = !enPlural ? verbo : /ió$/i.test(verbo) ? verbo.replace(/ió$/i, 'ieron') : /ó$/i.test(verbo) ? verbo.replace(/ó$/i, 'aron') : `${verbo}n`;
   // "Las tablas se atrasan dos días": lo que cambia va delante.
   const delante = /^\s*(?:(?:eso|esto|y|se|ya)\s+)*$/i.test(texto.slice(x.ini, x.v.i)) && (x.op.c ?? x.op).o !== 'hecho' && !x.cumple;

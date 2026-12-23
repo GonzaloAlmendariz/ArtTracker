@@ -52,7 +52,7 @@ const dice = (texto, pid) => leer(texto, pid).lecturas.filter((x) => x.op.o !== 
 
 test('enviar mis comentarios es haberlo revisado, y no el envío del plan', () => {
   assert.deepEqual(dice('Ya envié mis comentarios a Bruno sobre el primer entregables, subsana mis comentarios para hoy.'), [
-    ['hecho', 'base-revision-2'], ['pend', 'base', 'Subsanar los comentarios del 1er entregable', 'Bruno', '12-22'],
+    ['hecho', 'base-revision-2'], ['pend', 'base', 'Subsanar los comentarios del 1er entregable: base limpia y codificada', 'Bruno', '12-22'],
   ]);
   for (const texto of ['Bruno ya tiene mis comentarios del primer entregable.', 'Le pasé mis observaciones de la base a Bruno.']) assert.deepEqual(dice(texto), [['hecho', 'base-revision-2']], texto);
   // Con los comentarios ya levantados sí es el envío, y los del cliente no son una revisión.

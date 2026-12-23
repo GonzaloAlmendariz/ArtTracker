@@ -2,10 +2,13 @@
 // gris delante del cursor y Tab lo acepta. También arma las frases que un toque escribe
 // ("Terminamos la codificación.") y lo que se agrega al elegir responsable o
 // fecha desde el plan.
+import { sinAclaracion } from './actividades.js';
 import { MESES } from './dias.js';
 import { art, con, larga, may, min, nor, plural } from './palabras.js';
 import { formas } from './verbos.js';
 
+// Con menos letras por poner, se teclean antes de leerlas.
+export const valeOfrecer = (resto) => resto.trim().length >= 3;
 const LETRA = /[\p{L}\p{N}]/u;
 const ENLACE = /\s(?:de|del|para|con|por|entre)\s+$/;
 // "La codificación"; un nombre que ya es una acción va sin artículo.
@@ -23,7 +26,7 @@ export function crearCompletar({ hoy, lector }) {
   function restoDelNombre(p, z) {
     if (!/[a-zñ0-9]$/.test(z) && !ENLACE.test(z)) return '';
     const personas = quienes(p);
-    const cosas = [...p.t.flatMap((t) => [t.c, t.n]), ...enEspera(p).map((e) => e.n), ...pendientes(p).map((e) => e.n)].filter(Boolean);
+    const cosas = [...p.t.map((t) => t.n), ...enEspera(p).map((e) => e.n), ...pendientes(p).map((e) => e.n)].filter(Boolean).map(sinAclaracion);
     const inicio = Math.max(...['.', ',', ';', ':', '\n', '('].map((x) => z.lastIndexOf(x))) + 1;
     for (const m of [...z.slice(inicio).matchAll(/(?<![a-zñ0-9])[a-zñ0-9]/g)].slice(-8)) {
       const dicho = z.slice(inicio + m.index);
@@ -71,7 +74,7 @@ export function crearCompletar({ hoy, lector }) {
   const llego = (e) => `${plural(e.n) ? 'Llegaron' : 'Llegó'} ${conArticulo(e.n)}.`;
 
   // "Terminamos la codificación."; si el nombre ya es una acción, "Ya está lista la guía."
-  const terminada = (t) => (/^(?!ayer|lugar)[a-zñ]{3,}(?:ar|er|ir)\s/.test(nor(t.c)) && conArticulo(t.c) === min(t.c) ? listo({ n: t.c }) : `Terminamos ${conArticulo(t.c)}.`);
+  const terminada = (t) => (/^(?!ayer|lugar)[a-zñ]{3,}(?:ar|er|ir)\s/.test(nor(t.n)) && conArticulo(t.n) === min(t.n) ? listo(t) : `Terminamos ${conArticulo(t.n)}.`);
 
   // Lo más probable que toque anotar hoy, un toque cada una.
   function rapidas(p) {
@@ -83,7 +86,7 @@ export function crearCompletar({ hoy, lector }) {
       ...(espera ? [{ clase: 'espera', texto: llego(espera) }] : []),
       ...(actividad ? [
         { clase: 'hecho', texto: terminada(actividad) },
-        { clase: 'fin', texto: `${may(conArticulo(actividad.c))} se atrasa${plural(actividad.c) ? 'n' : ''} ` },
+        { clase: 'fin', texto: `${may(conArticulo(actividad.n))} se atrasa${plural(actividad.n) ? 'n' : ''} ` },
       ] : []),
     ].slice(0, 3);
   }

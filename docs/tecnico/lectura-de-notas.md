@@ -44,6 +44,17 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   comentarios" o "ya tiene mis observaciones" es la revisión de quien escribe, nunca
   el envío. "Los subsana para mañana" es la subsanación; si el plan no la tiene, queda
   como pendiente de quien los recibió.
+- **Quién revisa** (`notas-plan/quien-revisa.js`): una propuesta que va al cliente la
+  revisa el equipo antes de enviarla y después el cliente, que en el plan son sus
+  comentarios. "La oficina la revisó" termina el paso de ellos y nunca el del equipo;
+  "la revisión de la propuesta pasa al 13" pregunta cuál de las dos.
+- **Lo que hay que cambiar** (`notas-plan/arreglos.js`): "le gustó, salvo los colores.
+  Bruno los cambia y me los pasa el 19" es el pendiente "Cambiar los colores".
+- **Volvió con un problema** (`notas-plan/tras-enviar.js`): "Rosa encontró un error en el
+  primer entregable, hoy Bruno lo corrige y mañana se envía" da por enviada la entrega.
+  Corregirla y volver a enviarla son dos pendientes nuevos, con responsable y día.
+- **Quién lo manda** (`notas-plan/pasos-dichos.js`): si el envío al cliente lo hace otra
+  persona, "Bruno manda el informe el 6" es lo que Bruno prepara, y se pregunta cuál.
 - **No podrá terminar**: "Bruno no podrá terminar el programa de la segunda entrega,
   estamos a la espera" deja la entrega en espera, con qué falta y quién lo debe.
 - **De eso depende**: "de ello depende el informe" deja el informe en espera de lo que
@@ -61,6 +72,25 @@ está ("Rosa tiene exámenes hasta el 8") tampoco es algo por hacer.
 Lo gris que se ofrece con Tab solo termina el nombre, la medida o el mes que ya se
 empezó (`notas-plan/completar.js`). Qué pasó, cuántos días y cuándo lo dice quien
 escribe.
+
+En la nota, las opciones y los botones va el nombre completo de la actividad. El corto
+solo sirve para reconocerla. Lo que el nombre lleva entre paréntesis ("hasta el
+viernes") no se lee como fecha.
+
+## Qué se ve mientras se escribe
+
+Cada palabra se vuelve a leer, y a mitad de una frase lo leído cambia: "terminó el 15"
+no es "terminó el 15 de enero". `notas-plan/mientras-se-escribe.js` decide qué se enseña:
+
+- tecleando, solo lo que se leyó igual dos palabras seguidas; nada de lo que estaba a la
+  vista se va mientras su frase siga escrita;
+- las preguntas y los pendientes sin responsable o sin fecha esperan una pausa de medio
+  segundo o el punto, y nunca salen tras una palabra que pide otra ("inicia la");
+- lo gris espera un cuarto de segundo y no se ofrece por dos letras.
+
+Tab hace una cosa a la vez: pone lo gris; si no hay, confirma la pregunta que lo tiene
+marcado. Tecleando solo enseña lo que viene, y sin nada que ofrecer pasa al siguiente
+control. Al guardar siempre se lee la nota entera.
 
 La hora (`notas-plan/horas.js`) acompaña a la fecha de la frase. Si alguien terminó
 una actividad y su envío todavía falta, lo que terminó es el paso anterior.

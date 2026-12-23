@@ -4,6 +4,8 @@
 // de la que se venía hablando.
 import { formas } from './verbos.js';
 import { con, dist, nor } from './palabras.js';
+import { sinAclaracion } from './actividades.js';
+import { loEsperamos, suRevision } from './quien-revisa.js';
 
 const FAMILIAS = [
   ['revision', ['revisar', 'validar']],
@@ -17,6 +19,7 @@ const familiaDe = (palabra) => { const f = formas(nor(palabra).replace(/(?<=r)l[
 // "Le envié mis comentarios a Bruno", "Rosa ya tiene mis observaciones": eso es
 // haberlo revisado, y no el envío que el plan tiene para esa actividad.
 const REVISION = FAMILIAS[0];
+const ENVIO = FAMILIAS[1];
 const SUBSANACION = FAMILIAS[3];
 const MIS_COMENTARIOS = /^(?:\s+(?!y\b|e\b|que\b|porque\b)[a-z0-9ñ]+){0,4}?\s+(mis|nuestr[oa]s|(?<!con\s)(?:l[oa]s|un[oa]s))\s+([a-zñ]{8,})(?!\s+(?:ya\s+)?(?:levantad|subsanad|corregid|incorporad|atendid|resuelt|absuelt))(.*)$/;
 const sonComentarios = (w, mios) => /^(?:comentarios|observaciones|correcciones|anotaciones)$/.test(w) || (mios && w.startsWith('com') && dist(w, 'comentarios', 3) <= 3);
@@ -132,10 +135,28 @@ export function loQueSubsana(texto, { ini: base, fin: tope, capsulas, lecturas, 
     const madre = plan.t.find((x) => x.id === t.madre) ?? t;
     const { abiertos } = pasosDe(plan, SUBSANACION, t, hoy, dif);
     const suyo = { ini, fin, v: { i, l: m[1].length }, f: { v: dia.v, i: dia.i - ini, l: dia.l } };
-    const opciones = abiertos.length ? conFecha(abiertos, dia.v) : [{ o: 'pend', q: `Subsanar los comentarios de ${con(madre.c)}`.replace(/ de el /, ' del '), r: quien.v, v: dia.v, t: madre.id }];
+    const opciones = abiertos.length ? conFecha(abiertos, dia.v) : [{ o: 'pend', q: `Subsanar los comentarios de ${con(madre.n)}`.replace(/ de el /, ' del '), r: quien.v, v: dia.v, t: madre.id }];
     salida.push({ ...suyo, op: opciones[0], opciones });
   }
   return salida;
+}
+
+// "Bruno manda la versión final el 19", y al cliente la envía quien escribe: lo
+// de Bruno llega antes, para revisarlo. Puede ser su parte o la actividad entera;
+// va primero la entera si se dijo con todo su nombre.
+const aFuera = (dicho, plan) => ['cliente', ...plan.fuera.map(nor)].some((n) => new RegExp(`\\b(?:a\\s+(?:la\\s+)?|al\\s+)${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zñ])`).test(dicho));
+const enteraEn = (texto, c, t) => [t.n, sinAclaracion(t.n)].some((n) => nor(n) === nor(texto.slice(c.i, c.i + c.l)));
+function suParte(x, t, { texto, capsulas, plan, dif }) {
+  const suyas = capsulas.filter((c) => c.i >= x.ini && c.i < x.fin);
+  const delEquipo = (n) => plan.personas.some((p) => p.n === n);
+  const quien = suyas.filter((c) => c.k === 'per' && c.i < (x.v?.i ?? x.fin)).map((c) => c.v).concat(x.op.r ?? []).find(delEquipo);
+  if (!quien || t.madre || !Number.isFinite(x.op.v)) return [];
+  const pasos = plan.t.filter((y) => y.madre === t.id && !y.hecho);
+  const envios = pasos.filter((y) => ENVIO.nombre.test(nor(y.n)));
+  if (aFuera(nor(texto.slice(x.ini, x.fin)), plan) || !envios.length || envios.some((y) => y.rs.includes(quien))) return [];
+  const propios = pasos.filter((y) => y.rs.includes(quien)).sort((a, b) => Math.abs(dif(a.b, x.op.v)) - Math.abs(dif(b.b, x.op.v))).slice(0, 2);
+  const entera = suyas.some((c) => c.k === 'act' && c.v === t.id && enteraEn(texto, c, t));
+  return conFecha(entera ? [t, ...propios] : [...propios, t], x.op.v);
 }
 
 // "Los reviso mañana": el paso del que habla el verbo, en lo último que se
@@ -154,6 +175,14 @@ export function pasosDelVerbo(x, { texto, capsulas, plan, hoy, dif }) {
   const paso = yaPaso(palabra);
   const act = capsulas.filter((c) => c.k === 'act' && c.i < x.fin).at(-1);
   const t = act && (paso || !/[.;\n]\s*\S/.test(texto.slice(act.i, x.ini))) && plan.t.find((y) => y.id === act.v);
+  // "La oficina la revisa hasta el 18": es su revisión y no la del equipo.
+  const quien = familia === REVISION && !paso && capsulas.filter((c) => c.k === 'per' && c.i >= x.ini && c.i < desde + palabra.index).at(-1);
+  if (t && quien && !plan.personas.some((p) => p.n === quien.v)) {
+    const suya = suRevision(plan, t.id);
+    return suya && !suya.hecho ? conFecha([suya], x.op.v) : [loEsperamos(plan, t.id, quien.v, x.op.v)];
+  }
+  const parte = t && !paso && familia === ENVIO ? suParte(x, t, { texto, capsulas, plan, dif }) : [];
+  if (parte.length) return parte;
   const { abiertos } = t ? pasosDe(plan, familia, t, hoy, dif) : { abiertos: [] };
   // Ya se había leído otro paso igual de claro ("la revisión del comunicador").
   const leido = plan.t.find((y) => y.id === x.op.t);
@@ -186,6 +215,8 @@ export function pasosDePendiente(x, { texto, capsulas, plan, hoy, dif }) {
   if (!familia || LLEGA.test(nor(texto.slice(x.ini, x.fin)))) return [];
   const act = capsulas.filter((c) => c.k === 'act' && c.i < x.fin).at(-1);
   const t = act && plan.t.find((y) => y.id === act.v);
+  const parte = t && familia === ENVIO ? suParte(x, t, { texto, capsulas, plan, dif }) : [];
+  if (parte.length) return parte;
   // Con más que decir ("Corregir los nombres de los formularios") es otra cosa.
   const quienes = new Set(capsulas.filter((c) => c.k === 'per' && c.i >= x.ini && c.i < x.fin).flatMap((c) => nor(texto.slice(c.i, c.i + c.l)).split(/\s+/)));
   const resto = (nor(x.op.q).replace(/^\S+\s*/, '').match(/[a-zñ0-9]+/g) ?? []).filter((w) => !quienes.has(w) && !/^(?:el|la|los|las|de|del|para|al?)$/.test(w));

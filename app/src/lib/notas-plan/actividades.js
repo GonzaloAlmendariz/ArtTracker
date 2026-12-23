@@ -56,8 +56,21 @@ const conPlural = (w) =>
         ? `${w}s?`
         : `${w}(?:es)?`;
 
+// "Codificación de la abierta (unos 400 casos)": lo que va entre paréntesis aclara.
+export const sinAclaracion = (nombre) => String(nombre ?? '').replace(/\s*\([^)]*\)/g, '').trim() || String(nombre ?? '');
+
+// Dónde va la aclaración de un nombre escrito entero: el "viernes" de "Comentarios
+// de Censo (hasta el viernes)" es parte del nombre y no una fecha de la nota.
+export function aclaracionesEn(texto, nombres) {
+  if (!texto.includes('(')) return [];
+  const z = nor(texto);
+  return nombres.filter((n) => n.includes('(')).flatMap((n) => [...z.matchAll(new RegExp(enteroCon(nor(n).trim()), 'g'))]
+    .flatMap((m) => [...m[0].matchAll(/\([^)]*\)/g)].map((p) => ({ i: m.index + p.index, l: p[0].length }))));
+}
+
 // La parte del nombre que se usa al hablar de la actividad: "1er entregable",
-// "Bases, tablas de frecuencias e informe" queda en "Bases".
+// "Bases, tablas de frecuencias e informe" queda en "Bases". Es para reconocerla:
+// en la pantalla y en la nota va siempre el nombre completo (dueño, 23 dic).
 export function nombreHablado(nombre, repetidos = new Set()) {
   let texto = String(nombre ?? '')
     .replace(/\s*\([^)]*\)/g, '')
@@ -115,6 +128,8 @@ function preparar(actividades) {
     const patrones = cabezas.map((w, k) => [conPlural(w), k ? 1.5 : 1]);
     const entero = nor(t.n).trim();
     if (/\s/.test(entero)) patrones.push([enteroCon(entero), -1]);
+    const llano = nor(sinAclaracion(t.n)).trim();
+    if (llano !== entero && /\s/.test(llano)) patrones.push([enteroCon(llano), -1]);
     const orden = nor(t.n).match(
       /\b([1-5])(?:er|ra|do|da|ro|to|ta|°|º)?\.?\s+([a-zñ]{5,})|\b([a-zñ]{5,})\s+(?:n[°º.]?\s*)?([1-5])\b/,
     );
@@ -236,6 +251,9 @@ export function crearBuscador() {
         h.l += h.i - antes.index;
         h.i = antes.index;
       }
+      // Tres palabras seguidas de su nombre pesan más que las sueltas del resto de la nota.
+      const juntas = (z.slice(h.i, h.i + h.l).match(/[a-zñ]{3,}/g) ?? []).filter((w) => !UNE.test(w)).length;
+      h.juntas = juntas > 2 ? juntas : 0;
       h.dichas = enTexto.reduce((n, r) => n + (h.x.raices.has(r) ? 1 : h.x.deLaMacro.has(r) ? 0.6 : 0), 0);
       h.turno = turno(h.x.t, hoy);
       h.suya = madre && (h.x.t.madre ?? h.x.t.id) === madre ? 1 : 0;
@@ -243,7 +261,7 @@ export function crearBuscador() {
     halladas.sort((a, b) =>
       a.nivel - b.nivel && (a.nivel === 4 || b.nivel === 4 || a.nivel <= 0 || b.nivel <= 0)
         ? a.nivel - b.nivel
-        : b.dichas - a.dichas || b.suya - a.suya || b.l - a.l || a.nivel - b.nivel || a.turno - b.turno || a.i - b.i,
+        : b.juntas - a.juntas || b.dichas - a.dichas || b.suya - a.suya || b.l - a.l || a.nivel - b.nivel || a.turno - b.turno || a.i - b.i,
     );
     const libres = [];
     for (const h of halladas) if (!libres.some((y) => h.i < y.i + y.l && y.i < h.i + h.l)) libres.push(h);
