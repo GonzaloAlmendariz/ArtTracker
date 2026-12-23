@@ -34,4 +34,8 @@
 .lin-accion svg { width: var(--icon-compact); height: var(--icon-compact); }
 .lin-accion:active { background: var(--boton-tono); }
 @media (hover: hover) { .lin-accion:hover { background: var(--boton-tono); } }
-@media (pointer: coarse) { .lin-accion { min-height: var(--toque-minimo); } }
+/* Con el dedo el botón crece hacia afuera: la línea mide lo mismo que las otras. */
+@media (pointer: coarse) {
+  .lin-accion { min-height: var(--toque-minimo); }
+  .lin > button { margin-block: calc((var(--space-5) - var(--toque-minimo)) / 2); }
+}

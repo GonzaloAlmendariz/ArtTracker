@@ -84,7 +84,9 @@
 /* Al marcarla se ve el visto y la fila se cierra en su sitio. */
 .nt-linea { display: grid; grid-template-rows: 1fr; border-radius: var(--radius-control); scroll-margin-block: var(--space-6); }
 .nt-linea[data-sale] { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-panel) var(--ease-std) .36s, opacity var(--dur-base) var(--ease-std) .32s; }
-.nt-linea-caja { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; gap: 0 var(--space-2); min-height: 0; padding-block: var(--space-2); overflow: clip; overflow-clip-margin: var(--space-1); }
+.nt-linea-caja { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; gap: 0 var(--space-2); padding-block: var(--space-2); }
+/* Solo al salir: con min-height 0 de siempre, Safari cortaba la última línea. */
+.nt-linea[data-sale] .nt-linea-caja { min-height: 0; overflow: clip; overflow-clip-margin: var(--space-1); }
 .nt-linea + .nt-linea .nt-linea-caja { border-top: 1px solid var(--border); }
 .nt-linea .np-marca { margin-block: -1px; }
 .nt-linea button.np-marca.es-hecha svg { visibility: visible; }

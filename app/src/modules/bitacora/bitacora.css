@@ -54,9 +54,8 @@
    solo la etiqueta del campo y el contador. */
 .bitacora-editor {
   display: grid;
-  grid-template-rows: auto minmax(calc(var(--row-tall) * 4), 1fr);
+  align-content: start;
   gap: var(--space-2);
-  min-height: calc(var(--row-tall) * 5);
   min-width: 0;
 }
 .bitacora-editor-cabecera {
@@ -77,7 +76,7 @@
   font-family: var(--font-ui); font-size: var(--text-micro); font-style: normal; font-weight: 600; line-height: 1;
 }
 .bitacora-editor-cabecera p {
-  margin-top: var(--space-1);
+  margin: 0;
   color: var(--text-faint);
   font-size: var(--text-caption);
 }
@@ -98,7 +97,7 @@
 .bitacora-template-btn:disabled { opacity: .55; cursor: default; }
 .bitacora-form-meta {
   display: grid;
-  grid-template-columns: minmax(var(--field-min-standard), 1.35fr) minmax(var(--field-min-compact), 1fr) minmax(var(--column-context), .65fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .8fr);
   align-items: end;
   padding: var(--space-3);
   border: 1px solid var(--border);
@@ -120,7 +119,8 @@
 
 @media (max-width: 900px) {
   .registro-tipos { grid-template-columns: repeat(3, 1fr); }
-  .bitacora-editor-cabecera { align-items: stretch; flex-direction: column; }
+}
+@media (max-width: 640px) {
   .bitacora-form-meta { grid-template-columns: 1fr; align-items: stretch; }
 }
 

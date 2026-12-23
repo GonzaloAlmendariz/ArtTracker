@@ -59,6 +59,11 @@
 .es-reporte.np-escribir { grid-template-columns: minmax(calc(var(--space-9) * 7), 36%) minmax(0, 1fr); }
 .es-reporte .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) * 3); }
 .es-reporte .np-hoja:has(.np-falta, .np-preguntas, .dia-de-cual) :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: 0; }
+/* Mientras no haya nada guardado debajo, la hoja usa el alto de la página. */
+@container page-frame (min-width: 940.1px) {
+  .es-reporte .np-izquierda:not(:has(> .dia-guardado, > .np-notas)) > .np-hoja { min-height: 62cqh; }
+  .es-reporte .np-hoja > .np-lienzo { flex: 1 0 auto; }
+}
 /* Cada proyecto de la hoja se separa del anterior. */
 .es-reporte .editor-rico-superficie p:has(> .np-cap--cab:first-child):not(:first-child) { margin-top: var(--space-4) !important; }
 

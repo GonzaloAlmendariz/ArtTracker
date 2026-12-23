@@ -1,4 +1,4 @@
-// Redacción de una entrada de Bitácora. Ya no hay modo «editar» y modo «vista
+// Redacción de una nota de la Bitácora. Ya no hay modo «editar» y modo «vista
 // previa»: el lienzo aplica el formato mientras se escribe, así que lo que se
 // ve es el resultado final. La traducción al texto ligero que se persiste vive
 // en `bitacora-richtext.js`; aquí solo se compone el campo.
@@ -9,19 +9,17 @@ const LIMITE_TEXTO = 3000;
 
 export default function BitacoraEditor({ value, onChange, tipo, personas = [], entregables = [], actividades = [] }) {
   return (
-    <section className="bitacora-editor" aria-label="Editor de la entrada">
+    <section className="bitacora-editor" aria-label="Editor de la nota">
       <header className="bitacora-editor-cabecera">
-        <div>
-          <span className="micro-label">Contenido</span>
-          {/* Las teclas, dibujadas, en vez de una oración que las enumere. */}
-          <p className="bitacora-editor-teclas" aria-label="Teclas del editor: @ persona, $ fecha, # plan, / tipo de línea">
-            <span><kbd>@</kbd> persona</span>
-            <span><kbd>$</kbd> fecha</span>
-            <span><kbd>#</kbd> plan</span>
-            <span><kbd>/</kbd> tipo de línea</span>
-          </p>
-        </div>
-        <span className="tnum bitacora-editor-limite">{value.length} / {LIMITE_TEXTO}</span>
+        {/* Las teclas, dibujadas, en vez de una oración que las enumere. */}
+        <p className="bitacora-editor-teclas" aria-label="Teclas del editor: @ persona, $ fecha, # plan, / tipo de línea">
+          <span><kbd>@</kbd> persona</span>
+          <span><kbd>$</kbd> fecha</span>
+          <span><kbd>#</kbd> plan</span>
+          <span><kbd>/</kbd> tipo de línea</span>
+        </p>
+        {/* La cuenta de letras, solo cuando falta poco. */}
+        {value.length > LIMITE_TEXTO * 0.8 && <span className="tnum bitacora-editor-limite">{value.length} / {LIMITE_TEXTO}</span>}
       </header>
       <EditorRico
         value={value}
@@ -30,8 +28,8 @@ export default function BitacoraEditor({ value, onChange, tipo, personas = [], e
         personas={personas}
         entregables={entregables}
         actividades={actividades}
-        etiqueta="Detalle de la entrada"
-        placeholder="Escribe lo sucedido, los acuerdos o la información que conviene conservar…"
+        etiqueta="Texto de la nota"
+        placeholder="Qué pasó…"
         acciones={tipo === 'reunion' ? (
           <button
             type="button"

@@ -432,6 +432,10 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-plan { order: 2; }
   .np-notas { order: 3; max-height: none; overflow: visible; }
   .np-puntos.np-notas { order: 1; max-height: none; }
+  /* Miden lo que su contenido: con min-height 0 la fila se cerraba y el plan
+     quedaba encima. */
+  .np-escribir > * > .np-notas { min-height: auto; }
+  .np-notas-titulo { position: static; border-radius: inherit; }
   .np-hilos { display: none; }
   .np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) + var(--space-3)); }
   .np-leido { display: block; margin-top: var(--space-2); }
