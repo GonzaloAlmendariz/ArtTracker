@@ -56,3 +56,8 @@ test('las cifras de la semana cuentan una vez lo compartido', () => {
   const r = resumenCarga([{ dias: 9, capacidad: 5 }, { dias: 5, capacidad: 5 }, { dias: 0, capacidad: 3 }], [compartida, compartida, { kind: 'micro', a: { id: 'x' }, fin: hoy }], hoy);
   assert.deepEqual(r, { sobre: 1, conEspacio: 1, vencidas: 1 });
 });
+
+test('lo enviado a revisión no cuenta como atraso', () => {
+  const d = { feriados: [], macros: [], micros: [], proyectos: [{ id: 'p', nombre: 'P', estado: 'en_curso', entregables: [{ id: 'e', nombre: 'Base', fecha: '2026-12-21', estado: 'en_revision', responsableIds: ['u1'] }] }] };
+  assert.equal(semanasDePersona(d, 'u1', { hoy }).atrasadas, 0);
+});

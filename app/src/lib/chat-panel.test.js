@@ -45,3 +45,9 @@ test('se tiñe lo nombrado; si solo se nombra a alguien, lo suyo', () => {
 test('cuándo, corto', () => {
   assert.deepEqual(['2026-12-23', '2026-12-24', '2026-12-25', '2027-01-15', '2026-12-21'].map((f) => cuandoCorto(f, hoy)), ['Hoy', 'Mañana', 'vie 25 dic', '15 ene', 'lun 21 dic']);
 });
+
+test('lo enviado a revisión va aparte y sin atraso', () => {
+  const d = { proyectos: [{ id: 'p', nombre: 'P', estado: 'en_curso', entregables: [{ id: 'e', nombre: 'Base', fecha: '2026-12-21', estado: 'en_revision' }] }] };
+  const [g] = entregasDelPanel(d, { proyectoId: 'p', hoy: '2026-12-23' });
+  assert.deepEqual([g.id, g.filas[0].fecha, g.filas[0].dias], ['revision', null, null]);
+});

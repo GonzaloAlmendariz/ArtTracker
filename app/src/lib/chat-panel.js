@@ -17,6 +17,7 @@ export const GRUPOS_PANEL = Object.freeze([
   { id: 'atraso', titulo: 'Con atraso' },
   { id: 'semana', titulo: 'Esta semana' },
   { id: 'despues', titulo: 'Después' },
+  { id: 'revision', titulo: 'En revisión' },
   { id: 'sin-fecha', titulo: 'Sin fecha' },
 ]);
 
@@ -47,13 +48,14 @@ export function entregasDelPanel(data, { proyectoId = null, personaId = null, ho
     for (const e of lista(p.entregables)) {
       if (!e?.id || !e?.nombre || entregableCerrado(e)) continue;
       if (personaId && !productoEsDe(data, e, personaId)) continue;
-      const plazo = lecturaPlazo(e, hoy);
-      const fecha = plazo.plazo?.fecha ?? e.fecha ?? null;
-      if (limite && (!fecha || fecha > limite)) continue;
+      // Lo que ya se envió espera revisión: su fecha pasó sin que sea atraso.
+      const enRevision = ['en_revision', 'aprobado'].includes(e.estado);
+      const fecha = lecturaPlazo(e, hoy).plazo?.fecha ?? null;
+      if (limite && !enRevision && (!fecha || fecha > limite)) continue;
       const dias = fecha ? diffDays(hoy, fecha) : null;
       filas.push({
         valor: `${p.id}/${e.id}`, proyecto: p, nombre: e.nombre, fecha, dias,
-        personas: responsablesDeEntregable(e), grupo: grupoDe(fecha, dias, finDeSemana),
+        personas: responsablesDeEntregable(e), grupo: !fecha && enRevision ? 'revision' : grupoDe(fecha, dias, finDeSemana),
       });
     }
   }

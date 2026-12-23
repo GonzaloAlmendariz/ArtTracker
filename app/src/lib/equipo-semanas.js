@@ -7,6 +7,7 @@ import {
   rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { proyectosEnMarcha } from './que-te-toca.js';
+import { plazoVigente } from './revision.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -55,9 +56,12 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
   }
   for (const p of proyectosEnMarcha(data)) {
     for (const e of lista(p.entregables)) {
-      if (!e?.fecha || entregableCerrado(e) || !responsablesDeEntregable(e).includes(personaId)) continue;
-      if (e.fecha < hoy) { atrasadas += 1; continue; }
-      if (e.fecha <= fin) de(p).entregas.push({ id: e.id, nombre: e.nombre, fecha: e.fecha, columna: columnaDe(e.fecha, inicio, 'fin') });
+      if (!e || entregableCerrado(e) || !responsablesDeEntregable(e).includes(personaId)) continue;
+      // El plazo que corre: en revisión no hay ninguno, así que no es atraso.
+      const fecha = plazoVigente(e)?.fecha;
+      if (!fecha) continue;
+      if (fecha < hoy) { atrasadas += 1; continue; }
+      if (fecha <= fin) de(p).entregas.push({ id: e.id, nombre: e.nombre, fecha, columna: columnaDe(fecha, inicio, 'fin') });
     }
   }
   const filas = [...porProyecto.values()].map((f) => {

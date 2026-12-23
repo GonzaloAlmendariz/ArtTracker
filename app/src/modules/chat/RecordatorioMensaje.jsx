@@ -8,7 +8,7 @@ import { IconActual, IconRecordatorio } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { horaDeMensaje } from '../../lib/chat.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
-import { itemsDe, listaDeNombres, paraCuando } from '../../lib/chat-recordar.js';
+import { itemsDe, paraCuando } from '../../lib/chat-recordar.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import Avatar from './Avatar.jsx';
 
@@ -26,6 +26,10 @@ const nombreDe = (id, estado) => (estado?.yo?.personaId === id
   : (estado?.personas ?? []).find((p) => p.id === id)?.nombre ?? 'Alguien del equipo');
 const primerNombre = (nombre) => String(nombre ?? '').split(/\s+/)[0];
 
+// Completa: el mensaje ya no repite las entregas en el texto.
+const lista = new Intl.ListFormat('es', { type: 'conjunction' });
+const todas = (nombres) => lista.format(nombres);
+
 export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar }) {
   const [enviando, setEnviando] = useState(false);
   const yo = estado?.yo?.personaId ?? null;
@@ -35,7 +39,7 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
 
   if (yo && para.includes(yo)) {
     const mios = itemsDe(recordatorio, yo);
-    const nombres = listaDeNombres(mios.map((i) => i.nombre).filter(Boolean));
+    const nombres = todas(mios.map((i) => i.nombre).filter(Boolean));
     const fecha = mios.map((i) => i.fecha).filter(Boolean).sort()[0];
     const cuando = fecha ? paraCuando(fecha, hoy) : '';
     const que = [nombres, cuando].filter(Boolean).join(', ');
@@ -66,7 +70,7 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
       <ul>
         {para.map((id) => {
           const suyos = itemsDe(recordatorio, id);
-          const nombres = listaDeNombres(suyos.map((i) => i.nombre).filter(Boolean));
+          const nombres = todas(suyos.map((i) => i.nombre).filter(Boolean));
           const fecha = suyos.map((i) => i.fecha).filter(Boolean).sort()[0];
           return (
             <li key={id} data-confirmado={confirmaron[id] ? '' : undefined}>
