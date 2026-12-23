@@ -6,7 +6,7 @@ import { ViewSwitch } from './ui.jsx';
 const MODOS = [
   { id: 'carga-actual', label: 'Esta semana' },
   { id: 'proyeccion-carga', label: 'Próximas semanas' },
-  { id: 'disponibilidad', label: 'Disponibilidad' },
+  { id: 'disponibilidad', label: 'Horarios' },
 ];
 
 export default function ModosCarga({ actual }) {

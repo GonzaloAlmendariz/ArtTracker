@@ -1,0 +1,8 @@
+.medidor-carga { position: relative; display: block; width: 100%; height: 10px; }
+.medidor-carga-cabe, .medidor-carga-lleno { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-small); }
+.medidor-carga-cabe { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.medidor-carga-lleno { display: flex; gap: 1px; overflow: hidden; transition: width var(--dur-asienta) var(--ease-asienta); }
+.medidor-carga-lleno > i { --mc-tono: color-mix(in srgb, var(--p-color) 72%, var(--surface)); flex-basis: 0; min-width: 2px; background: var(--mc-tono); }
+@supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] .medidor-carga-lleno > i { --mc-tono: oklch(from var(--p-color) .62 c h); } }
+.medidor-carga-borde { position: absolute; inset-block: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--danger-fg); }
+@media (prefers-reduced-motion: reduce) { .medidor-carga-lleno { transition: none; } }

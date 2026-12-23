@@ -27,6 +27,7 @@ import AvailabilityPanel from './AvailabilityPanel.jsx';
 import CargaSemana from './CargaSemana.jsx';
 import EstructuraEquipo from './EstructuraEquipo.jsx';
 import Personas from './Personas.jsx';
+import './piezas-equipo.css';
 import './equipo.css';
 
 const ROLES = Object.entries(ROL_LABEL).map(([value, label]) => ({ value, label }));

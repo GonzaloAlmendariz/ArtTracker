@@ -1,49 +1,57 @@
-/* Disponibilidad: las horas de siempre y, al lado, las semanas distintas. Cada
-   fila se lee; su lápiz la abre para editar en el mismo lugar. */
-.disp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; align-content: start; gap: var(--view-gap); min-height: 0; }
-.disp-region { align-self: start; }
-.disp-region .view-region-body { scrollbar-gutter: auto; }
+/* Horarios: quién es, sus horas de siempre y una casilla por semana. */
+.disp { min-width: 0; min-height: 0; display: grid; align-content: start; }
+.disp > .disp-region { max-height: 100%; }
+.disp-region .view-region-head { flex-wrap: nowrap; align-items: center; }
+.disp-region .view-region-head-copy { flex: 1 1 auto; }
+.disp-region .view-region-actions { display: flex; align-items: center; gap: var(--space-2) var(--space-3); }
+.disp-paso { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-note); white-space: nowrap; }
+.disp-paso > span { min-width: 8.5rem; text-align: center; }
 .disp-lista { margin: 0; padding: 0; list-style: none; container: disp / inline-size; }
-.disp-fila {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(5rem, 1fr) 7rem auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  min-height: 3.75rem;
-  padding: var(--space-2) var(--space-4);
-  border-top: 1px solid var(--border);
-}
-.disp-persona { min-width: 0; display: flex; align-items: center; gap: var(--space-3); }
-.disp-persona > span:last-child { min-width: 0; display: grid; line-height: 1.3; }
-.disp-persona strong { font-size: var(--text-body); font-weight: 600; overflow-wrap: anywhere; }
-.disp-persona small { color: var(--text-soft); font-size: var(--text-caption); }
-.disp-medidor { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
-.disp-medidor i { position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 9%, transparent); }
-.disp-medidor i::after {
-  content: ""; position: absolute; inset: 0; background: var(--brand-primary);
-  transform: scaleX(var(--lleno)); transform-origin: left; transition: transform var(--dur-asienta) var(--ease-asienta);
-}
-.disp-horas { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.disp-persona { border-top: 1px solid var(--border); }
+.disp-fila { display: grid; grid-template-columns: 11rem 4.5rem auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+.disp-cabeza { grid-template-columns: calc(11rem + 4.5rem + var(--h-control-standard) + var(--space-3) * 2) repeat(var(--disp-n), minmax(0, 1fr)); column-gap: 0; padding-block: var(--space-2); color: var(--text-soft); font-size: 12px; text-align: center; }
+.disp-cabeza > :first-child { padding-left: calc(11rem + var(--space-3)); text-align: left; }
+.disp-cabeza > :nth-child(2) { margin-left: 0; }
+.disp-cabeza [data-esta] { color: var(--primary); font-weight: 600; }
+.disp-horas { display: grid; line-height: 1.3; }
 .disp-horas strong { font-size: var(--text-body); font-weight: 600; }
-.disp-horas small { color: var(--text-soft); font-size: var(--text-caption); }
-.disp-lapiz { grid-area: 1 / 4; justify-self: end; }
-/* El motivo, bajo el nombre y a su misma altura de texto. */
-.disp-motivo { grid-area: 2 / 1 / auto / -1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--space-3); padding-left: 2.5rem; font-size: var(--text-note); line-height: 1.35; overflow-wrap: anywhere; }
-.disp-motivo strong { font-weight: 500; }
-.disp-motivo small { color: var(--text-soft); font-size: inherit; }
-.disp-vacio { padding: var(--space-4); border-top: 1px solid var(--border); color: var(--text-soft); font-size: var(--text-note); }
-.disp-anteriores { justify-self: start; margin: var(--space-1) var(--space-2) var(--space-2); }
+.disp-horas small { color: var(--text-soft); font-size: 12px; }
+.disp-semanas { display: grid; grid-template-columns: repeat(var(--disp-n), minmax(0, 1fr)); min-width: 0; }
 
-.disp-fila[data-abierta] { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-3); background: color-mix(in srgb, var(--brand-primary) 4%, transparent); }
+.app-shell .app-main button.disp-semana { display: grid; gap: 3px; min-width: 0; min-height: 0; padding: 3px; border: 0; border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.disp-semana > small { display: none; color: var(--text-soft); font-size: 12px; white-space: nowrap; }
+/* Con su horario de siempre, una barra: lo oscuro es lo que trabaja, así que
+   con media jornada llega a la mitad. Distinta, un bloque con sus horas. */
+.disp-semana > span { position: relative; display: grid; align-content: center; justify-items: center; min-height: 2.75rem; padding: 3px; line-height: 1.25; }
+.disp-semana > span > i { width: 100%; height: 8px; border-radius: var(--radius-pill); background: linear-gradient(to right, color-mix(in srgb, var(--primary) 34%, var(--surface)) calc(100% * var(--jornada)), color-mix(in srgb, var(--primary) 10%, var(--surface)) 0); }
+.disp-semana[aria-pressed="true"]:not([data-distinta]) > span { background: var(--primary-soft); }
+.disp-semana[data-distinta] > span { overflow: hidden; border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); }
+.disp-semana b { font-size: var(--text-note); font-weight: 600; }
+.disp-semana em { max-width: 100%; font-size: 12px; font-style: normal; overflow-wrap: break-word; }
+.disp-semana > span { border-radius: var(--radius-small); }
+.disp-semana[aria-pressed="true"] > span { box-shadow: inset 0 0 0 2px var(--primary); }
+.disp-semana:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+@media (hover: hover) { .disp-semana:hover > span { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent); } .disp-semana[aria-pressed="true"]:hover > span { box-shadow: inset 0 0 0 2px var(--primary); } }
+.disp-despues { display: flex; margin: 0 var(--space-2) var(--space-2) auto; }
+
+/* Lo que se abre bajo la fila: la semana tocada o el formulario. */
+.disp-abierto { margin: 0 var(--space-4) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: color-mix(in srgb, var(--primary) 5%, transparent); animation: disp-abre var(--dur-asienta) var(--ease-asienta); }
+.disp-region .view-region-body > .disp-abierto { margin-top: var(--space-1); }
+.disp-cual { margin: 0 0 var(--space-3); font-size: var(--text-body); font-weight: 600; }
+.disp-lectura { display: flex; align-items: center; gap: var(--space-3) var(--space-6); }
+.disp-lectura > :is(span, p) { display: grid; gap: 1px; margin: 0; line-height: 1.35; }
+.disp-lectura > p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.disp-lectura small { color: var(--text-soft); font-size: var(--text-note); }
+.disp-lectura > span > strong { font-size: var(--text-title); font-weight: 600; }
+.disp-lectura > p > strong { font-size: var(--text-body); font-weight: 600; }
 .disp-editor {
   min-width: 0;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end;
   gap: var(--space-3) var(--space-4);
-  animation: disp-abre var(--dur-asienta) var(--ease-asienta);
 }
 .disp-campo { min-width: 0; display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; }
-.disp-campo.es-ancho { grid-column: 1 / -1; }
 .disp-campo .input { width: 100%; }
+.disp-campo.es-nota { grid-column: span 2; }
 .disp-horas-caja { display: flex; align-items: center; gap: var(--space-3); }
 .disp-campo .disp-horas-caja .input { width: 5.5rem; font-weight: 600; }
 .disp-horas-caja output { color: var(--text); font-size: var(--text-note); white-space: nowrap; }
@@ -54,20 +62,29 @@
 .disp-quitar { margin-right: auto; color: var(--danger-fg); }
 @keyframes disp-abre { from { opacity: 0; transform: translateY(-4px); } }
 
-@container page-frame (max-width: 860px) { .disp-grid { grid-template-columns: minmax(0, 1fr); } }
-/* Angosto: horas a la altura del nombre, la semana debajo a todo el ancho. */
-@container disp (max-width: 460px) {
-  .disp-fila { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2) var(--space-3); padding-block: var(--space-3); }
-  .disp-horas { grid-area: 1 / 2; display: grid; justify-items: end; gap: 0; line-height: 1.3; }
-  .disp-lapiz { grid-area: 1 / 3; }
-  .disp-medidor { grid-area: 2 / 1 / auto / -1; }
-  .disp-motivo { grid-row: 3; padding-left: 0; }
-  .disp-editor { grid-template-columns: minmax(0, 1fr); }
-  .disp-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .disp-quitar { margin: 0; }
+
+@container disp (max-width: 800px) { .disp-semana em { display: none; } }
+/* Angosto: las horas a la altura del nombre y las semanas debajo. */
+@container disp (max-width: 640px) {
+  .disp-cabeza { display: none; }
+  .disp-fila { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: var(--space-2); padding-block: var(--space-3); }
+  .disp-horas { justify-items: end; }
+  .disp-semanas { grid-column: 1 / -1; margin-inline: -3px; }
+  .disp-semana > small { display: block; }
+  .disp-semana[data-esta] > small { color: var(--primary); font-weight: 600; }
+  .disp-lectura { flex-wrap: wrap; }
+  .disp-lectura > .btn-ghost { flex: 1 1 100%; justify-content: center; }
+  .disp-semana > span { min-height: 2.25rem; }
 }
 @media (max-width: 767px) {
-  .app-shell .disp-region .view-region-head { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; }
+  .app-shell .disp-region .view-region-head { display: grid; justify-items: stretch; justify-content: stretch; gap: var(--space-2); padding-bottom: var(--space-3); }
+  .disp-editor { grid-template-columns: minmax(0, 1fr); }
+  .disp-campo.es-nota { grid-column: auto; }
+  .disp-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .disp-quitar { margin: 0; }
+  .app-shell .disp-region .view-region-actions { display: grid; width: 100%; }
+  .disp-paso { justify-content: space-between; }
+  .app-shell .disp-region .view-region-actions > :is(.btn-ghost, .btn-quiet) { justify-content: center; width: 100%; }
   .disp-editor .input { font-size: 16px; min-height: var(--h-cta); }
 }
-@media (prefers-reduced-motion: reduce) { .disp-editor { animation: none; } .disp-medidor i::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .disp-abierto { animation: none; } }

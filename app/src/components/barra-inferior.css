@@ -683,15 +683,6 @@
     box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
   }
 }
-@media (max-width: 767px) {
-  /* Equipo › Proyección: el bloque toma el alto de su contenido en vez de un mínimo de escritorio
-     que dejaba media pantalla vacía. */
-  .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
-  /* En PC las tarjetas por persona van en una fila deslizable; en el
-     teléfono vuelven a dos columnas para leerlas todas sin deslizar. */
-  .app-shell .capacity-horizon-summary { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
-}
-
 /* Panel lateral del teléfono (dueño, 13 dic 2026): como el cajón de
    FlowTracker, una hoja que entra desde la izquierda con lo que no tiene otro
    camino (BarraSuperior.jsx). Respeta las zonas seguras arriba y abajo: la
