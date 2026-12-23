@@ -188,10 +188,11 @@ async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, men
 // El correo de un recordatorio que esperó su hora: no sale si el mensaje se
 // borró o la persona ya confirmó.
 export async function correoPendienteDeRecordatorio(env, p, datos) {
-  if (!env.CHAT || !activas(datos).some((r) => r.id === p.personaId)) return null;
+  const para = activas(datos).find((r) => r.id === p.personaId)?.correo;
+  if (!env.CHAT || !para) return null;
   const { mensaje } = await chatDO(env.CHAT).pedir({ op: 'ver', id: p.mensajeId });
   if (!mensaje || mensaje.borradoEn || mensaje.recordatorio?.confirmaron?.[p.personaId]) return null;
-  return { ...p.correo, de: 'Un recordatorio del chat.', ruta: `/equipo/chat?canal=${encodeURIComponent(p.canal)}` };
+  return { ...p.correo, para, de: 'Un recordatorio del chat.', ruta: `/equipo/chat?canal=${encodeURIComponent(p.canal)}` };
 }
 
 // Responde las rutas /api/chat/*; null si la ruta no es suya.

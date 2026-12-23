@@ -67,12 +67,16 @@ export async function enviarPendientes(env, bucket, datos, { armar, fetchImpl, a
   const resultado = { enviados: 0, fallidos: 0, descartados: 0 };
   if (!datos || !(await conexionGmail(bucket))) return resultado;
   const toca = (p) => p.salir <= iso(ahora);
-  const listos = (await leerPendientes(bucket)).filter(toca).slice(0, MAX_POR_VUELTA);
-  if (!listos.length) return resultado;
-  // Se apartan antes de enviar: si dos vueltas se cruzan, no sale dos veces.
-  const ids = new Set(listos.map((p) => p.id));
+  if (!(await leerPendientes(bucket)).some(toca)) return resultado;
+  // Se apartan antes de enviar, y se envía solo lo que apartó esta vuelta: si dos
+  // se cruzan, no sale dos veces.
+  let listos = [];
   const reserva = iso(ahora + RESERVA_MS);
-  await cambiarPendientes(bucket, (previos) => previos.map((p) => (ids.has(p.id) && toca(p) ? { ...p, salir: reserva } : p)));
+  await cambiarPendientes(bucket, (previos) => {
+    listos = previos.filter(toca).slice(0, MAX_POR_VUELTA);
+    const ids = new Set(listos.map((p) => p.id));
+    return previos.map((p) => (ids.has(p.id) ? { ...p, salir: reserva } : p));
+  });
 
   const vencidos = iso(ahora - DIAS_PENDIENTE * 86_400_000);
   const cambios = new Map(); // id → null (sale de la lista) o lo que cambia

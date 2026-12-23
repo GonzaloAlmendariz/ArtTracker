@@ -366,6 +366,18 @@ test('si al llegar la hora ya no corresponde, el correo no sale', async () => {
   assert.equal(g.enviados.length, 0);
 });
 
+test('dos vueltas a la vez no lo mandan dos veces, y va al correo que la persona tiene al salir', async () => {
+  const { env, conectar, recordar, g, vuelta } = await preparar({ hora: '19:00' });
+  await conectar();
+  await recordar();
+  const d = structuredClone(DATOS);
+  d.responsables[1].correo = 'ana.nueva@ejemplo.com';
+  await env.DATOS.put(CLAVE_DATOS, JSON.stringify(d));
+  aLas('2026-12-23', '08:00');
+  await Promise.all([vuelta(), vuelta()]);
+  assert.deepEqual(g.enviados.map((m) => m.split('\r\n')[0]), ['To: ana.nueva@ejemplo.com']);
+});
+
 test('lo que Gmail no acepta se reintenta solo y se avisa una vez a coordinación', async () => {
   let activada = false;
   const respuestaEnvio = () => (activada ? Response.json({ id: 'x' }) : Response.json({ error: { errors: [{ reason: 'accessNotConfigured' }] } }, { status: 403 }));
