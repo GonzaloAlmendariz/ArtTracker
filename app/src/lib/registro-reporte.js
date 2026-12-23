@@ -1,14 +1,14 @@
 // Lo que un reporte registra además de sus notas (U8 del loop de ingreso):
-// cada línea «**Lección:** …» crea la lección del proyecto y cada «**Insumo:**
-// …» el insumo por recibir, con la fecha esperada si la línea la trae. Las
+// cada línea "Lección: …" (en negrita o no) crea la lección del proyecto y cada
+// "Insumo: …" el insumo por recibir, con la fecha esperada si la línea la trae. Las
 // notas guardan lo escrito tal cual; esto es su efecto en Lecciones e Insumos.
 import { fragmentosInline, textoPlano } from './bitacora-format.js';
 import { addLeccion } from './lecciones.js';
 import { addInsumo } from './mutators.js';
 import { nombreComparable, nombreLimpio } from './reuniones.js';
 
-const LECCION = /^\s*(?:[-*]\s+)?\*\*Lecci[oó]n:\*\*\s*(.+)$/;
-const INSUMO = /^\s*(?:[-*]\s+)?\*\*Insumo:\*\*\s*(.+)$/;
+const LECCION = /^\s*(?:[-*]\s+)?(?:\*\*)?Lecci[oó]n(?: aprendida)?:(?:\*\*)?\s*(.+)$/i;
+const INSUMO = /^\s*(?:[-*]\s+)?(?:\*\*)?Insumo:(?:\*\*)?\s*(.+)$/i;
 
 // Lo que traen las notas, por proyecto: { lecciones: [...], insumos: [...] }.
 export function extrasDeNotas(notas = []) {
@@ -31,6 +31,15 @@ export function extrasDeNotas(notas = []) {
     }
   }
   return { lecciones, insumos };
+}
+
+// "1 lección", "2 insumos por recibir": lo que se dice al guardar.
+export function extrasEnTexto(notas) {
+  const { lecciones, insumos } = extrasDeNotas(notas);
+  return [
+    lecciones.length > 0 && `${lecciones.length} ${lecciones.length === 1 ? 'lección' : 'lecciones'}`,
+    insumos.length > 0 && `${insumos.length} ${insumos.length === 1 ? 'insumo' : 'insumos'} por recibir`,
+  ].filter(Boolean);
 }
 
 // El cambio que los crea. Una lección toma la etapa en que va el estudio; un

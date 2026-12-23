@@ -1,10 +1,9 @@
-// Formulario de una entrada de la bitácora (registrar o editar). Vive aparte
-// para poder abrirse desde Reuniones y desde Seguimiento sin ciclos de import.
+// Una nota de la bitácora en su diálogo: corregir una guardada o escribir una
+// suelta desde Reuniones. Escribir con el plan al lado es de escribir/.
 import { useEffect, useRef, useState } from 'react';
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 
-const CLAVE_BORRADOR = 'arttracker:borrador-entrada';
 import { TIPO_LABEL, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { autorDeRegistro } from '../../lib/enfoque.js';
@@ -24,8 +23,9 @@ import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 
-// Diálogo profesional de registro: tipo como segmentos semánticos, detalle
-// multilínea, proyecto/autor/fecha explícitos.
+const CLAVE_BORRADOR = 'arttracker:borrador-entrada';
+const OPCIONES_TIPO = Object.entries(TIPO_LABEL).map(([value, label]) => ({ value, label }));
+
 export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null, tipoInicial = null, textoInicial = '' }) {
   const toast = useToast();
   const autoresActivos = responsablesActivos(data);
@@ -81,7 +81,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
     mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
     if (!entrada) borrarBorrador(CLAVE_BORRADOR);
     if (!entrada) registrarMedicionOperativa(window.localStorage, medicionRef.current);
-    toast({ body: entrada ? 'Entrada actualizada' : 'Entrada registrada', uniqueID: entrada ? 'entrada-editada' : 'entrada' });
+    toast({ body: entrada ? 'Nota actualizada' : 'Nota guardada', uniqueID: entrada ? 'entrada-editada' : 'entrada' });
     onCerrar();
   };
   return (
@@ -93,42 +93,45 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
       maxHeight="calc(100vh - var(--space-8))"
     >
       <AppDialogHeader
-        title={entrada ? 'Editar entrada' : 'Registrar entrada'}
-        subtitle={entrada ? 'Solo cambia esta entrada' : 'Anota avances, reuniones, acuerdos, dificultades, observaciones o decisiones'}
+        title={entrada ? 'Editar nota' : 'Escribir nota'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo bitacora-form">
         <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />
-        <div className="registro-tipos" role="radiogroup" aria-label="Tipo de entrada">
-          {Object.entries(TIPO_LABEL).map(([k, v]) => (
-            <button key={k} role="radio" aria-checked={form.tipo === k}
-              className={`registro-tipo ${form.tipo === k ? 'is-activo' : ''}`} data-tipo={k}
-              onClick={() => setForm((actual) => ({
-                ...actual,
-                tipo: k,
-                texto: k === 'reunion' && !actual.texto.trim() ? PLANTILLA_REUNION : actual.texto,
-              }))}>
-              {v}
-            </button>
-          ))}
-        </div>
-        {form.tipo === 'reunion' && (
-          <div className="bitacora-plantilla-nota" role="note">
-            <span>
-              {form.texto === PLANTILLA_REUNION
-                ? 'Se aplicó la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'
-                : 'Puedes partir de la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'}
-            </span>
-            <button
-              type="button"
-              className="bitacora-template-btn"
-              disabled={form.texto === PLANTILLA_REUNION}
-              onClick={() => setForm((actual) => ({ ...actual, texto: PLANTILLA_REUNION }))}
-            >
-              {form.texto.trim() && form.texto !== PLANTILLA_REUNION ? 'Reemplazar con plantilla' : 'Aplicar plantilla'}
-            </button>
-          </div>
+        {!entrada && (
+          <>
+            <div className="registro-tipos" role="radiogroup" aria-label="Tipo de nota">
+              {Object.entries(TIPO_LABEL).map(([k, v]) => (
+                <button key={k} role="radio" aria-checked={form.tipo === k}
+                  className={`registro-tipo ${form.tipo === k ? 'is-activo' : ''}`} data-tipo={k}
+                  onClick={() => setForm((actual) => ({
+                    ...actual,
+                    tipo: k,
+                    texto: k === 'reunion' && !actual.texto.trim() ? PLANTILLA_REUNION : actual.texto,
+                  }))}>
+                  {v}
+                </button>
+              ))}
+            </div>
+            {form.tipo === 'reunion' && (
+              <div className="bitacora-plantilla-nota" role="note">
+                <span>
+                  {form.texto === PLANTILLA_REUNION
+                    ? 'Se aplicó la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'
+                    : 'Puedes partir de la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'}
+                </span>
+                <button
+                  type="button"
+                  className="bitacora-template-btn"
+                  disabled={form.texto === PLANTILLA_REUNION}
+                  onClick={() => setForm((actual) => ({ ...actual, texto: PLANTILLA_REUNION }))}
+                >
+                  {form.texto.trim() && form.texto !== PLANTILLA_REUNION ? 'Reemplazar con plantilla' : 'Aplicar plantilla'}
+                </button>
+              </div>
+            )}
+          </>
         )}
         <BitacoraEditor
           value={form.texto}
@@ -147,6 +150,11 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
               value={form.proyectoId}
               onChange={(v) => setForm({ ...form, proyectoId: v })} />
           </div>
+          {entrada && (
+            <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
+              <Selector label="Tipo" options={OPCIONES_TIPO} value={form.tipo} onChange={(tipo) => setForm({ ...form, tipo })} />
+            </div>
+          )}
           {!autorFijo && (
             <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
               <Selector label="Autor"
@@ -163,9 +171,9 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
             onChange={(value) => setForm({ ...form, fecha: value ?? hoyISO() })} />
         </div>
         <div className="dialog-actions">
-          <AvisoFaltante id="faltante-entrada" accion={entrada ? 'guardar' : 'registrarla'} faltantes={[!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto']} />
+          <AvisoFaltante id="faltante-entrada" accion={entrada ? 'guardar' : 'guardarla'} faltantes={[!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto']} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label={entrada ? 'Guardar cambios' : 'Registrar entrada'} variant="primary"
+          <Button label={entrada ? 'Guardar cambios' : 'Guardar nota'} variant="primary"
             {...motivoFaltante('faltante-entrada', [!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto'])}
             isDisabled={!form.texto.trim() || !form.proyectoId} onClick={registrar} />
         </div>

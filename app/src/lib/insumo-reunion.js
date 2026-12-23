@@ -1,13 +1,15 @@
-// El insumo de la reunión semanal: lo que hay que contar de cada proyecto (qué
-// se entrega y para cuándo, qué pasó desde la reunión anterior y qué falta
-// conversar) y qué le toca a cada persona del equipo hasta la siguiente. Se arma
-// con lo que ya está en el plan y en las notas; no se guarda nada aparte.
+// La reunión semanal hace tres cosas (dueño, 23 dic): ver en resumen lo que pasó
+// en la semana, ver lo que viene e ir anotando los acuerdos. Aquí se arman las
+// tres por proyecto, y qué le toca a cada persona hasta la siguiente, con lo que
+// ya está en el plan y en las notas; no se guarda nada aparte.
+import { textoPlano } from './bitacora-format.js';
+import { compromisosDeEntrada } from './compromisos.js';
 import { addDays, entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { leerEspacio } from './espacio.js';
 import { actividadAbierta, loQueEsperoDeOtros, textoEspera } from './esperas.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { aIso, conDia, crearCalendario, deIso, dow, enDias } from './notas-plan/dias.js';
-import { cambiosDesdeReunion, planEntonces, reunionEnCurso } from './notas-plan/reunion.js';
+import { cambiosDesdeReunion, decisionesDeNota, planEntonces, reunionEnCurso, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { respuestasParaReunion } from './pregunta-semanal.js';
 import { equipoDeLaReunion, eventoEstatusSemanal, temasDeNotas } from './reunion-estatus.js';
 import { sesionesDeEstatus } from './reuniones.js';
@@ -31,7 +33,7 @@ export function reunionQueToca(data, hoy) {
 // ── Lo que se entrega ────────────────────────────────────────────────────────
 // Los entregables abiertos por fecha. Un proyecto sin entregables cuenta sus
 // macros: es lo que tiene fecha.
-function entregasDe(data, proyecto, { hoy, antes, dif, abiertas }) {
+function entregasDe(data, proyecto, { antes, dif, abiertas }) {
   const corridaDe = (clave, fecha) => {
     const x = antes.get(clave);
     return x && fecha && aIso(x.ahora.b) === fecha && x.b !== x.ahora.b ? dif(x.b, x.ahora.b) : 0;
@@ -57,8 +59,41 @@ function entregasDe(data, proyecto, { hoy, antes, dif, abiertas }) {
     corrida: corridaDe(claveActividadCronograma('macro', m.id), m.fin), dependeDe: dependeDe(m, m.fin),
   }));
   return [...filas, ...cierres]
-    .map((x) => ({ ...x, tarde: x.fecha < hoy && !['En revisión', 'Aprobado'].includes(x.fase) }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+// ── Lo que pasó ──────────────────────────────────────────────────────────────
+// Lo que no ocurrió en su día: entregas y actividades con la fecha vencida. Lo
+// que ya está en revisión se dice con su fase, no como atrasado.
+function pendientesDe(entregas, actividades, hoy) {
+  const entregasPasadas = entregas.filter((e) => e.fecha < hoy);
+  return [
+    ...entregasPasadas.map((e) => ({ que: 'vencida', id: e.id, nombre: e.nombre, fecha: e.fecha, fase: e.fase, quienes: e.quienes })),
+    ...actividades.filter((a) => a.fecha < hoy).map((a) => ({ que: 'vencida', id: a.id, nombre: a.nombre, fecha: a.fecha, fase: null, quienes: a.quienes })),
+  ];
+}
+
+// Lo que se acordó en la reunión anterior: sus decisiones y lo que alguien quedó
+// en hacer. Lo que ya es una actividad del plan se cuenta ahí.
+const suyasDe = (sesion, proyectoId) => lista(sesion?.notas).filter((n) => n.proyectoId === proyectoId);
+const encargosDe = (nota) => compromisosDeEntrada(nota).filter((c) => !c.arrastrado)
+  .map((c) => ({ que: 'encargo', texto: c.titulo, quienes: c.responsableIds, fecha: c.fecha, hecho: c.completada }));
+const sinRepetir = (acuerdos) => acuerdos.filter((a, i) => !a.texto || acuerdos.findIndex((b) => (b.texto ?? b.nombre) === a.texto) === i);
+const acuerdosDe = (sesion, proyectoId) => sinRepetir(suyasDe(sesion, proyectoId).flatMap((n) => [
+  ...decisionesDeNota(n).map((texto) => ({ que: 'decision', texto })),
+  ...encargosDe(n),
+  ...lista(n.plan).filter((c) => c.que === 'pendiente' && c.nombre && !c.id).map((c) => ({ que: 'encargo', texto: c.nombre, quienes: [], fecha: c.a ?? null, hecho: n.seguimientoEstado === 'resuelto' })),
+]));
+
+// ── Los acuerdos ─────────────────────────────────────────────────────────────
+// Lo anotado en la reunión de hoy: lo decidido, los encargos y lo que cambió en
+// el plan. De una nota que no dice nada de eso queda su texto.
+function anotadoHoy(sesion, proyectoId) {
+  return suyasDe(sesion, proyectoId).flatMap((n) => {
+    const delPlan = lista(n.plan).filter((c) => c.que !== 'nombrada' && c.que !== 'decision' && !c.arrastre);
+    const dichos = [...decisionesDeNota(n).map((texto) => ({ que: 'decision', texto })), ...delPlan, ...encargosDe(n)];
+    return dichos.length ? sinRepetir(dichos) : [{ que: 'nota', texto: textoPlano(n.texto, { unaLinea: true }) }];
+  });
 }
 
 // ── Lo que hay que conversar ─────────────────────────────────────────────────
@@ -101,18 +136,30 @@ function sinNota(proyecto, desde, cambios) {
 }
 
 // ── Lo que le toca a cada persona ────────────────────────────────────────────
-// Sus micros (y las macros sin micros) hasta la siguiente reunión, y la entrega
-// para la que sirven: "Borrador, lun 4 ene, para la entrega del vie 8 ene".
-function tareasDelEquipo(data, { proyectos, integrantes, hoy, fecha, hasta }) {
+// Lo abierto del plan que cae hasta la siguiente reunión, o que ya venció: las
+// micros y las macros sin micros. `delEntregable`: es el día de una entrega, que
+// ya se cuenta con su nombre.
+function actividadesAbiertas(data, { proyectos, hoy, fecha, hasta }) {
   const enJuego = new Map(proyectos.map((p) => [p.id, p]));
   const conMicros = new Set(lista(data.micros).map((m) => m.macroId));
-  const filas = [
-    ...lista(data.micros).map((m) => ({ kind: 'micro', x: m, macroId: m.macroId, inicio: m.fecha, fin: rangoMicro(m).fin })),
-    ...lista(data.macros).filter((m) => !conMicros.has(m.id)).map((m) => ({ kind: 'macro', x: m, macroId: m.id, inicio: m.inicio, fin: m.fin })),
-  ].filter(({ x, fin }) => enJuego.has(x.proyectoId) && x.estado !== 'hecha' && fin && (fin < hoy || fin >= fecha) && fin <= hasta && !(x.espera && !x.espera.llegoEn));
-  const entregaDe = ({ kind, x, macroId, fin }) => {
-    const suyas = lista(enJuego.get(x.proyectoId).entregables).filter((e) => !entregableCerrado(e) && e.fecha);
-    if (suyas.some((e) => (kind === 'micro' ? e.microId === x.id : e.macroId === x.id && e.fecha === fin))) return null;
+  return [
+    ...lista(data.micros).map((m) => ({ kind: 'micro', x: m, macroId: m.macroId, fin: rangoMicro(m).fin })),
+    ...lista(data.macros).filter((m) => !conMicros.has(m.id)).map((m) => ({ kind: 'macro', x: m, macroId: m.id, fin: m.fin })),
+  ].filter(({ x, fin }) => enJuego.has(x.proyectoId) && x.estado !== 'hecha' && fin && (fin < hoy || fin >= fecha) && fin <= hasta && !(x.espera && !x.espera.llegoEn))
+    .map((f) => {
+      const proyecto = enJuego.get(f.x.proyectoId);
+      const suyas = lista(proyecto.entregables).filter((e) => !entregableCerrado(e) && e.fecha);
+      const delEntregable = suyas.some((e) => (f.kind === 'micro' ? e.microId === f.x.id : e.macroId === f.x.id && e.fecha === f.fin));
+      return { ...f, proyecto, suyas, delEntregable, id: claveActividadCronograma(f.kind, f.x.id), nombre: f.x.nombre, fecha: f.fin, quienes: responsablesDeActividad(f.x) };
+    })
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+// Lo de cada quien y la entrega para la que sirve: "Borrador, lun 4 ene, para la
+// entrega del vie 8 ene".
+function tareasDelEquipo(data, { actividades, integrantes, hoy }) {
+  const entregaDe = ({ macroId, fin, suyas, delEntregable }) => {
+    if (delEntregable) return null;
     const micros = new Set(lista(data.micros).filter((m) => m.macroId === macroId).map((m) => m.id));
     return suyas.filter((e) => (e.macroId === macroId || micros.has(e.microId)) && e.fecha >= fin).sort((a, b) => a.fecha.localeCompare(b.fecha))[0] ?? null;
   };
@@ -121,12 +168,10 @@ function tareasDelEquipo(data, { proyectos, integrantes, hoy, fecha, hasta }) {
   const personas = [...(integrantes ?? lista(data.responsables).filter((r) => r.estado !== 'retirado'))].sort((a, b) => (a.id === yo) - (b.id === yo));
   return personas.map((persona) => ({
     persona,
-    tareas: filas.filter(({ x }) => responsablesDeActividad(x).includes(persona.id))
-      .map((f) => {
-        const entrega = entregaDe(f);
-        return { id: claveActividadCronograma(f.kind, f.x.id), nombre: f.x.nombre, fecha: f.fin, tarde: f.fin < hoy, proyecto: enJuego.get(f.x.proyectoId), para: entrega ? { nombre: entrega.nombre, fecha: entrega.fecha } : null };
-      })
-      .sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    tareas: actividades.filter((a) => a.quienes.includes(persona.id)).map((a) => {
+      const entrega = entregaDe(a);
+      return { id: a.id, nombre: a.nombre, fecha: a.fecha, tarde: a.fecha < hoy, proyecto: a.proyecto, para: entrega ? { nombre: entrega.nombre, fecha: entrega.fecha } : null };
+    }),
   })).filter((p) => p.tareas.length);
 }
 
@@ -148,6 +193,7 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
   const pregunta = respuestasParaReunion(data, { fecha, hora: hora ?? '23:59' });
   const equipo = equipoDeLaReunion(data);
   const proyectos = enMarcha.map((id) => data.proyectos.find((p) => p.id === id));
+  const actividades = actividadesAbiertas(data, { proyectos, hoy, fecha, hasta });
   const filas = proyectos.map((proyecto) => {
     const { id } = proyecto;
     const antes = planEntonces(data, id, base);
@@ -156,17 +202,30 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
       ...lista(data.macros),
       ...lista(data.micros).map((m) => ({ ...m, ...rangoMicro(m) })),
     ].filter((x) => x.proyectoId === id && actividadAbierta(x));
-    const cambios = [...plan.cambios, ...sinNota(proyecto, base.fecha, plan.cambios)];
+    const previo = deHoy ? cambiosDesdeReunion(data, id, base, { aIso, dif, sin: deHoy }) : plan;
+    const cambios = [...previo.cambios, ...sinNota(proyecto, base.fecha, previo.cambios)];
+    const entregas = entregasDe(data, proyecto, { antes, dif, abiertas });
+    const enEntregas = new Set(entregas.map((e) => e.id));
+    const suyas = actividades.filter((a) => a.x.proyectoId === id && !a.delEntregable && !enEntregas.has(a.x.id));
+    const vencidas = pendientesDe(entregas, suyas, hoy);
     const final = proyecto.deadline ? deIso(proyecto.deadline) : null;
     return {
       id, proyecto,
       conNota: Boolean(deHoy?.proyectoIds.includes(id)),
       termina: plan.fin, corrida: plan.corrida, final,
       sePasa: plan.fin != null && final != null && plan.fin > final ? dif(final, plan.fin) : 0,
-      entregas: entregasDe(data, proyecto, { hoy, antes, dif, abiertas }),
-      cambios: cambios.filter((c) => !['riesgo', 'quizas', 'espera', 'sin_riesgo', 'pendiente', 'abierta', 'en_espera'].includes(c.que)),
+      paso: sinMotivoRepetido([
+        ...cambios.filter((c) => ['hecha', 'entregado', 'llego'].includes(c.que)),
+        ...vencidas,
+        ...cambios.filter((c) => ['fecha', 'inicio'].includes(c.que)),
+        ...acuerdosDe(ultima, id),
+        ...cambios.filter((c) => c.que === 'decision'),
+      ]),
+      viene: entregas.filter((e) => e.fecha >= hoy),
+      actividades: suyas.filter((a) => a.fecha >= hoy).map(({ id: clave, nombre, fecha: dia, quienes }) => ({ id: clave, nombre, fecha: dia, quienes })),
+      acuerdos: anotadoHoy(deHoy, id),
       puntos: porConversar(data, proyecto, {
-        temas: temas.get(id) ?? [], abiertas, esperas: esperas.filter((e) => e.proyectoId === id), cambios, fecha,
+        temas: temas.get(id) ?? [], abiertas, esperas: esperas.filter((e) => e.proyectoId === id), cambios: plan.cambios, fecha,
         respuestas: pregunta?.salio ? pregunta.porProyecto.get(id)?.respuestas ?? [] : [],
       }),
     };
@@ -175,8 +234,24 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
     fecha, hora, deHoy, ultima, desde: base.fecha, hasta,
     preside: equipo?.preside ?? null,
     proyectos: filas,
-    equipo: tareasDelEquipo(data, { proyectos, integrantes: equipo?.integrantes ?? null, hoy, fecha, hasta }),
+    equipo: tareasDelEquipo(data, { actividades, integrantes: equipo?.integrantes ?? null, hoy }),
   };
+}
+
+// Cómo se llama lo que pasó: la reunión es cada semana; si la última fue hace
+// más, o hace muy poco, se dice desde cuándo.
+export function tituloDePaso({ fecha, desde }) {
+  const dias = deIso(fecha) - deIso(desde);
+  return dias >= 5 && dias <= 10 ? 'Semana pasada' : `Desde el ${conDia(deIso(desde))}`;
+}
+
+// Lo que viene de un proyecto hasta la siguiente reunión: entregas y
+// actividades juntas, por fecha. Si no se entrega nada en esos días, se agrega
+// la próxima entrega.
+export function vieneHasta(fila, hasta) {
+  const entregas = fila.viene.filter((e) => e.fecha <= hasta);
+  const proxima = entregas.length ? [] : fila.viene.slice(0, 1);
+  return [...entregas, ...fila.actividades, ...proxima].sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 // ── Para llevarlo fuera de la app ────────────────────────────────────────────
@@ -191,7 +266,9 @@ export function cambioEnTexto(c) {
     case 'hecha': return `${c.nombre}: terminado`;
     case 'entregado': return `${c.nombre}: entregado`;
     case 'llego': return `${c.nombre}: recibido`;
+    case 'vencida': return `${c.nombre}: ${c.fase ? c.fase.toLocaleLowerCase('es') : 'pendiente'}, era para el ${dia(c.fecha)}`;
     case 'decision': return `Acuerdo: ${c.texto}`;
+    case 'encargo': return `${c.texto}${c.hecho ? ': terminado' : c.fecha ? `, para el ${dia(c.fecha)}` : ''}`;
     default: return c.nombre ?? c.texto ?? '';
   }
 }
@@ -209,9 +286,10 @@ export function insumoEnTexto(insumo, { persona } = {}) {
   for (const p of insumo.proyectos) {
     lineas.push('', p.proyecto.nombre.toLocaleUpperCase('es'));
     if (p.termina != null) lineas.push(`Termina el ${conDia(p.termina)}${conCorrida(p.corrida)}${p.sePasa ? `, ${enDias(p.sePasa)} después de la fecha final` : ''}`);
-    grupo('Entregas', p.entregas.map((e) => `${dia(e.fecha)}: ${e.nombre}${conCorrida(e.corrida)}${e.fase ? `, ${e.fase.toLocaleLowerCase('es')}` : e.tarde ? ', atrasado' : ''}${e.dependeDe ? `, depende de ${e.dependeDe}` : ''}`));
-    grupo(`Desde el ${dia(insumo.desde)}`, p.cambios.map(cambioEnTexto));
+    grupo(tituloDePaso(insumo), p.paso.map(cambioEnTexto));
+    grupo('Lo que viene', p.viene.map((e) => `${dia(e.fecha)}: ${e.nombre}${conCorrida(e.corrida)}${e.fase ? `, ${e.fase.toLocaleLowerCase('es')}` : ''}${e.dependeDe ? `, depende de ${e.dependeDe}` : ''}`));
     grupo('Por conversar', p.puntos.map((x) => puntoEnTexto(x, { persona })));
+    grupo('Acuerdos', p.acuerdos.map(cambioEnTexto));
   }
   if (insumo.equipo.length) {
     lineas.push('', `EQUIPO, HASTA EL ${dia(insumo.hasta).toLocaleUpperCase('es')}`);

@@ -1,130 +1,38 @@
-/* Lecciones aprendidas: el proceso arriba como una franja de etapas y, debajo,
-   las lecciones agrupadas por etapa en tarjetas de lectura. Verde = funcionó,
-   ámbar = por mejorar; el color va en el filo y en la etiqueta, no en el texto. */
-.lecciones { display: grid; min-height: 0; height: 100%; }
-/* Una región como las otras pestañas: llena el alto; dentro, el proceso como
-   franja sin caja propia y, debajo, los grupos. */
-.lecciones-region { min-height: 0; }
-.lecciones-region-cuerpo:not(.view-region-body--center) { display: grid; gap: var(--space-4); align-content: start; }
+/* Lecciones aprendidas: la etapa a un lado y sus lecciones al otro, con la
+   misma hoja que las notas (notas/notas.css). El tipo se dice con fondo, icono
+   y palabra. */
+.lecciones { container: lecciones / inline-size; padding-bottom: var(--space-6); }
+.lec-etapa { grid-template-columns: calc(var(--space-9) * 2 + var(--space-8)) minmax(0, 1fr); }
+.lec { gap: var(--space-2); padding: var(--space-3) var(--space-5) var(--space-5); }
+.lec-proyecto { flex: 1; min-width: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.35; }
+.lec-marca { display: flex; align-items: center; gap: var(--space-3); flex: none; }
+.lec-marca time { color: var(--text-soft); font-size: var(--text-caption); }
+.lec-tipo {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--space-5); padding: 0 var(--space-2);
+  border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600;
+}
+.lec[data-tipo="repetir"] .lec-tipo { background: var(--success-bg); color: var(--success-fg); }
+.lec-tipo svg { width: var(--icon-compact); height: var(--icon-compact); }
+.lec h3 { margin: 0; font-size: var(--text-section); font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
+.lec dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-6); margin: 0; }
+.lec dl > :only-child { grid-column: 1 / -1; }
+.lec dt { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.lec dd { margin: 2px 0 0; font-size: var(--text-body); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+@container lecciones (max-width: 760px) {
+  .lec-etapa { grid-template-columns: minmax(0, 1fr); }
+  .lec-etapa .nt-fecha { position: static; padding: var(--space-3) var(--space-5) 0; }
+}
+@container lecciones (max-width: 560px) {
+  .lec-etapa .nt-fecha { padding-inline: var(--space-4); }
+  .lec { padding-inline: var(--space-4); }
+  .lec > header { flex-wrap: wrap; row-gap: 0; }
+  .lec-marca { order: 1; flex-basis: 100%; margin-right: 0 !important; }
+  .lec dl { grid-template-columns: minmax(0, 1fr); }
+}
 
-.lecciones-proceso {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  flex-wrap: wrap;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-.lecciones-proceso ol {
-  display: flex; flex-wrap: wrap; gap: var(--space-1);
-  margin: 0; padding: 0; list-style: none;
-}
-.lecciones-proceso li { display: flex; }
-.lecciones-proceso button {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  height: var(--h-control-compact); padding: 0 var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--surface); color: var(--text-soft);
-  font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
-}
-.lecciones-proceso button:hover { border-color: var(--primary-border); color: var(--text); }
-.lecciones-proceso button[aria-pressed="true"] {
-  border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
-}
-.lecciones-proceso button[data-vacia] { color: var(--text-faint); }
-.lecciones-proceso button b { color: var(--text); font-weight: 600; }
-.lecciones-proceso button[data-vacia] b { color: var(--text-faint); font-weight: 600; }
-.lecciones-proceso-num {
-  display: inline-grid; place-items: center;
-  width: var(--space-4); height: var(--space-4); border-radius: 50%;
-  background: var(--surface-deep); color: var(--text-soft);
-  font-size: var(--text-kpi-label); font-weight: 600;
-}
-.lecciones-proceso button[aria-pressed="true"] .lecciones-proceso-num { background: var(--primary); color: var(--surface); }
-
-.lecciones-grupos { display: grid; gap: var(--space-5); }
-/* Pantalla ancha (18 dic): cada etapa con una o dos lecciones dejaba una
-   tarjeta angosta a la izquierda y el resto de la fila vacío. Las etapas
-   chicas se acomodan lado a lado, en orden; las de tres o más ocupan la fila. */
-@media (min-width: 1600px) {
-  .lecciones-grupos {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(2 * var(--column-inspector-max) + var(--space-8))), 1fr));
-    column-gap: var(--space-6);
-    align-items: start;
-  }
-  .lecciones-grupo:has(.leccion-card:nth-of-type(3)) { grid-column: 1 / -1; }
-  /* Lado a lado, la etapa con una sola lección la dejaba en media columna:
-     la tarjeta toma el ancho de su etapa (con dos, mitad y mitad). */
-  .lecciones-grupo:not(:has(.leccion-card:nth-of-type(3))) .lecciones-tarjetas {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--column-inspector-max) + var(--space-8))), 1fr));
-  }
-}
-.lecciones-grupo { display: grid; gap: var(--space-2); }
-.lecciones-grupo-titulo {
-  display: flex; align-items: center; gap: var(--space-2);
-  margin: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--border);
-  color: var(--text); font-size: var(--text-section); font-weight: 600;
-}
-.lecciones-grupo-num {
-  display: inline-grid; place-items: center;
-  width: var(--space-6); height: var(--space-6); border-radius: 50%;
-  border: 1px solid var(--primary-border); color: var(--primary);
-  font-size: var(--text-caption); font-weight: 600;
-}
-.lecciones-grupo-n { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
-
-.lecciones-tarjetas {
-  display: grid; gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--column-inspector-max) + var(--space-8))), 1fr));
-}
-.leccion-card {
-  --leccion-color: var(--warn);
-  display: grid; gap: var(--space-2); align-content: start;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface); box-shadow: var(--shadow-low);
-}
-.leccion-card[data-tipo="repetir"] { --leccion-color: var(--success); }
-.leccion-card-cabeza { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.leccion-tipo {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600;
-}
-.leccion-card[data-tipo="repetir"] .leccion-tipo { color: var(--success-fg); }
-.leccion-tipo svg { width: var(--icon-micro); height: var(--icon-micro); }
-.leccion-proyecto {
-  display: inline-flex; align-items: center; height: var(--h-chip); padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 500;
-}
-/* Sobre el fondo teñido, el azul puro queda en 4,37:1: en claro se oscurece un
-   poco la tinta para llegar a 4,5 (en oscuro manda la del tema). */
-:root:not([data-theme="dark"]) .leccion-proyecto { --asignable-tinta: 80%; }
-.leccion-fecha { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); }
-.leccion-titulo { margin: 0; color: var(--text); font-size: var(--text-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.leccion-cuerpo { display: grid; gap: var(--space-2); margin: 0; }
-.leccion-cuerpo > div { display: grid; gap: 2px; }
-.leccion-cuerpo dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
-.leccion-cuerpo dd { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; overflow-wrap: anywhere; }
-.leccion-aprendizaje {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--leccion-color) 8%, var(--surface));
-}
-.leccion-aprendizaje dd { color: var(--text); }
-.leccion-card-pie {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  padding-top: var(--space-1); border-top: 1px solid var(--border);
-}
-.leccion-autor { color: var(--text-faint); font-size: var(--text-caption); }
-.leccion-acciones { display: inline-flex; gap: var(--space-1); }
-
-.leccion-form { display: grid; gap: var(--space-3); }
+/* minmax(0, 1fr): sin esto el ejemplo del título ensanchaba la hoja en el iPhone. */
+.leccion-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .leccion-form-proyecto { flex: 2 1 calc(var(--field-min-wide)); min-width: 0; }
 .leccion-form-etapa { flex: 1 1 var(--field-min-compact); min-width: 0; }
-
-/* El cuerpo de la vista es el que se desplaza: el marco de página recorta. */
-.bitacora-lecciones-body { min-height: 0; }
 .leccion-form-tipo { justify-self: start; }
+@container (max-width: 560px) { .leccion-form-tipo { justify-self: stretch; } }

@@ -113,7 +113,7 @@ const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
 function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, asentada = true, documento = null, sinDibujar = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
-  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido) });
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido), aparte: puente.aparte });
   const vista = loQueSeVe(nota, previo?.vista, { cursor: escribiendo, asentada });
   const ahora = Date.now();
   const nacidas = new Map();
@@ -151,6 +151,53 @@ export function agregarAlFinal(view, frase, { encabezado = null, jala = null } =
   const tr = state.tr.replaceWith(vacio ? fin - ultimo.nodeSize : fin, fin, [...(encabezado ? [parrafo(encabezado)] : []), parrafo(frase)]);
   tr.setSelection(Selection.atEnd(tr.doc)).setMeta(CLAVE_LECTURA, { quieto: true, jala });
   view.dispatch(tr);
+}
+
+// ── El reporte del día: una hoja con un título por proyecto ─────────────────
+const enSuFin = (tr, pos) => tr.setSelection(TextSelection.near(tr.doc.resolve(pos), -1)).setMeta(CLAVE_LECTURA, { quieto: true }).scrollIntoView();
+// El bloque del documento donde cae una letra del texto: [dónde empieza, bloque].
+function bloqueDe(view, i) {
+  const { documento } = CLAVE_LECTURA.getState(view.state);
+  const linea = documento.lineas.findLast((l) => l.i <= i) ?? documento.lineas[0];
+  let pos = 0;
+  for (let n = 0; n < linea.via[0]; n += 1) pos += view.state.doc.child(n).nodeSize;
+  return [pos, view.state.doc.child(linea.via[0])];
+}
+
+// Deja una frase (o el cursor, sin ella) al final de lo escrito de un proyecto;
+// si todavía no tiene su parte, la abre con su título.
+export function escribirEnSuParte(view, { pid, titulo, frase = '' }) {
+  const { state } = view;
+  const { nota } = CLAVE_LECTURA.getState(state);
+  const { paragraph } = state.schema.nodes;
+  const parrafo = (t) => paragraph.create(null, t ? state.schema.text(t) : null);
+  const suya = nota.partes.findLast((p) => p.pid === pid && !p.en && (p.cab || p.t.trim()));
+  if (suya) {
+    const [desde, bloque] = bloqueDe(view, suya.i + suya.t.trimEnd().length);
+    const fin = desde + bloque.nodeSize;
+    const sigue = fin < state.doc.content.size ? state.doc.resolve(fin).nodeAfter : null;
+    // El renglón vacío que ya espera debajo se aprovecha.
+    const libre = sigue?.type === paragraph && !sigue.content.size;
+    if (!frase && !suya.cab) { view.dispatch(enSuFin(state.tr, fin - 1)); return; }
+    const tr = state.tr.replaceWith(fin, libre ? fin + sigue.nodeSize : fin, parrafo(frase));
+    view.dispatch(enSuFin(tr, fin + 1 + frase.length));
+    return;
+  }
+  // Un título al que no se le escribió nada deja su lugar al nuevo.
+  const escrito = nota.texto.trimEnd();
+  const ultima = nota.partes.findLast((p) => p.cab || p.t.trim());
+  const desde = !escrito ? 0 : ultima?.cab ? bloqueDe(view, ultima.i)[0] : (([a, b]) => a + b.nodeSize)(bloqueDe(view, escrito.length));
+  const tr = state.tr.replaceWith(desde, state.doc.content.size, [parrafo(titulo), parrafo(frase)]);
+  view.dispatch(enSuFin(tr, tr.doc.content.size - 1));
+}
+
+// Pone el título del proyecto encima de lo que no decía de cuál era. Un
+// "Adicionales:" deja su lugar al título.
+export function decirDeCual(view, { i, rotulo, titulo }) {
+  const { state } = view;
+  const [desde, bloque] = bloqueDe(view, i);
+  const nuevo = state.schema.nodes.paragraph.create(null, state.schema.text(titulo));
+  view.dispatch(state.tr.replaceWith(desde, rotulo ? desde + bloque.nodeSize : desde, nuevo).setMeta(CLAVE_LECTURA, { quieto: true }));
 }
 
 export const conAnclas = (view, anclas) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, anclas }));

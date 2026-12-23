@@ -1,7 +1,8 @@
-// Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
-// subtabs (Decisiones, Cierres del año, Cobertura de datos). Banda
-// de resumen en fila auto y región principal con scroll interno.
-import { useMemo, useState } from 'react';
+// Notas: Bitácora, Reporte del día, Reuniones y, con la misma forma de trabajo,
+// Cierres del año y Cobertura de datos (banda de resumen en fila auto y región
+// principal con scroll interno).
+import { useMemo } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
@@ -24,16 +25,12 @@ import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../comp
 import { modoDeSeccion, seccionDeModo } from '../../lib/modos-bitacora.js';
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
-import ReunionParticular from './ReunionParticular.jsx';
+import ReporteDelDia from './ReporteDelDia.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
-import RegistroDecisiones from './RegistroDecisiones.jsx';
 import './gestion-area.css';
 
 const TITULOS = {
-  decisiones: {
-    title: 'Decisiones',
-  },
   'cierres-anio': {
     title: 'Actas de cierre del año',
   },
@@ -264,20 +261,17 @@ function CoberturaDatos({ data }) {
   );
 }
 
-// Reporte del día (loop de ingreso, U19): la organización propia del dueño,
-// en su subpestaña. Al registrar o descartar, queda listo para otro.
-function ReporteDelDia() {
+// Abierto en el panel o en su ventana aparte, aquí no se abre otro sobre el
+// mismo borrador.
+function SeccionReporte() {
   const { data, mutate } = useStore();
-  const [vuelta, setVuelta] = useState(0);
   const { flotante, cerrar, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
-  // Abierto en el panel o en su ventana aparte: aquí no se abre otro sobre el
-  // mismo borrador.
   const enOtraVentana = enVentana.has('reporte');
-  const enPanel = flotante?.tipo === 'reporte' || enOtraVentana;
+  if (flotante?.tipo !== 'reporte' && !enOtraVentana) return <ReporteDelDia data={data} mutate={mutate} />;
   return (
     <div className="page-frame gestion-frame">
       <PageHeader eyebrow="Notas" title="Reporte del día" />
-      {enPanel ? (
+      <div className="page-frame-body">
         <EmptyState
           title={enOtraVentana ? 'El reporte está abierto en su propia ventana' : 'El reporte está abierto en el panel aparte'}
           description="Puedes seguir escribiendo ahí mientras usas la app"
@@ -288,9 +282,7 @@ function ReporteDelDia() {
               <Button label="Traer aquí" variant="primary" onClick={cerrar} />
             </>)}
         />
-      ) : (
-        <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />
-      )}
+      </div>
     </div>
   );
 }
@@ -300,16 +292,13 @@ export default function GestionArea({
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
+  const location = useLocation();
 
   if (seccion === 'bitacora') {
     return (
       <Bitacora
         bitacoraSeccion={seccionDeModo(modo, { conFiltro: Boolean(proyectoId || entradaId) })}
-        onCambiarSeccion={cambiarParametro
-          ? (valor) => (valor === 'decisiones'
-            ? navegar?.('/gestion-area/decisiones')
-            : cambiarParametro('modo', modoDeSeccion(valor)))
-          : undefined}
+        onCambiarSeccion={cambiarParametro ? (valor) => cambiarParametro('modo', modoDeSeccion(valor)) : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}
         abrirProyecto={abrirProyecto}
@@ -317,7 +306,7 @@ export default function GestionArea({
     );
   }
 
-  if (seccion === 'reporte') return <ReporteDelDia />;
+  if (seccion === 'reporte') return <SeccionReporte />;
 
   if (seccion === 'reuniones') {
     return (
@@ -325,21 +314,10 @@ export default function GestionArea({
     );
   }
 
-  const destino = TITULOS[seccion] ? seccion : 'decisiones';
-  // La reunión de estatus ya no se programa aquí: Decisiones es el registro de
-  // lo decidido en todos los proyectos (la lógica del comité sigue en su
-  // componente hasta que se retire en otra unidad).
-  if (destino === 'decisiones') {
-    return (
-      <RegistroDecisiones
-        data={data}
-        eventoId={eventoId}
-        quitarEvento={() => cambiarParametro?.('evento', null)}
-        abrirNota={(item) => navegar?.(`/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(item.proyectoId)}&entrada=${encodeURIComponent(item.entradaId)}`)}
-        irABitacora={(valor) => navegar?.(`/gestion-area/bitacora?modo=${modoDeSeccion(valor)}`)}
-      />
-    );
-  }
+  // Las decisiones son un filtro de las notas (dueño, 23 dic); su dirección de
+  // antes lleva ahí, con la reunión de la que se venía.
+  if (!TITULOS[seccion]) return <Navigate replace state={location.state} to={`/gestion-area/bitacora?modo=diario&ver=decisiones${eventoId ? `&evento=${encodeURIComponent(eventoId)}` : ''}`} />;
+  const destino = seccion;
   const titulo = TITULOS[destino];
   return (
     <div className="page-frame gestion-frame">

@@ -308,25 +308,25 @@
  * borde ni fondo, así que «Cambiar etapa», «Estado: …», «Otra reunión» o el
  * «⋯» del encabezado se leían como texto junto a botones con caja. Dentro
  * del área de trabajo llevan el mismo cuerpo que .btn-ghost. Quedan fuera
- * los «⋯» de cada fila (Hoy), que acompañan a un botón y no deben repetir
+ * los «⋯» de cada fila (Hoy, Notas), que acompañan a un botón y no deben repetir
  * cajas en cada renglón, y los disparadores con forma propia (rombos del
  * cronograma, tarjetas del Puerto). */
 /* Lo mismo para los botones ghost con texto que conviven con botones con
  * caja (dic 2026): «Reporte al cliente» y «Revisar la lista» junto a
  * «Anotar entregables», «Nuevo entregable», «Anterior / Siguiente». */
-.app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost,
+.app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost,
 .app-main .astryx-button.ghost.con-cuerpo,
-.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
   border: 1px solid transparent;
   background: var(--boton-tono);
   color: var(--brand-primary);
   box-shadow: none;
   font-weight: var(--control-weight);
 }
-.app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost:hover,
+.app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost:hover,
 .app-main .astryx-button.ghost.con-cuerpo:hover,
-.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
-.app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
+.app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
   background: var(--boton-tono-encima);
 }
 /* Secundario de Astryx (17 dic): salía como píldora gris rellena junto a
@@ -356,9 +356,9 @@
  * md 36; «Editar datos» o «Fijar», 32). En pantallas táctiles manda la regla
  * de 36 / 44 px de cada tamaño. */
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost,
+  .app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost,
   .app-main .astryx-button.ghost.con-cuerpo,
-  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu),
+  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu),
   /* Y los secundarios y primarios chicos con texto («Dar visto bueno» y
      «Devolver con observaciones» en Por revisar, «Copiar para el acta»,
      «Nuevo grupo»): medían 28 junto a botones de 32. */
@@ -366,7 +366,7 @@
     height: var(--h-control-standard);
     min-height: 0;
   }
-  .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-label]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):not(:has(span:not([class*="icon"]):not(:empty))) {
+  .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-label]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu):not(:has(span:not([class*="icon"]):not(:empty))) {
     width: var(--h-control-standard);
   }
 }

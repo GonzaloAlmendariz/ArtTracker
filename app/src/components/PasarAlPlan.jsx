@@ -15,15 +15,18 @@ import { MenuDestino, ajusteDeDestino } from './DestinoDelPlan.jsx';
 import SelectorAvanceDe from './SelectorAvanceDe.jsx';
 import './pasar-al-plan.css';
 
-export default function PasarAlPlan({ data, mutate, compromiso }) {
+// `alCerrar`: se abre desde un menú, así que empieza con el panel a la vista y
+// avisa al terminar.
+export default function PasarAlPlan({ data, mutate, compromiso, alCerrar = null }) {
   const toast = useToast();
   const hoy = hoyISO();
   const inicial = useMemo(
     () => propuestaParaCompromiso(data, { entradaId: compromiso.entradaId, linea: compromiso.linea }, hoy),
     [data, compromiso.entradaId, compromiso.linea, hoy],
   );
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(Boolean(alCerrar));
   const [ajustes, setAjustes] = useState({});
+  const cerrar = () => { setAbierto(false); setAjustes({}); alCerrar?.(); };
   if (!inicial) return null;
   const propuesta = { ...inicial, ...ajustes };
   const conEntregable = propuesta.conEntregable !== false;
@@ -55,10 +58,9 @@ export default function PasarAlPlan({ data, mutate, compromiso }) {
           mensaje: `"${final.nombre}" pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
           uniqueID: 'acuerdo-al-plan',
         });
-        setAbierto(false);
-        setAjustes({});
+        cerrar();
       }}
-      onCancelar={() => { setAbierto(false); setAjustes({}); }}
+      onCancelar={cerrar}
     >
       <span className="pasar-al-plan-opciones fila-controles">
         <MenuDestino

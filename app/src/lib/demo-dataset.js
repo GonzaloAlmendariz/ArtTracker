@@ -329,11 +329,12 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;
   const proyecto = (codigo) => datos.proyectos.find((p) => p.codigo === codigo)?.id;
-  const nota = (codigo, estado) => ({
+  const nota = (codigo, estado, acuerdos) => ({
     id: `b-demo-reunion-${codigo}`, tipo: 'reunion', reunionId: 'reunion-demo', proyectoId: proyecto(codigo),
-    fecha, autorId, texto: `**Estado:** ${estado}`,
+    fecha, autorId, texto: [`**Estado:** ${estado}`, ...acuerdos].join('\n'),
   });
   const persona = (nombre) => datos.responsables.find((r) => r.nombre.startsWith(nombre))?.id ?? null;
+  const de = (nombre) => `@[${datos.responsables.find((r) => r.id === persona(nombre))?.nombre ?? nombre}](persona:${persona(nombre)})`;
   // La siguiente reunión de estatus, ya programada en el calendario con su
   // agenda: así el QA ve su panel (agenda, reprogramar, lugar y enlace).
   const siguiente = {
@@ -369,8 +370,14 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
     eventos: [...(datos.eventos ?? []), siguiente],
     bitacora: [
       ...datos.bitacora,
-      nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.'),
-      nota('CLI-2026', 'La contraparte aún no valida el plan de trabajo; se pidió respuesta para el viernes.'),
+      nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.', [
+        '**Decisión:** Lima Sur se refuerza con dos encuestadores',
+        `- [x] ${de('Bruno')} Pedir los reemplazos a la empresa de campo`,
+        `- [ ] ${de('Carla')} Revisar las encuestas rechazadas`,
+      ]),
+      nota('CLI-2026', 'La contraparte aún no valida el plan de trabajo; se pidió respuesta para el viernes.', [
+        '**Decisión:** Sin respuesta hasta el viernes, el plan de trabajo queda como está',
+      ]),
       punto('SAT-2026', 1, 'Reforzar Lima Sur con dos encuestadores o mover el cierre'),
       punto('DIG-2026', 2, 'Quién presenta los avances al cliente'),
     ],
@@ -551,9 +558,9 @@ function guionDemo() {
   d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
 
   // --- Lecciones aprendidas: una que funcionó y otras por mejorar ---
-  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'campo', tipo: 'repetir', titulo: 'Piloto en dos distritos antes del despliegue', quepaso: 'El piloto en Lima Norte y Lima Sur mostró dos preguntas filtro confusas antes de salir a campo completo.', aprendizaje: 'Hacer siempre un piloto corto en al menos dos zonas distintas y ajustar el instrumento antes del despliegue.', autorId: gonzalo, fecha: '2026-07-24' })(d);
-  d = addLeccion({ proyectoId: pid['SOC-2026'], etapa: 'preprocesamiento', tipo: 'mejorar', titulo: 'La base administrativa llegó tarde', quepaso: 'El cliente entregó la base con dos semanas de retraso y se comprimió la limpieza.', aprendizaje: 'Pedir la base en el acta de inicio con fecha comprometida y un responsable del lado del cliente.', autorId: kamila, fecha: '2026-08-06' })(d);
-  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'planificacion', tipo: 'mejorar', titulo: 'Cuotas por distrito sin holgura', quepaso: 'Las cuotas de Lima Sur se cerraron al límite porque el plan no dejaba días de reserva.', aprendizaje: 'Reservar uno o dos días de holgura por zona en el plan de campo.', autorId: gonzalo, fecha: '2026-08-10' })(d);
+  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'campo', tipo: 'repetir', titulo: 'Piloto en dos distritos antes del despliegue', quepaso: 'El piloto en Lima Norte y Lima Sur mostró dos preguntas filtro confusas antes de salir a campo completo.', aprendizaje: 'Hacer siempre un piloto corto en al menos dos zonas distintas y ajustar el instrumento antes del despliegue.', autorId: gonzalo, fecha: '2026-07-17' })(d);
+  d = addLeccion({ proyectoId: pid['SOC-2026'], etapa: 'preprocesamiento', tipo: 'mejorar', titulo: 'La base administrativa llegó tarde', quepaso: 'El cliente entregó la base con dos semanas de retraso y se comprimió la limpieza.', aprendizaje: 'Pedir la base en el acta de inicio con fecha comprometida y un responsable del lado del cliente.', autorId: kamila, fecha: '2026-07-10' })(d);
+  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'planificacion', tipo: 'mejorar', titulo: 'Cuotas por distrito sin holgura', quepaso: 'Las cuotas de Lima Sur se cerraron al límite porque el plan no dejaba días de reserva.', aprendizaje: 'Reservar uno o dos días de holgura por zona en el plan de campo.', autorId: gonzalo, fecha: '2026-06-26' })(d);
 
   // --- Trabajo interno (16 dic 2026): un frente sin cliente ni fecha final,
   // con una iniciativa en curso (una serie de sesiones) y otra terminada que

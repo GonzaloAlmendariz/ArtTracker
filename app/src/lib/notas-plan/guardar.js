@@ -183,15 +183,16 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
 // { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
 // `fuera`: lo que las reglas del plan no dejan hacer (una actividad con su
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
-// `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus.
-export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null }) {
+// `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus;
+// `reporte`, si es el reporte del día.
+export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false }) {
   const lineas = lineasPorProyecto(documento, nota);
   const notas = [];
   for (const [pid, numeros] of lineas) {
     const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
     if (!texto) continue;
     const lecturas = lecturasDe(nota, pid);
-    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : tipoDeNota(lecturas), lecturas });
+    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoDeNota(lecturas), lecturas });
   }
   const vacio = { pedidos: [], notas: [], fuera: [] };
   if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };

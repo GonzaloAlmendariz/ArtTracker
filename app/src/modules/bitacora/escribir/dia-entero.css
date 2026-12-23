@@ -1,0 +1,89 @@
+/* El reporte del día alrededor de la hoja: una fila por proyecto, de cuál es lo
+ * suelto y lo ya guardado. El color del proyecto llega en --p-color. */
+.dia {
+  min-width: 0; container: dia / inline-size;
+  border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-e1);
+  overflow: clip; animation: np-sube var(--dur-panel) var(--ease-out);
+}
+.dia-titulos, .dia-proyecto {
+  display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.05fr);
+  gap: var(--space-3) var(--space-6); padding-inline: var(--space-5);
+}
+.dia-titulos { padding-block: var(--space-2); border-bottom: 1px solid var(--border); background: var(--surface-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.dia-proyecto { padding-block: var(--space-4); }
+.dia-proyecto + .dia-proyecto { border-top: 1px solid var(--border); }
+.dia .lin-grupo h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dia-proyecto > h2 { min-width: 0; margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
+.dia-proyecto > h2 button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2);
+  width: calc(100% + var(--space-4)); margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1); padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control); font: inherit; text-align: left; transition: background var(--dur-fast) var(--ease-std);
+}
+.dia-proyecto > h2 span { overflow-wrap: break-word; }
+.dia-proyecto > h2 button:active { background: color-mix(in srgb, var(--p-color) 12%, var(--surface)); }
+.dia-escribir, .dia-listo { width: var(--icon-standard); height: 1.3em; color: var(--text-faint); }
+.dia-listo { color: var(--success-fg); }
+@media (hover: hover) { .dia-proyecto > h2 button:hover { background: color-mix(in srgb, var(--p-color) 7%, var(--surface)); } }
+
+@container dia (max-width: 760px) {
+  .dia-titulos { display: none; }
+  .dia-proyecto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dia-proyecto > h2 { grid-column: 1 / -1; }
+  .dia .lin-grupo h3 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@container dia (max-width: 520px) {
+  .dia-proyecto { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
+  .dia .lin-grupo[data-vacio] { display: none; }
+}
+
+/* ── ¿De qué proyecto es? ─────────────────────────────────────────────────── */
+.dia-de-cual { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-3); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-panel); animation: np-sube var(--dur-panel) var(--ease-out); }
+.dia-de-cual p { display: grid; margin: 0; font-size: var(--text-note); line-height: 1.4; }
+.dia-de-cual p b { font-weight: 600; }
+.dia-de-cual p span { overflow: hidden; color: var(--text-soft); text-overflow: ellipsis; white-space: nowrap; }
+.dia-de-cual > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-9) * 2 + var(--space-6)), 1fr)); gap: var(--space-2); }
+.dia-de-cual button {
+  display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--h-control-standard); padding: 0 var(--space-3);
+  border-radius: var(--radius-control); background: var(--boton-tono); font-size: var(--text-note); font-weight: var(--control-weight); white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.dia-de-cual button span { overflow: hidden; text-overflow: ellipsis; }
+.dia-de-cual button:active { transform: scale(var(--press-control)); }
+@media (hover: hover) { .dia-de-cual button:hover { background: var(--boton-tono-encima); } }
+@media (pointer: coarse) { .dia-de-cual button { min-height: var(--toque-minimo); } }
+
+/* ── Lo guardado ──────────────────────────────────────────────────────────── */
+.dia-guardado h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
+
+/* Una hoja para el día entero: más ancha y más alta que la de una nota. */
+.es-reporte.np-escribir { grid-template-columns: minmax(calc(var(--space-9) * 7), 36%) minmax(0, 1fr); }
+.es-reporte .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) * 3); }
+.es-reporte .np-hoja:has(.np-falta, .np-preguntas, .dia-de-cual) :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: 0; }
+/* Mientras no haya nada guardado debajo, la hoja usa el alto de la página. */
+@container page-frame (min-width: 940.1px) {
+  .es-reporte .np-izquierda:not(:has(> .dia-guardado, > .np-notas)) > .np-hoja { min-height: 76cqh; }
+  .es-reporte .np-hoja > .np-lienzo { flex: 1 0 auto; }
+}
+/* Cada proyecto de la hoja se separa del anterior. */
+.es-reporte .editor-rico-superficie p:has(> .np-cap--cab:first-child):not(:first-child) { margin-top: var(--space-4) !important; }
+
+@container page-frame (max-width: 940px) {
+  .es-reporte.np-escribir { grid-template-columns: minmax(0, 1fr); }
+  .es-reporte :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: calc(var(--row-tall) + var(--space-6)); }
+  /* Aquí se viene a escribir: la hoja va primero. */
+  .es-reporte .np-resumen { order: 2; }
+  .es-reporte .dia { order: 2; }
+}
+
+/* ── El día del reporte ───────────────────────────────────────────────────── */
+.dia-fecha { display: flex; align-items: center; gap: var(--space-1); }
+.dia-fecha > strong { min-width: calc(var(--space-9) * 2 + var(--space-4)); font-size: var(--text-body); font-weight: 600; text-align: center; white-space: nowrap; }
+/* En el panel aparte la hoja es la página. */
+.dia-flotante.page-frame { gap: var(--space-3); padding: var(--space-3) var(--space-3) 0; }
+.dia-flotante .dia-fecha { justify-content: center; }
+.dia-flotante.page-frame > .page-frame-toolbar { min-height: 0; }
+@media (max-width: 767px) {
+  .es-reporte .np-hoja { scroll-margin-top: calc(var(--space-9) * 2); }
+  .page-header:has(.dia-fecha) .page-header-end, .page-header:has(.dia-fecha) .dia-fecha { width: 100%; }
+  .dia-fecha { justify-content: space-between; }
+}

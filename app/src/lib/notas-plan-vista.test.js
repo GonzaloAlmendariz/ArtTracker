@@ -103,9 +103,11 @@ test('una decisión escrita como cualquier frase llega al registro y al plan', (
   assert.deepEqual(decisionesDelProyecto(despues, pid, { desde: hoy - 7, deIso }).map((d) => d.n), ['Ampliar la muestra']);
 });
 
-test('Notas abre en Escribir, y con una entrada o un proyecto, en el registro', () => {
+test('Notas abre en Escribir, y con una entrada o un proyecto, en las notas', () => {
   assert.equal(seccionDeModo(null), 'escribir');
-  assert.equal(seccionDeModo(null, { conFiltro: true }), 'registro');
+  assert.equal(seccionDeModo(null, { conFiltro: true }), 'notas');
   assert.equal(seccionDeModo('escribir', { conFiltro: true }), 'escribir');
-  for (const modo of ['escribir', 'diario', 'pendientes', 'lecciones']) assert.equal(modoDeSeccion(seccionDeModo(modo)), modo);
+  for (const modo of ['escribir', 'diario', 'lecciones']) assert.equal(modoDeSeccion(seccionDeModo(modo)), modo);
+  // Los enlaces guardados a Seguimiento llegan a las notas, con lo pendiente al lado.
+  assert.equal(seccionDeModo('pendientes'), 'notas');
 });

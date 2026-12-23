@@ -44,7 +44,7 @@ Regla para enlaces nuevos:
 | Calendario | evento derivado → Cronograma | `?actividad=` | macro o micro |
 | Calendario | evento → Insumos, ficha o decisiones | su lugar | entregable o evento |
 | Gestión › Reuniones | «Preparar la reunión» | Resumen operativo | — |
-| Gestión › Registro de decisiones | «Abrir la nota» | Bitácora `?entrada=` | entrada |
+| Notas › Bitácora | "Ver la nota" desde una decisión o un pendiente | Bitácora `?modo=diario&entrada=` | entrada |
 | Equipo y Carga | actividad del día, proyecto | Plan `?actividad=` o ficha | macro o micro |
 | Equipo › Tu espacio, Trabajo del equipo, Mis proyectos | pendiente, entregable, «Ver el cronograma» | Plan, Entregables o ficha | el elemento si lo nombra |
 | Equipo › Personas | «Ver su espacio» | Tu espacio `?persona=` | — |

@@ -1,17 +1,16 @@
 // Las notas del proyecto, de la más nueva a la más antigua, con lo que cada una
 // cambió en el plan. Con una actividad elegida, lo que hay detrás de su fecha:
 // cada cambio con la frase que lo explica.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.js';
-import { conDia, corta, deIso } from '../../../lib/notas-plan/dias.js';
+import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { detrasDeLaFecha } from '../../../lib/notas-plan/detras.js';
 import { marcaRecien, useRecienAgregados } from '../../../lib/use-recien-agregados.js';
-import { ListaDeCambios, rotuloDeCambio } from './rotulos.jsx';
+import { ListaDeCambios, rotuloDeCambio, rotulosDeNota } from './rotulos.jsx';
 
 const POR_VEZ = 20;
-const CAMBIOS_A_LA_VISTA = 4;
 
 // Cuándo se escribió, si fue en una reunión y quién.
 function Cabeza({ iso, hoy, reunion, autor }) {
@@ -24,32 +23,26 @@ function Cabeza({ iso, hoy, reunion, autor }) {
   );
 }
 
-// Muchos cambios del mismo tipo se cuentan: "3 pendientes".
-function rotulosDeNota(plan) {
-  const propios = plan.filter((c) => !c.arrastre).map((c, i) => ({ c, r: rotuloDeCambio(c), clave: i })).filter(({ r }) => r);
-  if (propios.length <= CAMBIOS_A_LA_VISTA) return propios.map(({ r, clave }) => ({ ...r, clave }));
-  const juntan = { pendiente: 'pendientes', espera: 'en espera', decision: 'decisiones' };
-  const salida = [];
-  for (const { c, r, clave } of propios) {
-    const iguales = juntan[c.que] ? propios.filter((x) => x.c.que === c.que) : [];
-    if (iguales.length < 2) salida.push({ ...r, clave });
-    else if (iguales[0].c === c) salida.push({ Icono: r.Icono, que: '', dato: <><b>{iguales.length}</b> {juntan[c.que]}</>, clave });
-  }
-  return salida;
-}
-
-function Texto({ children }) {
+export function TextoPlegable({ abierta: deInicio = false, children }) {
   const caja = useRef(null);
   const [larga, setLarga] = useState(false);
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(Boolean(deInicio));
+  useEffect(() => { if (deInicio) setAbierta(true); }, [deInicio]);
+  // Cortada o no depende del ancho: se mide otra vez cuando cambia.
   useLayoutEffect(() => {
     const el = caja.current;
-    if (el) setLarga(el.scrollHeight > el.clientHeight + 4);
-  }, [children]);
+    if (!el || abierta) return undefined;
+    const medir = () => setLarga(el.scrollHeight > el.clientHeight + 4);
+    medir();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const mira = new ResizeObserver(medir);
+    mira.observe(el);
+    return () => mira.disconnect();
+  }, [children, abierta]);
   return (
     <>
       <div ref={caja} className="np-nota-texto" data-corta={abierta ? undefined : ''}>{children}</div>
-      {(larga || abierta) && (
+      {(larga || (abierta && !deInicio)) && (
         <button type="button" className="btn-quiet np-nota-mas" aria-expanded={abierta} onClick={() => setAbierta((v) => !v)}>
           {abierta ? 'Menos' : 'Más'}<IconDesplegar aria-hidden="true" />
         </button>
@@ -80,39 +73,35 @@ export function DetrasDeLaFecha({ data, fila, hoy, alCerrar, porId }) {
   );
 }
 
-// `desde`: la fecha de la reunión anterior; primero se ve lo escrito desde ahí
-// (con lo que se dijo en ella) y lo demás, al pedirlo.
-export default function NotasDelProyecto({ notas, hoy, porId, desde = null, soloUna = null, alCerrar }) {
-  const nuevas = desde ? notas.filter((n) => n.fecha >= desde).length : POR_VEZ;
+// `reunionId`: la reunión que se está llevando. Queda a la vista lo escrito en
+// ella; lo de antes ya está resumido al lado y se abre al pedirlo.
+export default function NotasDelProyecto({ notas, hoy, porId, reunionId = null, soloUna = null, alCerrar }) {
+  const nuevas = reunionId ? notas.filter((n) => n.reunionId === reunionId).length : POR_VEZ;
   const [masDe, setMas] = useState(0);
   const cuantas = nuevas + masDe;
   const setCuantas = () => setMas((v) => v + POR_VEZ);
   const recientes = useRecienAgregados(notas.map((n) => n.id), { desplazar: false });
   const visibles = soloUna ? notas.filter((n) => n.id === soloUna) : notas.slice(0, cuantas);
   return (
-    <section className="np-notas" aria-label="Notas anteriores">
+    <section className={`np-notas ${notas.length && !visibles.length ? 'es-plegada' : ''}`.trim()} aria-label="Notas anteriores">
       {soloUna && (
         <header className="np-notas-titulo">
           <i className="np-punto" aria-hidden="true" /><h2>Decisión</h2>
           <IconButton label="Ver todas las notas" tooltip="Ver todas" Icon={IconCerrar} onClick={alCerrar} />
         </header>
       )}
-      {desde && !soloUna && (
-        <header className="np-notas-titulo"><IconSecReuniones aria-hidden="true" /><h2>Desde la reunión del {corta(deIso(desde))}</h2></header>
-      )}
-      {notas.length === 0 ? <p className="np-notas-vacio">Todavía no hay notas de este proyecto</p>
-        : cuantas === 0 && !soloUna && <p className="np-notas-vacio">Sin notas</p>}
+      {notas.length === 0 && <p className="np-notas-vacio">Todavía no hay notas de este proyecto</p>}
       <ol className="np-notas-lista">
         {visibles.map((n) => (
           <li key={n.id} className="np-nota" data-nota={n.id} {...marcaRecien(recientes, n.id)}>
             <Cabeza iso={n.fecha} hoy={hoy} reunion={n.tipo === 'reunion'} autor={n.autorId ? porId(n.autorId) : null} />
-            <Texto><BitacoraFormattedContent texto={n.texto} /></Texto>
+            <TextoPlegable><BitacoraFormattedContent texto={n.texto} /></TextoPlegable>
             <ListaDeCambios rotulos={rotulosDeNota(n.plan ?? [])} />
           </li>
         ))}
       </ol>
       {!soloUna && notas.length > cuantas && (
-        <button type="button" className="btn-quiet np-mas-notas" onClick={setCuantas}>{desde && !masDe ? 'Ver notas anteriores' : 'Ver más notas'}</button>
+        <button type="button" className="btn-quiet np-mas-notas" onClick={setCuantas}>{reunionId && !masDe ? 'Ver notas anteriores' : 'Ver más notas'}</button>
       )}
     </section>
   );

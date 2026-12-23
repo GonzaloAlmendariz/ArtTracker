@@ -453,8 +453,6 @@
     border-radius: 50%; background: var(--proyecto-color, var(--module-accent));
   }
   .app-shell .reunion-proyecto-head { padding-inline: var(--space-3); }
-  .app-shell .bitacora-pulso-visual { grid-template-columns: minmax(0, 1fr); }
-  .app-shell .bitacora-pulso-visual > aside { padding-left: 0; border-left: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
 }
 @media (max-width: 1023px) {
   /* 14 fechas no caben bajo 14 barras (iPhone y también iPad vertical, donde
@@ -469,23 +467,7 @@
    proyecto, fecha y responsable debajo, cada uno en su fila para que
    varios responsables no pisen la fecha. */
 @media (max-width: 767px) {
-  .app-shell .decisiones-tabla { display: block; width: 100%; }
-  .app-shell .decisiones-tabla thead { display: none; }
-  .app-shell .decisiones-tabla tbody { display: grid; gap: var(--space-2); }
-  .app-shell .decisiones-tabla tr {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2);
-    padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
-  }
-  .app-shell .decisiones-tabla td { display: block; height: auto !important; min-height: 0; padding: 0; border: 0; min-width: 0; }
   .app-shell .page-header-end:not(:has(> :not(.page-header-meta))) { display: none; }
-  .app-shell .decisiones-tabla tr { grid-template-areas: "texto accion" "proyecto accion" "meta accion" "quien accion"; }
-  .app-shell .decisiones-tabla td:nth-child(3) { grid-area: texto; font-weight: 500; }
-  .app-shell .decisiones-tabla td:nth-child(2) { grid-area: proyecto; }
-  .app-shell .decisiones-tabla td.decisiones-cell-fecha { grid-area: meta; color: var(--text-soft); font-size: var(--text-caption); }
-  .app-shell .decisiones-tabla td:nth-child(4) { grid-area: quien; }
-  .app-shell .decisiones-tabla td.decisiones-cell-origen { display: none; }
-  .app-shell .decisiones-tabla td.gestion-cell-action { grid-area: accion; align-self: center; }
-  .app-shell .decisiones-tabla .decisiones-cell-texto { white-space: normal; }
 }
 @media (max-width: 767px) {
   /* Cuatro modos (Entradas · Seguimiento · Decisiones · Lecciones) no caben
@@ -649,7 +631,6 @@
   /* Reporte del día: «Proyectos activos» se partía en dos líneas. */
   .app-shell .reunion-proyectos-head { flex-wrap: wrap; row-gap: var(--space-1); }
   .app-shell .reunion-proyectos-head .micro-label { white-space: nowrap; }
-  .app-shell .reporte-proyectos-acciones { gap: var(--space-2); }
   /* 18 dic: la lista de proyectos era una caja con borde dentro de la
      tarjeta del reporte. En el teléfono va plana: su cabecera hace de
      divisor y las filas llegan al borde de la tarjeta. */

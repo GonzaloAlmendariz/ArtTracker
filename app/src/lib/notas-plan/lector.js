@@ -55,8 +55,12 @@ const ACUERDO =
 const TITULO_ACUERDOS = /^\s*[-*•]*\s*(?:acuerdos?|decision(?:es)?|acordado)(?:\s+(?:con|de)\s+[a-zñ ]{2,30})?\s*:?\s*$/;
 
 // Un renglón con el nombre del proyecto cambia de proyecto, como en el
-// reporte del día: "Encuesta 2026:" y debajo lo que pasó.
-export function tramos(texto, base, proyectos) {
+// reporte del día: "Encuesta 2026:" y debajo lo que pasó. Con `aparte` (el
+// reporte), "Adicionales:" y sus parecidos cierran el proyecto: hay que decir de
+// cuál es lo que sigue.
+const APARTE = /^(?:adicionales|otros|otros temas|otras cosas|varios|aparte|generales?)$/;
+export const esAparte = (linea) => APARTE.test(nor(linea).replace(/^[\s\-*•#]+|[\s:]+$/g, ''));
+export function tramos(texto, base, proyectos, { aparte = false } = {}) {
   const r = [];
   let pid = base;
   let i = 0;
@@ -69,7 +73,10 @@ export function tramos(texto, base, proyectos) {
       const largo = m[0].length - (m[2] === '\n' ? 1 : 0);
       r.push({ pid, i, t: l.slice(0, largo), cab: [i + l.indexOf(m[1]), m[1].length] });
       if (l.length > largo) r.push({ pid, i: i + largo, t: l.slice(largo) });
-    } else r.push({ pid, i, t: l });
+    } else {
+      if (aparte && m && (m[2] || r.length) && APARTE.test(nor(m[1]))) pid = null;
+      r.push({ pid, i, t: l });
+    }
     i += l.length;
   }
   return r;

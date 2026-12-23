@@ -12,7 +12,7 @@ export const MODOS = {
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
   '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=diario', '?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
+  '/gestion-area/bitacora': ['?modo=diario', '?modo=diario&ver=decisiones', '?modo=pendientes', '?modo=lecciones'],
 };
 
 export function rutas(proyectoId, filtro = '') {
@@ -57,14 +57,15 @@ const ESCENARIOS = [
       await pagina.locator('.np-fila--macro', { hasText: 'Trabajo de campo' }).locator('.np-fila-toque').click({ position: { x: 120, y: 12 }, timeout: 5000 });
       await pagina.waitForTimeout(900);
       yield '/gestion-area/bitacora · notas que movieron una actividad';
-      await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/decisiones');
-      await pagina.locator('.decisiones-tabla').waitFor({ timeout: 5000 });
+      await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/bitacora?modo=diario&ver=decisiones');
+      await pagina.locator('.nt-decision').first().waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);
-      yield '/gestion-area/decisiones · registro con la decisión nueva';
-      await pagina.getByRole('button', { name: /Abrir la nota de la decisión: ampliar/ }).first().click({ timeout: 5000 });
-      await pagina.locator('.bitacora-item[aria-current="true"]').waitFor({ timeout: 5000 });
+      yield '/gestion-area/bitacora · decisiones con la nueva';
+      await pagina.getByRole('button', { name: /Más acciones de la decisión: ampliar/i }).first().click({ timeout: 5000 });
+      await pagina.getByRole('menuitem', { name: 'Ver la nota' }).click({ timeout: 5000 });
+      await pagina.locator('.nt-nota[aria-current="true"]').waitFor({ timeout: 5000 });
       await pagina.waitForTimeout(500);
-      yield '/gestion-area/bitacora · nota abierta desde el registro';
+      yield '/gestion-area/bitacora · nota abierta desde la decisión';
     },
   },
   {
@@ -141,35 +142,37 @@ const ESCENARIOS = [
     },
   },
   {
-    // Reporte del día (loop del reporte del día, U16): el reporte escrito como
-    // lo escribe el dueño —título por proyecto con «:», viñetas y
-    // «Adicionales:»— en el paso de pegado (con a dónde irá cada sección) y
-    // ya leído (selector por sección y la sección sin proyecto).
+    // Reporte del día en una sola hoja (23 dic 2026): pegado como lo escribe el
+    // dueño, con el título de cada proyecto y viñetas, y lo que no tiene
+    // proyecto al final. Se mide con el plan de un proyecto al lado y con todos.
     ruta: '/gestion-area/reporte',
     toca: ['/gestion-area/reporte'],
     async *pasos(pagina) {
       const texto = [
-        'Satisfacción ciudadana:', '', '- Coordinar con Carla la base limpia hoy.', '', '- Preparar material para las capacitaciones (3 PPTs).', '',
+        'Satisfacción ciudadana:', '', '- Coordinar con Carla la base limpia hoy.', '', '- El piloto en Lima Norte se atrasa dos días porque falta un supervisor.', '',
         'Hábitos digitales:', '', '- Cerrar campo el martes.', '', '- Preguntarle a Jorge del Río por el envío de la nueva base.', '',
         'Clima laboral', '', '- Revisar el informe de Bruno sobre el envío de correos', '',
         'Adicionales:', '', '- Revisar consultas de estudio (Paola)',
       ].join('\n');
-      await pagina.evaluate((texto) => localStorage.setItem('arttracker:borrador-reunion-particular:reporte', JSON.stringify({
-        titulo: 'Reporte inicio de semana', fecha: new Date().toISOString().slice(0, 10), proyectoIds: [], textos: {}, texto, porPunto: {}, sinProyecto: [], guardado: new Date().toISOString(),
-      })), texto);
-      await pagina.evaluate(() => { location.hash = '#/panorama/vista-general'; });
-      await pagina.waitForTimeout(400);
       await pagina.evaluate(() => { location.hash = '#/gestion-area/reporte'; });
-      await pagina.locator('.reporte-destinos li').first().waitFor({ timeout: 8000 });
+      const hoja = pagina.locator('.es-reporte .np-hoja .ProseMirror');
+      await hoja.click({ timeout: 8000 });
+      await hoja.evaluate((nodo, t) => {
+        const datos = new DataTransfer();
+        datos.setData('text/plain', t);
+        nodo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: datos, bubbles: true, cancelable: true }));
+      }, texto);
       await pagina.mouse.move(0, 0);
-      await pagina.waitForTimeout(400);
-      yield '/gestion-area/reporte · reporte pegado, con a dónde irá cada sección';
-      await pagina.getByRole('button', { name: 'Repartir en los proyectos', exact: true }).click({ timeout: 5000 });
-      await pagina.locator('.reunion-proyecto.is-activo[data-sin-proyecto]').first().waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(1200);
+      yield '/gestion-area/reporte · reporte pegado, con lo que dice de cada proyecto';
+      const proyectos = pagina.locator('.np-proyectos');
+      await proyectos.getByRole('button', { name: /SAT-2026/ }).click({ timeout: 5000 });
+      await pagina.locator('.np-plan').first().waitFor({ timeout: 5000 });
       await pagina.mouse.move(0, 0);
-      await pagina.waitForTimeout(400);
-      yield '/gestion-area/reporte · repartido en las notas de cada proyecto';
-      await pagina.evaluate(() => localStorage.removeItem('arttracker:borrador-reunion-particular:reporte'));
+      await pagina.waitForTimeout(1200);
+      yield '/gestion-area/reporte · con el plan de un proyecto al lado';
+      await proyectos.getByRole('button', { name: 'Todos', exact: true }).click({ timeout: 5000 });
+      await pagina.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('arttracker:borrador')).forEach((k) => localStorage.removeItem(k)));
     },
   },
   {

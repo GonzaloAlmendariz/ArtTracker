@@ -121,19 +121,17 @@ function TarjetaHecha({ data, propuesta, marcada, onAlternar }) {
   );
 }
 
-function Tarjeta({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar, soloMarcadasAbiertas = false }) {
+function Tarjeta({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
   if (propuesta.tipo === 'hecha') {
     return <TarjetaHecha data={data} propuesta={propuesta} marcada={marcada} onAlternar={onAlternar} />;
   }
   if (propuesta.tipo === 'mover') {
     return <TarjetaMover data={data} propuesta={propuesta} marcada={marcada} hoy={hoy} onAlternar={onAlternar} onAjustar={onAjustar} />;
   }
-  return <TarjetaNueva data={data} propuesta={propuesta} propuestas={propuestas} marcada={marcada} hoy={hoy} feriados={feriados} personas={personas} onAlternar={onAlternar} onAjustar={onAjustar} soloMarcadasAbiertas={soloMarcadasAbiertas} />;
+  return <TarjetaNueva data={data} propuesta={propuesta} propuestas={propuestas} marcada={marcada} hoy={hoy} feriados={feriados} personas={personas} onAlternar={onAlternar} onAjustar={onAjustar} />;
 }
 
-// Con `soloMarcadasAbiertas` (el reporte del día, U29 de su loop) la tarjeta
-// sin marcar muestra solo la línea: el editor aparece al marcarla.
-function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar, soloMarcadasAbiertas = false }) {
+function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
   const esMicro = propuesta.tipo === 'micro';
   const { contexto, fechaFinal } = useMemo(() => contextoDePropuesta(data, propuesta, propuestas), [data, propuesta, propuestas]);
   const sinNombre = !propuesta.nombre.trim();
@@ -183,7 +181,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
           <span className="acordado-origen">En la nota de {propuesta.proyectoNombre}</span>
           <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
         </p>
-        {(marcada || !soloMarcadasAbiertas) && (<div className="acordado-crea">
+        <div className="acordado-crea">
           <input
             className="acordado-nombre"
             value={propuesta.nombre}
@@ -256,7 +254,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               {(contexto?.otras ?? []).length > 0 && <span><i className="acordado-ley-punto" data-otra />Otras propuestas</span>}
             </div>
           </div>
-        </div>)}
+        </div>
       </div>
     </li>
   );
@@ -301,7 +299,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
   );
 }
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null, sinTitulo = false, soloMarcadasAbiertas = false }) {
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null, sinTitulo = false }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
@@ -345,7 +343,6 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
             personas={personas}
             onAlternar={onAlternar}
             onAjustar={onAjustar}
-            soloMarcadasAbiertas={soloMarcadasAbiertas}
           />
         ))}
       </ul>

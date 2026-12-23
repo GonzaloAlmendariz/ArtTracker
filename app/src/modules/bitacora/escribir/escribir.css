@@ -7,6 +7,8 @@
 }
 
 .np-cuerpo.page-frame-body.es-workbench { overflow-x: clip; overflow-y: auto; }
+/* Con dos columnas, 100cqh es lo que se ve de la página. */
+@container page-frame (min-width: 940.1px) { .np-cuerpo.page-frame-body.es-workbench { container-type: size; } }
 .np-escribir {
   --np-nombre: clamp(calc(var(--space-9) * 5), 38%, calc(var(--space-9) * 7));
   --np-fecha: calc(var(--space-9) + var(--space-8));
@@ -20,14 +22,15 @@
   align-items: start;
   min-height: 100%;
 }
-/* La nota no se va de la vista al recorrer un plan largo. */
+/* La nota no se va de la vista al recorrer un plan largo. La hoja mide todo lo
+   escrito; si pasa del alto visible, EscribirConPlan ajusta `top`. */
 .np-izquierda {
   position: sticky; top: 0; z-index: 2;
-  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--view-gap);
+  display: grid; grid-template-rows: max-content minmax(0, 1fr); gap: var(--view-gap);
   min-width: 0; max-height: calc(100cqh - var(--space-1));
 }
-.np-derecha { min-width: 0; }
-.np-hoja, .np-notas, .np-plan {
+.np-derecha { display: grid; align-content: start; gap: var(--view-gap); min-width: 0; }
+.np-hoja, .np-notas, .np-plan, .np-resumen > section {
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -60,6 +63,12 @@
 
 /* En la reunión, los que ya tienen nota. */
 .np-proyecto-listo { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
+
+/* En la reunión, antes del plan: lo que pasó y lo que viene. */
+.np-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--view-gap); min-width: 0; }
+.np-resumen > section { padding: var(--space-4) var(--space-5); animation: np-sube var(--dur-panel) var(--ease-out); }
+.np-resumen h2, .np-hoja-titulo h2 { margin: 0 0 var(--space-3); color: var(--text); font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
+.np-resumen .lin-grupo { --p-color: var(--np-color); }
 
 /* ── La nota ──────────────────────────────────────────────────────────────── */
 .np-hoja { position: relative; display: flex; flex-direction: column; padding: var(--space-4); transition: border-color var(--dur-base) var(--ease-std); }
@@ -213,7 +222,7 @@
 .np-aviso ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
 
 /* ── En la reunión: lo que hay que conversar ──────────────────────────────── */
-.np-izquierda:has(> .np-puntos) { grid-template-rows: auto auto minmax(0, 1fr); }
+.np-izquierda:has(> .np-puntos) { grid-template-rows: max-content auto minmax(0, 1fr); }
 .np-puntos.np-notas { min-height: 0; max-height: 46cqh; padding-bottom: var(--space-2); }
 .np-puntos ul { margin: 0; padding: 0; list-style: none; }
 .np-puntos button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }
@@ -234,7 +243,7 @@
 .np-notas-titulo h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
 .np-punto { flex: none; width: var(--space-2); height: var(--space-2); border-radius: 3px; background: var(--np-color); }
 .np-notas-lista { margin: 0; padding: 0; list-style: none; }
-.np-notas:has(> .np-notas-vacio) { min-height: 0; }
+.np-notas:is(:has(> .np-notas-vacio), .es-plegada) { min-height: 0; }
 .np-notas-vacio { margin: 0; padding: var(--space-4); color: var(--text-soft); font-size: var(--text-note); }
 .np-nota { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
 .np-notas-lista > .np-nota:first-child { border-top: 0; }
@@ -252,6 +261,7 @@
 .np-frase { margin: 0; font-size: var(--text-body); line-height: 1.45; overflow-wrap: anywhere; }
 .np-frase.es-tenue { color: var(--text-soft); }
 .np-mas-notas { width: 100%; justify-content: center; border-top: 1px solid var(--border); border-radius: 0; min-height: var(--row-standard); }
+.es-plegada > .np-mas-notas { border-top: 0; }
 
 /* ── El plan ──────────────────────────────────────────────────────────────── */
 .np-cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--space-5) var(--space-3); }
@@ -420,10 +430,15 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 @container page-frame (max-width: 940px) {
   .np-escribir { grid-template-columns: minmax(0, 1fr); gap: var(--view-gap); }
   .np-izquierda, .np-derecha { display: contents; }
+  .np-resumen { order: 0; }
   .np-hoja { order: 1; }
   .np-plan { order: 2; }
   .np-notas { order: 3; max-height: none; overflow: visible; }
   .np-puntos.np-notas { order: 1; max-height: none; }
+  /* Miden lo que su contenido: con min-height 0 la fila se cerraba y el plan
+     quedaba encima. */
+  .np-escribir > * > .np-notas { min-height: auto; }
+  .np-notas-titulo { position: static; border-radius: inherit; }
   .np-hilos { display: none; }
   .np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) + var(--space-3)); }
   .np-leido { display: block; margin-top: var(--space-2); }
@@ -441,6 +456,10 @@ button.np-marca:active { transform: scale(var(--press-control)); }
    el ancho, con su propia marca de hoy. */
 @container page-frame (max-width: 640px) {
   .np-escribir { --np-alto: calc(var(--space-9) + var(--space-7)); }
+  .np-resumen { grid-template-columns: minmax(0, 1fr); }
+  .np-resumen .seg-switch { margin-bottom: var(--space-3); }
+  .np-rapidas button { width: 100%; }
+  .np-resumen > section { padding: var(--space-4); }
   .np-fila, .np-fechas, .np-grupo { grid-template-columns: minmax(0, 1fr) auto; }
   .np-cifras { gap: var(--space-2) var(--space-6); padding: var(--space-3) var(--space-3) var(--space-2); }
   .np-desde { margin-inline: var(--space-3) var(--space-1); }
@@ -464,7 +483,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
   .np-opcion, .np-calendario-dias button { min-height: var(--toque-minimo); }
   .np-menu[popover] { padding-inline: var(--space-3); }
-  .app-shell .app-main .np-plan :is(.np-marca, .np-falta-quien, .np-falta-cuando, .np-senal) { min-height: 0; }
+  .app-shell .app-main :is(.np-marca, .np-plan :is(.np-falta-quien, .np-falta-cuando, .np-senal)) { min-height: 0; }
 }
 
 @keyframes np-aparece { from { opacity: 0; } }

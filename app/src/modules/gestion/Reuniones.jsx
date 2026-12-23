@@ -17,7 +17,7 @@ import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Avatar, IconButton, PageHeader } from '../../components/ui.jsx';
-import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
+import { FormularioEntrada } from '../bitacora/FormularioEntrada.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
@@ -181,7 +181,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
-        <Insumo data={data} mutate={mutate} insumo={insumo} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
+        <Insumo data={data} mutate={mutate} insumo={insumo} hoy={hoy} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
         <div className="reu-otras">
           {agendadas.length > 0 && (
             <section className="panel reu-panel" aria-labelledby="reu-agendadas">

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
-import { insumoDeReunion, insumoEnTexto, reunionQueToca } from './insumo-reunion.js';
+import { insumoDeReunion, insumoEnTexto, reunionQueToca, tituloDePaso, vieneHasta } from './insumo-reunion.js';
 import { pasarEntregableA, updMacro } from './mutators.js';
 import { agregarPunto, quitarPunto } from './puntos-de-reunion.js';
 
@@ -17,36 +17,36 @@ test('la reunión que toca es la de hoy o la próxima, según la serie o Ajustes
   assert.equal(reunionQueToca(sinSerie, '2026-12-29').fecha, '2027-01-04');
 });
 
-test('de cada proyecto: qué se entrega, qué cambió con su porqué y qué falta conversar', () => {
+test('de cada proyecto: qué pasó con su porqué, qué viene y qué falta conversar', () => {
   const insumo = insumoDeReunion(data, { hoy: HOY });
   assert.equal(insumo.desde, '2026-12-17');
   const sat = de(insumo, 'SAT-2026');
-  const fechas = sat.entregas.map((e) => e.fecha);
+  const fechas = sat.viene.map((e) => e.fecha);
   assert.ok(fechas.length > 1);
   assert.deepEqual(fechas, [...fechas].sort());
-  const campo = sat.cambios.find((c) => c.nombre === 'Trabajo de campo');
+  const campo = sat.paso.find((c) => c.nombre === 'Trabajo de campo');
   assert.deepEqual([campo.de, campo.a, campo.motivo], ['2027-01-15', '2027-01-20', 'El campo se atrasa porque faltan encuestadores en Lima Sur']);
   assert.deepEqual(sat.puntos.map((p) => p.que), ['tema', 'abierta', 'espera', 'espera']);
   assert.equal(sat.puntos[1].detalle, 'Sigue hasta completar las cuotas de Lima Sur');
-  assert.ok(!sat.cambios.some((c) => c.que === 'abierta'), 'lo que falta conversar no se repite como cambio');
+  assert.ok(!sat.paso.some((c) => c.que === 'abierta'), 'lo que falta conversar no se repite como cambio');
 });
 
 test('lo que viene después de una actividad sin fecha de cierre dice de qué depende', () => {
   const sat = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026');
-  const dependen = sat.entregas.filter((e) => e.dependeDe);
+  const dependen = sat.viene.filter((e) => e.dependeDe);
   assert.ok(dependen.length);
   for (const e of dependen) assert.ok(e.dependeDe === 'Trabajo de campo' && e.fecha > '2027-01-20', e.nombre);
 });
 
 test('un entregable cerrado desde la última reunión se cuenta, y ya no como pendiente', () => {
   const sat = data.proyectos.find((p) => p.id === id('SAT-2026'));
-  const suyo = sat.entregables.find((e) => e.fecha && e.estado === 'pendiente');
+  const suyo = sat.entregables.find((e) => e.fecha >= HOY && e.estado === 'pendiente');
   const con = pasarEntregableA({ proyectoId: sat.id, entregableId: suyo.id, estado: 'entregado', fecha: '2026-12-21T15:00:00.000Z' })(data);
-  const antes = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026').entregas.some((e) => e.id === suyo.id);
+  const antes = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026').viene.some((e) => e.id === suyo.id);
   const fila = de(insumoDeReunion(con, { hoy: HOY }), 'SAT-2026');
   assert.ok(antes);
-  assert.ok(!fila.entregas.some((e) => e.id === suyo.id));
-  assert.ok(fila.cambios.some((c) => c.que === 'entregado' && c.nombre === suyo.nombre));
+  assert.ok(!fila.viene.some((e) => e.id === suyo.id));
+  assert.ok(fila.paso.some((c) => c.que === 'entregado' && c.nombre === suyo.nombre));
 });
 
 test('un problema que vuelve se conversa aunque antes se haya resuelto, y al revés', () => {
@@ -59,7 +59,7 @@ test('un problema que vuelve se conversa aunque antes se haya resuelto, y al rev
   assert.deepEqual(puntos(nota('2026-12-19', 'riesgo'), nota('2026-12-21', 'sin_riesgo')), []);
 });
 
-test('sin entregables con fecha, una macro vencida se cuenta como atrasada', () => {
+test('lo que no salió en su día es de la semana que pasó, no de lo que viene', () => {
   const pid = id('DIG-2026');
   const [macro] = data.macros.filter((m) => m.proyectoId === pid);
   const con = {
@@ -67,8 +67,56 @@ test('sin entregables con fecha, una macro vencida se cuenta como atrasada', () 
     proyectos: data.proyectos.map((p) => (p.id === pid ? { ...p, entregables: [] } : p)),
     macros: data.macros.map((m) => (m.id === macro.id ? { ...m, inicio: '2026-12-14', fin: '2026-12-21' } : m)),
   };
-  const [primera] = de(insumoDeReunion(con, { hoy: HOY }), 'DIG-2026').entregas;
-  assert.deepEqual([primera.nombre, primera.fecha, primera.tarde], [macro.nombre, '2026-12-21', true]);
+  const fila = de(insumoDeReunion(con, { hoy: HOY }), 'DIG-2026');
+  const vencidas = fila.paso.filter((c) => c.que === 'vencida');
+  assert.deepEqual(vencidas.filter((v) => v.nombre === macro.nombre).map((v) => v.fecha), ['2026-12-21']);
+  assert.ok(fila.viene.every((e) => e.fecha >= HOY));
+});
+
+test('los acuerdos de la reunión anterior son parte de lo que pasó, con lo que ya se hizo', () => {
+  const { paso } = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026');
+  assert.ok(paso.some((c) => c.que === 'decision' && c.texto === 'Lima Sur se refuerza con dos encuestadores'));
+  const encargos = paso.filter((c) => c.que === 'encargo');
+  assert.deepEqual(encargos.map((c) => [c.texto, c.hecho]), [['Pedir los reemplazos a la empresa de campo', true], ['Revisar las encuestas rechazadas', false]]);
+  assert.ok(encargos.every((c) => c.quienes.length === 1));
+});
+
+test('lo que se anota en la reunión de hoy va en los acuerdos y no en lo que pasó', () => {
+  const pid = id('SAT-2026');
+  const campo = data.macros.find((m) => m.proyectoId === pid && m.nombre === 'Trabajo de campo');
+  const nota = {
+    id: 'n-hoy', tipo: 'reunion', reunionId: 'reunion-hoy', proyectoId: pid, fecha: HOY, autorId: null, texto: 'El campo se atrasa una semana. Se decide avisar al cliente.',
+    plan: [{ que: 'fecha', kind: 'macro', id: campo.id, nombre: campo.nombre, de: '2027-01-20', a: '2027-01-27' }, { que: 'decision', nombre: 'Se decide avisar al cliente.' }],
+  };
+  const movido = {
+    ...campo, fin: '2027-01-27',
+    historial: [...campo.historial, { id: 'h-hoy', cuando: `${HOY}T15:00:00.000Z`, cambios: [{ campo: 'fin', de: '2027-01-20', a: '2027-01-27' }], motivo: 'El campo se atrasa una semana', origen: { entradaId: nota.id, reunionId: 'reunion-hoy' } }],
+  };
+  const con = { ...data, macros: data.macros.map((m) => (m.id === campo.id ? movido : m)), bitacora: [...data.bitacora, nota] };
+  const insumo = insumoDeReunion(con, { hoy: HOY, fecha: HOY });
+  const fila = de(insumo, 'SAT-2026');
+  assert.equal(insumo.deHoy.id, 'reunion-hoy');
+  assert.deepEqual(fila.acuerdos.map((c) => c.que), ['decision', 'fecha']);
+  assert.deepEqual(fila.paso.filter((c) => c.nombre === campo.nombre).map((c) => [c.de, c.a]), [['2027-01-15', '2027-01-20']]);
+  assert.ok(!fila.paso.some((c) => c.texto === 'Se decide avisar al cliente.'));
+  const suelta = de(insumoDeReunion({ ...data, bitacora: [...data.bitacora, { ...nota, texto: 'Todo sigue igual', plan: undefined }] }, { hoy: HOY, fecha: HOY }), 'SAT-2026');
+  assert.deepEqual(suelta.acuerdos, [{ que: 'nota', texto: 'Todo sigue igual' }]);
+});
+
+test('lo que viene hasta la siguiente reunión junta entregas y actividades por fecha', () => {
+  const insumo = insumoDeReunion(data, { hoy: HOY, fecha: HOY });
+  for (const fila of insumo.proyectos) {
+    const viene = vieneHasta(fila, insumo.hasta);
+    const fechas = viene.map((x) => x.fecha);
+    assert.deepEqual(fechas, [...fechas].sort());
+    assert.equal(new Set(viene.map((x) => x.nombre)).size, viene.length, 'nada dos veces');
+    if (fila.viene.length) assert.ok(viene.some((x) => fila.viene.includes(x)), 'la próxima entrega siempre se ve');
+  }
+});
+
+test('se llama "Semana pasada" cuando la anterior fue hace una semana', () => {
+  assert.equal(tituloDePaso({ fecha: '2026-12-28', desde: '2026-12-21' }), 'Semana pasada');
+  assert.equal(tituloDePaso({ fecha: '2026-12-28', desde: '2026-12-07' }), 'Desde el lun 7 dic');
 });
 
 test('a cada persona, lo suyo hasta la siguiente reunión y la entrega para la que sirve', () => {

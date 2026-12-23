@@ -1,0 +1,47 @@
+/* Lo que pasó, lo que viene y lo acordado de un proyecto, en líneas. El color
+ * del proyecto llega en --p-color. */
+.lin-grupo { min-width: 0; }
+.lin-grupo ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.lin-grupo :is(h3, h4) { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; }
+
+.lin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0 var(--space-2); min-width: 0; font-size: var(--text-note); line-height: 1.4; }
+.lin--fecha { grid-template-columns: calc(var(--space-8) + var(--space-7)) minmax(0, 1fr) auto; }
+.lin > svg { width: var(--icon-compact); height: 1.4em; margin-inline: 1px; color: var(--p-color); }
+.lin:is([data-que="hecha"], [data-que="llego"], [data-que="sin_riesgo"], [data-hecho], [data-tono="listo"]) > svg { color: var(--success); }
+.lin:is([data-que="riesgo"], [data-que="espera"], [data-que="en_espera"], [data-que="abierta"], [data-que="quizas"], [data-que="vencida"], [data-tono="aviso"]) > svg { color: var(--warn); }
+.lin > .avatar, .lin-quienes .avatar { width: var(--space-5); height: var(--space-5); }
+.lin-quienes { display: flex; gap: 2px; }
+.lin > button { margin-block: calc(var(--space-1) * -1); }
+
+.lin-cuando { display: grid; color: var(--text); font-weight: 600; white-space: nowrap; }
+.lin-que { min-width: 0; overflow-wrap: break-word; }
+.lin-que small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+.lin-que small:has(> .lin-estado) { align-items: center; row-gap: var(--space-1); margin-top: 2px; }
+.lin-estado {
+  display: inline-flex; align-items: center; min-height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-soft); font-weight: 600; line-height: 1.35;
+}
+.lin-estado b { font-weight: inherit; }
+.lin-estado[data-tono="listo"] { background: var(--success-bg); color: var(--success-fg); }
+.lin-estado[data-tono="aviso"] { background: var(--warn-bg); color: var(--warn-fg); }
+.lin-dato { color: var(--text-soft); white-space: nowrap; }
+.lin-dato b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lin-dato s { text-decoration-thickness: 1px; font-variant-numeric: tabular-nums; }
+.lin em { font-style: normal; font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
+.lin em[data-cambio="tarde"] { color: var(--warn-fg); }
+.lin em[data-cambio="antes"] { color: var(--success-fg); }
+.lin-nada { margin: 0; color: var(--text-faint); font-size: var(--text-note); line-height: 1.4; }
+
+.lin-accion {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-compact);
+  margin: var(--space-1) 0 0 calc(var(--space-2) * -1); padding: 0 var(--space-2); border-radius: var(--radius-control);
+  color: var(--text-soft); font-size: var(--text-note); font-weight: var(--control-weight); transition: background var(--dur-fast) var(--ease-std);
+}
+.lin-accion svg { width: var(--icon-compact); height: var(--icon-compact); }
+.lin-accion:active { background: var(--boton-tono); }
+@media (hover: hover) { .lin-accion:hover { background: var(--boton-tono); } }
+/* Con el dedo el botón crece hacia afuera: la línea mide lo mismo que las otras. */
+@media (pointer: coarse) {
+  .lin-accion { min-height: var(--toque-minimo); }
+  .lin > button { margin-block: calc((var(--space-5) - var(--toque-minimo)) / 2); }
+}

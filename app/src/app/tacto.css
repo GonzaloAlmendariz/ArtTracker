@@ -131,10 +131,10 @@
  *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
  *    pegados a otro y cuya zona invisible taparía al vecino. */
 @media (pointer: coarse) {
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .seguimiento-metricas button) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura) {
     position: relative;
   }
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .seguimiento-cumplir, .resumen-ir, .seguimiento-abrir, .pasar-al-plan, .indicador-familia-captura, .seguimiento-metricas button)::after {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura)::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;
@@ -162,31 +162,25 @@
   /* Listas sin selectores compuestos: :is() toma la especificidad del más
      específico y un «x button» aquí le ganaba a la regla del teléfono. */
   .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar) { min-width: var(--h-cta); min-height: var(--h-cta); }
-  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
+  .app-shell :is(.study-phase-step-action, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
   .app-shell .seg-switch button { min-width: var(--h-cta); }
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--h-cta); }
-  /* El estado de cada compromiso del seguimiento (28 px). */
-  .app-shell .seguimiento-campo select { height: var(--h-cta); }
   /* Casillas: la fila entera ya marca (label), pero la caja de 13 px no se
      veía como algo que tocar. Fila de toque y casilla de 20 px; las tareas
      del editor (16 px) igual. El buscador de Decisiones medía 20 px. */
   .app-shell .project-closure-pasos label { min-height: var(--h-cta); }
   .app-shell :is(.project-closure-pasos input[type="checkbox"], .editor-rico-superficie ul[data-type="taskList"] input[type="checkbox"]) { width: var(--icon-prominent); height: var(--icon-prominent); }
-  .app-shell .decisiones-busqueda { height: var(--h-cta); }
-  .app-shell .decisiones-busqueda input { align-self: stretch; }
   /* «+ Qué cambia» de cada decisión (28 px) y los botones de los avisos
      («Deshacer», cerrar: 28 px; los avisos viven fuera de .app-shell). */
-  .app-shell :is(.decisiones-ligar select, .volver-a-ir) { min-height: var(--h-cta); }
+  .app-shell .volver-a-ir { min-height: var(--h-cta); }
   [data-toast-id] button { min-height: var(--h-cta); min-width: var(--h-cta); }
 }
 @media (pointer: coarse) and (max-width: 767px) {
   [data-toast-id] button { min-height: var(--toque-minimo); min-width: var(--toque-minimo); }
-  .app-shell :is(.volver-a-ir, .decisiones-ligar select) { min-height: var(--toque-minimo); }
+  .app-shell .volver-a-ir { min-height: var(--toque-minimo); }
   .app-shell .volver-a-cerrar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
-  .app-shell .decisiones-busqueda { height: var(--toque-minimo); }
-  .app-shell .seguimiento-campo select { height: var(--toque-minimo); }
-  .app-shell :is(.lecciones-proceso button, .study-phase-step-action, .leccion-proyecto, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
+  .app-shell :is(.study-phase-step-action, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
   /* La barra del cronograma en el teléfono deja min-width: 0 a sus hijos. */
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--toque-minimo); }

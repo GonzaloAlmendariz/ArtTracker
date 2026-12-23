@@ -33,30 +33,41 @@ export function reunionEnCurso(data, { id = null, hoy }) {
 }
 
 // Lo que pasó el mismo día de la reunión ya era parte de ella.
-const despuesDe = (sesion) => {
+const deLaSesion = (sesion) => {
   const notas = new Set(sesion.notas.map((n) => n.id));
-  return (h) => diaLocal(h.cuando) > sesion.fecha && h.origen?.reunionId !== sesion.id && !notas.has(h.origen?.entradaId);
+  return (h) => h.origen?.reunionId === sesion.id || notas.has(h.origen?.entradaId);
+};
+const despuesDe = (sesion) => {
+  const suya = deLaSesion(sesion);
+  return (h) => diaLocal(h.cuando) > sesion.fecha && !suya(h);
 };
 
 // Las actividades que hoy no están como en `sesion`: Map(clave -> { kind,
 // nombre, a, b, hecho, ahora: { a, b, hecho }, motivo }), con días como número.
-export function planEntonces(data, proyectoId, sesion) {
+// `sin`: una reunión que se está llevando, o qué entradas del historial no
+// cuentan; "ahora" es como estaba antes de ellas.
+export function planEntonces(data, proyectoId, sesion, { sin = null } = {}) {
   const salida = new Map();
   if (!sesion) return salida;
   const despues = despuesDe(sesion);
+  const enCurso = typeof sin === 'function' ? sin : sin ? deLaSesion(sin) : () => false;
   const mirar = (kind, actividad, rango) => {
     const antes = { ...actividad };
+    const alEmpezar = { ...actividad };
     const vistos = new Set();
+    const ahoraMismo = new Set();
     let motivo = '';
     for (const h of lista(actividad.historial).filter(despues)) {
       for (const c of lista(h.cambios)) {
+        if (ahoraMismo.has(c.campo)) continue;
+        if (enCurso(h)) { ahoraMismo.add(c.campo); alEmpezar[c.campo] = c.de; if (!vistos.has(c.campo)) antes[c.campo] = c.de; continue; }
         if (!vistos.has(c.campo)) { vistos.add(c.campo); antes[c.campo] = c.de; }
         if (h.motivo && ['fin', 'fecha', 'inicio'].includes(c.campo)) motivo = h.motivo;
       }
     }
     if (!vistos.size) return;
     const punto = (x) => { const { inicio, fin } = rango(x); return inicio && fin ? { a: deIso(inicio), b: deIso(fin), hecho: x.estado === 'hecha' } : null; };
-    const [era, ahora] = [punto(antes), punto(actividad)];
+    const [era, ahora] = [punto(antes), punto(alEmpezar)];
     if (!era || !ahora || (era.a === ahora.a && era.b === ahora.b && era.hecho === ahora.hecho)) return;
     salida.set(claveActividadCronograma(kind, actividad.id), { kind, id: actividad.id, nombre: actividad.nombre, macroId: actividad.macroId ?? null, ...era, ahora, motivo });
   };
@@ -66,7 +77,7 @@ export function planEntonces(data, proyectoId, sesion) {
 }
 
 // Lo decidido en una nota, se haya escrito con el plan al lado o antes de él.
-function decisionesDeNota(nota) {
+export function decisionesDeNota(nota) {
   const delPlan = lista(nota.plan).filter((c) => c.que === 'decision' && c.nombre).map((c) => c.nombre);
   if (delPlan.length) return delPlan;
   const dichas = lineasDeDecision(nota.texto).map((d) => d.texto);
@@ -76,19 +87,33 @@ function decisionesDeNota(nota) {
 
 // Lo que cambió en un proyecto desde la reunión, con lo más importante
 // primero: { cambios: [{ que, nombre, de, a }], notas, fin, corrida }.
-// `cambios` se lee con `rotuloDeCambio`, como lo que guarda una nota.
+// `cambios` se lee con `rotuloDeCambio`, como lo que guarda una nota. Con `sin`
+// (la reunión de hoy) no cuentan los que se acaban de acordar en ella.
 const peso = (c) => (PESO[c.que] ?? 9) + (c.kind === 'micro' ? 0.5 : 0);
 const PESO = { fecha: 0, hecha: 1, llego: 2, decision: 3, riesgo: 4, quizas: 4, sin_riesgo: 4, abierta: 4, en_espera: 4, espera: 5, pendiente: 6 };
-export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif }) {
-  const antes = planEntonces(data, proyectoId, sesion);
+// Lo que se corrió por la misma razón la dice una vez.
+export const sinMotivoRepetido = (cambios) => cambios.map((c, i) => {
+  if (!c.motivo || cambios.findIndex((x) => x.motivo === c.motivo) === i) return c;
+  const { motivo: _m, ...resto } = c;
+  return resto;
+});
+
+// Lo que terminó o cambió de fecha en el plan, a partir de `planEntonces`.
+export function cambiosDelPlan(movidas, { aIso, dif }) {
   const cambios = [];
-  const macrosMovidas = new Set([...antes.values()].filter((x) => x.kind === 'macro' && x.ahora.b !== x.b).map((x) => x.id));
-  for (const x of antes.values()) {
+  const macrosMovidas = new Set([...movidas.values()].filter((x) => x.kind === 'macro' && x.ahora.b !== x.b).map((x) => x.id));
+  for (const x of movidas.values()) {
     if (x.ahora.hecho && !x.hecho) cambios.push({ que: 'hecha', kind: x.kind, nombre: x.nombre });
     // Una micro que se corrió con su macro ya está dicha en la macro.
     else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, nombre: x.nombre, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b), ...(x.motivo ? { motivo: x.motivo } : {}) });
   }
-  const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sesion || n.fecha >= sesion.fecha))
+  return cambios;
+}
+
+export function cambiosDesdeReunion(data, proyectoId, sesion, { aIso, dif, sin = null }) {
+  const antes = planEntonces(data, proyectoId, sesion);
+  const cambios = cambiosDelPlan(sin ? planEntonces(data, proyectoId, sesion, { sin }) : antes, { aIso, dif });
+  const notas = lista(data?.bitacora).filter((n) => n.proyectoId === proyectoId && n.reunionId !== sesion?.id && (!sin || n.reunionId !== sin.id) && (!sesion || n.fecha >= sesion.fecha))
     .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
   for (const n of sesion ? notas : []) {
     for (const c of lista(n.plan)) if (['llego', 'riesgo', 'sin_riesgo', 'quizas', 'espera', 'pendiente', 'abierta', 'en_espera'].includes(c.que)) cambios.push(c);

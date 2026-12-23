@@ -504,6 +504,9 @@ export default function EditorRico({
   // tema y el formato sale de «/», «@», «$» y «#», no de botones.
   captura = false,
   acciones = null,
+  // Prepara un texto de varias líneas antes de pegarlo; entra sin el formato con
+  // que venía.
+  alPegar = null,
   personas = [],
   entregables = [],
   actividades = [],
@@ -560,7 +563,8 @@ export default function EditorRico({
   // `onChange` cambia en cada render del padre; el editor se crea una sola vez,
   // así que la referencia evita que se quede con la versión del primer render.
   const alCambiar = useRef(onChange);
-  useEffect(() => { alCambiar.current = onChange; });
+  const alPegarRef = useRef(alPegar);
+  useEffect(() => { alCambiar.current = onChange; alPegarRef.current = alPegar; });
 
   // Último texto que emitimos nosotros. Sirve para distinguir un cambio propio
   // (no hay que reinyectar nada) de uno que llega de fuera —plantilla aplicada,
@@ -720,15 +724,16 @@ export default function EditorRico({
         // toma su texto y cada marca pasa a ser viñeta (U20 del loop del
         // reporte del día). Otro HTML (Notas, Docs) trae listas y va como siempre.
         const deWord = /mso-list|class="?Mso/i.test(html);
-        if (deWord && plano) plano = plano.replace(/^[ \t]*[·•▪◦§o][ \t\u00a0]+/gmu, '- ');
-        if (!datos || (html && !deWord) || !plano) return false;
+        const seArma = deWord || (alPegarRef.current && /\n/.test(plano ?? ''));
+        if (seArma && plano) plano = plano.replace(/^[ \t]*[·•▪◦●○§o][ \t\u00a0]+/gmu, '- ');
+        if (!datos || (html && !seArma) || !plano) return false;
         // En texto plano, «•» y «·» al inicio de la línea también son viñetas.
         plano = plano.replace(/^[ \t]*[·•][ \t\u00a0]+/gmu, '- ');
         // Una frase suelta se pega dentro de la línea, como siempre.
         if (!/\n/.test(plano.trim())) return false;
         // Se lee como el texto ligero de siempre: las viñetas seguidas quedan
         // en una sola lista, igual que escritas a mano (U17).
-        const nodo = view.state.schema.nodeFromJSON(textoADocumento(plano.replace(/\r\n?/g, '\n')));
+        const nodo = view.state.schema.nodeFromJSON(textoADocumento((alPegarRef.current ?? ((t) => t))(plano.replace(/\r\n?/g, '\n'))));
         view.dispatch(view.state.tr.replaceSelection(new Slice(nodo.content, 0, 0)).scrollIntoView());
         return true;
       },
