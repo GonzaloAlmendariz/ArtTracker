@@ -9,7 +9,7 @@ import { Avatar } from '../../../components/ui.jsx';
 import { IconActual, IconDesplegar, IconRiesgo, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconVolverAVer } from '../../../lib/icons.js';
 import { conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { esActividad } from '../../../lib/notas-plan/filas.js';
-import { conSigno } from './rotulos.jsx';
+import { conSigno, LoQueFalta } from './rotulos.jsx';
 
 const SALIDA = 280;
 const PARTIDA = 1100;
@@ -109,7 +109,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   // Solo entra animada la que aparece con el plan ya a la vista.
   const [animada] = useState(entra);
   const actividad = esActividad(fila);
-  const { tarde, corrida, quiza } = fila;
+  const { tarde, corrida, quiza, sigue, espera } = fila;
   const fecha = useContando(actividad ? fila.b : fila.fin ?? fila.v, { retraso, seguido });
   // Lo que empezó antes de lo que se ve arranca en el borde de la pista.
   const caja = (a, b) => ({ left: `${Math.max(X(a), 0)}%`, width: `${Math.max(X(b + 1) - Math.max(X(a), 0), 0.5)}%` });
@@ -117,13 +117,15 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   const movida = actividad && (fila.a !== fila.a0 || fila.b !== fila.b0);
   const estira = movida && fila.a === fila.a0 && !fila.hito;
   const cola = quiza
-    ? [Math.min(fila.b, quiza) + 1, Math.max(fila.b, quiza), 'es-duda']
+    ? [Math.min(fila.b, quiza) + 1, Math.max(fila.b, quiza), fila.porConfirmar ? 'es-duda es-propuesta' : 'es-duda']
     : estira ? [Math.min(fila.b0, fila.b) + 1, Math.max(fila.b0, fila.b), fila.b < fila.b0 ? 'es-menos' : 'es-mas'] : null;
+  // Sin fecha firme, lo que se corrió se va perdiendo: debajo no queda la barra.
+  const hastaAntes = sigue && cola?.[2] === 'es-mas';
   const terminada = actividad ? fila.estado === 'hecha' : fila.fin != null;
   const seArrastra = actividad && !terminada && !sale;
   const { Icono, marcar = 'Marcar como terminada' } = GRUPOS[fila.tipo] ?? {};
   const micros = fila.pasos ? `${fila.hechos ? `${fila.hechos} de ` : ''}${fila.pasos} ${fila.pasos === 1 ? 'micro' : 'micros'}` : '';
-  const resumen = [fila.n, fila.de, fila.dice, fila.riesgo && 'con un problema', micros, fecha == null ? 'sin fecha' : `${actividad ? 'termina el' : 'para el'} ${conDia(actividad ? fila.b : fila.fin ?? fila.v)}`, corrida ? conSigno(corrida) : ''].filter(Boolean).join(', ');
+  const resumen = [fila.n, fila.de, fila.dice, fila.falta?.que, fila.falta?.de, fila.riesgo && 'con un problema', micros, fecha == null ? 'sin fecha' : `${actividad ? 'termina el' : 'para el'} ${conDia(actividad ? fila.b : fila.fin ?? fila.v)}`, corrida ? conSigno(corrida) : ''].filter(Boolean).join(', ');
   const clases = ['np-fila', `np-fila--${fila.tipo}`, fila.sola ? 'es-sola' : '', terminada ? 'esta-hecha' : '', animada ? 'entra' : '', sale ? 'sale' : '', tono ? 'esta-tocada' : '', leve ? 'es-leve' : '', elegida ? 'es-elegida' : ''];
   return (
     <li className={clases.filter(Boolean).join(' ')} data-fila={sale ? undefined : fila.id} aria-hidden={sale || undefined}
@@ -142,11 +144,12 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
           {(fila.de || fila.dice || fila.riesgo || micros) && (
             <small>
               {fila.de && <span>{fila.de}</span>}
-              {fila.dice && <span className={tarde || quiza ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
+              {fila.dice && <span className={!fila.porConfirmar && (tarde || quiza || sigue || espera) ? 'es-aviso' : fila.reciente ? 'es-bien' : undefined}>{fila.dice}</span>}
               {fila.riesgo && <span className="es-aviso"><IconRiesgo aria-hidden="true" />Problema</span>}
               {micros && <span>{micros}<IconDesplegar className="np-abre" data-abierta={fila.abierta || undefined} aria-hidden="true" /></span>}
             </small>
           )}
+          {fila.falta && <LoQueFalta {...fila.falta} />}
         </span>
         {faltaResponsable
           ? <button type="button" className="np-falta-quien" aria-label="Elegir responsable" title="Elegir responsable" onClick={(e) => acciones.completar(fila.id, 'quien', e.currentTarget)}>?</button>
@@ -156,12 +159,12 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
         {actividad ? (
           <>
             <i className={`np-fantasma ${fila.hito ? 'es-hito' : ''}`} style={{ ...caja(fila.a0, fila.b0), opacity: movida && !estira ? 1 : 0 }} />
-            <i className={`np-barra np-barra--${fila.tipo} es-${fila.estado} ${fila.hito ? 'es-hito' : ''} ${seArrastra ? 'se-arrastra' : ''}`}
-              style={{ ...caja(fila.a, fila.b), opacity: pasada ? 0 : undefined }}
+            <i className={`np-barra np-barra--${fila.tipo} es-${fila.estado} ${fila.hito ? 'es-hito' : ''} ${seArrastra ? 'se-arrastra' : ''} ${sigue && !cola ? 'es-abierta' : ''}`}
+              style={{ ...caja(fila.a, hastaAntes ? fila.b0 : fila.b), opacity: pasada ? 0 : undefined }}
               onPointerDown={seArrastra ? (e) => acciones.arrastrar(fila, e) : undefined}
               onClick={() => acciones.elegir(fila.id)}
             />
-            <i className={`np-cola ${cola?.[2] ?? ''}`} style={cola ? { ...caja(cola[0], cola[1]), opacity: 1 } : { left: `${X(fila.b0 + 1)}%`, width: 0, opacity: 0 }} />
+            <i className={`np-cola ${cola?.[2] ?? ''} ${sigue && cola ? 'es-abierta' : ''}`} style={cola ? { ...caja(cola[0], cola[1]), opacity: 1 } : { left: `${X(fila.b0 + 1)}%`, width: 0, opacity: 0 }} />
           </>
         ) : (
           <>

@@ -76,6 +76,9 @@ test('las cápsulas se reemplazan como estaban escritas', () => {
   const fecha = leer(texto).capsulas.find((c) => c.k === 'fec');
   assert.equal(poner(texto, alCorrerCapsula(fecha, 'viernes', 1, taller)), `Carla prepara la guía para el ${fechaComo('', taller.mas(fecha.v, 1))}`);
   assert.equal(fechaAlLado(texto, fecha, { corta, conDia }).texto, corta(fecha.v));
+  // El día ya está escrito: solo falta el mes.
+  const conNumero = 'El trabajo de campo termina el 28';
+  assert.equal(fechaAlLado(conNumero, leer(conNumero).capsulas.find((c) => c.k === 'fec'), { corta, conDia }).texto, 'ene');
 });
 
 test('detrás de una fecha están las notas que la movieron, con su porqué', () => {

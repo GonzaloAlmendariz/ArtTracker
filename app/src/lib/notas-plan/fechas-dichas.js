@@ -83,7 +83,11 @@ export function crearFechas({ hoy, esHabil }) {
   const FE = [
     [
       `${PRE}(?:${DS}\\.?,?\\s+)?${NN}(?:ro|er|°|º)?\\s+(?:de\\s+)?${ME}(?:\\.?\\s+(?:de\\s+|del\\s+)?20\\d\\d)?`,
-      (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2] }),
+      (m, c) => ({ v: enMes(num(m[3]), mesN(m[4]), c.pas), dd: m[2], conMes: true }),
+    ],
+    [
+      `${PRE}${ME}\\s+(\\d{1,2})(?=\\s*(?:[.,;:)]|$|y\\b|con\\b|para\\b))`,
+      (m, c) => (+m[3] > 31 ? null : { v: enMes(+m[3], mesN(m[2]), c.pas), conMes: true }),
     ],
     [
       `${PRE}(?:${DS}\\.?,?\\s+)?(\\d{1,2})[/-](\\d{1,2})(?:[/-]\\d{2,4})?(?!\\d)`,
@@ -273,7 +277,9 @@ export function crearFechas({ hoy, esHabil }) {
     for (const [re, fn] of FE)
       for (const m of z.matchAll(re)) {
         if (!m[0].trim() || !libre(m.index, m[0].length)) continue;
-        const q = fn(m, ctx);
+        // "Al 25 de enero, o el 26": el mes que se acaba de decir vale para el que sigue.
+        const dicho = r.filter((x) => x.conMes && x.ti < m.index).sort((x, y) => x.ti - y.ti).at(-1);
+        const q = fn(m, dicho ? { ...ctx, mes: dia(dicho.v).getUTCMonth() } : ctx);
         if (!q || q.v == null) continue;
         const pre = m[1] || '',
           d0 = /^(hace|(para )?(en|dentro|de a))/.test(pre) ? 0 : pre.length;
@@ -317,11 +323,13 @@ export function crearFechas({ hoy, esHabil }) {
       }
     return r;
   }
+  // "7 días" es una semana y "15 días", dos: al hablar se cuentan los corridos.
+  const enHabiles = (n, sem, mes, contados) => (sem || mes || contados ? Math.ceil(n * (sem ? 5 : mes ? 21 : 1)) : n === 15 ? 10 : n === 30 ? 21 : n % 7 === 0 ? (n / 7) * 5 : n);
   function durs(z, fs = []) {
     const r = [];
     for (const m of z.matchAll(
       new RegExp(
-        `\\b(?:(?:unos|unas|como|casi|otros|otras)\\s+)?(?:(un par de)|(?:${NN}\\s*(?:o|a|-|y)\\s*)?${NN}|(media|otra|otro)|(unos|unas|algunos|varios|algunas))\\s+(dias?|semanas?|mes(?:es)?)\\b(?:\\s+(?:habiles|laborables|utiles))?(\\s+(?:mas|antes|menos|despues|extras?|adicionales|tarde))?`,
+        `\\b(?:(?:unos|unas|como|casi|otros|otras)\\s+)?(?:(un par de)|(?:${NN}\\s*(?:o|a|-|y)\\s*)?${NN}|(media|otra|otro)|(unos|unas|algunos|varios|algunas))\\s+(dias?|semanas?|mes(?:es)?)\\b(?:\\s+(?:habiles|laborables|utiles))?(\\s+(?:mas|antes|menos(?!\\s+(?:el|la|los|las|lo|que)\\b)|despues|extras?|adicionales|tarde))?`,
         'g',
       ),
     )) {
@@ -332,7 +340,7 @@ export function crearFechas({ hoy, esHabil }) {
       r.push({
         n,
         sem,
-        k: n == null ? null : n === 15 && !sem && !mes ? 10 : Math.ceil(n * (sem ? 5 : mes ? 21 : 1)),
+        k: n == null ? null : enHabiles(n, sem, mes, /habiles|laborables|utiles/.test(m[0])),
         i: m.index,
         l: m[0].length,
         mas: m[7] || (/^otr/.test(m[4] || '') ? ' mas' : '') || (/\+\s*$/.test(z.slice(0, m.index)) ? ' mas' : ''),

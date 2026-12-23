@@ -1,6 +1,6 @@
 // Palabras: sin tildes, con prisa y con errores. "la codificasion se atraza"
 // se lee como "la codificacion se atrasa"; el texto de la nota no se toca.
-import { VB } from './verbos.js';
+import { conPronombre, VB } from './verbos.js';
 import { BIEN } from './palabras-comunes.js';
 import { dia, MESES } from './dias.js';
 
@@ -9,8 +9,12 @@ export const nor = (t) => t.toLowerCase().replace(/[áéíóúüàèìòù]/g, (
 export const may = (t) => t.charAt(0).toUpperCase() + t.slice(1),
   min = (t) => (/^[A-ZÁÉÍÓÚ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 export const larga = (n) => dia(n).getUTCDate() + ' de ' + MESES[dia(n).getUTCMonth()];
+const DE_LA = /^(?:matriz|imagen|red|clave|fase|serie|sede|tesis|sintesis|sintaxis|parte)$/;
+const DE_EL = /^(?:mapa|programa|esquema|problema|tema|sistema|diagrama|cronograma|dia)$/;
 export const art = (n) => {
   const w = nor(n).split(' ')[0];
+  if (DE_LA.test(w)) return 'la';
+  if (DE_EL.test(w)) return 'el';
   return /(os|es)$/.test(w) && !/(ciones|bases)$/.test(w)
     ? 'los'
     : /(as|ciones|bases)$/.test(w)
@@ -40,13 +44,19 @@ const ABR = {
   dias: 'dias',
   dia: 'dia',
   info: 'informe',
+  codif: 'codificacion',
   mñn: 'manana',
+  mñana: 'manana',
+  mana: 'manana',
   mañana: 'manana',
   año: 'ano',
   d: 'de',
+  dl: 'del',
+  pal: 'para el',
+  aver: 'a ver',
 };
 const CLAVE = [
-  ...'lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana semanas manana proxima codificacion presentacion revision limpieza informe graficos tablas cuestionario problema respuesta aprobacion confirmacion autorizacion todavia pendiente reunion responsable'.split(
+  ...'lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre semana semanas manana proxima codificacion presentacion revision limpieza informe graficos tablas cuestionario problema respuesta aprobacion confirmacion autorizacion todavia pendiente reunion responsable pueda puede pueden'.split(
     ' ',
   ),
   ...new Set(
@@ -124,7 +134,7 @@ const errorDeTeclado = (w, c, largo, cambiaLetra) =>
 
 export function corrige(w, { nombres = [], claves = [] } = {}) {
   if (Object.hasOwn(ABR, w)) return ABR[w];
-  if (w.length < 5 || VB.has(w) || BIEN.has(w) || nombres.includes(w) || claves.includes(w)) return w;
+  if (w.length < 5 || VB.has(w) || conPronombre(w) || BIEN.has(w) || nombres.includes(w) || claves.includes(w)) return w;
   const general = haciaElTrabajo(w);
   if (!general.errores) return general.palabra;
   return (

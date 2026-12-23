@@ -2769,7 +2769,18 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   </dd></div>
                 );
               })()}
-              {inspeccion.kind !== 'etapa' && itemInspeccion.espera && (
+              {inspeccion.kind !== 'etapa' && itemInspeccion.espera?.abierta && !itemInspeccion.espera.llegoEn && (
+                <div><dt>Cierre</dt><dd>
+                  {textoEspera(itemInspeccion.espera)}
+                  {esperaActiva(itemInspeccion) && (
+                    <button type="button" className="btn-ghost acts-inspector-accion"
+                      onClick={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))}>
+                      Ya tiene fecha
+                    </button>
+                  )}
+                </dd></div>
+              )}
+              {inspeccion.kind !== 'etapa' && itemInspeccion.espera && !itemInspeccion.espera.abierta && (
                 <div><dt>Espera</dt><dd>
                   {itemInspeccion.espera.de ? `De ${itemInspeccion.espera.de}` : 'De alguien de fuera'}
                   {itemInspeccion.espera.que ? `: ${itemInspeccion.espera.que}` : ''}

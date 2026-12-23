@@ -161,7 +161,7 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
       fin: rango.fin,
       vencida,
       ...(momentoValido(item.momento) ? { momento: item.momento } : {}),
-      ...(enEspera ? { espera: { de: item.espera.de || null, que: item.espera.que || null, hasta: item.espera.hasta ?? null, tarde: esperaVencida(item.espera, hoy) } } : {}),
+      ...(enEspera ? { espera: { de: item.espera.de || null, que: item.espera.que || null, ...(item.espera.abierta ? { abierta: true } : {}), hasta: item.espera.hasta ?? null, tarde: esperaVencida(item.espera, hoy) } } : {}),
       ...(kind === 'macro' && esEvento(item) ? { evento: true, ...(horarioEventoTexto(item) ? { horario: horarioEventoTexto(item) } : {}) } : {}),
       ...avanceDePlan(data, rango.inicio, rango.fin, hoy),
     });

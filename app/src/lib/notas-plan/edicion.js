@@ -23,7 +23,7 @@ export function alCorrerBarra({ nota, pid, actividad, dia, hoy, dif }) {
   const x = dichas.at(-1);
   const k = dif(actividad.b, tope);
   if (x?.op.o === 'fin' && x.f) return { i: x.ini + x.f.i, l: x.f.l, t: fechaComo(nota.texto.slice(x.ini + x.f.i, x.ini + x.f.i + x.f.l), tope) };
-  const n = actividad.c ?? actividad.n;
+  const { n } = actividad;
   const pasa = `${plural(n) ? 'pasan' : 'pasa'} al ${larga(tope)}`;
   if (x?.op.o === 'mover') {
     const suyas = nota.capsulas.filter((q) => q.i >= x.ini && q.i < x.fin);
@@ -57,7 +57,8 @@ export function otraActividad(texto, capsula, nombre) {
   return { i, l: capsula.l + articulo.length, t: empieza ? may(conArticulo) : conArticulo };
 }
 
-// La fecha se muestra al lado cuando no está escrita con su día y su mes.
+// La fecha se muestra al lado cuando no está escrita con su día y su mes. A "el
+// 28" solo le falta el mes.
 export function fechaAlLado(texto, capsula, { corta: comoCorta, conDia }) {
   if (capsula.k !== 'fec') return null;
   const dicho = texto.slice(capsula.i, capsula.i + capsula.l).toLowerCase();
@@ -65,5 +66,6 @@ export function fechaAlLado(texto, capsula, { corta: comoCorta, conDia }) {
   const conMes = /\d/.test(dicho) && new RegExp(`${MES.join('|')}|/`).test(dicho);
   if (datos.otro != null) return { texto: conDia(capsula.v), ojo: true };
   if (conMes && datos.v === datos.v0) return null;
-  return { texto: comoCorta(capsula.v), ojo: false };
+  const [numero, mes] = comoCorta(capsula.v).split(' ');
+  return { texto: dicho.trim() === numero ? mes : comoCorta(capsula.v), ojo: false };
 }

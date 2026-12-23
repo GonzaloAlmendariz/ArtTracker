@@ -130,3 +130,6 @@ export function textoDeLineas(doc, lectura, incluye) {
   while (content.at(-1)?.type === 'horizontalRule') content.pop();
   return documentoATexto({ type: 'doc', content });
 }
+
+// Lo que se eligió de una lista: una persona, un proyecto o una actividad.
+export const fijasDe = (lectura) => lectura.lineas.flatMap((l) => l.partes.filter((p) => p.fija));

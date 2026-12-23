@@ -33,6 +33,7 @@
     "qa:franjas": "node scripts/qa-franjas.mjs",
     "qa:capas-movil": "node scripts/qa-capas-movil.mjs",
     "qa:brillos": "node scripts/qa-brillos.mjs",
+    "evaluar:notas": "node scripts/evaluar-notas.mjs",
     "respaldar": "node scripts/respaldar-datos.mjs",
     "build": "vite build && node scripts/check-production-bundle.mjs",
     "build:nube": "VITE_BACKEND=nube vite build --outDir dist-nube && node scripts/check-production-bundle.mjs dist-nube",

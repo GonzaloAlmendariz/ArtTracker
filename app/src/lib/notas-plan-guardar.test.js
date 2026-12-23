@@ -6,7 +6,7 @@ import { aplicarLote } from './operaciones/index.js';
 import { notasDeActividad } from './plan-de-nota.js';
 import { aIso, deIso } from './notas-plan/dias.js';
 import { aPosicion, aTexto, leerDocumento, textoDeLineas } from './notas-plan/documento.js';
-import { corregirPalabra, crearTaller, leerNota } from './notas-plan/nota.js';
+import { corregirPalabra, crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 import { conFecha, conQuien } from './notas-plan/completar.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 
@@ -107,13 +107,46 @@ test('lo que el plan no permite queda dicho y la nota se guarda', () => {
   assert.equal(r.nuevas.length, 1);
 });
 
-test('lo gris que sigue sale del plan', () => {
+test('lo que se envía al cliente queda entregado', () => {
+  const { id } = proyecto('DIG-2026');
+  const m = macro(data, 'DIG-2026', 'Diseño de instrumento');
+  const conEnvio = {
+    ...data,
+    micros: [...data.micros, { id: 'mi-envio', proyectoId: id, macroId: m.id, nombre: 'Envío del instrumento al cliente', fecha: HOY, fechaFin: null, dias: 1, estado: 'pendiente', responsableId: m.responsableId ?? data.responsables[0].id, responsableIds: [m.responsableId ?? data.responsables[0].id], predecesoraClave: null }],
+    proyectos: data.proyectos.map((p) => (p.id === id ? { ...p, entregables: [{ id: 'e-1', nombre: 'Instrumento', microId: 'mi-envio', macroId: null, fecha: HOY, estado: 'en_revision' }] } : p)),
+  };
+  const r = guardar('DIG-2026', 'Se envió el instrumento al cliente.', conEnvio, crearTaller(conEnvio, { hoy }));
+  assert.deepEqual(r.fuera, []);
+  assert.equal(r.despues.micros.find((x) => x.id === 'mi-envio').estado, 'hecha');
+  assert.equal(r.despues.proyectos.find((p) => p.id === id).entregables.find((e) => e.id === 'e-1').estado, 'entregado');
+});
+
+test('la cápsula de una fecha dice el mismo día que se movió en el plan', () => {
+  const base = proyecto('SAT-2026').id;
+  const dia = (texto) => {
+    const nota = leerNota(taller, texto, { base });
+    const op = loLeido(nota.lecturas[0]);
+    return [op.o, aIso(op.v), aIso(nota.capsulas.find((c) => c.k === 'fec').v)];
+  };
+  // Termina el 22 de enero y empieza el 25 de diciembre.
+  assert.deepEqual(dia('La supervisión de campo termina el 28.'), ['fin', '2027-01-28', '2027-01-28']);
+  assert.deepEqual(dia('La supervisión de campo ya no empieza el 25 sino el 28.'), ['ini', '2026-12-28', '2026-12-28']);
+  // Lo que se espera sin fecha no tiene cápsula que corregir.
+  assert.deepEqual(leerNota(taller, 'Patricia todavía no da señales.', { base }).lecturas.map((x) => [x.op.o, x.op.de]), [['espera', 'Patricia']]);
+});
+
+test('lo gris solo termina el nombre o la palabra que ya se empezó', () => {
   const { base, completar } = taller.de(proyecto('DIG-2026').id);
-  assert.equal(completar.sigue(base, 'El diseño de instrumento'), ' termina el 12 de enero');
-  assert.equal(completar.sigue(base, 'El diseño de instrumento se atrasa '), '2 días');
-  assert.equal(completar.sigue(base, 'Hay q'), 'ue ');
-  assert.equal(completar.sigue(base, 'Terminamos '), 'el diseño de instrumento');
-  assert.equal(completar.sigue(base, ''), '');
+  const sigue = (texto) => completar.sigue(base, texto);
+  assert.equal(sigue('El diseño de instru'), 'mento');
+  assert.equal(sigue('Car'), 'la');
+  assert.equal(sigue('El diseño de instrumento se atrasa 2 di'), 'as');
+  assert.equal(sigue('El diseño de instrumento se atrasa una se'), 'mana');
+  assert.equal(sigue('El diseño de instrumento termina el 15 de en'), 'ero');
+  // Qué pasó, con qué, cuántos días y cuándo lo dice quien escribe.
+  for (const texto of ['', 'Carla', 'Carla ', 'El diseño de instrumento', 'El diseño de instrumento ', 'El diseño de instrumento se atrasa ', 'El diseño de instrumento se atrasa porque ', 'Falta revisar el instrumento para el ', 'Terminamos ', 'Hay q']) {
+    assert.equal(sigue(texto), '', texto);
+  }
   assert.ok(completar.rapidas(base).length > 0);
 });
 

@@ -2,6 +2,8 @@
 // plan con los cambios de la nota (plan.js) y devuelve filas listas para
 // pintar; no sabe de pantalla.
 import { corta, dow, enDias } from './dias.js';
+import { aLas } from './horas.js';
+import { con, min } from './palabras.js';
 
 const DIAS_DE_LO_TERMINADO = 21;
 const PENDIENTES_A_LA_VISTA = 4;
@@ -30,16 +32,29 @@ export function ventanaDelPlan(filas, { hoy, planDeHoy = null }) {
 // Cómo va una actividad, dicho con palabras debajo de su nombre: el tono de la
 // barra nunca queda solo. Los días de atraso son de calendario, como se dicen.
 const haceDias = (k) => `hace ${enDias(k)}`;
+// Qué falta para que una actividad en espera siga, quién lo debe y para cuándo:
+// "Faltan los cruces", "Falta que termine el campo".
+const YA_DICHO = /^(?:(?:el|la|los|las|un|una|unos|unas|su|sus|que)\s|[a-záéíóúñ]+[aei]r\s)/i;
+// `personas`: el equipo del plan, para saber si lo debe alguien de la casa.
+export function loQueFalta({ q, de, v = null, delEquipo = false }, personas = []) {
+  const cosa = !q ? 'la respuesta' : YA_DICHO.test(q) ? min(q) : con(q);
+  return { que: `${/^(?:los|las|unos|unas|sus)\s/.test(cosa) ? 'Faltan' : 'Falta'} ${cosa}`, de: de === 'Campo' ? '' : de ?? '', v, ...(delEquipo || personas.some((p) => p.n === de) ? { delEquipo: true } : {}) };
+}
 export function estadoEnPalabras(f, { hoy }) {
   if (f.estado === 'hecha') return 'Terminada';
+  if (f.porConfirmar) return 'Por confirmar';
   if (f.quiza) return `Tal vez hasta el ${corta(f.quiza)}`;
+  if (f.sigue) return `Sigue hasta ${f.sigue}`;
+  if (f.espera) return 'En espera';
   if (f.b < hoy) return `Vencida ${haceDias(hoy - f.b)}`;
+  if (f.hora) return aLas(f.hora);
   if (f.hito) return f.entrega ? 'Entrega al cliente' : '';
   return f.estado === 'curso' ? 'En marcha' : `Empieza el ${corta(f.a)}`;
 }
 function sueltaEnPalabras(x, tipo, hoy) {
   if (x.fin != null) return tipo === 'espera' ? 'Recibido' : 'Terminado';
   if (x.v != null && x.v < hoy) return `${tipo === 'espera' ? 'Vencida' : 'Vencido'} ${haceDias(hoy - x.v)}`;
+  if (x.hora) return aLas(x.hora);
   return tipo === 'espera' && x.v == null && x.a != null && x.a < hoy ? `Desde ${haceDias(hoy - x.a)}` : '';
 }
 
@@ -55,11 +70,11 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
     const f = {
       id: t.id, tipo, kind: t.kind, ref: t.ref, n: t.n, a: t.a, b: t.b, a0, b0,
       corrida: t.b === b0 ? 0 : dif(b0, t.b), hito: Boolean(t.hito), quiza: t.quiza && t.quiza !== t.b ? t.quiza : null,
-      riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
+      porConfirmar: Boolean(t.porConfirmar), sigue: (!t.hecho && t.abierta) || null, espera: (!t.hecho && t.espera) || null, hora: t.hora ?? null, riesgo: Boolean(t.riesgo), quien: t.rs, fija: Boolean(t.hecho), entrega: Boolean(t.entrega),
       estado: t.hecho ? 'hecha' : t.a <= hoy || t.empezo ? 'curso' : 'vendra',
     };
     return {
-      ...f, dice: estadoEnPalabras(f, { hoy }), tarde: f.estado !== 'hecha' && f.b < hoy,
+      ...f, dice: estadoEnPalabras(f, { hoy }), falta: f.espera && !f.porConfirmar ? loQueFalta(f.espera, plan.personas) : null, tarde: f.estado !== 'hecha' && !f.sigue && !f.espera && f.b < hoy,
       reciente: Boolean(t.hecho && antes?.get(t.id) && !antes.get(t.id).hecho),
     };
   };
