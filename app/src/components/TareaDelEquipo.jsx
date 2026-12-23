@@ -40,7 +40,7 @@ function PedirApoyo({ tarea, coordinacion, chat, onListo, onCancelar }) {
   };
   return (
     <div className="tarea-equipo-apoyo">
-      <TextArea label="Qué hace falta para seguir" value={texto} rows={3} maxLength={1000} onChange={setTexto} />
+      <TextArea label="Apoyo necesario" value={texto} rows={3} maxLength={1000} onChange={setTexto} />
       {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
       <div className="acciones-equipo-botones">
         <Button label={`Enviar a ${coordinacion.nombre.split(' ')[0]}`} variant="primary" size="sm" isLoading={ocupado} isDisabled={ocupado} onClick={enviar} />

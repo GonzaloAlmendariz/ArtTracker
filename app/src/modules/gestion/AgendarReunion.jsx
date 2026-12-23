@@ -176,7 +176,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
     >
       <AppDialogHeader
         title={evento ? 'Editar reunión agendada' : 'Agendar reunión'}
-        subtitle="Define la agenda de antemano; el día de la reunión anotas lo que se diga en cada punto"
+        subtitle="El día de la reunión se anota en cada punto de la agenda"
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -230,7 +230,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
             onChange={(valor) => { setProyectoId(valor); setVinculoValor(null); }}
           />
           <Selector
-            label="Qué trata (opcional)"
+            label="Entregable o compromiso (opcional)"
             hasClear
             placeholder={!proyectoId
               ? 'Primero selecciona el proyecto'

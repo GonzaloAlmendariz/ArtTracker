@@ -209,7 +209,7 @@ function SeccionAcceso({ tipo }) {
             )}
             {tipo.conEscritura && (
               <label className="field">
-                <span>Qué puede hacer</span>
+                <span>Permiso</span>
                 <select className="input" value={permiso} onChange={(event) => setPermiso(event.target.value)}>
                   <option value="leer">Solo consultar</option>
                   <option value="proponer">Consultar y dejar propuestas en la bandeja</option>
@@ -399,8 +399,7 @@ function ConexionDrive() {
     <section className="accesos" aria-labelledby="accesos-drive-titulo">
       <h3 id="accesos-drive-titulo" className="accesos-titulo">Google Drive</h3>
       <p className="accesos-intro">
-        La app lee la carpeta de Drive de cada proyecto para ordenar sus archivos. Solo ve nombres, carpetas, fechas y
-        enlaces; nunca abre el contenido. Conecta la cuenta que ve las carpetas de los proyectos.
+        La app lee la carpeta de Drive de cada proyecto para ordenar sus archivos. Solo ve nombres, carpetas, fechas y enlaces, y nunca abre el contenido. Conecta la cuenta que ve las carpetas de los proyectos.
       </p>
       {error && <p className="accesos-error" role="alert">{error}</p>}
       {estado && (
@@ -448,7 +447,7 @@ const GMAIL = {
   id: 'gmail',
   ruta: '/api/gmail',
   titulo: 'Gmail',
-  intro: 'Los recordatorios del chat y las entregas que devuelves también llegan por correo, desde esta cuenta. La app solo puede enviar; no lee tus correos.',
+  intro: 'Los recordatorios del chat y las entregas que devuelves también llegan por correo, desde esta cuenta. La app solo puede enviar y no lee el correo.',
   nombre: 'Gmail',
   conectar: 'Conectar Gmail',
   sinConectar: 'Todavía no está conectado. Los recordatorios y las entregas devueltas solo se ven en la app.',

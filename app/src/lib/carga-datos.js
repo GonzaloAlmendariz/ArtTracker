@@ -25,7 +25,7 @@ export function avisoCargaFallida(error) {
   if (error?.sinConexion) {
     return errorConPaso(
       'Sin conexión: no se pudieron traer tus datos.',
-      'Tus datos están a salvo en el servidor. Recarga cuando vuelva la conexión; mientras tanto no se guardará nada.',
+      'Los datos siguen en el servidor. Recarga cuando vuelva la conexión. Mientras tanto no se guardan cambios.',
       error,
     );
   }

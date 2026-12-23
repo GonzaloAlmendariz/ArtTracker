@@ -45,14 +45,14 @@ export function DetalleProyecto({ id, proyecto, referenciaTexto, hoy }) {
   const conComoVa = necesita.items.length === 0 || (proyecto.fechaFinal.actual && proyecto.fechaFinal.dias !== 0);
   return (
     <div className="resumen-detalle" id={id}>
-      {conComoVa && <Bloque titulo="Cómo va">
+      {conComoVa && <Bloque titulo="Estado">
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
           {/* La fecha final ya está en la fila: aquí solo si se movió frente al plan aprobado. */}
           {proyecto.fechaFinal.actual && proyecto.fechaFinal.dias !== 0 && (
             <div><dt>Fecha final</dt><dd>
               <span className="tnum" data-movida={proyecto.fechaFinal.dias > 0 ? 'postergada' : 'adelantada'}>
-                {proyecto.fechaFinal.dias > 0 ? 'Se postergó' : 'Se adelantó'} {Math.abs(proyecto.fechaFinal.dias)} {Math.abs(proyecto.fechaFinal.dias) === 1 ? 'día' : 'días'}; el plan aprobado decía {fmtCorto(proyecto.fechaFinal.aprobada)}
+                {proyecto.fechaFinal.dias > 0 ? 'Se postergó' : 'Se adelantó'} {Math.abs(proyecto.fechaFinal.dias)} {Math.abs(proyecto.fechaFinal.dias) === 1 ? 'día' : 'días'}. Plan aprobado: {fmtCorto(proyecto.fechaFinal.aprobada)}
               </span>
             </dd></div>
           )}
@@ -62,12 +62,12 @@ export function DetalleProyecto({ id, proyecto, referenciaTexto, hoy }) {
           )}
         </dl>
       </Bloque>}
-      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos en este periodo" mas={paso.mas}>
+      <Bloque titulo={`Movimientos ${referenciaTexto}`} vacio="Sin movimientos en este periodo" mas={paso.mas}>
         {(paso.items.length > 0 || paso.conversado) ? (
           <>
             {paso.conversado && (
               <blockquote className="resumen-conversado">
-                <small>Lo conversado {['Hoy', 'Ayer'].includes(fechaCercana(paso.conversado.fecha, hoy))
+                <small>Registrado {['Hoy', 'Ayer'].includes(fechaCercana(paso.conversado.fecha, hoy))
                   ? fechaCercana(paso.conversado.fecha, hoy).toLocaleLowerCase('es')
                   : `el ${fmtCorto(paso.conversado.fecha)}`}</small>
                 <span>{paso.conversado.texto}</span>
@@ -288,8 +288,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     <div className="resumen-operativo">
       {proyectos.length > 0 && (
         <div className="resumen-barra">
-          <div className="resumen-periodo" role="group" aria-label='Periodo de "Qué pasó"'>
-            <span className="resumen-barra-rotulo">Qué pasó</span>
+          <div className="resumen-periodo" role="group" aria-label='Periodo de los movimientos'>
+            <span className="resumen-barra-rotulo">Movimientos</span>
             <div className="resumen-periodo-control">
               <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana" title="Una semana más atrás"
                 disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => moverPeriodo(1)}>
@@ -308,7 +308,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               </button>
             </div>
             {resumen.indicadores.movimientos.length > 0
-              ? <Indicadores label="Qué cambió" items={resumen.indicadores.movimientos} />
+              ? <Indicadores label="Movimientos" items={resumen.indicadores.movimientos} />
               : <p className="resumen-movimientos">Sin movimientos</p>}
           </div>
           <div className="resumen-lista-acciones">

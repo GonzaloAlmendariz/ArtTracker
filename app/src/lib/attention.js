@@ -146,7 +146,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     if (lineaBase.existe && lineaBase.variacionFechaFinal !== 0) {
       const dias = Math.abs(lineaBase.variacionFechaFinal);
       agregar({
-        id: `fecha-final-movida:${proyecto.id}`, tipo: 'linea-base', origen: 'Línea base',
+        id: `fecha-final-movida:${proyecto.id}`, tipo: 'linea-base', origen: 'Plan aprobado',
         proyectoId: proyecto.id, responsableId, responsableIds,
         prioridad: lineaBase.variacionFechaFinal >= 7 ? 'alta' : 'media',
         titulo: lineaBase.variacionFechaFinal > 0 ? 'La fecha final se postergó' : 'La fecha final se adelantó',
@@ -163,10 +163,10 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       ].filter(Boolean);
       if (!partes.length) partes.push(`${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'frente reprogramado' : 'frentes reprogramados'}`);
       agregar({
-        id: `linea-base:${proyecto.id}`, tipo: 'linea-base', origen: 'Línea base',
+        id: `linea-base:${proyecto.id}`, tipo: 'linea-base', origen: 'Plan aprobado',
         proyectoId: proyecto.id, responsableId, responsableIds, prioridad: lineaBase.maxAtraso >= 7 || lineaBase.atrasadas >= 3 ? 'alta' : 'media',
         titulo: `${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'desviación' : 'desviaciones'} frente al plan aprobado`,
-        detalle: `${mayuscula(partes.join(', '))}${lineaBase.maxAtraso ? `; atraso máximo de ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}` : ''}.`,
+        detalle: `${mayuscula(partes.join(', '))}${lineaBase.maxAtraso ? `. Atraso máximo: ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}` : ''}.`,
       });
     }
 
@@ -194,16 +194,16 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       if (TERMINALES_CONTROL.has(control.estado)) continue;
       if (control.estado === 'bloqueado') {
         agregar({
-          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Sala de control',
+          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Control',
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo || null, prioridad: 'critica', dias: control.fechaObjetivo ? diffDays(hoy, control.fechaObjetivo) : null,
           titulo: `Control bloqueado: ${CONTROL_LABEL[control.id] ?? control.id}`,
-          detalle: `${proyecto.nombre} requiere una decisión o evidencia para continuar.`,
+          detalle: `${proyecto.nombre} necesita una decisión o un sustento para continuar.`,
         });
       } else if (control.fechaObjetivo && control.fechaObjetivo < hoy) {
         agregar({
-          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Sala de control',
+          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Control',
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo, prioridad: 'alta', dias: diffDays(hoy, control.fechaObjetivo),
@@ -227,8 +227,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         fecha: riesgo.fechaRevision || null,
         prioridad: exposicion >= 15 || revisionVencida ? 'alta' : 'media',
         dias: riesgo.fechaRevision ? diffDays(hoy, riesgo.fechaRevision) : null,
-        titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo expuesto'}: ${riesgo.titulo}`,
-        detalle: `Exposición ${exposicion} de 25, ${riesgo.mitigacion ? 'con' : 'sin'} mitigación registrada.`,
+        titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo abierto'}: ${riesgo.titulo}`,
+        detalle: `Nivel de riesgo: ${exposicion} de 25, ${riesgo.mitigacion ? 'con' : 'sin'} mitigación registrada.`,
       });
     }
 
@@ -323,7 +323,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       proyectoId: riesgo.proyectoId,
       fecha: riesgo.inicio, dias: diffDays(hoy, riesgo.inicio), prioridad: riesgo.margen < 0 ? 'critica' : 'alta',
       titulo: `${riesgo.margen < 0 ? 'Se pasa' : 'Sin margen'}: ${riesgo.nombre}`,
-      detalle: `${porQue}; con eso, "${riesgo.nombre}" del ${fmtCorto(riesgo.inicio)} ${efecto}.`,
+      detalle: `${porQue}. Por eso, "${riesgo.nombre}" del ${fmtCorto(riesgo.inicio)} ${efecto}.`,
       actividadMasAtrasada: { kind: primero.kind, id: primero.id, nombre: primero.nombre },
     });
   }
@@ -339,7 +339,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       proyectoId: espera.proyectoId, responsableIds: espera.responsableIds,
       fecha: espera.hasta, ...ventana,
       titulo: `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}: ${actividad.nombre}`,
-      detalle: `${espera.que ? `${espera.que}. ` : ''}Debía llegar el ${fmtCorto(espera.hasta)}; insiste o mueve la fecha.`,
+      detalle: `${espera.que ? `${espera.que}. ` : ''}Debía llegar el ${fmtCorto(espera.hasta)}.`,
       actividadMasAtrasada: { kind: espera.kind, id: actividad.id, nombre: actividad.nombre },
     });
   }
@@ -356,7 +356,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
       responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
       titulo: `${compromiso.estado === 'en_espera' ? 'Sin respuesta' : 'Compromiso vencido'}: ${compromiso.titulo ?? compromiso.etiqueta}`,
-      detalle: `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? '; lo asumió el equipo' : ''}.`,
+      detalle: `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? ', a cargo del equipo' : ''}.`,
     });
   }
 
@@ -428,7 +428,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `capacidad-futura:${pico.semana}:${pico.responsableId}`,
       tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
       fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
-      titulo: `Pico de capacidad previsto: ${responsable?.nombre ?? 'Responsable'}`,
+      titulo: `Sobrecarga prevista: ${responsable?.nombre ?? 'Responsable'}`,
       detalle: `Semana del ${fmtCorto(pico.semana)}: ${pico.dias} días de trabajo para ${pico.capacidadDias} disponibles (${pico.exceso} ${pico.exceso === 1 ? 'día' : 'días'} de más). ${ajuste ? `Un ajuste sugerido libera ${ajuste.beneficio} ${ajuste.beneficio === 1 ? 'día' : 'días'}.` : 'Sin ajuste sugerido por ahora.'}`,
     });
   }
@@ -456,7 +456,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
           ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
         prioridad: lectura.estado === 'sin_conduccion' ? 'critica' : 'alta',
         titulo: `Coordinación sin asignar: ${proyecto?.nombre ?? 'Proyecto'}`,
-        detalle: 'El estudio no tiene una persona explícitamente responsable de conducir decisiones, plazo y comunicación.',
+        detalle: 'Falta asignar a la persona responsable de las decisiones, los plazos y la comunicación.',
       });
     }
   }
@@ -465,8 +465,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     agregar({
       id: `gobernanza:concentracion:${fila.responsableId}`, tipo: 'gobernanza', origen: 'Responsabilidades',
       responsableId: fila.responsableId, prioridad: 'alta',
-      titulo: `Concentración de coordinación: ${fila.nombre}`,
-      detalle: `${fila.coordinaciones} coordinaciones explícitas en ${fila.proyectos} proyectos y ${fila.funciones} funciones simultáneas; conviene validar capacidad de decisión y respaldo.`,
+      titulo: `Coordina varios proyectos: ${fila.nombre}`,
+      detalle: `Coordina ${fila.coordinaciones} de sus ${fila.proyectos} proyectos y tiene ${fila.funciones} funciones a la vez.`,
     });
   }
 

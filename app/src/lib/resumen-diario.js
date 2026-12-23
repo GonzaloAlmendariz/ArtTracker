@@ -40,8 +40,8 @@ export function resumenDelDia(data, { personaId = null, nombre = null, coordinac
   const texto = [
     saludo,
     '',
-    ...(pendientes.length ? ['Lo que te toca hoy:', ...pendientes.map((p) => `- ${p.grupo}: ${lineaPendiente(p)}`), ''] : []),
-    ...(nuevas.length ? ['Novedades que no has visto:', ...nuevas.map((n) => `- ${lineaNovedad(n)}`), ''] : []),
+    ...(pendientes.length ? ['Pendientes de hoy:', ...pendientes.map((p) => `- ${p.grupo}: ${lineaPendiente(p)}`), ''] : []),
+    ...(nuevas.length ? ['Novedades sin leer:', ...nuevas.map((n) => `- ${lineaNovedad(n)}`), ''] : []),
     ...(lista(novedades).length > nuevas.length ? [`Y ${lista(novedades).length - nuevas.length} más en la app.`, ''] : []),
     ...(urlApp ? [`Abrir la app: ${urlApp}`, ''] : []),
     'Puedes apagar este correo en la app, en Novedades.',
@@ -51,8 +51,8 @@ export function resumenDelDia(data, { personaId = null, nombre = null, coordinac
   const html = `<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#F4F7F5;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1F2A27">
 <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #DCE5E0;border-radius:12px;padding:24px">
 <p style="margin:0 0 16px;font-size:16px">${escapar(saludo)}</p>
-${pendientes.length ? `<h2 style="font-size:15px;margin:0 0 8px">Lo que te toca hoy</h2><ul style="padding-left:18px;margin:0 0 16px">${pendientes.map((p) => item(`<strong>${escapar(p.grupo)}:</strong> ${escapar(lineaPendiente(p))}`, p.ruta)).join('')}</ul>` : ''}
-${nuevas.length ? `<h2 style="font-size:15px;margin:0 0 8px">Novedades que no has visto</h2><ul style="padding-left:18px;margin:0 0 16px">${nuevas.map((n) => item(escapar(lineaNovedad(n)), n.ruta)).join('')}</ul>` : ''}
+${pendientes.length ? `<h2 style="font-size:15px;margin:0 0 8px">Pendientes de hoy</h2><ul style="padding-left:18px;margin:0 0 16px">${pendientes.map((p) => item(`<strong>${escapar(p.grupo)}:</strong> ${escapar(lineaPendiente(p))}`, p.ruta)).join('')}</ul>` : ''}
+${nuevas.length ? `<h2 style="font-size:15px;margin:0 0 8px">Novedades sin leer</h2><ul style="padding-left:18px;margin:0 0 16px">${nuevas.map((n) => item(escapar(lineaNovedad(n)), n.ruta)).join('')}</ul>` : ''}
 ${lista(novedades).length > nuevas.length ? `<p style="margin:0 0 16px">Y ${lista(novedades).length - nuevas.length} más en la app.</p>` : ''}
 ${vacio ? '<p style="margin:0 0 16px">Nada pendiente hoy.</p>' : ''}
 ${urlApp ? `<p style="margin:0 0 16px"><a href="${escapar(urlApp)}" style="display:inline-block;background:#134E4A;color:#FFFFFF;text-decoration:none;padding:8px 14px;border-radius:8px">Abrir la app</a></p>` : ''}

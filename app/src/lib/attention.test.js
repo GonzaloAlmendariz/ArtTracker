@@ -124,7 +124,7 @@ test('eleva al centro de atención una desviación material de línea base', () 
   const item = calcularAtenciones(data, '2026-07-18').find((actual) => actual.id === 'linea-base:p-1');
   assert.equal(item?.prioridad, 'alta');
   assert.match(item?.titulo ?? '', /1 desviación/);
-  assert.match(item?.detalle ?? '', /atraso máximo de 8 días/);
+  assert.match(item?.detalle ?? '', /Atraso máximo: 8 días/);
 });
 
 test('anticipa el mayor pico futuro por persona sin multiplicar alertas semanales', () => {

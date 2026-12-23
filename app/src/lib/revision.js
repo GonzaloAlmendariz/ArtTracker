@@ -97,7 +97,7 @@ export function eventosDeRevision(data) {
     todoElDia: true,
     proyectoId: v.proyectoId,
     responsableIds: responsablesDeEntregable(entregables.get(`${v.proyectoId}:${v.entregableId}`) ?? {}),
-    descripcion: `Empieza la revisión de coordinación; la entrega al cliente es el ${fmtLargo(v.hasta)}.`,
+    descripcion: `Empieza la revisión de coordinación. La entrega al cliente es el ${fmtLargo(v.hasta)}.`,
     color: v.color,
     estado: 'pendiente',
     entregableId: v.entregableId,
@@ -449,5 +449,5 @@ export function resumenDeAvances(avances, hoy) {
   const cuantos = avances.length === 1 ? '1 avance' : `${avances.length} avances`;
   if (entregableCerrado(ultimo)) return `${cuantos}, el último ya entregado`;
   if (ciclo.fase === 'visto_bueno' && cerrada?.cerradaEn) return `${cuantos}, el último con visto bueno ${diaEnFrase(cerrada.cerradaEn.slice(0, 10), hoy)}`;
-  return `${cuantos}; el último: ${textoDeProducto(ultimo, hoy).toLocaleLowerCase('es')}`;
+  return `${cuantos}. Último: ${textoDeProducto(ultimo, hoy).toLocaleLowerCase('es')}`;
 }

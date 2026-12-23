@@ -112,7 +112,7 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
     reunion,
     titulo: textoReunion(reunion, hoy),
     desde,
-    periodo: `Lo de la semana: del ${fmtCorto(desde)} a hoy`,
+    periodo: `Semana: del ${fmtCorto(desde)} a hoy`,
     filas: visibles,
     tipos,
     trabados: visibles.filter((f) => f.trabado.length).length,

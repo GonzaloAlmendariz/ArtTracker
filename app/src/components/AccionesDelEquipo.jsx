@@ -233,7 +233,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         <div className="acciones-equipo-formulario" role="group" aria-label="Pedir más plazo">
           <AppDateField label="Nueva fecha" value={fecha ?? ''} onChange={setFecha} min={hoy} permiteVaciar={false}
             ayuda={entregable.fecha ? `La fecha actual es el ${fmtLargo(entregable.fecha)}.` : null} />
-          <TextArea label="Por qué" placeholder="Una línea, por ejemplo: el cliente cambió el cuestionario" value={motivo} rows={2} onChange={setMotivo} />
+          <TextArea label="Motivo" placeholder="Por ejemplo: el cliente cambió el cuestionario" value={motivo} rows={2} onChange={setMotivo} />
           <p className="acciones-equipo-ayuda">Llega a coordinación, que lo acepta o no. La fecha no cambia hasta entonces.</p>
           <div className="acciones-equipo-botones">
             <Button label="Enviar pedido" variant="primary" size="sm" isLoading={ocupado === 'plazo'} isDisabled={ocupado !== null} onClick={pedirPlazo} />

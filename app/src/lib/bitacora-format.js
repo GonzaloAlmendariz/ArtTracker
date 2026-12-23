@@ -113,13 +113,13 @@ export const CLASES_REFERENCIA = ['persona', 'fecha', 'responsable', 'plazo', 'e
 // notas. Las etiquetas van en minúscula («@Ulises finalizar el PPT…»).
 // El campo se llama `grupo` por compatibilidad con la primera versión.
 export const GRUPOS_DE_ACCION = [
-  { id: 'iniciar', etiqueta: 'Empieza a hacer', detalle: 'Compromiso; si cita algo del plan o un entregable, propone pasarlo a En curso' },
-  { id: 'revisar', etiqueta: 'Revisa algo ya hecho', detalle: 'Compromiso de quien revisa; si cita un entregable, propone pasarlo a En revisión' },
-  { id: 'cerrar', etiqueta: 'Pide el cierre', detalle: 'Compromiso; al cumplirlo propone marcar lo citado como Hecho o Entregado' },
-  { id: 'coordinar', etiqueta: 'Está a cargo del proceso', detalle: 'Un rol, no una tarea: propone dejar a la persona a cargo de lo citado' },
+  { id: 'iniciar', etiqueta: 'Empieza a hacer', detalle: 'Compromiso. Si cita algo del plan o un entregable, propone pasarlo a En curso' },
+  { id: 'revisar', etiqueta: 'Revisa algo ya hecho', detalle: 'Compromiso de quien revisa. Si cita un entregable, propone pasarlo a En revisión' },
+  { id: 'cerrar', etiqueta: 'Pide el cierre', detalle: 'Compromiso. Al cumplirlo propone marcar lo citado como Hecho o Entregado' },
+  { id: 'coordinar', etiqueta: 'Está a cargo del proceso', detalle: 'Función. Propone dejar a la persona a cargo de lo citado' },
   { id: 'hacer', etiqueta: 'Tarea concreta', detalle: 'Compromiso con dueño y fecha' },
-  { id: 'enviar', etiqueta: 'Manda algo afuera', detalle: 'Compromiso; al cumplirlo queda como Enviado y esperando respuesta' },
-  { id: 'evaluar', etiqueta: 'Analiza antes de decidir', detalle: 'Compromiso; al cumplirlo pide anotar la decisión' },
+  { id: 'enviar', etiqueta: 'Manda algo afuera', detalle: 'Compromiso. Al cumplirlo queda como Enviado y esperando respuesta' },
+  { id: 'evaluar', etiqueta: 'Analiza antes de decidir', detalle: 'Compromiso. Al cumplirlo pide anotar la decisión' },
   { id: 'conversar', etiqueta: 'Tema para otra reunión', detalle: 'Se conversa en la próxima reunión' },
   { id: 'esperar', etiqueta: 'Se espera de otros', detalle: 'Esperando respuesta, con fecha límite' },
 ];
@@ -128,7 +128,7 @@ export const ACCIONES_POR_DEFECTO = [
   { valor: 'preparar', etiqueta: 'elaborar', grupo: 'iniciar', detalle: 'Empezar algo nuevo' },
   { valor: 'revisar', etiqueta: 'revisar', grupo: 'revisar', detalle: 'Revisar algo ya hecho' },
   { valor: 'finalizar', etiqueta: 'finalizar', grupo: 'cerrar', detalle: 'Cerrar una actividad o entrega' },
-  { valor: 'coordinar', etiqueta: 'coordinar', grupo: 'coordinar', detalle: 'Estar detrás de todo el proceso' },
+  { valor: 'coordinar', etiqueta: 'coordinar', grupo: 'coordinar', detalle: 'Dar seguimiento a todo el proceso' },
   { valor: 'encargarse', etiqueta: 'encargarse', grupo: 'hacer', detalle: 'Asumir una tarea concreta' },
   { valor: 'enviar', etiqueta: 'enviar', grupo: 'enviar', detalle: 'Mandar algo al cliente o a alguien de fuera' },
   { valor: 'evaluar', etiqueta: 'evaluar', grupo: 'evaluar', detalle: 'Analizar un riesgo o una opción antes de decidir' },
@@ -137,7 +137,7 @@ export const ACCIONES_POR_DEFECTO = [
   { valor: 'proponer', etiqueta: 'proponer', grupo: 'conversar', detalle: 'Llevar una propuesta a alguien' },
   { valor: 'preguntar', etiqueta: 'preguntar', grupo: 'conversar', detalle: 'Consultar a alguien en la próxima reunión' },
   { valor: 'mencionar', etiqueta: 'mencionar', grupo: 'conversar', detalle: 'Llevar un tema a otra reunión' },
-  { valor: 'plantear', etiqueta: 'plantear', grupo: 'conversar', detalle: 'Poner un asunto sobre la mesa' },
+  { valor: 'plantear', etiqueta: 'plantear', grupo: 'conversar', detalle: 'Presentar un asunto para conversarlo' },
   { valor: 'aclarar', etiqueta: 'aclarar', grupo: 'conversar', detalle: 'Resolver una duda con alguien' },
   { valor: 'confirmar', etiqueta: 'confirmar', grupo: 'esperar', detalle: 'Se espera que alguien confirme' },
   { valor: 'aprobar', etiqueta: 'aprobar', grupo: 'esperar', detalle: 'Se espera el visto bueno' },
@@ -217,17 +217,17 @@ export const CIERRES_EN_LINEA = [
 // reunión; Pendiente es la casilla de siempre. El «/» del editor los ofrece.
 // «Decisión» es lo que junta el Decisiones (lib/decisiones.js).
 export const TIPOS_DE_LINEA = [
-  { tipo: 'estado', etiqueta: 'Estado', detalle: 'En qué punto está el proyecto' },
+  { tipo: 'estado', etiqueta: 'Estado', detalle: 'Situación actual del proyecto' },
   { tipo: 'pendiente', etiqueta: 'Pendiente', detalle: 'Casilla con responsable y plazo' },
-  { tipo: 'enviado', etiqueta: 'Enviado', detalle: 'Qué se entregó; cita el entregable con #' },
-  { tipo: 'decision', etiqueta: 'Decisión', detalle: 'Qué se decidió; @ para quién la lleva y $ para la fecha' },
-  { tipo: 'acuerdo', etiqueta: 'Acuerdo', detalle: 'Cómo se trabajará de ahora en adelante' },
+  { tipo: 'enviado', etiqueta: 'Enviado', detalle: 'Entrega realizada. # para citar el entregable' },
+  { tipo: 'decision', etiqueta: 'Decisión', detalle: 'Decisión tomada. @ para el responsable y $ para la fecha' },
+  { tipo: 'acuerdo', etiqueta: 'Acuerdo', detalle: 'Forma de trabajo acordada' },
   { tipo: 'reunion', etiqueta: 'Reunión acordada', detalle: 'Otra reunión que sale de esta' },
   { tipo: 'coordinacion', etiqueta: 'Coordinación', detalle: 'Con alguien de fuera del equipo' },
   { tipo: 'dependencia', etiqueta: 'Dependencia', detalle: 'Algo externo que condiciona una fecha' },
-  { tipo: 'rol', etiqueta: 'Rol', detalle: 'Quién se hace cargo de qué' },
+  { tipo: 'rol', etiqueta: 'Rol', detalle: 'Función y persona a cargo' },
   { tipo: 'hito', etiqueta: 'Hito', detalle: 'Fecha clave del cronograma' },
-  { tipo: 'tema', etiqueta: 'Tema para reunión', detalle: 'Algo para conversar en otra reunión; $ para cuándo' },
+  { tipo: 'tema', etiqueta: 'Tema para reunión', detalle: 'Tema para otra reunión. $ para la fecha' },
 ];
 
 // Secciones de la nota: «/decisiones» escribe un encabezado y debajo una lista;

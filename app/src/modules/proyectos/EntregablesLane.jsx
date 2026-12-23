@@ -321,7 +321,7 @@ export default function EntregablesLane({
       <div
         className="entregable-ciclo"
         role="group"
-        aria-label={`Estados del ${palabra} ${entregable.nombre}; estado actual ${estado.label}`}
+        aria-label={`Estados del ${palabra} ${entregable.nombre}, estado actual ${estado.label}`}
       >
         {/* Una línea con los cinco estados, igual para todos; el equipo la lee
             y coordinación además cambia el estado desde ella. */}
@@ -346,7 +346,7 @@ export default function EntregablesLane({
                   aria-disabled={esActual || undefined}
                   aria-label={esActual
                     ? `${ESTADO_ENTREGABLE[paso].label}: estado actual de ${entregable.nombre}`
-                    : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}; requiere confirmación`}
+                    : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}, requiere confirmación`}
                   onClick={() => onSolicitarCambioEstado(entregable, paso)}
                 >
                   {ESTADO_ENTREGABLE[paso].label}
@@ -478,7 +478,7 @@ export default function EntregablesLane({
       <header className="insumos-lane-header">
         <div>
           {/* Solo hace falta distinguirlos cuando también hay insumos. */}
-          {proyecto.insumos?.length > 0 && <span className="micro-label">Lo que damos nosotros</span>}
+          {proyecto.insumos?.length > 0 && <span className="micro-label">Del equipo</span>}
           <h2 id="entregables-title">{vistaDelEquipo ? 'Productos' : 'Entregables'} <span className="tnum">{proyecto.entregables.length}</span></h2>
         </div>
         {proyecto.entregables.length > 0 && (
@@ -547,7 +547,7 @@ export default function EntregablesLane({
               aria-label={creandoEntregable
                 ? 'Descartar registro de entregable'
                 : hayBorradorNuevoEntregable
-                  ? 'Continuar creación de entregable; borrador sin guardar'
+                  ? 'Continuar creación de entregable, borrador sin guardar'
                   : undefined}
               aria-expanded={creandoEntregable}
               aria-controls={creandoEntregable ? 'form-nuevo-entregable' : undefined}
@@ -872,7 +872,7 @@ export default function EntregablesLane({
               variant="secondary"
               icon={<IconAgregar />}
               endContent={hayBorradorNuevoEntregable ? <Badge variant="neutral" label="Borrador" /> : undefined}
-              aria-label={hayBorradorNuevoEntregable ? 'Continuar creación de entregable; borrador sin guardar' : undefined}
+              aria-label={hayBorradorNuevoEntregable ? 'Continuar creación de entregable, borrador sin guardar' : undefined}
               onClick={() => abrirCreacionEntregable('empty')}
             />
           )}

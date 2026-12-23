@@ -535,7 +535,7 @@ export default function Ramas() {
               {elegido.macroNombre && <p className="ramas-detalle-macro">{elegido.macroNombre}</p>}
               <h2>{elegido.nombre}</h2>
               {elegido.kind === 'dia' && (
-                <section className="ramas-detalle-micros es-dia" aria-label="Lo que pasa este día">
+                <section className="ramas-detalle-micros es-dia" aria-label="Actividades del día">
                   <h3>{elegido.piezas.length ? 'En este día' : 'Nada del plan cae en este día'}</h3>
                   {elegido.piezas.length > 0 && (
                     <ol>
@@ -562,9 +562,9 @@ export default function Ramas() {
                 </section>
               )}
               {elegido.kind !== 'dia' && <dl>
-                <div><dt>Cuándo</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
+                <div><dt>Fechas</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
                 {elegido.quienes?.length > 0 && (
-                  <div><dt>Quién</dt><dd className="ramas-detalle-quien">
+                  <div><dt>Responsables</dt><dd className="ramas-detalle-quien">
                     {(elegido.quienesIds ?? []).map((id) => personas.get(id)).filter(Boolean).map((r) => (
                       <span key={r.id} className="ramas-detalle-persona"><Avatar resp={r} title={r.nombre} dibujo /><span>{r.nombre}</span></span>
                     ))}
@@ -611,7 +611,7 @@ export default function Ramas() {
               {proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
             </select>
           </label>}
-          {vista === 'arbol' && !arbol?.angosto && <ViewSwitch label="Qué se nombra" value={nombres} onChange={setNombres} options={NOMBRES} />}
+          {vista === 'arbol' && !arbol?.angosto && <ViewSwitch label="Nombres visibles" value={nombres} onChange={setNombres} options={NOMBRES} />}
           <p className="ramas-leyenda" aria-hidden="true">
             <span><i className="ramas-leyenda-tronco" />Fases</span>
             <span><i className="ramas-leyenda-rama" />Macros</span>

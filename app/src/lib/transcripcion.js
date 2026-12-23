@@ -1201,7 +1201,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
       if (usadas.has(`entregable:${parcial.valor}`)) continue;
       usadas.add(`entregable:${parcial.valor}`);
       alFinal.push(referenciaComoTexto('entregable', parcial.valor, parcial.etiqueta));
-      motivos.push(`«${parcial.etiqueta}» se reconoció por algunas palabras`);
+      motivos.push(`"${parcial.etiqueta}" se reconoció por algunas palabras`);
     }
     if (espera) {
       alFinal.push(referenciaComoTexto('estado', `esperando@${fechaReunion}`, 'esperando'));
@@ -1234,15 +1234,15 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     const fechasIso = fechas.filter((f) => f.clase === 'fecha').map((f) => f.valor);
     for (const f of fechas) {
       if (f.clase === 'plazo') motivos.push('Plazo: esta semana');
-      else if (f.cae) motivos.push(`«${f.dicho.trim()}» cae ${f.cae}: pasa al lunes ${fmtLargo(f.valor)}`);
+      else if (f.cae) motivos.push(`"${f.dicho.trim()}" cae ${f.cae}: pasa al lunes ${fmtLargo(f.valor)}`);
       // El mismo día de la semana que el reporte («el martes» escrito un
       // martes) se lee como el de la semana siguiente; puede ser hoy (U38).
       else if (f.dia && DIAS_SEMANA.indexOf(normalizar(f.dicho.trim())) === diaDeSemana(fechaReunion) && !/proxim|siguiente|que viene/.test(normalizar(f.dicho))) {
-        motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}; si es hoy, revisa la fecha`);
-      } else if (f.modo === 'anotar') motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}`);
+        motivos.push(`"${f.dicho.trim()}" se leyó como ${fmtLargo(f.valor)}. Si es hoy, revisa la fecha`);
+      } else if (f.modo === 'anotar') motivos.push(`"${f.dicho.trim()}" se leyó como ${fmtLargo(f.valor)}`);
     }
     for (const ambigua of ambiguas) {
-      motivos.push(`«${ambigua.dicho}» puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
+      motivos.push(`"${ambigua.dicho}" puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
     }
     if (mencionaOtro) motivos.push(`También nombra ${nombrados.map((p) => p.codigo ?? p.nombre).join(' y ')}: va con su título`);
     if (revisarProyecto) motivos.push(nombrados.length > 1 ? 'Nombra más de un proyecto: revisa el destino' : 'No nombra el proyecto: revisa el destino');

@@ -77,7 +77,7 @@ export function BandejaPropuestas({ data, navegar }) {
                 {ev.extracto && <q className="bandeja-extracto">{ev.extracto}</q>}
               </div>
               {p.operaciones.length > 0 && (
-                <ul className="bandeja-operaciones" aria-label="Lo que cambiaría">
+                <ul className="bandeja-operaciones" aria-label="Cambios propuestos">
                   {p.operaciones.map((op, i) => (
                     <li key={i}>
                       <label>

@@ -131,7 +131,7 @@ function lineasDeCampo(campo) {
   const { unidad, filas, total } = campo;
   const lineas = filas.map((f) => `- ${f.publico}: ${fmtNumero(f.efectivas)} ${unidad}`);
   const totalTexto = total.meta
-    ? `- Total: ${fmtNumero(total.efectivas)} de ${fmtNumero(total.meta)} ${unidad}${total.falta ? `; faltan ${fmtNumero(total.falta)}` : '; meta cumplida'}`
+    ? `- Total: ${fmtNumero(total.efectivas)} de ${fmtNumero(total.meta)} ${unidad}${total.falta ? `. Faltan ${fmtNumero(total.falta)}` : '. Meta cumplida'}`
     : `- Total: ${fmtNumero(total.efectivas)} ${unidad}`;
   return [...lineas, totalTexto];
 }
@@ -221,7 +221,7 @@ export function reporteCliente(data, proyectoId, { hoy = hoyISO(), semana: seman
     { id: 'revision', titulo: 'En su revisión', lineas: enRevision },
     { id: 'proximo', titulo: 'Próximas entregas', lineas: [...proximas, ...porDefinir] },
     { id: 'cambios', titulo: 'Cambios de fecha acordados', lineas: cambiosAcordados(data, proyecto, semana, anio) },
-    { id: 'esperamos', titulo: 'Lo que necesitamos de ustedes', lineas: esperasDelCliente(data, proyecto, hoy, anio) },
+    { id: 'esperamos', titulo: 'Pendientes de su parte', lineas: esperasDelCliente(data, proyecto, hoy, anio) },
   ].filter((s) => s.lineas.length);
   const avance = secciones.length
     ? secciones.map((s) => [s.titulo, ...s.lineas.map((l) => (l.startsWith('- ') ? l : `- ${l}`))].join('\n')).join('\n\n')

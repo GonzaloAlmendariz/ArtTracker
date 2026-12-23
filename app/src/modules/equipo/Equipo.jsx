@@ -218,7 +218,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
             <button type="button" className="btn-ghost equipo-boton-estructura" onClick={() => setEstructuraAbierta(true)}
               aria-label="Estructura del equipo"
-              title="Quién responde a quién: arrastra personas y grupos para armar la estructura">
+              title="Jefaturas de personas y grupos">
               <IconOrganigrama aria-hidden="true" /> <span className="equipo-boton-estructura-texto">Estructura del equipo</span>
             </button>
             <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
@@ -376,7 +376,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             { label: 'Grupo', value: grupoEliminar.grupo.nombre },
             { label: 'Integrantes', value: grupoEliminar.integrantes.length },
           ]}
-          note="Los integrantes y sus asignaciones se conservan; quedan sin grupo."
+          note="Los integrantes conservan sus asignaciones y quedan sin grupo."
           fallbackFocusRef={nuevoGrupoRef}
           onClose={() => setGrupoEliminar(null)}
           onConfirm={() => {

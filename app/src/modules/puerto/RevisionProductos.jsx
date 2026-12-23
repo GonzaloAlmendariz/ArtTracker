@@ -47,7 +47,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
   const alarga = plazo ? alargueDe(plazo) : null;
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title={`Ronda ${item.ciclo.ronda} de observaciones`} onClose={onClose} />
+      <AppDialogHeader title={`Observaciones a la versión ${item.ciclo.ronda}`} onClose={onClose} />
       <form
         className="astryx-dialog-cuerpo form-stack revision-devolver"
         onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }); }}
@@ -176,14 +176,13 @@ function RondaPrevia({ ronda, hoy, personaDe, ...resto }) {
     <details className="revision-ronda-previa" open={abierta} onToggle={(evento) => setAbierta(evento.currentTarget.open)}>
       <summary>
         <IconDesplegar aria-hidden="true" />
-        <strong>Ronda {ronda.n}</strong>
-        <span>{nombreVersion(ronda.n)}</span>
+        <strong>{nombreVersion(ronda.n)}</strong>
         <span>{obs ? contarObservaciones(obs.puntos.length) : ronda.resultado === 'visto_bueno' ? 'Visto bueno' : 'Sin observaciones'}</span>
       </summary>
       {abierta && (
         <div className="revision-ronda-cuerpo">
           <Version {...resto} hoy={hoy} personaDe={personaDe} ronda={ronda} />
-          {obs && <Observaciones observaciones={obs} titulo={`Tus observaciones, ronda ${ronda.n}`} hoy={hoy} personaDe={personaDe} />}
+          {obs && <Observaciones observaciones={obs} titulo={`Observaciones a la versión ${ronda.n}`} hoy={hoy} personaDe={personaDe} />}
         </div>
       )}
     </details>
@@ -205,12 +204,12 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   const datos = [];
   if (corrigen) {
     const plazo = lecturaDePlazo(ciclo.plazo, hoy);
-    datos.push(['Ronda de observaciones', ciclo.ronda]);
+    datos.push(['Versión observada', ciclo.ronda]);
     if (plazo) datos.push(['Plazo para subsanar', plazo.fecha, plazo.vencido ? 'danger' : 'warn', plazo.resto]);
     if (personas.length) datos.push(['A cargo de', <Personas key="p" personas={personas} />]);
   } else if (enRevision) {
     const puntualidad = puntualidadDeRonda(entregable, rondas.length - 1);
-    datos.push(['Ronda de revisión', ciclo.ronda]);
+    datos.push(['Versión en revisión', ciclo.ronda]);
     datos.push([item.recibido ? 'La recibiste' : 'Llegó', cuandoDeRonda(ultima, hoy), undefined, [puntualidad.dias > 0 && textoPuntualidad(puntualidad), fueraDeRonda(ultima)].filter(Boolean).join(', ') || null]);
     if (envio) datos.push(['La envió', <Personas key="p" personas={[envio]} />]);
   } else if (ultima) {
@@ -236,11 +235,11 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
         <div className="revision-rondas">
           {(grupo === 'por_enviar' ? rondas : rondas.slice(0, -1)).map((ronda) => <RondaPrevia key={ronda.n} ronda={ronda} {...deRonda} />)}
           {grupo !== 'por_enviar' && (
-            <section className="revision-ronda-cuerpo" aria-label={`Ronda ${ultima.n}`}>
+            <section className="revision-ronda-cuerpo" aria-label={`Versión ${ultima.n}`}>
               <Version {...deRonda} ronda={ultima} vigente={enRevision} />
-              {observado && <Observaciones observaciones={observado} titulo={`Tus observaciones, ronda ${ultima.n}`} hoy={hoy} personaDe={personaDe} />}
+              {observado && <Observaciones observaciones={observado} titulo={`Observaciones a la versión ${ultima.n}`} hoy={hoy} personaDe={personaDe} />}
               {porComprobar && (
-                <Observaciones observaciones={porComprobar} titulo={`Lo que pediste en la ronda ${anterior.n}`} hoy={hoy} personaDe={personaDe}
+                <Observaciones observaciones={porComprobar} titulo={`Observaciones a la versión ${anterior.n}, por verificar`} hoy={hoy} personaDe={personaDe}
                   onMarcar={(punto) => onMarcar(anterior.n, punto)} />
               )}
             </section>
@@ -401,7 +400,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
               indicadores.rondasPorProducto > 1 && {
                 valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
                 etiqueta: 'Versiones por producto',
-                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
               },
               indicadores.sobreLaHora > 0 && {
                 valor: indicadores.sobreLaHora,

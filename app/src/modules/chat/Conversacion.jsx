@@ -508,7 +508,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           onClick={seguirCursor}
           onInput={seguirCursor}
           onFocus={(e) => { campoRef.current = e.target; }}
-          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: avisoBien ? 'success' : 'error', message: aviso } : undefined}
+          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres. Este tiene ${largo}.` } : aviso ? { type: avisoBien ? 'success' : 'error', message: aviso } : undefined}
           onKeyDown={(evento) => {
             if (menuAbierto) {
               if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && opciones.length) {

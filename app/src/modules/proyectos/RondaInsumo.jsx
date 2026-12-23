@@ -28,15 +28,15 @@ export function DetallesInsumoDialog({ insumo, onGuardar, onCerrar }) {
   const [esperadoPara, setEsperadoPara] = useState(insumo.esperadoPara ?? '');
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title={insumo.nombre} subtitle="De quién llega y para cuándo se espera" onClose={onCerrar} />
+      <AppDialogHeader title={insumo.nombre} subtitle="Remitente y fecha esperada" onClose={onCerrar} />
       <form className="astryx-dialog-cuerpo form-stack"
         onSubmit={(event) => { event.preventDefault(); onGuardar({ de, esperadoPara: esperadoPara || null }); }}>
         <div className="form-inline is-arriba">
           <div style={{ flex: '1 1 var(--field-min-wide)', minWidth: 0 }}>
-            <TextInput label="De quién llega" value={de} placeholder="Nombre o institución" onChange={setDe} hasAutoFocus />
+            <TextInput label="Remitente" value={de} placeholder="Nombre o institución" onChange={setDe} hasAutoFocus />
           </div>
           <AppDateField label="Esperado para" value={esperadoPara} onChange={(v) => setEsperadoPara(v ?? '')}
-            ayuda="Si llega cuando llega, déjalo vacío" />
+            ayuda="Déjalo vacío si no hay fecha" />
         </div>
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />

@@ -39,7 +39,7 @@ test('la alerta dice qué se pasa y por qué', () => {
   const alerta = calcularAtenciones(base(), '2026-10-02', { ahora: null }).find((i) => i.tipo === 'cascada');
   assert.equal(alerta.titulo, 'Se pasa: Capacitación del equipo de campo');
   assert.equal(alerta.prioridad, 'critica');
-  assert.equal(alerta.detalle, '"Aprobación del equipo investigador" espera a Equipo investigador hasta el 5 oct; con eso, "Capacitación del equipo de campo" del 7 oct se pasa 1 día hábil.');
+  assert.equal(alerta.detalle, '"Aprobación del equipo investigador" espera a Equipo investigador hasta el 5 oct. Por eso, "Capacitación del equipo de campo" del 7 oct se pasa 1 día hábil.');
   assert.equal(alerta.target.path, '/proyectos/p-sa/plan-trabajo?actividad=macro%3Am-impresion');
 });
 

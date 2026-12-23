@@ -89,7 +89,7 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
         if (error?.codigo !== 'conflicto_version' || versionEsperada != null) throw error;
       }
     }
-    throw new ErrorServicio('Demasiadas escrituras simultáneas; vuelve a intentarlo', 'conflicto');
+    throw new ErrorServicio('Hay muchos guardados a la vez. Vuelve a intentarlo', 'conflicto');
   }
 
   return { consultar, ejecutar };

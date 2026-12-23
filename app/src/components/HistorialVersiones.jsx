@@ -67,12 +67,12 @@ export default function HistorialVersiones({
               {editando === v.n ? (
                 <div className="version-editar">
                   <TextArea
-                    label={v.n === 1 ? 'Descripción de la versión 1' : `Qué cambió en la versión ${v.n}`}
+                    label={v.n === 1 ? 'Descripción de la versión 1' : `Cambios de la versión ${v.n}`}
                     placeholder="Una idea por línea"
                     value={borrador}
                     rows={3}
                     onChange={setBorrador}
-                    status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CAMBIOS} caracteres; tiene ${largo}.` } : undefined}
+                    status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CAMBIOS} caracteres. Este texto tiene ${largo}.` } : undefined}
                     onKeyDown={(evento) => {
                       if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); guardar(); }
                       if (evento.key === 'Escape') { evento.stopPropagation(); setEditando(null); }

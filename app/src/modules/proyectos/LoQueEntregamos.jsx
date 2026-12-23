@@ -40,7 +40,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
   const lectura = proyectoFinalizado(proyecto) || soloLectura;
   const { entregables, sinActividad, porDefinir, alCliente } = revision;
   const resumen = entregables.length === 0
-    ? 'Anota lo que el proyecto promete entregar, aunque falte la fecha. Puedes pegar la lista de la propuesta.'
+    ? 'Anota los entregables de la propuesta, aunque falte la fecha. También se puede pegar la lista.'
     : [
       // En la cabecera de Entregables el total ya va junto al título (17 dic).
       // Sin nada al cliente no se dice «0 al cliente» (18 dic).
@@ -54,14 +54,14 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
     <section
       className={`lo-que-entregamos ${enCabecera ? 'en-cabecera' : ''} ${enCabecera && entregables.length > 0 ? 'con-menu' : ''}`.trim()}
       aria-labelledby={enCabecera ? undefined : 'lo-que-entregamos-titulo'}
-      aria-label={enCabecera ? 'Lo que entregamos' : undefined}
+      aria-label={enCabecera ? 'Resumen de entregables' : undefined}
       data-falta={revision.faltaDefinir || undefined}
     >
       <span className="lo-que-entregamos-copia">
         {/* Revisión estética 16 dic, punto 9: dentro del encabezado de
             Entregables el título ya lo da la tarjeta; queda el resumen. */}
-        {!enCabecera && <strong id="lo-que-entregamos-titulo">Lo que entregamos</strong>}
-        {(revision.faltaDefinir || resumen) && <span>{revision.faltaDefinir ? `Falta definir lo que entregamos. ${revision.motivo}` : resumen}</span>}
+        {!enCabecera && <strong id="lo-que-entregamos-titulo">Entregables del proyecto</strong>}
+        {(revision.faltaDefinir || resumen) && <span>{revision.faltaDefinir ? `Entregables por definir. ${revision.motivo}` : resumen}</span>}
       </span>
       {enCabecera && entregables.length > 0 ? (
         // Tres botones iguales competían con «Nuevo entregable»: van en «Más».
@@ -133,11 +133,11 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
           <>
             <TextArea
               label="Uno por línea"
-              description='Como viene en la propuesta: "Producto 2: Informe final, 15/03". Sin fecha queda por definir; "(interno)" lo marca como interno.'
+              description='Como viene en la propuesta: "Producto 2: Informe final, 15/03". Sin fecha queda por definir. Con "(interno)" se marca como interno.'
               value={texto} rows={5} onChange={setTexto}
             />
             {filas.length > 0 && (
-              <AppDataTable caption="Así se anotarán" className="lo-que-entregamos-tabla">
+              <AppDataTable caption="Vista previa" className="lo-que-entregamos-tabla">
                 <thead><tr><th scope="col">Entregable</th><th scope="col">Para</th><th scope="col">Tipo</th><th scope="col">Fecha</th></tr></thead>
                 <tbody>{filas.map((f, i) => (
                   <tr key={`${f.nombre}-${i}`}>
@@ -219,7 +219,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
 
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-wide)">
-      <AppDialogHeader title="Lo que entregamos" subtitle="Une cada entregable con la actividad del plan que lo produce." onClose={onCerrar} />
+      <AppDialogHeader title="Entregables del proyecto" subtitle="Une cada entregable con la actividad del plan que lo produce." onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo form-stack">
         {uniendo && (
           <section className="lo-que-entregamos-paso" aria-label={`Unir "${uniendo.nombre}" a una actividad`}>
@@ -240,7 +240,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
               <AppDateField label="Inicio" value={creando.inicio} max={creando.fin} onChange={(inicio) => setCreando({ ...creando, inicio: inicio ?? '' })} permiteVaciar={false} />
               <AppDateField label="Fin" value={creando.fin} min={creando.inicio} onChange={(fin) => setCreando({ ...creando, fin: fin ?? '' })} permiteVaciar={false} />
             </span>
-            {creando.entregable.porDefinir && <p className="panel-hint">La fecha del entregable sigue por definir; la macro termina en la fecha que elijas.</p>}
+            {creando.entregable.porDefinir && <p className="panel-hint">La fecha del entregable sigue por definir. La macro termina en la fecha que elijas.</p>}
             <span className="lo-que-entregamos-acciones">
               <Button label="Cancelar" variant="ghost" onClick={() => setCreando(null)} />
               <Button label="Crear la macro" variant="primary" isDisabled={!creando.inicio || !creando.fin || creando.inicio > creando.fin} onClick={crear} />
@@ -248,7 +248,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
           </section>
         )}
         <AppDataTable caption="Entregables del proyecto" className="lo-que-entregamos-tabla">
-          <thead><tr><th scope="col">Entregable</th><th scope="col">Para</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Lo produce</th></tr></thead>
+          <thead><tr><th scope="col">Entregable</th><th scope="col">Para</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Actividad</th></tr></thead>
           <tbody>{entregables.map((e) => {
             const actividad = actividadDe(e);
             const enActividad = Boolean(e.macroId || e.microId);

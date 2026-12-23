@@ -172,7 +172,7 @@ export async function avisarPreguntaSemanal(env, datos, { ahora = Date.now() } =
       id: `pregunta-${vigente.semana}-${p.id}`,
       en, para: p.id, tipo: 'pregunta',
       texto: proyectos.length === 1 ? `¿Cómo va tu parte en ${proyectos[0].nombre} esta semana?` : '¿Cómo va tu parte en tus proyectos esta semana?',
-      detalle: `Responde en Tu espacio antes de la reunión de estatus, ${textoSalida(vigente.cierra)}.`,
+      detalle: `Responde en Mi día antes de la reunión de estatus, ${textoSalida(vigente.cierra)}.`,
       ruta: '/equipo/tu-espacio',
     });
   }

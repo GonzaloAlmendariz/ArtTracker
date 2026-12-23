@@ -38,7 +38,7 @@ const timestampValido = (valor) => (
 );
 
 const normalizarTimestamp = (valor) => {
-  if (!timestampValido(valor)) throw new TypeError('El timestamp de formalización del cierre no es válido.');
+  if (!timestampValido(valor)) throw new TypeError('La fecha y hora del cierre no son válidas.');
   return new Date(valor).toISOString();
 };
 

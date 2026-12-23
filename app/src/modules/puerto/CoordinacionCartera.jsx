@@ -86,11 +86,11 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
     if (soloMedidas) return null;
     return (
       <ViewGrid className="coordinacion-vacia">
-        <ViewRegion center flat label="Coordinación sin cartera activa">
+        <ViewRegion center flat label="Coordinación sin proyectos activos">
           <EmptyState
             variant="brand"
             title="Nada que coordinar todavía"
-            description="Cuando existan proyectos activos con plan de trabajo, aquí verás quién hace qué, qué viene y cómo avanza cada proyecto."
+            description="Cuando existan proyectos activos con plan de trabajo, aquí aparecen las funciones, las próximas fechas y el avance de cada uno."
           />
         </ViewRegion>
       </ViewGrid>
@@ -130,7 +130,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} del equipo cuantitativo`
             : 'Se mide desde hoy'}
           bodyClassName="coord-desempeno"
-          label="Desvío entre el plan y las actividades hechas"
+          label="Diferencia entre el plan y las actividades hechas"
         >
           {desempeno.confirmadas > 0 ? (
             <>
@@ -138,7 +138,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                 <span data-tono="adelantada"><small>Adelantadas</small><strong className="tnum">{desempeno.adelantadas}</strong></span>
                 <span data-tono="a-tiempo"><small>A tiempo</small><strong className="tnum">{desempeno.aTiempo}</strong></span>
                 <span data-tono="atraso"><small>Con atraso</small><strong className="tnum">{desempeno.conAtraso}</strong></span>
-                <span><small>Mediana de desvío</small><strong className="tnum">{formatoDesvio(desempeno.medianaDesvioDias)}</strong></span>
+                <span><small>Diferencia habitual con el plan</small><strong className="tnum">{formatoDesvio(desempeno.medianaDesvioDias)}</strong></span>
               </div>
               <ul className="coord-desempeno-lista">
                 {desempeno.items.slice(0, 8).map((item) => {
@@ -179,8 +179,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           {revision.conHistorial > 0 || revision.enRevision.length > 0 ? (
             <>
               <div className="coord-desempeno-conteos coord-revision-metricas">
-                <span><small>Pases a revisión</small><strong className="tnum">{revision.pasesARevision}</strong></span>
-                <span data-tono={revision.reincidencias > 0 ? 'atraso' : undefined}><small>Con reingreso</small><strong className="tnum">{revision.reincidencias}</strong></span>
+                <span><small>Envíos a revisión</small><strong className="tnum">{revision.pasesARevision}</strong></span>
+                <span data-tono={revision.reincidencias > 0 ? 'atraso' : undefined}><small>Con más de un envío</small><strong className="tnum">{revision.reincidencias}</strong></span>
                 <span><small>De revisión a aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? contar(revision.medianaDiasRevision, 'día', 'días') : 'Sin ciclos cerrados'}</strong></span>
               </div>
               {revision.enRevision.length > 0 ? (
@@ -234,7 +234,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                   <span className="coord-fase-barra" aria-hidden="true"><i style={{ '--fase-share': Math.max(0.04, (etapa.medianaDias ?? 0) / maxMedianaFase) }} /></span>
                   <span className="coord-fase-datos">
                     <strong className="tnum">{contar(etapa.medianaDias, 'día', 'días')}</strong>
-                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'estadía' : 'estadías'}{etapa.abiertas > 0 ? `, ${etapa.abiertas} en curso` : ''}</small>
+                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'registro' : 'registros'}{etapa.abiertas > 0 ? `, ${etapa.abiertas} en curso` : ''}</small>
                   </span>
                 </div>
               ))}
@@ -319,7 +319,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                       );
                     })}
                   </ul>
-                ) : <p className="coord-persona-vacia">Sin actividad en curso declarada</p>}
+                ) : <p className="coord-persona-vacia">Sin actividades en curso</p>}
               </article>
             );
           })}
@@ -348,7 +348,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               value={alcanceHorizonte}
               onChange={setAlcanceHorizonte}
               options={ALCANCES_HORIZONTE}
-              label="Qué fechas mostrar"
+              label="Fechas visibles"
               className="coord-horizonte-switch"
             />
           )}

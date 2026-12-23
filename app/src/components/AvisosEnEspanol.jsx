@@ -19,7 +19,7 @@ export default function AvisosEnEspanol() {
       for (const zona of document.querySelectorAll(ZONA)) zona.setAttribute('aria-label', 'Avisos');
       // Lo mismo en los selectores con búsqueda (17 dic): sin searchPlaceholder
       // decían «Search...» y, sin coincidencias, «No results found».
-      for (const campo of document.querySelectorAll('input[placeholder="Search..."]')) campo.setAttribute('placeholder', 'Buscar…');
+      for (const campo of document.querySelectorAll('input[placeholder="Search..."]')) campo.setAttribute('placeholder', 'Buscar');
       for (const vacio of document.querySelectorAll('[popover] div:not(:has(*))')) {
         if (vacio.textContent === 'No results found' || vacio.textContent === 'No results') vacio.textContent = 'Sin resultados';
       }

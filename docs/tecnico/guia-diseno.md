@@ -139,6 +139,10 @@ manda la identidad y la guía se corrige.
   un control tiene una consecuencia que no se ve.
 - Sin punto medio (·) como separador en ningún texto: coma, dos puntos o cifras con
   rótulo (dueño, 22 dic 2026). Tampoco raya en títulos y rótulos.
+- Una oración por idea: sin punto y coma. Los rótulos y los campos no terminan en "…",
+  que queda para un estado en curso ("Guardando…"). Lo mide `signos-en-textos.test.js`.
+- Un rótulo nombra y no narra: "Movimientos" y no "Qué pasó", "Pendientes" y no "Lo que
+  le toca". Una pregunta que la app sí hace lleva sus signos.
 - Los conteos van como indicadores (cifra y rótulo, `components/Indicadores.jsx`), no
   en una frase que los cuente (dueño, 22 dic 2026).
 - Una persona se muestra con el avatar que dibujó (`Avatar` de `components/ui.jsx`); sin

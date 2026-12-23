@@ -141,10 +141,10 @@ export default function Hoy({ data, hoy, navegar }) {
 
   return (
     <div className="hoy hoy-lectura lista-lectura">
-      <section ref={listaRef} className="panel hoy-principal" aria-label="Lo que hay que atender">
+      <section ref={listaRef} className="panel hoy-principal" aria-label="Prioridades">
         <Reacomodo clave={claveLista} raiz={listaRef} piezas=".hoy-grupo-cabeza, .hoy-lote, .hoy-grupo > ul > li, .hoy-grupo-mas" />
         <header className="hoy-cabeza">
-          <TiraDeDias label="Cuánto hay por atender" celdas={celdas} elegida={celda?.id ?? null} onElegir={setDiaElegido} colorDe={(id) => proyectoDe(id)?.color} />
+          <TiraDeDias label="Pendientes por día" celdas={celdas} elegida={celda?.id ?? null} onElegir={setDiaElegido} colorDe={(id) => proyectoDe(id)?.color} />
           <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
             <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
           </button>
@@ -178,7 +178,7 @@ export default function Hoy({ data, hoy, navegar }) {
                     <>
                       <button type="button" className="btn-cta" onClick={() => aplicar('hecha')}>Marcar hecho</button>
                       <button type="button" className="btn-ghost" onClick={() => setMoviendo(true)}>Mover fecha</button>
-                      <button type="button" className="btn-ghost" disabled={!soloActividades} title={soloActividades ? 'Queda cerrada con esa marca; no se borra y se puede reabrir' : 'Solo para actividades del plan'} onClick={() => aplicar('no_aplica')}>Ya no aplica</button>
+                      <button type="button" className="btn-ghost" disabled={!soloActividades} title={soloActividades ? 'Queda cerrada con esa marca y se puede reabrir' : 'Solo para actividades del plan'} onClick={() => aplicar('no_aplica')}>Ya no aplica</button>
                     </>
                   )}
                   {!moviendo && arrastra > 0 && (

@@ -62,7 +62,7 @@ test('registra una desviación de línea base sin confundirla con ausencia de ev
   const factor = salud.factores.find((item) => item.id === 'linea-base');
   assert.ok(factor);
   assert.equal(salud.cobertura, 'media');
-  assert.match(factor.detalle, /la mayor, 10 días/);
+  assert.match(factor.detalle, /Atraso mayor: 10 días/);
 });
 
 test('atribuye presión de capacidad al proyecto que participa en el pico', () => {

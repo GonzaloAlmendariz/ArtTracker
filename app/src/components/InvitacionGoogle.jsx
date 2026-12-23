@@ -79,7 +79,7 @@ export default function InvitacionGoogle({
     ? `Google enviará la invitación a ${correos.join(', ')}.`
     : 'Elige a alguien del equipo con correo o escribe un correo para enviar la invitación.';
   const avisoSinCorreo = sinCorreo.length
-    ? `${sinCorreo.map((p) => p.nombre).join(', ')} no ${sinCorreo.length === 1 ? 'tiene' : 'tienen'} correo en Equipo; no ${sinCorreo.length === 1 ? 'recibirá' : 'recibirán'} invitación.`
+    ? `${sinCorreo.map((p) => p.nombre).join(', ')} no ${sinCorreo.length === 1 ? 'tiene' : 'tienen'} correo en Equipo y no ${sinCorreo.length === 1 ? 'recibirá' : 'recibirán'} invitación.`
     : null;
 
   const listoParaAbrir = Boolean(borrador?.fecha && String(borrador?.titulo ?? '').trim());
@@ -111,7 +111,7 @@ export default function InvitacionGoogle({
                   onChange={(e) => set('crearMeet', e.target.checked)} />
                 <span>
                   <strong><IconVideollamada aria-hidden="true" /> {meetPropio ? 'Con enlace de Meet' : 'Crear enlace de Meet'}</strong>
-                  <small>{meetBloqueado ? 'Ya escribiste un enlace de videollamada; va en la invitación.' : meetPropio ? enlacePropio : 'Google crea la videollamada y la pone en la invitación y aquí.'}</small>
+                  <small>{meetBloqueado ? 'La invitación lleva el enlace de videollamada ya escrito.' : meetPropio ? enlacePropio : 'Google crea la videollamada y la pone en la invitación y aquí.'}</small>
                 </span>
               </label>
               <div className="field">
@@ -133,7 +133,7 @@ export default function InvitacionGoogle({
       ) : (
         <div className="invitacion-sin-conexion">
           <p>
-            {correos.length ? `Ábrela en Google Calendar con ${correos.length === 1 ? 'su invitado' : `sus ${correos.length} invitados`} ya puestos; al guardarla allá, Google envía la invitación.` : 'Ábrela en Google Calendar para enviar la invitación desde tu cuenta.'}
+            {correos.length ? `Ábrela en Google Calendar con ${correos.length === 1 ? 'su invitado' : `sus ${correos.length} invitados`} ya puestos. Al guardarla allá, Google envía la invitación.` : 'Ábrela en Google Calendar para enviar la invitación desde tu cuenta.'}
             {estado?.puedeConectar && ' Para que la app la envíe sola, conecta Google Calendar en Ajustes › Accesos.'}
             {avisoSinCorreo && <span className="invitacion-nota"> {avisoSinCorreo}</span>}
           </p>

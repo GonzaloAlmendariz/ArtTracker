@@ -15,10 +15,10 @@ function validateData(data) {
     throw new TypeError('El archivo no contiene un estado válido de ArtTracker.');
   }
   for (const key of ARRAY_KEYS) {
-    if (!Array.isArray(data[key])) throw new TypeError(`Falta la colección «${key}».`);
+    if (!Array.isArray(data[key])) throw new TypeError(`Falta la colección "${key}".`);
   }
   if (data.eventos !== undefined && !Array.isArray(data.eventos)) {
-    throw new TypeError('La colección «eventos» no es válida.');
+    throw new TypeError('La colección "eventos" no es válida.');
   }
   for (const proyecto of data.proyectos) {
     if (!proyecto || typeof proyecto !== 'object' || !proyecto.id || !proyecto.nombre) {

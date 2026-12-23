@@ -45,7 +45,7 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
                 {reasigna
                   ? <AntesAhora Icon={IconEquipo} antes={persona} ahora={s.responsableDestinoNombre} />
                   : <><AntesAhora Icon={IconCronograma} antes={rango(s.original)} ahora={rango(s.propuesta)} /><small>{persona}</small></>}
-                {s.lineaBaseAfectada && <small className="carga-ajuste-base"><IconHistorial aria-hidden="true" /> Cambia la línea base</small>}
+                {s.lineaBaseAfectada && <small className="carga-ajuste-base"><IconHistorial aria-hidden="true" /> Cambia fechas del plan aprobado</small>}
                 <span className="carga-ajuste-pie">
                   <Cambio tono="ok">{`${fmtDias(s.beneficio)} ${s.beneficio === 1 ? 'día' : 'días'} menos`}</Cambio>
                   <button type="button" className="btn-ghost" aria-label={`Revisar el cambio de ${s.tareaNombre}`} onClick={() => setPropuestaPendiente(s)}>Revisar</button>
@@ -119,11 +119,11 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
                 <dd>−{fmtDias(propuestaPendiente.beneficio)} {propuestaPendiente.beneficio === 1 ? 'día' : 'días'}</dd>
               </div>
               <div>
-                <dt>{detallePropuesta.esReasignacion ? `Carga de ${propuestaPendiente.responsableDestinoNombre ?? 'quien recibe'}` : 'Su sobrecarga'}</dt>
+                <dt>{detallePropuesta.esReasignacion ? `Carga de ${propuestaPendiente.responsableDestinoNombre ?? 'quien recibe'}` : 'Sobrecarga'}</dt>
                 <dd>
                   {detallePropuesta.esReasignacion
                     ? `${fmtDias(propuestaPendiente.cargaDestinoDespues)}/${propuestaPendiente.capacidadDestinoDias ?? SOBRECARGA_DIAS} días`
-                    : `${fmtDias(propuestaPendiente.excesoPersonaAntes)} → ${fmtDias(propuestaPendiente.excesoPersonaDespues)} días`}
+                    : `De ${fmtDias(propuestaPendiente.excesoPersonaAntes)} a ${fmtDias(propuestaPendiente.excesoPersonaDespues)} días`}
                 </dd>
               </div>
             </dl>
@@ -132,7 +132,7 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
               <div className="carga-review-warning" role="note">
                 <IconHistorial aria-hidden="true" />
                 <p>
-                  <strong>Impacta la línea base.</strong> El cambio quedará visible como desviación en el seguimiento del proyecto.
+                  <strong>Cambia fechas del plan aprobado.</strong> La diferencia se verá en el seguimiento del proyecto.
                 </p>
               </div>
             )}

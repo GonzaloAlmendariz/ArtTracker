@@ -77,7 +77,7 @@ export default function ArchivosDrive({ proyecto, hoy }) {
         {!vistaDelEquipo && <Button label={drive.cargando ? 'Leyendo…' : 'Actualizar ahora'} variant="ghost" size="sm" onClick={drive.actualizar} isDisabled={drive.cargando} />}
       </header>
       {drive.motivo && <p className="archivos-drive-motivo">{drive.motivo}</p>}
-      {drive.error && lectura && <p className="archivos-drive-motivo">No se pudo leer Drive ahora; esta es la última lectura.</p>}
+      {drive.error && lectura && <p className="archivos-drive-motivo">No se pudo leer Drive. Se muestra la última lectura.</p>}
       {lectura?.incompleto && <p className="archivos-drive-motivo">La carpeta es grande: se muestra solo una parte.</p>}
       {avisos.length > 0 && (
         <ul className="archivos-drive-avisos" aria-label="Versiones que cambiaron">

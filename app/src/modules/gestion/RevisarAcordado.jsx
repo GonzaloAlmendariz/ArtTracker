@@ -277,7 +277,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
           <ul>
             {lineas.filter((linea) => linea.proyectoId === proyectoId).map((linea) => (
               <li key={linea.id} data-destino={linea.destino}>
-                <select className="input" value={linea.destino} aria-label={`Qué es: ${linea.texto.slice(0, 60)}`}
+                <select className="input" value={linea.destino} aria-label={`Tipo de línea: ${linea.texto.slice(0, 60)}`}
                   onChange={(evento) => onDestino(linea.id, evento.target.value)}>
                   {DESTINOS_DE_LINEA.filter((destino) => !sinPlan || destino.id !== 'plan').map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
                 </select>

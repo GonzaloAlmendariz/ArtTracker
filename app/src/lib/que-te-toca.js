@@ -282,7 +282,7 @@ function fraseDelDia(grupos, coordinacion) {
   if (r) partes.push(coordinacion ? `${r} ${r === 1 ? 'versión espera' : 'versiones esperan'} tu revisión` : `${r} ${r === 1 ? 'producto volvió' : 'productos volvieron'} con observaciones`);
   const a = grupos.atraso.length;
   if (a) partes.push(`${a} ${a === 1 ? 'tiene' : 'tienen'} atraso`);
-  if (!partes.length) return grupos.cambios.length ? 'Nada te espera; mira lo que cambió desde ayer.' : 'Nada te espera hoy.';
+  if (!partes.length) return grupos.cambios.length ? 'Sin pendientes. Hay cambios desde ayer.' : 'Nada te espera hoy.';
   return `${partes.join(' y ')}.`.replace(/^./, (c) => c.toUpperCase());
 }
 

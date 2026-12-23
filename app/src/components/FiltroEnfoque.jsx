@@ -44,9 +44,9 @@ export default function FiltroEnfoque({
   const ayuda = {
     todo: 'Todos los proyectos',
     'mi-equipo': perfil.grupo
-      ? `Lo que tiene como responsable a alguien de ${perfil.grupo.nombre}${perfil.yo ? ' o a ti' : ''}`
-      : 'Lo que te tiene como responsable',
-    yo: perfil.yo ? `Lo que tiene a ${perfil.yo.nombre} como responsable` : AVISO_SIN_PERFIL,
+      ? `A cargo de ${perfil.grupo.nombre}${perfil.yo ? ' o de ti' : ''}`
+      : 'A tu cargo',
+    yo: perfil.yo ? `A cargo de ${perfil.yo.nombre}` : AVISO_SIN_PERFIL,
   };
   const opciones = ALCANCES_ENFOQUE.map((id) => ({
     id,
@@ -61,7 +61,7 @@ export default function FiltroEnfoque({
           value={efectivo}
           onChange={onAlcance}
           options={opciones}
-          label={sinPerfil ? `De quién mostrar. ${AVISO_SIN_PERFIL}` : 'De quién mostrar'}
+          label={sinPerfil ? `Filtrar por responsable. ${AVISO_SIN_PERFIL}` : 'Filtrar por responsable'}
         />
       </span>
       {onSoloAprobados && (

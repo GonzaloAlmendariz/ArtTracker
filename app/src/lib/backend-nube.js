@@ -76,7 +76,7 @@ const conRed = (fetchImpl) => async (recurso, opciones = {}) => {
   try {
     const respuesta = await fetchImpl(recurso, { redirect: 'manual', ...opciones });
     if (respuesta?.type === 'opaqueredirect' || (respuesta?.status >= 300 && respuesta?.status < 400 && respuesta?.status !== 304)) {
-      return new Response('{"ok":false,"error":"Tu sesión venció; vuelve a entrar."}', { status: 401, headers: { 'content-type': 'application/json' } });
+      return new Response('{"ok":false,"error":"Tu sesión venció. Vuelve a entrar."}', { status: 401, headers: { 'content-type': 'application/json' } });
     }
     return respuesta;
   } catch (e) {
