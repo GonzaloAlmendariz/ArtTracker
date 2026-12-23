@@ -207,7 +207,6 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               <SelectorFecha etiqueta="Semana" valor={semanaDisponibilidad} onCambio={(v) => v && setSemanaDisponibilidad(lunesDe(v))} />
               <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
             </div>
-            <span className="equipo-availability-note">Estas horas se usan en Esta semana y Próximas semanas</span>
           </ViewToolbar>
         </div>
       )}

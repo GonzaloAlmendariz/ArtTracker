@@ -1,264 +1,153 @@
-import { useMemo } from 'react';
-import { Button } from '@astryxdesign/core/Button';
-import { Table, pixel, proportional } from '@astryxdesign/core/Table';
-import { TextInput } from '@astryxdesign/core/TextInput';
-import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { IconEquipo } from '../../lib/icons.js';
+// Disponibilidad (23 dic 2026): cada persona se lee en una fila y se edita con
+// su lápiz. Nada cambia hasta «Guardar»; antes las horas eran un campo siempre
+// abierto y un toque de más movía la carga de todo el equipo.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, Cifras, EmptyState, ViewRegion } from '../../components/ui.jsx';
+import { IconEditar, IconEquipo } from '../../lib/icons.js';
 import { ROL_LABEL } from '../../lib/domain.js';
 import {
-  HORAS_SEMANA_POR_DEFECTO,
-  horasADias,
-  leerDisponibilidadSemanal,
-  normalizarDisponibilidadSemanal,
-  normalizarDisponibilidadesSemanales,
-  normalizarSemana,
+  HORAS_POR_DIA, HORAS_SEMANA_POR_DEFECTO, horasADias, leerDisponibilidadSemanal, leerHoras,
+  normalizarDisponibilidadesSemanales, normalizarSemana,
 } from '../../lib/availability.js';
 import './availability-panel.css';
 
-const formatoDias = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
-// Astryx rotula el contenedor desplazable de la tabla como «Table»; se
-// reemplaza por un nombre en español.
-const TABLA_ETIQUETADA = {
-  etiqueta: {
-    transformScrollWrapper: (props) => ({
-      ...props,
-      htmlProps: { ...props.htmlProps, 'aria-label': 'Tabla de disponibilidad semanal' },
-    }),
-  },
-};
+const DIAS = HORAS_SEMANA_POR_DEFECTO / HORAS_POR_DIA;
+const formato = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
+const enDias = (horas) => { const dias = horasADias(horas); return `${formato.format(dias)} ${dias === 1 ? 'día' : 'días'}`; };
+const RAPIDAS = [
+  { horas: HORAS_SEMANA_POR_DEFECTO, label: 'Completa' },
+  { horas: HORAS_SEMANA_POR_DEFECTO / 2, label: 'Media' },
+  { horas: 0, label: 'No disponible' },
+];
+
+// La semana en cinco partes: lo lleno es lo que la persona tiene.
+function Medidor({ horas }) {
+  return (
+    <span className="disp-medidor" aria-hidden="true">
+      {Array.from({ length: DIAS }, (_, i) => (
+        <i key={i} style={{ '--lleno': Math.min(1, Math.max(0, horasADias(horas) - i)) }} />
+      ))}
+    </span>
+  );
+}
+
+function Editor({ fila, onGuardar, onCancelar }) {
+  const [horas, setHoras] = useState(formato.format(fila.disponibilidad.horasDisponibles));
+  const [motivo, setMotivo] = useState(fila.disponibilidad.motivo);
+  const [nota, setNota] = useState(fila.disponibilidad.nota);
+  const campo = useRef(null);
+  // En el teléfono no se abre el teclado solo: primero están los atajos.
+  useEffect(() => {
+    if (window.matchMedia('(pointer: fine)').matches) campo.current?.select();
+  }, []);
+  const valor = leerHoras(horas);
+  return (
+    <form
+      className="disp-editor"
+      aria-label={`Horas de ${fila.nombre}`}
+      onSubmit={(e) => { e.preventDefault(); if (valor !== null) onGuardar({ horasDisponibles: valor, motivo: motivo.trim(), nota: nota.trim() }); }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onCancelar(); } }}
+    >
+      <div className="disp-campo disp-campo-horas">
+        <label htmlFor={`disp-horas-${fila.id}`}>Horas</label>
+        <span className="disp-horas-caja">
+          <input ref={campo} id={`disp-horas-${fila.id}`} className="input tnum" inputMode="decimal" autoComplete="off" value={horas}
+            aria-invalid={valor === null || undefined} onChange={(e) => setHoras(e.target.value)} />
+          <output className="tnum" data-mal={valor === null || undefined}>{valor === null ? `De 0 a ${HORAS_SEMANA_POR_DEFECTO}` : enDias(valor)}</output>
+        </span>
+      </div>
+      <div className="seg-switch disp-rapidas" role="group" aria-label="Horas frecuentes">
+        {RAPIDAS.map((r) => (
+          <button key={r.horas} type="button" className={valor === r.horas ? 'is-active' : ''} aria-pressed={valor === r.horas}
+            onClick={() => setHoras(String(r.horas))}>{r.label}</button>
+        ))}
+      </div>
+      <label className="disp-campo">Motivo
+        <input className="input" value={motivo} placeholder="Vacaciones, permiso" onChange={(e) => setMotivo(e.target.value)} />
+      </label>
+      <label className="disp-campo">Nota
+        <input className="input" value={nota} placeholder="Opcional" onChange={(e) => setNota(e.target.value)} />
+      </label>
+      <div className="disp-acciones">
+        <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
+        <button type="submit" className="btn-cta" disabled={valor === null}>Guardar</button>
+      </div>
+    </form>
+  );
+}
 
 export default function AvailabilityPanel({
-  responsables = [],
-  disponibilidades = [],
-  semana,
-  onDisponibilidadChange,
-  onDisponibilidadReset,
-  isDisabled = false,
+  responsables = [], disponibilidades = [], semana, onDisponibilidadChange, onDisponibilidadReset, isDisabled = false,
 }) {
   const lunes = normalizarSemana(semana);
-  const registros = useMemo(
-    () => normalizarDisponibilidadesSemanales(disponibilidades),
-    [disponibilidades],
-  );
-  const clavesRegistradas = useMemo(
-    () => new Set(registros.map((registro) => `${registro.responsableId}\u0000${registro.semana}`)),
-    [registros],
-  );
-  const filas = useMemo(() => (lunes ? responsables.map((responsable) => {
-    const disponibilidad = leerDisponibilidadSemanal(registros, responsable.id, lunes);
-    return {
-      ...responsable,
-      disponibilidad,
-      diasDisponibles: horasADias(disponibilidad.horasDisponibles),
-      tieneExcepcion: clavesRegistradas.has(`${responsable.id}\u0000${lunes}`),
-    };
-  }) : []), [clavesRegistradas, lunes, registros, responsables]);
+  const [editando, setEditando] = useState(null);
+  const lapices = useRef(new Map());
+  const filas = useMemo(() => {
+    if (!lunes) return [];
+    const registros = normalizarDisponibilidadesSemanales(disponibilidades);
+    return responsables.map((persona) => ({ ...persona, disponibilidad: leerDisponibilidadSemanal(registros, persona.id, lunes) }));
+  }, [lunes, disponibilidades, responsables]);
+  const puedeEditar = !isDisabled && Boolean(onDisponibilidadChange);
+  const total = filas.reduce((suma, fila) => suma + fila.disponibilidad.horasDisponibles, 0);
+  const clave = (fila) => `${lunes}:${fila.id}`;
 
-  const totalDias = filas.reduce((total, fila) => total + fila.diasDisponibles, 0);
-  const actualizar = (fila, campos) => {
-    const registro = normalizarDisponibilidadSemanal({ ...fila.disponibilidad, ...campos });
-    if (registro) onDisponibilidadChange?.(registro);
+  const cerrar = (fila) => {
+    setEditando(null);
+    // El foco vuelve al lápiz, que recién se dibuja al cerrar.
+    requestAnimationFrame(() => lapices.current.get(fila.id)?.focus({ preventScroll: true }));
   };
-  // Mínimos por contenido: con el de Astryx (120 px en cada columna), la de
-  // capacidad (peso 0,6) exigía una tabla de 1154 px y la columna Acciones
-  // quedaba fuera de la tarjeta. Acciones tiene el ancho fijo del botón
-  // «Jornada regular»: como proporcional, se cortaba a 1180 (U39). Los pesos
-  // hacen que cada mínimo quepa en 768 px (1180 con el riel de secciones) y
-  // que «Jornada regular» y «Detalle opcional» se lean enteros en sus campos:
-  // Capacidad solo muestra «5 días», pero su mínimo deja entero el título
-  // (con 88 px se leía «CAPACID…» a 1180); Horas cede esos 8 px.
-  const hayExcepciones = filas.some((fila) => fila.tieneExcepcion);
-  const columns = useMemo(() => [
-    {
-      key: 'persona',
-      header: 'Integrante',
-      width: proportional(1.2, { minWidth: 150 }),
-      renderCell: (fila) => (
-        <span className="availability-person">
-          <Avatar resp={fila} />
-          <span><strong>{fila.nombre}</strong><small>{fila.rolLabel ?? ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}</small></span>
-        </span>
-      ),
-    },
-    {
-      key: 'horas',
-      header: 'Horas',
-      width: proportional(0.85, { minWidth: 96 }),
-      align: 'right',
-      renderCell: (fila) => (
-        <label className="availability-hours">
-          <span className="sr-only">Horas disponibles de {fila.nombre}</span>
-          <input
-            className="tnum"
-            type="number"
-            min="0"
-            max={HORAS_SEMANA_POR_DEFECTO}
-            step="0.5"
-            value={fila.disponibilidad.horasDisponibles}
-            disabled={isDisabled || !onDisponibilidadChange}
-            onChange={(event) => actualizar(fila, { horasDisponibles: event.target.value })}
-          />
-          <span>h</span>
-        </label>
-      ),
-    },
-    {
-      key: 'capacidad',
-      header: 'Capacidad',
-      width: proportional(0.8, { minWidth: 100 }),
-      align: 'right',
-      renderCell: (fila) => (
-        <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>
-          <strong>{formatoDias.format(fila.diasDisponibles)}</strong><span>días</span>
-        </output>
-      ),
-    },
-    {
-      key: 'motivo',
-      header: 'Motivo',
-      width: proportional(1.05, { minWidth: 120 }),
-      renderCell: (fila) => (
-        <span className="availability-text-field">
-          <TextInput
-            label={`Motivo de disponibilidad de ${fila.nombre}`}
-            value={fila.disponibilidad.motivo}
-            placeholder="Jornada regular"
-            size="sm"
-            isLabelHidden
-            isDisabled={isDisabled || !onDisponibilidadChange}
-            onChange={(value) => actualizar(fila, { motivo: value })}
-          />
-        </span>
-      ),
-    },
-    {
-      key: 'nota',
-      header: 'Nota',
-      width: proportional(1.05, { minWidth: 120 }),
-      renderCell: (fila) => (
-        <span className="availability-text-field">
-          <TextInput
-            label={`Nota de disponibilidad de ${fila.nombre}`}
-            value={fila.disponibilidad.nota}
-            placeholder="Detalle opcional"
-            size="sm"
-            isLabelHidden
-            isDisabled={isDisabled || !onDisponibilidadChange}
-            onChange={(value) => actualizar(fila, { nota: value })}
-          />
-        </span>
-      ),
-    },
-    // La columna aparece solo si alguien tiene un cambio esta semana: vacía,
-    // su encabezado empujaba la tabla y se cortaba a 1180.
-    ...(onDisponibilidadReset && hayExcepciones ? [{
-      key: 'acciones',
-      header: 'Acciones',
-      width: pixel(140),
-      align: 'right',
-      // Solo quien tiene un cambio esta semana lleva el botón: antes cada fila
-      // repetía «Jornada regular» desactivado, igual que el campo de al lado.
-      renderCell: (fila) => (fila.tieneExcepcion ? (
-        <Button
-          label="Restablecer"
-          variant="ghost"
-          size="sm"
-          isDisabled={isDisabled}
-          tooltip={`Volver a la jornada regular la semana de ${fila.nombre}`}
-          onClick={() => onDisponibilidadReset({ responsableId: fila.id, semana: lunes })}
-        />
-      ) : null),
-    }] : []),
-  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset, hayExcepciones]);
-
-  if (!lunes) {
-    return (
-      <ViewGrid className="equipo-grid-disponibilidad">
-        <ViewRegion
-          eyebrow="Capacidad"
-          title="Disponibilidad semanal"
-          className="availability-region is-invalid"
-          center
-          label="Disponibilidad semanal"
-        >
-          <EmptyState
-            variant="compact"
-            title="Semana no válida"
-            description="Elige una fecha válida para ubicar la semana."
-          />
-        </ViewRegion>
-      </ViewGrid>
-    );
-  }
-
-  const excepciones = filas.filter((fila) => fila.tieneExcepcion);
+  const guardar = (fila, campos) => {
+    // Semana completa y sin nada escrito: es la jornada de siempre, no un cambio.
+    const esLaDeSiempre = campos.horasDisponibles === HORAS_SEMANA_POR_DEFECTO && !campos.motivo && !campos.nota;
+    if (esLaDeSiempre) onDisponibilidadReset?.({ responsableId: fila.id, semana: lunes });
+    else onDisponibilidadChange({ ...fila.disponibilidad, ...campos });
+    cerrar(fila);
+  };
 
   return (
-    <ViewGrid template="cols-main-context" className="equipo-grid-disponibilidad">
-      <ViewRegion
-        eyebrow="Capacidad"
-        title="Disponibilidad semanal"
-        // La semana ya está en la barra de arriba (18 dic): aquí solo la equivalencia.
-        meta="8 h = 1 día"
-        className="availability-region"
-        flush={filas.length > 0}
-        center={filas.length === 0}
-        label="Disponibilidad semanal editable"
-      >
-        {filas.length ? (
-          <Table
-            data={filas}
-            columns={columns}
-            idKey="id"
-            density="compact"
-            dividers="rows"
-            verticalAlign="middle"
-            textOverflow="truncate"
-            plugins={TABLA_ETIQUETADA}
-          />
-        ) : (
-          <EmptyState
-            variant="compact"
-            Icon={IconEquipo}
-            title="Sin integrantes activos"
-            description="No hay integrantes para configurar en esta semana."
-          />
-        )}
-      </ViewRegion>
-      <ViewRegion
-        eyebrow="Semana seleccionada"
-        title="Resumen y cambios"
-        className="availability-summary-region"
-        label="Resumen de capacidad y cambios de horario"
-      >
-        <output className="availability-total tnum" aria-label={`${formatoDias.format(totalDias)} días disponibles en total`}>
-          <strong>{formatoDias.format(totalDias)}</strong>
-          <span>días disponibles</span>
-        </output>
-        {/* Sin la caja de «Semana / Integrantes / Cambios de horario 0» (18 dic):
-            la semana ya está en la barra, los integrantes en la tabla y los
-            cambios se cuentan abajo, solo si los hay. */}
-        <div className="availability-exceptions">
-          <span className="micro-label">{excepciones.length ? `${excepciones.length} ${excepciones.length === 1 ? 'cambio de horario' : 'cambios de horario'}` : 'Cambios de horario'}</span>
-          {excepciones.length ? (
-            <ul className="availability-exception-list">
-              {excepciones.map((fila) => (
-                <li key={fila.id}>
-                  <Avatar resp={fila} />
-                  <span className="availability-exception-copy">
-                    <strong>{fila.nombre}</strong>
-                    <small>{fila.disponibilidad.motivo || 'Sin motivo'}</small>
-                  </span>
-                  <span className="availability-exception-dias tnum">{formatoDias.format(fila.diasDisponibles)} {fila.diasDisponibles === 1 ? 'día' : 'días'}</span>
-                </li>
-              ))}
+    <ViewRegion
+      title="Horas de la semana"
+      meta={filas.length ? <Cifras items={[{ valor: formato.format(horasADias(total)), etiqueta: 'días disponibles' }]} /> : null}
+      className="disp-region"
+      flush={filas.length > 0}
+      center={filas.length === 0}
+      label="Horas de la semana por persona"
+    >
+      {!lunes ? <EmptyState variant="compact" title="Semana no válida" description="Elige otra fecha." />
+        : !filas.length ? <EmptyState variant="compact" Icon={IconEquipo} title="Sin integrantes activos" />
+          : (
+            <ul className="disp-lista">
+              {filas.map((fila) => {
+                const { horasDisponibles: horas, motivo, nota } = fila.disponibilidad;
+                const abierta = editando === clave(fila);
+                return (
+                  <li key={fila.id} className="disp-fila" data-abierta={abierta || undefined} data-cambio={horas < HORAS_SEMANA_POR_DEFECTO || undefined}>
+                    <span className="disp-persona">
+                      <Avatar resp={fila} />
+                      <span><strong>{fila.nombre}</strong><small>{fila.rolLabel ?? ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}</small></span>
+                    </span>
+                    {abierta ? (
+                      <Editor fila={fila} onGuardar={(campos) => guardar(fila, campos)} onCancelar={() => cerrar(fila)} />
+                    ) : (
+                      <>
+                        <Medidor horas={horas} />
+                        <span className="disp-horas tnum"><strong>{formato.format(horas)} h</strong> <small>{enDias(horas)}</small></span>
+                        <span className="disp-motivo">
+                          {motivo && <strong>{motivo}</strong>}
+                          {nota && <small>{nota}</small>}
+                        </span>
+                        {puedeEditar && (
+                          <button type="button" className="icon-btn disp-lapiz" title="Editar horas" aria-label={`Editar horas de ${fila.nombre}`}
+                            ref={(el) => { if (el) lapices.current.set(fila.id, el); else lapices.current.delete(fila.id); }}
+                            onClick={() => setEditando(clave(fila))}><IconEditar aria-hidden="true" /></button>
+                        )}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-          ) : (
-            <p className="availability-exception-empty">Esta semana todos tienen su jornada regular</p>
           )}
-        </div>
-        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;horas ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días)</p>
-      </ViewRegion>
-    </ViewGrid>
+    </ViewRegion>
   );
 }

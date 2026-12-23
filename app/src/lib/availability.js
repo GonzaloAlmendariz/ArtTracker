@@ -77,6 +77,13 @@ export function horasADias(horas) {
   return Math.max(0, valor) / HORAS_POR_DIA;
 }
 
+// Lo que se escribe en el campo de horas («37,5»), o null si no es de 0 a 40.
+export function leerHoras(escrito) {
+  const limpio = String(escrito ?? '').trim().replace(',', '.');
+  const valor = /^\d+(\.\d*)?$/.test(limpio) ? Number(limpio) : null;
+  return valor !== null && valor <= HORAS_SEMANA_POR_DEFECTO ? valor : null;
+}
+
 export function puedeAceptarDiasAdicionales({
   disponibilidades = [],
   responsableId,

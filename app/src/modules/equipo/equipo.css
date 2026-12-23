@@ -8,14 +8,6 @@
 }
 .equipo-availability-period { display: flex; align-items: center; gap: var(--space-1); }
 .equipo-availability-period input { width: var(--column-label); height: var(--h-control-compact); }
-.equipo-availability-note {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-faint);
-  font-size: var(--text-caption);
-}
 
 /* Vacíos de módulo: centrados en el lienzo completo del workbench (H-5). */
 .equipo-body.es-workbench > .empty-state { align-content: center; }
