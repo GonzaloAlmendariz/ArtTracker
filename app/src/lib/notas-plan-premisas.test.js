@@ -5,7 +5,7 @@ import { textoADocumento } from './bitacora-richtext.js';
 import { aplicarLote } from './operaciones/index.js';
 import { aIso, deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
-import { filasDelPlan } from './notas-plan/filas.js';
+import { filasDelPlan, loQueFalta } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { horaDicha, horasEn } from './notas-plan/horas.js';
 import { cambiosDe, crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
@@ -75,12 +75,16 @@ test('la actividad en espera lo dice en su fila, no cuenta como atraso y se guar
   const texto = 'La Municipalidad no manda los cruces, por lo que Bruno no puede empezar las tablas.';
   const plan = taller.conCambios(base, cambiosDe(leer(texto), proyecto.id));
   const { filas } = filasDelPlan(plan, { hoy, dif: taller.dif });
-  assert.equal(filas.find((f) => f.ref === 'm-tablas').dice, 'En espera de los cruces');
+  const fila = filas.find((f) => f.ref === 'm-tablas');
+  assert.equal(fila.dice, 'En espera');
+  assert.deepEqual(fila.falta, { que: 'Faltan los cruces', de: 'Municipalidad', v: null });
+  assert.deepEqual(loQueFalta({ q: 'que termine el campo', de: 'Campo' }), { que: 'Falta que termine el campo', de: '', v: null });
+  assert.equal(loQueFalta({ q: 'Carta de permiso', de: 'Municipalidad' }).que, 'Falta la carta de permiso');
   assert.deepEqual(queda(texto), {});
   const { datos, nota } = guardar(texto);
   const tablas = datos.macros.find((m) => m.id === 'm-tablas');
   assert.deepEqual([tablas.espera.que, tablas.espera.de, tablas.fin], ['los cruces', 'Municipalidad', '2027-01-20']);
-  assert.deepEqual(nota.plan.map(({ que, id, a }) => [que, id, a]), [['en_espera', 'm-tablas', 'los cruces']]);
+  assert.deepEqual(nota.plan.map(({ que, id, a, de }) => [que, id, a, de]), [['en_espera', 'm-tablas', 'los cruces', 'Municipalidad']]);
   // Lo que se espera no se dibuja como la actividad que lo espera.
   assert.deepEqual(leer(texto).capsulas.filter((c) => c.k === 'act').map((c) => texto.slice(c.i, c.i + c.l)), ['tablas']);
 });

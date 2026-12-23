@@ -2,10 +2,10 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAyuda, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconTeclaPersona,
+  IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
-import { enEsperaDe } from '../../../lib/notas-plan/filas.js';
+import { loQueFalta } from '../../../lib/notas-plan/filas.js';
 import { horaDicha } from '../../../lib/notas-plan/horas.js';
 
 export const ICONO_DE_TIPO = {
@@ -45,7 +45,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'quiza': return t ? { Icono, que: t.n, dato: t.quiza ? <b>{corta(t.quiza)}?</b> : null } : null;
     case 'hecho': return t ? { Icono, que: t.n, dato: <b>Terminado</b> } : null;
     case 'abierta': return t ? { Icono, que: t.n, dato: <b>Sigue hasta {op.q}</b> } : null;
-    case 'enespera': return t ? { Icono, que: t.n, dato: <b>{enEsperaDe(op)}{op.v ? `, ${corta(op.v)}` : ''}</b>, quien: t.rs } : null;
+    case 'enespera': return t ? { Icono, que: t.n, dato: <b>En espera</b>, falta: loQueFalta(op), quien: t.rs } : null;
     case 'siguen': return {
       Icono: op.v === 'quedan' ? IconFijar : Icono, que: op.v === 'todos' || op.todo ? 'Todo lo demás' : 'Lo que sigue',
       dato: <b>{op.v === 'quedan' ? 'Se mantiene' : op.k ? cuantoSeCorre(op.k) : 'Se mueve igual'}</b>,
@@ -77,12 +77,12 @@ export function rotuloDeOpcion(op, base, mas) {
   const Icono = ICONO_DE_TIPO[op.o];
   const fin = op.o === 'fin' ? op.v : op.o === 'mover' ? mas(t.b, op.k) : null;
   const dato = fin != null ? <Paso de={fin === t.b ? '' : corta(t.b)} a={conHora(corta(fin), op.hora)} />
-    : op.o === 'siguen' ? <b>Se mantiene</b> : op.o === 'enespera' ? <b>{enEsperaDe(op)}</b>
+    : op.o === 'siguen' ? <b>Se mantiene</b> : op.o === 'enespera' ? <b>En espera</b>
     : op.o === 'ini' ? <Paso de={corta(t.a)} a={corta(op.v)} />
       : op.o === 'hecho' ? <b>Terminado</b>
         : op.o === 'resp' ? <b>{juntos(op.r)}</b>
           : op.o === 'abierta' ? <b>Sigue hasta {op.q}</b> : null;
-  return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs };
+  return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs, ...(op.o === 'enespera' ? { falta: loQueFalta(op) } : {}) };
 }
 
 // Lo que quedó guardado con la nota (lib/plan-de-nota.js).
@@ -94,7 +94,7 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
   switch (c.que) {
     case 'fecha': return { Icono: IconSecCalendario, que, dato: paso };
     case 'inicio': return { Icono: IconSecCalendario, que: que || 'Inicio', dato: paso };
-    case 'en_espera': return { Icono: IconSecEsperas, que, dato: c.a ? <b>{enEsperaDe({ q: c.a })}</b> : null };
+    case 'en_espera': return { Icono: IconSecEsperas, que, dato: <b>En espera</b>, falta: c.a ? { ...loQueFalta({ q: c.a, de: c.de }), v: undefined } : null };
     case 'empezo': return { Icono: IconSecCalendario, que, dato: <b>En marcha</b> };
     case 'hecha': return { Icono: IconHecha, que, dato: <b>Terminado</b> };
     case 'responsable': return { Icono: IconTeclaPersona, que, dato: <b>{c.a}</b> };
@@ -110,14 +110,24 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
   }
 }
 
+// Lo que falta para seguir: qué, de quién y para cuándo. Sin `v`, no se sabe
+// si tenía fecha y no se dice nada de ella.
+export const LoQueFalta = ({ que, de, v }) => (
+  <span className="np-lo-que-falta">
+    <span>{que}</span>
+    {de && <span><IconEntidad aria-hidden="true" />{de}</span>}
+    {v !== undefined && <span className="tnum">{v == null ? 'Sin fecha' : `Para el ${corta(v)}`}</span>}
+  </span>
+);
+
 // `porNombre`: con ella, la cara de quien lo tiene a su cargo.
 export function ListaDeCambios({ rotulos, porNombre = null }) {
   if (!rotulos.length) return null;
   return (
     <ul className="np-cambios">
-      {rotulos.map(({ Icono, que, dato, clave, quien }, i) => {
+      {rotulos.map(({ Icono, que, dato, falta, clave, quien }, i) => {
         const caras = porNombre ? (quien ?? []).map(porNombre).filter(Boolean) : [];
-        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}</span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
+        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}</span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
       })}
     </ul>
   );

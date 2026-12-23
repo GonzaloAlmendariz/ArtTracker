@@ -9,7 +9,7 @@ import { Avatar } from '../../../components/ui.jsx';
 import { IconActual, IconDesplegar, IconRiesgo, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconVolverAVer } from '../../../lib/icons.js';
 import { conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { esActividad } from '../../../lib/notas-plan/filas.js';
-import { conSigno } from './rotulos.jsx';
+import { conSigno, LoQueFalta } from './rotulos.jsx';
 
 const SALIDA = 280;
 const PARTIDA = 1100;
@@ -125,7 +125,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
   const seArrastra = actividad && !terminada && !sale;
   const { Icono, marcar = 'Marcar como terminada' } = GRUPOS[fila.tipo] ?? {};
   const micros = fila.pasos ? `${fila.hechos ? `${fila.hechos} de ` : ''}${fila.pasos} ${fila.pasos === 1 ? 'micro' : 'micros'}` : '';
-  const resumen = [fila.n, fila.de, fila.dice, fila.riesgo && 'con un problema', micros, fecha == null ? 'sin fecha' : `${actividad ? 'termina el' : 'para el'} ${conDia(actividad ? fila.b : fila.fin ?? fila.v)}`, corrida ? conSigno(corrida) : ''].filter(Boolean).join(', ');
+  const resumen = [fila.n, fila.de, fila.dice, fila.falta?.que, fila.falta?.de, fila.riesgo && 'con un problema', micros, fecha == null ? 'sin fecha' : `${actividad ? 'termina el' : 'para el'} ${conDia(actividad ? fila.b : fila.fin ?? fila.v)}`, corrida ? conSigno(corrida) : ''].filter(Boolean).join(', ');
   const clases = ['np-fila', `np-fila--${fila.tipo}`, fila.sola ? 'es-sola' : '', terminada ? 'esta-hecha' : '', animada ? 'entra' : '', sale ? 'sale' : '', tono ? 'esta-tocada' : '', leve ? 'es-leve' : '', elegida ? 'es-elegida' : ''];
   return (
     <li className={clases.filter(Boolean).join(' ')} data-fila={sale ? undefined : fila.id} aria-hidden={sale || undefined}
@@ -149,6 +149,7 @@ function Fila({ fila, sale, entra, orden, retraso, X, tono, leve, elegida, segui
               {micros && <span>{micros}<IconDesplegar className="np-abre" data-abierta={fila.abierta || undefined} aria-hidden="true" /></span>}
             </small>
           )}
+          {fila.falta && <LoQueFalta {...fila.falta} />}
         </span>
         {faltaResponsable
           ? <button type="button" className="np-falta-quien" aria-label="Elegir responsable" title="Elegir responsable" onClick={(e) => acciones.completar(fila.id, 'quien', e.currentTarget)}>?</button>

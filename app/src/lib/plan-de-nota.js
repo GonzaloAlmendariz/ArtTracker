@@ -8,7 +8,7 @@
 // que: fecha (cambió su fin), inicio, hecha, empezo, responsable, riesgo,
 // sin_riesgo, quizas (se dijo con duda y no cambió nada), nombrada, espera,
 // llego, pendiente, decision, abierta (sigue hasta que se cumpla `a`) y
-// en_espera (no avanza hasta tener `a`). `hora` ("17:00") va con su fecha.
+// en_espera (no avanza hasta tener `a`, que debe `de`). `hora` ("17:00") va con su fecha.
 // `kind` e `id` faltan en lo que no es del plan.
 import { horaValida } from './notas-plan/horas.js';
 

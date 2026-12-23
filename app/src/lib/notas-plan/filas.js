@@ -3,6 +3,7 @@
 // pintar; no sabe de pantalla.
 import { corta, dow, enDias } from './dias.js';
 import { aLas } from './horas.js';
+import { con, min } from './palabras.js';
 
 const DIAS_DE_LO_TERMINADO = 21;
 const PENDIENTES_A_LA_VISTA = 4;
@@ -31,14 +32,19 @@ export function ventanaDelPlan(filas, { hoy, planDeHoy = null }) {
 // Cómo va una actividad, dicho con palabras debajo de su nombre: el tono de la
 // barra nunca queda solo. Los días de atraso son de calendario, como se dicen.
 const haceDias = (k) => `hace ${enDias(k)}`;
-// "En espera de los cruces", "En espera del informe".
-export const enEsperaDe = ({ q, de }) => `En espera de ${q || de}`.replace(/ de el /, ' del ');
+// Qué falta para que una actividad en espera siga, quién lo debe y para cuándo:
+// "Faltan los cruces", "Falta que termine el campo".
+const YA_DICHO = /^(?:(?:el|la|los|las|un|una|unos|unas|su|sus|que)\s|[a-záéíóúñ]+[aei]r\s)/i;
+export function loQueFalta({ q, de, v = null }) {
+  const cosa = !q ? 'la respuesta' : YA_DICHO.test(q) ? min(q) : con(q);
+  return { que: `${/^(?:los|las|unos|unas|sus)\s/.test(cosa) ? 'Faltan' : 'Falta'} ${cosa}`, de: de === 'Campo' ? '' : de ?? '', v };
+}
 export function estadoEnPalabras(f, { hoy }) {
   if (f.estado === 'hecha') return 'Terminada';
   if (f.porConfirmar) return 'Por confirmar';
   if (f.quiza) return `Tal vez hasta el ${corta(f.quiza)}`;
   if (f.sigue) return `Sigue hasta ${f.sigue}`;
-  if (f.espera) return enEsperaDe(f.espera);
+  if (f.espera) return 'En espera';
   if (f.b < hoy) return `Vencida ${haceDias(hoy - f.b)}`;
   if (f.hora) return aLas(f.hora);
   if (f.hito) return f.entrega ? 'Entrega al cliente' : '';
@@ -67,7 +73,7 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
       estado: t.hecho ? 'hecha' : t.a <= hoy || t.empezo ? 'curso' : 'vendra',
     };
     return {
-      ...f, dice: estadoEnPalabras(f, { hoy }), tarde: f.estado !== 'hecha' && !f.sigue && !f.espera && f.b < hoy,
+      ...f, dice: estadoEnPalabras(f, { hoy }), falta: f.espera && !f.porConfirmar ? loQueFalta(f.espera) : null, tarde: f.estado !== 'hecha' && !f.sigue && !f.espera && f.b < hoy,
       reciente: Boolean(t.hecho && antes?.get(t.id) && !antes.get(t.id).hecho),
     };
   };

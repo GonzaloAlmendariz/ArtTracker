@@ -147,7 +147,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     } else if (op.o === 'enespera' && t && !antes.hecho) {
       const que = enUnaLinea(op.q, 160);
       pide('espera.registrar', { tipo: t.kind, id: t.ref, de: enUnaLinea(op.de, 80), que, ...(op.v ? { hasta: aIso(op.v) } : {}) }, t.n);
-      anota('en_espera', t, n, { a: que });
+      anota('en_espera', t, n, { a: que, ...(op.de ? { de: enUnaLinea(op.de, 80) } : {}) });
     } else if (['fin', 'ini'].includes(op.o) && op.hora && t && t.a === t.a0 && t.b === t.b0) {
       // Se dijo la hora de algo que ya tenía ese día.
       const dia = aIso(op.o === 'ini' ? t.a : t.b);
