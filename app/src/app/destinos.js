@@ -227,3 +227,12 @@ export function gruposVisibles(ajustes) {
     .filter((g) => seccionesDeGrupo(g, ajustes).length > 0)
     .map((g) => (esPublicoEquipo(ajustes) && GRUPO_PARA_EL_EQUIPO[g.id] ? { ...g, ...GRUPO_PARA_EL_EQUIPO[g.id] } : g));
 }
+
+// Vistas que viven dentro de otra sección: su pestaña y su lugar en el menú
+// quedan marcados aunque la ruta sea otra (Carga: Próximas semanas y Horarios).
+const DENTRO_DE = {
+  'plan-trabajo': ['/cronograma'], bitacora: ['/gestion-area/decisiones'],
+  hoy: ['/panorama/esperas', '/panorama/estado-alertas'], calendario: ['/calendario/cruces-agenda'],
+  'carga-actual': ['/equipo/proyeccion-carga', '/equipo/disponibilidad'],
+};
+export const estaDentroDe = (seccion, pathname) => (DENTRO_DE[seccion] ?? []).some((ruta) => pathname.endsWith(ruta));

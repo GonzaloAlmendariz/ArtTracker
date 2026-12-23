@@ -56,3 +56,14 @@
 .estado-btn:active { scale: .88; }
 .estado-btn[data-cambio] svg { animation: estado-llega var(--dur-base) var(--ease-arrive); }
 .estado-btn--hecha[data-cambio] svg path { stroke-dasharray: 9; animation: estado-traza var(--dur-base) var(--ease-out) var(--dur-stagger) backwards; }
+
+/* Teléfono: semana anterior, fecha y siguiente a todo el ancho. */
+@media (max-width: 767px) {
+  .app-shell .equipo-availability-toolbar { padding-block: 0; }
+  .app-shell .equipo-availability-period { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 1.2fr) minmax(0, 1fr); gap: var(--space-2); }
+  .app-shell .equipo-availability-period > * { width: 100%; min-width: 0; }
+  /* Personas: «Agregar integrante» llena lo que deja el botón de estructura. */
+  .app-shell .page-header-end:has(.equipo-acciones-cabecera), .app-shell .equipo-acciones-cabecera { flex: 1 1 100%; }
+  .app-shell .equipo-acciones-cabecera { display: flex; }
+  .app-shell .equipo-acciones-cabecera > .btn-cta { flex: 1 1 auto; justify-content: center; }
+}

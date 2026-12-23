@@ -177,7 +177,7 @@ export default function Carga({
                 aria-pressed={h === horizonte}
                 onClick={() => { setHorizonte(h); setPropuestaPendiente(null); }}
               >
-                {h} sem
+                {h} <span className="etq-corta">semanas</span><span className="carga-sem">sem</span>
               </button>
             ))}
           </div>

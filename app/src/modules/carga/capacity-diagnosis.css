@@ -356,9 +356,6 @@
   .app-shell .capacity-diagnosis-workbench { grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
 }
-/* Teléfono: las claves de la gráfica bajan bajo el título; a su lado el
-   título se partía en «Carga por / semana». */
 @media (max-width: 767px) {
-  .capacity-section-head { flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
-  .capacity-section-head > span:first-child { flex: 1 1 100%; }
+  .capacity-section-head { align-items: center; }
 }

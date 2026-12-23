@@ -913,11 +913,15 @@
   /* Modos en la cabecera (Resumen | Por etapa): toda la fila, sin la línea
      que los separaba de las acciones. */
   .app-shell .page-header-modes { flex: 1 1 100%; padding-right: 0; border-right: 0; }
-  /* Debajo de las pestañas de la sección, el modo va más chico y a la
-     izquierda: dos cápsulas iguales a todo el ancho se leían como dos menús
-     del mismo nivel (dic 2026). */
-  .app-shell .page-header-modes .seg-switch { flex: none; width: auto; justify-self: start; }
-  .app-shell .page-header-modes .seg-switch button { min-height: var(--h-control); padding-inline: var(--space-4); font-size: var(--text-caption); }
+  /* Siempre bien distribuido (dueño, 23 dic): todos los controles apilados
+     llevan el mismo ancho, el mismo alto y partes iguales. */
+  .app-shell .page-header-modes .seg-switch { flex: 1 1 100%; }
+  .app-shell .view-toolbar .view-bar-end:has(> .seg-switch:only-child) { flex: 1 1 100%; }
+  /* La misma separación entre pestañas, modos y barra de la vista. */
+  .app-shell .page-header:has(> .page-header-end > .page-header-modes) { row-gap: var(--space-3); }
+  .app-shell .page-header-eyebrow.con-pestanas { padding-block: 0; }
+  .app-shell .view-toolbar.page-frame-toolbar { padding-block: 0; row-gap: var(--space-3); }
+  .app-shell .view-toolbar > .view-bar-spacer { display: none; }
 }
 @media (max-width: 767px) {
   /* Cabeza del panel: el nombre y, debajo, dos cifras de un vistazo, como el
