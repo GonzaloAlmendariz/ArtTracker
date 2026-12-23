@@ -57,6 +57,7 @@ import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../l
 import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
 import { textoDeChoques } from '../lib/choques.js';
 import { AvisoPorEnviar } from '../components/PorEnviar.jsx';
+import AvisoSinGuardar from '../components/SinGuardar.jsx';
 import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.js';
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
 import TituloDeRuta from '../components/TituloDeRuta.jsx';
@@ -1043,6 +1044,7 @@ export default function App({ tema = 'light', onCambiarTema }) {
       <StoreProvider>
         <AnotadorFlotanteProvider>
           <Shell tema={tema} onCambiarTema={onCambiarTema} />
+          <AvisoSinGuardar />
         </AnotadorFlotanteProvider>
       </StoreProvider>
     </HashRouter>

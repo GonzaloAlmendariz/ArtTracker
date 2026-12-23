@@ -1,0 +1,12 @@
+.sin-guardar { position: fixed; z-index: 40; right: var(--space-5); bottom: var(--space-5); display: grid; gap: var(--space-2); max-width: calc(100vw - 2 * var(--space-4)); }
+.sin-guardar > div { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface); box-shadow: var(--shadow-popover); animation: sin-guardar-entra var(--dur-fast) var(--ease-out); }
+.sin-guardar span { display: grid; min-width: 0; margin-right: var(--space-2); }
+.sin-guardar b { color: var(--text); font-size: var(--text-note); font-weight: 600; }
+.sin-guardar small { overflow: hidden; max-width: 32ch; color: var(--text-soft); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.sin-guardar button { flex: none; }
+@keyframes sin-guardar-entra { from { opacity: 0; transform: translateY(var(--space-2)); } }
+@media (max-width: 700px) {
+  .sin-guardar { right: var(--space-3); left: var(--space-3); bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)); max-width: none; }
+  .sin-guardar span { flex: 1; margin-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sin-guardar > div { animation: none; } }

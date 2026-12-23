@@ -5,18 +5,27 @@
 // varias personas, qué se espera y hasta cuándo) va en «Más opciones».
 import { useEffect, useId, useRef, useState } from 'react';
 import { MOMENTOS } from '../../lib/momento-dia.js';
-import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
+import { borradorDeFila, cambiosDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
+import { useSinGuardar } from '../../components/SinGuardar.jsx';
+import { sinGuardar } from '../../lib/sin-guardar.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { OPCIONES_DIAS_MICRO, esEvento, responsablesDeActividad } from '../../lib/domain.js';
 
 // `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
 // calendario la muestra y no deja salir de ella, como en el formulario.
-export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones, contexto = null, fechaFinal = null, predecesoras = [], sugerenciasEspera = [] }) {
+export default function EdicionEnFila({ kind, actividad, responsables, onGuardar: alGuardar, onCancelar: alCancelar, onMasOpciones: alPedirMas, contexto = null, fechaFinal = null, predecesoras = [], sugerenciasEspera = [] }) {
   const listaEspera = useId();
-  const [borrador, setBorrador] = useState(() => borradorDeFila(kind, actividad));
+  const [borrador, setBorrador] = useState(() => sinGuardar.borradorDe(`${kind}:${actividad.id}`) ?? borradorDeFila(kind, actividad));
   const nombreRef = useRef(null);
   useEffect(() => { nombreRef.current?.focus(); nombreRef.current?.select(); }, []);
   const faltan = faltantesDeFila(kind, borrador);
+  const cambio = Object.keys(cambiosDeFila(kind, actividad, borrador)).length > 0;
+  // Abrir otra fila, contraer o cambiar de pestaña no pierde lo escrito.
+  const resuelto = useSinGuardar(`${kind}:${actividad.id}`, cambio
+    ? { nombre: actividad.nombre, borrador, falta: faltan.length > 0, guardar: alGuardar } : null);
+  const onGuardar = (valor) => { resuelto(); alGuardar(valor); };
+  const onCancelar = () => { resuelto(); alCancelar(); };
+  const onMasOpciones = () => { resuelto(); alPedirMas(borrador); };
   const cambiar = (campo) => (event) => {
     const valor = campo === 'dias' ? Number(event.target.value) : event.target.value;
     setBorrador((previo) => ({ ...previo, [campo]: valor }));
