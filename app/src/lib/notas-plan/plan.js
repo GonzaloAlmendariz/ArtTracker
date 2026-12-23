@@ -154,10 +154,13 @@ export function crearPlan({ hoy, esHabil }) {
     const llevaLoQueFalta = (y, k, n) => {
       if (y.b < hoy) return;
       // Adelantar no deja nada en días que ya pasaron.
-      const pasos = pasosDe(y).filter((x) => x.b >= hoy && (k > 0 || mas(x.a, k) >= hoy));
+      const faltan = pasosDe(y).filter((x) => x.b >= hoy);
+      const pasos = faltan.filter((x) => k > 0 || mas(x.a, k) >= hoy);
+      // La actividad no termina antes que un paso que se queda en su día.
+      const quedan = faltan.filter((x) => !pasos.includes(x)).map((x) => x.b);
       if (k < 0 && (y.a >= hoy || y.unDia || esPaso(y)) && mas(y.a, k) < hoy) return;
       if (y.a >= hoy || y.unDia || esPaso(y)) lleva(y, k, n, null);
-      else conMovimiento(y, n, null, () => { y.b = Math.max(y.a, hoy, mas(y.b, k)); });
+      else conMovimiento(y, n, null, () => { y.b = Math.max(y.a, hoy, mas(y.b, k), ...quedan); });
       for (const x of pasos) lleva(x, k, n, null);
     };
 

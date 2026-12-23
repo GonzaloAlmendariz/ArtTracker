@@ -196,7 +196,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
     const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
     if (!texto) continue;
     const lecturas = lecturasDe(nota, pid);
-    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoFijo ?? tipoDeNota(lecturas), lecturas });
+    notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoFijo ?? tipoDeNota(lecturas), lecturas, ...(nota.soloTexto?.length ? { soloTexto: nota.soloTexto } : {}) });
   }
   const vacio = { pedidos: [], notas: [], fuera: [] };
   if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };

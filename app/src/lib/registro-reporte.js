@@ -13,8 +13,12 @@ const INSUMO = /^\s*(?:[-*]\s+)?(?:\*\*)?Insumo:(?:\*\*)?\s*(.+)$/i;
 export function extrasDeNotas(notas = []) {
   const lecciones = [];
   const insumos = [];
+  const enLimpio = (linea) => textoPlano(linea, { unaLinea: true }).trim();
   for (const nota of notas) {
+    // Lo que se eligió dejar solo como texto (lib/notas-plan/nota.js).
+    const soloTexto = new Set((nota.soloTexto ?? []).map(enLimpio));
     for (const linea of String(nota.texto ?? '').split('\n')) {
+      if (soloTexto.has(enLimpio(linea))) continue;
       const leccion = linea.match(LINEA_DE_LECCION);
       if (leccion) {
         const texto = textoPlano(leccion[2], { unaLinea: true }).trim();
