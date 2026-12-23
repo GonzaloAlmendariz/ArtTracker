@@ -8,24 +8,24 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
-import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
 import ModosCarga from '../../components/ModosCarga.jsx';
-import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Cifras, PageHeader } from '../../components/ui.jsx';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
   correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { actividadesAbiertasDe, resumenCarga } from '../../lib/equipo-semanas.js';
+import { tableroFunciones } from '../../lib/funciones-equipo.js';
 import { IconAgregar, IconOrganigrama } from '../../lib/icons.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
 import * as mut from '../../lib/mutators.js';
-import { construirMatrizResponsabilidades } from '../../lib/responsibility-governance.js';
 import { useStore } from '../../lib/store.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
 import CargaSemana from './CargaSemana.jsx';
 import EstructuraEquipo from './EstructuraEquipo.jsx';
+import Funciones from './Funciones.jsx';
 import Personas from './Personas.jsx';
 import './equipo.css';
 
@@ -40,7 +40,7 @@ const ALIASES_EQUIPO = {
 };
 
 export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion }) {
-  const { data, mutate } = useStore();
+  const { data, mutate, soloLectura = false } = useStore();
   const toast = useToast();
   const [formPersona, setFormPersona] = useState(null);
   const [personaEliminar, setPersonaEliminar] = useState(null);
@@ -102,7 +102,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const semanal = useMemo(() => resumenCarga(
     [...cargas.values()], activos.flatMap((persona) => actividadesAbiertasDe(datosOperativos, persona.id)), hoyISO(),
   ), [cargas, activos, datosOperativos]);
-  const matriz = useMemo(() => construirMatrizResponsabilidades(datosOperativos), [datosOperativos]);
+  const tablero = useMemo(() => tableroFunciones(datosOperativos), [datosOperativos]);
   const sinGrupo = activos.filter((item) => !item.grupoId).length;
 
   const seccionesPersonas = useMemo(() => [
@@ -162,10 +162,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           ]
           : vista === 'cobertura'
             ? [
-              matriz.funciones > 0 && { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
-              // Avisos solo cuando hay algo que avisar (17 dic): «0 participaron sin función».
-              matriz.historicas > 0 && { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
-              matriz.proyectosSinCoordinacion > 0 && { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
+              tablero.sinCoordinador > 0 && { valor: tablero.sinCoordinador, etiqueta: tablero.sinCoordinador === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
             ]
             : vista === 'disponibilidad' ? [] : [
                 // Personas y grupos ya se cuentan en la cabecera de su región
@@ -212,20 +209,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         ) : vista === 'carga-actual' ? (
           <CargaSemana data={datosOperativos} secciones={seccionesPersonas} cargas={cargas} mutate={mutate} />
         ) : vista === 'cobertura' ? (
-        <ViewGrid className="equipo-grid-cobertura">
-          <ViewRegion
-            className="equipo-region-cobertura"
-            flush
-            bodyClassName="equipo-cobertura-body"
-            label="Funciones asignadas en cada proyecto activo"
-          >
-            <MatrizResponsabilidades
-              matriz={matriz}
-              abrirProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'equipo-roles')}
-              mostrarResumen={false}
-            />
-          </ViewRegion>
-        </ViewGrid>
+          <Funciones data={data} tablero={tablero} mutate={mutate} lectura={soloLectura} abrirProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'equipo-roles')} />
         ) : vista === 'disponibilidad' ? (
           <AvailabilityPanel data={data} mutate={mutate} responsables={activos} />
         ) : (

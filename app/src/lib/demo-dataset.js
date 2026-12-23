@@ -422,10 +422,14 @@ function guionDemo() {
   // --- Funciones: los aprobados tienen quién coordina y quién ejecuta; el de
   // «inicio» aún no (su conducción sin asignar es real). La salud queda
   // variada: uno bien, otros en observación o en riesgo. ---
+  const otrasFunciones = {
+    'SAT-2026': [{ responsabilidad: 'campo', responsableId: kamila }, { responsabilidad: 'recopilador', recurso: 'Kobo' }],
+    'SOC-2026': [{ responsabilidad: 'procesamiento', responsableId: renzo }],
+  };
   for (const [codigo, ejecuta] of [['SAT-2026', renzo], ['DIG-2026', ulises], ['SOC-2026', kamila]]) {
     d = actualizarAsignacionesProyecto({
       proyectoId: pid[codigo], fecha: '2026-06-24',
-      asignaciones: [{ responsabilidad: 'coordina', responsableId: gonzalo }, { responsabilidad: 'ejecuta', responsableId: ejecuta }],
+      asignaciones: [{ responsabilidad: 'coordina', responsableId: gonzalo }, { responsabilidad: 'ejecuta', responsableId: ejecuta }, ...(otrasFunciones[codigo] ?? [])],
     })(d);
   }
 

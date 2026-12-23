@@ -70,7 +70,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
       </DialogAstryx>
       {confirmando && (
         <ConfirmActionDialog
-          title="¿Descartar lo escrito?"
+          title="¿Descartar los cambios?"
           eyebrow="Tienes cambios sin guardar"
           tone="destructive"
           confirmLabel="Descartar"
@@ -88,7 +88,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
             if (dialogo && !dialogo.open) dialogo.showModal();
           }}
         >
-          Lo que escribiste en este formulario se perderá.
+          No se podrán recuperar.
         </ConfirmActionDialog>
       )}
     </>

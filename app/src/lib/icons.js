@@ -212,6 +212,7 @@ export {
   PenLine as IconPasoBorrador,
   Eye as IconPasoRevision,
   Wrench as IconPasoCorreccion,
+  Wrench as IconHerramienta,
   BadgeCheck as IconPasoFinal,
   SendHorizontal as IconPasoEnvio,
   TriangleAlert as IconDependenciaAtras,
