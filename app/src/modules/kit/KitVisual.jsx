@@ -22,8 +22,34 @@ import {
   IconAgregar, IconAlerta, IconCalendario, IconCerrar, IconEditar, IconEliminar,
   IconCarga, IconCronograma, IconHecha, IconIndicadores, IconKit, IconMas, IconPendiente,
 } from '../../lib/icons.js';
+import { AntesAhora, Cambio, CambioDeDias, Capsula, Destacado, Hueco, MarcaTono } from '../../components/Piezas.jsx';
 import SelectorDeObjeto from '../../components/SelectorDeObjeto.jsx';
 import './kit-visual.css';
+
+function PiezasDelKit() {
+  const [elegida, setElegida] = useState(0);
+  const [dias, setDias] = useState(3);
+  return (
+    <div className="kit-piezas">
+      <Destacado etiqueta="Envío final" valor="mié 17 feb" tono={dias > 0 ? 'warn' : undefined}><CambioDeDias dias={dias} /></Destacado>
+      <div className="kit-piezas-linea">
+        <Capsula tipo="persona" persona={RESPONSABLE_KIT} />
+        <Capsula tipo="fecha" proyecto={PROYECTOS_KIT[0]} detalle="28 dic">Lunes</Capsula>
+        <Capsula proyecto={PROYECTOS_KIT[0]} Icon={IconCronograma} onClick={() => setDias((d) => (d > 4 ? -2 : d + 1))}>Codificación</Capsula>
+        <Cambio>Nuevo</Cambio>
+        <Hueco Icon={IconEditar}>Responsable</Hueco>
+        <AntesAhora Icon={IconCalendario} proyecto={PROYECTOS_KIT[0]} antes="20 ene" ahora="25 ene">Informe</AntesAhora>
+      </div>
+      <div className="kit-piezas-filas se-arma">
+        {['Trabajo de campo', 'Codificación', 'Informe'].map((nombre, i) => (
+          <button key={nombre} type="button" className="fila-tinte kit-piezas-fila" aria-pressed={elegida === i} onClick={() => setElegida(i)}>
+            <MarcaTono Icon={IconCronograma} tamano="chica" proyecto={PROYECTOS_KIT[0]} />{nombre}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const SECCIONES = [
   { id: 'fundamentos', label: 'Fundamentos' },
@@ -683,6 +709,9 @@ export default function KitVisual() {
               </section>
               <LogEntry entrada={ENTRADA_KIT} resp={RESPONSABLE_KIT} proyecto={PROYECTOS_KIT[0]} />
             </div>
+          </Recipe>
+          <Recipe id="D05" title="Piezas de Notas" description="Destacado, cambio, cápsulas, hueco, antes y ahora, fila con tinte y marca en tono." wide>
+            <PiezasDelKit />
           </Recipe>
         </>}
 
