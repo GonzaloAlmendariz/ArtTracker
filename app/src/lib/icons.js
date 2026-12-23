@@ -24,6 +24,7 @@ export {
   ArrowUpDown as IconOrdenar,
   ArrowUp as IconOrdenAsc,
   ArrowDown as IconOrdenDesc,
+  ArrowDown as IconAlFinal,
   Trash2 as IconEliminar,
   Download as IconExportar,
   Upload as IconImportar,

@@ -7,6 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { IconActual, IconRecordatorio } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { horaDeMensaje } from '../../lib/chat.js';
+import { cuandoCorto } from '../../lib/chat-panel.js';
 import { itemsDe, listaDeNombres, paraCuando } from '../../lib/chat-recordar.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import Avatar from './Avatar.jsx';
@@ -62,16 +63,26 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
   const listos = para.filter((id) => confirmaron[id]);
   return (
     <div className="chat-recordatorio-estado">
-      <span className="chat-recordatorio-cuenta tnum">{listos.length === para.length ? (para.length === 1 ? 'Confirmó' : 'Confirmaron todos') : `Confirmaron ${listos.length} de ${para.length}`}</span>
-      {para.map((id) => (
-        <span key={id} className="chat-recordatorio-persona" data-confirmado={confirmaron[id] ? '' : undefined}>
-          <Avatar nombre={nombreDe(id, estado)} clave={claveDeAvatar({ autorId: id })} tamano="mini" />
-          {primerNombre(nombreDe(id, estado))}
-          {confirmaron[id]
-            ? <><IconActual size={12} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time></>
-            : <span className="chat-recordatorio-falta">aún no</span>}
-        </span>
-      ))}
+      <ul>
+        {para.map((id) => {
+          const suyos = itemsDe(recordatorio, id);
+          const nombres = listaDeNombres(suyos.map((i) => i.nombre).filter(Boolean));
+          const fecha = suyos.map((i) => i.fecha).filter(Boolean).sort()[0];
+          return (
+            <li key={id} data-confirmado={confirmaron[id] ? '' : undefined}>
+              <Avatar nombre={nombreDe(id, estado)} clave={claveDeAvatar({ autorId: id })} tamano="chica" />
+              <span className="chat-recordatorio-quien">
+                <strong>{primerNombre(nombreDe(id, estado))}</strong>
+                {(nombres || fecha) && <span>{[nombres, fecha ? cuandoCorto(fecha, hoy) : null].filter(Boolean).join(', ')}</span>}
+              </span>
+              {confirmaron[id]
+                ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time><span className="sr-only">Confirmó</span></span>
+                : <span className="chat-recordatorio-falta">Sin confirmar</span>}
+            </li>
+          );
+        })}
+      </ul>
+      {para.length > 2 && <span className="chat-recordatorio-cuenta tnum">{listos.length === para.length ? 'Confirmaron todos' : `Confirmaron ${listos.length} de ${para.length}`}</span>}
     </div>
   );
 }

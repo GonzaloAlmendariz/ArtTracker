@@ -174,10 +174,12 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (!r.ok) { setAviso(r.error); return; }
     setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) }));
   };
-  const masAntiguos = async () => {
+  // `antes` se llama justo antes de ponerlos, para guardar el lugar de lectura.
+  const masAntiguos = async (antes) => {
     const primero = mensajes.lista[0];
     if (!primero) return;
     const r = await chat.mensajes(canal, { antes: primero.en });
+    if (r.ok) antes?.();
     if (r.ok) setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(r.mensajes, previo.lista), hayMas: r.hayMas }));
   };
 
