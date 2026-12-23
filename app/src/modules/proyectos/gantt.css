@@ -2399,7 +2399,6 @@
   color: color-mix(in srgb, var(--p-color, var(--primary)) 62%, var(--ink));
   font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
   pointer-events: auto; cursor: pointer;
-  animation: gantt-fuera-llega var(--dur-panel) var(--ease-asienta);
   transition: background var(--dur-fast) var(--ease-std);
 }
 :root[data-theme="dark"] .gantt-fuera-boton[data-lado] { color: var(--text); }
@@ -2414,11 +2413,9 @@
 @media (hover: hover) {
   .gantt-fuera-boton:hover { background: color-mix(in srgb, var(--p-color, var(--primary)) 20%, var(--surface)); }
 }
-@keyframes gantt-fuera-llega { from { opacity: 0; } }
 .gantt-body.is-asentando .gantt-dependencies { opacity: 0; }
 .gantt-dependencies { transition: opacity var(--dur-base) var(--ease-std); }
 @media (prefers-reduced-motion: reduce) {
-  .gantt-fuera-boton[data-lado] { animation: none; }
   .gantt-dependencies { transition: none; }
 }
 

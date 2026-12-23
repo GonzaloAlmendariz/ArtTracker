@@ -7,8 +7,8 @@ import { useEffect } from 'react';
 import { IconPasaA } from '../../lib/icons.js';
 import { fmtCorto } from '../../lib/domain.js';
 
-// Lo que ocupa el responsable junto a la barra: mientras se vea, no hace falta.
-const RESPONSABLE_PX = 104;
+// Mientras se lea bien el responsable junto a la barra, no hace falta.
+const RESPONSABLE_PX = 48;
 
 export function MarcaFuera({ ini, fin, inicio, hasta = inicio }) {
   return (
