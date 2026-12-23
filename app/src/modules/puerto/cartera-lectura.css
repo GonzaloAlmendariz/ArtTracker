@@ -20,40 +20,49 @@
 .cartera-movimientos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-width: 0; }
 .cartera-movimientos-rotulo { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 @media (max-width: 767px) { .cartera-movimientos { width: 100%; padding-top: var(--space-3); border-top: var(--border-width) solid var(--border); } }
-.cartera-avance-texto { display: flex; justify-content: space-between; gap: var(--space-2); }
-.cartera-avance-esperado { color: var(--warn-fg); }
-.cartera-tabla { grid-area: tabla; padding: var(--space-2) 0 0; }
+.cartera-tabla { grid-area: tabla; padding: var(--space-1) 0 0; }
 .cartera-tabla ul, .cartera-fechas ul { list-style: none; margin: 0; padding: 0; }
+.cartera-tabla { --linea-aire: var(--space-3); }
+.cartera-renglon { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .cartera-fila {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(16 * var(--space-2)) calc(22 * var(--space-2)) calc(14 * var(--space-2));
-  align-items: center; gap: var(--space-3);
-  width: 100%; padding: var(--space-3) var(--space-5);
+  grid-template-columns: minmax(calc(26 * var(--space-2)), 1fr) minmax(0, 1.15fr) calc(15 * var(--space-2)) calc(14 * var(--space-2));
+  align-items: center; gap: var(--space-4);
+  width: 100%; min-width: 0; padding: var(--space-3) 0 var(--space-3) var(--space-5);
   border: 0; background: transparent; font: inherit; text-align: left; color: var(--text);
 }
-@media (min-width: 768px) { .cartera-tabla--sin-avance .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(16 * var(--space-2)) calc(14 * var(--space-2)); } }
-/* iPad acostado: con los nombres del panel a la vista, la primera columna
-   quedaba en 90 px y «En observación» se montaba sobre la etapa. */
-@media (min-width: 1100px) and (max-width: 1279px) {
-  .cartera-tabla:not(.cartera-tabla--sin-avance) .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(13 * var(--space-2)) calc(18 * var(--space-2)) calc(14 * var(--space-2)); }
-}
+.cartera-tabla--sin-linea .cartera-fila { grid-template-columns: minmax(0, 1fr) calc(15 * var(--space-2)) calc(14 * var(--space-2)); }
+.cartera-cabeza { width: auto; margin-right: calc(var(--h-cta) + var(--space-4)); padding-block: var(--space-2); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 button.cartera-fila { cursor: pointer; }
-button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+/* El tono de la fila cubre también la flecha: es una sola fila. */
+.cartera-renglon { transition: background-color var(--dur-fast) var(--ease-std); }
+@media (hover: hover) { .cartera-renglon:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
+button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-tabla li { border-top: 1px solid var(--border); }
 /* La primera de «Trabajo interno» ya tiene la línea de su grupo encima. */
 .cartera-tabla .cartera-frentes li:first-child { border-top: 0; }
-.cartera-cabeza { padding-block: var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+.cartera-abrir {
+  display: grid; place-items: center; align-self: center;
+  width: var(--h-cta); height: var(--h-cta); margin-inline: var(--space-1) var(--space-3); padding: 0;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-soft); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.cartera-abrir svg { width: var(--icon-standard); height: var(--icon-standard); transition: transform var(--dur-base) var(--ease-out); }
+.cartera-abrir[aria-expanded="true"] { background: var(--boton-tono, var(--surface-deep)); color: var(--primary); }
+.cartera-abrir[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (hover: hover) { .cartera-abrir:hover { background: var(--boton-tono, var(--surface-deep)); color: var(--primary); } }
+/* Lo que se abre baja desde su fila. */
+.cartera-tabla .resumen-detalle { padding: 0 var(--space-4) var(--space-4); animation: cartera-baja var(--dur-panel) var(--ease-out); }
+@keyframes cartera-baja { from { opacity: 0; transform: translateY(calc(-1 * var(--space-2))); } }
+@media (prefers-reduced-motion: reduce) { .cartera-tabla .resumen-detalle { animation: none; } .cartera-abrir svg { transition: none; } }
 .cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
-.cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; }
-.cartera-principal { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-weight: 600; }
+.cartera-principal { font-size: var(--text-caption); color: var(--text-soft); text-wrap: pretty; }
 .cartera-etapa { font-size: var(--text-note); }
-.cartera-avance { display: grid; gap: var(--space-1); }
-.cartera-barra { position: relative; display: block; height: var(--space-1); border-radius: var(--radius-pill); background: var(--border); }
-.cartera-barra-real { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--primary); }
-.cartera-barra-esperado { position: absolute; top: calc(-1 * var(--space-1)); bottom: calc(-1 * var(--space-1)); width: 2px; margin-left: -1px; border-radius: var(--radius-pill); background: var(--warn-fg); }
-.cartera-avance-texto, .cartera-cierre small { font-size: var(--text-caption); color: var(--text-soft); }
-.cartera-cierre { font-size: var(--text-note); white-space: nowrap; }
+.cartera-etapa small, .cartera-cierre small { display: block; font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-etapa small[data-atrasado] { color: var(--warn-fg); }
+.cartera-cierre { font-size: var(--text-note); font-weight: 600; white-space: nowrap; }
+.cartera-cierre small { font-weight: 400; }
 .cartera-pie { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
 .cartera-vacio { margin: 0; padding: var(--space-3) var(--space-5); font-size: var(--text-note); color: var(--text-soft); }
 .cartera-fechas { grid-area: fechas; padding: var(--space-3) 0 var(--space-2); }
@@ -68,23 +77,43 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 .cartera-fecha:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-fecha-dia { font-size: var(--text-caption); color: var(--text-soft); }
 .cartera-fecha-texto { display: grid; gap: 2px; min-width: 0; font-size: var(--text-note); }
-.cartera-fecha-texto small { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-fecha-texto small { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); }
 .cartera-fechas > .btn-quiet { margin: var(--space-2) var(--space-4) 0; }
-@media (max-width: 767px) {
-  .cartera-cabeza { display: none; }
-  /* Teléfono (dic 2026): etapa y cierre en una línea y la barra de avance a
-     todo el ancho debajo; antes la barra medía un tercio y la fecha quedaba
-     sola en su propia línea. */
-  .cartera-fila {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "proyecto proyecto" "etapa cierre" "avance avance";
-    row-gap: var(--space-2);
-    padding-inline: var(--space-4);
+/* Angosta: la línea del plan baja a todo el ancho, bajo el nombre, y su eje
+   queda como única cabecera. */
+@media (max-width: 1023px) {
+  .cartera-fila, .cartera-tabla--sin-linea .cartera-fila {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "proyecto etapa cierre" "linea linea linea";
+    column-gap: var(--space-5); row-gap: var(--space-2);
   }
+  .cartera-tabla--sin-linea .cartera-fila { grid-template-areas: "proyecto etapa cierre"; }
   .cartera-proyecto { grid-area: proyecto; }
   .cartera-etapa { grid-area: etapa; }
   .cartera-cierre { grid-area: cierre; text-align: right; }
-  .cartera-avance { grid-area: avance; }
+  .cartera-fila > .linea, .cartera-fila > .linea-eje { grid-area: linea; }
+  .cartera-tabla { --linea-aire: 0px; }
+  .cartera-tabla--sin-linea .cartera-cabeza { display: none; }
+  .cartera-cabeza { grid-template-areas: "linea linea linea"; }
+  .cartera-cabeza > :not(.linea-eje) { display: none; }
+}
+/* Teléfono: etapa y fecha final en su renglón. */
+@media (max-width: 767px) {
+  .cartera-fila, .cartera-tabla--sin-linea .cartera-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "proyecto proyecto" "etapa cierre" "linea linea";
+    padding-left: var(--space-4);
+  }
+  .cartera-tabla--sin-linea .cartera-fila { grid-template-areas: "proyecto proyecto" "etapa cierre"; }
+  .cartera-cabeza { grid-template-areas: "linea linea"; }
+  .cartera-renglon { position: relative; }
+  /* La flecha va junto al nombre y la línea aprovecha todo el ancho. */
+  .cartera-renglon { grid-template-columns: minmax(0, 1fr); }
+  .cartera-fila { padding-right: var(--space-4); }
+  .cartera-cabeza { margin-right: 0; }
+  .cartera-proyecto { padding-right: calc(var(--toque-minimo) - var(--space-2)); }
+  .cartera-abrir { position: absolute; top: var(--space-1); right: var(--space-1); width: var(--toque-minimo); height: var(--toque-minimo); margin: 0; }
+  .cartera-cierre small { display: inline; margin-left: var(--space-1); }
 }
 .page-frame-body.es-workbench:has(> .cartera-lectura) { overflow-y: auto; overflow-x: clip; }
 .cartera-nombre .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

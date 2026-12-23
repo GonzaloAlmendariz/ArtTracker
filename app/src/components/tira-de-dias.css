@@ -1,0 +1,48 @@
+/* Tira de días (Hoy y Mi día): la cifra manda, debajo el día y el color de los
+   proyectos que lo ocupan. La celda elegida se tiñe; las demás se atenúan. */
+.tira-dias { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; margin: calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-3)); }
+.tira-dia {
+  display: grid; justify-items: start; align-content: start; gap: 1px;
+  min-width: calc(var(--space-9) + var(--space-3)); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-control); background: transparent;
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.tira-dia-valor { font-size: var(--text-title); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+.tira-dia-nombre { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+.tira-dia[data-tono="danger"] .tira-dia-valor { color: var(--danger-fg); }
+.tira-dia[data-tono="warn"] .tira-dia-valor { color: var(--warn-fg); }
+.tira-dia-marcas { display: flex; gap: 3px; height: 6px; margin-top: 4px; }
+.tira-dia-marcas i { width: 12px; height: 4px; border-radius: 2px; background: var(--p-color); }
+@supports (color: oklch(from red 0.7 c h)) {
+  :root[data-theme="dark"] .tira-dia-marcas i { background: oklch(from var(--p-color) .73 c h); }
+}
+.tira-dia-feriado { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.2; }
+.tira-dia:disabled { cursor: default; }
+.tira-dia:disabled .tira-dia-valor { color: var(--text-faint); font-weight: 500; }
+.tira-dia[aria-pressed="true"] { background: var(--primary-soft); }
+.tira-dia[aria-pressed="true"] .tira-dia-nombre { color: var(--text); font-weight: 600; }
+.tira-dias[data-filtrada] .tira-dia[aria-pressed="false"] { opacity: .62; }
+.tira-dia:active:not(:disabled) { transform: scale(var(--press-control)); }
+.tira-dia:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover: hover) {
+  .tira-dia:not(:disabled, [aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 5%, transparent); opacity: 1; }
+}
+/* iPad y PC angosta: siete u ocho celdas junto al botón, en una sola fila. */
+@media (min-width: 768px) and (max-width: 1399px) {
+  .tira-dias { flex-wrap: nowrap; gap: 0; }
+  .tira-dia { flex: none; min-width: 0; padding-inline: var(--space-2); }
+}
+/* Teléfono: todas en una fila, cada una con su parte del ancho. Si no
+   caben, la tira se desliza de lado. */
+@media (max-width: 767px) {
+  .tira-dias { flex-wrap: nowrap; gap: 0; width: calc(100% + 2 * var(--space-2)); margin-inline: calc(-1 * var(--space-2)); overflow-x: auto; scrollbar-width: none; }
+  .tira-dias::-webkit-scrollbar { display: none; }
+  .tira-dia { flex: 1 0 auto; min-width: 48px; justify-items: center; padding: var(--space-2) 2px; text-align: center; }
+}
+/* Sin sitio de sobra, con siete o más se guardan los días vacíos. */
+@media (max-width: 1399px) {
+  .tira-dia:first-child:nth-last-child(n+7):disabled,
+  .tira-dia:first-child:nth-last-child(n+7) ~ .tira-dia:disabled { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tira-dia { transition: none; } }

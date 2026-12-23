@@ -177,10 +177,10 @@ function ModuleFallback({ titulo }) {
   return (
     <div className="module-loading" role="status" aria-label={`Cargando ${titulo ?? 'módulo'}`}>
       <div className="panel module-loading-card">
-        <span className="micro-label">Preparando {titulo ?? 'módulo'}</span>
         <div className="module-loading-line is-title" aria-hidden="true" />
-        <div className="module-loading-line" aria-hidden="true" />
-        <div className="module-loading-grid" aria-hidden="true"><i /><i /><i /></div>
+        <ul className="module-loading-filas" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((i) => <li key={i}><i /><span><b /><b /></span></li>)}
+        </ul>
       </div>
     </div>
   );
@@ -426,6 +426,9 @@ const ICONO_GRUPO = {
   calendario: IconCalendario,
   equipo: IconEquipo,
 };
+
+// Los mismos iconos del menú, en el buscador.
+const ICONOS_PALETA = { seccion: ICONO_SECCION, modulo: { ...ICONO_MODULO, panorama: ICONO_GRUPO.hoy } };
 
 // La C queda fija y con nombres desde 1280 px; en pantallas táctiles (iPad
 // horizontal) desde 1000 px, porque ahí no hay «pasar el puntero» para leer
@@ -866,6 +869,9 @@ function Shell({ tema, onCambiarTema }) {
           onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
           tema={tema}
           onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
+          grupos={gruposRiel}
+          grupoActivoId={grupoActual?.id ?? null}
+          iconosGrupo={ICONO_GRUPO}
         />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
@@ -930,7 +936,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onEspacio={() => { setAjustesAbierto(false); setEspacioAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos tema={tema} onCambiarTema={onCambiarTema} data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onEspacio={() => { setAjustesAbierto(false); setEspacioAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
@@ -953,6 +959,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             recientes={recientes}
+            iconos={ICONOS_PALETA}
             acciones={{
               irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
               abrirSeccion: (moduleId, sectionId) => {

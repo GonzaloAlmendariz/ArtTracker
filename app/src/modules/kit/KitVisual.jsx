@@ -730,8 +730,9 @@ export default function KitVisual() {
                 <div className="panel module-loading-card" role="status" aria-label="Muestra neutral de carga de módulo">
                   <span className="micro-label">Preparando módulo</span>
                   <div className="module-loading-line is-title" aria-hidden="true" />
-                  <div className="module-loading-line" aria-hidden="true" />
-                  <div className="module-loading-grid" aria-hidden="true"><i /><i /><i /></div>
+                  <ul className="module-loading-filas" aria-hidden="true">
+                    {[0, 1, 2].map((i) => <li key={i}><i /><span><b /><b /></span></li>)}
+                  </ul>
                 </div>
               </section>
 

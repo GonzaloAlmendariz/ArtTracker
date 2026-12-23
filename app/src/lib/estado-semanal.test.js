@@ -38,3 +38,14 @@ test('el día y la hora salen de Ajustes del espacio, y se filtra por tipo de cl
   const tipo = estado.tipos[0]?.id;
   if (tipo) assert.ok(estadoSemanal(data, { hoy: '2026-12-15', horaActual: '12:00', tipoCliente: tipo }).filas.every((f) => f.tipoCliente === tipo));
 });
+
+test('cada estudio dice qué se entrega hasta la semana siguiente a la reunión; si nada, lo próximo', () => {
+  const data = demoDataset({ hoy: '2026-12-15' });
+  const estado = estadoSemanal(data, { hoy: '2026-12-15', horaActual: '12:00' });
+  const con = estado.filas.filter((f) => f.entregas.length);
+  assert.ok(con.length > 0);
+  for (const fila of con) {
+    assert.ok(fila.entregas.length === 1 || fila.entregas.every((e) => e.fecha <= '2026-12-28'));
+    assert.ok(estadoSemanalEnTexto(estado).includes(`${fila.entregas[0].dia}: ${fila.entregas[0].nombre}`));
+  }
+});

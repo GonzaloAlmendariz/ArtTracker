@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cambiarDeProyecto, herramientasDelPanel, MAXIMO_PESTANAS, pestanasDeBarra, proyectosDelPanel, RUTA_ESCRIBIR_NOTA, TOPE_PROYECTOS } from './barra-telefono.js';
+import { cambiarDeProyecto, gruposFueraDeBarra, herramientasDelPanel, MAXIMO_PESTANAS, pestanasDeBarra, proyectosDelPanel, RUTA_ESCRIBIR_NOTA, TOPE_PROYECTOS } from './barra-telefono.js';
 
 const grupos = [
   { id: 'hoy', titulo: 'Hoy', corto: 'Hoy', path: '/panorama/hoy', conAviso: true, secciones: [{ id: 'panorama:hoy', titulo: 'Prioridades', to: '/panorama/hoy' }] },
@@ -24,6 +24,12 @@ test('la barra lleva los cinco grupos, Equipo incluido', () => {
 test('sin Equipo (módulo apagado) quedan cuatro, y nunca más de cinco', () => {
   assert.equal(pestanasDeBarra(grupos.filter((g) => g.id !== 'equipo')).length, 4);
   assert.equal(pestanasDeBarra([...grupos, { id: 'extra', titulo: 'Extra', path: '/e' }]).length, MAXIMO_PESTANAS);
+});
+
+test('el grupo que no cabe en la barra sale en el panel, sin repetir los demás', () => {
+  const conChat = [...grupos.slice(0, 3), { id: 'chat', titulo: 'Chat', path: '/equipo/chat' }, ...grupos.slice(3)];
+  assert.deepEqual(gruposFueraDeBarra(conChat, 'equipo'), [{ id: 'equipo', titulo: 'Equipo', to: '/equipo/integrantes', activo: true }]);
+  assert.deepEqual(gruposFueraDeBarra(grupos), []);
 });
 
 test('el aviso de urgentes va solo en Hoy y solo si hay', () => {

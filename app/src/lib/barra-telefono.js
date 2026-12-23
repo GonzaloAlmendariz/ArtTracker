@@ -25,6 +25,15 @@ export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null,
     }));
 }
 
+// Los grupos que no caben abajo (hoy Equipo, desde que Chat tiene su pestaña)
+// van en el panel: sin esto, en el teléfono solo se llegaba a ellos buscando.
+export function gruposFueraDeBarra(grupos = [], grupoActivoId = null) {
+  return grupos
+    .filter((g) => g && g.path)
+    .slice(MAXIMO_PESTANAS)
+    .map((g) => ({ id: g.id, titulo: g.titulo, to: g.path, activo: g.id === grupoActivoId }));
+}
+
 // Panel lateral (dueño, 13 dic 2026): no repite nada. Los cinco grupos ya
 // están abajo y sus secciones, arriba como pestañas; el panel lleva solo lo
 // que en el teléfono no tiene otro camino, como el cajón de FlowTracker: los

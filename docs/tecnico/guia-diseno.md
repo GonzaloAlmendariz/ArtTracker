@@ -347,3 +347,14 @@ detalle está en `CLAUDE.md`, sección "Verificación".
 
 Ninguna. La de los botones con vidrio de FlowTracker se decidió el 12 de
 diciembre de 2026: se aplanan, y el vidrio queda para lo que flota.
+
+### Buscador, Ajustes y pantallas vacías
+
+- El buscador (⌘K) muestra al abrir lo que se puede hacer y a dónde ir; el plan,
+  los entregables y las notas salen al escribir. Toda opción lleva su marca:
+  icono, proyecto o avatar. La búsqueda vive en `lib/buscar.js`.
+- Ajustes se arma con filas: marca, nombre, detalle corto y un control a la
+  derecha. Una fila que lleva a otra pantalla es un botón entero con flecha.
+- Un grupo del menú que no cabe en la barra del iPhone sale en su panel
+  (`gruposFueraDeBarra`), nunca solo en el buscador.
+- `EmptyState` pone el icono en `MarcaTono`. La carga dibuja filas, no tarjetas.

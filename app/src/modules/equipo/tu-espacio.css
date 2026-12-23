@@ -52,8 +52,9 @@
    lado, para que la lista no se estire a todo el ancho. En iPad y teléfono el
    reporte va arriba. */
 .mi-dia-lado { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.mi-dia-lado:empty { display: none; }
 @media (min-width: 1200px) {
-  .lista-lectura.mi-dia:has(> .mi-dia-lado) {
+  .lista-lectura.mi-dia:has(> .mi-dia-lado:not(:empty)) {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
     grid-template-areas: "lista lado";
     align-items: start;
@@ -61,8 +62,8 @@
   /* Solo con el lado presente: sin él (coordinación mirando el espacio de
      otra persona), el área «lista» sin plantilla abría una columna de 247 px
      y la lista se apretaba ahí mientras el ritmo tomaba el ancho. */
-  .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lado { grid-area: lado; }
-  .lista-lectura.mi-dia:has(> .mi-dia-lado) > .mi-dia-lista { grid-area: lista; }
+  .lista-lectura.mi-dia:has(> .mi-dia-lado:not(:empty)) > .mi-dia-lado { grid-area: lado; }
+  .lista-lectura.mi-dia:has(> .mi-dia-lado:not(:empty)) > .mi-dia-lista { grid-area: lista; }
 }
 
 /* Trabajo del equipo › Sin productos abiertos (18 dic): la fila no lleva
@@ -72,8 +73,16 @@
 
 /* Un producto propio lleva «Entregar» al final de su fila (21 dic). */
 .mi-dia-fila-entregar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.mi-dia-fila-entregar > .hoy-fila { padding-right: var(--space-3); }
-.mi-dia-fila-entregar > .mi-dia-entregar { margin-right: var(--space-5); }
+.mi-dia ul:has(> .mi-dia-fila-entregar) > li > .hoy-fila { padding-right: var(--space-3); }
+/* Ancho fijo: con «auto», Safari medía el alto del texto antes de reservar el
+   botón y la fila quedaba corta. */
+@media (min-width: 768px) {
+  .hoy-lectura .mi-dia .hoy-grupo ul:has(> .mi-dia-fila-entregar) { grid-template-columns: minmax(0, 1fr) 8rem; }
+}
+.mi-dia-fila-entregar > .mi-dia-entregar { justify-self: end; margin-right: var(--space-5); }
 @media (max-width: 767px) {
-  .mi-dia-fila-entregar > .mi-dia-entregar { margin-right: var(--space-4); }
+  /* «Entregar» baja junto al plazo: al lado, partía el nombre en tres. */
+  .mi-dia-fila-entregar > .hoy-fila { grid-column: 1 / -1; grid-row: 1 / 3; padding-right: var(--space-5); }
+  .mi-dia-fila-entregar > .hoy-fila > .hoy-fila-plazo { max-width: calc(100% - 8rem); margin-block: var(--space-2) var(--space-3); }
+  .mi-dia-fila-entregar > .mi-dia-entregar { grid-column: 2; grid-row: 2; align-self: end; margin: 0 var(--space-4) var(--space-2) 0; }
 }

@@ -1,3 +1,4 @@
+import { MarcaTono } from './Piezas.jsx';
 import BotonProyecto, { ProyectosContext } from './CambiarProyecto.jsx';
 import { useEnTelefono } from '../lib/use-en-telefono.js';
 import { EtiquetaPestana, useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
@@ -458,7 +459,7 @@ export function EmptyState({
     <div className={`empty-state ${variantClass} ${className}`.trim()}>
       {variant === 'brand'
         ? <img className="empty-mark" src={ISOTIPO} alt="" />
-        : Icon && <Icon aria-hidden="true" />}
+        : Icon && <MarcaTono Icon={Icon} tamano={variant === 'compact' ? undefined : 'grande'} />}
       <h3>{title}</h3>
       {description && <p>{description}</p>}
       {actions && <div className="empty-actions">{actions}</div>}

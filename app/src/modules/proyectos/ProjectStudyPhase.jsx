@@ -88,7 +88,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           <span className="study-phase-summary-copy">
             <span className="micro-label">Etapa actual</span>
             <h2 id="study-phase-title" className="section-title">{ETAPA_ESTUDIO_LABEL[actual]}</h2>
-            <p>{lectura ? 'Proyecto finalizado: historial en solo lectura' : 'Cambia aquí la etapa, la ficha se actualiza sola'}</p>
+            {lectura && <p>Proyecto finalizado: historial en solo lectura</p>}
             {proyecto.etapaEstudioRevisionPendiente && !lectura && (
               <button type="button" className="study-phase-confirm" onClick={confirmarEtapa}
                 title="Confirma que la etapa importada es correcta y quita el aviso de revisión.">

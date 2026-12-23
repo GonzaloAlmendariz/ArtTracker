@@ -118,7 +118,6 @@
 .kit-feedback-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: var(--space-3); }
 .kit-feedback-card { min-width: 0; display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-subtle); }
 .kit-feedback-card > .module-loading-card { min-height: 0; }
-.kit-feedback-card .module-loading-grid i { min-height: var(--space-9); }
 .kit-feedback-card > .app-error-banner { margin: 0; }
 .kit-feedback-card > .btn-ghost { justify-self: start; }
 .kit-feedback-copy { min-width: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface); color: var(--text-soft); }
