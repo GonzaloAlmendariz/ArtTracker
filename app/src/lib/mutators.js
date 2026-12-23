@@ -1926,8 +1926,6 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   }, coleccion, id);
 };
 
-// «Terminé» de quien la hace: { por, en }. La actividad sigue abierta hasta
-// que coordinación la cierre; null retira el aviso.
 // «Todavía falta»: coordinación la devuelve con lo que falta (`texto`,
 // opcional), quién lo dijo y cuándo; queda en `devuelta`.
 export const devolverActividadAvisada = ({ kind, id, por = null, texto = '', en }) => (d) => {
@@ -1940,6 +1938,8 @@ export const devolverActividadAvisada = ({ kind, id, por = null, texto = '', en 
   return { ...d, [coleccion]: d[coleccion].map((item) => (item.id === id ? { ...resto, devuelta } : item)) };
 };
 
+// «Terminé» de quien la hace: { por, en }. La actividad sigue abierta hasta
+// que coordinación la cierre; null retira el aviso.
 export const avisarActividadLista = ({ kind, id, aviso }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
