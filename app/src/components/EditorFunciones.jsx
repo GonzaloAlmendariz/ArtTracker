@@ -101,9 +101,9 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
                   <div className="fun-elegir">
                     <div className="fun-elegir-personas se-arma" role="group" aria-label={`Elegir a quién darle ${nombre}`}>
                       {elegibles.map((p, i) => (
-                        <button key={p.id} type="button" className="capsula capsula--persona" data-autofocus={i === 0 ? '' : undefined}
+                        <button key={p.id} type="button" className="fun-opcion" data-autofocus={i === 0 ? '' : undefined}
                           onClick={() => agregar({ responsabilidad: id, sujetoTipo: 'persona', responsableId: p.id, recurso: null })}>
-                          <Avatar resp={p} title="" /><span>{p.nombre}</span>
+                          <Avatar resp={p} title="" /><span>{p.nombre}</span><IconAgregar aria-hidden="true" />
                         </button>
                       ))}
                       {elegibles.length === 0 && <p>Ya está todo el equipo.</p>}
