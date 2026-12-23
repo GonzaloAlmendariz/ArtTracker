@@ -2,13 +2,13 @@ import {
   addDays, aportesCarga, diasLaborables, feriadosSet, lunesDe, matrizDesdeAportes, rangoMicro, responsableIdsOperativosProyecto,
   responsablesDeActividad, SOBRECARGA_DIAS,
 } from './domain.js';
-import { horasADias, leerDisponibilidadSemanal } from './availability.js';
+import { horasADias, horasEnSemana } from './availability.js';
 import { responsablesActivos } from './team-management.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export function capacidadDisponibleDias(data, responsableId, semana) {
-  const disponibilidad = leerDisponibilidadSemanal(data?.disponibilidades, responsableId, semana);
-  return disponibilidad ? horasADias(disponibilidad.horasDisponibles) : SOBRECARGA_DIAS;
+  const horas = horasEnSemana(data, responsableId, semana);
+  return horas === undefined ? SOBRECARGA_DIAS : horasADias(horas);
 }
 
 // Capacidad efectiva del grupo por semana. Para cada semana devuelve la capacidad

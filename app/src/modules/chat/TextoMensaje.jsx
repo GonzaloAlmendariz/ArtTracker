@@ -11,14 +11,21 @@ import { contextoDeDrive, partesDeMensaje } from '../../lib/chat-piezas.js';
 import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../lib/chat-tareas.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import * as mut from '../../lib/mutators.js';
+import { loEscrito } from '../../lib/chat-recordar.js';
+import { cuandoCorto } from '../../lib/chat-panel.js';
+import { hoyISO } from '../../lib/domain.js';
+import Avatar from './Avatar.jsx';
 import { aCargoDe, esEstado, etiquetaDeEstado, OPCIONES_ESTADO, proyectoDePregunta, puedeResponder, MAX_NOTA_ESTADO } from '../../lib/chat-estado.js';
 import { horaDeMensaje, nombreDeAutor } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
-import { IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
+import { IconActual, IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
 import { AdjuntosVersion } from '../../components/SubirArchivos.jsx';
 
 export default function TextoMensaje({ texto, canal, mensaje, respuestas, onResponderEstado }) {
   const { data } = useStore();
+  // Un recordatorio solo con personas, entregas y fecha ya lo dice todo en sus
+  // filas (RecordatorioMensaje): del texto queda lo escrito a mano.
+  if (mensaje?.recordatorio) { const saludo = loEscrito(texto); return saludo ? <TextoConPiezas texto={saludo} data={data} /> : null; }
   if (esTarea(texto)) return <TarjetaTarea texto={texto} canal={canal} />;
   if (esEstado(texto)) return <TarjetaEstado texto={texto} canal={canal} mensaje={mensaje} respuestas={respuestas ?? []} onResponder={onResponderEstado} />;
   return <TextoConPiezas texto={texto} data={data} />;
@@ -40,26 +47,31 @@ function TarjetaTarea({ texto, canal }) {
     const nuevo = alternarCompromiso(estado.entrada.texto, estado.indice);
     if (nuevo !== estado.entrada.texto) mutate(mut.updEntrada(estado.entrada.id, { texto: nuevo }));
   };
+  const hecha = estado.estado === 'hecha';
+  const titulo = tarea.titulo ?? sinEnlace.replace(/^\s*\/tarea\s*/i, '');
+  // Abierto o hecho lo dice el círculo; el resto (en la bandeja, aceptado…),
+  // su palabra.
+  const etiqueta = ['abierta', 'hecha', 'desconocido'].includes(estado.estado) ? null : ETIQUETA_ESTADO_TAREA[estado.estado];
+  // En el canal de un proyecto no se repite de qué proyecto es.
+  const otroProyecto = proyecto && canal !== `p:${proyecto.id}` ? proyecto.nombre : null;
   return (
-    <div className="chat-tarea" data-estado={estado.estado}>
-      <p className="chat-tarea-cabeza">
-        <span>{enlace?.clase === 'propuesta' ? 'Pendiente propuesto' : 'Pendiente'}</span>
-        <span className="chat-tarea-estado">{ETIQUETA_ESTADO_TAREA[estado.estado]}</span>
-      </p>
-      <strong className="chat-tarea-titulo">{tarea.titulo ?? sinEnlace.replace(/^\s*\/tarea\s*/i, '')}</strong>
-      <p className="chat-tarea-datos">
-        {[tarea.personaNombre, tarea.fechaEtiqueta, proyecto?.nombre].filter(Boolean).join(', ') || 'Sin responsable ni fecha'}
-      </p>
-      <span className="chat-tarea-acciones">
-        {puedeMarcar && (
-          <button type="button" className="chat-tarea-boton" onClick={alternar}>
-            {estado.estado === 'hecha' ? 'Abrir de nuevo' : 'Marcar hecho'}
-          </button>
-        )}
+    <div className="chat-tarea chat-pendiente" data-estado={estado.estado}>
+      <button type="button" className="chat-hecho" aria-pressed={hecha} aria-label={hecha ? `Abrir de nuevo: ${titulo}` : `Marcar como hecho: ${titulo}`} disabled={!puedeMarcar} onClick={alternar}>
+        <IconActual size={13} aria-hidden="true" />
+      </button>
+      <div>
+        <strong className="chat-tarea-titulo">{titulo}</strong>
+        <p className="chat-tarea-datos">
+          {tarea.personaNombre && <span><Avatar nombre={tarea.personaNombre} clave={tarea.personaId} tamano="mini" />{tarea.personaNombre.split(/\s+/)[0]}</span>}
+          {tarea.fecha && <span className="tnum" data-atraso={!hecha && tarea.fecha < hoyISO() ? '' : undefined}>{cuandoCorto(tarea.fecha, hoyISO())}</span>}
+          {otroProyecto && <span>{otroProyecto}</span>}
+          {!tarea.personaNombre && !tarea.fecha && !otroProyecto && 'Sin responsable ni fecha'}
+        </p>
+        {etiqueta && <span className="chat-tarea-estado">{etiqueta}</span>}
         {estado.estado === 'por_revisar' && !soloLectura && (
-          <button type="button" className="chat-tarea-boton" onClick={() => irA('/panorama/hoy')}>Ver en la bandeja de Hoy</button>
+          <button type="button" className="chat-tarea-boton" onClick={() => irA('/panorama/hoy')}>Revisar en Hoy</button>
         )}
-      </span>
+      </div>
     </div>
   );
 }

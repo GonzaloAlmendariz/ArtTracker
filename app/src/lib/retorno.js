@@ -28,14 +28,15 @@ export function lugarDeRuta(ruta = '') {
 }
 
 // Cómo se nombra el lugar al que se vuelve: «Cómo van»,
-// «Cronograma de SAT-2026».
-export function etiquetaDeRuta(ruta, proyectos = []) {
+// «Cronograma de SAT-2026». `nombres`: los de la vista del equipo («Mi día»).
+export function etiquetaDeRuta(ruta, proyectos = [], nombres = {}) {
   const seccion = seccionDeRuta(ruta);
   if (!seccion) return 'la vista anterior';
-  if (!seccion.projectId) return seccion.label;
+  const label = nombres[`${seccion.moduleId}:${seccion.sectionId}`] ?? seccion.label;
+  if (!seccion.projectId) return label;
   const proyecto = proyectos.find((item) => item.id === seccion.projectId);
   const nombre = proyecto?.codigo || proyecto?.nombre;
-  return nombre ? `${seccion.label} de ${nombre}` : seccion.label;
+  return nombre ? `${label} de ${nombre}` : label;
 }
 
 // Un salto: se apila de dónde se vino y a qué lugar se fue.

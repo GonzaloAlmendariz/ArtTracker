@@ -32,6 +32,7 @@ import {
   macroTieneMicros, responsablesDeActividad, entregablesDeMicro, OPCIONES_DIAS_MICRO,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
+import { useEnTelefono } from '../../lib/use-en-telefono.js';
 import {
   Avatar, ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
@@ -52,6 +53,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
+import PasosAlCrear, { textosDePasos } from '../../components/PasosAlCrear.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
@@ -429,7 +431,7 @@ export default function Proyectos({
     setFormMicro(null);
   };
   const guardarMicro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, ...campos } = formMicro;
+    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...campos } = formMicro;
     // «Repetir»: una micro de un día por entrega, con su entregable, en un
     // solo cambio que se puede deshacer.
     if (repetirSerie) {
@@ -438,14 +440,14 @@ export default function Proyectos({
         cambio: mut.crearSerieDeEntregas({
           proyectoId: actividadProyectoId ?? proyecto.id, macroId: campos.macroId, nombre: campos.nombre,
           fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
-          conEntregable: conEntregable !== false, semanal: serieSemanal,
+          conEntregable: conEntregable !== false, semanal: serieSemanal, pasos: textosDePasos(pasosNuevos),
         }),
         mensaje: `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
       });
       setFormMicro(null);
       return;
     }
-    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos, pasos: textosDePasos(pasosNuevos) }));
     setFormMicro(null);
   };
   // Cronograma estricto con plan aprobado: al mover una fecha se pide el motivo.
@@ -959,6 +961,10 @@ export default function Proyectos({
                 )}
               </>
             )}
+            {!formMicro.id && (
+              <PasosAlCrear data={data} valor={formMicro.pasosNuevos ?? null}
+                onCambio={(cambio) => setFormMicro((actual) => (actual ? { ...actual, pasosNuevos: cambio(actual.pasosNuevos ?? null) } : actual))} />
+            )}
             {oficialMicroForm !== null && (
               <Switch label="Parte del cronograma oficial" value={oficialMicroForm}
                 onChange={(valor) => setFormMicro({ ...formMicro, oficial: valor })} />
@@ -1119,6 +1125,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   // Sin editar: un proyecto finalizado o quien solo consulta (también la
   // vista del equipo, tanda 7). El aviso de «finalizado» es solo del primero.
   const { soloLectura = false, vistaDelEquipo = false } = useStoreOpcional() ?? {};
+  const enTelefono = useEnTelefono();
   const finalizado = proyectoFinalizado(proyecto);
   const esLectura = finalizado || soloLectura;
   const palabraProducto = vistaDelEquipo ? 'producto' : 'entregable';
@@ -1367,6 +1374,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <button className="btn-ghost" onClick={() => onNavegar('insumos-entregables')}>Ir a lo que entregamos</button>
         </aside>
       )}
+      {/* En el teléfono, el equipo abre en lo suyo antes que en la etapa (23 dic). */}
+      {vistaDelEquipo && enTelefono && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
       {/* Lo primero del Resumen (22 dic): en qué etapa está, qué se entrega
           después y cuándo termina, en una sola región. Antes la etapa, el
           cliente y la fecha final iban en dos tarjetas seguidas. */}
@@ -1513,7 +1522,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
       <div className="ficha-columnas">
         <div className="ficha-col-main">
           {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
-          {vistaDelEquipo && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
           {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
           {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
           {!esFrente(proyecto) && <PlanEnFicha data={data} proyecto={proyecto} esLectura={esLectura || vistaDelEquipo} onNavegar={onNavegar} />}
@@ -1532,7 +1541,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             <PropuestaTecnicaFicha proyecto={proyecto} esLectura mutate={mutate} />
           )}
 
-          {!esFrente(proyecto) && datosFicha}
+          {!esFrente(proyecto) && !vistaDelEquipo && datosFicha}
           {/* Revisión estética 16 dic, punto 8: Equipo y funciones va bajo
               los datos; en la columna lateral dejaba un hueco grande aquí. */}
           {vistaDelEquipo && !esFrente(proyecto) && <EquipoDelProyecto data={data} proyecto={proyecto} />}

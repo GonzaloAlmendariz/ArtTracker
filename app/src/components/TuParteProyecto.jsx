@@ -1,19 +1,21 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, hoyISO } from '../lib/domain.js';
 import { espacioDe } from '../lib/que-te-toca.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
+import { useIrA } from '../app/ir-a.jsx';
+import TareaDelEquipo from './TareaDelEquipo.jsx';
 import { QuietAction, ViewRegion } from './ui.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { IconEntregable, IconEnCurso, IconEstadoPorVencer, IconPendiente } from '../lib/icons.js';
 import '../modules/puerto/hoy.css';
 import './tu-parte-proyecto.css';
 
-const TOPE = 5;
+const TOPE = 6;
 
 const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const unir = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 // La ruta de la pieza, relativa al proyecto (onNavegar ya la antepone).
-const relativa = (ruta) => ruta.replace(/^\/proyectos\/[^/]+\//, '').replace(/^plan-trabajo/, 'cronograma');
+const relativa = (ruta) => ruta.replace(/^\/proyectos\/[^/]+\//, '');
 
 export function funcionesDe(proyecto, personaId) {
   return RESPONSABILIDADES_PROYECTO
@@ -27,6 +29,9 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   const hoy = hoyISO();
   const personaId = usePersonaDelEquipo(data);
   const espacio = useMemo(() => (personaId ? espacioDe(data, personaId, hoy, { dias: 60 }) : null), [data, personaId, hoy]);
+  const [tarea, setTarea] = useState(null);
+  const [todo, setTodo] = useState(false);
+  const irA = useIrA();
   if (!espacio) return null;
   const productos = espacio.productos.filter((x) => x.proyectoId === proyecto.id);
   const actividades = espacio.cronograma.filter((a) => a.proyectoId === proyecto.id);
@@ -37,8 +42,8 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
       clave: x.id, nombre: x.nombre, detalle: null, ruta: x.ruta, texto: x.estado.texto, tono: x.estado.tono, Icono: IconEntregable,
       orden: `${x.estado.tono === 'revision' ? 2 : x.estado.atraso ? 0 : 1}${x.fecha ?? '9999'}`,
     })),
-    ...actividades.slice(0, TOPE).map((a) => ({
-      clave: a.clave, nombre: a.nombre, detalle: a.detalle, ruta: a.ruta, texto: conMayuscula(a.texto),
+    ...actividades.map((a) => ({
+      clave: a.clave, tarea: a.clave, nombre: a.nombre, detalle: a.detalle, ruta: a.ruta, texto: conMayuscula(a.texto),
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente', Icono: a.atraso ? IconEstadoPorVencer : a.enCurso ? IconEnCurso : IconPendiente,
       orden: `${a.atraso ? 0 : 1}${a.atraso || a.enCurso ? a.fin : a.inicio ?? a.fin}`,
     })),
@@ -46,8 +51,8 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   const funciones = funcionesDe(proyecto, personaId);
   return (
     <ViewRegion
-      eyebrow="Tu parte"
-      title={funciones.length ? unir(funciones) : 'Tus productos y actividades'}
+      eyebrow={funciones.length ? unir(funciones) : undefined}
+      title="Tu parte"
       meta={<span className="tnum">{productos.length} {productos.length === 1 ? 'producto' : 'productos'}, {actividades.length} {actividades.length === 1 ? 'actividad' : 'actividades'}</span>}
       className="ficha-resumen-card ficha-tu-parte"
       flush
@@ -56,9 +61,9 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
         <p className="hoy-vacio">Nada tuyo pendiente en este proyecto.</p>
       ) : (
         <ul className="hoy-grupo">
-          {filas.map(({ Icono, ...x }) => (
+          {(todo ? filas : filas.slice(0, TOPE)).map(({ Icono, ...x }) => (
             <li key={x.clave}>
-              <button type="button" className="hoy-fila" onClick={() => onNavegar?.(relativa(x.ruta))}>
+              <button type="button" className="hoy-fila" onClick={() => (x.tarea ? setTarea(x.tarea) : onNavegar?.(relativa(x.ruta)))}>
                 <Icono className="hoy-fila-icono" aria-hidden="true" />
                 <span className="hoy-fila-texto">
                   <strong>{x.nombre}</strong>
@@ -70,10 +75,9 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
           ))}
         </ul>
       )}
-      {actividades.length > TOPE && (
-        <QuietAction onClick={() => onNavegar?.('cronograma')}>
-          {actividades.length - TOPE} {actividades.length - TOPE === 1 ? 'actividad más' : 'actividades más'} en el cronograma
-        </QuietAction>
+      {tarea && <TareaDelEquipo clave={tarea} personaId={personaId} navegar={irA} onCerrar={() => setTarea(null)} />}
+      {filas.length > TOPE && (
+        <QuietAction onClick={() => setTodo((v) => !v)}>{todo ? 'Ver menos' : `Ver ${filas.length - TOPE} más`}</QuietAction>
       )}
     </ViewRegion>
   );

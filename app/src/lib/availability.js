@@ -55,7 +55,19 @@ export function normalizarDisponibilidadesSemanales(registros) {
     a.semana.localeCompare(b.semana) || a.responsableId.localeCompare(b.responsableId));
 }
 
-export function leerDisponibilidadSemanal(registros, responsableId, semana) {
+// Las horas de siempre de una persona (23 dic 2026): valen todas las semanas y
+// se guardan en ella solo si no son las 40. Una semana distinta es un registro.
+export function horasHabituales(responsables, responsableId) {
+  const valor = numeroFinito((Array.isArray(responsables) ? responsables : []).find((p) => p?.id === responsableId)?.horasSemana);
+  return valor === null ? HORAS_SEMANA_POR_DEFECTO : Math.min(HORAS_SEMANA_POR_DEFECTO, Math.max(0, valor));
+}
+
+// Lo que tiene una persona en una semana: su excepción o, si no hay, lo habitual.
+export const horasEnSemana = (data, responsableId, semana) => leerDisponibilidadSemanal(
+  data?.disponibilidades, responsableId, semana, horasHabituales(data?.responsables, responsableId),
+)?.horasDisponibles;
+
+export function leerDisponibilidadSemanal(registros, responsableId, semana, habituales = HORAS_SEMANA_POR_DEFECTO) {
   const id = texto(responsableId);
   const lunes = normalizarSemana(semana);
   if (!id || !lunes) return null;
@@ -65,7 +77,7 @@ export function leerDisponibilidadSemanal(registros, responsableId, semana) {
     ?? {
       responsableId: id,
       semana: lunes,
-      horasDisponibles: HORAS_SEMANA_POR_DEFECTO,
+      horasDisponibles: habituales,
       motivo: '',
       nota: '',
     };
@@ -75,6 +87,13 @@ export function horasADias(horas) {
   const valor = numeroFinito(horas);
   if (valor === null) return 0;
   return Math.max(0, valor) / HORAS_POR_DIA;
+}
+
+// Lo que se escribe en el campo de horas («37,5»), o null si no es de 0 a 40.
+export function leerHoras(escrito) {
+  const limpio = String(escrito ?? '').trim().replace(',', '.');
+  const valor = /^\d+(\.\d*)?$/.test(limpio) ? Number(limpio) : null;
+  return valor !== null && valor <= HORAS_SEMANA_POR_DEFECTO ? valor : null;
 }
 
 export function puedeAceptarDiasAdicionales({

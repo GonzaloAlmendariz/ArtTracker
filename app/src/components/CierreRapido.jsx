@@ -9,7 +9,7 @@ import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
 import { salirYAplicar } from '../lib/salida.js';
-import { IconActual, IconMas, IconMoverFecha, IconNoAplica, IconOtroDia } from '../lib/icons.js';
+import { IconActual, IconDeshacer, IconMas, IconMoverFecha, IconNoAplica, IconOtroDia } from '../lib/icons.js';
 import './cierre-rapido.css';
 
 // Cerrar de un toque (dic 2026, pedido del dueño: la app quedó atrás porque
@@ -52,6 +52,8 @@ export function useCierreRapido({ data, hoy }) {
         ? `Conformidad de "${item.titulo}" anotada${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`
         : accion === 'mover'
         ? `"${item.titulo}" pasó al ${fmtCorto(fecha)}`
+        : accion === 'devolver'
+          ? `"${item.titulo}" sigue abierta`
         : accion === 'no_aplica'
           ? `"${item.titulo}" ya no aplica`
           : `"${item.titulo}" ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
@@ -93,6 +95,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
         button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
         items={[
           ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día…', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
+          ...(item.avisada ? [{ label: 'Todavía falta', icon: <IconDeshacer aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'devolver' }) }] : []),
           { label: 'Mover fecha…', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
           ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', icon: <IconNoAplica aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
         ]}

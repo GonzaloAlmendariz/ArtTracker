@@ -1,0 +1,35 @@
+// La carga del equipo semana por semana, lista para dibujar (23 dic 2026): lo
+// que suma cada proyecto, cuánto pasa de la capacidad o queda libre y quién va
+// pasado de la suya. Lectura pura, sin React.
+const redondo = (n) => Math.round(n * 10) / 10;
+
+export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe }) {
+  const porId = new Map(proyectos.map((p) => [p.id, p]));
+  const sumaTotal = new Map();
+  const columnas = semanas.map((semana) => {
+    const porProyecto = new Map();
+    const pasados = [];
+    for (const persona of responsables) {
+      const celda = matriz.get(semana)?.get(persona.id);
+      if (!celda) continue;
+      if (celda.dias > capacidadDe(persona.id, semana)) pasados.push(persona);
+      for (const [id, dias] of celda.porProyecto) porProyecto.set(id, (porProyecto.get(id) ?? 0) + dias);
+    }
+    for (const [id, dias] of porProyecto) sumaTotal.set(id, (sumaTotal.get(id) ?? 0) + dias);
+    const total = redondo([...porProyecto.values()].reduce((n, d) => n + d, 0));
+    const cap = capacidad.get(semana);
+    const efectiva = cap?.efectiva ?? 0;
+    // La tolerancia del grupo decide si se marca; lo que sobra se cuenta entero.
+    const deMas = total > (cap?.umbral ?? efectiva) ? redondo(total - efectiva) : 0;
+    return { semana, total, capacidad: efectiva, deMas, libres: Math.max(0, redondo(efectiva - total)), pasados, porProyecto };
+  });
+  // El mismo orden en todas las semanas: el proyecto que más ocupa va abajo.
+  const orden = [...sumaTotal].sort((a, b) => b[1] - a[1]).map(([id]) => porId.get(id)).filter(Boolean);
+  return {
+    proyectos: orden,
+    tope: Math.max(1, ...columnas.map((c) => Math.max(c.total, c.capacidad))),
+    columnas: columnas.map(({ porProyecto, ...c }) => ({
+      ...c, partes: orden.filter((p) => porProyecto.get(p.id) > 0).map((p) => ({ proyecto: p, dias: redondo(porProyecto.get(p.id)) })),
+    })),
+  };
+}

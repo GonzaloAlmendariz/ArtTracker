@@ -12,6 +12,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useToast } from '@astryxdesign/core/Toast';
+import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
@@ -190,6 +191,11 @@ export default function Gantt({
   const [zoom, setZoom] = useState(ZOOM_INICIAL);
   const [ocultarHechas, setOcultarHechas] = useState(false);
   const [responsableFiltro, setResponsableFiltro] = useState('todos');
+  // En Fechas, el equipo abre en lo suyo (23 dic); «Todo el equipo» queda a un
+  // toque. Dentro de un proyecto se ve completo: ahí importa quién va antes.
+  const personaEquipo = usePersonaDelEquipo(data);
+  const abreEnLoSuyo = vistaDelEquipo && alcance === 'todos' && Boolean(personaEquipo);
+  useEffect(() => { if (abreEnLoSuyo) setResponsableFiltro(personaEquipo); }, [abreEnLoSuyo, personaEquipo]);
   const [soloFueraDeFecha, setSoloFueraDeFecha] = useState(false);
   const [mostrarRutaCritica, setMostrarRutaCritica] = useState(false);
   const [mostrarLineaBase, setMostrarLineaBase] = useState(true);
@@ -1665,7 +1671,9 @@ export default function Gantt({
       <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
         onChange={(event) => setResponsableFiltro(event.target.value)}>
         <option value="todos">Todo el equipo</option>
-        {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
+        {vistaDelEquipo && personaEquipo && <option value={personaEquipo}>Lo mío</option>}
+        {(data.responsables ?? []).filter((persona) => !vistaDelEquipo || persona.id !== personaEquipo)
+          .map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
       </select>
     </label>
   );
@@ -1688,7 +1696,9 @@ export default function Gantt({
           value={nivel}
           onChange={cambiarNivel}
           options={NIVELES
-            .map((id) => ({ id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
+            .map((id) => (vistaDelEquipo && id === 'macros'
+              ? { id, label: 'Actividades', title: 'Una fila por actividad, con sus pasos como marcas' }
+              : { id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
         />
 
         <span className="gantt-barra-sep" aria-hidden="true" />
@@ -1717,7 +1727,7 @@ export default function Gantt({
                       value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
                   )}
                   <Switch label={`Solo fuera de fecha (${actividadesFueraDeFecha})`}
-                    description="Macros y micros pendientes cuya fecha ya venció."
+                    description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
                     value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
                 </section>
                 <section aria-label="Qué se ve">

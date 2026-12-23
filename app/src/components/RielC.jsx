@@ -1,3 +1,4 @@
+import { estaDentroDe } from '../app/destinos.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import IconoProyecto from './IconoProyecto.jsx';
@@ -436,8 +437,7 @@ export default function RielC({
     // Plan y Gantt son el mismo lugar: Plan queda marcado en los dos modos.
     // Lo mismo con los lugares que viven dentro de otro (dueño, 12 dic):
     // Decisiones dentro de Bitácora; Esperas y Alertas dentro de Hoy.
-    const DENTRO_DE = { 'plan-trabajo': ['/cronograma'], bitacora: ['/gestion-area/decisiones'], hoy: ['/panorama/esperas', '/panorama/estado-alertas'], calendario: ['/calendario/cruces-agenda'] };
-    const tambien = (DENTRO_DE[s.sectionId] ?? []).some((ruta) => location.pathname.endsWith(ruta));
+    const tambien = estaDentroDe(s.sectionId, location.pathname);
     const Icono = s.Icon;
     const contenido = (
       <>

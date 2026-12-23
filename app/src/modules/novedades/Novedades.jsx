@@ -39,6 +39,7 @@ const ICONO = {
   pregunta: IconNovedadPregunta,
   recordatorio: IconRecordatorio,
   correo: IconNovedadCorreo,
+  terminada: IconActual,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };

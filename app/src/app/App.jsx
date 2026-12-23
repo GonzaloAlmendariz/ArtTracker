@@ -16,6 +16,7 @@ import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, se
 import { esPublicoEquipo, SECCIONES_DEL_EQUIPO } from './destinos.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
+import { tareaDelEquipo } from '../lib/que-te-toca.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -294,6 +295,8 @@ function ProyectosRoute() {
   const A = useAbrir();
   const C = useAbrirContextual();
   const location = useLocation();
+  const { data } = useStore();
+  const personaId = usePersonaDelEquipo(data);
   const sec = seccion ?? 'ficha';
   // Consumir un parámetro de un solo uso no debe perder el estado de la
   // navegación (de dónde se vino y qué señalar al llegar).
@@ -306,6 +309,12 @@ function ProyectosRoute() {
       return siguiente;
     }, { replace: true, state: estadoRef.current });
   }, [setSp]);
+  // Hacia el equipo, un enlace a una actividad propia (Novedades) abre la tarea
+  // en Mi día, no el cronograma. Conserva de dónde se vino.
+  const actividadPedida = esPublicoEquipo(data?.ajustes) && sec === 'plan-trabajo' ? sp.get('actividad') : null;
+  if (actividadPedida && tareaDelEquipo(data, personaId, actividadPedida)) {
+    return <Navigate to={`/equipo/tu-espacio?tarea=${encodeURIComponent(actividadPedida)}`} replace state={location.state} />;
+  }
   return (
     <Proyectos
       proyectoId={proyectoId ?? null}
@@ -341,7 +350,8 @@ function EquipoRoute() {
   const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
-  if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)}
+    tarea={sp.get('tarea')} onTarea={(clave) => cambiarParametro('tarea', clave)} />;
   // Tanda 7: las medidas de la prueba con el equipo.
   if (seccion === 'prueba') return <PruebaEquipo />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;

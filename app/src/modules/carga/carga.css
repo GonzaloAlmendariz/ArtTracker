@@ -146,3 +146,7 @@
 
 
 .carga-alcance { display: inline-flex; gap: var(--space-3); color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+
+/* Teléfono: el alcance ya se lee en las filas de personas; sin él los
+   controles quedan parejos, y el periodo tiene ancho para decirse entero. */
+@media (max-width: 767px) { .app-shell .carga-sem, .app-shell .view-bar-filters:has(> .carga-alcance) { display: none; } }

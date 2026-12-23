@@ -1,6 +1,7 @@
 // Cómo se ve una persona en el chat: su avatar de píxeles si dibujó uno; si
 // no, sus iniciales en un círculo.
 import { avatarValido, TAM_AVATAR, tramosDeAvatar } from '../../lib/avatar-pixeles.js';
+import { IconEquipo } from '../../lib/icons.js';
 import { iniciales } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -53,5 +54,6 @@ export function AvatarCanal({ canal, estado, cara, tamano = 'normal' }) {
       </span>
     );
   }
+  if (canal?.tipo === 'general') return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true"><IconEquipo /></span>;
   return <Avatar nombre={canal?.nombre ?? ''} clave={cara ?? claveDeCanal(canal, estado)} tamano={tamano} />;
 }

@@ -60,6 +60,7 @@
   .observaciones-editor textarea:focus-visible,
   .cierre-motivo textarea:focus-visible,
   .gantt-creador-input:focus-visible,
+  .editor-pasos-texto:focus-visible,
   .acts-edicion .input:focus-visible,
   .acts-edicion-espera input:focus-visible,
   .llegada-ronda-hora input:focus-visible { outline: 0 !important; }

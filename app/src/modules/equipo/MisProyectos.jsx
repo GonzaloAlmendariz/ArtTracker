@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { misProyectos } from '../../lib/que-te-toca.js';
@@ -6,11 +6,13 @@ import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { IconEntregable, IconEnCurso, IconEstadoPorVencer } from '../../lib/icons.js';
+import TareaDelEquipo from '../../components/TareaDelEquipo.jsx';
 import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 import './mis-proyectos.css';
 
+const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const rutaFicha = (id) => `/proyectos/${encodeURIComponent(id)}/ficha`;
 
 // Mis proyectos (vistas por rol, 16 dic, E2): en la vista del equipo, los
@@ -22,6 +24,7 @@ export default function MisProyectos({ navegar }) {
   const hoy = hoyISO();
   const personaId = usePersonaDelEquipo(data);
   const { mios, otros } = useMemo(() => misProyectos(data, personaId, hoy), [data, personaId, hoy]);
+  const [tarea, setTarea] = useState(null);
   const otrosProductos = otros.reduce((n, g) => n + g.productos.length, 0);
 
   return (
@@ -30,6 +33,7 @@ export default function MisProyectos({ navegar }) {
         title="Mis proyectos"
         meta={<Cifras items={[{ valor: mios.length, etiqueta: mios.length === 1 ? 'proyecto' : 'proyectos' }]} />}
       />
+      {tarea && <TareaDelEquipo clave={tarea} personaId={personaId} navegar={navegar} onCerrar={() => setTarea(null)} />}
       <div className="page-frame-body es-workbench">
         <div className="mis-proyectos">
           {mios.length === 0 ? (
@@ -58,12 +62,12 @@ export default function MisProyectos({ navegar }) {
                       )}
                       {g.actividad && (
                         <li>
-                          <button type="button" className="hoy-fila" onClick={() => navegar?.(g.actividad.ruta)}>
+                          <button type="button" className="hoy-fila" onClick={() => setTarea(g.actividad.clave)}>
                             {g.actividad.atraso
                               ? <IconEstadoPorVencer className="hoy-fila-icono" aria-hidden="true" />
                               : <IconEnCurso className="hoy-fila-icono" aria-hidden="true" />}
                             <span className="hoy-fila-texto"><span className="micro-label">Tu próxima actividad</span><strong>{g.actividad.nombre}</strong></span>
-                            <MarcaEstado tono={g.actividad.atraso ? 'por-vencer' : 'pendiente'} className="hoy-fila-plazo">{g.actividad.texto}</MarcaEstado>
+                            <MarcaEstado tono={g.actividad.atraso ? 'por-vencer' : 'pendiente'} className="hoy-fila-plazo">{conMayuscula(g.actividad.texto)}</MarcaEstado>
                           </button>
                         </li>
                       )}

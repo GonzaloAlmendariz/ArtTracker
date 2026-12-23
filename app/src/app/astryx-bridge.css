@@ -314,7 +314,7 @@
 /* Lo mismo para los botones ghost con texto que conviven con botones con
  * caja (dic 2026): «Reporte al cliente» y «Revisar la lista» junto a
  * «Anotar entregables», «Nuevo entregable», «Anterior / Siguiente». */
-.app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
+.app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost,
 .app-main .astryx-button.ghost.con-cuerpo,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
   border: 1px solid transparent;
@@ -323,7 +323,7 @@
   box-shadow: none;
   font-weight: var(--control-weight);
 }
-.app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost:hover,
+.app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost:hover,
 .app-main .astryx-button.ghost.con-cuerpo:hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
 .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu) {
@@ -356,7 +356,7 @@
  * md 36; «Editar datos» o «Fijar», 32). En pantallas táctiles manda la regla
  * de 36 / 44 px de cada tamaño. */
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .app-main :is(.lo-que-entregamos-acciones, .version-botones, .equipo-availability-period, .reporte-proyectos-acciones) > .astryx-button.ghost,
+  .app-main :is(.lo-que-entregamos-acciones, .version-botones, .reporte-proyectos-acciones) > .astryx-button.ghost,
   .app-main .astryx-button.ghost.con-cuerpo,
   .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .gantt-ribbon-mark, .pipeline-card-menu),
   /* Y los secundarios y primarios chicos con texto («Dar visto bueno» y

@@ -322,7 +322,9 @@ const marcasDeActividad = (limpia, original) => {
   // Instrucciones (18 dic): la nota de la actividad dice qué se espera y dónde
   // se entrega; el equipo la lee junto a sus pasos.
   const conNota = typeof original?.nota === 'string' && original.nota.trim() ? { ...conPasos, nota: original.nota } : conPasos;
-  const conMarca = marcaNoAplica(conNota, original);
+  // «Terminé» (23 dic): quien lo avisó lo ve en revisión hasta que se cierre.
+  const conAviso = original?.avisoListo?.por ? { ...conNota, avisoListo: { por: original.avisoListo.por, en: original.avisoListo.en } } : conNota;
+  const conMarca = marcaNoAplica(conAviso, original);
   return esperaActiva(original)
     ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
     : conMarca;

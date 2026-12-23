@@ -6,6 +6,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
 import { apilar, destacarDeRuta, etiquetaDeRuta, guardarPila, leerPila, lugarDeRuta, pilaAlLlegar } from '../lib/retorno.js';
+import { esPublicoEquipo, NOMBRE_PARA_EL_EQUIPO } from './destinos.js';
 import { IconCerrar, IconVolver } from '../lib/icons.js';
 import './volver-a.css';
 
@@ -59,7 +60,7 @@ export function useIrA() {
     const destacar = pedido ?? destacarDeRuta(ruta, nombre);
     const origen = `${location.pathname}${location.search}`;
     if (lugarDeRuta(origen) !== lugarDeRuta(ruta)) {
-      fijarPila(apilar(pila, { origen, etiqueta: etiquetaDeRuta(origen, data?.proyectos ?? []), scroll: capturarScroll(), destino: ruta }));
+      fijarPila(apilar(pila, { origen, etiqueta: etiquetaDeRuta(origen, data?.proyectos ?? [], esPublicoEquipo(data?.ajustes) ? NOMBRE_PARA_EL_EQUIPO : undefined), scroll: capturarScroll(), destino: ruta }));
     }
     navigate(ruta, { state: { salto: true, ...(destacar ? { destacar } : {}) } });
   }, [data?.proyectos, location.pathname, location.search, navigate]);

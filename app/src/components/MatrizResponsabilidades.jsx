@@ -1,24 +1,23 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL, ROL_LABEL } from '../lib/domain.js';
+import { RESPONSABILIDAD_LABEL, ROL_LABEL } from '../lib/domain.js';
 import { IconAbrir, IconParticipantes } from '../lib/icons.js';
+import { useStoreOpcional } from '../lib/store.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
+import { Avatar } from './ui.jsx';
 import './matriz-responsabilidades.css';
 
-// Una sigla por cada función del proyecto; la leyenda se arma con la misma
-// lista para que ninguna quede sin explicar.
-const SIGLA = { coordina: 'CO', ejecuta: 'EJ', campo: 'CA', cuali: 'CU', informa: 'IN', recopilador: 'RE', procesamiento: 'PR' };
-const ESTADO = {
-  concentrada: 'Concentración alta', vigilada: 'Muchas funciones', distribuida: 'Funciones repartidas',
-};
+// Solo se avisa cuando alguien concentra demasiado: repartido es lo normal.
+const ESTADO = { concentrada: 'Demasiadas funciones', vigilada: 'Muchas funciones' };
 
 // «0 coordinaciones, 1 función» (17 dic): el cero no informa; solo se nombra
 // lo que hay.
 const detalleEstado = (fila) => [
   fila.coordinaciones > 0 && `${fila.coordinaciones} ${fila.coordinaciones === 1 ? 'coordinación' : 'coordinaciones'}`,
-  `${fila.funciones} ${fila.funciones === 1 ? 'función' : 'funciones'}`,
+  fila.funciones > fila.coordinaciones && `${fila.funciones} ${fila.funciones === 1 ? 'función' : 'funciones'}`,
 ].filter(Boolean).join(', ');
 
 export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrarResumen = true }) {
+  const responsables = useStoreOpcional()?.data?.responsables ?? [];
   const overflowHintId = useId();
   const scrollRef = useRef(null);
   const [hasOverflow, setHasOverflow] = useState(false);
@@ -73,7 +72,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
           <thead><tr>
             <th>Integrante</th>
             {matriz.proyectos.map((proyecto) => <th key={proyecto.id}><ProyectoIdentidad proyecto={proyecto} size="compacto" secundario={proyecto.codigo ?? 'S/C'} /></th>)}
-            <th>Estado</th>
+            <th>En total</th>
           </tr></thead>
           <tbody>
             {/* Sin funciones todavía: cada columna lleva a asignarlas en su
@@ -94,17 +93,16 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
             )}
             {matriz.filas.map((fila) => (
               <tr data-estado={fila.estado} key={fila.responsableId}>
-                <th scope="row"><div className="matriz-integrante"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}, {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></div></th>
+                <th scope="row"><div className="matriz-integrante"><Avatar resp={responsables.find((r) => r.id === fila.responsableId) ?? { id: fila.responsableId, nombre: fila.nombre, rol: fila.rol, iniciales: fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('') }} title="" /><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}, {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></div></th>
                 {matriz.proyectos.map((proyecto) => {
                   const celda = fila.celdas.get(proyecto.id);
                   return <td key={proyecto.id}>
                     {celda ? <button type="button" data-tipo={celda.tipo} onClick={() => abrirProyecto(proyecto.id)} aria-label={`Abrir ${proyecto.nombre}; ${fila.nombre}: ${celda.tipo === 'historica' ? 'participó sin función asignada' : celda.funciones.map((funcion) => RESPONSABILIDAD_LABEL[funcion] ?? funcion).join(', ')}`}>
-                      {celda.tipo === 'historica' ? <span className="matriz-historica"><IconParticipantes aria-hidden="true" />Histórico</span> : celda.funciones.map((funcion) => <span title={RESPONSABILIDAD_LABEL[funcion] ?? funcion} key={funcion}>{SIGLA[funcion] ?? funcion.slice(0, 2).toUpperCase()}</span>)}
-                      <IconAbrir className="matriz-abrir" aria-hidden="true" />
-                    </button> : <span className="matriz-vacia" aria-hidden="true">—</span>}
+                      {celda.tipo === 'historica' ? <span className="matriz-historica"><IconParticipantes aria-hidden="true" />Histórico</span> : celda.funciones.map((funcion) => <span key={funcion}>{RESPONSABILIDAD_LABEL[funcion] ?? funcion}</span>)}
+                      </button> : <span className="matriz-vacia" aria-hidden="true">—</span>}
                   </td>;
                 })}
-                <td><span className="matriz-estado"><i aria-hidden="true" /><strong>{ESTADO[fila.estado]}</strong><small className="tnum">{detalleEstado(fila)}</small></span></td>
+                <td><span className="matriz-estado">{ESTADO[fila.estado] && <strong>{ESTADO[fila.estado]}</strong>}<small className="tnum">{detalleEstado(fila)}</small></span></td>
               </tr>
             ))}
           </tbody>
@@ -142,11 +140,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
           );
         })}
       </ul>
-      <footer className="matriz-leyenda">
-        {RESPONSABILIDADES_PROYECTO.map((funcion) => <span key={funcion}><b>{SIGLA[funcion]}</b> {RESPONSABILIDAD_LABEL[funcion]}</span>)}
-        <span className="is-historica"><IconParticipantes aria-hidden="true" /> Histórico: participó en el proyecto, sin función asignada</span>
-        <strong id={overflowHintId}>{hasOverflow ? 'Usa ← → o desplázate horizontalmente para ver todos los proyectos.' : 'Selecciona una celda para abrir la ficha y ajustar sus funciones.'}</strong>
-      </footer>
+      {hasOverflow && <p id={overflowHintId} className="sr-only">Usa las flechas izquierda y derecha para ver todos los proyectos.</p>}
     </div>
   );
 }
