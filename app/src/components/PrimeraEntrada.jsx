@@ -11,11 +11,11 @@ export const CLAVE_PRIMERA_ENTRADA = 'arttracker.primera-entrada.v1';
 export const PASOS_PRIMERA_ENTRADA = Object.freeze([
   {
     titulo: 'Este es tu día',
-    texto: 'Arriba, tu reporte del día. Debajo, tus actividades y productos en una sola lista: primero lo atrasado, luego lo de hoy y lo que viene.',
+    texto: 'Tus actividades y productos en una sola lista, por fecha. Toca una actividad para leer sus instrucciones, marcar los pasos o pedir apoyo.',
   },
   {
     titulo: 'Cómo enviar una versión',
-    texto: 'Abre el producto desde la lista, elige el archivo de su carpeta y envíalo con una nota. Coordinación recibe el aviso.',
+    texto: 'Pulsa "Entregar", sube los archivos y describe qué contienen. Coordinación recibe el aviso.',
   },
   {
     titulo: 'Dónde ver las observaciones',

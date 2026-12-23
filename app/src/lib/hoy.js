@@ -7,6 +7,7 @@ import { bandejaRevision, cicloDe, diaEnFrase } from './revision.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
+import { actividadAvisada } from './que-te-toca.js';
 import { esperandoConformidad } from './operaciones/consultas.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -205,9 +206,12 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       if (fin < hoy) grupo = 'atrasado';
       else if (kind === 'micro' && inicio <= hoy && hoy <= fin) grupo = 'hoy';
       else if (kind === 'micro' && inicio <= limite) grupo = 'semana';
+      // Quien la hizo ya avisó que terminó: es de hoy, para cerrarla.
+      const avisada = actividadAvisada(a);
+      if (avisada) grupo = 'hoy';
       if (!grupo) continue;
       if (kind === 'micro' && a.macroId && grupo !== 'semana') yaALaVista.add(`macro:${a.macroId}`);
-      const dias = fin < hoy ? diffDays(fin, hoy) : 0;
+      const dias = fin < hoy && !avisada ? diffDays(fin, hoy) : 0;
       const madre = kind === 'micro' ? macros.get(a.macroId) : null;
       poner(grupo, {
         clave: `${kind}:${a.id}`, tipo: 'actividad', proyectoId: a.proyectoId,
@@ -215,11 +219,12 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
         // sueltos eran vocabulario interno en la línea de lectura (18 dic).
         titulo: a.nombre, detalle: madre ? madre.nombre : null,
         fecha: grupo === 'semana' ? inicio : fin,
-        aviso: dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
-        avisoCorto: dias ? haceDias(dias) : null,
-        tono: dias ? 'vencido' : null,
+        aviso: avisada ? 'Por cerrar' : dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
+        avisoCorto: avisada ? 'Por cerrar' : dias ? haceDias(dias) : null,
+        tono: avisada ? 'revision' : dias ? 'vencido' : null,
+        avisada,
         lote: { tipo: kind, id: a.id, inicio: a.inicio ?? null, entregablesPendientes: bloqueoFinalizacionActividad(data, kind, a.id).pendientes.length },
-        responsableIds: lista(a.responsableIds).length ? a.responsableIds : [a.responsableId].filter(Boolean),
+        responsableIds: avisada ? [a.avisoListo.por] : lista(a.responsableIds).length ? a.responsableIds : [a.responsableId].filter(Boolean),
         ruta: `/proyectos/${encodeURIComponent(a.proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${kind}:${a.id}`)}`,
       });
     }
@@ -289,6 +294,7 @@ export function entregablesQueSeCierran(items = []) {
 export function pedidosRapidos(item, accion = 'hecha', fecha = null) {
   const l = item?.lote;
   if (!l) return [];
+  if (accion === 'devolver') return [{ op: 'equipo.retirar_aviso', args: { tipo: l.tipo, id: l.id } }];
   if (accion === 'hecha' && l.tipo !== 'entregable' && item.grupo !== 'atrasado') {
     return [{ op: 'actividad.marcar_hecha', args: { tipo: l.tipo, id: l.id } }];
   }

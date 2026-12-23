@@ -71,6 +71,10 @@
    leía una letra por renglón en el iPad. El nombre toma la columna ancha. */
 .hoy-fila.trabajo-sin-productos-fila { grid-template-columns: minmax(0, 1fr); }
 
+/* Los pasos marcados de una actividad, junto a su nombre (23 dic). */
+.mi-dia-pasos { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.mi-dia-pasos > svg { width: var(--icon-micro); height: var(--icon-micro); }
+
 /* Un producto propio lleva «Entregar» al final de su fila (21 dic). */
 .mi-dia-fila-entregar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .mi-dia ul:has(> .mi-dia-fila-entregar) > li > .hoy-fila { padding-right: var(--space-3); }

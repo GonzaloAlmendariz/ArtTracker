@@ -1755,8 +1755,9 @@ export const moverMicroAMacro = (pid, microId, macroDestinoId, antesDeId = null)
   return { ...d, macros, micros: [...resto.slice(0, indice), movida, ...resto.slice(indice)] };
 };
 
-export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, espera, momento }) => (d) => {
+export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, espera, momento, pasos = null }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !microValida({ fecha, dias })) return d;
+  const pasosNuevos = pasosDesdeTextos(pasos).slice(0, MAX_PASOS);
   const id = uid('mi');
   const propiaClave = claveActividadCronograma('micro', id);
   const responsables = patchResponsablesActividad(d, { responsableId, ...(responsableIds ? { responsableIds } : {}) });
@@ -1782,12 +1783,14 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
       ...origenSeguro(origen),
       ...esperaSegura(espera),
       ...momentoSeguro(momento),
+      // Opcionales: sin pasos, a quien la hace no se le pide marcar nada.
+      ...(pasosNuevos.length ? { pasos: pasosNuevos } : {}),
     }],
   };
 };
 // Serie de entregas (reportes semanales), en un solo cambio: una micro de un
 // día por fecha dentro de la macro y, si se pide, un entregable por micro.
-export const crearSerieDeEntregas = ({ proyectoId, macroId, nombre, fechas, responsableIds = [], conEntregable = true, semanal = true }) => (d) => {
+export const crearSerieDeEntregas = ({ proyectoId, macroId, nombre, fechas, responsableIds = [], conEntregable = true, semanal = true, pasos = null }) => (d) => {
   const macro = d.macros.find((item) => item.id === macroId && item.proyectoId === proyectoId);
   const base = String(nombre ?? '').trim();
   const lista = [...new Set(Array.isArray(fechas) ? fechas : [])].filter(fechaIsoValida).sort().slice(0, MAX_ENTREGAS_SERIE);
@@ -1795,7 +1798,7 @@ export const crearSerieDeEntregas = ({ proyectoId, macroId, nombre, fechas, resp
   let siguiente = d;
   lista.forEach((fecha, i) => {
     const antes = siguiente;
-    siguiente = addMicro({ proyectoId, macroId, nombre: nombreDeEntrega(base, i + 1, semanal), fecha, dias: 1, responsableIds })(siguiente);
+    siguiente = addMicro({ proyectoId, macroId, nombre: nombreDeEntrega(base, i + 1, semanal), fecha, dias: 1, responsableIds, pasos })(siguiente);
     if (siguiente === antes || !conEntregable) return;
     const micro = siguiente.micros.at(-1);
     siguiente = addEntregable(proyectoId, { nombre: micro.nombre, microId: micro.id, responsableIds })(siguiente);
@@ -1923,11 +1926,24 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   }, coleccion, id);
 };
 
+// «Terminé» de quien la hace: { por, en }. La actividad sigue abierta hasta
+// que coordinación la cierre; null retira el aviso.
+export const avisarActividadLista = ({ kind, id, aviso }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || actual.estado === 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
+  if (!aviso) {
+    const { avisoListo: _retirado, ...resto } = actual;
+    return { ...d, [coleccion]: d[coleccion].map((item) => (item.id === id ? resto : item)) };
+  }
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { avisoListo: { por: aviso.por, en: aviso.en } }) };
+};
+
 export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || actual.estado !== 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
-  return conHistorialYMacro(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
+  return conHistorialYMacro(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null, avisoListo: undefined }) }, coleccion, id);
 };
 
 export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
@@ -2558,6 +2574,12 @@ export const editarPaso = ({ kind, id, pasoId, texto }) => (d) => {
   return limpio ? conPasos(d, kind, id, (pasos) => pasos.map((paso) => (paso.id === pasoId ? { ...paso, texto: limpio } : paso))) : d;
 };
 export const quitarPaso = ({ kind, id, pasoId }) => (d) => conPasos(d, kind, id, (pasos) => pasos.filter((paso) => paso.id !== pasoId));
+// El orden completo, tras arrastrar un paso: los que no se nombran quedan al
+// final, para no perder uno agregado mientras tanto.
+export const ordenarPasos = ({ kind, id, orden }) => (d) => conPasos(d, kind, id, (pasos) => [
+  ...orden.map((pasoId) => pasos.find((paso) => paso.id === pasoId)).filter(Boolean),
+  ...pasos.filter((paso) => !orden.includes(paso.id)),
+]);
 export const moverPaso = ({ kind, id, pasoId, hacia }) => (d) => conPasos(d, kind, id, (pasos) => {
   const i = pasos.findIndex((paso) => paso.id === pasoId);
   const j = i + (hacia === 'arriba' ? -1 : 1);

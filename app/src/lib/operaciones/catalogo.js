@@ -1442,6 +1442,45 @@ const definiciones = [
     },
     resumen: (a, d) => `Pedir mover "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}`,
   },
+  // Mi día (23 dic): la persona marca sus pasos y avisa que terminó. Cerrar la
+  // actividad es de coordinación.
+  {
+    nombre: 'equipo.marcar_paso',
+    grupo: 'plan',
+    titulo: 'Marcar un paso de tu actividad',
+    descripcion: 'Quien tiene a cargo la actividad marca o desmarca uno de sus pasos.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID, hecho: { type: 'boolean', default: true } }, ['tipo', 'id', 'pasoId']),
+    construir: (a, d, ctx) => CATALOGO['actividad.marcar_paso'].construir(a, d, ctx),
+    resumen: (a, d) => CATALOGO['actividad.marcar_paso'].resumen(a, d),
+  },
+  {
+    nombre: 'equipo.avisar_terminada',
+    grupo: 'plan',
+    titulo: 'Avisar que terminaste una actividad',
+    descripcion: 'Quien tiene a cargo la actividad avisa que la terminó. No la cierra: coordinación recibe la novedad y la da por hecha.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d, ctx) => {
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién la terminó', 'no_permitida');
+      if (actividad(d, a.tipo, a.id).estado === 'hecha') falla('La actividad ya está hecha', 'conflicto');
+      return mut.avisarActividadLista({ kind: a.tipo, id: a.id, aviso: { por: personaId, en: ctx.ahora } });
+    },
+    resumen: (a, d) => `Avisar que "${nombreDe(actividad(d, a.tipo, a.id))}" está terminada`,
+  },
+  {
+    nombre: 'equipo.retirar_aviso',
+    grupo: 'plan',
+    titulo: 'Retirar el aviso de actividad terminada',
+    descripcion: 'La actividad vuelve a estar en manos de quien la hace.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d) => {
+      if (!actividad(d, a.tipo, a.id).avisoListo) falla('No hay un aviso que retirar', 'conflicto');
+      return mut.avisarActividadLista({ kind: a.tipo, id: a.id, aviso: null });
+    },
+    resumen: (a, d) => `Volver a abrir "${nombreDe(actividad(d, a.tipo, a.id))}" para quien la hace`,
+  },
   // ── Versión 2, tanda 12: pregunta semanal y reporte diario en la app ─────
   {
     nombre: 'equipo.responder_semana',

@@ -397,10 +397,10 @@ function SeccionPlantillas({ data, espacio, guardar, mutate }) {
             if (plantilla !== reporteCliente.plantilla) guardar({ reporteCliente: { ...reporteCliente, plantilla } });
           }} />
       </Grupo>
-      <Grupo titulo="Pasos tipo">
+      <Grupo titulo="Listas de pasos">
         {pasosTipo.length
           ? pasosTipo.map((tipo) => <PasoTipo key={tipo.id} tipo={tipo} mutate={mutate} />)
-          : <span className="espacio-vacio">Se crean desde los pasos de una tarea, con "Guardar como pasos tipo".</span>}
+          : <span className="espacio-vacio">Se crean desde los pasos de una tarea, con "Guardar lista".</span>}
       </Grupo>
     </>
   );
@@ -418,7 +418,7 @@ const SECCIONES = [
   { id: 'revision', titulo: 'Revisión', Icono: IconSecRevisiones, Cuerpo: SeccionRevision,
     resumen: () => 'Pautas y observaciones' },
   { id: 'plantillas', titulo: 'Plantillas', Icono: IconDescripcion, Cuerpo: SeccionPlantillas,
-    resumen: () => 'Reporte y pasos tipo' },
+    resumen: () => 'Reporte y listas de pasos' },
 ];
 
 export default function AjustesEspacio({ data, mutate, onCerrar, seccionInicial = 'equipo' }) {

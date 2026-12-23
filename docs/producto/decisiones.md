@@ -169,6 +169,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 | Decisión | Fecha | Sus palabras |
 | --- | --- | --- |
+| Las macros y micros las cierra coordinación: con su visto bueno y al indicar que se envió, se cierran el paso y la macro. Para quien lo hizo, su parte termina con el visto bueno. En lo que no lleva producto, avisa que terminó y coordinación lo cierra | 23 dic 2026 | «yo soy quien cierra las macros y las micros, entonces si yo doy el visto bueno a algo e indico que se ha enviado, eso se cierra. Pero para el practicante, él ya acabó su responsabilidad enviando la última versión y yo dándole el visto bueno» |
+| Los pasos de una micro son opcionales y se pueden poner al crearla: si los lleva, quien la hace los marca, quedan guardados y luego entrega; si no los lleva, no se le piden | 23 dic 2026 | «que este selector de pasos sea opcional […] si indico dentro de la creación de la micro que no necesita pasos, simplemente no los necesita y no se los pide» |
 | C9. Sin correo de resumen diario: cada persona ve sus pendientes y novedades al entrar a la app (Hoy › Novedades, con el número sin leer en el riel). El envío queda en el código, apagado y sin nada en pantalla | 15 dic 2026 | «basta con que la persona se registre y entre a su cuenta de esta app y ahí va a ver todo lo pendiente, ¿no? O sea, no hace falta que se lo enviemos a su correo electrónico» |
 | L1. Esc en un formulario corto con algo escrito pregunta «¿Descartar lo escrito?» antes de cerrar (tanda 6) | 15 dic 2026 | «1. a» |
 | L2. Fecha y hora con selector propio en todas partes, adaptado al tamaño de la pantalla (tanda 6) | 15 dic 2026 | «2. si, en todas aprtes y adaptado a las dimensiones de la pantalla» |
