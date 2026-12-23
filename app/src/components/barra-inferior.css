@@ -646,8 +646,6 @@
   .app-shell .hoy-agenda > .btn-quiet { margin-inline: var(--space-2); }
   /* Funciones: la ayuda quedaba en una columna angosta de cinco líneas junto
      al resumen; en el teléfono el resumen baja debajo, alineado a la izquierda. */
-  .app-shell .asignaciones-head { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .app-shell .asignaciones-resumen { justify-self: start; padding-left: 0; border-left: 0; }
   /* Reporte del día: «Proyectos activos» se partía en dos líneas. */
   .app-shell .reunion-proyectos-head { flex-wrap: wrap; row-gap: var(--space-1); }
   .app-shell .reunion-proyectos-head .micro-label { white-space: nowrap; }

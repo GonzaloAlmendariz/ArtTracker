@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import {
-  RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, asignacionesDe, hoyISO,
+  RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, asignacionesDe, contar, hoyISO,
 } from '../lib/domain.js';
 import * as mut from '../lib/mutators.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
@@ -93,18 +93,14 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     <>
     <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': colorPintado(proyecto.color) }}>
       <header className="asignaciones-head">
-        <div>
-          {/* Dos piezas sin punto (dueño, 3 oct). */}
-          <p className="asignaciones-ayuda"><span>Quién o qué herramienta cubre cada función</span><span>Solo se cambia aquí</span></p>
-        </div>
         <div className="asignaciones-resumen" title={`${rolesCubiertos} funciones con responsables`}>
           {/* Sin nadie asignado, el grupo vacío pintaba un «—» suelto. */}
           {personasAsignadas.length > 0 && <span className="asignaciones-stack">
             <PeopleGroup people={personasAsignadas} limit={4} />
           </span>}
-          <span><strong className="tnum">{personasAsignadas.length}</strong> personas</span>
-          {recursosAsignados.length > 0 && <span><strong className="tnum">{recursosAsignados.length}</strong> recursos</span>}
-          <span><strong className="tnum">{rolesCubiertos}</strong> funciones</span>
+          <span><strong className="tnum">{personasAsignadas.length}</strong> {personasAsignadas.length === 1 ? 'persona' : 'personas'}</span>
+          {recursosAsignados.length > 0 && <span><strong className="tnum">{recursosAsignados.length}</strong> {recursosAsignados.length === 1 ? 'herramienta' : 'herramientas'}</span>}
+          <span><strong className="tnum">{rolesCubiertos}</strong> de {RESPONSABILIDADES_PROYECTO.length} funciones</span>
         </div>
         {lectura && (
           <aside className="asignaciones-readonly" role="status">
@@ -124,10 +120,8 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
               <span className="asignacion-rol">
                 <i aria-hidden="true" />
                 <span><strong>{RESPONSABILIDAD_LABEL[responsabilidad]}</strong><small>{DETALLE[responsabilidad]}</small></span>
-                {/* Con cero lo dice «Sin responsable» debajo (17 dic): el 0 ámbar repetía el aviso. */}
-                {delRol.length > 0 && <b className="asignacion-coverage tnum" title={`${delRol.length} asignaciones en esta función`}>{delRol.length}</b>}
               </span>
-              <span className="asignacion-personas">
+              <div className="asignacion-personas">
                 {delRol.map((a, index) => {
                   const persona = data.responsables.find((r) => r.id === a.responsableId);
                   const recurso = !a.responsableId ? recursoLimpio(a.recurso) : '';
@@ -141,18 +135,17 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                       onClick={() => quitar(a)} />}
                   </span>;
                 })}
-                {/* Al editar, «Asignar persona…» justo debajo ya dice que falta
+                {/* Al editar, «Asignar» justo al lado ya dice que falta
                     alguien (18 dic): el aviso ámbar se repetía en cada función
                     vacía. En lectura, sin ese control, sí se dice. */}
                 {delRol.length === 0 && lectura && <span className="asignacion-vacia">Sin responsable</span>}
-              </span>
-              {!lectura && <div className="asignacion-add-group">
+              {!lectura && <>
                 <label className="asignacion-add">
                   <IconAgregar aria-hidden="true" />
                   <span className="sr-only">Asignar persona a {RESPONSABILIDAD_LABEL[responsabilidad]}</span>
                   <select value="" onChange={(e) => agregar(responsabilidad, e.target.value)} disabled={disponibles.length === 0}
                     aria-label={`Asignar persona a ${RESPONSABILIDAD_LABEL[responsabilidad]}`}>
-                    <option value="">{disponibles.length ? 'Asignar persona…' : 'Sin personas disponibles'}</option>
+                    <option value="">{disponibles.length ? 'Asignar' : 'Sin personas disponibles'}</option>
                     {disponibles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                   </select>
                 </label>
@@ -167,7 +160,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                     id={`recurso-${proyecto.id}-${responsabilidad}`}
                     value={recursos[responsabilidad]}
                     maxLength={120}
-                    placeholder={responsabilidad === 'recopilador' ? 'Ej. herramienta de recolección' : 'Ej. plataforma de seguimiento'}
+                    placeholder="Herramienta"
                     onChange={(event) => setRecursos((actual) => ({ ...actual, [responsabilidad]: event.target.value }))}
                   />
                   <button type="submit" disabled={!recursoLimpio(recursos[responsabilidad])}
@@ -176,7 +169,8 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                     <IconAgregar aria-hidden="true" />
                   </button>
                 </form>}
-              </div>}
+              </>}
+              </div>
             </div>
           );
         })}
@@ -190,7 +184,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         <span>{lectura
           ? 'Asignaciones en solo lectura mientras el proyecto esté finalizado'
           : hayCambios
-          ? `${cambios.agregadas.length} nuevas y ${cambios.retiradas.length} retiradas, revisa antes de guardar`
+          ? [cambios.agregadas.length > 0 && contar(cambios.agregadas.length, 'nueva', 'nuevas'), cambios.retiradas.length > 0 && contar(cambios.retiradas.length, 'retirada', 'retiradas')].filter(Boolean).join(', ')
             : `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}, puedes cambiarlas`}</span>
         {!lectura && hayCambios && <div className="asignaciones-actions">
           <Button label="Descartar cambios" variant="ghost" onClick={() => setBorrador(actuales)} />
@@ -213,7 +207,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         ]}
         note="Los cambios se verán en el calendario y en Equipo, y quedarán registrados en la bitácora."
       >
-        Las personas que quites de una función seguirán figurando en el historial del proyecto.
+        Quien quites de una función sigue en el historial del proyecto.
       </ConfirmActionDialog>
     )}
     </>

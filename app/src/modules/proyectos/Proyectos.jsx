@@ -108,6 +108,9 @@ import FechasClaveFicha from './FechasClaveFicha.jsx';
 import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
 import { moduloActivo } from '../../lib/modulos.js';
 import DatosProyectoFicha from './DatosProyectoFicha.jsx';
+import { conDia, deIso } from '../../lib/notas-plan/dias.js';
+import PlanEnFicha from './PlanEnFicha.jsx';
+import { Destacado } from '../../components/Piezas.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
 import TuParteProyecto, { EquipoDelProyecto } from '../../components/TuParteProyecto.jsx';
 import { MarcaEstado, TONO_ENTREGABLE } from '../../components/Estado.jsx';
@@ -1133,20 +1136,11 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const personas = new Set(asignaciones.map((item) => item.responsableId)).size;
   const funcionesCubiertas = new Set(asignaciones.map((item) => item.responsabilidad).filter(Boolean));
   const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
-  const macros = macrosDe(data, proyecto.id);
-  const micros = microsDe(data, proyecto.id);
   const hoy = hoyISO();
-  const actividadesAbiertas = [
-    ...macros.map((m) => ({ id: m.id, nombre: m.nombre, fecha: m.fin ?? m.inicio, estado: m.estado, tipo: 'Macro' })),
-    // La micro lleva el nombre de su macro: «Borrador» solo no dice de qué.
-    ...micros.map((mi) => ({ id: mi.id, nombre: mi.nombre, fecha: mi.fecha, estado: mi.estado, tipo: 'Micro', madre: macros.find((m) => m.id === mi.macroId)?.nombre ?? null })),
-  ].filter((item) => item.estado !== 'hecha' && item.fecha)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const proximoHito = actividadesAbiertas.find((item) => item.fecha >= hoy) ?? actividadesAbiertas[0] ?? null;
-  const diasHito = proximoHito ? diffDays(proximoHito.fecha, hoy) : 0;
-  const hitoVencido = diasHito > 0;
   const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
+  // Con la fecha por definir, la guardada es provisional: no se anuncia.
+  const proximaEntrega = entregablesPorFecha.find((item) => !entregableCerrado(item) && !item.porDefinir) ?? null;
   const insumosPendientes = proyecto.insumos.filter((item) => item.estado !== 'recibido').length;
   // Lo que se dijo del proyecto en reuniones y notas, sin ir a la bitácora.
   const conversado = useMemo(() => lecturaDeProyecto(data, proyecto.id), [data, proyecto.id]);
@@ -1172,6 +1166,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const confirmarEnvio = (envio) => mutate(mut.marcarEntregadoSegunNota({
     proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
   }));
+  const avance = progresoProyecto(data, proyecto.id);
   const estadoCiclo = estadoCicloProyecto(proyecto.estado);
   const etapaActual = ETAPAS_ESTUDIO.includes(proyecto.etapaEstudio) ? proyecto.etapaEstudio : 'inicio';
   const indiceEtapa = ETAPAS_ESTUDIO.indexOf(etapaActual);
@@ -1228,9 +1223,16 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const faltaEntregamos = revisionEntregamos.faltaDefinir ? revisionEntregamos.motivo : null;
   // «Lo conversado» va junto al alcance en un proyecto; en un frente, que no
   // tiene alcance ni fechas pactadas, ocupa el carril derecho (16 dic 2026).
-  const regionConversado = (
+  const sinConversar = !conversado.estado && ![conversado.compromisosAbiertos, cronogramaConversado.hitos,
+    cronogramaConversado.dependencias, rolesDichos, porAgendar, envios, acuerdos, coordinaciones].some((lista) => lista.length > 0);
+  const botonBitacora = onAbrirBitacora && !vistaDelEquipo;
+  // Sin nada conversado, una sola fila: el título y el paso a la bitácora.
+  const regionConversado = sinConversar ? (
+    <ViewRegion title="Último estado" className="ficha-solo-titulo"
+      meta={<span>Sin notas</span>}
+      actions={botonBitacora && <button type="button" className="btn-ghost" onClick={onAbrirBitacora}>Abrir bitácora</button>} />
+  ) : (
       <ViewRegion
-        eyebrow="Lo conversado"
         // Revisión estética 16 dic, punto 10: «Sin estado registrado» como
         // título grande parecía contenido. El título es siempre el mismo
         // y el vacío se dice en tono apagado dentro de la tarjeta.
@@ -1301,11 +1303,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           ))}
         </ul>
       )}
-      {conversado.estado ? (
-          <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
-        ) : (
-          <p className="ficha-vacio">Todavía no hay. Escribe "Estado:" en una nota de reunión o de la bitácora y aparece aquí.</p>
-        )}
+        {conversado.estado && <p className="ficha-conversado-estado">{conversado.estado.texto}</p>}
         {conversado.compromisosAbiertos.length > 0 ? (
           <div className="ficha-conversado-compromisos">
             <span className="micro-label">
@@ -1343,7 +1341,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </ul>
           </div>
         ))}
-        {onAbrirBitacora && !vistaDelEquipo && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
+        {botonBitacora && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
       </ViewRegion>
   );
 
@@ -1368,10 +1366,11 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <button className="btn-ghost" onClick={() => onNavegar('insumos-entregables')}>Ir a lo que entregamos</button>
         </aside>
       )}
-      {/* Identidad: primera región de la ficha, no un segundo encabezado. El
-          nombre y el código ya están en el antetítulo; aquí se editan en Datos. */}
+      {/* Lo primero del Resumen (22 dic): en qué etapa está, qué se entrega
+          después y cuándo termina, en una sola región. Antes la etapa, el
+          cliente y la fecha final iban en dos tarjetas seguidas. */}
       <section className="panel ficha-cabecera" style={{ '--p-color': colorPintado(proyecto.color) }} aria-label="Encabezado del proyecto">
-        <div className="ficha-cabecera-titulo">
+        <div className="ficha-cabecera-alto">
           {soloLectura && !finalizado ? (
             <span className="ficha-identidad-btn"><IconoProyecto proyecto={proyecto} size="hero" /></span>
           ) : (
@@ -1380,62 +1379,30 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <IconoProyecto proyecto={proyecto} size="hero" />
             </button>
           )}
-          <span className="ficha-cabecera-quien">
-            <span className="ficha-cabecera-sub">{esFrente(proyecto) ? 'Trabajo interno' : (proyecto.cliente || 'Sin cliente')}</span>
-          </span>
-        </div>
-        <div className="ficha-cabecera-chips">
+          <span className="ficha-cabecera-sub">{esFrente(proyecto) ? 'Trabajo interno' : (proyecto.cliente || 'Sin cliente')}</span>
           <ChipCategoria proyecto={proyecto} data={data} />
-          <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
-        </div>
-        {/* La barra, solo con algo hecho: vacía repite el 0 %. */}
-        {!esFrente(proyecto) && (
-          <div className="ficha-cabecera-progreso">
-            {progresoProyecto(data, proyecto.id) > 0 && <Progress pct={progresoProyecto(data, proyecto.id)} />}
-            <span className="tnum">{progresoProyecto(data, proyecto.id)} % de avance</span>
-          </div>
-        )}
-        {/* Enlaces externos como acciones de primera clase del expediente.
-            Solo los que existen (tanda de estética, 12 dic): dos botones
-            apagados «Sin enlace» eran ruido; se pegan en Datos del proyecto. */}
-        {(proyecto.driveUrl || proyecto.cronogramaUrl) && (
-          <div className="ficha-cabecera-links">
-            {proyecto.driveUrl && (
-              <button type="button" className="ficha-link" title="Abrir la carpeta de Drive" onClick={() => abrirEnlace(proyecto.driveUrl)}>
-                <IconAbrir aria-hidden="true" />
-                <span><strong>Drive</strong><small>Abrir carpeta</small></span>
-              </button>
-            )}
-            {proyecto.cronogramaUrl && (
-              <button type="button" className="ficha-link" title="Abrir el cronograma externo" onClick={() => abrirEnlace(proyecto.cronogramaUrl)}>
-                <IconAbrir aria-hidden="true" />
-                <span><strong>Cronograma</strong><small>Enlace externo</small></span>
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-
-      <div className="ficha-columnas">
-        <div className="ficha-col-main">
-          {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
-          {vistaDelEquipo && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
-          {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
-          {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
-              es lo principal; el estado del proyecto queda como una píldora
-              que se cambia desde su menú, con la sugerencia del plan dentro. */}
-          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
-          {!esFrente(proyecto) && <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
-            <header className="ficha-ciclo-head">
-              <div className="ficha-ciclo-copy">
-                <span className="micro-label">Etapa del estudio</span>
-                <h2 id="ficha-ciclo-titulo" className="section-title">{ETAPA_ESTUDIO_LABEL[etapaActual]}</h2>
-                <small className="ficha-ciclo-nota">
-                  {`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}`}
-                  {proyecto.etapaEstudioRevisionPendiente ? ', revisión pendiente' : ''}
-                </small>
+          <span className="ficha-cabecera-acciones">
+            {/* Enlaces externos como acciones de primera clase del expediente.
+                Solo los que existen (tanda de estética, 12 dic): dos botones
+                apagados «Sin enlace» eran ruido; se pegan en Datos del proyecto. */}
+            {(proyecto.driveUrl || proyecto.cronogramaUrl) && (
+              <div className="ficha-cabecera-links">
+                {proyecto.driveUrl && (
+                  <button type="button" className="ficha-link" title="Abrir la carpeta de Drive" onClick={() => abrirEnlace(proyecto.driveUrl)}>
+                    <IconAbrir aria-hidden="true" />
+                    <span><strong>Drive</strong><small>Abrir carpeta</small></span>
+                  </button>
+                )}
+                {proyecto.cronogramaUrl && (
+                  <button type="button" className="ficha-link" title="Abrir el cronograma externo" onClick={() => abrirEnlace(proyecto.cronogramaUrl)}>
+                    <IconAbrir aria-hidden="true" />
+                    <span><strong>Cronograma</strong><small>Enlace externo</small></span>
+                  </button>
+                )}
               </div>
+            )}
+            {!esFrente(proyecto) && (
               <div className="ficha-ciclo-condicion">
                 {finalizado ? (
                   <span className="chip chip--success">Finalizado, solo lectura</span>
@@ -1491,7 +1458,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </span>
                 )}
               </div>
-            </header>
+            )}
+          </span>
+        </div>
+        {!esFrente(proyecto) && (
+          <div className="ficha-cabecera-datos">
+            <Destacado etiqueta="Etapa" valor={ETAPA_ESTUDIO_LABEL[etapaActual]} className="ficha-dato-etapa">
+              <small className="tnum">{indiceEtapa + 1} de {ETAPAS_ESTUDIO.length}{proyecto.etapaEstudioRevisionPendiente ? ', por confirmar' : ''}</small>
             <ol className="ficha-etapas" aria-label={`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}: ${ETAPA_ESTUDIO_LABEL[etapaActual]}`}>
               {ETAPAS_ESTUDIO.map((etapa, indice) => (
                 <li key={etapa} title={ETAPA_ESTUDIO_LABEL[etapa]}
@@ -1499,35 +1472,57 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   data-recorrido={indice < indiceEtapa || undefined} />
               ))}
             </ol>
-            {estadoPropuesto && (
-              <ConfirmActionDialog
-                title={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
-                subtitle="Cambia el estado del proyecto"
-                confirmLabel={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
-                onClose={() => setEstadoPropuesto(null)}
-                onConfirm={confirmarEstado}
-                restoreFocusRef={focoEstadoRef}
-                details={[
-                  { label: 'Estado actual', value: estadoCiclo.label },
-                  { label: 'Nuevo estado', value: estadoCicloProyecto(estadoPropuesto).label },
-                ]}
-                note={estadoPropuesto === 'finalizado' && !conCierre
-                  ? 'Los datos quedan en solo lectura; puedes reabrirlo desde esta ficha.'
-                  : 'Puedes volver al estado anterior desde este mismo menú.'}
-              >
-                {estadoCicloProyecto(estadoPropuesto).description}
-              </ConfirmActionDialog>
+            </Destacado>
+            {proximaEntrega && !finalizado && (
+              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(proximaEntrega.fecha))} tono={proximaEntrega.fecha < hoy ? 'danger' : undefined} className="ficha-dato-entrega">
+                <small className="tnum">{textoFalta(diffDays(hoy, proximaEntrega.fecha))}</small>
+                <button type="button" className="ficha-dato-nombre" onClick={() => onNavegar(`insumos-entregables?entregable=${encodeURIComponent(proximaEntrega.id)}`)}>{proximaEntrega.nombre}</button>
+              </Destacado>
             )}
-          </section>}
+            {proyecto.deadline && (
+              <Destacado etiqueta={proyecto.confianzaFin === 'confirmada' ? 'Fecha final' : 'Fecha final estimada'} valor={conDia(deIso(proyecto.deadline))}
+                tono={finalizado ? undefined : proyecto.deadline < hoy ? 'danger' : undefined}>
+                {!finalizado && <small className="tnum">{textoFalta(diffDays(hoy, proyecto.deadline))}</small>}
+                {avance > 0 && <span className="ficha-dato-avance"><Progress pct={avance} /><span className="tnum">{avance} % de avance</span></span>}
+              </Destacado>
+            )}
+          </div>
+        )}
+        {estadoPropuesto && (
+          <ConfirmActionDialog
+            title={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
+            subtitle="Cambia el estado del proyecto"
+            confirmLabel={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
+            onClose={() => setEstadoPropuesto(null)}
+            onConfirm={confirmarEstado}
+            restoreFocusRef={focoEstadoRef}
+            details={[
+              { label: 'Estado actual', value: estadoCiclo.label },
+              { label: 'Nuevo estado', value: estadoCicloProyecto(estadoPropuesto).label },
+            ]}
+            note={estadoPropuesto === 'finalizado' && !conCierre
+              ? 'Los datos quedan en solo lectura; puedes reabrirlo desde esta ficha.'
+              : 'Puedes volver al estado anterior desde este mismo menú.'}
+          >
+            {estadoCicloProyecto(estadoPropuesto).description}
+          </ConfirmActionDialog>
+        )}
+      </section>
 
-
+      <div className="ficha-columnas">
+        <div className="ficha-col-main">
+          {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
+          {vistaDelEquipo && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
+          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
+          {!esFrente(proyecto) && <PlanEnFicha data={data} proyecto={proyecto} esLectura={esLectura || vistaDelEquipo} onNavegar={onNavegar} />}
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. Un frente interno
               no tiene alcance pactado con nadie. */}
           {/* Hacia el equipo, el alcance solo si está escrito; «Lo conversado»
               es lectura de coordinación (vistas por rol, 16 dic, E3). */}
           {!esFrente(proyecto) && !vistaDelEquipo && (
-            <div className="ficha-fila-final">
+            <div className="ficha-fila-final" data-apilada={(sinConversar && Boolean(proyecto.propuesta?.trim())) || undefined}>
               <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
               {regionConversado}
             </div>
@@ -1541,10 +1536,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               los datos; en la columna lateral dejaba un hueco grande aquí. */}
           {vistaDelEquipo && !esFrente(proyecto) && <EquipoDelProyecto data={data} proyecto={proyecto} />}
           {moduloActivo(data.ajustes, 'equipo') && !esFrente(proyecto) && !vistaDelEquipo && <ViewRegion
-            eyebrow="Equipo y funciones"
             // Un proyecto recién creado decía «0 personas asignadas», una barra
             // toda gris y las siete funciones en fila: tres veces lo mismo.
-            title={personas === 0 ? 'Sin personas asignadas' : `${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
+            title="Equipo"
             meta={funcionesCubiertas.size > 0 ? <span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span> : null}
             className="ficha-resumen-card"
           >
@@ -1561,7 +1555,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </ul>
             )}
             {funcionesCubiertas.size === 0 ? (
-              <p className="ficha-resumen-alerta">Ninguna función tiene responsable todavía. Empieza por quién coordina y quién ejecuta.</p>
+              <p className="ficha-resumen-alerta">Falta asignar quién coordina y quién ejecuta</p>
             ) : funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">
                 Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}
@@ -1579,34 +1573,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
             onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
           {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
-          {/* Un frente lee su plan en «Iniciativas»: no se repite aquí. */}
-          {!esFrente(proyecto) && <ViewRegion
-            eyebrow="Plan"
-            title={proyecto.etapas.length === 0 && macros.length + micros.length === 0 ? 'Sin plan todavía' : vistaDelEquipo
-              ? `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} y ${macros.length + micros.length} ${macros.length + micros.length === 1 ? 'actividad' : 'actividades'}`
-              : `${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
-            meta={(macros.length + micros.length) > 0 ? <span className="tnum">{actividadesAbiertas.length} abiertas</span> : null}
-            className="ficha-resumen-card"
-          >
-            {proyecto.etapas.length === 0 ? (
-              <p className="ficha-resumen-alerta">Crea la primera fase para empezar.</p>
-            ) : proximoHito ? (
-              <p className={`ficha-resumen-hito ${hitoVencido ? 'is-vencido' : ''}`}>
-                {/* Sin actividades por venir, el primer hito abierto ya pasó:
-                    se dice «vencido», no «próximo». */}
-                <span className="micro-label">{hitoVencido ? (vistaDelEquipo ? 'Hito pendiente' : 'Hito vencido') : 'Próximo hito'}</span>
-                <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{proximoHito.madre ? `${proximoHito.madre}, ${fmtCorto(proximoHito.fecha)}` : `${vistaDelEquipo ? 'Actividad' : proximoHito.tipo} del ${fmtCorto(proximoHito.fecha)}`}{hitoVencido ? (vistaDelEquipo ? `, debía terminar hace ${contar(diasHito, 'día', 'días')}` : `, venció hace ${contar(diasHito, 'día', 'días')}`) : ''}</small>
-              </p>
-            ) : (
-              <p>Todas las actividades del plan están hechas.</p>
-            )}
-            {vistaDelEquipo
-              ? <QuietAction onClick={() => onNavegar?.('cronograma')}>Ver el cronograma</QuietAction>
-              : !esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
-          </ViewRegion>}
-          {(!esFrente(proyecto) || proyecto.entregables.length > 0) && <ViewRegion
-            eyebrow={vistaDelEquipo ? 'Productos' : 'Entregables'}
+          {/* Con todo pendiente y sin insumos, repetía la cuenta de "Fechas clave". */}
+          {(esFrente(proyecto) ? proyecto.entregables.length > 0
+            : proyecto.entregables.length === 0 || insumosPendientes > 0 || entregablesPor.pendiente !== proyecto.entregables.length) && <ViewRegion
             title={proyecto.entregables.length === 0 ? `Sin ${palabraProducto}s todavía` : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
             meta={proyecto.insumos.length
               ? <span className="tnum">{`${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}`}</span>
@@ -1649,6 +1618,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     </div>
   );
 }
+
+const textoFalta = (dias) => (dias === 0 ? 'hoy' : dias === 1 ? 'mañana'
+  : dias > 0 ? `en ${dias} días` : `venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}`);
 
 /* ---------- Equipo y roles ---------- */
 function EquipoRoles({ data, proyecto, mutate }) {
@@ -2986,11 +2958,8 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
                 <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
                   onChange={(v) => setForm({ ...form, cliente: v })} />
               </div>
-              {/* Sola en su fila, la fecha ocupa el ancho: su ayuda ya no se
-                  parte en tres renglones bajo una caja de 150 px (17 dic). */}
               <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
                 <AppDateField label="Fecha final" value={form.deadline}
-                  ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
                   plazoDe={null}
                   onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
               </div>
@@ -2999,8 +2968,7 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
         </div>
         {frente && (
           <p className="panel-hint nuevo-tipo-ayuda">
-            Un frente no tiene cliente ni fecha final y sigue abierto todo el año. Sus macros son iniciativas,
-            como una serie de capacitaciones, y sus micros, las sesiones o pasos.
+            Sin cliente ni fecha final, abierto todo el año
           </p>
         )}
         {/* Mientras no se elija uno, el icono sigue al nombre que se escribe. */}

@@ -1,0 +1,29 @@
+/* El plan en el Resumen del proyecto: nombre, línea y fecha en que termina. */
+.ficha-plan ul { list-style: none; margin: 0; padding: 0 0 var(--space-2); }
+.ficha-plan.view-region { grid-template-rows: auto auto; }
+.plan-ficha-fila {
+  --linea-aire: var(--space-2);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) calc(8 * var(--space-2));
+  align-items: center; column-gap: var(--space-4);
+  width: 100%; min-height: var(--row-standard); padding: var(--space-2) var(--space-4);
+  border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left;
+}
+button.plan-ficha-fila { cursor: pointer; }
+button.plan-ficha-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: var(--radius-control); }
+.plan-ficha-fila.fila-tinte { --fila-tinte-borde: var(--space-2); }
+.plan-ficha-cabeza { min-height: 0; padding-block: var(--space-1) 0; color: var(--text-soft); font-size: var(--text-caption); }
+.plan-ficha-nombre { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.plan-ficha-texto { flex: 1; min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty; }
+.plan-ficha-quien { flex: none; display: inline-flex; }
+.plan-ficha-quien .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
+.plan-ficha-quien .avatar + .avatar { margin-left: calc(-1 * var(--space-1)); box-shadow: 0 0 0 2px var(--surface); }
+.plan-ficha-fin { color: var(--text-soft); white-space: nowrap; }
+.plan-ficha-fin[data-estado="atrasada"] { color: var(--warn-fg); font-weight: 600; }
+.plan-ficha-mas { margin: 0 var(--space-4) var(--space-3); }
+.ficha-plan .linea { min-height: var(--space-6); }
+@container page-frame (max-width: 560px) {
+  .plan-ficha-fila { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); --linea-aire: 0px; }
+  .plan-ficha-fila > :is(.linea, .linea-eje) { grid-column: 1 / -1; grid-row: 2; }
+  .plan-ficha-cabeza > :not(.linea-eje) { display: none; }
+  .plan-ficha-cabeza > .linea-eje { grid-row: 1; }
+}
