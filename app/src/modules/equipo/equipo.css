@@ -18,5 +18,6 @@
   /* Personas: «Agregar integrante» llena lo que deja el botón de estructura. */
   .app-shell .page-header-end:has(.equipo-acciones-cabecera), .app-shell .equipo-acciones-cabecera { flex: 1 1 100%; }
   .app-shell .equipo-acciones-cabecera { display: flex; }
+  .app-shell .equipo-acciones-ficha > .btn-ghost { flex: 1 1 0; justify-content: center; }
   .app-shell .equipo-acciones-cabecera > .btn-cta { flex: 1 1 auto; justify-content: center; }
 }
