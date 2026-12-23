@@ -289,9 +289,9 @@ async function cambiosDeSesion(request, env, usuario) {
     if (!leido) return error('Todavía no hay datos guardados: sube los datos completos primero.', 409);
     const vigente = JSON.parse(leido.texto);
     const fusionado = !base || sinComillas(leido.etag) !== base;
-    const { datos, descartados } = aplicarCambios(vigente, cambios);
+    const { datos, descartados, choques } = aplicarCambios(vigente, cambios);
     const responder = (version) => json({
-      ok: true, version, fusionado, descartados, ...(fusionado ? { datos } : {}),
+      ok: true, version, fusionado, descartados, ...(choques.length ? { choques } : {}), ...(fusionado ? { datos } : {}),
     }, 200, { etag: version });
     if (datos === vigente) return responder(leido.etag); // nada que escribir
     // eslint-disable-next-line no-await-in-loop

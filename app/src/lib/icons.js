@@ -233,4 +233,5 @@ export {
   // Notas › Escribir: gente de fuera y una frase que no cambia el plan.
   Building2 as IconEntidad,
   Type as IconSoloTexto,
+  CloudOff as IconSinConexion,
 } from 'lucide-react';
