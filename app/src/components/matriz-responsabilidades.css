@@ -29,8 +29,7 @@
 /* D16c: la celda sigue siendo de tabla (se estira al alto de la fila); la
    grilla va adentro. Con display: grid en el th, la celda quedaba más baja que
    la fila y dejaba un hueco bajo el integrante. */
-.matriz-integrante { display: grid; grid-template-columns: calc(var(--space-6) + var(--space-1) - 1px) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.matriz-avatar { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border: 1px solid color-mix(in srgb, var(--matrix-color) 25%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--matrix-color) 7%, var(--surface)); color: var(--matrix-color); font-size: var(--text-micro); font-weight: 600; }
+.matriz-integrante { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; gap: var(--space-3); }
 .matriz-integrante > span:last-child { min-width: 0; display: grid; gap: 1px; }
 /* D16c: nombre, cargo y proyectos del integrante, y el nombre del proyecto en
    la cabecera, envuelven en vez de cortarse con «…». */
@@ -42,13 +41,14 @@
    tiene su aviso) con persona y estado fijos. */
 .matriz-responsabilidades thead th .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: break-word; }
 .matriz-responsabilidades thead th:not(:first-child):not(:last-child) { width: var(--column-label); }
-.matriz-responsabilidades tbody th strong { font-size: var(--text-micro); }
-.matriz-responsabilidades tbody th small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 500; }
-.matriz-responsabilidades td button { position: relative; width: 100%; min-height: var(--h-control-standard); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: 1px solid var(--primary-border); border-radius: var(--radius-compact); background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface)); }
-.matriz-responsabilidades td button:hover { border-color: var(--primary); background: var(--primary-soft); }
+.matriz-integrante .avatar { width: 2.25rem; height: 2.25rem; }
+.matriz-responsabilidades tbody th strong { font-size: var(--text-note); }
+.matriz-responsabilidades tbody th small { color: var(--text-soft); font-size: 12px; font-weight: 500; }
+.matriz-responsabilidades td button { position: relative; width: 100%; min-height: var(--h-control-standard); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 var(--space-2); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-control); background: var(--primary-soft); cursor: pointer; }
+.matriz-responsabilidades td button:hover { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
 .matriz-responsabilidades td button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.matriz-responsabilidades td button > span:not(.matriz-historica) { display: grid; place-items: center; min-width: var(--space-5); height: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
-.matriz-responsabilidades td button[data-tipo="historica"] { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--text-faint); }
+.matriz-responsabilidades td button > span:not(.matriz-historica) { color: var(--primary); font-size: 12px; font-weight: 600; }
+.matriz-responsabilidades td button[data-tipo="historica"] { background: transparent; color: var(--text-soft); }
 .matriz-historica { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-micro); font-weight: 600; }
 .matriz-historica svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-abrir { position: absolute; top: 50%; right: var(--active-rail-w); width: var(--indicator-node); height: var(--indicator-node); color: var(--text-faint); transform: translateY(-50%); }
@@ -57,26 +57,16 @@
 /* Sin funciones todavía: el camino a asignarlas, en cada proyecto. */
 .matriz-responsabilidades td button.matriz-asignar { gap: var(--space-1); padding-inline: var(--space-2); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
 .matriz-asignar svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
+.matriz-responsabilidades :is(thead th, tbody td):last-child { padding-inline: var(--space-3); text-align: left; }
 .matriz-responsabilidades tbody td:last-child { position: sticky; right: 0; z-index: 2; border-right: 0; background: var(--surface); }
-.matriz-estado { display: grid; grid-template-columns: calc(var(--space-2) - 2px) 1fr; align-items: center; gap: 1px var(--space-1); text-align: left; }
-.matriz-estado i { grid-row: 1; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }
-.matriz-estado strong { font-size: var(--text-micro); white-space: nowrap; }
-.matriz-estado small { grid-column: 2; color: var(--text-faint); font-size: var(--text-micro); }
-/* La leyenda baja a otra línea cuando no cabe: en una sola fila medía
-   1025 px dentro de un panel de 760 (a 900 px) y el panel la recortaba. */
-.matriz-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; min-height: var(--h-cta); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); }
-.matriz-leyenda span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-.matriz-leyenda b { color: var(--primary); font-size: var(--text-micro); }
-.matriz-leyenda .is-historica { padding-left: var(--space-2); border-left: 1px solid var(--border); }
-/* Íconos de la leyenda y la celda histórica: el menor de la escala (12 px). */
-.matriz-leyenda svg { width: var(--icon-micro); height: var(--icon-micro); }
-.matriz-leyenda > strong { margin-left: auto; font-weight: 500; }
+.matriz-estado { display: grid; gap: 1px; text-align: left; }
+.matriz-estado strong { color: var(--matrix-color); font-size: 12px; }
+.matriz-estado small { color: var(--text-soft); font-size: 12px; }
 
 /* Tarjetas por proyecto: solo en el teléfono (revisión estética 16 dic, 12). */
 .matriz-tarjetas { display: none; }
 @media (max-width: 767px) {
-  .matriz-responsabilidades .matriz-scroll,
-  .matriz-responsabilidades .matriz-leyenda { display: none; }
+  .matriz-responsabilidades .matriz-scroll { display: none; }
   .matriz-tarjetas { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
   .matriz-tarjeta { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
   .matriz-tarjeta:last-child { border-bottom: 0; }

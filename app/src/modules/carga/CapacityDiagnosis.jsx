@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import {
@@ -6,26 +6,14 @@ import {
 } from '../../lib/capacity-planning.js';
 import {
   addDays, AJUSTES_CARGA_DEFAULT, fmtCorto, fmtDiaSemana, fmtLargo, lunesDe,
-  responsablesDeActividad, ROL_LABEL,
+  responsablesDeActividad,
 } from '../../lib/domain.js';
 import { IconAbrir, IconAlerta, IconCronograma } from '../../lib/icons.js';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { BarrasApiladas, LeyendaDistribucion } from '../../components/graficos.jsx';
+import CargaPorSemana from './CargaPorSemana.jsx';
 import './capacity-diagnosis.css';
-
-const SERIES = ['primary', 'bright', 'warning', 'success', 'neutral'];
-const serieDe = (index) => SERIES[index % SERIES.length];
-// Una dimensión de dato = una dimensión de color: cada integrante conserva su
-// serie categórica tanto en las columnas apiladas como en la leyenda.
-const SERIE_COLOR = {
-  primary: 'var(--data-primary)',
-  bright: 'var(--data-bright)',
-  warning: 'var(--warning)',
-  success: 'var(--success)',
-  neutral: 'var(--text-soft)',
-};
 
 const plural = (valor, singular, pluralForm = `${singular}s`) =>
   `${valor} ${valor === 1 ? singular : pluralForm}`;
@@ -36,9 +24,6 @@ const NIVEL_ARIA = ['sin asignación', 'carga normal', 'carga normal', 'carga al
 // Etiqueta visible de la señal del inspector, derivada del nivel calculado
 // (respeta los umbrales configurables, no un mapeo fijo del conteo).
 const NIVEL_SIGNAL = ['Disponible', 'Carga normal', 'Carga normal', 'Carga alta', 'Carga crítica'];
-// Etiqueta corta para chips densos (la tarjeta ya implica "carga").
-const NIVEL_BADGE = ['Disponible', 'Normal', 'Normal', 'Alta', 'Crítica'];
-
 // Días ponderados por esfuerzo (1 a 10; 5 = ×1): pueden ser fraccionarios.
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 // Unidad legible: "día" en singular, "días" en plural (evita la abreviatura "d").
@@ -61,84 +46,42 @@ function nivelesLeyenda(ajustes = {}) {
   ];
 }
 
-function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
-  // Días-persona reales por semana (matriz vigente) contra la capacidad
-  // efectiva (respeta el override manual) y el umbral de sobrecapacidad
-  // (efectiva + tolerancia del grupo); las semanas sin carga quedan en cero.
-  const capacidad = capacidadEfectivaPorSemana(datos, responsables, semanas);
-  const columnas = semanas.map((semana) => {
-    const cap = capacidad.get(semana);
-    return {
-      etiqueta: fmtCorto(semana),
-      capacidad: cap?.efectiva ?? 0,
-      umbral: cap?.umbral ?? cap?.efectiva ?? 0,
-      partes: responsables.map((persona, index) => ({
-        nombre: persona.nombre,
-        valor: matriz.get(semana)?.get(persona.id)?.dias ?? 0,
-        color: SERIE_COLOR[serieDe(index)],
-      })),
-    };
-  });
-
-  return (
-    <section className="capacity-forecast" aria-labelledby="capacity-forecast-title">
-      <header className="capacity-section-head">
-        <span>
-          <span className="micro-label">Carga frente a capacidad</span>
-          <h2 id="capacity-forecast-title" className="section-title">Carga por semana</h2>
-        </span>
-        <div className="capacity-forecast-keys">
-          <span className="capacity-threshold"><i aria-hidden="true" /> capacidad</span>
-          <span className="capacity-over-key"><i aria-hidden="true" /> sobre capacidad</span>
-        </div>
-      </header>
-      <BarrasApiladas columnas={columnas} size="wide" formatoTotal={(valor) => `${fmtDias(valor)} ${unidadDias(valor)}`} formatoCorto={fmtDias} />
-      <footer className="capacity-series-legend">
-        <LeyendaDistribucion
-          label="Carga por integrante"
-          items={responsables.map((persona, index) => ({
-            id: persona.id, nombre: persona.nombre, color: SERIE_COLOR[serieDe(index)],
-          }))}
-        />
-      </footer>
-    </section>
-  );
-}
-
 function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion, onSelect, ajustes, onEditarNiveles }) {
-  const resumenes = responsables.map((persona) => {
-    const celdas = diagnostico.dias.map((dia) => ({
-      dia,
-      ...(diagnostico.porResponsable.get(persona.id)?.get(dia) ?? { esfuerzo: 0, macros: 0, micros: 0 }),
-    }));
-    const total = celdas.reduce((suma, celda) => suma + celda.esfuerzo, 0);
-    const macros = celdas.reduce((suma, celda) => suma + celda.macros, 0);
-    const micros = celdas.reduce((suma, celda) => suma + celda.micros, 0);
-    const pico = celdas.reduce((mayor, celda) => celda.esfuerzo > mayor.esfuerzo ? celda : mayor, celdas[0]);
-    // La ocupación media se mide sobre días laborables reales: los feriados no
-    // son días de trabajo, así que no diluyen el promedio.
-    const diasHabiles = diagnostico.dias.filter((dia) => !diagnostico.feriados?.has(dia)).length;
-    const ocupacionMedia = diasHabiles ? Math.round((total / diasHabiles) * 100) : 0;
-    // Nivel de la persona = el mismo umbral del mapa aplicado a su ocupación
-    // media (capacidad = 1 = 100%): une la síntesis con el lenguaje del mapa.
-    const nivel = nivelCargaDiaria(ocupacionMedia / 100, 1, ajustes);
-    return { persona, total, macros, micros, pico, ocupacionMedia, nivel };
-  });
+  const [verLeyenda, setVerLeyenda] = useState(false);
+  // La semana elegida en la gráfica queda al inicio del mapa.
+  const mapaRef = useRef(null);
+  useEffect(() => {
+    const mapa = mapaRef.current;
+    const cabeza = seleccion?.llevar && mapa?.querySelector(`[data-semana="${seleccion.llevar}"]`);
+    if (!cabeza) return;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    mapa.scrollTo({ left: cabeza.offsetLeft - mapa.querySelector('.capacity-person-head').offsetWidth, behavior: quieto ? 'auto' : 'smooth' });
+  }, [seleccion]);
+  // Cuánto de su capacidad ocupa cada persona en el periodo, con el nivel del
+  // mismo mapa. Los feriados no son días de trabajo: no diluyen el promedio.
+  const habiles = diagnostico.dias.filter((dia) => !diagnostico.feriados?.has(dia));
+  const ocupacion = new Map(responsables.map((persona) => {
+    const total = habiles.reduce((suma, dia) => suma + (diagnostico.porResponsable.get(persona.id)?.get(dia)?.esfuerzo ?? 0), 0);
+    // Contra las horas que tiene: quien trabaja media jornada se llena antes.
+    const puede = habiles.reduce((suma, dia) => suma + capacidadDisponibleDias(datos, persona.id, lunesDe(dia)) / 5, 0);
+    const media = puede > 0 ? Math.round((total / puede) * 100) : total > 0 ? 100 : 0;
+    return [persona.id, { media, nivel: nivelCargaDiaria(media / 100, 1, ajustes) }];
+  }));
 
   return (
     <section className="capacity-heatmap-panel panel" aria-labelledby="capacity-heatmap-title">
       <header className="capacity-section-head capacity-heatmap-head">
         <span>
-          <span className="micro-label">Por día</span>
-          <h2 id="capacity-heatmap-title" className="section-title">Carga diaria por integrante</h2>
+          <h2 id="capacity-heatmap-title" className="section-title">Actividades por día</h2>
         </span>
+        {onEditarNiveles && <button type="button" className="btn-ghost capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
       </header>
-      <section className="capacity-heatmap-scroll" tabIndex="0" aria-label="Carga diaria por integrante">
+      <section ref={mapaRef} className="capacity-heatmap-scroll" tabIndex="0" aria-label="Carga diaria por integrante">
         <table className="capacity-heatmap">
           <thead>
             <tr>
               <th rowSpan="2" className="capacity-person-head">Integrante</th>
-              {semanas.map((semana) => <th key={semana} colSpan="5" className="capacity-week-head">Semana del {fmtCorto(semana)}</th>)}
+              {semanas.map((semana) => <th key={semana} data-semana={semana} data-elegida={lunesDe(seleccion?.dia ?? semanas[0]) === semana ? '' : undefined} colSpan="5" className="capacity-week-head">Semana del {fmtCorto(semana)}</th>)}
             </tr>
             <tr>
               {diagnostico.dias.map((dia) => (
@@ -153,7 +96,13 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               <tr key={persona.id}>
                 <th scope="row" className="capacity-person-cell">
                   <Avatar resp={persona} />
-                  <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}</small></span>
+                  <span className="capacity-person-nombre">
+                    <strong>{persona.nombre}</strong>
+                    <span className={`capacity-ocupacion nivel-${ocupacion.get(persona.id).nivel}`} title="De su capacidad, en promedio">
+                      <i aria-hidden="true"><b style={{ width: `${Math.min(ocupacion.get(persona.id).media, 200) / 2}%` }} /></i>
+                      <span className="tnum">{ocupacion.get(persona.id).media}%</span>
+                    </span>
+                  </span>
                 </th>
                 {diagnostico.dias.map((dia) => {
                   if (diagnostico.feriados?.has(dia)) {
@@ -188,58 +137,17 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           </tbody>
         </table>
       </section>
-      <section className="capacity-horizon-summary" aria-label="Resumen por integrante">
-        {resumenes.map((resumen) => {
-          // Barra-medidor en escala 0–200% (capacidad = 100% = línea media):
-          // el relleno hasta la línea es carga dentro de capacidad; lo que la
-          // cruza es sobrecarga, en el color del nivel.
-          const dentro = Math.min(resumen.ocupacionMedia, 100) / 2;
-          const sobre = Math.min(Math.max(resumen.ocupacionMedia - 100, 0), 100) / 2;
-          return (
-            <article key={resumen.persona.id} className={`capacity-horizon-card nivel-${resumen.nivel}`}
-              aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ${resumen.ocupacionMedia}% de su capacidad en promedio. ${plural(resumen.total, 'día de carga', 'días de carga')}${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
-              {/* Quién arriba; su ocupación y su nivel juntos debajo; el medidor
-                  es una barra fina al pie (no roba alto al mapa). El cargo ya está
-                  en la fila del mapa. */}
-              <header>
-                <span className="chz-persona">
-                  <Avatar resp={resumen.persona} title="" />
-                  <strong title={resumen.persona.nombre}>{resumen.persona.nombre}</strong>
-                </span>
-              </header>
-              <div className="chz-ocupacion" title="Porcentaje de su capacidad, en promedio">
-                <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
-                <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
-              </div>
-              <div className="chz-medidor" aria-hidden="true">
-                <span className="chz-medidor-dentro" style={{ width: `${dentro}%` }} />
-                {sobre > 0 && <span className="chz-medidor-sobre" style={{ width: `${sobre}%` }} />}
-                <i className="chz-medidor-ref" title="Capacidad (100%)" />
-              </div>
-              <p className="chz-meta">{resumen.total > 0
-                ? <><strong className="tnum">{resumen.total}</strong> {unidadDias(resumen.total)} de carga; el pico, <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
-                : 'Sin asignación futura'}</p>
-              <footer><span>Macros <b className="tnum">{resumen.macros}</b></span><span>Micros <b className="tnum">{resumen.micros}</b></span></footer>
-            </article>
-          );
-        })}
-      </section>
-      <footer className="capacity-heatmap-legend" aria-label="Cómo leer el mapa">
-        <div className="capacity-legend-head">
-          <span className="micro-label">Cómo leer el mapa</span>
-          {/* En piezas, sin punto y coma (dueño, 3 oct). */}
-          <p className="capacity-piezas"><span>Cada casilla cuenta las actividades activas de la persona ese día hábil</span><span>El nivel dice cuántas pasan su capacidad diaria</span></p>
-          {onEditarNiveles && <button type="button" className="btn-ghost capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
-        </div>
-        <ul className="capacity-legend-scale">
+      <details className="capacity-heatmap-legend" onToggle={(e) => setVerLeyenda(e.currentTarget.open)}>
+        <summary>Cómo leer los colores</summary>
+        {verLeyenda && <ul className="capacity-legend-scale">
           {nivelesLeyenda(ajustes).map((item) => (
             <li key={item.clave}>
               <i className={item.clave} aria-hidden="true" />
               <span><strong>{item.nombre}</strong><small>{item.significa}</small></span>
             </li>
           ))}
-        </ul>
-      </footer>
+        </ul>}
+      </details>
     </section>
   );
 }
@@ -473,6 +381,18 @@ export default function CapacityDiagnosis({ data, semanas, matriz, abrirProyecto
     if (!existe) setSeleccion(pico);
   }, [diagnostico, pico, responsables, seleccion]);
 
+  // Tocar una semana lleva al día y la persona con más actividades de ella.
+  const elegirSemana = (semana) => {
+    const dias = diagnostico.dias.filter((dia) => lunesDe(dia) === semana);
+    if (!dias.length) return;
+    let mayor = { personaId: seleccion.personaId, dia: dias[0], esfuerzo: 0 };
+    for (const persona of responsables) for (const dia of dias) {
+      const esfuerzo = diagnostico.porResponsable.get(persona.id)?.get(dia)?.esfuerzo ?? 0;
+      if (esfuerzo > mayor.esfuerzo) mayor = { personaId: persona.id, dia, esfuerzo };
+    }
+    setSeleccion({ personaId: mayor.personaId, dia: mayor.dia, llevar: semana });
+  };
+
   if (!responsables.length) {
     return (
       <section className="capacity-roster-empty panel">
@@ -490,7 +410,8 @@ export default function CapacityDiagnosis({ data, semanas, matriz, abrirProyecto
   return (
     <section className="capacity-diagnosis-workbench">
       <section className="capacity-diagnosis-main">
-        <TrayectoriaSemanal responsables={responsables} semanas={semanas} matriz={matriz} datos={data} />
+        <CargaPorSemana responsables={responsables} semanas={semanas} matriz={matriz} datos={data}
+          semanaActual={lunesDe(seleccion.dia)} onSemana={elegirSemana} />
         <WorkloadHeatmap responsables={responsables} semanas={semanas} datos={data}
           diagnostico={diagnostico} seleccion={seleccion} onSelect={setSeleccion}
           ajustes={ajustes} onEditarNiveles={onGuardarAjustes ? () => setEditandoNiveles(true) : undefined} />

@@ -6,10 +6,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconCerrar, IconCopiar, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
+import { IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, primeroSinLeer, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
+import { reconocer } from '../../lib/chat-reconocer.js';
 import { guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
@@ -19,6 +20,7 @@ import { deslizar, desplazamiento, hueco } from '../../lib/deslizar-mensajes.js'
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
 import Avatar, { AvatarCanal, Iniciales } from './Avatar.jsx';
+import { colorPintado } from '../../lib/colorProyecto.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
@@ -53,9 +55,15 @@ export { Iniciales };
 // no ve ni envía lo que dejó la anterior.
 export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${quien ?? 'yo'}:${canal}`;
 
-export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true }) {
+// `alNombrar({ entregables, personas })` avisa lo que nombra el mensaje que se
+// escribe (el panel del plan tiñe esas filas) y `ponerRef.current(opcion)` deja
+// poner una pieza desde fuera, donde está el cursor.
+export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, alNombrar = null, ponerRef = null }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien } = useConversacion(canal, { visible });
+  // Cuántos había sin leer al abrir, antes de darlos por leídos.
+  const [alAbrir, setAlAbrir] = useState(null);
+  if (alAbrir === null && !estado.cargando) setAlAbrir(estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0);
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -77,6 +85,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [menuDe, setMenuDe] = useState(null);
   // «/recordar» abre su editor sobre el cuadro (null: cerrado).
   const [recordar, setRecordar] = useState(null);
+  // Lo que se reconoció al escribir y se dejó pasar con Esc.
+  const [dejada, setDejada] = useState(null);
   const finRef = useRef(null);
   const campoRef = useRef(null);
   const hoy = hoyISO();
@@ -131,6 +141,22 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo, piezas]); // eslint-disable-line react-hooks/exhaustive-deps
   const proyectoAbierto = dentroDeActivo ? data?.proyectos?.find((p) => p.id === dentroDeActivo) ?? null : null;
   const menuAbierto = opciones.length > 0 || Boolean(proyectoAbierto);
+  // Escribir de corrido: «Bruno», «el viernes» o el nombre de una entrega se
+  // ofrecen junto a la barra y se aceptan con Tab, sin buscar ningún signo.
+  const leida = useMemo(() => (menuAbierto || comando ? null : reconocer(texto, cursor, {
+    personas: estado.personas, proyectos: data?.proyectos, piezas, hoy, proyectoId, yo: estado.yo?.personaId,
+  })), [menuAbierto, comando, texto, cursor, estado.personas, estado.yo?.personaId, data?.proyectos, piezas, hoy, proyectoId]);
+  const claveLeida = leida ? `${leida.desde}:${leida.opcion.valor}` : null;
+  const ofrecida = claveLeida && claveLeida !== dejada ? leida : null;
+  const aceptarLeida = () => { if (ofrecida) ponerEn(ofrecida, ofrecida.opcion); };
+  // Lo que nombra el mensaje, para el panel del plan.
+  const nombrado = useMemo(() => {
+    const c = contextoDePiezas(texto, piezas);
+    const de = (clase) => (ofrecida?.opcion.clase === clase ? [ofrecida.opcion.valor] : []);
+    return { entregables: [...c.entregables, ...de('entregable')], personas: [...c.personas, ...de('persona')] };
+  }, [texto, piezas, ofrecida]);
+  const claveNombrado = JSON.stringify(nombrado);
+  useEffect(() => { alNombrar?.(nombrado); }, [claveNombrado]); // eslint-disable-line react-hooks/exhaustive-deps
   const llevarCursor = (en) => requestAnimationFrame(() => {
     const campo = campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea');
     if (campo) { campo.focus(); campo.setSelectionRange(en, en); }
@@ -187,17 +213,34 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
       });
       return;
     }
-    const r = ponerPieza(texto, enCurso, opcion);
+    ponerEn(enCurso, opcion);
+  };
+  // Pone una pieza en lugar de lo escrito entre `desde` y `hasta`.
+  function ponerEn(rango, opcion) {
+    const r = ponerPieza(texto, rango, opcion);
     setTexto(r.texto);
     setPiezas((previas) => [...previas, r.pieza]);
     setCursor(r.cursor);
     setElegida(0);
     setDentroDe(null);
-    requestAnimationFrame(() => {
-      const campo = campoRef.current;
-      if (campo) { campo.focus(); campo.setSelectionRange(r.cursor, r.cursor); }
-    });
-  };
+    llevarCursor(r.cursor);
+  }
+  // Desde el panel del plan: la entrega entra donde está el cursor, con un
+  // espacio antes si hace falta. Si ya está en el mensaje, solo vuelve el foco.
+  useEffect(() => {
+    if (!ponerRef) return undefined;
+    ponerRef.current = (opcion) => {
+      if (contextoDePiezas(texto, piezas).entregables.includes(opcion.valor)) { llevarCursor(cursor); return; }
+      const antes = texto.slice(0, cursor);
+      const pegado = antes && !/[\s(]$/.test(antes) ? ' ' : '';
+      const r = ponerPieza(`${antes}${pegado}${texto.slice(cursor)}`, { desde: cursor + pegado.length, hasta: cursor + pegado.length }, opcion);
+      setTexto(r.texto);
+      setPiezas((previas) => [...previas, r.pieza]);
+      setCursor(r.cursor);
+      llevarCursor(r.cursor);
+    };
+    return () => { ponerRef.current = null; };
+  });
   // El editor de «/recordar»: lo que había escrito queda como saludo.
   function abrirRecordar(resto) {
     setRecordar((previo) => previo ?? { ...RECORDAR_VACIO });
@@ -235,11 +278,19 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     campo.style.height = `${Math.min(campo.scrollHeight, tope)}px`;
   }, [texto]);
   const ultimaClave = lista.length ? claveDeMensaje(lista.at(-1)) : null;
-  // Al abrir, salta al final. Con cada mensaje nuevo la lista queda pegada al
-  // fondo y lo anterior sube con fluidez (lib/deslizar-mensajes.js), si se
-  // estaba mirando el final; el globo nuevo trae su propia entrada.
+  const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
+  // Dónde empieza lo que no se había leído al abrir. Se queda ahí hasta que se
+  // escribe algo o se sale, aunque el servidor ya lo dé por leído.
+  const [sinLeer, setSinLeer] = useState(undefined);
+  if (sinLeer === undefined && cargado && alAbrir !== null) setSinLeer(primeroSinLeer(lista, alAbrir, esPropio));
+  // Al abrir, muestra lo que no se había leído o salta al final. Con cada
+  // mensaje nuevo la lista queda pegada al fondo y lo anterior sube con fluidez
+  // (lib/deslizar-mensajes.js) si se estaba mirando el final; si se estaba
+  // leyendo más arriba no se mueve, y un botón dice cuántos llegaron.
   const ancla = useRef(null); // { canal, clave, hueco }
   const pegadoAbajo = useRef(true);
+  const [arriba, setArriba] = useState(false);
+  const [llegaron, setLlegaron] = useState(0);
   useLayoutEffect(() => {
     const ol = listaRef.current;
     const fin = finRef.current;
@@ -248,29 +299,62 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     const mismoCanal = previo?.canal === canal;
     const huboNuevo = mismoCanal && previo.clave != null && previo.clave !== ultimaClave;
     const estabaAbajo = pegadoAbajo.current;
-    ol.scrollTop = ol.scrollHeight;
-    if (huboNuevo && estabaAbajo && visible && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      deslizar(ol, desplazamiento(previo.hueco, hueco(ol, fin, previo.clave), ol.clientHeight));
+    const ultimo = lista.at(-1);
+    if (huboNuevo && !estabaAbajo && ultimo && !esPropio(ultimo)) {
+      const desde = lista.findIndex((m) => claveDeMensaje(m) === previo.clave);
+      setLlegaron((n) => n + (desde < 0 ? 1 : lista.length - 1 - desde));
+    } else {
+      ol.scrollTop = ol.scrollHeight;
+      pegadoAbajo.current = true;
+      setArriba(false);
+      setLlegaron(0);
+      const raya = !huboNuevo && ol.querySelector('.chat-sin-leer');
+      if (raya) {
+        const sube = ol.getBoundingClientRect().top + 24 - raya.getBoundingClientRect().top;
+        if (sube > 0) { ol.scrollTop -= sube; medirLugar(ol); }
+      }
+      if (huboNuevo && estabaAbajo && visible && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        deslizar(ol, desplazamiento(previo.hueco, hueco(ol, fin, previo.clave), ol.clientHeight));
+      }
     }
-    pegadoAbajo.current = true;
     ancla.current = { canal, clave: ultimaClave, hueco: hueco(ol, fin, ultimaClave) };
-  }, [ultimaClave, visible, canal]);
+  }, [ultimaClave, visible, canal]); // eslint-disable-line react-hooks/exhaustive-deps
   // Una reacción o una imagen que carga cambian el hueco sin mensaje nuevo:
   // se vuelve a medir en cada dibujo para que el próximo desplazamiento sea exacto.
   useLayoutEffect(() => {
     if (ancla.current?.clave === ultimaClave) ancla.current.hueco = hueco(listaRef.current, finRef.current, ultimaClave);
   });
-  // Si se sube a leer lo anterior, el próximo mensaje no anima la lista.
-  const alDesplazarLista = (e) => {
-    const ol = e.currentTarget;
-    pegadoAbajo.current = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 48;
+  // «Ver mensajes anteriores»: lo que se estaba leyendo no se mueve de su
+  // lugar. Safari no lo hace solo, así que se corrige aquí para todos.
+  const antesDeTraer = useRef(null);
+  const primeraClave = lista.length ? claveDeMensaje(lista[0]) : null;
+  useLayoutEffect(() => {
+    const ol = listaRef.current;
+    if (ol && antesDeTraer.current != null) ol.scrollTop = ol.scrollHeight - antesDeTraer.current;
+    antesDeTraer.current = null;
+  }, [primeraClave]);
+  const traerAnteriores = async () => {
+    await masAntiguos(() => {
+      const ol = listaRef.current;
+      antesDeTraer.current = ol ? ol.scrollHeight - ol.scrollTop : null;
+    });
+  };
+  function medirLugar(ol) {
+    const falta = ol.scrollHeight - ol.scrollTop - ol.clientHeight;
+    pegadoAbajo.current = falta < 48;
+    setArriba(falta > 160);
+    if (falta < 48) setLlegaron(0);
+  }
+  const alDesplazarLista = (e) => medirLugar(e.currentTarget);
+  const irAlFinal = () => {
+    const ol = listaRef.current;
+    ol?.scrollTo({ top: ol.scrollHeight, behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  const grupos = useMemo(() => agruparMensajes(lista), [lista]);
+  const grupos = useMemo(() => agruparMensajes(lista, { corte: sinLeer }), [lista, sinLeer]);
   // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
   const porId = useMemo(() => new Map(lista.map((m) => [m.id, m])), [lista]);
   const citaBorrada = (cita) => Boolean(cita?.borrado || porId.get(cita?.id)?.borradoEn);
-  const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
 
   const conPersonas = Boolean(recordar?.filas?.length);
   const largo = recordar ? (conPersonas ? Math.max(texto.trim().length, 1) : 0) : texto.trim().length;
@@ -282,7 +366,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     // El cuadro se vacía en cuanto el mensaje sube a la conversación; si el
     // envío falla, lo escrito vuelve al cuadro.
     const antes = { texto, piezas, respondiendo, marca };
-    const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); };
+    const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); setSinLeer(null); };
     const ok = await enviar(textoConPiezas(texto, piezas), opciones, { cita: respondiendo, alEnviar: limpiar });
     // Solo si no se empezó a escribir otro mensaje mientras tanto: lo nuevo no se pisa.
     if (!ok && !textoActual.current.trim()) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
@@ -299,7 +383,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   return (
     <div className="chat-conv">
       <ol ref={listaRef} onScroll={alDesplazarLista} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
-        {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
+        {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={traerAnteriores} /></li>}
         {cargado && !lista.length && (
           <li className="chat-vacio">
             <AvatarCanal canal={{ id: canal, tipo, nombre, proyectoId }} estado={null} cara={cara} tamano="grande" />
@@ -313,7 +397,10 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           const autor = nombreDeAutor(primero, estado);
           const dia = diaDeMensaje(primero.en);
           const nuevoDia = i === 0 || diaDeMensaje(grupos[i - 1].mensajes[0].en) !== dia;
-          const marcaDia = nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>;
+          const marcaDia = [
+            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
+            sinLeer && primero.id === sinLeer && <li key="sin-leer" className="chat-sin-leer"><span>Sin leer</span></li>,
+          ];
           if (grupo.aviso) {
             return [
               marcaDia,
@@ -365,6 +452,12 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
+      {arriba && (
+        <button type="button" className="chat-al-final" data-nuevos={llegaron || undefined} onClick={irAlFinal} aria-label={llegaron ? `Ir al final, ${llegaron} sin leer` : 'Ir al final'}>
+          {llegaron > 0 && <span className="tnum">{llegaron === 1 ? '1 nuevo' : `${llegaron} nuevos`}</span>}
+          <IconAlFinal size={18} aria-hidden="true" />
+        </button>
+      )}
       <div className="chat-escribir" data-marca={marca ?? undefined} data-recordando={recordar ? '' : undefined}>
         {respondiendo && (
           <div className="chat-respondiendo">
@@ -434,6 +527,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
               if (dentroDeActivo && (evento.key === 'ArrowLeft' || (evento.key === 'Backspace' && !enCurso?.consulta))) { evento.preventDefault(); volverAProyectos(); return; }
               if (evento.key === 'Escape') { evento.preventDefault(); setMenuCerrado(true); return; }
             }
+            if (ofrecida && evento.key === 'Tab' && !evento.shiftKey) { evento.preventDefault(); aceptarLeida(); return; }
+            if (ofrecida && evento.key === 'Escape') { evento.preventDefault(); setDejada(claveLeida); return; }
             if (evento.key === 'Escape' && respondiendo) { evento.preventDefault(); setRespondiendo(null); return; }
             // Una cápsula se borra entera, como en el editor de notas.
             if ((evento.key === 'Backspace' || evento.key === 'Delete') && !evento.altKey && !evento.metaKey && !evento.ctrlKey) {
@@ -461,7 +556,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           </SelectorEmoji>
           <MarcaMensaje marca={marca} onMarca={setMarca} />
           <span className="chat-caja-separa" aria-hidden="true" />
-          {SIGNOS.map(([signo, nombre, ayuda]) => (
+          {ofrecida && <Ofrecida opcion={ofrecida.opcion} key={claveLeida} estado={estado} proyectos={data?.proyectos} onPoner={aceptarLeida} />}
+          {!ofrecida && SIGNOS.map(([signo, nombre, ayuda]) => (
             <button key={signo} type="button" className="chat-signo" title={ayuda} aria-label={ayuda} onMouseDown={(e) => e.preventDefault()} onClick={() => ponerSigno(signo)}>
               <kbd aria-hidden="true">{signo}</kbd><span aria-hidden="true">{nombre}</span>
             </button>
@@ -471,6 +567,29 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         </div>
       </div>
     </div>
+  );
+}
+
+// Lo que se reconoció al escribir: con Tab (o tocándolo) queda como pieza.
+function Ofrecida({ opcion, estado, proyectos, onPoner }) {
+  const proyecto = opcion.proyectoId ? proyectos?.find((p) => p.id === opcion.proyectoId) : null;
+  const Icono = opcion.clase === 'fecha' ? IconCalendario : IconEntregable;
+  return (
+    <button
+      type="button"
+      className="chat-ofrecida"
+      data-clase={opcion.clase}
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
+      aria-label={`Nombrar ${opcion.completa}`}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPoner}
+    >
+      {opcion.clase === 'persona'
+        ? <Avatar nombre={opcion.completa} clave={opcion.valor} tamano="mini" />
+        : <Icono size={14} aria-hidden="true" />}
+      <span>{opcion.completa}</span>
+      <kbd aria-hidden="true">Tab</kbd>
+    </button>
   );
 }
 

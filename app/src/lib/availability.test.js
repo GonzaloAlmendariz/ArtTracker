@@ -4,7 +4,9 @@ import {
   HORAS_POR_DIA,
   HORAS_SEMANA_POR_DEFECTO,
   horasADias,
+  horasEnSemana,
   leerDisponibilidadSemanal,
+  leerHoras,
   normalizarDisponibilidadSemanal,
   normalizarDisponibilidadesSemanales,
   normalizarSemana,
@@ -120,4 +122,19 @@ test('el fallback de 40 horas permite hasta cinco días totales', () => {
   assert.equal(puedeAceptarDiasAdicionales({ ...base, diasAdicionales: 1 }), true);
   assert.equal(puedeAceptarDiasAdicionales({ ...base, diasAdicionales: 1.1 }), false);
   assert.equal(puedeAceptarDiasAdicionales({ ...base, semana: 'fecha-invalida', diasAdicionales: 1 }), false);
+});
+
+test('lee las horas escritas y rechaza lo que no es de 0 a 40', () => {
+  assert.deepEqual(['37,5', ' 20 ', '0', '40'].map(leerHoras), [37.5, 20, 0, 40]);
+  assert.deepEqual(['', '41', '-3', 'ocho', null].map(leerHoras), [null, null, null, null, null]);
+});
+
+test('las horas de siempre valen todas las semanas y la excepción solo la suya', () => {
+  const data = {
+    responsables: [{ id: 'a', horasSemana: 20 }, { id: 'b' }],
+    disponibilidades: [{ responsableId: 'a', semana: '2026-01-05', horasDisponibles: 0 }],
+  };
+  assert.equal(horasEnSemana(data, 'a', '2026-01-05'), 0);
+  assert.equal(horasEnSemana(data, 'a', '2026-01-12'), 20);
+  assert.equal(horasEnSemana(data, 'b', '2026-01-05'), 40);
 });
