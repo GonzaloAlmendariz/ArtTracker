@@ -132,7 +132,7 @@ function Version({ item, ronda, hoy, data, personaDe, vigente = false }) {
   const { entregable } = item;
   const quien = personaDe(ronda.enviadoPor)?.nombre ?? null;
   const datos = [];
-  if (!vigente) datos.push(['Llegó', cuandoDeRonda(ronda, hoy)]);
+  if (!vigente) datos.push(['Llegó', cuandoDeRonda(ronda, hoy), undefined, fueraDeRonda(ronda)]);
   if (!vigente && quien) datos.push(['La envió', quien]);
   if (ronda.archivo?.nombre) datos.push(['Archivo', ronda.archivo.nombre]);
   const carpeta = ronda.archivo?.carpeta ?? (vigente ? carpetaDeEntregable(data, entregable) : null);
@@ -151,8 +151,8 @@ function Version({ item, ronda, hoy, data, personaDe, vigente = false }) {
   );
 }
 
-const cuandoDeRonda = (ronda, hoy) => (ronda.llegoSinHora ? fechaDato(ronda.enviadoEn.slice(0, 10), hoy)
-  : `${cuandoConHora(ronda.enviadoEn, hoy)}${fueraDeHorario(ronda.enviadoEn) ? `, ${TEXTO_FUERA_DE_HORARIO}` : ''}`);
+const cuandoDeRonda = (ronda, hoy) => (ronda.llegoSinHora ? fechaDato(ronda.enviadoEn.slice(0, 10), hoy) : cuandoConHora(ronda.enviadoEn, hoy));
+const fueraDeRonda = (ronda) => (!ronda.llegoSinHora && fueraDeHorario(ronda.enviadoEn) ? TEXTO_FUERA_DE_HORARIO : null);
 const contarObservaciones = (n) => (n === 1 ? '1 observación' : `${n} observaciones`);
 
 function Observaciones({ observaciones, titulo, hoy, personaDe, onMarcar = null }) {
@@ -211,12 +211,12 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   } else if (enRevision) {
     const puntualidad = puntualidadDeRonda(entregable, rondas.length - 1);
     datos.push(['Ronda de revisión', ciclo.ronda]);
-    datos.push([item.recibido ? 'La recibiste' : 'Llegó', cuandoDeRonda(ultima, hoy), undefined, puntualidad.dias > 0 ? textoPuntualidad(puntualidad) : null]);
+    datos.push([item.recibido ? 'La recibiste' : 'Llegó', cuandoDeRonda(ultima, hoy), undefined, [puntualidad.dias > 0 && textoPuntualidad(puntualidad), fueraDeRonda(ultima)].filter(Boolean).join(', ') || null]);
     if (envio) datos.push(['La envió', <Personas key="p" personas={[envio]} />]);
   } else if (ultima) {
     datos.push(['Versión aprobada', ultima.n]);
   }
-  if (entregable.fecha) datos.push(['Entrega', fechaDato(entregable.fecha, hoy), grupo === 'por_enviar' && entregable.fecha <= hoy ? 'warn' : undefined]);
+  if (entregable.fecha) datos.push(['Entrega', fechaDato(entregable.fecha, hoy), (grupo === 'por_enviar' && entregable.fecha <= hoy) || (corrigen && ciclo.plazo > entregable.fecha) ? 'warn' : undefined]);
   // Un avance de un entregable formal lo dice (dueño, 1 oct).
   const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((e) => e.id === entregable.avanceDe) : null;
   if (formal) datos.push(['Avance de', formal.nombre]);
@@ -368,28 +368,8 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const enCurso = tuResponsabilidad + delEquipo;
 
   return (
-    <ViewGrid template={hayMetricas ? 'rows-band-main' : undefined} className="revision-page">
+    <ViewGrid className="revision-page">
       <Reacomodo clave={claveBandeja} raiz=".revision-page" piezas=".revision-fila" />
-      {hayMetricas && (
-      <div className="view-toolbar revision-banda">
-        {/* Los conteos de cada grupo ya están en su cabecera, abajo (17 dic):
-            aquí solo cómo viene el ciclo, no qué hacer hoy. */}
-        <Indicadores enLinea label="Resumen de la revisión de productos" items={[
-          indicadores.rondasPorProducto > 1 && {
-            valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
-            etiqueta: 'Versiones por producto',
-            ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
-          },
-          indicadores.sobreLaHora > 0 && {
-            valor: indicadores.sobreLaHora,
-            etiqueta: 'Llegaron sobre la hora',
-            tono: 'warn',
-            ayuda: 'Productos cuya primera versión llegó después del día en que debía empezar su revisión',
-          },
-        ]} />
-      </div>
-      )}
-
       {vacio ? (
         <ViewRegion center flat label="Sin productos por revisar">
           <EmptyState
@@ -413,6 +393,25 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           )}
           <RegionRevision title="Próximas revisiones" label="Próximas revisiones, en los próximos 7 días" acciones={acciones} className="revision-mesa-proximas"
             grupos={[['proximas', bandeja.proximas]]} />
+          {hayMetricas && (
+          <div className="view-toolbar revision-banda revision-mesa-banda">
+            {/* Cómo viene el ciclo, al final (22 dic): arriba, una cifra sola
+                empujaba lo que hay que revisar. */}
+            <Indicadores enLinea label="Resumen de la revisión de productos" items={[
+              indicadores.rondasPorProducto > 1 && {
+                valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
+                etiqueta: 'Versiones por producto',
+                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+              },
+              indicadores.sobreLaHora > 0 && {
+                valor: indicadores.sobreLaHora,
+                etiqueta: indicadores.sobreLaHora === 1 ? 'Llegó sobre la hora' : 'Llegaron sobre la hora',
+                tono: 'warn',
+                ayuda: 'Productos cuya primera versión llegó después del día en que debía empezar su revisión',
+              },
+            ]} />
+          </div>
+          )}
         </ViewGrid>
       )}
 

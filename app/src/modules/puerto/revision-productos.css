@@ -71,6 +71,7 @@
 .revision-datos > div { display: contents; }
 .revision-datos dt { color: var(--text-faint); font-weight: 600; }
 .revision-datos dd { margin: 0; min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.revision-datos dd small { margin-left: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; }
 .revision-datos dd::first-letter { text-transform: uppercase; }
 .revision-datos [data-tono="warn"] dd { color: var(--warn-fg); }
 .revision-datos [data-tono="danger"] dd { color: var(--danger-fg); }
@@ -197,3 +198,14 @@
   .revision-etapa-texto { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
 }
 .revision-version > .revision-vacio { padding: 0; color: var(--text-soft); font-size: var(--text-note); }
+
+.revision-mesa-banda { grid-column: 1 / -1; }
+@container revision-caso (max-width: 619px) {
+  /* Los datos en dos columnas: uno por renglón ocupaban media pantalla. */
+  .revision-datos-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .revision-datos-fila dd small { display: block; margin-left: 0; }
+}
+/* En el teléfono el botón sin fondo se alinea con el texto de arriba. */
+@media (max-width: 767px) {
+  .revision-por-llegar > button, .revision-fila[data-grupo="proximas"] > .revision-acciones > button { justify-self: start; margin-left: calc(-1 * var(--space-3)); }
+}

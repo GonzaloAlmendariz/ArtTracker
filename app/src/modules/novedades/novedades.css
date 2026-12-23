@@ -1,7 +1,6 @@
 /* Bandeja de novedades (Novedades.jsx). Lista por día a la izquierda y el
    resumen por correo a la derecha; en el celular, una columna. Lo no leído
-   se dice con un tono de fondo, el icono y la palabra «Nueva»: sin franjas
-   laterales ni brillos (qa:franjas, qa:brillos). */
+   va en negrita, con su icono en color y un punto; lo leído se apaga. */
 .novedades {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -25,11 +24,11 @@
 .novedades-dia li + li { border-top: 1px solid var(--border); }
 .novedad {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: var(--space-3);
-  align-items: start;
+  align-items: center;
   width: 100%;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 0;
   background: transparent;
   color: var(--text);
@@ -39,22 +38,11 @@
 }
 .novedad:hover { background: var(--surface-2); }
 .novedad:focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: -2px; }
-.novedad[data-no-leida] { background: var(--info-bg); }
-.novedad[data-no-leida]:hover { background: color-mix(in srgb, var(--info-bg) 80%, var(--surface-2)); }
-.novedad-icono {
-  display: grid;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--text-soft);
-}
-.novedad-icono svg { width: var(--space-4); height: var(--space-4); }
-.novedad[data-no-leida] .novedad-icono { background: var(--surface); color: var(--info-fg); }
-.novedad-cuerpo { display: grid; gap: var(--space-1); min-width: 0; }
-.novedad-texto { font-weight: 600; overflow-wrap: anywhere; }
-.novedad-detalle { color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.novedad-cuerpo { display: grid; gap: 2px; min-width: 0; }
+.novedad-texto { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; transition: color var(--dur-base) var(--ease-std); }
+.novedad[data-no-leida] .novedad-texto { color: var(--text); font-weight: 600; }
+.novedad-detalle { min-width: 0; overflow-wrap: anywhere; }
+.novedad-hora { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .novedad-pie {
   display: flex;
   flex-wrap: wrap;
@@ -62,12 +50,14 @@
   color: var(--text-soft);
   font-size: var(--text-caption);
 }
-.novedad-proyecto { overflow-wrap: anywhere; }
+.novedad-proyecto { font-weight: 600; overflow-wrap: anywhere; }
 .novedad-marca {
-  width: 8px; height: 8px; margin: var(--space-2) var(--space-1) 0;
+  width: 8px; height: 8px;
   border-radius: 50%;
   background: var(--info-fg);
+  transition: transform var(--dur-base) var(--ease-out);
 }
+.novedad-marca[data-leida] { transform: scale(0); }
 .novedad-pie { align-items: center; }
 .novedades-correo {
   display: grid;
@@ -102,7 +92,14 @@
   .novedades-correo { order: 2; }
   /* «Nueva» sigue a la derecha del título: abajo sumaba una línea por aviso
      (dic 2026). */
-  .novedad { gap: var(--space-2); padding-inline: var(--space-2); }
+  .novedad { gap: var(--space-2) var(--space-3); padding-inline: var(--space-3); align-items: start; }
+  /* La hora comparte renglón solo con el título; el detalle usa todo el ancho. */
+  .novedad-cuerpo { display: contents; }
+  .novedad > .marca-tono { grid-row: 1 / 3; }
+  .novedad-texto { grid-column: 2; }
+  .novedad-pie { grid-row: 2; grid-column: 2 / -1; margin-top: calc(-1 * var(--space-2) + 2px); }
+  .novedad-hora { grid-row: 1; grid-column: 3; line-height: 1.7; }
+  .novedad-marca { grid-row: 1; grid-column: 4; margin-top: 7px; }
 }
 
 /* Sin novedades: una caja a todo el ancho, con el mensaje al centro (sin
@@ -118,14 +115,12 @@
 }
 
 /* Un «/recordar» se confirma desde aquí (21 dic): «Confirmo» a la derecha de
-   la fila; el tono de sin leer cubre la fila entera. */
+   la fila. */
 .novedades-dia li[data-con-accion] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
-.novedades-dia li[data-con-accion]:has(> .novedad[data-no-leida]) { background: var(--info-bg); }
-.novedades-dia li[data-con-accion] > .novedad[data-no-leida]:not(:hover) { background: transparent; }
 .novedad-accion,
 .novedad-confirmada { margin-inline-end: var(--space-3); }
 .novedad-confirmada {
@@ -144,5 +139,5 @@
   .novedades-dia li[data-con-accion] { grid-template-columns: minmax(0, 1fr); }
   .novedades-dia li[data-con-accion] > .novedad { padding-bottom: var(--space-1); }
   .novedad-accion,
-  .novedad-confirmada { justify-self: start; margin: 0 0 var(--space-3) calc(var(--space-2) * 2 + var(--space-6)); }
+  .novedad-confirmada { justify-self: start; margin: 0 0 var(--space-3) calc(var(--space-3) * 2 + var(--h-control-standard)); }
 }

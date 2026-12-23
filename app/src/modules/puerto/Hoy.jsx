@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { IndicadoresDeGrupos } from '../../components/Indicadores.jsx';
+import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -19,9 +19,11 @@ import { MarcaEstado } from '../../components/Estado.jsx';
 import {
   GRUPOS_URGENCIA, conformidadesPendientes, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
 } from '../../lib/hoy.js';
-import { addDays, fmtCorto } from '../../lib/domain.js';
+import { addDays, feriadosSet, fmtCorto } from '../../lib/domain.js';
+import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 import {
-  IconActividades, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
+  IconActividades, IconDesplegar, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
 } from '../../lib/icons.js';
 import QueTeToca from '../equipo/QueTeToca.jsx';
 import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
@@ -47,15 +49,29 @@ const ICONO_TIPO = {
 };
 const TOPE = 8;
 
+// Al final de la fila, el día que importa: en «Hoy», lo que termina después
+// dice hasta cuándo, y una revisión dice cuándo sale. Lo de hoy no lo repite.
+function DiaDeLaFila({ item, hoy }) {
+  if (item.aviso) return <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.avisoCorto ?? item.aviso}</MarcaEstado>;
+  if (!item.fecha || (item.fecha === hoy && item.grupo === 'hoy' && item.tipo !== 'revision')) return null;
+  const dia = item.fecha === hoy ? 'hoy' : fmtCorto(item.fecha);
+  const texto = item.tipo === 'revision' ? `Entrega ${dia}` : item.grupo === 'hoy' ? `Hasta ${dia}` : dia;
+  return <span className="hoy-fila-plazo hoy-fila-fecha tnum">{texto}</span>;
+}
+
 export default function Hoy({ data, hoy, navegar }) {
   const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
+  // La tira de arriba: tocar un día deja solo lo de ese día; al vaciarse, o al
+  // volver a tocarlo, vuelve la lista entera.
+  const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: feriadosSet(data) }), [r, data, hoy]);
+  const [diaElegido, setDiaElegido] = useState(null);
+  const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
+  const grupos = useMemo(() => gruposDeCelda(r.grupos, celda?.id), [r, celda?.id]);
   const irA = (ruta) => navegar?.(ruta);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
-  // Lo tuyo dice «tú», no tu nombre completo (18 dic, con el equipo real); a
-  // otra persona se la muestra con su avatar (el nombre, en su globo).
-  const responsable = (ids = []) => (ids[0] && ids[0] === data.ajustes?.miResponsableId
-    ? 'tú'
-    : data.responsables?.find((p) => p.id === ids[0]) ?? null);
+  // Quién lo lleva, siempre en su columna y con su avatar; lo tuyo dice «Tú».
+  const responsable = (ids = []) => data.responsables?.find((p) => p.id === ids[0]) ?? null;
+  const nombreDe = (persona) => (persona.id === data.ajustes?.miResponsableId ? 'Tú' : nombreCorto(persona, data.responsables));
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
   const [marcadas, setMarcadas] = useState(() => new Set());
@@ -73,9 +89,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const desdeAyer = useMemo(() => queTeToca(data, { personaId: data.ajustes?.miResponsableId || null, hoy, coordinacion: true }), [data, hoy]);
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
-  const conLote = r.grupos.atrasado.filter((i) => i.lote);
-  const gruposVisibles = GRUPOS_URGENCIA.filter((g) => r.grupos[g.id].length).length
-    + (campoEnRiesgo.length ? 1 : 0) + (conformidades.length ? 1 : 0);
+  const conLote = grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
   const puedeLote = !soloLectura && conLote.length > 0;
   const alternar = (clave) => setMarcadas((prev) => {
@@ -91,7 +105,7 @@ export default function Hoy({ data, hoy, navegar }) {
   // Al cerrar, mover o abrir algo, el resto de la lista se desliza a su lugar.
   const listaRef = useRef(null);
   const claveLista = [
-    ...GRUPOS_URGENCIA.map((g) => `${g.id}:${r.grupos[g.id].map((i) => i.clave).join()}`),
+    ...GRUPOS_URGENCIA.map((g) => `${g.id}:${grupos[g.id].map((i) => i.clave).join()}`),
     conformidades.map((i) => i.clave).join(), [...verTodo].join(), verConformidades,
     elegidos.length > 0, moviendo, rapida.enFila?.clave,
   ].join('|');
@@ -130,24 +144,21 @@ export default function Hoy({ data, hoy, navegar }) {
       <section ref={listaRef} className="panel hoy-principal" aria-label="Lo que hay que atender">
         <Reacomodo clave={claveLista} raiz={listaRef} piezas=".hoy-grupo-cabeza, .hoy-lote, .hoy-grupo > ul > li, .hoy-grupo-mas" />
         <header className="hoy-cabeza">
-          <IndicadoresDeGrupos label="Cuánto hay por atender" grupos={GRUPOS_URGENCIA} porGrupo={r.grupos} />
+          <TiraDeDias label="Cuánto hay por atender" celdas={celdas} elegida={celda?.id ?? null} onElegir={setDiaElegido} colorDe={(id) => proyectoDe(id)?.color} />
           <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
             <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
           </button>
         </header>
         <BandejaPropuestas data={data} navegar={irA} />
         {GRUPOS_URGENCIA.map((g) => {
-          const items = r.grupos[g.id];
+          const items = grupos[g.id];
           if (!items.length) return null;
           const enLote = g.id === 'atrasado' && puedeLote;
           const tope = verTodo.has(g.id) ? items.length : TOPE;
-          // Con un solo grupo, el indicador de arriba ya dice su nombre y su
-          // cuenta; el título se omite.
-          const unico = gruposVisibles === 1 && !enLote;
           return (
             <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>
-              <div className={unico ? 'hoy-grupo-cabeza sr-only' : 'hoy-grupo-cabeza'}>
-                <h2 className="hoy-grupo-titulo">{g.titulo}</h2>
+              <div className="hoy-grupo-cabeza">
+                <h2 className="hoy-grupo-titulo">{g.id === 'semana' && celda ? celda.titulo : g.titulo}</h2>
                 {enLote && (
                   <button type="button" className="btn-quiet hoy-grupo-accion" onClick={marcarTodas}>
                     {todasMarcadas ? 'Quitar la selección' : 'Seleccionar todo'}
@@ -183,28 +194,24 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaRecien(recientes, item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
                           <span className="sr-only">Seleccionar {item.titulo}</span>
                         </label>
                       )}
-                      <button type="button" className="hoy-fila" onClick={() => irA(item.ruta)}>
+                      <button type="button" className="hoy-fila fila-tinte" onClick={() => irA(item.ruta)}>
                         {!marcable && <Icono className="hoy-fila-icono" aria-hidden="true" />}
                         <span className="hoy-fila-texto">
                           <strong>{item.titulo}</strong>
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                            {(item.detalle || quien === 'tú') && (
-                              <span>{[item.detalle, quien === 'tú' ? 'tú' : null].filter(Boolean).join(', ')}</span>
-                            )}
+                            {item.detalle && <span>{item.detalle}</span>}
                           </span>
                         </span>
-                        <span className="hoy-fila-quien">{quien && quien !== 'tú' && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreCorto(quien, data.responsables)}</span></>}</span>
-                        {item.aviso
-                          ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
-                          : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
+                        <span className="hoy-fila-quien">{quien && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreDe(quien)}</span></>}</span>
+                        <DiaDeLaFila item={item} hoy={hoy} />
                       </button>
                       {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
                       {item.accion && !rapido && (
@@ -223,7 +230,7 @@ export default function Hoy({ data, hoy, navegar }) {
             </section>
           );
         })}
-        {campoEnRiesgo.length > 0 && (
+        {!celda && campoEnRiesgo.length > 0 && (
           <section className="hoy-grupo" data-grupo="campo" aria-label="Campo">
             <div className="hoy-grupo-cabeza">
               <h2 className="hoy-grupo-titulo">Campo <span className="tnum">{campoEnRiesgo.length}</span></h2>
@@ -250,7 +257,7 @@ export default function Hoy({ data, hoy, navegar }) {
             </ul>
           </section>
         )}
-        {conformidades.length > 0 && (
+        {!celda && conformidades.length > 0 && (
           <section className="hoy-grupo" data-grupo="conformidad" aria-label="Esperando conformidad">
             <div className="hoy-grupo-cabeza">
               <h2 className="hoy-grupo-titulo">Esperando conformidad <span className="tnum">{conformidades.length}</span></h2>
@@ -284,11 +291,18 @@ export default function Hoy({ data, hoy, navegar }) {
             )}
           </section>
         )}
-        <QueTeToca lectura={desdeAyer} grupos={SOLO_CAMBIOS} proyectoDe={proyectoDe} navegar={irA} titulo="Cambió desde ayer" sinCabeza />
+        {/* Plegado (22 dic): lo que hay que atender va primero; lo que ya pasó
+            también está en Novedades y alargaba la lista en el teléfono. */}
+        {!celda && desdeAyer.grupos.cambios.length > 0 && (
+          <details className="hoy-cambios">
+            <summary><IconDesplegar aria-hidden="true" />Cambió desde ayer <span className="tnum">{desdeAyer.grupos.cambios.length}</span></summary>
+            <QueTeToca lectura={desdeAyer} grupos={SOLO_CAMBIOS} proyectoDe={proyectoDe} navegar={irA} titulo="Cambió desde ayer" sinCabeza />
+          </details>
+        )}
         {r.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
-      <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">
+      <aside className="panel hoy-agenda" data-con-agenda={r.agenda.length ? '' : undefined} aria-labelledby="hoy-agenda-titulo">
         <h2 id="hoy-agenda-titulo" className="hoy-grupo-titulo">Agenda de hoy</h2>
         {r.agenda.length === 0 ? (
           <p className="hoy-vacio">Nada en el calendario hoy.</p>
