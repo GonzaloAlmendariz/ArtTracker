@@ -891,11 +891,11 @@ p, small, li, dd { text-wrap: pretty; }
   color: var(--text-soft);
   animation: route-enter var(--dur-panel) var(--ease-out) both;
 }
-.empty-state svg, .empty-state img { width: var(--size-mark-medium); height: var(--size-mark-medium); opacity: .5; }
+.empty-state > img { width: var(--size-mark-medium); height: var(--size-mark-medium); }
 .empty-state h3 { font-size: var(--text-kpi); font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
 .empty-state p { font-size: var(--text-note); max-width: calc(var(--column-context-wide) + var(--column-label)); line-height: 1.55; }
 .empty-state--compact { gap: var(--space-2); padding: var(--space-6) var(--space-4); }
-.empty-state--compact svg, .empty-state--compact img { width: var(--space-7); height: var(--space-7); }
+.empty-state--compact > img { width: var(--space-7); height: var(--space-7); }
 .empty-state--compact h3 { font-size: var(--text-section); }
 /* Momento de marca pleno: el isotipo canónico como figura, título display. */
 .empty-brand { padding: var(--space-9) var(--space-6); gap: var(--space-3); }

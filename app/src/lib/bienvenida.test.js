@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { debeMostrarBienvenida, fechaLarga, fraseBienvenida, primerNombre, saludoPorHora } from './bienvenida.js';
+import { debeMostrarBienvenida, cifrasBienvenida, fechaLarga, primerNombre, saludoPorHora } from './bienvenida.js';
 
 test('el saludo cambia con la hora', () => {
   assert.equal(saludoPorHora(8), 'Buenos días');
@@ -17,13 +17,12 @@ test('sale solo la primera vez y las pruebas automáticas no la ven', () => {
   assert.equal(debeMostrarBienvenida({ vista: true, automatico: true, forzada: true }), true);
 });
 
-test('la frase del día se lee de un vistazo', () => {
+test('lo que toca hoy va en cifras, sin las que están en cero', () => {
   const dia = (a, h, c, total = a + h + c) => ({ grupos: { atrasado: Array(a), hoy: Array(h), curso: Array(c) }, total });
-  assert.equal(fraseBienvenida(dia(1, 2, 3)), 'Tienes 1 con atraso, 2 para hoy y 3 en curso.');
-  assert.equal(fraseBienvenida(dia(0, 1, 0)), 'Tienes 1 para hoy.');
-  assert.equal(fraseBienvenida(dia(0, 0, 0, 4)), 'Hoy no vence nada tuyo.');
-  assert.equal(fraseBienvenida(dia(0, 0, 0)), 'No tienes pendientes por ahora.');
-  assert.equal(fraseBienvenida(null), 'No tienes pendientes por ahora.');
+  assert.deepEqual(cifrasBienvenida(dia(1, 2, 3)).map((c) => [c.etiqueta, c.valor]), [['Atrasado', 1], ['Hoy', 2], ['En curso', 3]]);
+  assert.deepEqual(cifrasBienvenida(dia(0, 1, 0)).map((c) => c.etiqueta), ['Hoy']);
+  assert.deepEqual(cifrasBienvenida(dia(0, 0, 0)), []);
+  assert.deepEqual(cifrasBienvenida(null), []);
 });
 
 test('nombre y fecha', () => {
