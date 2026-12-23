@@ -1186,9 +1186,12 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
         ue = null;
         continue;
       }
+      // "Hablé con Lucía. El informe pasa al 25": lo que pasa es el informe, no ella.
+      const sinClitico = vCom && !/\b(?:me|nos|les?|l[oa]s?)\s+(?:van?\s+a\s+)?$/.test(t.slice(0, vCom.i));
+      const deLaActividad = sinClitico && ((act && act.i + act.l <= vCom.i && !/[,;]/.test(t.slice(act.i + act.l, vCom.i))) || (/^pas/.test(vCom.w) && fe && /^\s+(?:al?|para(?:\s+el)?)\s*$/.test(t.slice(vCom.i + vCom.l, fe.i).replace(/\bel\s*$/, ''))));
       const deF =
         exS?.n ||
-        (!eq && !yoV && !infV && fu0) ||
+        (!eq && !yoV && !infV && !deLaActividad && fu0) ||
         (ext && !eq && !yoV && !infV && /\b(?:nos?|me)\s/.test(t) ? ext.n : null);
       if (
         vCom &&

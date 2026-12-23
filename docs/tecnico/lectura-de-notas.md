@@ -95,8 +95,9 @@ no es "terminó el 15 de enero". `notas-plan/mientras-se-escribe.js` decide qué
 - lo gris espera un cuarto de segundo y no se ofrece por dos letras.
 
 Tab hace una cosa a la vez: pone lo gris; si no hay, confirma la pregunta que lo tiene
-marcado. Tecleando solo enseña lo que viene, y sin nada que ofrecer pasa al siguiente
-control. Al guardar siempre se lee la nota entera.
+marcado. Tecleando solo enseña lo que viene. Sin nada que ofrecer, el primer Tab se
+queda en la nota (si saliera, lo que se sigue tecleando caería en Guardar) y el segundo
+seguido pasa al siguiente control. Al guardar siempre se lee la nota entera.
 
 La hora (`notas-plan/horas.js`) acompaña a la fecha de la frase. Si alguien terminó
 una actividad y su envío todavía falta, lo que terminó es el paso anterior.

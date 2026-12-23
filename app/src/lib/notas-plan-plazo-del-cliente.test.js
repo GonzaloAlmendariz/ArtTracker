@@ -82,3 +82,7 @@ test('sin una revisión del equipo en el plan, "la revisión de la propuesta" es
   assert.deepEqual(sin('La revisión de la propuesta de gráficos pasa al 25 de enero.'), [[['fin', 'comentarios', '01-25']]]);
   assert.deepEqual(sin('La revisión de la propuesta de gráficos terminó el 22 de enero.'), [['igual', 'comentarios']]);
 });
+
+test('nombrar antes a alguien de fuera no le pasa lo que hace la actividad', () => {
+  assert.deepEqual(dice('Hablé con la Municipalidad. La versión final de los gráficos pasa al 28 de enero.'), [['fin', 'finales', '01-28']]);
+});

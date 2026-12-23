@@ -179,6 +179,7 @@ export const LecturaDeNota = Extension.create({
   priority: 1050,
   // Una función y no el objeto: `configure` copia las opciones en profundidad.
   addOptions() { return { puente: () => null }; },
+  addStorage() { return { tabEn: null }; },
 
   addKeyboardShortcuts() {
     const puente = () => this.options.puente();
@@ -200,9 +201,15 @@ export const LecturaDeNota = Extension.create({
       // ninguna de las dos: enseña lo que viene y nunca pone algo que no se vio.
       Tab: () => {
         if (aceptar(false) || puente()?.confirmar?.() || puente()?.mostrarYa?.()) return true;
-        if (CLAVE_LECTURA.getState(this.editor.state).asentada) return false;
-        asentar(this.editor.view);
-        return true;
+        const { state, view } = this.editor;
+        const { asentada, documento } = CLAVE_LECTURA.getState(state);
+        if (!asentada) { asentar(view); return true; }
+        // Sin nada que poner, el primer Tab se queda en la nota: si saliera, lo que se
+        // sigue tecleando caería en Guardar. El segundo seguido sí sale.
+        if (!documento.texto.trim() || this.editor.isActive('listItem') || this.editor.isActive('taskItem')) return false;
+        const repetido = this.storage.tabEn?.doc === state.doc && this.storage.tabEn.selection.eq(state.selection);
+        this.storage.tabEn = repetido ? null : state;
+        return !repetido;
       },
       ArrowDown: () => Boolean(puente()?.elegirOtra?.(1)),
       ArrowUp: () => Boolean(puente()?.elegirOtra?.(-1)),
