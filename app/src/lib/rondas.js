@@ -6,36 +6,34 @@
 // macro con las mismas micros que la anterior (pasos, duraciones, desfases y
 // responsables), con fechas desde el día de llegada.
 //
-// Los desfases se cuentan en días hábiles (lunes a viernes), como la duración
-// de las micros; los feriados no mueven la geometría del plan.
-import { addDays, esFinDeSemana, rangoMicro, responsablesDeActividad } from './domain.js';
+// Los desfases se cuentan en días de trabajo: ninguna fecha propuesta cae en
+// fin de semana ni en feriado (dueño, 23 dic 2026). La duración de una micro ya
+// puesta sigue en días de lunes a viernes (rangoMicro). Sin `feriados`, valen
+// los nacionales.
+import { addDays, esDiaHabil, feriadosSet, primerDiaHabil, rangoMicro, responsablesDeActividad } from './domain.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
 // Primer día hábil desde `fecha` (la misma si ya lo es).
-export function primerHabil(fecha) {
-  let dia = fecha;
-  while (esFinDeSemana(dia)) dia = addDays(dia, 1);
-  return dia;
-}
+export const primerHabil = primerDiaHabil;
 // Días hábiles de `desde` a `hasta` (0 si es el mismo día; negativo si antes).
-export function habilesEntre(desde, hasta) {
+export function habilesEntre(desde, hasta, feriados) {
   if (desde === hasta) return 0;
   const signo = hasta > desde ? 1 : -1;
   let dia = desde;
   let cuenta = 0;
   while (dia !== hasta) {
     dia = addDays(dia, signo);
-    if (!esFinDeSemana(dia)) cuenta += signo;
+    if (esDiaHabil(dia, feriados)) cuenta += signo;
   }
   return cuenta;
 }
-export function sumarHabiles(fecha, n) {
-  let dia = primerHabil(fecha);
+export function sumarHabiles(fecha, n, feriados) {
+  let dia = primerHabil(fecha, feriados);
   let restantes = n;
   while (restantes > 0) {
     dia = addDays(dia, 1);
-    if (!esFinDeSemana(dia)) restantes -= 1;
+    if (esDiaHabil(dia, feriados)) restantes -= 1;
   }
   return dia;
 }
@@ -72,13 +70,14 @@ export const nombreDeRonda = (numero, llegada) => `Ronda ${numero}, ${MES.format
 export function planDeRonda(data, macroBaseId, llegada) {
   const base = lista(data?.macros).find((macro) => macro.id === macroBaseId);
   if (!base || !llegada) return null;
-  const inicio = primerHabil(llegada);
+  const feriados = feriadosSet(data);
+  const inicio = primerHabil(llegada, feriados);
   const micros = lista(data?.micros)
     .filter((micro) => micro.macroId === base.id && micro.fecha)
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.nombre).localeCompare(String(b.nombre)))
     .map((micro) => {
-      const desfase = Math.max(0, habilesEntre(primerHabil(base.inicio), primerHabil(micro.fecha)));
-      const fecha = sumarHabiles(inicio, desfase);
+      const desfase = Math.max(0, habilesEntre(primerHabil(base.inicio, feriados), primerHabil(micro.fecha, feriados), feriados));
+      const fecha = sumarHabiles(inicio, desfase, feriados);
       return {
         baseId: micro.id, nombre: micro.nombre, fecha, dias: micro.dias ?? 1,
         responsableIds: responsablesDeActividad(micro),
@@ -87,8 +86,8 @@ export function planDeRonda(data, macroBaseId, llegada) {
         fin: rangoMicro({ fecha, dias: micro.dias ?? 1 }).fin,
       };
     });
-  const duracion = Math.max(0, habilesEntre(primerHabil(base.inicio), primerHabil(base.fin)));
-  const finBase = sumarHabiles(inicio, duracion);
+  const duracion = Math.max(0, habilesEntre(primerHabil(base.inicio, feriados), primerHabil(base.fin, feriados), feriados));
+  const finBase = sumarHabiles(inicio, duracion, feriados);
   const fin = micros.reduce((max, micro) => (micro.fin > max ? micro.fin : max), finBase);
   return {
     base, inicio, fin, micros,

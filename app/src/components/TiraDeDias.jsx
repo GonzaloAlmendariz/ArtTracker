@@ -1,5 +1,6 @@
 import CifraViva from './CifraViva.jsx';
 import { colorPintado } from '../lib/colorProyecto.js';
+import { nombreCortoFeriado } from '../lib/feriados-peru.js';
 import './tira-de-dias.css';
 
 const MAX_MARCAS = 4;
@@ -16,15 +17,17 @@ export default function TiraDeDias({ celdas, elegida = null, onElegir, colorDe, 
           type="button"
           className="tira-dia"
           aria-pressed={elegida === c.id}
-          aria-label={`${c.titulo}: ${c.valor}${c.feriado ? ', feriado' : ''}`}
+          aria-label={`${c.titulo}: ${c.valor}${c.feriado ? `, feriado: ${c.feriado}` : ''}`}
           disabled={!c.valor}
+          title={c.feriado ? `Feriado: ${c.feriado}` : undefined}
+          data-feriado={c.feriado ? '' : undefined}
           data-tono={c.valor ? c.tono : undefined}
           onClick={() => onElegir(elegida === c.id ? null : c.id)}
         >
           <span className="tira-dia-valor tnum"><CifraViva valor={c.valor} /></span>
           <span className="tira-dia-nombre">{c.etiqueta}</span>
-          {c.feriado && !c.valor
-            ? <span className="tira-dia-feriado">Feriado</span>
+          {c.feriado
+            ? <span className="tira-dia-feriado">{nombreCortoFeriado(c.feriado)}</span>
             : (
               <span className="tira-dia-marcas" aria-hidden="true">
                 {c.proyectos.slice(0, MAX_MARCAS).map((id) => <i key={id} style={{ '--p-color': colorPintado(colorDe(id) ?? 'var(--primary)') }} />)}

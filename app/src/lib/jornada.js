@@ -6,6 +6,7 @@
 //
 // Lógica pura: leer, decir en palabras y guardar como productor (data) => data.
 import { jornadaNormalizada, leerEspacio } from './espacio.js';
+import { feriadoDe } from './domain.js';
 import { DIAS_LARGOS } from './selector-fecha.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -53,7 +54,7 @@ export const textoJornada = (jornada) => `${textoDias(jornada.dias)}, de ${horaC
 // ellas, los del espacio. Un feriado registrado también cuenta.
 export function avisoDiaNoLaborable(data, iso, { responsableId = null, responsableIds = null } = {}) {
   if (!ISO.test(iso ?? '')) return null;
-  const feriado = lista(data?.feriados).find((f) => f?.fecha === iso);
+  const feriado = feriadoDe(data, iso);
   if (feriado) return `Es feriado${feriado.nombre ? ` (${feriado.nombre})` : ''}`;
   const dia = DIAS_LARGOS[diaDe(iso)];
   const quienes = (responsableIds ?? [responsableId]).map((id) => persona(data, id)).filter(Boolean);

@@ -7,7 +7,7 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
-import { feriadosSet } from '../../lib/domain.js';
+import { nombresDeFeriados } from '../../lib/domain.js';
 import { IconActividades, IconEntregable, IconListaTareas, IconSubirArchivo } from '../../lib/icons.js';
 import { GRUPOS_MI_DIA, rutaActividad } from '../../lib/que-te-toca.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
@@ -56,7 +56,7 @@ export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, 
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [abiertos, setAbiertos] = useState({});
   const listaRef = useRef(null);
-  const celdas = useMemo(() => tiraDeDias(dia.grupos, { hoy, feriados: feriadosSet(data), fechaDe: diaDeOrden, tonoAtraso: 'warn' }), [dia, data, hoy]);
+  const celdas = useMemo(() => tiraDeDias(dia.grupos, { hoy, feriados: nombresDeFeriados(data), fechaDe: diaDeOrden, tonoAtraso: 'warn' }), [dia, data, hoy]);
   const [diaElegido, setDiaElegido] = useState(null);
   const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
   const grupos = useMemo(() => gruposDeCelda(dia.grupos, celda?.id, diaDeOrden), [dia, celda?.id]);

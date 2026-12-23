@@ -11,11 +11,11 @@ const grupos = {
 };
 
 test('tiraDeDias: cada fila cae en una celda, sin fines de semana vacíos y con feriados', () => {
-  const celdas = tiraDeDias(grupos, { hoy, feriados: new Set(['2026-12-25']) });
+  const celdas = tiraDeDias(grupos, { hoy, feriados: new Map([['2026-12-25', 'Navidad']]) });
   assert.deepEqual(celdas.map((c) => [c.etiqueta, c.valor]), [
     ['Atrasado', 1], ['Hoy', 2], ['Mié 23', 1], ['Jue 24', 0], ['Vie 25', 0], ['Lun 28', 1], ['Sin fecha', 1],
   ]);
-  assert.equal(celdas.find((c) => c.etiqueta === 'Vie 25').feriado, true);
+  assert.equal(celdas.find((c) => c.etiqueta === 'Vie 25').feriado, 'Navidad');
   assert.deepEqual(celdas.find((c) => c.id === 'hoy').proyectos, ['p1']);
   assert.equal(celdas.reduce((n, c) => n + c.valor, 0), 6);
 });

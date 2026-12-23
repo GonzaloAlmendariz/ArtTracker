@@ -17,7 +17,7 @@ export function celdaDe(item, grupo, fechaDe = (i) => i.fecha) {
   return grupo === 'curso' ? 'hoy' : grupo;
 }
 
-export function tiraDeDias(grupos, { hoy, feriados = new Set(), fechaDe, dias = 6, tonoAtraso = 'danger' }) {
+export function tiraDeDias(grupos, { hoy, feriados = new Map(), fechaDe, dias = 6, tonoAtraso = 'danger' }) {
   const porCelda = new Map();
   for (const [grupo, items] of Object.entries(grupos ?? {})) {
     for (const item of items) {
@@ -36,7 +36,7 @@ export function tiraDeDias(grupos, { hoy, feriados = new Set(), fechaDe, dias = 
   for (let i = 1; i <= dias; i += 1) {
     const dia = addDays(hoy, i);
     if (esFinDeSemana(dia) && !porCelda.has(dia)) continue;
-    celdas.push(celda(dia, rotuloDia(dia), mayuscula(DIA_LARGO.format(deISO(dia)).replace(', ', ' ')), { feriado: feriados.has(dia) }));
+    celdas.push(celda(dia, rotuloDia(dia), mayuscula(DIA_LARGO.format(deISO(dia)).replace(', ', ' ')), { feriado: feriados.has(dia) ? feriados.get(dia) || 'Feriado' : null }));
   }
   if (porCelda.has('despues')) celdas.push(celda('despues', 'Más adelante', 'Más adelante'));
   if (porCelda.has('sinFecha')) celdas.push(celda('sinFecha', 'Sin fecha', 'Sin fecha'));

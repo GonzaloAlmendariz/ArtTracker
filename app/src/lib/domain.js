@@ -6,6 +6,9 @@
 import { normalizarAccionesNota } from './bitacora-format.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 import { compromisosDeCartera } from './compromisos.js';
+import { feriadosPeruEntre } from './feriados-peru.js';
+
+const FERIADOS_NACIONALES = feriadosPeruEntre('2020-01-01', '2040-12-31').map((f) => [f.fecha, { ...f, nacional: true }]);
 
 export const TIPOS_ENTRADA = ['avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'];
 export const TIPO_LABEL = {
@@ -780,7 +783,11 @@ export const ZONA_HORARIA = 'America/Lima';
 const formatoDiaZona = new Intl.DateTimeFormat('en-CA', {
   timeZone: ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit',
 });
-export const hoyISO = (ahora = new Date()) => formatoDiaZona.format(ahora);
+// Sin argumento, el día de trabajo: hasta las 6:00 a. m. sigue siendo el de la
+// noche anterior, la misma regla de las entregas (dueño, 21 y 23 dic 2026).
+// Con un instante, el día del calendario en que cayó.
+const MADRUGADA_MS = 6 * 3600000;
+export const hoyISO = (ahora) => formatoDiaZona.format(ahora ?? new Date(Date.now() - MADRUGADA_MS));
 export const addDays = (iso, n) => {
   const d = parseISO(iso);
   d.setDate(d.getDate() + n);
@@ -849,16 +856,34 @@ export function diasLaborables(inicioISO, finISO, feriados = null) {
 
 // ---- feriados: capa superficial "este día no se avanza" ----
 // No alteran la geometría del cronograma (spans, duraciones, deadlines);
-// solo neutralizan la contabilización de carga y se marcan en calendario/Gantt.
-export function feriadosSet(data) {
-  return new Set(lista(data?.feriados).map((f) => f.fecha).filter(Boolean));
+// neutralizan la carga, se marcan en calendario y Gantt, y ninguna fecha
+// propuesta cae en ellos. Son los nacionales, que valen sin cargarlos (dueño,
+// 23 dic 2026), y los días que el equipo marcó, como el 24 y el 31.
+const memoFeriados = new WeakMap();
+function mapaFeriados(data) {
+  const propios = data?.feriados;
+  const guardar = Array.isArray(propios);
+  if (guardar && memoFeriados.has(propios)) return memoFeriados.get(propios);
+  const mapa = new Map(FERIADOS_NACIONALES);
+  for (const f of lista(propios)) {
+    if (f?.fecha) mapa.set(f.fecha, { ...f, nombre: f.nombre || mapa.get(f.fecha)?.nombre || '' });
+  }
+  if (guardar) memoFeriados.set(propios, mapa);
+  return mapa;
 }
-export function esFeriado(data, iso) {
-  return lista(data?.feriados).some((f) => f.fecha === iso);
-}
-export function feriadoDe(data, iso) {
-  return lista(data?.feriados).find((f) => f.fecha === iso) ?? null;
-}
+export const feriadosSet = (data) => new Set(mapaFeriados(data).keys());
+export const nombresDeFeriados = (data) => new Map([...mapaFeriados(data)].map(([fecha, f]) => [fecha, f.nombre]));
+// ¿Se trabaja ese día? Sin el conjunto del equipo, cuentan los nacionales.
+const NACIONALES = new Set(FERIADOS_NACIONALES.map(([fecha]) => fecha));
+export const esDiaHabil = (iso, feriados = NACIONALES) => !esFinDeSemana(iso) && !feriados?.has?.(iso);
+// El mismo día si se trabaja; si no, el siguiente que sí.
+export const primerDiaHabil = (iso, feriados = NACIONALES) => {
+  let dia = iso;
+  while (!esDiaHabil(dia, feriados)) dia = addDays(dia, 1);
+  return dia;
+};
+export const esFeriado = (data, iso) => mapaFeriados(data).has(iso);
+export const feriadoDe = (data, iso) => mapaFeriados(data).get(iso) ?? null;
 
 // ---- derivaciones de proyecto ----
 export function macrosDe(data, proyectoId) {

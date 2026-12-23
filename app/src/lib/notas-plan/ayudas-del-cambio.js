@@ -4,7 +4,7 @@
 // sin leerlo antes: solo sale lo que deja el plan como quedó en pantalla.
 import { actividadAbierta, esperaActiva } from '../esperas.js';
 import { esOficial } from '../cronograma-oficial.js';
-import { responsablesDeActividad } from '../domain.js';
+import { esFinDeSemana, feriadosSet, responsablesDeActividad } from '../domain.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { cambiaDias, docDe, leerCambio, tramoDe } from './cambio-del-cronograma.js';
@@ -107,8 +107,8 @@ function porquesDe(m, { data, taller }) {
   if (previa && tarde && previa[1].estado !== 'hecha') salida.push(`para esperar ${plural(previa[1].nombre) || !/^el /.test(con(previa[1].nombre)) ? `a ${con(previa[1].nombre)}` : `al ${con(previa[1].nombre).slice(3)}`}`);
   // Un feriado entre la fecha de antes y la de ahora.
   const [desde, hasta] = antes.fin < ahora.fin ? [antes.fin, ahora.fin] : [ahora.fin, antes.fin];
-  const feriado = (data.feriados ?? []).find((f) => f.fecha >= desde && f.fecha <= hasta && ![0, 6].includes(new Date(`${f.fecha}T12:00:00Z`).getUTCDay()));
-  if (feriado && desde !== hasta) salida.push(`por el feriado del ${larga(deIso(feriado.fecha))}`);
+  const feriado = [...feriadosSet(data)].sort().find((fecha) => fecha >= desde && fecha <= hasta && !esFinDeSemana(fecha));
+  if (feriado && desde !== hasta) salida.push(`por el feriado del ${larga(deIso(feriado))}`);
   // Quien la hace tiene otra cosa esos mismos días.
   if (tarde && quien) {
     const otra = colecciones(data).find(([kind, y]) => y.id !== m.id && y.estado !== 'hecha' && y.macroId !== m.id && y.id !== x.macroId && responsablesDeActividad(y).includes(quien.id)

@@ -1505,7 +1505,7 @@ export default function Gantt({
     ctor.entrar();
   }, [entrarTrasCrear, proyecto?.etapas.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const crearDesdeInicio = ({ plantillaId, inicio, hasta = null, nombreFase, fin }) => {
-    const plan = plantillaId ? planDePlantilla(plantillaId, inicio, { hasta }) : { inicio, fin };
+    const plan = plantillaId ? planDePlantilla(plantillaId, inicio, { hasta, feriados: feriadosSet(data) }) : { inicio, fin };
     if (!plan) return;
     aplicarConDeshacer({
       toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'gantt-construir',
@@ -1561,7 +1561,7 @@ export default function Gantt({
 
   if (sinEstructura && alcance === 'proyecto' && puedeConstruir) {
     return (<>
-      <GanttInicio proyecto={proyecto} hoy={hoy} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
+      <GanttInicio proyecto={proyecto} hoy={hoy} feriados={feriadosSet(data)} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
       {importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
     </>);

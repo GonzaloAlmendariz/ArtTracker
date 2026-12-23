@@ -7,7 +7,7 @@ import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
-import { addDays, fmtCorto } from '../lib/domain.js';
+import { addDays, feriadosSet, fmtCorto, primerDiaHabil } from '../lib/domain.js';
 import { salirYAplicar } from '../lib/salida.js';
 import { IconActual, IconDeshacer, IconMas, IconMoverFecha, IconNoAplica, IconOtroDia } from '../lib/icons.js';
 import './cierre-rapido.css';
@@ -61,7 +61,10 @@ export function useCierreRapido({ data, hoy }) {
     }), { parecido: '.hoy-rapido-boton', boton: accion === 'hecha' && desde?.matches?.('.hoy-rapido-boton') ? desde : null });
   };
 
-  return { cerrar, enFila, setEnFila, errorFila, soloLectura };
+  // En una semana, en un día que se trabaje.
+  const enUnaSemana = primerDiaHabil(addDays(hoy, 7), feriadosSet(data));
+
+  return { cerrar, enUnaSemana, enFila, setEnFila, errorFila, soloLectura };
 }
 
 export function AccionesRapidas({ item, ctl, hoy }) {
@@ -96,7 +99,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
         items={[
           ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
           ...(item.avisada ? [{ label: 'Todavía falta', icon: <IconDeshacer aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'devolver' }) }] : []),
-          { label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
+          { label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: ctl.enUnaSemana }) },
           ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', icon: <IconNoAplica aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
         ]}
       />

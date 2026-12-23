@@ -2369,7 +2369,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               </button>
             )}
             {!frente && <button className="btn-cta" onClick={() => setFormEtapa({
-              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
+              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline, feriadosSet(data)), editor: 'plan',
             })}>
               <IconAgregar aria-hidden="true" /> Nueva fase
             </button>}
@@ -2457,7 +2457,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               ...micros.filter((mi) => macros.some((m) => m.id === mi.macroId && m.etapaId === e.id)),
             ])} />}
             <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} a {fmtCorto(e.fin)}</span>
-            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id)) ?? { inicio: e.inicio, fin: e.fin }), ...quienDeEntrada(data, proyecto.id), predecesoraClave: null, editor: 'plan' })}>
+            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id), feriadosSet(data)) ?? { inicio: e.inicio, fin: e.fin }), ...quienDeEntrada(data, proyecto.id), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
             </button>
           </div>
@@ -2493,7 +2493,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
-                <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
+                <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id), null, feriadosSet(data)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
                 {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
@@ -2747,7 +2747,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           description="Las macros se agrupan en fases. Crea la primera, o importa el cronograma de Excel y revisa sus fases, macros y fechas antes de aplicarlo."
           actions={<>
             <button className="btn-cta" onClick={() => setFormEtapa({
-              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
+              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline, feriadosSet(data)), editor: 'plan',
             })}><IconAgregar aria-hidden="true" /> Nueva fase</button>
             {onImportarExcel && <button className="btn-ghost" onClick={onImportarExcel}><IconImportar aria-hidden="true" /> Importar cronograma Excel</button>}
           </>}

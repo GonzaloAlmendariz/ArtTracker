@@ -19,7 +19,7 @@ import { MarcaEstado } from '../../components/Estado.jsx';
 import {
   GRUPOS_URGENCIA, conformidadesPendientes, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
 } from '../../lib/hoy.js';
-import { addDays, feriadosSet, fmtCorto } from '../../lib/domain.js';
+import { addDays, feriadosSet, fmtCorto, nombresDeFeriados, primerDiaHabil } from '../../lib/domain.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
@@ -63,7 +63,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
   // La tira de arriba: tocar un día deja solo lo de ese día; al vaciarse, o al
   // volver a tocarlo, vuelve la lista entera.
-  const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: feriadosSet(data) }), [r, data, hoy]);
+  const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: nombresDeFeriados(data) }), [r, data, hoy]);
   const [diaElegido, setDiaElegido] = useState(null);
   const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
   const grupos = useMemo(() => gruposDeCelda(r.grupos, celda?.id), [r, celda?.id]);
@@ -77,7 +77,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [verTodo, setVerTodo] = useState(() => new Set());
   const [moviendo, setMoviendo] = useState(false);
-  const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
+  const [nuevaFecha, setNuevaFecha] = useState(() => primerDiaHabil(addDays(hoy, 7), feriadosSet(data)));
   const [error, setError] = useState('');
   const rapida = useCierreRapido({ data, hoy });
   // Lo que vuelve con «Deshacer» (o entra nuevo a la lista) llega con una marca.
