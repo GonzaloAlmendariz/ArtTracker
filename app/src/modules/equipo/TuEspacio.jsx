@@ -11,8 +11,9 @@ import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
+import TareaDelEquipo from '../../components/TareaDelEquipo.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
-import { IconActividades, IconEntregable, IconSubirArchivo } from '../../lib/icons.js';
+import { IconActividades, IconEntregable, IconListaTareas, IconSubirArchivo } from '../../lib/icons.js';
 import { Button } from '@astryxdesign/core/Button';
 import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
@@ -31,20 +32,21 @@ const fechaConDia = (iso) => {
 const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
 const diaDeOrden = (item) => item.orden;
 
-function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
+function FilaMiDia({ item, proyecto, navegar, entregar = false, onTarea = null }) {
   // El icono dice qué es; en qué va lo dice la marca de la derecha. El círculo
   // vacío parecía una casilla y no respondía al toque (22 dic).
   const Icono = item.tipo === 'producto' ? IconEntregable : IconActividades;
   // Un producto propio se entrega desde aquí: «Entregar» abre su envío con
   // los archivos (en vez de pasarlos por un chat externo).
-  const conEntregar = entregar && item.tipo === 'producto' && item.entregar;
+  // Igual su borrador: la tarea que vence hoy es la que se entrega (23 dic).
+  const conEntregar = entregar && item.entregar;
   return (
     <li data-pieza={item.clave} style={{ '--p-color': colorPintado(proyecto?.color) }} className={conEntregar ? 'mi-dia-fila-entregar' : undefined}>
-      <button type="button" className="hoy-fila fila-tinte" onClick={() => navegar?.(item.ruta)}>
+      <button type="button" className="hoy-fila fila-tinte" onClick={() => (onTarea && item.tarea ? onTarea(item.tarea) : navegar?.(item.ruta))}>
         <Icono className="hoy-fila-icono" aria-hidden="true" />
         <span className="hoy-fila-texto">
           <strong>{item.nombre}</strong>
-          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span>{item.detalle}</span>}</span>
+          <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span>{item.detalle}</span>}{item.pasos?.total > 0 && <span className="mi-dia-pasos tnum"><IconListaTareas aria-hidden="true" />{item.pasos.hechos} de {item.pasos.total} {item.pasos.total === 1 ? 'paso' : 'pasos'}</span>}</span>
         </span>
         {/* Lo que aún no empieza es solo una fecha: sin marca de estado. */}
         {item.tono === 'pendiente'
@@ -55,7 +57,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
         <Button label="Entregar" variant={item.urgente ? 'primary' : 'secondary'} size="sm" className="mi-dia-entregar"
           icon={<IconSubirArchivo aria-hidden="true" />}
           aria-label={`Entregar ${item.nombre}`}
-          onClick={() => navegar?.(`${item.ruta}${item.ruta.includes('?') ? '&' : '?'}enviar=1`)} />
+          onClick={() => navegar?.(`${item.rutaEntregar}${item.rutaEntregar.includes('?') ? '&' : '?'}enviar=1`)} />
       )}
     </li>
   );
@@ -65,7 +67,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false }) {
 // sola lista. Arriba el reporte del día; debajo actividades y productos
 // juntos, cada uno una vez, por cuándo le tocan. Lo que cambió vive en
 // Novedades. Coordinación abre el de cualquier persona desde Equipo › Personas.
-export default function TuEspacio({ navegar, persona: elegida = null, onPersona }) {
+export default function TuEspacio({ navegar, persona: elegida = null, onPersona, tarea = null, onTarea = null }) {
   const { data, accionDelEquipo } = useStore();
   const hoy = hoyISO();
   const sesion = usePersonaSesion();
@@ -118,6 +120,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
         ]} /> : null}
         action={persona && activas.length > 1 ? elegir : null}
       />
+      {conRutinas && tarea && <TareaDelEquipo key={tarea} clave={tarea} personaId={personaId} navegar={navegar} onCerrar={() => onTarea?.(null)} />}
       <div className="page-frame-body es-workbench">
         <div className="tu-espacio hoy-lectura">
           {equipo && <PrimeraEntrada />}
@@ -148,7 +151,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                         <h2 className="hoy-grupo-titulo">{g.id === 'semana' && celda ? celda.titulo : g.titulo}</h2>
                       </div>
                       <ul>
-                        {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={conRutinas} />)}
+                        {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={conRutinas} onTarea={conRutinas ? onTarea : null} />)}
                       </ul>
                       {items.length > visibles.length && (
                         <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setAbiertos((a) => ({ ...a, [g.id]: true }))}>
@@ -158,6 +161,14 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                     </section>
                   );
                 })}
+                {!celda && dia.avisadas.length > 0 && (
+                  <section className="hoy-grupo" data-grupo="mi-dia-revision" aria-label="En revisión">
+                    <div className="hoy-grupo-cabeza"><h2 className="hoy-grupo-titulo">En revisión</h2></div>
+                    <ul>
+                      {dia.avisadas.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} onTarea={conRutinas ? onTarea : null} />)}
+                    </ul>
+                  </section>
+                )}
               </section>
               {/* El ritmo de una persona es lectura de coordinación. */}
               {!equipo && (

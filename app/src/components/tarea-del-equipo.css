@@ -1,0 +1,23 @@
+/* La tarea del equipo abierta en su sitio (23 dic): mismas secciones del
+   detalle del cronograma, de borde a borde y separadas por un filete. */
+.tarea-equipo { display: grid; gap: var(--space-3); min-width: 0; }
+.tarea-equipo-datos { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.tarea-equipo-datos .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.tarea-equipo-macro { color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.tarea-equipo-cuando { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-1); }
+.tarea-equipo-fecha { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.tarea-equipo-fecha > svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
+.tarea-equipo > .detalle-seccion { padding: var(--space-3) 0 0; border-bottom: 0; border-top: 1px solid var(--border); background: transparent; }
+.tarea-equipo .detalle-rotulo { font-size: var(--text-caption); color: var(--text-soft); }
+.tarea-equipo .instrucciones-libre,
+.tarea-equipo .pasos-actividad li label { font-size: var(--text-note); line-height: 1.5; }
+.tarea-equipo .pasos-actividad li label { align-items: start; padding-block: var(--space-1); }
+.tarea-equipo-apoyo { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.tarea-equipo-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.tarea-equipo-acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+@media (max-width: 767px) {
+  .tarea-equipo .pasos-actividad li label { min-height: 44px; }
+  /* Lo principal arriba y a todo el ancho; el cronograma, al final. */
+  .tarea-equipo-pie { flex-direction: column-reverse; align-items: stretch; }
+  .tarea-equipo-acciones { flex-direction: column-reverse; margin-left: 0; }
+}

@@ -8,12 +8,15 @@
 //     persona tiene a cargo (lo nombra a ella o a la actividad de la que sale);
 //   - comentar: en cualquier producto de un proyecto en marcha;
 //   - pedir más plazo: en lo suyo; llega a la bandeja de coordinación (C5);
+//   - marcar los pasos de una actividad y avisar que la terminó (o retirar el
+//     aviso): solo en las suyas (23 dic). La cierra coordinación. Lo que lleva
+//     un producto no se avisa así: se entrega y pasa por revisión;
 //   - avance de campo: en un proyecto en que participa;
 //   - pregunta semanal y reporte del día (versión 2, tanda 12): lo suyo; la
 //     operación misma comprueba que la pregunta esté abierta, que participe
 //     en el proyecto y que el reporte le toque hoy.
 // Nada se borra ni cambia fechas directamente.
-import { productoEsDe } from '../que-te-toca.js';
+import { productoEsDe, tareaDelEquipo } from '../que-te-toca.js';
 import { responsablesDeActividad } from '../domain.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 
@@ -22,11 +25,15 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.retirar_envio',
   'equipo.marcar_atendida',
   'equipo.pedir_plazo',
+  'equipo.marcar_paso',
+  'equipo.avisar_terminada',
+  'equipo.retirar_aviso',
   'entregable.comentar',
   'campo.registrar_avance',
   'equipo.responder_semana',
   'equipo.enviar_reporte',
 ]);
+const SOBRE_SU_ACTIVIDAD = new Set(['equipo.marcar_paso', 'equipo.avisar_terminada', 'equipo.retirar_aviso']);
 const SOBRE_LO_SUYO = new Set(['equipo.enviar_version', 'equipo.retirar_envio', 'equipo.marcar_atendida', 'equipo.pedir_plazo']);
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -50,6 +57,17 @@ export function permisoDelEquipo(datos, personaId, pedido) {
   if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
   const args = pedido.args ?? {};
   if (op === 'equipo.enviar_reporte') return null;
+  if (SOBRE_SU_ACTIVIDAD.has(op)) {
+    const tarea = tareaDelEquipo(datos, personaId, `${args.tipo}:${args.id}`);
+    if (!tarea) return 'Solo puedes hacerlo en una actividad que tienes a cargo.';
+    if (!proyectoOperativo(tarea.proyecto)) return 'Ese proyecto está cerrado.';
+    if (op === 'equipo.avisar_terminada' && !tarea.puedeAvisar) {
+      if (tarea.producto) return `Se entrega con "${tarea.producto.nombre}".`;
+      return tarea.hecha ? 'Esa actividad ya está cerrada.' : tarea.avisada ? 'Ya avisaste que la terminaste.' : `${tarea.motivo}.`;
+    }
+    if (op === 'equipo.retirar_aviso' && !tarea.puedeRetirar) return 'Solo retiras un aviso tuyo que siga abierto.';
+    return null;
+  }
   const proyecto = lista(datos?.proyectos).find((p) => p.id === args.proyectoId);
   if (!proyecto) return 'No existe ese proyecto.';
   if (!proyectoOperativo(proyecto)) return 'Ese proyecto está cerrado.';

@@ -122,7 +122,7 @@ export default function Puerto({
   panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
   panoramaProyecto = 'todos', cambiarParametro,
 }) {
-  const { data, mutate } = useStore();
+  const { data, mutate, soloLectura = false, vistaDelEquipo = false } = useStore();
   // Todo enlace dentro de Panorama lleva a un lugar concreto de otra sección:
   // guarda el retorno y señala el elemento. Cambiar de subtab va aparte
   // (setPanoramaSeccion) y no deja retorno.
@@ -235,10 +235,11 @@ export default function Puerto({
             data={data}
             proyecto={null}
             alcance="todos"
+            readOnly={soloLectura}
             proyectoFiltro={panoramaProyecto}
             onFiltrarProyecto={filtrarProyecto}
             onSeleccionarProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'cronograma')}
-            onIrAFicha={(actividad, proyectoId) => proyectoId && navegar?.(`/proyectos/${encodeURIComponent(proyectoId)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
+            onIrAFicha={vistaDelEquipo ? undefined : (actividad, proyectoId) => proyectoId && navegar?.(`/proyectos/${encodeURIComponent(proyectoId)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
             onAbrirEntregables={(proyectoId, entregableId) => navegar?.(
               `/proyectos/${proyectoId}/insumos-entregables${entregableId ? `?entregable=${encodeURIComponent(entregableId)}` : ''}`
             )}

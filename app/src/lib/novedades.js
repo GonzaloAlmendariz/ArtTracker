@@ -14,7 +14,7 @@
 //   · a quien hace el producto: vuelve con observaciones, tiene visto bueno,
 //     cambia su plazo o alguien escribe en su conversación
 //   · a coordinación: alguien del equipo manda una versión para revisar,
-//     escribe en una conversación o deja una propuesta en la bandeja
+//     avisa que terminó una actividad, escribe en una conversación o deja una propuesta en la bandeja
 // Nunca a quien hizo el cambio.
 import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { cicloDe, correccionEnviada } from './revision.js';
@@ -22,7 +22,7 @@ import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -192,6 +192,20 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
           });
         }
       }
+    }
+  }
+
+  // Lo que el equipo avisa que terminó: lo cierra coordinación.
+  for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
+    const previas = porId(antes[coleccion]);
+    for (const act of lista(despues[coleccion])) {
+      const a = previas.get(act?.id);
+      if (!a || !act.avisoListo || a.avisoListo || act.estado === 'hecha') continue;
+      sumar(PARA_COORDINACION, {
+        tipo: 'terminada', texto: `${autorNombre ?? 'Alguien del equipo'} terminó "${nombreAct(act)}"`,
+        proyectoId: act.proyectoId, proyecto: nombresProyecto.get(act.proyectoId),
+        ruta: rutaActividad(act.proyectoId, kind, act.id), objetivo: { tipo: kind, id: act.id },
+      });
     }
   }
 

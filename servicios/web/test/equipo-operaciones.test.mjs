@@ -58,10 +58,10 @@ const datos = (equipoAbierto = true) => ({
   ajustes: { espacio: { equipoAbierto } },
 });
 
-async function preparar(equipoAbierto = true) {
+async function preparar(equipoAbierto = true, extra = {}) {
   _olvidarLlaves();
   const env = { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, EDITORES: EDITOR, DATOS: r2Falso() };
-  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos(equipoAbierto), cabeceras: { 'if-none-match': '*' } });
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: { ...datos(equipoAbierto), ...extra }, cabeceras: { 'if-none-match': '*' } });
   assert.ok(r.ok, await r.text());
   return env;
 }
@@ -207,4 +207,21 @@ test('con la app cerrada al equipo, /api/equipo/mio no responde al equipo', asyn
   const env = await preparar(false);
   const r = await pedir(env, '/api/equipo/mio', { correo: ANA });
   assert.equal(r.status, 403);
+});
+
+test('la persona marca sus pasos y avisa que terminó, sin cerrar la actividad; la de otra persona, no', async () => {
+  const actividad = (id, quien) => ({ id, proyectoId: 'p1', macroId: 'ma', nombre: `Tarea ${id}`, fecha: '2027-01-12', dias: 1, estado: 'pendiente', responsableIds: [quien], pasos: [{ id: 'x1', texto: 'Listar', hecho: false }] });
+  const env = await preparar(true, {
+    macros: [{ id: 'ma', proyectoId: 'p1', nombre: 'Campo', inicio: '2027-01-11', fin: '2027-01-15', estado: 'pendiente', responsableIds: ['r-ana'] }],
+    micros: [actividad('t1', 'r-ana'), actividad('t2', 'r-beto')],
+  });
+  const op = (id, nombre = 'equipo.avisar_terminada', mas = {}) => [{ op: nombre, args: { tipo: 'micro', id, ...mas } }];
+  assert.equal((await operar(env, ANA, op('t1', 'equipo.marcar_paso', { pasoId: 'x1' }))).status, 200);
+  assert.equal((await operar(env, ANA, op('t1'))).status, 200);
+  assert.equal((await operar(env, ANA, op('t2'))).status, 403);
+  const micros = (await leerDatos(env)).micros;
+  assert.equal(micros.find((mi) => mi.id === 't1').estado, 'pendiente');
+  assert.equal(micros.find((mi) => mi.id === 't1').avisoListo.por, 'r-ana');
+  assert.equal(micros.find((mi) => mi.id === 't1').pasos[0].hecho, true);
+  assert.equal(micros.find((mi) => mi.id === 't2').estado, 'pendiente');
 });

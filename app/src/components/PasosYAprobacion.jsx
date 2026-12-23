@@ -10,6 +10,10 @@ import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe, progresoPasos, textoProgresoP
 import {
   aprobacionFinalDada, configAprobacion, llevaAprobacionFinal, normalizarConfigAprobacion, quienAprueba, requisitoDeActividad,
 } from '../lib/aprobacion-final.js';
+import { esVistaDelEquipo } from '../lib/como-equipo.js';
+import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
+import { responsablesDeActividad } from '../lib/domain.js';
+import PasosDelEquipo from './PasosDelEquipo.jsx';
 import SelectorFecha from './SelectorFecha.jsx';
 import { leerInstrucciones } from '../lib/instrucciones.js';
 import { IconEntregable, IconHecha, IconInsumos, IconLista, IconListaTareas, IconUbicacion, IconEstadoEspera, IconAgregar } from '../lib/icons.js';
@@ -56,7 +60,7 @@ export function InstruccionesActividad({ actividad, kind, readOnly = false }) {
   ));
   return (
     <section className="detalle-seccion instrucciones-actividad" aria-label="Instrucciones">
-      <h3 className="detalle-rotulo"><IconLista aria-hidden="true" />{deMacro ? <>Instrucciones de la macro <span className="detalle-rotulo-fuente">"{macro.nombre}"</span></> : 'Instrucciones'}</h3>
+      <h3 className="detalle-rotulo"><IconLista aria-hidden="true" />{deMacro && !esVistaDelEquipo(data) ? <>Instrucciones de la macro <span className="detalle-rotulo-fuente">"{macro.nombre}"</span></> : 'Instrucciones'}</h3>
       {libre.map((bloque, i) => <p key={`l${i}`} className="instrucciones-libre">{parrafos(bloque)}</p>)}
       {partes.length > 0 && (
         <dl className="instrucciones-partes">
@@ -94,7 +98,10 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState('');
   const [nombreTipo, setNombreTipo] = useState('');
+  const personaId = usePersonaDelEquipo(data);
   if (!actividad) return null;
+  // En la vista del equipo, cada quien marca los pasos de sus actividades.
+  if (esVistaDelEquipo(data) && responsablesDeActividad(actividad).includes(personaId)) return <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />;
   const pasos = Array.isArray(actividad.pasos) ? actividad.pasos : [];
   const tipos = pasosTipoDe(data);
   const lectura = readOnly || soloLectura || actividad.estado === 'hecha';

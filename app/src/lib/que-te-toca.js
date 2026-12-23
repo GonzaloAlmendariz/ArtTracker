@@ -15,6 +15,8 @@ import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
 import { diaEnZona } from './operaciones/reloj.js';
 import { actividadEnCurso } from './en-curso.js';
 import { esperaActiva } from './esperas.js';
+import { pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
+import { progresoPasos } from './pasos.js';
 
 // Espera a otro: en los datos completos, con de quién o qué; en la vista del
 // equipo llega solo la marca `esperando` (operaciones/consultas.js).
@@ -86,6 +88,80 @@ export function avisoDeEntrega(entregable, hoy) {
   if (dias === 0) return { dias, correccion, texto: `Hoy es el último día para ${que}.`, corto: 'Hoy es el último día' };
   if (dias === 1) return { dias, correccion, texto: `Mañana es el último día para ${que}.`, corto: 'Mañana es el último día' };
   return { dias, correccion, texto: `El plazo para ${que} venció ${diaEnFrase(plazo.fecha, hoy)}.`, corto: 'Plazo vencido' };
+}
+
+// ── La tarea y el producto que se entrega con ella ───────────────────────────
+// Qué actividades se cierran al enviar un producto (borrador, subsanación) y
+// cuáles son el producto mismo (la entrega final que lo lleva). Sirve para
+// entregar desde la tarea que toca y para no listar dos veces lo mismo.
+//   entrega: clave de actividad → { proyectoId, entregable }
+//   mismas:  claves de actividades que ya representa su producto
+export function enlacesConProductos(data, personaId, proyectos = proyectosEnMarcha(data)) {
+  const entrega = new Map();
+  const mismas = new Set();
+  for (const p of proyectos) {
+    for (const e of lista(p.entregables)) {
+      if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
+      if (e.microId) mismas.add(`micro:${e.microId}`);
+      else if (e.macroId) mismas.add(`macro:${e.macroId}`);
+      const { fase } = cicloDe(e);
+      if (fase !== 'elaboracion' && fase !== 'comentarios') continue;
+      for (const mi of pasosEnviados(pasosDelProducto(data, p.id, e), e)) {
+        entrega.set(`micro:${mi.id}`, { proyectoId: p.id, entregable: e });
+      }
+    }
+  }
+  return { entrega, mismas };
+}
+
+// ¿Una macro cuyo trabajo abierto ya es solo de otras personas (la revisión o
+// el envío al cliente)? A esta persona no le queda nada que hacer en ella.
+function macroYaEnOtrasManos(data, macro, personaId) {
+  const abiertas = lista(data?.micros).filter((mi) => mi.macroId === macro.id && mi.estado !== 'hecha' && !mi.noAplica);
+  return abiertas.length > 0 && !abiertas.some((mi) => responsablesDeActividad(mi).includes(personaId));
+}
+
+// Quien la hizo avisó que la terminó: ya no está en sus manos. La cierra
+// coordinación (dueño, 23 dic: «yo soy quien cierra las macros y las micros»).
+export const actividadAvisada = (actividad) => Boolean(actividad?.avisoListo?.por) && actividad.estado !== 'hecha';
+
+// Lo que alguien del equipo puede hacer con una actividad suya: entregar su
+// producto, avisar que la terminó o nada más verla (con el motivo). null si no
+// existe o no es suya.
+export function tareaDelEquipo(data, personaId, clave) {
+  const [kind, id] = String(clave ?? '').split(/:(.*)/s);
+  const actividad = kind === 'macro' || kind === 'micro' ? lista(data?.[`${kind}s`]).find((a) => a.id === id) : null;
+  if (!actividad || !personaId || !responsablesDeActividad(actividad).includes(personaId)) return null;
+  const proyecto = lista(data?.proyectos).find((p) => p.id === actividad.proyectoId) ?? null;
+  if (!proyecto) return null;
+  const { inicio, fin } = kind === 'micro' ? rangoMicro(actividad) : actividad;
+  const macro = kind === 'micro' ? lista(data?.macros).find((m) => m.id === actividad.macroId) ?? null : null;
+  const base = { kind, id, actividad, proyecto, macro, inicio, fin, hecha: actividad.estado === 'hecha', producto: null, avisada: actividadAvisada(actividad), puedeAvisar: false, puedeRetirar: false, motivo: null };
+  const { entrega } = enlacesConProductos(data, personaId, [proyecto]);
+  const suyo = entrega.get(clave)?.entregable ?? null;
+  if (base.hecha) return base;
+  if (base.avisada) return { ...base, puedeRetirar: actividad.avisoListo.por === personaId };
+  if (suyo) return { ...base, producto: suyo };
+  if (esperaAOtro(actividad)) return { ...base, motivo: 'En espera de otra persona' };
+  // Lo que lleva un producto se cierra al entregarlo o al darle visto bueno.
+  const conProducto = kind === 'micro'
+    ? lista(proyecto.entregables).find((e) => e.microId === id && !entregableCerrado(e))
+    : lista(proyecto.entregables).find((e) => !entregableCerrado(e) && (e.macroId === id || lista(data?.micros).some((mi) => mi.id === e.microId && mi.macroId === id)));
+  if (conProducto) return { ...base, motivo: `Se cierra al entregar "${conProducto.nombre}"` };
+  if (kind === 'macro' && lista(data?.micros).some((mi) => mi.macroId === id && mi.estado !== 'hecha' && !mi.noAplica)) {
+    return { ...base, motivo: 'Se cierra cuando terminen sus actividades' };
+  }
+  return { ...base, puedeAvisar: true };
+}
+
+// En qué va una tarea, con las palabras de la lista de Mi día.
+export function estadoDeTarea({ actividad, inicio, fin, hecha }, hoy) {
+  if (hecha) return { texto: 'terminada', tono: 'hecho' };
+  if (actividadAvisada(actividad)) return { texto: 'en revisión', tono: 'revision' };
+  if (!ISO.test(fin ?? '')) return { texto: 'sin fecha', tono: 'pendiente' };
+  if (fin < hoy) return { texto: `debía terminar ${diaEnFrase(fin, hoy)}`, tono: 'por-vencer' };
+  if (actividadEnCurso(actividad, hoy, { inicio: inicio ?? fin, fin })) return { texto: fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`, tono: 'curso' };
+  return { texto: `empieza ${diaEnFrase(inicio ?? fin, hoy)}`, tono: 'pendiente' };
 }
 
 // Observaciones abiertas de la última devolución (las que hay que atender).
@@ -217,9 +293,12 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
   const proyectos = proyectosEnMarcha(data);
   const enMarcha = new Set(proyectos.map((p) => p.id));
   const productos = [];
+  const { entrega, mismas } = enlacesConProductos(data, personaId, proyectos);
   for (const p of proyectos) {
     for (const e of lista(p.entregables)) {
       if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
+      // Con visto bueno, el envío al cliente es de coordinación (dueño, 21 dic).
+      if (cicloDe(e).fase === 'visto_bueno') continue;
       productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e });
     }
   }
@@ -229,8 +308,13 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
 
   const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
   const abiertasSuyas = actividadesDe(data)
-    .filter(({ a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica
+    .filter(({ kind, a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica && !actividadAvisada(a)
       && responsablesDeActividad(a).includes(personaId) && ISO.test(fin ?? '')
+      // El producto ya está en la lista: su entrega final, o la corrección de
+      // lo que volvió con observaciones, sería el mismo trabajo dos veces.
+      && !mismas.has(`${kind}:${a.id}`)
+      && !(entrega.has(`${kind}:${a.id}`) && cicloDe(entrega.get(`${kind}:${a.id}`).entregable).fase === 'comentarios')
+      && !(kind === 'macro' && macroYaEnOtrasManos(data, a, personaId))
       && (a.estado === 'en_curso' || fin < hoy || (inicio ?? fin) <= limite))
     .map(({ kind, a, inicio, fin }) => {
       // L4 (lib/en-curso.js): lo marcado en curso y lo abierto cuyo rango incluye hoy.
@@ -244,6 +328,8 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
         macroId: kind === 'micro' ? a.macroId ?? null : null,
         detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
         enCurso, atraso: fin < hoy, espera: esperaAOtro(a), texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
+        pasos: progresoPasos(a),
+        entrega: entrega.get(`${kind}:${a.id}`)?.entregable ?? null,
       };
     })
     .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
@@ -324,7 +410,7 @@ export const GRUPOS_MI_DIA = Object.freeze([
 // sigue en curso y termina después va aparte, para que «para hoy» no mienta.
 export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
   const grupos = { atrasado: [], hoy: [], curso: [], semana: [], despues: [] };
-  if (!personaId) return { grupos, total: 0 };
+  if (!personaId) return { grupos, total: 0, avisadas: [] };
   const finSemana = addDays(hoy, 6);
   const espacio = espacioDe(data, personaId, hoy, { dias });
   const grupoDe = (fecha, atraso) => {
@@ -332,6 +418,9 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     if (!fecha || fecha <= hoy) return 'hoy';
     return fecha <= finSemana ? 'semana' : 'despues';
   };
+  // El borrador que toca ya lleva «Entregar»: su producto, que vence después,
+  // no repite el botón.
+  const desdeSuTarea = new Set(espacio.cronograma.filter((a) => a.entrega && !a.espera).map((a) => a.entrega.id));
   for (const x of espacio.productos) {
     // Lo que espera revisión ya no está en sus manos hasta que vuelva.
     if (x.estado.tono === 'revision') continue;
@@ -347,7 +436,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     grupos[grupo].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: aviso?.dias === 0 ? aviso.corto : x.estado.texto, tono: x.estado.tono,
-      entregar: grupo !== 'despues', urgente: Boolean(aviso && aviso.dias <= 0),
+      entregar: grupo !== 'despues' && !desdeSuTarea.has(x.id), rutaEntregar: x.ruta, urgente: Boolean(aviso && aviso.dias <= 0),
     });
   }
   // Una actividad que se llama igual que un producto del mismo proyecto (la
@@ -366,12 +455,21 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
       clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta,
       orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
+      tarea: a.clave, pasos: a.pasos,
+      entregar: Boolean(a.entrega) && grupo !== 'despues' && (a.atraso || a.enCurso || grupo === 'semana'),
+      rutaEntregar: a.entrega ? rutaProducto(a.proyectoId, a.entrega.id) : null,
+      urgente: Boolean(a.entrega) && a.fin <= hoy,
     });
   }
   for (const id of Object.keys(grupos)) grupos[id].sort((x, y) => String(x.orden).localeCompare(String(y.orden)));
   const enRevision = espacio.productos.filter((x) => x.estado.tono === 'revision').length;
   const total = Object.values(grupos).reduce((n, g) => n + g.length, 0);
-  return { grupos, total, enRevision, productos: espacio.productos.length };
+  // Lo que avisó que terminó, hasta que coordinación lo cierre.
+  const enMarcha = new Set(proyectosEnMarcha(data).map((p) => p.id));
+  const avisadas = actividadesDe(data)
+    .filter(({ a }) => enMarcha.has(a.proyectoId) && !a.noAplica && actividadAvisada(a) && a.avisoListo.por === personaId)
+    .map(({ kind, a }) => ({ clave: `avisada:${kind}:${a.id}`, tarea: `${kind}:${a.id}`, tipo: 'actividad', nombre: a.nombre, proyectoId: a.proyectoId, texto: 'En revisión', tono: 'revision' }));
+  return { grupos, total, enRevision, productos: espacio.productos.length, avisadas };
 }
 
 // ── Mis proyectos (vistas por rol, 16 dic, E2) ───────────────────────────────
@@ -391,7 +489,7 @@ export function misProyectos(data, personaId, hoy) {
       fechaFinal: p.deadline ?? null,
       etapa: p.etapaEstudio ?? null,
       producto: producto && { nombre: producto.nombre, texto: producto.estado.texto, tono: producto.estado.tono, ruta: producto.ruta },
-      actividad: actividad && { nombre: actividad.nombre, texto: actividad.texto, atraso: actividad.atraso, ruta: actividad.ruta },
+      actividad: actividad && { clave: actividad.clave, nombre: actividad.nombre, texto: actividad.texto, atraso: actividad.atraso, ruta: actividad.ruta },
       productosAbiertos: g.productosAbiertos,
       actividades: g.actividades,
       hechas: g.hechas,
