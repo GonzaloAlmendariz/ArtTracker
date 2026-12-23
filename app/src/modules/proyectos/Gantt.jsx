@@ -53,6 +53,7 @@ import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import { abrirCronograma, AVISO_SIN_VENTANA, esVentanaCronograma, useReunionAbierta } from '../../lib/entre-ventanas.js';
 import ExplicarCambio from './ExplicarCambio.jsx';
 import { useCambioPropuesto } from './useCambioPropuesto.js';
+import { tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import GanttDateHeader from './GanttDateHeader.jsx';
@@ -125,16 +126,16 @@ const semanaISO = (iso) => {
   return Math.ceil((((utc - inicio) / 86400000) + 1) / 7);
 };
 
-// Duración de una micro en días laborables a partir de una fecha
-const finMicro = (fecha, dias) => {
-  let fin = fecha;
-  let restantes = (dias ?? 1) - 1;
-  while (restantes > 0) {
-    fin = addDays(fin, 1);
-    if (!esFinDeSemana(fin)) restantes--;
-  }
-  return fin;
+// Lo que cambia en una actividad al correr `delta` días su barra entera
+// ('mover') o uno de sus lados. Una micro dura de 1 a 4 días laborables.
+const trasArrastre = (fila, modo, delta) => {
+  const { inicio, fin } = fila;
+  if (fila.kind === 'micro') return modo === 'mover' ? { fecha: addDays(fila.fecha, delta) } : { dias: Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta)) };
+  if (modo === 'mover') return { inicio: addDays(inicio, delta), fin: addDays(fin, delta) };
+  const lado = addDays(modo === 'izq' ? inicio : fin, delta);
+  return modo === 'izq' ? { inicio: lado > fin ? fin : lado, fin } : { inicio, fin: lado < inicio ? inicio : lado };
 };
+const enTramo = ({ inicio, fin }) => (inicio === fin ? fmtCorto(fin) : `${fmtCorto(inicio)} a ${fmtCorto(fin)}`);
 
 // Junto al borde derecho de las fechas visibles, el nombre que sale de la
 // barra va a su izquierda, solo si ahí hay más lugar: si no, quedaría bajo la
@@ -182,6 +183,7 @@ export default function Gantt({
   }, [reunion?.proyectoId, cambio.hay]); // eslint-disable-line react-hooks/exhaustive-deps
   // El detalle abierto le deja su lugar a la ventana.
   const proponer = (que) => { setSeleccion(null); cambio.proponer(que); };
+  const [llamaDecision, setLlamaDecision] = useState(0);
   const proyecto = data === guardada || !proyectoGuardado ? proyectoGuardado : data.proyectos.find((p) => p.id === proyectoGuardado.id) ?? proyectoGuardado;
   useEffect(() => {
     if (!cambioSolicitado) return;
@@ -889,12 +891,17 @@ export default function Gantt({
     };
     medir();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
-    observer?.observe(ganttBodyRef.current);
+    const cuerpo = ganttBodyRef.current;
+    observer?.observe(cuerpo);
     window.addEventListener('resize', medir);
+    // Una barra que se desliza hasta su sitio se mide otra vez al llegar.
+    const alLlegar = (e) => { if (e.target.classList.contains('gantt-pieza')) medir(); };
+    cuerpo.addEventListener('transitionend', alLlegar);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('resize', medir);
+      cuerpo.removeEventListener('transitionend', alLlegar);
     };
   }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
 
@@ -1119,6 +1126,8 @@ export default function Gantt({
 
   // ---------- drag & drop / resize ----------
   const seleccionarFila = (fila, trigger = document.activeElement) => {
+    // El detalle saldría debajo de la ventana: primero se guarda o se deja.
+    if (cambio.hay) { setLlamaDecision((n) => n + 1); return; }
     if (trigger instanceof HTMLElement && trigger !== document.body) {
       inspectorTriggerRef.current = {
         element: trigger,
@@ -1346,23 +1355,10 @@ export default function Gantt({
       });
       return;
     }
-    if (fila.kind === 'macro') {
-      let inicio = fila.inicio;
-      let fin = fila.fin;
-      if (modo === 'mover') { inicio = addDays(inicio, delta); fin = addDays(fin, delta); }
-      if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
-      if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
-      mover(fila, { inicio, fin }, `"${fila.nombre}" ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
-    } else {
-      if (modo === 'mover') {
-        const fecha = addDays(fila.fecha, delta);
-        mover(fila, { fecha }, `"${fila.nombre}" ahora es el ${fmtCorto(fecha)}`);
-      } else if (modo === 'der') {
-        // La micro dura de 1 a 4 días laborables por contrato de dominio
-        const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
-        mover(fila, { dias }, `"${fila.nombre}" ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
-      }
-    }
+    const campos = trasArrastre(fila, modo, delta);
+    mover(fila, campos, campos.inicio ? `"${fila.nombre}" ahora va del ${fmtCorto(campos.inicio)} al ${fmtCorto(campos.fin)}`
+      : campos.fecha ? `"${fila.nombre}" ahora es el ${fmtCorto(campos.fecha)}`
+        : `"${fila.nombre}" ahora dura ${campos.dias} ${campos.dias === 1 ? 'día' : 'días'}`);
   };
 
   const recortarAPeriodo = (inicio, fin = inicio) => {
@@ -1371,6 +1367,14 @@ export default function Gantt({
       ini: modelo.col(inicio < modelo.desdeReal ? modelo.desdeReal : inicio),
       fin: modelo.col(fin > modelo.hastaReal ? modelo.hastaReal : fin),
     };
+  };
+
+  // Lo que se arrastra se dibuja, y dice, donde va a quedar al soltarlo.
+  const tramoArrastrado = (fila) => {
+    if (!drag || drag.id !== fila.id || fila.kind === 'etapa') return null;
+    const ahora = trasArrastre(fila, drag.modo, drag.delta);
+    return !construyendo || cambio.hay ? cambio.comoQueda({ kind: fila.kind, id: fila.id, ahora })
+      : tramoDe(fila.kind, { ...fila, dias: fila.dias ?? 1, ...ahora });
   };
 
   // Posición efectiva de una fila considerando la ventana y el drag en curso
@@ -1382,15 +1386,8 @@ export default function Gantt({
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
       return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
     }
-    if (!drag || drag.id !== fila.id) return base;
-    const { modo, delta } = drag;
-    if (fila.kind === 'micro' && modo === 'der') {
-      const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
-      return { ini: base.ini, fin: modelo.col(finMicro(fila.fecha, dias)) };
-    }
-    if (modo === 'mover') return { ini: base.ini + delta, fin: base.fin + delta };
-    if (modo === 'izq') return { ini: Math.min(base.ini + delta, base.fin), fin: base.fin };
-    return { ini: base.ini, fin: Math.max(base.fin + delta, base.ini) };
+    const queda = tramoArrastrado(fila);
+    return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
   };
 
   const ventanaDuracion = ventanaBorrador.inicio && ventanaBorrador.fin
@@ -2454,7 +2451,7 @@ export default function Gantt({
                             {r && <PersonaGantt persona={r} />}
                           </span>
                         )}
-                        {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
+                        {enDrag && <span className="gantt-drag-hint tnum">{enTramo(tramoArrastrado(f))}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"
@@ -2641,7 +2638,7 @@ export default function Gantt({
         />
       )}
       {cambio.hay && (
-        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa} llama={llamaDecision}
           anclaDe={cajaDeBarra} porTecla={porTeclaRef} alTapar={destapar}
           alProponer={cambio.proponer} alVer={cambio.setVisto} alCerrar={terminarCambio} />
       )}

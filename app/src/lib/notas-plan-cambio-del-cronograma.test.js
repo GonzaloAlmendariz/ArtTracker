@@ -6,9 +6,11 @@ import { demoDataset } from './demo-dataset.js';
 import { addDays } from './domain.js';
 import { aplicarLote } from './operaciones/index.js';
 import { frasesDe, grisDelCambio, razonesDe } from './notas-plan/ayudas-del-cambio.js';
-import { comoDice, conLoMovido, docDe, leerCambio, loMovido } from './notas-plan/cambio-del-cronograma.js';
+import { comoDice, conLoMovido, docDe, leerCambio, loMovido, pedidoDe } from './notas-plan/cambio-del-cronograma.js';
 import { deIso } from './notas-plan/dias.js';
-import { crearTaller } from './notas-plan/nota.js';
+import { leerDocumento } from './notas-plan/documento.js';
+import { pedidosDeNota } from './notas-plan/guardar.js';
+import { crearTaller, leerNota } from './notas-plan/nota.js';
 
 const HOY = '2026-12-23';
 const hoy = deIso(HOY);
@@ -155,6 +157,76 @@ test('cada frase y cada porqué que se ofrecen dejan el plan como quedó en pant
     }
   }
   assert.ok(ofrecidas > 20);
+});
+
+test('fecha, duración y responsable a la vez también tienen su frase', () => {
+  for (const [kind, lista] of [['macro', 'macros'], ['micro', 'micros']]) {
+    for (const x of data[lista].filter((y) => y.proyectoId === campo.proyectoId && y.estado !== 'hecha')) {
+      const otra = data.responsables.find((r) => r.activo !== false && !(x.responsableIds ?? [x.responsableId]).includes(r.id));
+      const dias = ((x.dias ?? 1) % 4) + 1;
+      const casos = kind === 'macro' ? [{ fin: addDays(x.fin, 6), quienes: [otra.id] }]
+        : [{ fecha: addDays(x.fecha, 5), dias }, { fecha: addDays(x.fecha, 5), quienes: [otra.id] }, { fecha: addDays(x.fecha, 5), dias, quienes: [otra.id] }];
+      for (const ahora of casos) {
+        const m = mover(kind, x, ahora);
+        const [frase] = frasesDe(m, { data, taller, hoy, cuantas: 1 });
+        assert.ok(frase, `${x.nombre} ${JSON.stringify(ahora)}`);
+        const queda = guardar(leer(frase.texto, m))[lista].find((y) => y.id === x.id);
+        const esperado = conLoMovido(data, [m])[lista].find((y) => y.id === x.id);
+        assert.deepEqual([queda.fin, queda.fecha, queda.dias, queda.responsableId], [esperado.fin, esperado.fecha, esperado.dias, esperado.responsableId], frase.texto);
+      }
+    }
+  }
+});
+
+test('si además dice otra cosa de lo que se movió, no se acepta y se ve cuál', () => {
+  const m = mover('micro', piloto, { fecha: '2026-12-29' }); // del 29 al 30
+  for (const si of ['El piloto de campo pasa al 30 de diciembre', 'El piloto de campo pasa del 25 al 30 de diciembre', 'El piloto de campo dura 2 días y termina el 30', 'El piloto de campo terminaba el 25, ahora termina el 30',
+    'El piloto de campo pasa al 30 porque el cliente viaja el 26', 'El piloto de campo pasa al 30 y Rosa manda el reporte el 4 de enero', 'Acordamos mover el piloto de campo al 30 porque el 25 es feriado']) assert.ok(leer(si, m).escrito, si);
+  for (const no of ['El piloto de campo empieza el 29 y termina el 5 de enero', 'El piloto de campo empieza el 28 y termina el 30', 'El piloto de campo termina el 30 y dura 3 días', 'El piloto de campo se atrasa 4 días y termina el 30',
+    'El piloto de campo pasa al 29', 'El piloto de campo se corre porque el cliente viaja el 30', 'El piloto de campo sigue el 25 y el 30 presentamos']) assert.ok(!leer(no, m).escrito, no);
+  assert.deepEqual(partes(leer('El piloto de campo empieza el 28 y termina el 30', m)), [['fin', true, null], ['dias', false, 3]]);
+  assert.deepEqual(partes(leer('El piloto de campo empieza el 4 de enero y termina el 30 de diciembre', m)), [['inicio', false, '2027-01-04'], ['fin', true, null]]);
+  // Lo que no cabe en una micro no se ofrece.
+  assert.equal(comoDice(m, { campo: 'inicio', dice: '2027-01-22' }, taller), null);
+  assert.equal(comoDice(m, { campo: 'dias', dice: 9 }, taller), null);
+});
+
+test('una micro que empieza antes y termina el mismo día: hay que decir las dos cosas', () => {
+  const m = mover('micro', piloto, { fecha: '2026-12-23', dias: 3 });
+  assert.ok(leer('El piloto de campo empieza el 23 de diciembre y termina igual el 25', m).escrito);
+  assert.ok(!leer('El piloto de campo dura 3 días', m).escrito);
+});
+
+test('correr una barra y luego estirarla suma los dos cambios', () => {
+  const corrida = mover('micro', piloto, { fecha: '2026-12-29' });
+  const las2 = mover('micro', piloto, { ...pedidoDe(corrida), dias: 3 });
+  assert.deepEqual([las2.ahora.fecha, las2.ahora.dias], ['2026-12-29', 3]);
+  assert.deepEqual(mover('micro', piloto, { ...pedidoDe(las2), fecha: '2026-12-28' }).ahora.dias, 3);
+  assert.equal(mover('micro', piloto, { ...pedidoDe(corrida), fecha: piloto.fecha }), null);
+});
+
+// Cómo queda una micro al guardar esa nota en Notas, sin la ventana del cronograma.
+const nota = (texto) => {
+  const documento = leerDocumento(docDe(texto));
+  const { pedidos } = pedidosDeNota({ data, taller, doc: docDe(texto), documento, nota: leerNota(taller, texto, { base: piloto.proyectoId }), hoy, tipo: 'decision' });
+  const queda = guardar({ pedidos }).micros;
+  return (x) => { const y = queda.find((z) => z.id === x.id); return [y.fecha, y.dias ?? 1]; };
+};
+
+test('Notas: "pasa al 28" termina el 28 aunque haya un feriado en medio', () => {
+  const norte = de('micros', 'Piloto en Lima Norte');
+  assert.equal(norte.dias, 2);
+  for (const dice of ['pasa al lunes 28', 'pasa al 28 de diciembre', 'termina el 28']) assert.deepEqual(nota(`El piloto en Lima Norte ${dice}`)(norte), ['2026-12-24', 3], dice);
+  assert.deepEqual(nota('El piloto en Lima Norte pasa al 4 de enero')(norte), ['2026-12-31', 3]);
+});
+
+test('Notas entiende lo mismo: uno de sus días y cuánto dura', () => {
+  assert.deepEqual(nota('El piloto de campo pasa al 31 y dura 3 días')(piloto), ['2026-12-29', 3]);
+  assert.deepEqual(nota('El piloto de campo empieza el 29 y dura tres días')(piloto), ['2026-12-29', 3]);
+  // Una de un día que pasa a durar varios.
+  const unDia = de('micros', 'Capacitación de encuestadores');
+  assert.equal(unDia.dias ?? 1, 1);
+  assert.deepEqual(nota('La capacitación de encuestadores va del 28 al 30 de diciembre')(unDia), ['2026-12-28', 3]);
 });
 
 test('en gris va la frase del cambio; el porqué, solo cuando ya se empezó', () => {

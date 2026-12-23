@@ -2,7 +2,7 @@
 // solo acepte si escribo lo que moví como tal, porque tiene que ser recíproco al
 // 100%"). La nota se lee con el lector de siempre y se ensaya su guardado: vale
 // solo si el plan que resulta es el mismo que quedó en pantalla.
-import { addDays, rangoMicro, responsablesDeActividad } from '../domain.js';
+import { addDays, diasLaborables, rangoMicro, responsablesDeActividad } from '../domain.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
@@ -11,7 +11,10 @@ import { aIso, deIso, pasoHasta } from './dias.js';
 import { leerDocumento, fijasDe } from './documento.js';
 import { pedidosDeNota } from './guardar.js';
 import { anclaDe, leerNota, lecturasDe } from './nota.js';
+import { UNE, cambiaDias, loDicho, mismaGente, tramoDe } from './lo-dicho.js';
 import { may, min, nor } from './palabras.js';
+
+export { cambiaDias, tramoDe };
 
 const CTX = { canal: 'interfaz' };
 const COLECCION = { macro: 'macros', micro: 'micros' };
@@ -22,13 +25,7 @@ const comoEsta = (kind, x) => ({
   quienes: responsablesDeActividad(x),
 });
 const mismasFechas = (kind, a, b) => FECHAS[kind].every((campo) => a[campo] === b[campo]);
-const mismaGente = (a, b) => a.quienes.length === b.quienes.length && a.quienes.every((id) => b.quienes.includes(id));
 const iguales = (kind, a, b) => mismasFechas(kind, a, b) && mismaGente(a, b);
-// Su primer y su último día, sea macro o micro.
-export const tramoDe = (kind, f) => (kind === 'macro' ? { inicio: f.inicio, fin: f.fin } : rangoMicro({ fecha: f.fecha, dias: f.dias }));
-
-// Si cambió cuánto dura, y no solo porque ahora tiene un feriado en medio.
-export const cambiaDias = (m) => m.antes.dias !== m.ahora.dias && !m.conFeriado;
 
 // Lo que se movió: { clave, kind, id, proyectoId, nombre, antes, ahora, pedido },
 // o null si quedó como estaba. `ahora` trae solo lo que cambia: fechas, días o
@@ -59,6 +56,10 @@ export function loMovido(data, { kind, id, ahora }, { esHabil }) {
   };
 }
 
+// Lo ya movido, para sumarle otro cambio de lo mismo: correr una barra y luego
+// estirarla.
+export const pedidoDe = (m) => Object.fromEntries(Object.keys(m.pedido).map((campo) => [campo, m.ahora[campo]]));
+
 // El plan con esos cambios puestos, sin guardar nada.
 export function conLoMovido(data, movidas) {
   let salida = data;
@@ -73,6 +74,9 @@ export function conLoMovido(data, movidas) {
 
 export const docDe = (texto) => ({ type: 'doc', content: texto.split('\n').map((t) => ({ type: 'paragraph', ...(t ? { content: [{ type: 'text', text: t }] } : {}) })) });
 
+// Una micro que empieza otro día y termina el mismo.
+export const soloEmpieza = (m) => m.kind === 'micro' && m.antes.fecha !== m.ahora.fecha && cambiaDias(m) && tramoDe('micro', m.antes).fin === tramoDe('micro', m.ahora).fin;
+
 // ── Lo que la nota tiene que decir ──────────────────────────────────────────
 // Cada dato que cambió, con lo que la nota dice de él: { campo, de, a, dice,
 // listo }. `dice` es otra cosa que no es ni lo de antes ni lo de ahora.
@@ -84,8 +88,14 @@ function partesDe(m, queda) {
   if (kind === 'macro') {
     if (antes.inicio !== ahora.inicio || queda.inicio !== ahora.inicio) parte('inicio', antes.inicio, ahora.inicio, queda.inicio);
     if (antes.fin !== ahora.fin || queda.fin !== ahora.fin) parte('fin', antes.fin, ahora.fin, queda.fin);
+  } else if (soloEmpieza(m)) {
+    // Termina el mismo día: cuánto dura ya lo dice el inicio.
+    parte('inicio', antes.fecha, ahora.fecha, queda.fecha);
+    if (tq.fin !== t1.fin) parte('fin', t0.fin, t1.fin, tq.fin);
   } else {
-    if (antes.fecha !== ahora.fecha || queda.fecha !== ahora.fecha) parte(ahora.dias > 1 ? 'fin' : 'fecha', t0.fin, t1.fin, tq.fin);
+    // Si solo se dijo cuánto dura, de cuándo termina todavía no se dijo nada.
+    const soloDias = queda.fecha === antes.fecha && queda.dias !== antes.dias;
+    if (antes.fecha !== ahora.fecha || queda.fecha !== ahora.fecha) parte(ahora.dias > 1 ? 'fin' : 'fecha', t0.fin, t1.fin, soloDias && tq.fin !== t1.fin ? t0.fin : tq.fin);
     if (!m.conFeriado && (antes.dias !== ahora.dias || queda.dias !== ahora.dias)) parte('dias', antes.dias, ahora.dias, queda.dias);
   }
   if (!mismaGente(antes, ahora) || !mismaGente(queda, ahora)) {
@@ -94,83 +104,55 @@ function partesDe(m, queda) {
   return partes;
 }
 
-// Lo que habría que mover para que quede como dice la nota.
+const ORDEN = ['inicio', 'fin', 'fecha', 'dias', 'quienes'];
+// Si además dice de ella algo que no es ("empieza el 22 y termina el 30", y va
+// del 29 al 30), se ve, aunque al guardar quedara bien.
+function conLoOtro(m, leidas, { otra, ...dicho }) {
+  if (!otra) return leidas;
+  // Lo que sí está bien dicho no carga con el error de lo demás.
+  const partes = leidas.map((p) => (!p.listo && dicho[p.campo === 'fecha' ? 'fin' : p.campo] ? { ...p, listo: true, dice: null } : p));
+  if (!partes.every((p) => p.listo)) return leidas;
+  const [t0, t1] = [m.antes, m.ahora].map((f) => ({ ...f, ...tramoDe(m.kind, f) }));
+  return Object.entries(otra).reduce((lista, [campo, dice]) => {
+    const suya = lista.find((p) => p.campo === campo || (campo === 'fin' && p.campo === 'fecha'));
+    const parte = { campo: suya?.campo ?? campo, de: t0[campo], a: t1[campo], listo: false, dice };
+    return suya ? lista.map((p) => (p === suya ? parte : p)) : [...lista, parte];
+  }, partes).sort((a, b) => ORDEN.indexOf(a.campo) - ORDEN.indexOf(b.campo));
+}
+
+// Lo que habría que mover para que quede como dice la nota, o nulo si no cabe:
+// una micro dura de uno a cuatro días.
 export function comoDice(m, { campo, dice }, { esHabil }) {
-  if (m.kind === 'macro' || campo === 'quienes' || campo === 'dias') return { ...m.pedido, [campo]: dice };
+  if (m.kind === 'macro' && campo !== 'quienes') {
+    const queda = { ...m.ahora, [campo]: dice };
+    return queda.inicio <= queda.fin ? { ...m.pedido, [campo]: dice } : null;
+  }
+  if (campo === 'dias' && !(dice > 0 && dice < 5)) return null;
+  if (campo === 'quienes' || campo === 'dias') return { ...m.pedido, [campo]: dice };
+  if (campo === 'inicio') {
+    const dias = diasLaborables(dice, tramoDe('micro', m.ahora).fin).length;
+    return dias > 0 && dias < 5 ? { ...m.pedido, fecha: dice, dias } : null;
+  }
   return { ...m.pedido, fecha: aIso(pasoHasta(deIso(dice), m.pedido.dias ?? m.antes.dias, esHabil).a) };
 }
 
-const MES = 'ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic';
-const mesDe = (t) => { const i = MES.split('|').indexOf(t.slice(0, 3)); return i > 8 ? i - 1 : i; };
-// Los días que la nota nombra, tal cual se escribieron: "del 11 al 29 de enero",
-// "29/01", "29 ene". También un día que no se trabaja.
-function diasNombrados(z) {
-  const dichos = [];
-  for (const x of z.matchAll(new RegExp(`(?<!\\d)(?:(\\d{1,2})\\s+(?:al?|y)\\s+(?:el\\s+)?)?(\\d{1,2})\\s*(?:de\\s+)?(${MES})[a-z]*`, 'g'))) {
-    if (x[1]) dichos.push({ i: x.index, dia: Number(x[1]), mes: mesDe(x[3]) });
-    dichos.push({ i: x.index, dia: Number(x[2]), mes: mesDe(x[3]) });
-  }
-  for (const x of z.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?(?![\d/])/g)) dichos.push({ i: x.index, dia: Number(x[1]), mes: Number(x[2]) - 1 });
-  return dichos;
-}
-
-// "No termina el 29" no dice que termine el 29; "no el 27 sino el 29", sí.
-const NIEGA = /\b(?:no|nunca|tampoco)\s+(?:se\s+|van?\s+a\s+)*(?:termin|empiez|empez|inici|pas|van?\b|dur|qued|muev|corr|cierr|cerr|acab|atras|adelant|extiend|es\b|son\b|sera)/;
-const negado = (z, i) => NIEGA.test(z.slice(0, i).split(/[,;.\n]|\b(?:sino|pero)\b/).at(-1));
-
-// De qué actividad se habla en ese punto de la nota: la última nombrada en la
-// oración; si va después ("el 29 termina el campo"), esa; si no, la de antes.
-function deQuien(z, i, nombres) {
-  const oracion = (j) => z.slice(0, j).split(/[.;](?=\s)|\n/).length;
-  const antes = nombres.filter((n) => n.i <= i);
-  const enLaMisma = (n) => n && oracion(n.i) === oracion(i);
-  return (enLaMisma(antes.at(-1)) ? antes.at(-1) : nombres.find((n) => n.i > i && enLaMisma(n)) ?? antes.at(-1))?.v ?? null;
-}
-
-// A quiénes se la encarga la nota, con su nombre entero en la misma oración:
-// "Validar el plan pasa a Rosa", "Rosa y Luis se encargan de validar el plan".
-const ANTES_DE_QUIEN = /(?:\bpasan?|\bquedan?|\bvan?|\basign\w+|\bencarg\w+|\bresponsables?|\bhacen?|\bven?|\btoman?|\basumen?)\s+(?:(?:a|con|en|es|son|sera)\s+)?(?:(?:cargo|manos)\s+de\s+)?$/;
-const DESPUES_DE_QUIEN = /^\s+(?:se\s+(?:lo\s+|la\s+)?(?:encarg|hac|qued|ocup)|quedan?\s+a\s+cargo|(?:lo|la)\s+(?:hac|ve|tom|asum|llev)|asum|toma)/;
-function encargadas(m, z, suNombre, personas) {
-  const desde = Math.max(...['. ', '; ', '\n'].map((x) => z.lastIndexOf(x, suNombre))) + 1;
-  const corte = z.slice(suNombre).search(/[.;](?:\s|$)|\n/);
-  const oracion = z.slice(desde, corte < 0 ? z.length : suNombre + corte).split(nor(m.nombre)).join(' # ').replace(/\s+/g, ' ');
-  const uno = `(?:${personas.flatMap((p) => p.como).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![a-zñ])`;
-  const dichas = new Set();
-  for (const x of oracion.matchAll(new RegExp(`(?<![a-zñ])${uno}(?:(?:, | y | e )${uno})*`, 'g'))) {
-    const antes = oracion.slice(0, x.index);
-    if (/\b(?:no|ya no|tampoco|nunca)\s+(?:se\s+|va\s+a\s+)?\S*\s*(?:a\s+(?:cargo de\s+)?)?$/.test(antes) || /^\s+(?:ya\s+)?no\b/.test(oracion.slice(x.index + x[0].length))) continue;
-    if (!ANTES_DE_QUIEN.test(antes) && !DESPUES_DE_QUIEN.test(oracion.slice(x.index + x[0].length))) continue;
-    for (const y of x[0].matchAll(new RegExp(uno, 'g'))) dichas.add(personas.find((p) => p.como.includes(y[0]))?.id);
-  }
-  return dichas;
-}
-
-// Qué está escrito de lo que cambió en ella: { inicio, fin, dias, quienes }. Es
-// lo que hace falta cuando el lector no se atreve con un salto grande, con una
-// fecha que ya pasó, con un día que no se trabaja o con un nombre que empieza
-// por un verbo ("Validar el plan").
-function loEscrito(m, nota, dif, personas) {
-  const z = nor(nota.texto);
-  const suNombre = z.indexOf(nor(m.nombre));
-  if (mismasFechas(m.kind, m.antes, m.ahora)) {
-    if (suNombre < 0) return {};
-    const dichas = encargadas(m, z, suNombre, personas);
-    return { quienes: dichas.size === m.ahora.quienes.length && m.ahora.quienes.every((id) => dichas.has(id)) };
-  }
-  const nombrada = suNombre >= 0 || nota.capsulas.some((c) => c.k === 'act' && c.v === m.clave) || nota.lecturas.some((x) => x.op.id === m.clave);
-  if (!nombrada || !mismaGente(m.antes, m.ahora)) return {};
+// Lo que está escrito de lo que cambió: { inicio, fin, dias, quienes }. Si además
+// dice otra cosa de ella, nada: manda lo que se lee.
+function loEscrito(m, d) {
+  if (d.otra) return {};
+  const { quienes } = d;
+  if (mismasFechas(m.kind, m.antes, m.ahora)) return { quienes };
   const [antes, ahora] = [tramoDe(m.kind, m.antes), tramoDe(m.kind, m.ahora)];
-  const corre = (campo) => dif(deIso(antes[campo]), deIso(ahora[campo]));
-  // "Se corre dos días", y los dos lados se corrieron eso.
-  if (corre('inicio') === corre('fin') && nota.lecturas.some((x) => x.op.o === 'mover' && x.op.t === m.clave && x.op.k === corre('fin'))) return { inicio: true, fin: true };
-  const nombres = [...(suNombre >= 0 ? [{ i: suNombre, v: m.clave }] : []), ...nota.capsulas.filter((c) => c.k === 'act' && !(suNombre >= 0 && c.i >= suNombre && c.i < suNombre + m.nombre.length))]
-    .sort((x, y) => x.i - y.i);
-  const deElla = ({ i }) => !negado(z, i) && [m.clave, null].includes(deQuien(z, i, nombres));
-  const nombrados = [...nota.capsulas.filter((c) => c.k === 'fec').map((c) => ({ i: c.i, iso: aIso(c.v) })), ...diasNombrados(z)].filter(deElla);
-  const dice = (campo) => antes[campo] !== ahora[campo]
-    && nombrados.some((d) => (d.iso ? d.iso === ahora[campo] : d.dia === Number(ahora[campo].slice(8)) && d.mes === Number(ahora[campo].slice(5, 7)) - 1));
-  return { inicio: dice('inicio'), fin: dice('fin'), dias: cambiaDias(m) && nota.capsulas.some((c) => c.k === 'dur' && c.v?.n === m.ahora.dias && deElla(c)) };
+  // "Empieza el 5", solo, corre toda la actividad: si termina cuando terminaba,
+  // también se dice.
+  const inicio = d.inicio && antes.inicio !== ahora.inicio && (antes.fin !== ahora.fin || d.fin);
+  const fin = d.fin && antes.fin !== ahora.fin;
+  if (m.kind === 'macro') return { inicio, fin, quienes };
+  if (!cambiaDias(m)) return inicio || fin ? { inicio: true, fin: true, quienes } : { quienes };
+  // Con dos de tres (cuándo empieza, cuándo termina, cuánto dura) ya está todo;
+  // "dura 3 días" basta si empieza cuando empezaba.
+  const basta = [d.inicio, d.fin, d.dias].filter(Boolean).length > 1 || (d.dias && antes.inicio === ahora.inicio);
+  return basta ? { inicio: true, fin: true, dias: true, quienes } : { quienes };
 }
 
 // La nota con lo que se movió puesto tal cual, en lugar de lo que el lector
@@ -181,7 +163,8 @@ function conLoEscrito(nota, m, plan, dichas, personas) {
   const hasta = corte < 0 ? nota.texto.length : donde + corte;
   const desde = Math.max(...['. ', '\n', '; '].map((s) => { const i = nota.texto.lastIndexOf(s, donde); return i < 0 ? 0 : i + s.length; }));
   // "Validar el plan dura 3 días" no es un pendiente nuevo: es su nombre.
-  const suya = (x) => x.op.t === m.clave || x.op.id === m.clave || (x.op.o === 'duda' && x.ini < hasta && x.fin > desde) || (x.op.o === 'pend' && x.ini <= donde && x.fin > donde);
+  const deFechas = dichas.inicio || dichas.fin || dichas.dias;
+  const suya = (x) => ((x.op.t === m.clave || x.op.id === m.clave) && (x.op.o === 'resp' ? dichas.quienes : deFechas)) || (x.op.o === 'duda' && x.ini < hasta && x.fin > desde) || (x.op.o === 'pend' && x.ini <= donde && x.fin > donde);
   const n = nota.lecturas.findIndex(suya);
   const frase = nota.texto.slice(desde, hasta);
   const base = { pid: m.proyectoId, ini: desde, fin: hasta, frase, oracion: frase.trim(), clave: `movida_${m.clave}`, cerrada: corte >= 0 };
@@ -190,9 +173,10 @@ function conLoEscrito(nota, m, plan, dichas, personas) {
   // Con el inicio cambiado, el final se dice aunque sea el de siempre: no se
   // corre toda.
   const nombres = m.ahora.quienes.map((id) => personas.find((p) => p.id === id)?.n).filter(Boolean);
-  const ops = !enElPlan ? [] : dichas.quienes ? [{ o: 'resp', t: m.clave, r: nombres.length > 1 ? nombres : nombres[0] }] : m.kind === 'micro'
-    ? [{ o: 'fin', t: m.clave, v: deIso(fin), ...(dichas.dias ? { dura: m.ahora.dias } : {}) }]
+  const deQuien = dichas.quienes ? [{ o: 'resp', t: m.clave, r: nombres.length > 1 ? nombres : nombres[0] }] : [];
+  const deCuando = !deFechas ? [] : m.kind === 'micro' ? [{ o: 'fin', t: m.clave, v: deIso(fin), ...(dichas.dias ? { dura: m.ahora.dias } : {}) }]
     : [...(dichas.inicio ? [{ o: 'ini', t: m.clave, v: deIso(inicio), rango: true }] : []), ...(dichas.fin || m.antes.fin === m.ahora.fin ? [{ o: 'fin', t: m.clave, v: deIso(fin) }] : [])];
+  const ops = enElPlan ? [...deQuien, ...deCuando] : [];
   const quedan = nota.lecturas.filter((x) => !suya(x));
   quedan.splice(n < 0 ? quedan.length : nota.lecturas.slice(0, n).filter((x) => !suya(x)).length, 0, ...ops.map((op) => ({ ...base, op })));
   return { ...nota, lecturas: quedan };
@@ -206,13 +190,25 @@ function masLoMovido(pedidos, m, frase, personas) {
   const suya = { kind: m.kind, id: m.id, nombre: m.nombre, frase };
   const nombres = (ids) => ids.map((id) => personas.find((p) => p.id === id)?.n).filter(Boolean).join(', ');
   const pide = { motivo: may(frase).slice(0, 200), origen: { entradaId: { $creado: nota } } };
-  const deManos = !mismaGente(m.antes, m.ahora);
-  const cambio = deManos ? { que: 'responsable', ...suya, ...(m.antes.quienes.length ? { de: nombres(m.antes.quienes) } : {}), a: nombres(quienes) }
-    : { que: 'fecha', ...suya, de: tramoDe(m.kind, m.antes).fin, a: tramoDe(m.kind, m.ahora).fin };
   const esSuya = (p) => p.op === 'nota.anotar_plan' && p.args.entradaId?.$creado === nota;
-  const salida = [...pedidos.filter((p) => !esSuya(p)), deManos ? { op: 'actividad.asignar', args: { tipo: m.kind, id: m.id, responsableIds: quienes, ...pide } } : { op: 'actividad.mover', args: { tipo: m.kind, id: m.id, ...fechas, ...pide } }];
+  const salida = pedidos.filter((p) => !esSuya(p));
+  // En su sitio si ya se pedía: los demás se cuentan por su lugar en la lista.
+  const pedir = (op, args) => {
+    const ya = salida.findIndex((p) => p.op === op && p.args.tipo === m.kind && p.args.id === m.id);
+    salida.splice(ya < 0 ? salida.length : ya, ya < 0 ? 0 : 1, { op, args: { tipo: m.kind, id: m.id, ...args, ...pide } });
+  };
+  const cambios = [];
+  if (!mismaGente(m.antes, m.ahora)) {
+    pedir('actividad.asignar', { responsableIds: quienes });
+    cambios.push({ que: 'responsable', ...suya, ...(m.antes.quienes.length ? { de: nombres(m.antes.quienes) } : {}), a: nombres(quienes) });
+  }
+  if (!mismasFechas(m.kind, m.antes, m.ahora)) {
+    pedir('actividad.mover', fechas);
+    const campo = soloEmpieza(m) ? 'inicio' : 'fin';
+    cambios.push({ que: 'fecha', ...suya, de: tramoDe(m.kind, m.antes)[campo], a: tramoDe(m.kind, m.ahora)[campo] });
+  }
   const plan = pedidos.find(esSuya)?.args.plan ?? [];
-  salida.push({ op: 'nota.anotar_plan', args: { entradaId: { $creado: nota }, plan: [cambio, ...plan.filter((c) => c.id !== m.id)].slice(0, MAX_CAMBIOS_DE_NOTA) } });
+  salida.push({ op: 'nota.anotar_plan', args: { entradaId: { $creado: nota }, plan: [...cambios, ...plan.filter((c) => c.id !== m.id)].slice(0, MAX_CAMBIOS_DE_NOTA) } });
   return salida;
 }
 
@@ -266,20 +262,24 @@ function leer({ data, taller, doc, movidas, hoy, reunion = null, anclas = [] }) 
     const datos = lote?.ok ? lote.datos : data;
     const filas = movidas.map((m) => {
       const queda = comoEsta(m.kind, buscar(datos, m) ?? buscar(data, m));
-      const partes = partesDe(m, queda);
+      const partes = conLoOtro(m, partesDe(m, queda), dicho.get(m));
       return { ...m, partes, listo: Boolean(lote?.ok) && partes.every((p) => p.listo) && iguales(m.kind, queda, m.ahora) };
     });
     return { nota: n, r, pedidos, lote, datos, filas };
   };
-  const listas = (x) => x.filas.reduce((suma, f) => suma + f.partes.filter((p) => p.listo).length, 0);
+  const dicho = new Map(movidas.map((m) => [m, loDicho(m, nota, taller, base.personas)]));
+  // Mejor si queda menos por decir y, a igual cuenta, si hay más dicho.
+  const cuenta = (x, listo) => x.filas.reduce((suma, f) => suma + f.partes.filter((p) => p.listo === listo).length, 0);
+  const listas = (x) => x.filas.filter((f) => f.listo).length;
+  const mejor = (x, y) => listas(y) - listas(x) || cuenta(x, false) - cuenta(y, false) || cuenta(y, true) - cuenta(x, true);
   let e = ensayar(nota);
   for (const directo of [false, true]) {
-    const dichas = new Map(e.filas.filter((f) => !f.listo).map((f) => [f, loEscrito(f, nota, taller.dif, base.personas)]).filter(([, d]) => d.inicio || d.fin || d.dias || d.quienes));
+    const dichas = new Map(e.filas.filter((f) => !f.listo).map((f) => [f, loEscrito(f, dicho.get(suya(f.clave)))]).filter(([, d]) => d.inicio || d.fin || d.dias || d.quienes));
     if (!dichas.size) break;
     // Lo que se pide aparte tiene que estar dicho entero.
     const enteras = [...dichas].filter(([f, d]) => f.partes.every((p) => p.de === p.a || d[p.campo === 'fecha' ? 'fin' : p.campo])).map(([f]) => f);
     const otro = ensayar([...dichas].reduce((n, [m, d]) => conLoEscrito(n, m, base, d, base.personas), e.nota), directo ? enteras : []);
-    if (listas(otro) > listas(e)) e = otro;
+    if (mejor(otro, e) < 0) e = otro;
   }
   const dudas = e.nota.lecturas.filter((x) => x.op.o === 'duda');
   return {
@@ -307,7 +307,6 @@ export function loQueSeMueveCon(data, datos, movidas) {
 }
 
 // ── El porqué ───────────────────────────────────────────────────────────────
-const UNE = /(?:^|\s)(?:porque|pq|xq|porq|por|ya que|debido|dado|pues|para|como|a pedido|gracias|asi)(?=\s)/;
 const DEL_CAMBIO = new Set(('pasa pasan paso empieza empiezan empezo termina terminan termino acaba cierra va van dura duran durara queda quedan mueve mueven corre corren atrasa atrasan adelanta adelantan retrasa demora cambia cambian posterga extiende encarga encargan '
   + 'que del los las una uno con sin para por porque pero igual tambien ahora mismo misma dia dias semana semanas fecha inicio final fin hasta desde sigue siguen mantiene mantienen todo demas menos mas '
   + 'enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre lunes martes miercoles jueves viernes sabado domingo').split(' '));

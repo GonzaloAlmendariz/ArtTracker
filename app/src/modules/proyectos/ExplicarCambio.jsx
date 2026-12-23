@@ -23,7 +23,7 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import EstampasDeCapsulas from '../bitacora/escribir/EstampasDeCapsulas.jsx';
 import MenuCapsula from '../bitacora/escribir/MenuCapsula.jsx';
 import PorConfirmar from '../bitacora/escribir/PorConfirmar.jsx';
-import { aceptarLoQueSigue, asentar, lecturaDe, reemplazar } from '../bitacora/escribir/lectura-en-editor.js';
+import { aceptarLoQueSigue, asentar, lecturaDe, reemplazar, releer } from '../bitacora/escribir/lectura-en-editor.js';
 import { useLoGris, useNotaViva } from '../bitacora/escribir/useNotaViva.js';
 import '../bitacora/escribir/escribir.css';
 import './explicar-cambio.css';
@@ -40,6 +40,7 @@ const enTelefono = () => Boolean(window.matchMedia?.('(max-width: 767px)').match
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // Cada dato que cambió, con su marca: lista cuando la nota ya lo dice.
+// `alMover`: nulo si no se puede dejar como dice la nota.
 function Parte({ parte, porId, alCorregir, alMover }) {
   const { campo, de, a, listo, dice } = parte;
   const gente = campo === 'quienes';
@@ -60,7 +61,7 @@ function Parte({ parte, porId, alCorregir, alMover }) {
           <span>La nota dice <b className="tnum">{decir(dice)}</b></span>
           <span className="exp-otro-botones">
             <button type="button" onClick={alCorregir}>Corregir la nota</button>
-            <button type="button" onClick={alMover}>{gente ? `Cambiar a ${decir(dice)}` : campo === 'dias' ? `Dejar en ${decir(dice)}` : `Mover al ${decir(dice)}`}</button>
+            {alMover && <button type="button" onClick={alMover}>{gente ? `Cambiar a ${decir(dice)}` : campo === 'dias' ? `Dejar en ${decir(dice)}` : `Mover al ${decir(dice)}`}</button>}
           </span>
         </span>
       )}
@@ -81,7 +82,7 @@ export default function ExplicarCambio(entradas) {
   // Al irse se queda con lo que mostraba: los datos ya cambiaron.
   const quieta = useRef(entradas);
   if (!saliendo) quieta.current = entradas;
-  const { data, mutate, taller, movidas, hoy, reunion = null, seVa = false, anclaDe, porTecla = null, alTapar, alProponer, alVer, alCerrar } = quieta.current;
+  const { data, mutate, taller, movidas, hoy, reunion = null, seVa = false, llama = 0, anclaDe, porTecla = null, alTapar, alProponer, alVer, alCerrar } = quieta.current;
   const toast = useToast();
   const [texto, setTexto] = useState('');
   const [error, setError] = useState(null);
@@ -125,6 +126,15 @@ export default function ExplicarCambio(entradas) {
     guardar: () => guardar(),
   });
   puente.desdeElInicio = true;
+  // Si se vuelve a mover, lo que estaba en gris hablaba de lo de antes.
+  const movidasPrevias = useRef(movidas);
+  useEffect(() => {
+    if (movidasPrevias.current === movidas) return;
+    movidasPrevias.current = movidas;
+    if (!editor || editor.isDestroyed) return;
+    releer(editor.view);
+    puente.mostrarYa?.();
+  }, [movidas, editor, puente]);
   const { lugar, fantasma, sugerida } = useLoGris({ editor, leido, hoja });
 
   // Mientras se teclea se mira lo que ya no va a cambiar, como en Notas.
@@ -189,6 +199,14 @@ export default function ExplicarCambio(entradas) {
   const irse = () => { setSaliendo(true); window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
   useEffect(() => { if (seVa) irse(); }, [seVa]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tocar otra cosa del cronograma recuerda lo que falta.
+  const llamaPrevia = useRef(llama);
+  useEffect(() => {
+    if (llamaPrevia.current === llama) return;
+    llamaPrevia.current = llama;
+    setAvisa((n) => n + 1);
+    enfocar();
+  }, [llama]); // eslint-disable-line react-hooks/exhaustive-deps
   const falta = !escrito || !porque || dudas.length > 0;
   const guardar = () => {
     if (!editor || saliendo) return;
@@ -306,7 +324,10 @@ export default function ExplicarCambio(entradas) {
           <div key={f.clave} className="exp-movida">
             <h2>{f.nombre}</h2>
             <ul className="exp-partes" key={avisa} data-avisa={avisa > 0 || undefined}>
-              {f.partes.map((p) => <Parte key={p.campo} parte={p} porId={porId} alCorregir={() => corregir(f, p)} alMover={() => { quedate.current = true; alProponer({ kind: f.kind, id: f.id, ahora: comoDice(f, p, taller) }); }} />)}
+              {f.partes.map((p) => {
+                const seria = p.dice ? comoDice(f, p, taller) : null;
+                return <Parte key={p.campo} parte={p} porId={porId} alCorregir={() => corregir(f, p)} alMover={seria && (() => { quedate.current = true; alProponer({ kind: f.kind, id: f.id, ahora: seria }); })} />;
+              })}
             </ul>
           </div>
         ))}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { medidasDeVentana, reunionVigente, rutaDeVentana } from './entre-ventanas.js';
+import { conLoPropio, medidasDeVentana, reunionVigente, rutaDeVentana } from './entre-ventanas.js';
 
 test('la ventana del cronograma ocupa la mitad derecha de la pantalla', () => {
   assert.deepEqual(medidasDeVentana({ availLeft: 0, availTop: 25, availWidth: 1440, availHeight: 875 }), { left: 634, top: 25, width: 806, height: 875 });
@@ -20,4 +20,16 @@ test('la reunión abierta vale hoy y mientras sea reciente', () => {
   for (const malo of [null, '', '{', '{}', 'null']) assert.equal(vale(malo), null);
   // Una reunión pasada que se vuelve a abrir hoy también es la abierta.
   assert.equal(vale(texto({ fecha: '2026-12-21' })).fecha, '2026-12-21');
+});
+
+test('lo que guarda la otra ventana no borra lo que aquí todavía no se guarda', () => {
+  const comun = { macros: [{ id: 'a', fin: '2026-12-28' }], bitacora: [{ id: 'n1', texto: 'Una' }] };
+  // En la reunión se escribe una nota justo cuando el cronograma guarda otra fecha.
+  const aqui = { ...comun, bitacora: [...comun.bitacora, { id: 'n2', texto: 'Dos' }] };
+  const alla = { ...comun, macros: [{ id: 'a', fin: '2026-12-30' }] };
+  assert.deepEqual(conLoPropio(alla, comun, aqui), { macros: alla.macros, bitacora: aqui.bitacora });
+  // Sin nada propio queda lo recibido, el mismo objeto: no hay que guardarlo.
+  assert.equal(conLoPropio(alla, comun, comun), alla);
+  assert.equal(conLoPropio(alla, comun, structuredClone(comun)), alla);
+  assert.equal(conLoPropio(alla, null, comun), alla);
 });

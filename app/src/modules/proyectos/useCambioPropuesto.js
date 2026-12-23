@@ -4,12 +4,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { frasesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
-import { conLoMovido, loMovido, tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
+import { conLoMovido, loMovido, pedidoDe, tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
 import { deIso } from '../../lib/notas-plan/dias.js';
 import { crearTaller } from '../../lib/notas-plan/nota.js';
 
 const VACIAS = new Map();
-const LISTAS = [['macro', 'macros'], ['micro', 'micros']];
+const COLECCION = { macro: 'macros', micro: 'micros' };
 
 // Lo único que el plan no acepta es una macro que empiece después de algo suyo
 // que ya se hizo.
@@ -32,9 +32,22 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   };
 
   // `ahora` trae las fechas, los días o las personas con que quedó.
+  // Se suma a lo que ya se había movido de lo mismo.
+  const sumado = ({ kind, id, ahora }) => {
+    const previa = movidas.find((x) => x.clave === claveActividadCronograma(kind, id));
+    return loMovido(data, { kind, id, ahora: { ...(previa ? pedidoDe(previa) : {}), ...ahora } }, taller());
+  };
+  // Del día en que empieza al día en que termina si se suelta ahí: mientras se
+  // arrastra ya salta fines de semana y feriados.
+  const comoQueda = ({ kind, id, ahora }) => {
+    const m = sumado({ kind, id, ahora });
+    // Una que la nota está creando todavía no está en el plan guardado.
+    const x = m?.ahora ?? [data, dibujo].map((d) => d[COLECCION[kind]].find((y) => y.id === id)).find(Boolean);
+    return tramoDe(kind, { ...x, dias: x.dias ?? 1 });
+  };
   const proponer = ({ kind, id, ahora }) => {
-    const m = loMovido(data, { kind, id, ahora }, taller());
     const clave = claveActividadCronograma(kind, id);
+    const m = sumado({ kind, id, ahora });
     const otras = movidas.filter((x) => x.clave !== clave);
     if (!m) {
       if (otras.length) setMovidas(otras);
@@ -68,7 +81,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   const estaban = useMemo(() => {
     if (dibujo === data) return VACIAS;
     const salida = new Map();
-    for (const [kind, lista] of LISTAS) {
+    for (const [kind, lista] of Object.entries(COLECCION)) {
       const antes = new Map(data[lista].map((x) => [x.id, x]));
       for (const x of dibujo[lista]) {
         const y = antes.get(x.id);
@@ -80,5 +93,5 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
     return salida;
   }, [dibujo, data]);
 
-  return { hoy, movidas, hay, seVa, proponer, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
+  return { hoy, movidas, hay, seVa, proponer, comoQueda, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
 }

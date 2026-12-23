@@ -5,6 +5,7 @@
 //   que queda atrás se congela y no contestaría.
 // - El aviso de que algo se guardó, para que la otra lo muestre en el acto.
 import { useSyncExternalStore } from 'react';
+import { aplicarCambios, calcularCambios } from './cambios.js';
 import { hoyISO } from './domain.js';
 
 const NOMBRE = 'arttracker-cronograma';
@@ -87,6 +88,12 @@ canal?.unref?.();
 // mensaje, y solo entre la app y la ventana del cronograma.
 export function avisarGuardado(datos = null) {
   canal?.postMessage({ que: 'guardado', datos, deVentana: esVentanaCronograma() });
+}
+// Lo que guardó la otra ventana con lo que aquí cambió desde `comun`, lo último
+// que las dos conocían. Sin nada propio devuelve lo recibido, el mismo objeto.
+export function conLoPropio(recibidos, comun, actual) {
+  const propios = comun && actual && comun !== actual ? calcularCambios(comun, actual) : [];
+  return propios.length ? aplicarCambios(recibidos, propios).datos : recibidos;
 }
 export const pedirDatos = () => canal?.postMessage({ que: 'pide', deVentana: esVentanaCronograma() });
 // `alGuardar(datos | null)`; `alPedir()` cuando la ventana recién abierta

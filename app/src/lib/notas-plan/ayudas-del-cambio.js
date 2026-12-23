@@ -29,7 +29,8 @@ function formasDe(m, { data, taller }) {
   const cambiaDeManos = quienes.join() !== nombresDe(data, m.antes.quienes).join() && quienes.length;
   const [antes, ahora] = [tramoDe(m.kind, m.antes), tramoDe(m.kind, m.ahora)];
   const [a0, b0, a, b] = [antes.inicio, antes.fin, ahora.inicio, ahora.fin].map(deIso);
-  if (cambiaDeManos && a === a0 && b === b0) {
+  const mismosDias = a === a0 && b === b0;
+  if (cambiaDeManos && mismosDias) {
     const encarga = `${enLista(quienes)} ${quienes.length > 1 ? 'se encargan' : 'se encarga'}`;
     const de = conArticulo(m.nombre).replace(/^el /, 'del ').replace(/^(?=(?:la|los|las) )/, 'de ');
     return [{ nombre, cola: ` ${v('pasa', 'pasan')} a ${enLista(quienes)}` }, { nombre: encarga, cola: ` ${de}` }, { nombre, cola: ` ${v('queda', 'quedan')} a cargo de ${enLista(quienes)}` }];
@@ -43,11 +44,20 @@ function formasDe(m, { data, taller }) {
   const empiezaYTermina = `${v('empieza', 'empiezan')} el ${larga(a)} y ${v('termina', 'terminan')} el ${larga(b)}`;
   const pasa = `${v('pasa', 'pasan')} al ${larga(b)}`;
   const empieza = `${v('empieza', 'empiezan')} el ${larga(a)}`;
-  const colas = m.kind === 'micro' && cambiaDias(m) ? [`${v('dura', 'duran')} ${duracion(m.ahora.dias)}`, pasa]
-    : a === a0 ? [pasa, cuanto, `${v('termina', 'terminan')} el ${larga(b)}`]
+  const termina = `${v('termina', 'terminan')} el ${larga(b)}`;
+  const dura = `${v('dura', 'duran')} ${duracion(m.ahora.dias)}`;
+  const masDias = m.kind === 'micro' && cambiaDias(m);
+  // Las fechas y quién la hace, en la misma oración.
+  if (cambiaDeManos) {
+    const fechas = masDias ? [a === a0 ? dura : a === b ? `${termina} y ${dura}` : vaDel] : a === a0 || a === b || (m.kind === 'micro' && b !== b0) ? [termina] : [vaDel];
+    return [...new Set([...fechas, vaDel])].flatMap((f) => [` y ${f}`, `. ${nombre} ${f}`]).map((f) => ({ nombre, cola: ` ${v('pasa', 'pasan')} a ${enLista(quienes)}${f}` }));
+  }
+  const colas = a === a0 && masDias ? [dura, `${pasa} y ${dura}`]
+    : a === a0 ? [pasa, cuanto, termina]
       : b === b0 ? [`${empieza} y ${v('termina', 'terminan')} igual el ${larga(b)}`, vaDel, empiezaYTermina]
-        : m.kind === 'micro' || a === b ? [pasa, cuanto, empieza, vaDel]
-          : [vaDel, empiezaYTermina, empieza, cuanto];
+        : masDias ? [...(a === b ? [] : [vaDel]), `${pasa} y ${dura}`, empiezaYTermina]
+          : m.kind === 'micro' || a === b ? [pasa, cuanto, empieza, vaDel]
+            : [vaDel, empiezaYTermina, empieza, cuanto];
   return colas.filter(Boolean).map((cola) => ({ nombre, cola: ` ${cola}` }));
 }
 

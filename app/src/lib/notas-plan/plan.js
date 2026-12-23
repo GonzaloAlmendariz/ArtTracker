@@ -76,7 +76,9 @@ export function crearPlan({ hoy, esHabil }) {
     const conSusDosFechas = (o) => {
       const fin = finDe(o);
       const antes = base.t.find((x) => x.id === o.t);
-      return Boolean(fin && fin.v >= o.v && (o.v > hoy || o.rango) && !antes.unDia && dif(antes.a, o.v) !== dif(antes.b, fin.v));
+      // Una de un día pasa a durar varios, si caben: una micro toma hasta cuatro.
+      const caben = !antes.unDia || (fin?.v > o.v && (antes.kind !== 'micro' || diasDeSemana(o.v, fin.v) <= 4));
+      return Boolean(fin && fin.v >= o.v && (o.v > hoy || o.rango) && caben && dif(antes.a, o.v) !== dif(antes.b, fin.v));
     };
 
     // Lo que viene después de `t` en el orden del plan, antes de moverla.
@@ -206,7 +208,7 @@ export function crearPlan({ hoy, esHabil }) {
         const fin = finDe(o).v;
         t.abierta = null;
         correr(t, dif(t.b, fin), n);
-        conMovimiento(t, n, null, () => { t.a = o.v; t.b = Math.max(t.a, fin); });
+        conMovimiento(t, n, null, () => { t.a = o.v; t.b = Math.max(t.a, fin); t.unDia = t.a === t.b; });
         for (const x of pasosDe(t)) if (x.a < t.a) lleva(x, dif(x.a, t.a), n, t.id);
       } else if (o.o === 'ini' && abierta) {
         if (o.v > hoy || o.rango) correr(t, dif(t.a, o.v), n, { entera: true });
