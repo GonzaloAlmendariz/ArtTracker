@@ -1,18 +1,17 @@
-// Disponibilidad (23 dic 2026): a la izquierda, las horas de siempre de cada
-// persona, que valen todas las semanas; a la derecha, solo las semanas en que
-// alguien tendrá otras. Todo se lee y se edita con su lápiz: nada cambia hasta
-// «Guardar».
-import { useEffect, useRef, useState } from 'react';
-import { Avatar, Cifras, EmptyState, ViewRegion } from '../../components/ui.jsx';
-import { IconAgregar, IconEditar, IconEquipo } from '../../lib/icons.js';
-import { addDays, fmtCorto, hoyISO, lunesDe, ROL_LABEL } from '../../lib/domain.js';
+// Horarios (23 dic 2026): una fila por persona, con sus horas de siempre y, al
+// lado, semana por semana, las que son distintas (vacaciones, permisos). Tocar
+// una semana la muestra; se cambia con su botón y nada se guarda hasta Guardar.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { EmptyState, ViewRegion } from '../../components/ui.jsx';
+import { IconAgregar, IconAnterior, IconEditar, IconEquipo, IconSiguiente } from '../../lib/icons.js';
+import { addDays, fmtCorto, hoyISO, lunesDe } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  HORAS_POR_DIA, HORAS_SEMANA_POR_DEFECTO, horasADias, horasHabituales, leerHoras, normalizarDisponibilidadesSemanales,
+  HORAS_SEMANA_POR_DEFECTO, horasADias, horasHabituales, leerHoras, normalizarDisponibilidadesSemanales,
 } from '../../lib/availability.js';
+import { QuienEs } from './piezas-equipo.jsx';
 import './availability-panel.css';
 
-const DIAS = HORAS_SEMANA_POR_DEFECTO / HORAS_POR_DIA;
 const SEMANAS_POR_DELANTE = 26;
 const formato = { format: (v) => String(Math.round(v * 100) / 100).replace('.', ',') };
 const enDias = (horas) => { const dias = horasADias(horas); return `${formato.format(dias)} ${dias === 1 ? 'día' : 'días'}`; };
@@ -22,27 +21,6 @@ const RAPIDAS = [
   { horas: HORAS_SEMANA_POR_DEFECTO / 2, label: 'Media' },
   { horas: 0, label: 'Ninguna' },
 ];
-
-// La semana en cinco partes: lo lleno es lo que la persona tiene.
-function Medidor({ horas }) {
-  return (
-    <span className="disp-medidor" aria-hidden="true">
-      {Array.from({ length: DIAS }, (_, i) => (
-        <i key={i} style={{ '--lleno': Math.min(1, Math.max(0, horasADias(horas) - i)) }} />
-      ))}
-    </span>
-  );
-}
-
-const Persona = ({ persona, detalle }) => (
-  <span className="disp-persona">
-    <Avatar resp={persona} />
-    <span><strong>{persona.nombre}</strong><small className="tnum">{detalle}</small></span>
-  </span>
-);
-const Horas = ({ horas }) => (
-  <span className="disp-horas tnum"><strong>{formato.format(horas)} h</strong> <small>{enDias(horas)}</small></span>
-);
 
 // Las horas y sus atajos, con los campos propios de cada caso alrededor.
 function Editor({ etiqueta, inicial, onGuardar, onCancelar, onQuitar, antes, children }) {
@@ -79,18 +57,19 @@ function Editor({ etiqueta, inicial, onGuardar, onCancelar, onQuitar, antes, chi
   );
 }
 
-// Una semana distinta: al crearla se elige quién y desde cuándo; después solo
-// cambian las horas y su motivo.
-function EditorSemana({ registro, personas, habitualDe, onGuardar, onCancelar, onQuitar }) {
+// Una semana distinta. Desde "Agregar" se elige quién y desde cuándo; desde una
+// semana tocada (`fija`), solo cuánto dura; si ya existe, sus horas y motivo.
+function EditorSemana({ registro, fija, personas, habitualDe, onGuardar, onCancelar, onQuitar }) {
   const esteLunes = lunesDe(hoyISO());
-  const [personaId, setPersonaId] = useState(registro?.responsableId ?? personas[0].id);
-  const [semana, setSemana] = useState(registro?.semana ?? esteLunes);
+  const base = registro ?? fija;
+  const [personaId, setPersonaId] = useState(base?.responsableId ?? personas[0].id);
+  const [semana, setSemana] = useState(base?.semana ?? esteLunes);
   const [cuantas, setCuantas] = useState(1);
   const [motivo, setMotivo] = useState(registro?.motivo ?? '');
   const [nota, setNota] = useState(registro?.nota ?? '');
   return (
     <Editor
-      etiqueta={registro ? 'Editar excepción' : 'Agregar excepción'}
+      etiqueta={registro ? 'Editar semana' : 'Agregar semana distinta'}
       inicial={registro?.horasDisponibles ?? 0}
       onCancelar={onCancelar} onQuitar={onQuitar}
       onGuardar={(horas) => onGuardar(Array.from({ length: cuantas }, (_, i) => ({
@@ -98,16 +77,20 @@ function EditorSemana({ registro, personas, habitualDe, onGuardar, onCancelar, o
       })), habitualDe(personaId))}
       antes={!registro && (
         <>
-          <label className="disp-campo es-ancho">Persona
-            <select className="input" value={personaId} onChange={(e) => setPersonaId(e.target.value)}>
-              {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </select>
-          </label>
-          <label className="disp-campo">Desde la semana
-            <select className="input" value={semana} onChange={(e) => setSemana(e.target.value)}>
-              {Array.from({ length: SEMANAS_POR_DELANTE }, (_, i) => addDays(esteLunes, i * 7)).map((l) => <option key={l} value={l}>{textoSemana(l)}</option>)}
-            </select>
-          </label>
+          {!fija && (
+            <>
+              <label className="disp-campo">Persona
+                <select className="input" value={personaId} onChange={(e) => setPersonaId(e.target.value)}>
+                  {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                </select>
+              </label>
+              <label className="disp-campo">Desde la semana
+                <select className="input" value={semana} onChange={(e) => setSemana(e.target.value)}>
+                  {Array.from({ length: SEMANAS_POR_DELANTE }, (_, i) => addDays(esteLunes, i * 7)).map((l) => <option key={l} value={l}>{textoSemana(l)}</option>)}
+                </select>
+              </label>
+            </>
+          )}
           <label className="disp-campo">Duración
             <select className="input" value={cuantas} onChange={(e) => setCuantas(Number(e.target.value))}>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'semana' : 'semanas'}</option>)}
@@ -119,26 +102,55 @@ function EditorSemana({ registro, personas, habitualDe, onGuardar, onCancelar, o
       <label className="disp-campo">Motivo
         <input className="input" value={motivo} placeholder="Vacaciones, permiso" onChange={(e) => setMotivo(e.target.value)} />
       </label>
-      <label className="disp-campo">Nota
+      <label className="disp-campo es-nota">Nota
         <input className="input" value={nota} placeholder="Opcional" onChange={(e) => setNota(e.target.value)} />
       </label>
     </Editor>
   );
 }
 
+// Una semana en la fila. Con su horario de siempre es una barra; si es
+// distinta, un bloque con sus horas y el motivo.
+function Semana({ semana, horas, registro, elegida, esEsta, nombre, onElegir }) {
+  return (
+    <button type="button" className="disp-semana" aria-pressed={elegida} data-distinta={registro ? '' : undefined} data-esta={esEsta ? '' : undefined}
+      onClick={onElegir} title={`${textoSemana(semana)}: ${formato.format(horas)} h`}
+      aria-label={`${nombre}, ${textoSemana(semana)}: ${formato.format(horas)} horas${registro?.motivo ? `, ${registro.motivo}` : ''}`}>
+      <small className="tnum" aria-hidden="true">{fmtCorto(semana)}</small>
+      <span aria-hidden="true">
+        {!registro && !elegida && <i style={{ '--jornada': horas / HORAS_SEMANA_POR_DEFECTO }} />}
+        {(registro || elegida) && <b className="tnum">{formato.format(horas)} h</b>}
+        {registro?.motivo && <em>{registro.motivo}</em>}
+      </span>
+    </button>
+  );
+}
+
 const NUEVA = 'nueva';
+const SEMANA = 'semana';
 
 export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
-  const [editando, setEditando] = useState(null);
-  const [verAnteriores, setVerAnteriores] = useState(false);
-  const raiz = useRef(null);
   const esteLunes = lunesDe(hoyISO());
+  const [editando, setEditando] = useState(null);
+  const [desde, setDesde] = useState(esteLunes);
+  const [elegida, setElegida] = useState(null);
+  const raiz = useRef(null);
+  // Cuántas semanas entran sin deslizar.
+  const [cuantas, setCuantas] = useState(8);
+  useLayoutEffect(() => {
+    if (!raiz.current) return undefined;
+    const medir = () => { const ancho = raiz.current?.clientWidth ?? 0; setCuantas(ancho > 980 ? 8 : ancho > 640 ? 6 : 5); };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(raiz.current);
+    return () => observador.disconnect();
+  }, []);
+  if (!responsables.length) return <EmptyState Icon={IconEquipo} title="Sin integrantes activos" />;
+
+  const semanas = Array.from({ length: cuantas }, (_, i) => addDays(desde, i * 7));
   const habitualDe = (id) => horasHabituales(data.responsables, id);
-  const personaDe = new Map(responsables.map((p) => [p.id, p]));
-  const registros = normalizarDisponibilidadesSemanales(data.disponibilidades).filter((r) => personaDe.has(r.responsableId));
-  const anteriores = registros.filter((r) => r.semana < esteLunes);
-  const semanas = verAnteriores ? registros : registros.filter((r) => r.semana >= esteLunes);
-  const total = responsables.reduce((suma, p) => suma + habitualDe(p.id), 0);
+  const registros = new Map(normalizarDisponibilidadesSemanales(data.disponibilidades).map((r) => [`${r.responsableId}:${r.semana}`, r]));
+  const despuesDe = (id) => [...registros.values()].find((r) => r.responsableId === id && r.semana > semanas.at(-1));
 
   // El foco vuelve al botón que abrió el editor, que recién se dibuja al cerrar.
   const cerrar = () => {
@@ -148,76 +160,96 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
   };
   const guardarSemanas = (nuevas, habitual) => {
     mutate((d) => nuevas.reduce((previo, r) => (
-      // Las mismas horas de siempre y sin nada escrito: no es una excepción.
+      // Las mismas horas de siempre y sin nada escrito: no es una semana distinta.
       r.horasDisponibles === habitual && !r.motivo && !r.nota ? mut.clearDisponibilidadSemanal(r)(previo) : mut.setDisponibilidadSemanal(r)(previo)
     ), d));
     cerrar();
   };
-  const lapiz = (clave, nombre) => (
-    <button type="button" className="icon-btn disp-lapiz" title="Editar" aria-label={nombre} data-abre={clave} onClick={() => setEditando(clave)}>
-      <IconEditar aria-hidden="true" />
-    </button>
-  );
+  const elegir = (responsableId, semana) => {
+    setEditando(null);
+    setElegida((e) => (e?.responsableId === responsableId && e.semana === semana ? null : { responsableId, semana }));
+  };
+  const mover = (lunes) => { setDesde(lunes); setElegida(null); if (editando === SEMANA) setEditando(null); };
 
-  if (!responsables.length) return <EmptyState Icon={IconEquipo} title="Sin integrantes activos" />;
   return (
-    <div className="disp-grid" ref={raiz}>
-      <ViewRegion title="Horas habituales" className="disp-region" flush
-        meta={<Cifras items={[{ valor: formato.format(horasADias(total)), etiqueta: 'días por semana' }]} />}>
-        <ul className="disp-lista">
-          {responsables.map((persona) => {
-            const horas = habitualDe(persona.id);
-            const abierta = editando === persona.id;
-            return (
-              <li key={persona.id} className="disp-fila" data-abierta={abierta || undefined}>
-                <Persona persona={persona} detalle={persona.rolLabel ?? ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'} />
-                {abierta ? (
-                  <Editor etiqueta={`Horas habituales de ${persona.nombre}`} inicial={horas} onCancelar={cerrar}
-                    onGuardar={(valor) => { mutate(mut.setHorasHabituales(persona.id, valor)); cerrar(); }} />
-                ) : <><Medidor horas={horas} /><Horas horas={horas} />{lapiz(persona.id, `Editar horas de ${persona.nombre}`)}</>}
-              </li>
-            );
-          })}
-        </ul>
-      </ViewRegion>
-      <ViewRegion title="Excepciones" className="disp-region" flush
-        actions={editando !== NUEVA && (
-          <button type="button" className="btn-ghost" data-abre={NUEVA} onClick={() => setEditando(NUEVA)}><IconAgregar aria-hidden="true" /> Agregar</button>
+    <div ref={raiz} className="disp">
+      <ViewRegion className="disp-region" flush title="Horas por semana"
+        actions={(
+          <>
+            <span className="disp-paso">
+              <button type="button" className="icon-btn" aria-label="Semanas anteriores" title="Semanas anteriores" onClick={() => mover(addDays(desde, -7 * cuantas))}><IconAnterior aria-hidden="true" /></button>
+              <span className="tnum">{fmtCorto(desde)} al {fmtCorto(addDays(semanas.at(-1), 4))}</span>
+              <button type="button" className="icon-btn" aria-label="Semanas siguientes" title="Semanas siguientes" onClick={() => mover(addDays(desde, 7 * cuantas))}><IconSiguiente aria-hidden="true" /></button>
+            </span>
+            {desde !== esteLunes && <button type="button" className="btn-quiet" onClick={() => mover(esteLunes)}>Esta semana</button>}
+            <button type="button" className="btn-ghost disp-agregar" data-abre={NUEVA} disabled={editando === NUEVA} onClick={() => { setElegida(null); setEditando(NUEVA); }}>
+              <IconAgregar aria-hidden="true" /> Agregar semana
+            </button>
+          </>
         )}>
-        <ul className="disp-lista">
-          {editando === NUEVA && (
-            <li className="disp-fila" data-abierta>
-              <EditorSemana personas={responsables} habitualDe={habitualDe} onGuardar={guardarSemanas} onCancelar={cerrar} />
-            </li>
-          )}
-          {semanas.map((r) => {
-            const persona = personaDe.get(r.responsableId);
-            const clave = `${r.responsableId}:${r.semana}`;
-            const abierta = editando === clave;
+        {editando === NUEVA && (
+          <div className="disp-abierto">
+            <EditorSemana personas={responsables} habitualDe={habitualDe} onGuardar={guardarSemanas} onCancelar={cerrar} />
+          </div>
+        )}
+        <ul className="disp-lista" style={{ '--disp-n': cuantas }}>
+          <li className="disp-fila disp-cabeza" aria-hidden="true">
+            <span>De siempre</span>
+            {semanas.map((s) => <span key={s} className="tnum" data-esta={s === esteLunes ? '' : undefined}>{fmtCorto(s)}</span>)}
+          </li>
+          {responsables.map((persona) => {
+            const habitual = habitualDe(persona.id);
+            const suya = elegida?.responsableId === persona.id ? elegida : null;
+            const registro = suya && registros.get(`${persona.id}:${suya.semana}`);
+            const despues = despuesDe(persona.id);
             return (
-              <li key={clave} className="disp-fila" data-abierta={abierta || undefined}>
-                <Persona persona={persona} detalle={r.semana === esteLunes ? `Esta semana, ${textoSemana(r.semana)}` : textoSemana(r.semana)} />
-                {abierta ? (
-                  <EditorSemana registro={r} personas={responsables} habitualDe={habitualDe} onGuardar={guardarSemanas} onCancelar={cerrar}
-                    onQuitar={() => { mutate(mut.clearDisponibilidadSemanal(r)); cerrar(); }} />
-                ) : (
-                  <>
-                    <Medidor horas={r.horasDisponibles} />
-                    <Horas horas={r.horasDisponibles} />
-                    {(r.motivo || r.nota) && <span className="disp-motivo">{r.motivo && <strong>{r.motivo}</strong>}{r.nota && <small>{r.nota}</small>}</span>}
-                    {lapiz(clave, `Editar excepción de ${persona.nombre}, ${textoSemana(r.semana)}`)}
-                  </>
+              <li key={persona.id} className="disp-persona">
+                <div className="disp-fila">
+                  <QuienEs persona={persona} />
+                  <span className="disp-horas tnum"><strong>{formato.format(habitual)} h</strong><small>{enDias(habitual)}</small></span>
+                  <button type="button" className="icon-btn disp-lapiz" title="Editar" aria-label={`Editar horas de ${persona.nombre}`} data-abre={persona.id}
+                    onClick={() => { setElegida(null); setEditando(persona.id); }}>
+                    <IconEditar aria-hidden="true" />
+                  </button>
+                  <div className="disp-semanas" role="group" aria-label={`Semanas de ${persona.nombre}`}>
+                    {semanas.map((s) => {
+                      const r = registros.get(`${persona.id}:${s}`);
+                      return (
+                        <Semana key={s} semana={s} horas={r?.horasDisponibles ?? habitual} registro={r} esEsta={s === esteLunes} nombre={persona.nombre}
+                          elegida={suya?.semana === s} onElegir={() => elegir(persona.id, s)} />
+                      );
+                    })}
+                  </div>
+                </div>
+                {despues && (
+                  <button type="button" className="btn-quiet disp-despues" onClick={() => mover(despues.semana)}>
+                    Después: {textoSemana(despues.semana)}{despues.motivo && `, ${despues.motivo}`} <IconSiguiente aria-hidden="true" />
+                  </button>
                 )}
+                {editando === persona.id && (
+                  <div className="disp-abierto">
+                    <Editor etiqueta={`Horas de siempre de ${persona.nombre}`} inicial={habitual} onCancelar={cerrar}
+                      onGuardar={(valor) => { mutate(mut.setHorasHabituales(persona.id, valor)); cerrar(); }} />
+                  </div>
+                )}
+                {suya && (editando === SEMANA ? (
+                  <div className="disp-abierto">
+                    <p className="disp-cual">{textoSemana(suya.semana)}</p>
+                    <EditorSemana registro={registro} fija={suya} personas={responsables} habitualDe={habitualDe} onGuardar={guardarSemanas} onCancelar={cerrar}
+                      onQuitar={registro && (() => { mutate(mut.clearDisponibilidadSemanal(registro)); cerrar(); })} />
+                  </div>
+                ) : (
+                  <div className="disp-abierto disp-lectura" key={suya.semana}>
+                    <span><small>{textoSemana(suya.semana)}</small><strong className="tnum">{formato.format(registro?.horasDisponibles ?? habitual)} h</strong></span>
+                    {(registro?.motivo || registro?.nota) ? <p>{registro.motivo && <strong>{registro.motivo}</strong>}{registro.nota && <small>{registro.nota}</small>}</p>
+                      : <p><small>{registro ? enDias(registro.horasDisponibles) : 'Su horario de siempre'}</small></p>}
+                    <button type="button" className="btn-ghost" data-abre={SEMANA} onClick={() => setEditando(SEMANA)}><IconEditar aria-hidden="true" /> Editar</button>
+                  </div>
+                ))}
               </li>
             );
           })}
-          {semanas.length === 0 && editando !== NUEVA && <li className="disp-vacio">Ninguna semana distinta</li>}
         </ul>
-        {anteriores.length > 0 && (
-          <button type="button" className="btn-quiet disp-anteriores" aria-expanded={verAnteriores} onClick={() => setVerAnteriores((v) => !v)}>
-            {verAnteriores ? 'Ocultar anteriores' : `Anteriores (${anteriores.length})`}
-          </button>
-        )}
       </ViewRegion>
     </div>
   );

@@ -1,26 +1,29 @@
-// Carga › Esta semana: cada persona con sus actividades sobre los cinco días.
-// Arriba, cuántas tiene cada día; debajo, una barra por actividad. Solo lo de
-// esta semana y lo vencido; lo que empieza después queda plegado.
-import { useEffect, useRef, useState } from 'react';
+// Carga › Esta semana: el tablero del equipo de lunes a viernes. A la
+// izquierda, quién es y cuánto de su semana está ocupado; a la derecha, sus
+// actividades sobre los días que toman. Lo que empieza después queda plegado.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useIrA } from '../../app/ir-a.jsx';
 import { senalar } from '../../app/llegada.js';
+import CarrilSemana, { diasDe, DiasSemana } from '../../components/CarrilSemana.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { Avatar, EsfuerzoNivel, ViewRegion } from '../../components/ui.jsx';
-import { colorPintado } from '../../lib/colorProyecto.js';
+import MedidorCarga from '../../components/MedidorCarga.jsx';
+import { Cambio } from '../../components/Piezas.jsx';
+import { ViewRegion } from '../../components/ui.jsx';
+import { partesDe } from '../../lib/carga-semanas.js';
+import { carrilesDeSemana } from '../../lib/carriles-semana.js';
 import {
-  addDays, contar, diffDays, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSemana, fmtLargo, hoyISO, lunesDe,
-  rangoMicro, responsablesDeActividad, ROL_LABEL,
+  addDays, feriadosSet, fmtCorto, hoyISO, lunesDe, matrizCarga, rangoMicro, responsablesDeActividad
 } from '../../lib/domain.js';
-import { actividadesAbiertasDe, diasDeLaSemana, esDeEstaSemana } from '../../lib/equipo-semanas.js';
-import { IconDesplegar, IconEnCurso, IconHecha, IconPendiente } from '../../lib/icons.js';
+import { actividadesAbiertasDe, esDeEstaSemana } from '../../lib/equipo-semanas.js';
+import { IconDesplegar } from '../../lib/icons.js';
 import { macrosLargasSinEsfuerzo } from '../../lib/macros-largas.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectosEnMarcha, rutaActividad } from '../../lib/que-te-toca.js';
+import { CabezaGrupo, fmtDias, QuienEs } from './piezas-equipo.jsx';
 import './carga-semana.css';
 
-const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
-const fmtDias = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
+const redondo = (n) => Math.round(n * 10) / 10;
 
 function hechasDe(data, personaId) {
   const enMarcha = new Map(proyectosEnMarcha(data).map((p) => [p.id, p]));
@@ -31,59 +34,22 @@ function hechasDe(data, personaId) {
     .map((x) => ({ ...x, proyecto: enMarcha.get(x.a.proyectoId) }));
 }
 
-// Cuándo es, dicho junto a la barra: lo que no se ve en los cinco días.
-function cuando(x, hoy, lunes) {
-  if (x.a.estado !== 'hecha' && x.fin < hoy) return { texto: `Debía terminar el ${fmtCorto(x.fin)}`, vencida: true };
-  if (x.inicio > addDays(lunes, 4)) return { texto: `Empieza el ${fmtCorto(x.inicio)}` };
-  if (x.fin < lunes) return { texto: `Terminó el ${fmtCorto(x.fin)}` };
-  return null;
-}
-
-function Actividad({ x, persona, hoy, lunes, saliendo, onEstado }) {
-  const irA = useIrA();
-  const { a, kind, proyecto } = x;
-  const Icono = ESTADO_ICON[a.estado] ?? IconPendiente;
-  const siguiente = mut.SIGUIENTE_ESTADO[a.estado];
-  const nota = cuando(x, hoy, lunes);
-  const esfuerzo = esfuerzoDeActividadPersona(a, persona.id);
-  const desde = Math.max(0, diffDays(lunes, x.inicio));
-  const hasta = Math.min(4, diffDays(lunes, x.fin));
+// Cuánto de la semana está ocupado: la cifra, lo que sobra o queda, y el dibujo.
+function Ocupado({ carga, partes }) {
+  const libre = redondo(carga.capacidad - carga.dias);
   return (
-    <li className={`cs-act ${saliendo ? 'is-saliendo' : ''}`} data-estado={a.estado} style={{ '--p-color': colorPintado(proyecto.color) }}>
-      <button
-        type="button"
-        className={`estado-btn estado-btn--${a.estado}`}
-        title={`${ESTADO_LABEL[a.estado]}. Clic para pasar a ${ESTADO_LABEL[siguiente]}`}
-        aria-label={`${a.nombre}: ${ESTADO_LABEL[a.estado]}. Cambiar a ${ESTADO_LABEL[siguiente]}`}
-        onClick={(e) => { e.currentTarget.dataset.cambio = ''; onEstado(x, siguiente); }}
-      >
-        <Icono aria-hidden="true" />
-      </button>
-      <button type="button" className="cs-nombre" onClick={() => irA(rutaActividad(proyecto.id, kind, a.id))} title={`Abrir en el plan de ${proyecto.nombre}`}>
-        <span>{a.nombre}</span>
-        <small><IconoProyecto proyecto={proyecto} size="micro" /> {proyecto.nombre}</small>
-      </button>
-      <span className="cs-dias">
-        {nota ? <span className="cs-nota tnum" data-vencida={nota.vencida ? '' : undefined}>{nota.texto}</span> : (
-          <span
-            className="cs-barra"
-            role="img"
-            aria-label={`Del ${fmtLargo(x.inicio)} al ${fmtLargo(x.fin)}`}
-            title={`Del ${fmtCorto(x.inicio)} al ${fmtCorto(x.fin)}`}
-            data-viene={x.inicio < lunes ? '' : undefined}
-            data-sigue={x.fin > addDays(lunes, 6) ? '' : undefined}
-            style={{ gridColumn: `${Math.min(desde, 4) + 1} / ${hasta + 2}` }}
-          />
-        )}
-      </span>
-      {/* 5 de 10 es lo normal: solo se dice cuando es otro. */}
-      {esfuerzo !== 5 && <EsfuerzoNivel esfuerzo={esfuerzo} />}
-    </li>
+    <div className="cs-ocupado tnum">
+      <span>{carga.dias > 0 && <><strong>{fmtDias(redondo(carga.dias))}</strong> de {fmtDias(carga.capacidad)} días</>}</span>
+      {libre < 0 ? <Cambio tono="danger">{`${fmtDias(-libre)} de más`}</Cambio>
+        : libre > 0 ? <Cambio tono="ok">{`${fmtDias(libre)} ${carga.dias > 0 ? '' : libre === 1 ? 'día ' : 'días '}${libre === 1 ? 'libre' : 'libres'}`.replace('  ', ' ')}</Cambio> : <Cambio>Completa</Cambio>}
+      <MedidorCarga partes={partes} dias={carga.dias} capacidad={carga.capacidad} />
+    </div>
   );
 }
 
-function Persona({ data, persona, carga, hoy, verHechas, mutate }) {
-  const lunes = lunesDe(hoy);
+function Persona({ data, persona, carga, partes, dias, hoy, verHechas, mutate }) {
+  const irA = useIrA();
+  const lunes = dias[0].dia;
   // Llegada desde la paleta (?persona=…): se centra y se señala.
   const ref = useRef(null);
   useEffect(() => {
@@ -101,81 +67,77 @@ function Persona({ data, persona, carga, hoy, verHechas, mutate }) {
     }
     mutate(x.kind === 'macro' ? mut.updMacro(x.a.id, { estado }) : mut.updMicro(x.a.id, { estado }));
   };
-  const orden = (a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin);
-  const hechas = hechasDe(data, persona.id);
-  const abiertas = [
-    ...actividadesAbiertasDe(data, persona.id),
-    ...hechas.filter((x) => recien.has(x.a.id) || (verHechas && x.fin >= lunes && x.inicio <= addDays(lunes, 6))),
-  ].sort(orden);
-  const deAhora = abiertas.filter((x) => esDeEstaSemana(x, hoy));
-  const despues = abiertas.filter((x) => !esDeEstaSemana(x, hoy));
-  const visibles = masAdelante ? [...deAhora, ...despues] : deAhora;
-  const sobre = carga && carga.dias > carga.capacidad;
-  const largas = sobre ? macrosLargasSinEsfuerzo(data, persona.id, lunes) : [];
-  const libre = carga ? carga.capacidad - carga.dias : 0;
+  const abiertas = actividadesAbiertasDe(data, persona.id);
+  const hechas = hechasDe(data, persona.id)
+    .filter((x) => recien.has(x.a.id) || (verHechas && x.fin >= lunes && x.inicio <= addDays(lunes, 6)));
+  const grupos = carrilesDeSemana([...abiertas.filter((x) => esDeEstaSemana(x, hoy)), ...hechas], { lunes, hoy });
+  const despues = abiertas.filter((x) => !esDeEstaSemana(x, hoy))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
+  const largas = carga && carga.dias > carga.capacidad ? macrosLargasSinEsfuerzo(data, persona.id, lunes) : [];
   return (
     <article className="cs-persona" ref={ref} tabIndex={-1} data-destacable={`persona:${persona.id}`} aria-label={persona.nombre}>
       <header>
-        <span className="cs-quien">
-          <Avatar resp={persona} title="" />
-          <span><strong>{persona.nombre}</strong>{persona.rol !== 'sin_definir' && <small>{ROL_LABEL[persona.rol]}</small>}</span>
-        </span>
-        <span className="cs-dias cs-resumen">
-          {diasDeLaSemana(data, persona.id, hoy).map((d) => (
-            <span key={d.dia} data-hoy={d.esHoy ? '' : undefined} data-feriado={d.feriado ? '' : undefined}
-              data-carga={d.feriado ? undefined : d.carga > 1 ? 'sobre' : d.carga > 0 ? 'bien' : 'libre'}
-              title={d.feriado ? 'Feriado' : d.actividades.map((a) => a.nombre).join('\n') || 'Sin actividades'}
-              aria-label={`${fmtLargo(d.dia)}: ${d.feriado ? 'feriado' : contar(d.actividades.length, 'actividad', 'actividades')}`}>
-              <small aria-hidden="true">{fmtDiaSemana(d.dia)} {Number(d.dia.slice(8))}</small>
-              <b className="tnum" aria-hidden="true">{d.feriado ? 'Feriado' : d.actividades.length || ''}</b>
-            </span>
-          ))}
-        </span>
-        <span className="cs-carga tnum" data-sobre={sobre ? '' : undefined}>
-          {carga && <>
-            <span><strong>{fmtDias(carga.dias)}</strong> de {fmtDias(carga.capacidad)} días</span>
-            <small>{sobre ? `${fmtDias(-libre)} de más` : libre > 0 ? `${fmtDias(libre)} ${libre === 1 ? 'libre' : 'libres'}` : 'Completo'}</small>
-          </>}
-        </span>
+        <QuienEs persona={persona} />
+        {carga && <Ocupado carga={carga} partes={partes} />}
+        {largas.map((m) => (
+          <div key={m.id} className="cs-pista">
+            <span><strong>{m.nombre}</strong> cuenta como día completo</span>
+            <button type="button" className="btn-quiet" onClick={() => irA(rutaActividad(m.proyectoId, 'macro', m.id))} aria-label={`Cambiar el esfuerzo de ${m.nombre}`}>Cambiar</button>
+          </div>
+        ))}
       </header>
-      {largas.length > 0 && (
-        <p className="cs-pista">
-          {largas.map((m) => `"${m.nombre}"`).join(', ')} {largas.length === 1 ? 'cuenta' : 'cuentan'} como jornada completa. Si solo se {largas.length === 1 ? 'sigue' : 'siguen'}, baja su esfuerzo en el Plan.
-        </p>
-      )}
-      {visibles.length > 0 && (
-        <ul>
-          {visibles.map((x) => (
-            <Actividad key={`${x.kind}-${x.a.id}`} x={x} persona={persona} hoy={hoy} lunes={lunes} onEstado={onEstado}
-              saliendo={!verHechas && x.a.estado === 'hecha' && recien.has(x.a.id)} />
-          ))}
-        </ul>
-      )}
-      {visibles.length === 0 && despues.length === 0 && <p className="cs-vacio">Sin actividades esta semana</p>}
-      {despues.length > 0 && (
-        <button type="button" className="btn-quiet cs-mas" aria-expanded={masAdelante} onClick={() => setMasAdelante((v) => !v)}>
-          <IconDesplegar aria-hidden="true" /> Más adelante <span className="tnum">{despues.length}</span>
-        </button>
-      )}
+      <div className="cs-semana">
+        <DiasSemana dias={dias} className="cs-dias-propios" />
+        {grupos.length > 0
+          ? <CarrilSemana grupos={grupos} persona={persona} dias={dias} onEstado={onEstado}
+              saliendo={(c) => !verHechas && c.a.estado === 'hecha' && recien.has(c.a.id)} />
+          : <CarrilVacio dias={dias} />}
+        {despues.length > 0 && (
+          <button type="button" className="btn-quiet cs-mas" aria-expanded={masAdelante} onClick={() => setMasAdelante((v) => !v)}>
+            <IconDesplegar aria-hidden="true" /> Más adelante <span className="tnum">{despues.length}</span>
+          </button>
+        )}
+        {masAdelante && (
+          <ul className="cs-despues se-arma">
+            {despues.map((x) => (
+              <li key={`${x.kind}-${x.a.id}`}>
+                <button type="button" onClick={() => irA(rutaActividad(x.proyecto.id, x.kind, x.a.id))} title={`Abrir en el plan de ${x.proyecto.nombre}`}>
+                  <IconoProyecto proyecto={x.proyecto} size="micro" />
+                  <span>{x.a.nombre}</span>
+                  <small className="tnum">{x.inicio === x.fin ? fmtCorto(x.inicio) : `${fmtCorto(x.inicio)} al ${fmtCorto(x.fin)}`}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </article>
   );
 }
 
+const CarrilVacio = ({ dias }) => (
+  <div className="cs-libre"><CarrilSemana grupos={[]} dias={dias} /><p>Sin actividades esta semana</p></div>
+);
+
 export default function CargaSemana({ data, secciones, cargas, mutate }) {
   const hoy = hoyISO();
+  const lunes = lunesDe(hoy);
   const [verHechas, setVerHechas] = useState(false);
   const [verComo, setVerComo] = useState(false);
+  const dias = useMemo(() => diasDe(lunes, hoy, feriadosSet(data)), [data, lunes, hoy]);
+  const matriz = useMemo(() => matrizCarga(data, [lunes]).get(lunes), [data, lunes]);
   return (
     <ViewRegion className="cs-region" flush label="Carga de esta semana">
-      <div className="cs-barra-alta">
-        <span>Del {fmtCorto(lunesDe(hoy))} al {fmtCorto(addDays(lunesDe(hoy), 4))}</span>
+      <div className="cs-cabeza">
         <Switch label="Mostrar hechas" value={verHechas} onChange={setVerHechas} />
+        <DiasSemana dias={dias} />
       </div>
       {secciones.map((s) => (
         <section key={s.id} aria-label={s.nombre}>
-          {secciones.length > 1 && <h2 className="cs-grupo">{s.nombre}</h2>}
+          {secciones.length > 1 && <div className="cs-grupo"><CabezaGrupo nombre={s.nombre} /></div>}
           {s.personas.map((p) => (
-            <Persona key={p.id} data={data} persona={p} carga={cargas.get(p.id)} hoy={hoy} verHechas={verHechas} mutate={mutate} />
+            <Persona key={p.id} data={data} persona={p} carga={cargas.get(p.id)} partes={partesDe(matriz?.get(p.id)?.porProyecto, data.proyectos)}
+              dias={dias} hoy={hoy} verHechas={verHechas} mutate={mutate} />
           ))}
         </section>
       ))}

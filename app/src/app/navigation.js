@@ -141,8 +141,8 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
     aliases: ['Cobertura', 'Funciones', 'Responsabilidades'],
     legacyPaths: ['/equipo/cobertura-roles', '/equipo/responsabilidades'],
   }),
-  section('disponibilidad', 'Disponibilidad', '/equipo/disponibilidad', {
-    aliases: ['Horas disponibles', 'Ausencias', 'Capacidad semanal'],
+  section('disponibilidad', 'Horarios', '/equipo/disponibilidad', {
+    aliases: ['Disponibilidad', 'Horas disponibles', 'Ausencias', 'Capacidad semanal'],
   }),
   // Tanda 6 del plan del equipo: el espacio de cada persona y el trabajo de
   // todos. «Tu espacio» se muestra en Hoy (destinos.js); la ruta es del equipo.

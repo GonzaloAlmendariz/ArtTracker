@@ -106,12 +106,12 @@ const ESCENARIOS = [
       await pulsar('Días');
       await pagina.evaluate(() => { location.hash = '#/equipo/proyeccion-carga'; });
       await pagina.waitForTimeout(900);
-      for (const horizonte of ['4 sem', '12 sem']) {
+      for (const horizonte of ['4 semanas', '12 semanas']) {
         await pulsar(horizonte);
         await pagina.waitForTimeout(500);
         yield `/equipo/proyeccion-carga · ${horizonte}`;
       }
-      await pulsar('8 sem');
+      await pulsar('8 semanas');
     },
   },
   {

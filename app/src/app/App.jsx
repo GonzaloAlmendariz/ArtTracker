@@ -371,8 +371,6 @@ function EquipoRoute() {
       <Carga
         modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
         onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
-        abrirProyecto={C.abrirProyecto}
-        abrirBitacora={C.abrirBitacora}
       />
     );
   }

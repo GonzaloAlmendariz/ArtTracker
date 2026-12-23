@@ -1,0 +1,96 @@
+// La semana de una persona, de lunes a viernes: cada actividad es un bloque
+// sobre sus días, con su nombre dentro, y el proyecto se dice una vez arriba de
+// las suyas. Con `onEstado` cada bloque lleva su círculo para marcar avance.
+import { useIrA } from '../app/ir-a.jsx';
+import { colorPintado } from '../lib/colorProyecto.js';
+import { addDays, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSemana, fmtLargo } from '../lib/domain.js';
+import { IconAlerta, IconEnCurso, IconHecha, IconPendiente } from '../lib/icons.js';
+import { SIGUIENTE_ESTADO } from '../lib/mutators.js';
+import { rutaActividad } from '../lib/que-te-toca.js';
+import IconoProyecto from './IconoProyecto.jsx';
+import { EsfuerzoNivel } from './ui.jsx';
+import './carril-semana.css';
+
+const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
+const DIAS = [0, 1, 2, 3, 4];
+
+// `dias`: [{ dia, esHoy, feriado, cuenta, nivel }]; cuenta y nivel, opcionales.
+export function DiasSemana({ dias, className = '' }) {
+  return (
+    <div className={`carril-dias ${className}`.trim()}>
+      {dias.map((d) => (
+        <span key={d.dia} data-hoy={d.esHoy ? '' : undefined} data-nivel={d.nivel}>
+          <small>{fmtDiaSemana(d.dia)} <b className="tnum">{Number(d.dia.slice(8))}</b></small>
+          {(d.feriado || d.cuenta) && <em className="tnum">{d.feriado ? 'Feriado' : d.cuenta}</em>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Actividad({ c, persona, saliendo, onEstado }) {
+  const irA = useIrA();
+  const { a, kind, proyecto } = c;
+  const Icono = ESTADO_ICON[a.estado] ?? IconPendiente;
+  const siguiente = SIGUIENTE_ESTADO[a.estado];
+  const esfuerzo = esfuerzoDeActividadPersona(a, persona.id);
+  const nota = c.vencida ? `Debía terminar el ${fmtCorto(c.fin)}` : c.sigue ? `Hasta el ${fmtCorto(c.fin)}` : null;
+  const nombre = (
+    <button type="button" className="carril-nombre" onClick={() => irA(rutaActividad(proyecto.id, kind, a.id))}
+      title={`Abrir en el plan de ${proyecto.nombre}`}
+      aria-label={`${a.nombre}, del ${fmtLargo(c.inicio)} al ${fmtLargo(c.fin)}`}>
+      <span>{a.nombre}</span>
+      {(nota || esfuerzo !== 5) && (
+        <small className="tnum">
+          {c.vencida && <IconAlerta aria-hidden="true" />}{nota}
+          {/* 5 de 10 es lo normal: solo se dice cuando es otro. */}
+          {esfuerzo !== 5 && <EsfuerzoNivel esfuerzo={esfuerzo} />}
+        </small>
+      )}
+    </button>
+  );
+  return (
+    <li className={`carril-act ${saliendo ? 'is-saliendo' : ''}`} data-estado={a.estado} data-lado={c.lado} data-vencida={c.vencida ? '' : undefined}>
+      <span className="carril-bloque" data-viene={c.viene ? '' : undefined} data-sigue={c.sigue ? '' : undefined}
+        style={{ gridColumn: `${c.desde + 1} / ${c.hasta + 2}` }}>
+        {onEstado && (
+          <button type="button" className={`estado-btn estado-btn--${a.estado}`}
+            title={`${ESTADO_LABEL[a.estado]}. Clic para pasar a ${ESTADO_LABEL[siguiente]}`}
+            aria-label={`${a.nombre}: ${ESTADO_LABEL[a.estado]}. Cambiar a ${ESTADO_LABEL[siguiente]}`}
+            onClick={(e) => { e.currentTarget.dataset.cambio = ''; onEstado(c, siguiente); }}>
+            <Icono aria-hidden="true" />
+          </button>
+        )}
+        {c.lado === 'dentro' && nombre}
+      </span>
+      {c.lado !== 'dentro' && (
+        <span className="carril-afuera" style={{ gridColumn: c.lado === 'despues' ? `${c.hasta + 2} / -1` : `1 / ${c.desde + 1}` }}>{nombre}</span>
+      )}
+    </li>
+  );
+}
+
+export default function CarrilSemana({ grupos, persona, dias, onEstado, saliendo }) {
+  return (
+    <div className="carril" data-marca={onEstado ? '' : undefined}>
+      <div className="carril-fondo" aria-hidden="true">
+        {DIAS.map((i) => <i key={i} data-hoy={dias[i]?.esHoy ? '' : undefined} data-feriado={dias[i]?.feriado ? '' : undefined} />)}
+      </div>
+      {grupos.map(({ proyecto, carriles }) => (
+        <section key={proyecto.id} style={{ '--p-color': colorPintado(proyecto.color) }} aria-label={proyecto.nombre}>
+          <h4><IconoProyecto proyecto={proyecto} size="micro" /> <span>{proyecto.nombre}</span></h4>
+          <ul>
+            {carriles.map((c) => (
+              <Actividad key={`${c.kind}-${c.a.id}`} c={c} persona={persona} onEstado={onEstado} saliendo={saliendo?.(c)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export const diasDe = (lunes, hoy, feriados) => DIAS.map((i) => {
+  const dia = addDays(lunes, i);
+  return { dia, esHoy: dia === hoy, feriado: feriados.has(dia) };
+});

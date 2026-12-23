@@ -1,60 +1,89 @@
-// Carga por semana: cada columna es lo que el equipo puede hacer esa semana y se
-// llena con lo que ya tiene, en el color de cada proyecto. Lo que pasa del borde
-// es lo que sobra. Debajo, cuánto sobra o queda libre y quién va pasado. Tocar
-// una semana la lleva al mapa por día.
+// Carga por semana: arriba, todo el equipo; debajo, cada persona, en las mismas
+// columnas. La caja clara es lo que cabe esa semana y se llena con el color de
+// cada proyecto; lo que pasa del borde, sobra. Tocar una celda la lleva al
+// detalle de esa persona.
+import { useEffect, useRef } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { Avatar } from '../../components/ui.jsx';
-import { capacidadDisponibleDias, capacidadEfectivaPorSemana } from '../../lib/capacity-planning.js';
-import { semanasDeCarga } from '../../lib/carga-semanas.js';
+import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { fmtCorto } from '../../lib/domain.js';
+import { fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
 import './carga-por-semana.css';
 
-const fmtDias = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
+const estadoDe = ({ dias, deMas, libres }) => (deMas > 0 ? `${fmtDias(deMas)} de más`
+  : dias === 0 ? 'Libre' : libres > 0 ? `${fmtDias(libres)} ${libres === 1 ? 'libre' : 'libres'}` : 'Completa');
+const detalleDe = (partes) => partes.map((p) => `${p.proyecto.nombre}: ${fmtDias(p.dias)}`);
 
-export default function CargaPorSemana({ responsables, semanas, matriz, datos, semanaActual, onSemana }) {
-  const { columnas, proyectos, tope } = semanasDeCarga({
-    semanas, matriz, responsables, proyectos: datos.proyectos,
-    capacidad: capacidadEfectivaPorSemana(datos, responsables, semanas),
-    capacidadDe: (id, semana) => capacidadDisponibleDias(datos, id, semana),
-  });
-  const alto = (dias) => `${(dias / tope) * 100}%`;
+function SemanaEquipo({ c, i, alto, elegida, onElegir }) {
+  const estado = estadoDe({ ...c, dias: c.total });
   return (
-    <section className="cps" aria-labelledby="capacity-forecast-title">
+    <button type="button" className="cps-semana" aria-pressed={elegida} data-sobre={c.deMas > 0 ? '' : undefined} data-semana={c.semana}
+      onClick={() => onElegir(c.semana)}
+      title={[`${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días`, ...detalleDe(c.partes)].join('\n')}
+      aria-label={`Todo el equipo, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días, ${estado}`}>
+      <span className="cps-grafico" aria-hidden="true">
+        {c.total > 0 && <span className="cps-total tnum" style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>de {fmtDias(c.capacidad)}</small></span>}
+        <span className="cps-capacidad" style={{ height: alto(c.capacidad) }} />
+        <span className="cps-lleno" style={{ height: alto(c.total), '--cps-i': i }}>
+          {c.partes.map((p) => <i key={p.proyecto.id} style={{ '--p-color': colorPintado(p.proyecto.color), flexGrow: p.dias }} />)}
+        </span>
+        {c.deMas > 0 && <span className="cps-borde" style={{ bottom: alto(c.capacidad) }} />}
+      </span>
+      <span className="cps-pie" aria-hidden="true">
+        <span className="cps-fecha tnum">{fmtCorto(c.semana)}</span>
+        <span className="cps-estado tnum">{estado}</span>
+      </span>
+    </button>
+  );
+}
+
+export default function CargaPorSemana({ columnas, proyectos, tope, filas, seleccion, onElegir, onElegirSemana, acciones }) {
+  const alto = (dias) => `${(dias / tope) * 100}%`;
+  // La semana elegida queda a la vista cuando no entran todas.
+  const tabla = useRef(null);
+  useEffect(() => {
+    const caja = tabla.current;
+    const cabeza = caja?.querySelector(`[data-semana="${seleccion?.semana}"]`);
+    if (!cabeza || caja.scrollWidth <= caja.clientWidth) return;
+    const fija = caja.querySelector('.cps-fijo')?.offsetWidth ?? 0;
+    const izquierda = cabeza.offsetLeft - fija;
+    if (izquierda >= caja.scrollLeft && cabeza.offsetLeft + cabeza.offsetWidth <= caja.scrollLeft + caja.clientWidth) return;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    caja.scrollTo({ left: izquierda, behavior: quieto ? 'auto' : 'smooth' });
+  }, [seleccion?.semana, columnas.length]);
+  return (
+    <section className="cps" aria-labelledby="carga-semana-titulo">
       <header>
-        <h2 id="capacity-forecast-title" className="section-title">Carga por semana</h2>
+        <h2 id="carga-semana-titulo" className="section-title">Carga por semana</h2>
+        <div className="cps-acciones">{acciones}</div>
         <ul className="cps-proyectos">
           {proyectos.map((p) => <li key={p.id} style={{ '--p-color': colorPintado(p.color) }}><i aria-hidden="true" /><IconoProyecto proyecto={p} size="micro" />{p.nombre}</li>)}
         </ul>
       </header>
-      <div className="cps-columnas" data-muchas={columnas.length > 8 ? '' : undefined} style={{ '--cps-n': columnas.length }}>
-        {columnas.map((c, i) => {
-          const estado = c.deMas > 0 ? `${fmtDias(c.deMas)} de más` : c.total === 0 ? 'Libre' : c.libres > 0 ? `${fmtDias(c.libres)} ${c.libres === 1 ? 'libre' : 'libres'}` : 'Completa';
-          const pasados = c.pasados.map((p) => p.nombre);
-          return (
-            <button key={c.semana} type="button" className="cps-semana" aria-pressed={c.semana === semanaActual} data-sobre={c.deMas > 0 ? '' : undefined}
-              onClick={() => onSemana(c.semana)}
-              title={[`${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días`, ...c.partes.map((p) => `${p.proyecto.nombre}: ${fmtDias(p.dias)}`)].join('\n')}
-              aria-label={`Semana del ${fmtCorto(c.semana)}: ${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días, ${estado}.${pasados.length ? ` Con carga de más: ${pasados.join(', ')}.` : ''}`}>
-              <span className="cps-grafico" aria-hidden="true">
-                {c.total > 0 && <span className="cps-total tnum" style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>de {fmtDias(c.capacidad)}</small></span>}
-                <span className="cps-capacidad" style={{ height: alto(c.capacidad) }} />
-                <span className="cps-lleno" style={{ height: alto(c.total), '--cps-i': i }}>
-                  {c.partes.map((p) => <i key={p.proyecto.id} style={{ '--p-color': colorPintado(p.proyecto.color), flexGrow: p.dias }} />)}
-                </span>
-                {c.deMas > 0 && <span className="cps-borde" style={{ bottom: alto(c.capacidad) }} />}
-              </span>
-              <span className="cps-pie" aria-hidden="true">
-                <span className="cps-fecha tnum">{fmtCorto(c.semana)}</span>
-                <span className="cps-estado tnum">{estado}</span>
-                <span className="cps-pasados">
-                  {c.pasados.slice(0, 3).map((p) => <Avatar key={p.id} resp={p} title={`${p.nombre}, con carga de más`} />)}
-                  {c.pasados.length > 3 && <small className="tnum">+{c.pasados.length - 3}</small>}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+      <div className="cps-tabla" ref={tabla} style={{ '--cps-n': columnas.length }}>
+        <div className="cps-fila cps-equipo">
+          <span className="cps-fijo"><strong>Todo el equipo</strong></span>
+          {columnas.map((c, i) => <SemanaEquipo key={c.semana} c={c} i={i} alto={alto} elegida={c.semana === seleccion?.semana} onElegir={onElegirSemana} />)}
+        </div>
+        {filas.map(({ persona, celdas }) => (
+          <div key={persona.id} className="cps-fila" role="group" aria-label={persona.nombre}>
+            <span className="cps-fijo"><QuienEs persona={persona} /></span>
+            {celdas.map((c) => {
+              const elegida = seleccion?.personaId === persona.id && seleccion?.semana === c.semana;
+              const estado = estadoDe({ ...c, libres: Math.round((c.capacidad - c.dias) * 10) / 10 });
+              return (
+                <button key={c.semana} type="button" className="cps-celda" aria-pressed={elegida}
+                  data-sobre={c.deMas > 0 ? '' : undefined} data-vacia={c.dias === 0 ? '' : undefined}
+                  onClick={() => onElegir({ personaId: persona.id, semana: c.semana })}
+                  title={[`${fmtDias(c.dias)} de ${fmtDias(c.capacidad)} días, ${estado}`, ...detalleDe(c.partes)].join('\n')}
+                  aria-label={`${persona.nombre}, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.dias)} de ${fmtDias(c.capacidad)} días, ${estado}`}>
+                  <span className="tnum" aria-hidden="true">{c.dias > 0 && <><b>{fmtDias(c.dias)}</b> <small>de {fmtDias(c.capacidad)}</small></>}</span>
+                  <MedidorCarga partes={c.partes} dias={c.dias} capacidad={c.capacidad} />
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </section>
   );
