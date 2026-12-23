@@ -11,7 +11,7 @@ import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
 import { observacionesDeRonda } from '../../lib/ciclo-a-la-vista.js';
-import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
+import { alMarcarEnLaDevolucion, devolucionConPendientes, devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -47,6 +47,12 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const escritas = observacionesEscritas(devolucion.observaciones);
   const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
   const observado = verificar ? observacionesDeRonda(rondas[verificar.ronda - 1]) : null;
+  // Al abrir la devolución, la lista empieza con lo que quedó sin resolver.
+  const [abierta, setAbierta] = useState(false);
+  if (Boolean(devolviendo) !== abierta) {
+    setAbierta(Boolean(devolviendo));
+    if (devolviendo) setDevolucion(devolucionConPendientes(observado));
+  }
   const pendientes = observado?.marcable ? observado.puntos.length - observado.resueltas : 0;
   const ultima = rondas.at(-1);
   const quien = (ronda) => (ronda.enviadoPor ? personaDe(ronda.enviadoPor)?.nombre ?? 'Alguien que ya no está en el equipo' : null);
@@ -72,9 +78,12 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   };
   const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
   // Un punto puede reunir varias observaciones guardadas: se marcan juntas.
-  const marcar = (punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => mut.marcarObservacion({
-    ...ids, ronda: verificar.ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta',
-  })(datos), d));
+  const marcar = (punto) => {
+    mutate((d) => punto.ids.reduce((datos, observacionId) => mut.marcarObservacion({
+      ...ids, ronda: verificar.ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta',
+    })(datos), d));
+    if (devolviendo) setDevolucion((actual) => alMarcarEnLaDevolucion(actual, punto, verificar.ronda));
+  };
   const cancelarDevolucion = () => { onDevolviendo(false); setDevolucion(devolucionVacia()); };
   const devolver = () => {
     if (!escritas.length || !plazo) return;

@@ -144,6 +144,18 @@ const datosDeArchivo = async (bucket, id) => {
   const meta = ID_ADJUNTO.test(id) ? await bucket.get(`${PREFIJO_ARCHIVOS}${id}/datos`) : null;
   return meta ? JSON.parse(await meta.text()) : null;
 };
+// Un archivo se entrega en el producto para el que se subió: null si todos son
+// del suyo; si no, qué decirle a quien envía.
+export async function archivoDeOtroProducto(bucket, { entregableId, adjuntos }) {
+  for (const { id, nombre } of (Array.isArray(adjuntos) ? adjuntos : []).filter(Boolean)) {
+    // eslint-disable-next-line no-await-in-loop
+    const archivo = await datosDeArchivo(bucket, String(id ?? ''));
+    if (archivo && archivo.entregableId !== entregableId) {
+      return `"${nombreDeAdjunto(nombre) || 'Un archivo'}" se subió para otro producto. Quítalo de la lista y vuelve a subirlo aquí.`;
+    }
+  }
+  return null;
+}
 async function bytesDe(bucket, id) {
   const contenido = await bucket.get(`${PREFIJO_ARCHIVOS}${id}/contenido`);
   return contenido ? deBase64(await contenido.text()) : null;

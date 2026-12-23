@@ -55,19 +55,32 @@ export function rondaPorCorregir(entregable) {
   return ultima?.resultado === 'comentarios' && lista(ultima.observaciones).length ? ultima : null;
 }
 
+// Lo que se prepara para enviar es de un solo producto: al mirar otro y volver
+// sigue ahí, y nunca pasa al otro. Dura lo que la pestaña abierta.
+const SIN_ENVIO = Object.freeze({ archivo: null, adjuntos: [], nota: '', marcados: [] });
+const enviosEnCurso = new Map();
+const admiteEnvio = (entregable) => !rondaAbierta(entregable) && !entregableCerrado(entregable) && !['entregado', 'aprobado'].includes(entregable.estado);
+
+// Se monta una vez por producto (`key` en EntregablesLane).
 export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const store = useStoreOpcional();
   const personaId = usePersonaDelEquipo(data, { entregable });
   const accion = store?.accionDelEquipo ?? null;
-  const [abierto, setAbierto] = useState(null); // 'enviar' | 'plazo' | null
+  const claveEnvio = `${proyecto.id}:${entregable.id}`;
+  const [preparado] = useState(() => (admiteEnvio(entregable) ? enviosEnCurso.get(claveEnvio) : null) ?? SIN_ENVIO);
+  const [abierto, setAbierto] = useState(preparado === SIN_ENVIO ? null : 'enviar'); // 'enviar' | 'plazo' | null
   const [ocupado, setOcupado] = useState(null);
   const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
-  const [archivo, setArchivo] = useState(null);
-  const [adjuntos, setAdjuntos] = useState([]);
+  const [archivo, setArchivo] = useState(preparado.archivo);
+  const [adjuntos, setAdjuntos] = useState(preparado.adjuntos);
   const [subiendo, setSubiendo] = useState(false);
-  const [nota, setNota] = useState('');
-  const [marcados, setMarcados] = useState([]);
+  const [nota, setNota] = useState(preparado.nota);
+  const [marcados, setMarcados] = useState(preparado.marcados);
+  useEffect(() => {
+    if (archivo || adjuntos.length || nota.trim() || marcados.length) enviosEnCurso.set(claveEnvio, { archivo, adjuntos, nota, marcados });
+    else enviosEnCurso.delete(claveEnvio);
+  }, [claveEnvio, archivo, adjuntos, nota, marcados]);
   const [fecha, setFecha] = useState(null);
   const [motivo, setMotivo] = useState('');
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
@@ -79,8 +92,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     if (!pideEnviar) return;
     // El enlace también llega por correo y se puede abrir tarde: con la versión
     // ya enviada o el producto cerrado, solo se muestra el producto.
-    const admite = !rondaAbierta(entregable) && !entregableCerrado(entregable) && !['entregado', 'aprobado'].includes(entregable.estado);
-    if (admite) { desplazar.current = true; setAbierto('enviar'); }
+    if (admiteEnvio(entregable)) { desplazar.current = true; setAbierto('enviar'); }
     setParametros((p) => { const sig = new URLSearchParams(p); sig.delete('enviar'); return sig; }, { replace: true });
   }, [pideEnviar, setParametros, entregable]);
   useEffect(() => {

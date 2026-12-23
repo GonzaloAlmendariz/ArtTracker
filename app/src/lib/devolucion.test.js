@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_DETALLE, enunciadoYDetalle, limpiarMensaje, observacionesEscritas, repartirDevolucion } from './devolucion.js';
+import { MAX_DETALLE, alMarcarEnLaDevolucion, devolucionConPendientes, devolucionVacia, enunciadoYDetalle, limpiarMensaje, observacionesEscritas, repartirDevolucion } from './devolucion.js';
+import { observacionesDeRonda } from './ciclo-a-la-vista.js';
 import { devolverConComentarios } from './mutators.js';
 import { normalizarRondas, observacionesAVerificar } from './revision.js';
 
@@ -50,4 +51,24 @@ test('devolver guarda el mensaje aparte y cuenta solo la lista', () => {
   assert.deepEqual(v.observaciones, [{ id: 'o1', texto: 'Falta la hoja', detalle: 'En el libro', estado: 'pendiente' }]);
   // Solo el mensaje no devuelve nada.
   assert.equal(devolverConComentarios({ proyectoId: 'p', entregableId: 'e', mensaje: 'Hola' })(d), d);
+});
+
+test('lo que no se dio por resuelto abre la devolución siguiente', () => {
+  const ronda = (observaciones) => normalizarRondas([{ enviadoEn: '2026-12-20T15:00:00Z', resultado: 'comentarios', cerradaEn: '2026-12-21T15:00:00Z', observaciones }])[0];
+  const observado = observacionesDeRonda(ronda([
+    { id: 'a', texto: 'Falta la fuente', detalle: 'En la tabla 3', estado: 'pendiente' },
+    { id: 'b', texto: 'Corregir el título', estado: 'resuelta' },
+    { id: 'c', texto: 'Revisar la muestra', estado: 'pendiente', atendidaEn: '2026-12-22T15:00:00Z' },
+  ]));
+  const inicial = devolucionConPendientes(observado);
+  assert.deepEqual(observacionesEscritas(inicial.observaciones), [{ texto: 'Falta la fuente', detalle: 'En la tabla 3' }, { texto: 'Revisar la muestra' }]);
+  assert.deepEqual(inicial.observaciones.map((o) => o.deRonda), [1, 1]);
+  // Marcar con la lista abierta la quita; desmarcar la devuelve.
+  const [a, b] = observado.puntos;
+  const sinA = alMarcarEnLaDevolucion(inicial, a, 1);
+  assert.deepEqual(sinA.observaciones.map((o) => o.texto), ['Revisar la muestra']);
+  assert.deepEqual(alMarcarEnLaDevolucion(sinA, b, 1).observaciones.map((o) => o.texto), ['Revisar la muestra', 'Corregir el título']);
+  // Sin nada pendiente, o sin lista que marcar, empieza vacía.
+  assert.deepEqual(devolucionConPendientes(observacionesDeRonda(ronda([{ id: 'a', texto: 'Ya', estado: 'resuelta' }]))), devolucionVacia());
+  assert.deepEqual(devolucionConPendientes(null), devolucionVacia());
 });

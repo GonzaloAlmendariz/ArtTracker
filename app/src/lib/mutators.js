@@ -1997,7 +1997,9 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
     : tarea?.fecha === sugerencia?.original?.inicio;
   const responsableDestino = esReasignacion
     ? d.responsables.find((item) => item.id === sugerencia.responsableDestinoId) : null;
-  const responsableOrigen = d.responsables.find((item) => item.id === tarea?.responsableId);
+  // Puede compartirse con alguien que no se mide: el origen es quien dice la
+  // sugerencia, no siempre el primero de la lista.
+  const responsableOrigen = d.responsables.find((item) => item.id === sugerencia?.responsableId);
   const equipoIds = new Set([
     ...(proyecto?.responsableIds ?? []),
     ...(proyecto?.asignaciones ?? []).map((item) => item.responsableId),
@@ -2010,10 +2012,17 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
   );
   if (
     !tarea || !proyecto || !fechasValidas || !fechasVigentes || !reasignacionValida
-    || tarea.proyectoId !== proyecto.id || tarea.responsableId !== sugerencia.responsableId
+    || tarea.proyectoId !== proyecto.id || !responsablesDeActividad(tarea).includes(sugerencia.responsableId)
   ) return d;
 
-  const patch = esReasignacion ? { responsableId: responsableDestino.id }
+  const { [sugerencia.responsableId]: esfuerzoOrigen, ...esfuerzos } = tarea.esfuerzoPorResponsable ?? {};
+  const patch = esReasignacion
+    ? {
+      ...patchResponsablesActividad(d, {
+        responsableIds: responsablesDeActividad(tarea).map((id) => (id === sugerencia.responsableId ? responsableDestino.id : id)),
+      }),
+      ...(esfuerzoOrigen === undefined ? {} : { esfuerzoPorResponsable: { ...esfuerzos, [responsableDestino.id]: esfuerzoOrigen } }),
+    }
     : sugerencia.kind === 'macro'
       ? { inicio: sugerencia.propuesta.inicio, fin: sugerencia.propuesta.fin }
       : { fecha: sugerencia.propuesta.inicio };
@@ -2038,7 +2047,7 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
     } : { micros: actualizadas }),
     bitacora: [...d.bitacora, {
       id: uid('b'), proyectoId: proyecto.id, tipo: 'decision', texto,
-      autorId: tarea.responsableId ?? null, fecha,
+      autorId: sugerencia.responsableId ?? null, fecha,
     }],
   };
 };

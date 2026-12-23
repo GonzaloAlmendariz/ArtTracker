@@ -9,6 +9,22 @@ export const MAX_MENSAJE = 4000;
 
 export const devolucionVacia = () => ({ mensaje: '', observaciones: [{ texto: '', detalle: '' }] });
 
+// Al devolver otra vez, la lista empieza con lo que no se dio por resuelto en la
+// ronda anterior (`observado`: observacionesDeRonda, lib/ciclo-a-la-vista.js).
+// Lo guardado sin lista no se puede marcar: no se sabe qué quedó pendiente.
+const pendienteDe = (punto, ronda) => ({ texto: punto.texto, detalle: punto.detalle ?? '', deRonda: ronda, clave: punto.ids[0] });
+export function devolucionConPendientes(observado) {
+  const pendientes = observado?.marcable ? observado.puntos.filter((p) => !p.resuelta) : [];
+  return pendientes.length ? { mensaje: '', observaciones: pendientes.map((p) => pendienteDe(p, observado.ronda)) } : devolucionVacia();
+}
+// Con la lista abierta se puede seguir marcando: lo resuelto sale y lo que se
+// desmarca vuelve. `punto` llega como estaba antes de marcarlo.
+export function alMarcarEnLaDevolucion(devolucion, punto, ronda) {
+  const otras = devolucion.observaciones.filter((o) => o.clave !== punto.ids[0] && (o.texto.trim() || o.detalle.trim()));
+  const observaciones = punto.resuelta ? [...otras, pendienteDe(punto, ronda)] : otras;
+  return { ...devolucion, observaciones: observaciones.length ? observaciones : devolucionVacia().observaciones };
+}
+
 const VINETA = /^\s*(?:[-*•–]|\d+[.)])\s+/;
 const SALUDO = /^[¡¿]?\s*(hola|buen[oa]s?\s+(d[ií]as|tardes|noches)|buenas\b|estimad[oa]|querid[oa]|qu[eé] tal|(muy )?buen trabajo|gracias por|(est[oa]s|aqu[ií]|ah[ií]) (son|van|est[aá]n) mis (comentarios|observaciones)|te (dejo|paso|comparto|mando|env[ií]o) (mis|los|las|unos|algunos|algunas) (comentarios|observaciones))/i;
 const DESPEDIDA = /^[¡¿]?\s*((muchos |un )?saludos?\b|(muchas |mil )?gracias\b|(un )?abrazos?\b|atentamente|quedo (atent|pendiente|a la espera)|cualquier (duda|cosa|consulta)|si (tienes|tuvieras|hay|hubiera) (alguna |cualquier )?(duda|consulta|pregunta)|me avisas|cuando termines|ser[ií]a bueno tenerl[oa]s? (hoy|mañana|el |para |antes |a m[aá]s tardar))/i;

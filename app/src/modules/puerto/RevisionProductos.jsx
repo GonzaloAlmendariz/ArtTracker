@@ -11,7 +11,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
-import { devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
+import { devolucionConPendientes, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -39,7 +39,7 @@ import { salirYAplicar } from '../../lib/salida.js';
 function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
-  const [devolucion, setDevolucion] = useState(devolucionVacia);
+  const [devolucion, setDevolucion] = useState(() => devolucionConPendientes(observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2))));
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   const escritas = observacionesEscritas(devolucion.observaciones);
   const listo = escritas.length > 0 && plazo;
