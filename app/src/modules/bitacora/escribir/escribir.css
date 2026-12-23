@@ -7,6 +7,8 @@
 }
 
 .np-cuerpo.page-frame-body.es-workbench { overflow-x: clip; overflow-y: auto; }
+/* Con dos columnas, 100cqh es lo que se ve de la página. */
+@container page-frame (min-width: 940.1px) { .np-cuerpo.page-frame-body.es-workbench { container-type: size; } }
 .np-escribir {
   --np-nombre: clamp(calc(var(--space-9) * 5), 38%, calc(var(--space-9) * 7));
   --np-fecha: calc(var(--space-9) + var(--space-8));
@@ -20,10 +22,11 @@
   align-items: start;
   min-height: 100%;
 }
-/* La nota no se va de la vista al recorrer un plan largo. */
+/* La nota no se va de la vista al recorrer un plan largo. La hoja mide todo lo
+   escrito; si pasa del alto visible, EscribirConPlan ajusta `top`. */
 .np-izquierda {
   position: sticky; top: 0; z-index: 2;
-  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--view-gap);
+  display: grid; grid-template-rows: max-content minmax(0, 1fr); gap: var(--view-gap);
   min-width: 0; max-height: calc(100cqh - var(--space-1));
 }
 .np-derecha { display: grid; align-content: start; gap: var(--view-gap); min-width: 0; }
@@ -219,7 +222,7 @@
 .np-aviso ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
 
 /* ── En la reunión: lo que hay que conversar ──────────────────────────────── */
-.np-izquierda:has(> .np-puntos) { grid-template-rows: auto auto minmax(0, 1fr); }
+.np-izquierda:has(> .np-puntos) { grid-template-rows: max-content auto minmax(0, 1fr); }
 .np-puntos.np-notas { min-height: 0; max-height: 46cqh; padding-bottom: var(--space-2); }
 .np-puntos ul { margin: 0; padding: 0; list-style: none; }
 .np-puntos button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }

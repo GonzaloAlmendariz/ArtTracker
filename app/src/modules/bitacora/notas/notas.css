@@ -20,15 +20,20 @@
 .nt-buscar > button { margin-right: calc(var(--space-2) * -1); }
 
 /* ── Un día ───────────────────────────────────────────────────────────────── */
-.nt-dia { display: grid; grid-template-columns: calc(var(--space-9) + var(--space-7)) minmax(0, 1fr); gap: var(--space-4); }
-.nt-dia + .nt-dia { margin-top: var(--space-5); }
-.nt-fecha { position: sticky; top: 0; align-self: start; margin: 0; padding-top: var(--space-4); font-size: var(--text-note); font-weight: 400; line-height: 1.35; }
+/* Una tarjeta: la fecha a un lado y sus notas al otro. */
+.nt-dia {
+  display: grid; grid-template-columns: calc(var(--space-9) + var(--space-8)) minmax(0, 1fr);
+  border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-e1); overflow: clip;
+}
+.nt-dia + .nt-dia { margin-top: var(--space-3); }
+.nt-fecha { position: sticky; top: 0; align-self: start; margin: 0; padding: var(--space-4) 0 var(--space-4) var(--space-4); font-size: var(--text-note); font-weight: 400; line-height: 1.35; }
 .nt-fecha time { display: grid; }
 .nt-fecha b, .nt-fecha .es-sola { color: var(--text); font-size: var(--text-body); font-weight: 600; }
 .nt-fecha span { color: var(--text-soft); }
-.nt-hojas { display: grid; gap: var(--space-3); min-width: 0; }
-.nt-hoja { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-e1); overflow: clip; }
-.nt-hoja-titulo { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: var(--text-note); }
+.nt-hojas { display: grid; align-content: start; min-width: 0; }
+.nt-hoja { min-width: 0; }
+.nt-hojas > .nt-hoja + .nt-hoja { border-top: 1px solid var(--border); }
+.nt-hoja-titulo { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); font-size: var(--text-note); }
 .nt-hoja-titulo > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
 .nt-hoja-titulo strong { flex: 1; min-width: 0; font-weight: 600; }
 .nt-hoja .avatar { flex: none; width: var(--space-6); height: var(--space-6); }
@@ -126,9 +131,13 @@
   .nt-pendiente { order: 0; position: static; max-height: none; }
 }
 @container page-frame (max-width: 560px) {
-  .nt-dia { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .nt-fecha { position: static; padding: 0 var(--space-1); }
+  .nt-dia { grid-template-columns: minmax(0, 1fr); }
+  .nt-fecha { position: static; padding: var(--space-3) var(--space-4) var(--space-1); }
   .nt-fecha time { display: flex; align-items: baseline; gap: var(--space-2); }
+  /* La etiqueta baja, para que el nombre del proyecto entre completo. */
+  .nt-nota > header:has(.nt-tipo) { flex-wrap: wrap; row-gap: 0; }
+  .nt-nota > header:has(.nt-tipo)::after { content: ""; order: 1; flex-basis: 100%; }
+  .nt-nota > header > .nt-tipo { order: 2; margin-bottom: var(--space-1); }
   .nt-buscar { flex-basis: 100%; max-width: none; }
   .nt-mas { margin-left: 0; }
   .nt-filtros .filter-chips { flex: 1 1 100%; }

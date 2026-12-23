@@ -19,7 +19,7 @@ const enCorto = ({ op: o }, s) => {
     case 'ini': return t.a === o.v ? null : `ini:${o.t}${dia}`;
     case 'mover': return `mover:${o.t}:${o.k}`;
     case 'hecho': return `hecho:${o.t}${dia}`;
-    case 'espera': return `espera:${o.de}${dia}`;
+    case 'espera': return `espera:${String(o.de).replaceAll(' ', '_')}${dia}`;
     case 'pend': return `pend:${quien || '-'}${dia}`;
     case 'cambia': return `cambia:${o.id}${dia}`;
     case 'llego': case 'hechop': case 'sigue': return `${o.o}:${o.id}`;

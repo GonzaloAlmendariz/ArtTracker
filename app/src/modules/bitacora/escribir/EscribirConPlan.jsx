@@ -560,6 +560,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (hayTexto && alto.current.ancho === tarjeta.offsetWidth) alto.current.alto = Math.max(alto.current.alto, mide);
     else alto.current = { ancho: tarjeta.offsetWidth, alto: mide };
     if (hayTexto) tarjeta.style.minHeight = `${alto.current.alto}px`;
+    // Si la hoja pasa del alto visible, al bajar se llega a su final y a "Guardar".
+    const lado = tarjeta.parentElement;
+    lado.style.top = `${Math.min(0, lado.getBoundingClientRect().bottom - lado.lastElementChild.getBoundingClientRect().bottom)}px`;
   });
 
   // ── Hilos de la frase a su barra ────────────────────────────────────────

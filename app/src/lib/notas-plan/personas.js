@@ -24,7 +24,7 @@ export function nombresSueltos(texto, conocidas) {
   )
     return [];
   const salida = [];
-  for (const m of texto.matchAll(/(?<![\p{L}\d])(\p{Lu}\p{L}+)(?:\s+(\p{Lu}\p{Ll}{2,}))?(?![\p{L}])/gu)) {
+  for (const m of texto.matchAll(/(?<![\p{L}\d])(\p{Lu}\p{L}+)(?:\s+((?:del|de\s+l[ao]s?)\s+)?(\p{Lu}\p{Ll}{2,}))?(?![\p{L}])/gu)) {
     const w = nor(m[1]);
     const antes = texto.slice(0, m.index);
     if (NO_ES_NOMBRE.has(w) || conocidas.has(w) || BIEN.has(w)) continue;
@@ -36,7 +36,8 @@ export function nombresSueltos(texto, conocidas) {
       );
       if (formas(w).length || !sigue || !formas(sigue[1]).some((f) => /[paf]/.test(f.t) && !f.n)) continue;
     } else if (!TRAS.test(antes) || formas(w).some((f) => f.t !== 'd')) continue;
-    const segunda = m[2] && !conocidas.has(nor(m[2])) && !NO_ES_NOMBRE.has(nor(m[2])) ? ` ${m[2]}` : '';
+    // "Jorge del Río" es una sola persona.
+    const segunda = m[3] && !conocidas.has(nor(m[3])) && !NO_ES_NOMBRE.has(nor(m[3])) ? ` ${m[2] ?? ''}${m[3]}` : '';
     if (!salida.includes(m[1] + segunda)) salida.push(m[1] + segunda);
   }
   return salida;
