@@ -1139,6 +1139,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const hoy = hoyISO();
   const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
+  // Con la fecha por definir, la guardada es provisional: no se anuncia.
+  const proximaEntrega = entregablesPorFecha.find((item) => !entregableCerrado(item) && !item.porDefinir) ?? null;
   const insumosPendientes = proyecto.insumos.filter((item) => item.estado !== 'recibido').length;
   // Lo que se dijo del proyecto en reuniones y notas, sin ir a la bitácora.
   const conversado = useMemo(() => lecturaDeProyecto(data, proyecto.id), [data, proyecto.id]);
@@ -1471,10 +1473,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               ))}
             </ol>
             </Destacado>
-            {siguienteEntregable && !finalizado && (
-              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(siguienteEntregable.fecha))} tono={siguienteEntregable.fecha < hoy ? 'danger' : undefined} className="ficha-dato-entrega">
-                <small className="tnum">{textoFalta(diffDays(hoy, siguienteEntregable.fecha))}</small>
-                <button type="button" className="ficha-dato-nombre" onClick={() => onNavegar(`insumos-entregables?entregable=${encodeURIComponent(siguienteEntregable.id)}`)}>{siguienteEntregable.nombre}</button>
+            {proximaEntrega && !finalizado && (
+              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(proximaEntrega.fecha))} tono={proximaEntrega.fecha < hoy ? 'danger' : undefined} className="ficha-dato-entrega">
+                <small className="tnum">{textoFalta(diffDays(hoy, proximaEntrega.fecha))}</small>
+                <button type="button" className="ficha-dato-nombre" onClick={() => onNavegar(`insumos-entregables?entregable=${encodeURIComponent(proximaEntrega.id)}`)}>{proximaEntrega.nombre}</button>
               </Destacado>
             )}
             {proyecto.deadline && (
