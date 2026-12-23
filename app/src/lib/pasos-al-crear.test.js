@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMicro, crearSerieDeEntregas } from './mutators.js';
+import { addMicro, crearSerieDeEntregas, ordenarPasos } from './mutators.js';
 
 const base = () => ({
   proyectos: [{ id: 'p1', nombre: 'Estudio', estado: 'activo', entregables: [] }],
@@ -24,4 +24,11 @@ test('en una serie, cada entrega lleva sus propios pasos', () => {
   const { micros } = crearSerieDeEntregas({ proyectoId: 'p1', macroId: 'm1', nombre: 'Reporte', fechas: ['2026-10-05', '2026-10-12'], pasos: 'Uno\nDos' })(base());
   assert.deepEqual(micros.map((m) => m.pasos.length), [2, 2]);
   assert.notEqual(micros[0].pasos[0].id, micros[1].pasos[0].id);
+});
+
+test('ordenar los pasos conserva lo marcado y no pierde uno agregado mientras tanto', () => {
+  const d = { ...base(), micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Borrador', fecha: '2026-10-05', dias: 1, estado: 'pendiente',
+    pasos: [{ id: 'a', texto: 'A', hecho: true }, { id: 'b', texto: 'B', hecho: false }, { id: 'c', texto: 'C', hecho: false }] }] };
+  const { pasos } = ordenarPasos({ kind: 'micro', id: 'mi1', orden: ['b', 'a'] })(d).micros[0];
+  assert.deepEqual(pasos.map((p) => [p.id, p.hecho]), [['b', false], ['a', true], ['c', false]]);
 });

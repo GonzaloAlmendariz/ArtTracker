@@ -33,7 +33,6 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { useEnTelefono } from '../../lib/use-en-telefono.js';
-import { MAX_PASOS, pasosDesdeTextos } from '../../lib/pasos.js';
 import {
   Avatar, ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
@@ -54,7 +53,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import PasosAlCrear from '../../components/PasosAlCrear.jsx';
+import PasosAlCrear, { textosDePasos } from '../../components/PasosAlCrear.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
@@ -432,7 +431,7 @@ export default function Proyectos({
     setFormMicro(null);
   };
   const guardarMicro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosTexto, ...campos } = formMicro;
+    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...campos } = formMicro;
     // «Repetir»: una micro de un día por entrega, con su entregable, en un
     // solo cambio que se puede deshacer.
     if (repetirSerie) {
@@ -441,14 +440,14 @@ export default function Proyectos({
         cambio: mut.crearSerieDeEntregas({
           proyectoId: actividadProyectoId ?? proyecto.id, macroId: campos.macroId, nombre: campos.nombre,
           fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
-          conEntregable: conEntregable !== false, semanal: serieSemanal, pasos: pasosTexto ?? null,
+          conEntregable: conEntregable !== false, semanal: serieSemanal, pasos: textosDePasos(pasosNuevos),
         }),
         mensaje: `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
       });
       setFormMicro(null);
       return;
     }
-    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos, pasos: pasosTexto ?? null }));
+    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos, pasos: textosDePasos(pasosNuevos) }));
     setFormMicro(null);
   };
   // Cronograma estricto con plan aprobado: al mover una fecha se pide el motivo.
@@ -479,7 +478,6 @@ export default function Proyectos({
   // Una espera encendida dice al menos de quién o qué se espera.
   const esperaIncompleta = (espera) => Boolean(espera && !espera.llegoEn && !String(espera.de ?? '').trim() && !String(espera.que ?? '').trim());
   if (esperaIncompleta(formMacro?.espera)) faltantesMacro.push('de quién o qué se espera');
-  if (pasosDesdeTextos(formMicro?.pasosTexto).length > MAX_PASOS) faltantesMicro.push('menos pasos');
   if (esperaIncompleta(formMicro?.espera)) faltantesMicro.push('de quién o qué se espera');
   // Marcar a mano si es parte del cronograma oficial (solo al editar, y solo
   // en un proyecto que tiene uno).
@@ -964,8 +962,8 @@ export default function Proyectos({
               </>
             )}
             {!formMicro.id && (
-              <PasosAlCrear data={data} valor={formMicro.pasosTexto ?? null}
-                onCambio={(pasosTexto) => setFormMicro((actual) => ({ ...actual, pasosTexto }))} />
+              <PasosAlCrear data={data} valor={formMicro.pasosNuevos ?? null}
+                onCambio={(cambio) => setFormMicro((actual) => (actual ? { ...actual, pasosNuevos: cambio(actual.pasosNuevos ?? null) } : actual))} />
             )}
             {oficialMicroForm !== null && (
               <Switch label="Parte del cronograma oficial" value={oficialMicroForm}
@@ -1010,7 +1008,7 @@ export default function Proyectos({
               <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
               <Button label={formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
-                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera) || pasosDesdeTextos(formMicro.pasosTexto).length > MAX_PASOS}
+                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera)}
                 onClick={guardarMicro} />
             </div>
           </div>

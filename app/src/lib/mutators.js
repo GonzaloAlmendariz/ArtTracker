@@ -2560,6 +2560,12 @@ export const editarPaso = ({ kind, id, pasoId, texto }) => (d) => {
   return limpio ? conPasos(d, kind, id, (pasos) => pasos.map((paso) => (paso.id === pasoId ? { ...paso, texto: limpio } : paso))) : d;
 };
 export const quitarPaso = ({ kind, id, pasoId }) => (d) => conPasos(d, kind, id, (pasos) => pasos.filter((paso) => paso.id !== pasoId));
+// El orden completo, tras arrastrar un paso: los que no se nombran quedan al
+// final, para no perder uno agregado mientras tanto.
+export const ordenarPasos = ({ kind, id, orden }) => (d) => conPasos(d, kind, id, (pasos) => [
+  ...orden.map((pasoId) => pasos.find((paso) => paso.id === pasoId)).filter(Boolean),
+  ...pasos.filter((paso) => !orden.includes(paso.id)),
+]);
 export const moverPaso = ({ kind, id, pasoId, hacia }) => (d) => conPasos(d, kind, id, (pasos) => {
   const i = pasos.findIndex((paso) => paso.id === pasoId);
   const j = i + (hacia === 'arriba' ? -1 : 1);

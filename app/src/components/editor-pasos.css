@@ -1,0 +1,44 @@
+/* Lista de pasos que se escribe en su sitio: filas con filete, sin una caja por
+   campo. El agarre ordena; la última fila agrega. */
+.editor-pasos { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper); }
+/* Sin overflow: en el cuerpo de un diálogo, recortar la lista la dejaba en 0. */
+.editor-pasos li:first-child { border-radius: var(--radius-medium) var(--radius-medium) 0 0; }
+.editor-pasos-nuevo { border-radius: 0 0 var(--radius-medium) var(--radius-medium); }
+.editor-pasos-nuevo:first-child { border-radius: var(--radius-medium); }
+.editor-pasos li,
+.editor-pasos-nuevo { display: grid; align-items: center; min-height: 40px; }
+/* La clase repetida gana a las filas de los pasos por marcar del detalle. */
+.editor-pasos.editor-pasos ol { display: block; margin: 0; padding: 0; list-style: none; }
+.editor-pasos.editor-pasos ol > li { gap: 0; padding: 0; border-top: 0; }
+.editor-pasos li { grid-template-columns: 28px 24px minmax(0, 1fr) 36px; border-bottom: 1px solid var(--border); background: var(--surface-paper); }
+.editor-pasos-nuevo { grid-template-columns: 24px minmax(0, 1fr) auto; padding: var(--space-1) var(--space-1) var(--space-1) 28px; }
+.editor-pasos li[data-arrastrando] { background: var(--primary-soft); }
+.editor-pasos li:focus-within:not([data-arrastrando]),
+.editor-pasos-nuevo:focus-within { background: color-mix(in srgb, var(--primary-soft) 45%, var(--surface-paper)); }
+.editor-pasos-numero { display: grid; place-items: center start; color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.editor-pasos-numero svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--success); }
+.editor-pasos-campo { display: grid; min-width: 0; padding: 6px 0; font-size: var(--text-body); line-height: 1.35; }
+.editor-pasos-campo::after { content: attr(data-texto) " "; visibility: hidden; }
+.editor-pasos-campo::after,
+.editor-pasos .editor-pasos-texto { grid-area: 1 / 1; min-width: 0; padding: 0 var(--space-2) 0 0; font: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor-pasos .editor-pasos-texto,
+.editor-pasos .editor-pasos-texto:focus { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; resize: none; overflow: hidden; background: transparent; color: var(--text); }
+/* El foco lo dice la fila, con su tono (el contorno se quita en formularios.css). */
+/* El pie fijo del diálogo no tapa la fila que se escribe. */
+.editor-pasos-texto { scroll-margin-block: 48px 128px; }
+.editor-pasos-texto::placeholder { color: var(--text-faint); }
+.editor-pasos-agarre,
+.editor-pasos-quitar { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text-faint); cursor: pointer; }
+.editor-pasos-agarre { cursor: grab; touch-action: none; }
+.editor-pasos-agarre:disabled { cursor: default; opacity: .4; }
+.editor-pasos li[data-arrastrando] .editor-pasos-agarre { cursor: grabbing; }
+.editor-pasos-agarre svg,
+.editor-pasos-quitar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.editor-pasos-quitar:hover { color: var(--danger-fg); }
+.editor-pasos :is(.editor-pasos-agarre, .editor-pasos-quitar):focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; border-radius: var(--radius-control); }
+@media (pointer: coarse) {
+  .editor-pasos li, .editor-pasos-nuevo { min-height: 48px; }
+  .editor-pasos li { grid-template-columns: 40px 24px minmax(0, 1fr) 44px; }
+  .editor-pasos-nuevo { padding-left: 40px; }
+  .editor-pasos-campo { font-size: 16px; }
+}

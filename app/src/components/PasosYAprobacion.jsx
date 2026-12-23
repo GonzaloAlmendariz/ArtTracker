@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import * as mut from '../lib/mutators.js';
 import { fmtLargo, hoyISO } from '../lib/domain.js';
-import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe, progresoPasos, textoProgresoPasos } from '../lib/pasos.js';
+import { MAX_PASOS, pasosTipoDe, progresoPasos, textoProgresoPasos } from '../lib/pasos.js';
 import {
   aprobacionFinalDada, configAprobacion, llevaAprobacionFinal, normalizarConfigAprobacion, quienAprueba, requisitoDeActividad,
 } from '../lib/aprobacion-final.js';
@@ -14,6 +14,7 @@ import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { responsablesDeActividad } from '../lib/domain.js';
 import PasosDelEquipo from './PasosDelEquipo.jsx';
+import EditorPasos from './EditorPasos.jsx';
 import SelectorFecha from './SelectorFecha.jsx';
 import { leerInstrucciones } from '../lib/instrucciones.js';
 import { IconEntregable, IconHecha, IconInsumos, IconLista, IconListaTareas, IconUbicacion, IconEstadoEspera, IconAgregar } from '../lib/icons.js';
@@ -109,12 +110,11 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
   const { completos } = progresoPasos(actividad);
   const base = { kind, id: actividad.id };
   const libres = MAX_PASOS - pasos.length;
-  const porAgregar = pasosDesdeTextos(texto).length;
-  const sobran = porAgregar > libres;
-  const agregar = () => {
-    if (!porAgregar || sobran) return;
-    mutate(mut.agregarPasos({ ...base, textos: texto }));
-    setTexto('');
+  const agregar = (textos) => mutate(mut.agregarPasos({ ...base, textos }));
+  // «Listo» también guarda el paso que quedó escrito sin agregar.
+  const alternar = () => {
+    if (editando && texto.trim() && libres > 0) { agregar([texto]); setTexto(''); }
+    setEditando((v) => !v);
   };
   const guardarTipo = () => {
     if (!nombreTipo.trim() || !pasos.length) return;
@@ -138,14 +138,14 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
       <header>
         <h3 className="detalle-rotulo"><IconListaTareas aria-hidden="true" />Pasos{pasos.length > 0 && <span className="detalle-rotulo-dato tnum">{textoProgresoPasos(actividad)}</span>}</h3>
         {!lectura && (
-          <button type="button" className="btn-ghost" aria-expanded={editando} onClick={() => setEditando((v) => !v)}>
+          <button type="button" className="btn-ghost" aria-expanded={editando} onClick={alternar}>
             {editando ? 'Listo' : 'Editar pasos'}
           </button>
         )}
       </header>
-      {pasos.length > 0 && (
+      {pasos.length > 0 && !(editando && !lectura) && (
         <ol>
-          {pasos.map((paso, indice) => (
+          {pasos.map((paso) => (
             <li key={paso.id} data-hecho={paso.hecho || undefined}>
               <label>
                 <input
@@ -159,47 +159,35 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
               {paso.hecho && (paso.hechoPor || paso.hechoEn) && (
                 <small>{[nombreDe(data, paso.hechoPor), paso.hechoEn ? fmtLargo(paso.hechoEn.slice(0, 10)) : null].filter(Boolean).join(', ')}</small>
               )}
-              {editando && !lectura && (
-                <span className="pasos-actividad-acciones">
-                  <button type="button" className="btn-ghost" disabled={indice === 0} aria-label={`Subir "${paso.texto}"`}
-                    onClick={() => mutate(mut.moverPaso({ ...base, pasoId: paso.id, hacia: 'arriba' }))}>Subir</button>
-                  <button type="button" className="btn-ghost" aria-label={`Quitar "${paso.texto}"`}
-                    onClick={() => mutate(mut.quitarPaso({ ...base, pasoId: paso.id }))}>Quitar</button>
-                </span>
-              )}
             </li>
           ))}
         </ol>
       )}
       {editando && !lectura && (
         <div className="pasos-actividad-editor">
-          <label className="field">
-            <span>Nuevos pasos, uno por línea</span>
-            <textarea className="input" rows={3} value={texto} maxLength={4000}
-              placeholder="Descargar la base del día&#10;Revisar duplicados"
-              onChange={(event) => setTexto(event.target.value)} />
-          </label>
-          {sobran && <small className="panel-hint" role="alert">Una tarea lleva hasta {MAX_PASOS} pasos: caben {libres} más.</small>}
-          <div className="pasos-actividad-fila">
-            <button type="button" className="btn-cta" disabled={!porAgregar || sobran} onClick={agregar}>Agregar</button>
-            {tipos.length > 0 && (
+          <EditorPasos pasos={pasos} nuevo={texto} onNuevo={setTexto} onAgregar={agregar}
+            onEditar={(pasoId, nuevoTexto) => mutate(mut.editarPaso({ ...base, pasoId, texto: nuevoTexto }))}
+            onQuitar={(pasoId) => mutate(mut.quitarPaso({ ...base, pasoId }))}
+            onOrdenar={(orden) => mutate(mut.ordenarPasos({ ...base, orden }))} />
+          {tipos.length > 0 && (
+            <div className="pasos-actividad-fila">
               <label className="field">
-                <span className="sr-only">Usar pasos tipo</span>
+                <span className="sr-only">Traer una lista guardada</span>
                 <select className="input" value="" onChange={(event) => event.target.value && mutate(mut.aplicarPasoTipo({ ...base, pasoTipoId: event.target.value }))}>
-                  <option value="">Usar pasos tipo…</option>
+                  <option value="">Traer una lista guardada…</option>
                   {tipos.map((tipo) => <option key={tipo.id} value={tipo.id} disabled={tipo.pasos.length > libres}>{tipo.nombre} ({tipo.pasos.length})</option>)}
                 </select>
               </label>
-            )}
-          </div>
+            </div>
+          )}
           {pasos.length > 0 && (
             <div className="pasos-actividad-fila">
               <label className="field">
-                <span className="sr-only">Nombre de los pasos tipo</span>
-                <input className="input" value={nombreTipo} maxLength={80} placeholder="Guardar estos pasos como… (p. ej., Armar base)"
+                <span className="sr-only">Nombre de la lista</span>
+                <input className="input" value={nombreTipo} maxLength={80} placeholder="Nombre de la lista"
                   onChange={(event) => setNombreTipo(event.target.value)} />
               </label>
-              <button type="button" className="btn-ghost" disabled={!nombreTipo.trim()} onClick={guardarTipo}>Guardar como pasos tipo</button>
+              <button type="button" className="btn-ghost" disabled={!nombreTipo.trim()} onClick={guardarTipo}>Guardar lista</button>
             </div>
           )}
         </div>

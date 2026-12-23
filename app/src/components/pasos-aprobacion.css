@@ -28,13 +28,12 @@
 .pasos-actividad li[data-hecho] label > span { color: var(--text-soft); text-decoration: line-through; }
 .pasos-actividad li > small { padding-left: calc(var(--space-2) + 16px); }
 .pasos-actividad.is-completa { background: color-mix(in srgb, var(--success) 8%, var(--surface-paper)); }
-.pasos-actividad-acciones,
 .pasos-actividad-fila,
 .espera-aprobacion-acciones,
 .aprobacion-final-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 .pasos-actividad-fila > .field { flex: 1 1 12rem; min-width: 0; }
+.pasos-actividad-fila .input { width: 100%; min-width: 0; }
 .pasos-actividad-editor { display: grid; gap: var(--space-2); }
-.pasos-actividad-editor textarea { width: 100%; resize: vertical; }
 .espera-aprobacion > p span,
 .aprobacion-final > p span { color: var(--text-soft); }
 .espera-aprobacion.is-pendiente,
