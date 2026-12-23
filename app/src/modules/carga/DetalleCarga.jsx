@@ -50,7 +50,7 @@ export default function DetalleCarga({ data, persona, celda, ajustes, onNiveles 
       ) : <p className="carga-detalle-vacio">Sin actividades esta semana</p>}
       <footer>
         <details onToggle={(e) => setVerComo(e.currentTarget.open)}>
-          <summary>Cómo se calcula</summary>
+          <summary>Método de cálculo</summary>
           {verComo && <p>Cada actividad suma sus días de trabajo según su esfuerzo: 5 de 10 cuenta como un día por día. Los feriados no suman. Solo se mide el Equipo cuantitativo.</p>}
         </details>
         <button type="button" className="btn-quiet" onClick={onNiveles}>Definir niveles</button>

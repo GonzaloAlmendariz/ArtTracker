@@ -32,7 +32,7 @@ const META_TIPO = {
   carga: { label: 'Capacidad', Icon: IconCarga },
   'capacidad-futura': { label: 'Capacidad futura', Icon: IconCarga },
   agenda: { label: 'Agenda', Icon: IconCalendario },
-  'linea-base': { label: 'Línea base', Icon: IconHistorial },
+  'linea-base': { label: 'Plan aprobado', Icon: IconHistorial },
   gobernanza: { label: 'Responsabilidades', Icon: IconCompuerta },
 };
 
@@ -230,7 +230,7 @@ export default function CentroAtencion({
     </label>
   );
   const busqueda = (
-    <label className="atencion-busqueda"><span className="sr-only">Buscar alerta</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto o alerta…" /></label>
+    <label className="atencion-busqueda"><span className="sr-only">Buscar alerta</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto o alerta" /></label>
   );
 
   const abrir = (item) => {
@@ -487,7 +487,7 @@ function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
     <section className="atencion-grupo atencion-revisar" data-prioridad="revisar" aria-label="Por revisar">
       <header>
         <span>
-          <span className="micro-label">{alcance === 'yo' ? 'Te toca a ti' : 'Le toca a tu equipo'}</span>
+          <span className="micro-label">{alcance === 'yo' ? 'A tu cargo' : 'A cargo del equipo'}</span>
           <h4>Por revisar</h4>
           <p>Entregables y controles en revisión, compromisos abiertos y decisiones en seguimiento de proyectos aprobados</p>
         </span>

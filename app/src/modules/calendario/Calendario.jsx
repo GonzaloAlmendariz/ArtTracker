@@ -578,7 +578,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
           <div className="field cal-form-description">
             <label htmlFor="cal-descripcion">Propósito o agenda</label>
             <textarea id="cal-descripcion" className="textarea" value={form.descripcion}
-              onChange={(e) => set('descripcion', e.target.value)} placeholder="Decisiones esperadas, temas y preparación necesaria…" />
+              onChange={(e) => set('descripcion', e.target.value)} placeholder="Decisiones esperadas, temas y preparación necesaria" />
           </div>
           <div className="cal-form-grid">
             <div className="field">
@@ -709,7 +709,7 @@ function FormularioCancelacionComite({ evento, onCancelar, onGuardar }) {
       <div className="field">
         <label htmlFor="cal-cancelar-motivo">Motivo de cancelación</label>
         <textarea id="cal-cancelar-motivo" className="textarea" autoFocus value={motivo} maxLength={500}
-          onChange={(e) => setMotivo(e.target.value)} placeholder="Explica la causa y, si corresponde, el siguiente paso…" />
+          onChange={(e) => setMotivo(e.target.value)} placeholder="Causa y, si corresponde, siguiente paso" />
         <small>{motivo.trim().length} de 500 caracteres, mínimo 8</small>
       </div>
       <p className="cal-reschedule-note"><IconRecordatorio aria-hidden="true" />La fecha, la agenda y los cambios de horario anteriores quedan en el historial.</p>
@@ -778,7 +778,7 @@ function AgendaComite({ comite }) {
               {item.proyectoCodigo && <b className="tnum">{item.proyectoCodigo}</b>}
             </header>
             <h4>{item.titulo}</h4>
-            {!item.resolucion && <p><small>{cancelado ? 'Pendiente al cancelar' : 'Qué hay que decidir'}</small>{item.decision}</p>}
+            {!item.resolucion && <p><small>{cancelado ? 'Pendiente al cancelar' : 'Decisión pendiente'}</small>{item.decision}</p>}
             {item.resolucion && <div className="cal-committee-resolution" data-estado={item.resolucion.estado}>
               <strong>{item.resolucion.estadoLabel}</strong>
               <p>{item.resolucion.acuerdo}</p>
@@ -802,7 +802,7 @@ function AgendaComite({ comite }) {
         <span>{comite.ultimaLogistica.hasta.ubicacion || 'Reunión por enlace'}</span>
       </footer>}
       {!cerrado && !cancelado && comite.ultimaReasignacion && <footer>
-        Quién conduce cambió {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'}, la última el {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
+        Cambio de conductor: {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'}, la última el {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
         <span>De {comite.ultimaReasignacion.desdeNombre} a {comite.ultimaReasignacion.hastaNombre}</span>
       </footer>}
     </section>
@@ -863,7 +863,7 @@ function NotaDelEvento({ texto = '', onGuardar }) {
     return (
       <div className="cal-nota-editor">
         <textarea className="input" rows={3} value={borrador} autoFocus maxLength={2000}
-          aria-label="Nota" placeholder="Qué hay que tener en cuenta, acuerdos, enlaces…"
+          aria-label="Nota" placeholder="Indicaciones, acuerdos y enlaces"
           onChange={(e) => setBorrador(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setBorrador(null); }
@@ -1045,7 +1045,7 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
   // editan aquí; la acción prominente abre el hogar que gobierna el dato.
   // `destino` sirve para no repetirla entre las acciones rápidas.
   const accionHogar = comite
-    ? { destino: 'decisiones', label: 'Abrir en Decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
+    ? { destino: 'decisiones', label: 'Abrir en Decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí. Lo decidido queda en Decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
       ? { destino: 'cronograma', label: 'Abrir en Cronograma', onClick: () => onEditarCronograma(evento) }
       : ['entregable', 'revision'].includes(evento.sourceKind)
@@ -1067,7 +1067,7 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
           {conflictos.slice(0, 3).map((conflicto) => {
             const otra = conflicto.eventos.find((item) => item.occurrenceId !== evento.id);
             const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
-            return <span key={conflicto.id}>{responsable?.nombre ?? 'Responsable'} también está en “{otra?.title ?? 'otro evento'}”.</span>;
+            return <span key={conflicto.id}>{responsable?.nombre ?? 'Responsable'} también está en "{otra?.title ?? 'otro evento'}".</span>;
           })}
         </div>
       </div>}
@@ -1075,7 +1075,7 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
       {comite && <AgendaComite comite={comite} />}
 
       <dl className="cal-detail-list">
-        <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}
+        <div><dt><IconHora aria-hidden="true" />Fecha</dt><dd className="tnum">{rangoTexto(evento)}
           {onMover && !comite && sePuedeMover(evento) && <SelectorFecha
             className="cal-mover" texto="Mover" etiqueta={evento.fechaInicio === evento.fechaFin ? 'Nueva fecha' : 'Nueva fecha de inicio'}
             valor={evento.fechaInicio} onCambio={(v) => v && onMover(evento, { dias: diasEntre(evento.fechaInicio, v) })} />}
@@ -1897,7 +1897,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       }
       if (ok) toast({ body: 'Informe de la reunión de estatus exportado', uniqueID: 'committee-report' });
     } catch (error) {
-      setError(errorConPaso('No se pudo exportar el informe de la reunión de estatus.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
+      setError(errorConPaso('No se pudo exportar el informe de la reunión de estatus.', 'Si el archivo está abierto en otro programa, ciérralo o elige otra carpeta. Luego vuelve a intentarlo.', error));
     }
   };
   const eliminar = (evento) => setEventoEliminar(evento);
@@ -1907,7 +1907,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     const original = data.eventos.find((item) => item.id === eventoEliminar.sourceId);
     if (original?.google?.eventoId) {
       cancelarEnGoogleCalendar(original.google.eventoId)
-        .then(() => toast({ body: 'Evento quitado; Google avisó a los invitados que se canceló.', uniqueID: 'evento-google' }))
+        .then(() => toast({ body: 'Evento quitado. Google avisó a los invitados que se canceló.', uniqueID: 'evento-google' }))
         .catch((e) => setError(errorConPaso('El evento se quitó aquí, pero no en Google Calendar.', 'Bórralo en Google Calendar para avisar a los invitados.', e)));
     }
     mutate(mut.delEvento(eventoEliminar.sourceId));
@@ -1939,7 +1939,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       }
       if (ok) toast({ body: `${lista.length} eventos de ${etiqueta} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
     } catch (error) {
-      setError(errorConPaso('No se pudo exportar el calendario.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
+      setError(errorConPaso('No se pudo exportar el calendario.', 'Si el archivo está abierto en otro programa, ciérralo o elige otra carpeta. Luego vuelve a intentarlo.', error));
     }
   };
 
@@ -2093,7 +2093,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               closeButtonLabel="Cerrar"
               content={(
                 <div className="cal-exportar">
-                  <section className="cal-exportar-opciones" aria-label="Qué exportar">
+                  <section className="cal-exportar-opciones" aria-label="Exportación">
                     <span className="micro-label">Exportar como archivo de calendario</span>
                     <button type="button" className="cal-exportar-opcion" disabled={!proximosExportables.length || accionEnCurso === 'ics'}
                       onClick={() => correrAccion('ics', exportarProximos)}>
@@ -2102,7 +2102,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                     </button>
                     <button type="button" className="cal-exportar-opcion" disabled={!exportables.length || accionEnCurso === 'ics'}
                       onClick={() => correrAccion('ics', exportarVista)}>
-                      <strong>Lo que ves ahora</strong>
+                      <strong>Periodo visible</strong>
                       <small>{exportables.length ? `${exportables.length} ${exportables.length === 1 ? 'evento' : 'eventos'} de ${periodoLabel}` : `Ningún evento en ${periodoLabel}`}</small>
                     </button>
                   </section>
@@ -2139,8 +2139,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       </form>
                     )}
                   </section>
-                  <section className="cal-exportar-guia" aria-label="Cómo verlo en Google Calendar">
-                    <span className="micro-label">Para verlo en Google Calendar</span>
+                  <section className="cal-exportar-guia" aria-label="Importación en Google Calendar">
+                    <span className="micro-label">Importación en Google Calendar</span>
                     <ol>
                       <li>Abre Google Calendar en el navegador.</li>
                       <li>Entra a Configuración y elige Importar y exportar.</li>
@@ -2160,12 +2160,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         )}
       />
       ) : (
-        <section className="page-frame-toolbar view-toolbar cal-conflicts-scope" aria-label="Qué se revisa">
+        <section className="page-frame-toolbar view-toolbar cal-conflicts-scope" aria-label="Alcance de la revisión">
           {/* Es el alcance de la revisión, no una alerta: lupa y tono neutro
               (el ámbar se reserva para lo que pide atención). */}
           <IconBuscar aria-hidden="true" />
           {/* En piezas, sin punto (dueño, 3 oct). */}
-          <p className="cal-piezas"><strong>Qué se revisa</strong><span>Eventos con hora en los que una misma persona está dos veces</span><span>No revisa salas ni actividades del Cronograma</span></p>
+          <p className="cal-piezas"><strong>Alcance</strong><span>Eventos con hora en los que una misma persona está dos veces</span><span>No revisa salas ni actividades del Cronograma</span></p>
         </section>
       )}
 
@@ -2297,7 +2297,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 {rangoSemana.map((fecha) => (
                   <button key={fecha} className={`cal-week-allday-cell ${fecha === hoyISO() ? 'is-today' : ''} ${periodosSemana.has(fecha) ? 'has-periodo' : ''} ${feriadoDe(data, fecha) ? 'is-holiday' : ''}`}
                     data-fecha={fecha}
-                    aria-label={`Elegir el ${fmtLargo(fecha)}; doble clic para programar un evento`}
+                    aria-label={`Elegir el ${fmtLargo(fecha)}. Doble clic para programar un evento`}
                     onClick={() => { setFechaElegida(fecha); setSeleccionId(null); }}
                     onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)} />
                 ))}
@@ -2458,7 +2458,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {cancelacion && <DialogoEditor titulo="Cancelar reunión" subtitulo="Queda registrada con su motivo" onCancelar={() => cancelarInspector(setCancelacion)}>
           <FormularioCancelacionComite key={cancelacion.id} evento={cancelacion} onCancelar={() => cancelarInspector(setCancelacion)} onGuardar={guardarCancelacion} />
         </DialogoEditor>}
-        {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
+        {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" onCancelar={() => cancelarInspector(setLogistica)}>
           <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
         </DialogoEditor>}
         {!detalleEnHoja && inspector}
@@ -2486,7 +2486,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             { label: 'Fecha', value: fmtLargo(eventoEliminar.fechaInicio) },
             { label: 'Tipo', value: tipoEventoLabel(eventoEliminar) },
           ]}
-          note="Solo se quita este evento del calendario; el proyecto vinculado no cambia."
+          note="Solo se quita este evento del calendario. El proyecto vinculado no cambia."
         >
           Esta acción no se puede deshacer.
         </ConfirmActionDialog>

@@ -117,7 +117,7 @@ export default function GanttInspector({
             <li key={entregable.id}>
               <button type="button" data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
                 <i aria-hidden="true" />
-                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso; falta para cerrar la macro' : 'Pendiente; falta para cerrar la macro'}</small></span>
+                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso, falta para cerrar la macro' : 'Pendiente, falta para cerrar la macro'}</small></span>
               </button>
             </li>
           ))}</ul>

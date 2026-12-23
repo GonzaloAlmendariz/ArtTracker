@@ -142,7 +142,7 @@ export default function CargaSemana({ data, secciones, cargas, mutate }) {
         </section>
       ))}
       <details className="cs-como" onToggle={(e) => setVerComo(e.currentTarget.open)}>
-        <summary>Cómo se calcula</summary>
+        <summary>Método de cálculo</summary>
         {verComo && <p>Cada actividad suma sus días de trabajo de la semana según su esfuerzo: 5 de 10 cuenta como un día por día. Si se cruzan varias, los días se suman. Solo se mide el Equipo cuantitativo.</p>}
       </details>
     </ViewRegion>

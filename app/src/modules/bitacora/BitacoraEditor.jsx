@@ -29,7 +29,7 @@ export default function BitacoraEditor({ value, onChange, tipo, personas = [], e
         entregables={entregables}
         actividades={actividades}
         etiqueta="Texto de la nota"
-        placeholder="Qué pasó…"
+        placeholder="Detalle de la nota"
         acciones={tipo === 'reunion' ? (
           <button
             type="button"

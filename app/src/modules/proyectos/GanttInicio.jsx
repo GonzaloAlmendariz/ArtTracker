@@ -50,7 +50,7 @@ export default function GanttInicio({ proyecto, hoy, onCrear, onImportar }) {
 
       <div className="gantt-inicio-cuerpo">
         <fieldset className="gantt-inicio-opciones">
-          <legend>Cómo empezar</legend>
+          <legend>Plantilla</legend>
           {[...PLANTILLAS_CRONOGRAMA, { id: EN_BLANCO, nombre: 'En blanco', detalle: 'Una sola fase con el nombre que elijas.' }].map((item) => (
             <label key={item.id} className={`gantt-inicio-opcion ${opcion === item.id ? 'is-elegida' : ''}`.trim()}>
               <input type="radio" name="gantt-inicio" value={item.id} checked={opcion === item.id} onChange={() => setOpcion(item.id)} />

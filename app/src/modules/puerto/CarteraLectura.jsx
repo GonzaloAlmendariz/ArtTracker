@@ -52,7 +52,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
   return (
     <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
-        <Indicadores label="Cómo están los proyectos" items={[
+        <Indicadores label="Estado de los proyectos" items={[
           ...resumen.indicadores.estado,
           sobrecargados > 0 && { valor: sobrecargados, etiqueta: 'Personas con sobrecarga', tono: 'danger' },
         ]} />
@@ -61,7 +61,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
             <span className="cartera-movimientos-rotulo">
               {resumen.referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} {fmtCorto(resumen.referencia.desde)}
             </span>
-            <Indicadores label="Qué cambió" items={resumen.indicadores.movimientos} />
+            <Indicadores label="Movimientos" items={resumen.indicadores.movimientos} />
           </div>
         )}
       </header>
@@ -103,7 +103,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
                   </button>
                   <button type="button" className="cartera-abrir" aria-expanded={estaAbierto}
                     aria-controls={estaAbierto ? `cartera-detalle-${p.proyectoId}` : undefined}
-                    aria-label={`Qué pasó y qué viene en ${p.nombre}`} title={estaAbierto ? 'Cerrar' : 'Qué pasó y qué viene'}
+                    aria-label={`Movimientos y próximas fechas de ${p.nombre}`} title={estaAbierto ? 'Cerrar' : 'Movimientos y próximas fechas'}
                     onClick={() => setAbierto(estaAbierto ? null : p.proyectoId)}>
                     <IconDesplegar aria-hidden="true" />
                   </button>
@@ -116,7 +116,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
         {resumen.proyectos.length === 0 && <p className="cartera-vacio">Cuando un proyecto pase a ejecución, aparece aquí.</p>}
         {resumen.proyectos.length > 0 && (
           <div className="cartera-pie">
-            <QuietAction onClick={() => navegar?.('/panorama/resumen-operativo')}>Cómo van, para la reunión</QuietAction>
+            <QuietAction onClick={() => navegar?.('/panorama/resumen-operativo')}>Abrir Cómo van</QuietAction>
           </div>
         )}
         {/* Frentes internos (16 dic 2026): no entran en la salud de la
@@ -159,7 +159,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
       {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
           que antes vivían en Coordinación, plegadas al pie. */}
       <details className="panel cartera-medidas" open={medidasAbiertas} onToggle={(e) => setMedidasAbiertas(e.currentTarget.open)}>
-        <summary>Cómo trabajamos</summary>
+        <summary>Medidas del área</summary>
         {/* Se arma solo al abrir: plegado no calcula ni deja texto oculto. */}
         {medidasAbiertas && <CoordinacionCartera data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} soloMedidas />}
       </details>

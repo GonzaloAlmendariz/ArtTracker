@@ -53,7 +53,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
         <TextInput
           label="Buscar icono"
           isLabelHidden
-          placeholder={`Busca entre ${TOTAL_ICONOS.toLocaleString('es-PE')} iconos: teléfono, escuela, mapa…`}
+          placeholder={`Busca entre ${TOTAL_ICONOS.toLocaleString('es-PE')} iconos, por ejemplo: teléfono, escuela o mapa`}
           value={query}
           onChange={setQuery}
         />

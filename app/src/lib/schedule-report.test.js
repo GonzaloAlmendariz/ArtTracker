@@ -46,7 +46,7 @@ test('genera un cronograma ejecutivo inerte con el alcance y el foco visibles', 
   assert.match(html, /^<!doctype html>/);
   assert.match(html, /data-arttracker-report="v1"/);
   assert.match(html, /default-src 'none'/);
-  assert.match(html, /Cronograma ejecutivo/);
+  assert.match(html, /Cronograma de proyectos/);
   assert.match(html, /QA-01/);
   assert.match(html, /Procesamiento/);
   assert.match(html, /Validar base/);
@@ -84,7 +84,7 @@ test('la vista por fases respeta macros y micros hechos ocultos y muestra el cri
   });
 
   assert.match(html, /Fases de trabajo/);
-  assert.match(html, /oculta macros y micros hechos/);
+  assert.match(html, /oculta macros y micros hechas/);
   assert.match(html, /1<\/strong><small>macro o micro/);
   assert.equal(validatePortfolioReport(html), html);
 });
@@ -98,11 +98,11 @@ test('la exportación respeta la ventana visible definida en la barra superior',
     fechaFin: '2026-07-15',
   });
 
-  assert.match(html, /Ventana visible/);
+  assert.match(html, /Periodo visible/);
   assert.match(html, /9 jul 2026/);
   assert.match(html, /15 jul 2026/);
   assert.match(html, /Validar base/);
   assert.doesNotMatch(html, /Actividad de Luis/);
-  assert.match(html, /ventana 9 jul 2026 — 15 jul 2026/);
+  assert.match(html, /del 9 jul 2026 al 15 jul 2026/);
   assert.equal(validatePortfolioReport(html), html);
 });

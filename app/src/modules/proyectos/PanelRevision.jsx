@@ -137,7 +137,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
         {observado && observado.puntos.length > 0 && (
           <div className="revision-panel-observaciones">
             <h4 className="micro-label">
-              {ciclo.fase === 'comentarios' ? 'Lo que debe corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
+              {ciclo.fase === 'comentarios' ? 'Observaciones por corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
             </h4>
             <ObservacionesRonda observaciones={observado} nombreDe={(id) => personaDe?.(id)?.nombre ?? null}
               onMarcar={observado.marcable && ciclo.fase !== 'comentarios' ? marcar : null} />

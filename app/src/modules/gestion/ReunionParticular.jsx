@@ -249,7 +249,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       : notas.length === 0
         ? (proyectoAgenda ? 'Anota lo que se dijo en al menos un punto' : 'Escribe la nota de al menos un proyecto')
         : excedidas.length
-          ? 'Una nota supera el largo permitido; acórtala'
+          ? 'Una nota supera el largo permitido. Acórtala para continuar'
           : notas.length === 1
             ? 'Se creará 1 nota tipo reunión'
             : `Se crearán ${notas.length} notas tipo reunión, una por proyecto`;
@@ -304,9 +304,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           <AppDateField label="Fecha" value={fecha} onChange={(valor) => setFecha(valor || hoyISO())} />
           {!autorFijo && <div className="particular-autor">
             <Selector
-              label="Quién registra"
+              label="Autor del registro"
             size="sm"
-              placeholder="Elige quién registra"
+              placeholder="Elige a una persona"
               options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
               renderOption={renderOpcionTarjeta}
               startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
@@ -401,7 +401,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           />
           <div className="particular-fuente-pie">
             <small>
-              Se lee aquí mismo, sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
+              El texto se lee sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
             </small>
             <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
               title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>
@@ -414,7 +414,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           )}
           {desactualizada && (
             <small className="particular-aviso" role="status">
-              Cambiaste el texto, la fecha o los proyectos. Vuelve a buscar para actualizar la lista; lo que ya revisaste se reemplaza.
+              Cambiaste el texto, la fecha o los proyectos. Vuelve a buscar para actualizar la lista. Lo ya revisado se reemplaza.
             </small>
           )}
         </div>
@@ -476,8 +476,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       <AppDialogHeader
         title={agendada ? agendada.titulo : 'Registrar reunión particular'}
         subtitle={agendada
-          ? 'Anota bajo cada punto de agenda lo que se diga; al final revisas lo acordado'
-          : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
+          ? 'Una nota por punto de agenda. Al final se revisan los acuerdos'
+          : 'Una nota de la reunión. Al final se revisan los acuerdos'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
         acciones={<BotonFlotar anotador={anotador} onAntes={onCerrar} />}
@@ -514,7 +514,7 @@ function PuntosDeAgenda({ agenda, porPunto, otros, onPunto, onOtros, editorProps
               captura
               {...editorProps}
               etiqueta={`Comentarios sobre ${punto.titulo}`}
-              placeholder="Lo que se dijo en este punto; @ persona, $ fecha, # plan"
+              placeholder="Comentarios del punto. @ persona, $ fecha, # plan"
             />
           </li>
         ))}
@@ -532,7 +532,7 @@ function PuntosDeAgenda({ agenda, porPunto, otros, onPunto, onOtros, editorProps
             captura
             {...editorProps}
             etiqueta="Temas fuera de la agenda"
-            placeholder="Lo que se conversó fuera de la agenda"
+            placeholder="Otros temas conversados"
           />
         </li>
       </ol>
@@ -586,7 +586,7 @@ const ListaCandidatas = memo(function ListaCandidatas({
                           {item.editada ? (
                             <span className="particular-corregida">Corregida</span>
                           ) : item.confianza === 'media' && (
-                            <span className="particular-confianza" title="Esta línea tiene un dato por confirmar; revisa los detalles">
+                            <span className="particular-confianza" title="Esta línea tiene un dato por confirmar. Revisa los detalles">
                               Revisar
                             </span>
                           )}
@@ -628,7 +628,7 @@ const ListaCandidatas = memo(function ListaCandidatas({
                           )}
                           {item.estado !== 'descartada' && (
                             <details className="particular-original">
-                              <summary>Lo que se dijo</summary>
+                              <summary>Texto original</summary>
                               <q>{item.original}</q>
                             </details>
                           )}

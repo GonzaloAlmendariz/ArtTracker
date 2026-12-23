@@ -232,7 +232,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                     </div>
                     <label className="compuerta-nota">Nota o evidencia
                       <textarea key={`${control.id}-${control.nota ?? ''}`} defaultValue={control.nota ?? ''}
-                        placeholder="Enlace, acuerdo, observación o criterio pendiente…"
+                        placeholder="Enlace, acuerdo, observación o criterio pendiente"
                         onBlur={(e) => e.target.value !== (control.nota ?? '') && actualizarControl(control, { nota: e.target.value }, 'Evidencia actualizada')} />
                     </label>
                   </div>
@@ -249,7 +249,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           className="riesgos-panel"
           label="Riesgos y contingencias del proyecto"
         >
-            <div className="risk-heatmap" role="grid" aria-label="Matriz de riesgo cinco por cinco; filas de probabilidad y columnas de impacto">
+            <div className="risk-heatmap" role="grid" aria-label="Matriz de riesgo de cinco por cinco, con la probabilidad en filas y el impacto en columnas">
               <span className="risk-heatmap-row" role="row">
                 <span className="risk-heatmap-axis" aria-hidden="true" />
                 {ESCALA_RIESGO.map((impacto) => <span className="risk-heatmap-axis tnum" role="columnheader" key={`impacto-${impacto}`} title={IMPACTO_LABEL[impacto - 1]}>{impacto}</span>)}
@@ -264,7 +264,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   })}
                 </span>
               ))}
-              <small><span>Probabilidad ↑</span> <span>Impacto →</span></small>
+              <small><span>Filas: probabilidad</span> <span>Columnas: impacto</span></small>
             </div>
             <div className="riesgos-lista">
               {riesgos.map((riesgo) => {
@@ -288,7 +288,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         const valor = Number(e.target.value); cambiarRiesgo(riesgo, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }, `impacto ${valor}`);
                       }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n} data-titulo={IMPACTO_LABEL[n - 1]} data-detalle={`Nivel ${n} de 5`} data-nivel={n}>{IMPACTO_LABEL[n - 1]} ({n})</option>)}</select></label>
                     </div>
-                    <textarea value={riesgo.mitigacion ?? ''} aria-label="Plan de mitigación" placeholder="Mitigación o contingencia…"
+                    <textarea value={riesgo.mitigacion ?? ''} aria-label="Plan de mitigación" placeholder="Mitigación o contingencia"
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { mitigacion: e.target.value }))} />
                     <footer>
                       <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => cambiarRiesgo(riesgo, { responsableId: e.target.value || null }, e.target.value ? `responsable ${personasActivas.find((r) => r.id === e.target.value)?.nombre ?? ''}` : 'sin responsable')}>

@@ -14,12 +14,12 @@ export const PASOS_PRIMERA_ENTRADA = Object.freeze([
     texto: 'Tus actividades y productos en una sola lista, por fecha. Toca una actividad para leer sus instrucciones, marcar los pasos o pedir apoyo.',
   },
   {
-    titulo: 'Cómo enviar una versión',
+    titulo: 'Envío de una versión',
     texto: 'Pulsa "Entregar", sube los archivos y describe qué contienen. Coordinación recibe el aviso.',
   },
   {
-    titulo: 'Dónde ver las observaciones',
-    texto: 'Cuando una versión vuelve con observaciones, aparece en "Hoy" y en Novedades; dentro del producto, punto por punto.',
+    titulo: 'Observaciones recibidas',
+    texto: 'Cuando una versión vuelve con observaciones, aparece en "Mi día" y en Novedades. El detalle está dentro del producto, punto por punto.',
   },
 ]);
 

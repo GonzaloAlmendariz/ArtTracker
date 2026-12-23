@@ -7,10 +7,10 @@
 const normalizar = (texto) => texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export const PARTES_INSTRUCCIONES = [
-  { id: 'entrega', titulo: 'Qué se entrega', claves: ['que se entrega', 'entregable', 'producto', 'entrega'] },
+  { id: 'entrega', titulo: 'Entrega', claves: ['que se entrega', 'entregable', 'producto', 'entrega'] },
   { id: 'insumos', titulo: 'Insumos', claves: ['insumos', 'insumo', 'materiales', 'fuentes'] },
   { id: 'listo', titulo: 'Listo cuando', claves: ['listo cuando', 'criterios', 'criterio de cierre', 'se da por hecho cuando'] },
-  { id: 'donde', titulo: 'Dónde', claves: ['donde', 'donde se entrega', 'entrega en'] },
+  { id: 'donde', titulo: 'Ubicación', claves: ['donde', 'donde se entrega', 'entrega en'] },
 ];
 
 function rotuloDe(parrafo) {

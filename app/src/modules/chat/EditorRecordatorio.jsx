@@ -143,7 +143,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
         </button>
       </header>
 
-      <div className="chat-recordar-fila" role="group" aria-label="Para cuándo">
+      <div className="chat-recordar-fila" role="group" aria-label="Fecha del recordatorio">
         <span className="chat-recordar-rotulo">Para</span>
         <div className="chat-recordar-dias">
           {dias.map((d) => (
@@ -194,7 +194,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
       )}
 
       {filas.length > 0 && (
-        <ul className="chat-recordar-personas" aria-label="A quién">
+        <ul className="chat-recordar-personas" aria-label="Personas">
           {filas.map((f) => (
             <li key={f.personaId}>
               <div className="chat-recordar-persona">
@@ -209,7 +209,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
                   ))}
                   {agregando !== f.personaId && !(lleno && f.cosas.length) && (
                     <button type="button" className="chat-recordar-agregar" onClick={() => abrir(f.personaId)}>
-                      <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Qué le toca'}
+                      <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Entregable o proyecto'}
                     </button>
                   )}
                 </span>
@@ -219,7 +219,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
               </div>
               {agregando === f.personaId && (
                 <Buscador
-                  etiqueta={`Qué le toca a ${f.nombre}`}
+                  etiqueta={`Entregable o proyecto de ${f.nombre}`}
                   placeholder="Busca un entregable o proyecto"
                   opciones={opcionesCosa}
                   consulta={consulta}
@@ -247,7 +247,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
       {lleno && agregando !== 'persona' ? null : agregando === 'persona'
         ? (
           <Buscador
-            etiqueta="A quién"
+            etiqueta="Personas"
             placeholder="Busca a una persona"
             opciones={opcionesPersona}
             consulta={consulta}
@@ -264,7 +264,7 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
         )
         : (
           <button type="button" className="chat-recordar-agregar chat-recordar-agregar-persona" onClick={() => abrir('persona')}>
-            <IconAgregar size={14} aria-hidden="true" />{filas.length ? 'Otra persona' : 'A quién'}
+            <IconAgregar size={14} aria-hidden="true" />{filas.length ? 'Otra persona' : 'Agregar persona'}
           </button>
         )}
     </section>

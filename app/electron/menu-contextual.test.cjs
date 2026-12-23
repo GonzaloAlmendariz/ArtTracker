@@ -9,7 +9,7 @@ test('una palabra mal escrita ofrece sus correcciones y agregarla al diccionario
     misspelledWord: 'repsuestas', dictionarySuggestions: ['respuestas', 'repuestas'],
     isEditable: true, editFlags: { canCut: false, canCopy: false, canPaste: true },
   }, acciones);
-  assert.deepEqual(plantilla.slice(0, 3).map((item) => item.label), ['respuestas', 'repuestas', 'Agregar «repsuestas» al diccionario']);
+  assert.deepEqual(plantilla.slice(0, 3).map((item) => item.label), ['respuestas', 'repuestas', 'Agregar "repsuestas" al diccionario']);
   assert.ok(plantilla.some((item) => item.role === 'paste' && item.enabled));
 });
 

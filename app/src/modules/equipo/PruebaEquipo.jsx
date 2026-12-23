@@ -148,7 +148,7 @@ export default function PruebaEquipo() {
               <EmptyState
                 Icon={IconEquipo}
                 title="Todavía nadie está en prueba"
-                description='Aquí ves si las personas que prueban primero entran a la app, envían versiones y anotan observaciones. Elígelas en Ajustes del espacio › "Quiénes prueban primero"; la sugerencia es dos personas durante dos semanas.'
+                description='Ingresos, versiones enviadas y observaciones de las personas en prueba. Se eligen en Ajustes del espacio › "Personas en prueba". Se sugieren dos personas durante dos semanas.'
               />
             </ViewRegion>
           ) : (
@@ -158,8 +158,8 @@ export default function PruebaEquipo() {
                 <h2 id="prueba-revisiones" className="hoy-grupo-titulo">Tus revisiones</h2>
                 <p className="prueba-nota">
                   {revisiones.cerradas
-                    ? `Cerraste ${revisiones.cerradas} ${revisiones.cerradas === 1 ? 'revisión' : 'revisiones'} de lo suyo; la mitad tardó ${diasEnPalabras(revisiones.medianaDias)} o menos desde que llegó la versión.`
-                    : 'Todavía no cierras revisiones de lo suyo en este periodo.'}
+                    ? `Cerraste ${revisiones.cerradas} ${revisiones.cerradas === 1 ? 'revisión' : 'revisiones'} de sus productos. La mitad tardó ${diasEnPalabras(revisiones.medianaDias)} o menos desde que llegó la versión.`
+                    : 'Sin revisiones cerradas de sus productos en este periodo.'}
                 </p>
               </section>
             </>

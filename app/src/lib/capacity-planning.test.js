@@ -69,7 +69,7 @@ test('aplica una propuesta vigente y deja una decisión trazable en bitácora', 
   assert.equal(actualizado.micros[0].fecha, '2026-08-12');
   assert.equal(actualizado.bitacora.length, 1);
   assert.equal(actualizado.bitacora[0].tipo, 'decision');
-  assert.match(actualizado.bitacora[0].texto, /reduce el exceso estimado de 1 a 0 días-persona/);
+  assert.match(actualizado.bitacora[0].texto, /reduce el exceso estimado de 1 a 0 días de carga/);
 });
 
 test('rechaza silenciosamente una propuesta obsoleta', () => {

@@ -42,7 +42,7 @@ export default function VerbosDeAccion({ acciones, onGuardar, onCerrar }) {
                 <input className="input" value={item.etiqueta} placeholder="verbo, p. ej. validar"
                   aria-label={`Nombre del verbo${item.etiqueta ? ` ${item.etiqueta}` : ''}`}
                   onChange={(evento) => cambiar(item.clave, 'etiqueta', evento.target.value.toLocaleLowerCase('es'))} />
-                <select className="input" value={item.grupo} aria-label={`Qué hace ${item.etiqueta || 'este verbo'}`}
+                <select className="input" value={item.grupo} aria-label={`Tipo de acción de ${item.etiqueta || 'este verbo'}`}
                   onChange={(evento) => cambiar(item.clave, 'grupo', evento.target.value)}>
                   {GRUPOS_DE_ACCION.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
                 </select>

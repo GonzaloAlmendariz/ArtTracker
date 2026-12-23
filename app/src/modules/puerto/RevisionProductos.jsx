@@ -240,7 +240,7 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
               <Version {...deRonda} ronda={ultima} vigente={enRevision} />
               {observado && <Observaciones observaciones={observado} titulo={`Tus observaciones, ronda ${ultima.n}`} hoy={hoy} personaDe={personaDe} />}
               {porComprobar && (
-                <Observaciones observaciones={porComprobar} titulo={`Lo que pediste en la ronda ${anterior.n}`} hoy={hoy} personaDe={personaDe}
+                <Observaciones observaciones={porComprobar} titulo={`Tus observaciones, ronda ${anterior.n}, por verificar`} hoy={hoy} personaDe={personaDe}
                   onMarcar={(punto) => onMarcar(anterior.n, punto)} />
               )}
             </section>
@@ -401,7 +401,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
               indicadores.rondasPorProducto > 1 && {
                 valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
                 etiqueta: 'Versiones por producto',
-                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
               },
               indicadores.sobreLaHora > 0 && {
                 valor: indicadores.sobreLaHora,

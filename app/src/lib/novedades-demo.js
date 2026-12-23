@@ -37,7 +37,7 @@ export const novedadesDeDemo = {
   },
   async resumen() {
     const pendientes = conLeidas(ejemplos()).filter((n) => !n.leida);
-    const texto = ['Hola.', '', 'Novedades que no has visto:', ...pendientes.map((n) => `- ${n.texto}${n.detalle ? `. ${n.detalle}` : ''}`), '', 'Puedes apagar este correo en la app, en Novedades.'].join('\n');
+    const texto = ['Hola.', '', 'Novedades sin leer:', ...pendientes.map((n) => `- ${n.texto}${n.detalle ? `. ${n.detalle}` : ''}`), '', 'Puedes apagar este correo en la app, en Novedades.'].join('\n');
     return { ok: true, vacio: !pendientes.length, asunto: `Pulso: ${pendientes.length} novedades para hoy`, texto, html: '' };
   },
 };

@@ -71,7 +71,7 @@ function RespuestaProyecto({ proyecto, enviar }) {
 
   const guardar = async () => {
     if (!estado) { setError('Elige cómo va.'); return; }
-    if (pideNota && !nota.trim()) { setError('Cuenta en una línea qué la tiene trabada.'); return; }
+    if (pideNota && !nota.trim()) { setError('Anota el motivo en una línea.'); return; }
     setOcupado(true);
     setError('');
     const r = await enviar({ proyectoId: proyecto.id, estado, nota: nota.trim() });
@@ -96,7 +96,7 @@ function RespuestaProyecto({ proyecto, enviar }) {
         </div>
       ) : (
         <div className="rutina-responder">
-          <div className="rutina-opciones" role="group" aria-label={`Cómo va tu parte en ${proyecto.nombre}`}>
+          <div className="rutina-opciones" role="group" aria-label={`Respuesta sobre ${proyecto.nombre}`}>
             {RESPUESTAS_SEMANA.map((valor) => (
               <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={estado === valor}
                 onClick={() => { setEstado(valor); setError(''); }}>
@@ -112,9 +112,9 @@ function RespuestaProyecto({ proyecto, enviar }) {
             <form className="rutina-enviar" onSubmit={(evento) => { evento.preventDefault(); guardar(); }}>
               {estado && (
                 <TextInput
-                  label={pideNota ? 'Qué la tiene trabada' : 'Una línea (opcional)'}
+                  label={pideNota ? 'Motivo' : 'Comentario (opcional)'}
                   isLabelHidden
-                  placeholder={pideNota ? '¿Qué la traba?' : 'Algo que contar (opcional)'}
+                  placeholder={pideNota ? 'Por ejemplo: falta la base del cliente' : 'Comentario (opcional)'}
                   value={nota}
                   maxLength={MAX_NOTA_SEMANA}
                   onChange={setNota}
@@ -167,9 +167,9 @@ const opcionesDe = (tarea) => (tarea.evento ? OPCIONES_EVENTO : tarea.tipo === '
 const NOTA = {
   avance: { rotulo: 'Detalle del avance', ayuda: 'Por ejemplo: revisión de 40 encuestas del piloto' },
   terminada: { rotulo: 'Resultado (opcional)', ayuda: 'Por ejemplo: base depurada enviada a coordinación' },
-  trabada: { rotulo: 'Qué se espera o qué apoyo hace falta', ayuda: 'Por ejemplo: confirmación de la muestra por parte del cliente', obligatoria: true },
+  trabada: { rotulo: 'Respuesta esperada o apoyo necesario', ayuda: 'Por ejemplo: confirmación de la muestra por parte del cliente', obligatoria: true },
   nada: { rotulo: 'Motivo (opcional)', ayuda: 'Por ejemplo: prioridad en otro proyecto' },
-  reprogramada: { rotulo: 'Para qué fecha queda y por qué', ayuda: 'Por ejemplo: jueves 8, por cambio del local', obligatoria: true },
+  reprogramada: { rotulo: 'Nueva fecha y motivo', ayuda: 'Por ejemplo: jueves 8, por cambio del local', obligatoria: true },
 };
 const TIPO = { compromiso: 'Acordado en reunión' };
 
@@ -267,7 +267,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
               <Selector label="Proyecto" placeholder="Sin proyecto" hasClear value={x.proyectoId || null}
                 options={proyectos.map((p) => ({ value: p.id, label: p.nombre }))}
                 onChange={(v) => ponerExtra(x.id, { proyectoId: v ?? '' })} />
-              <TextArea label="Qué hiciste" rows={2} value={x.nota} onChange={(v) => ponerExtra(x.id, { nota: v })} />
+              <TextArea label="Actividad realizada" rows={2} value={x.nota} onChange={(v) => ponerExtra(x.id, { nota: v })} />
               <Button label="Quitar" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, extras: f.extras.filter((y) => y.id !== x.id) }))} />
             </div>
           ))}

@@ -21,7 +21,7 @@ export const DIAS_SIN_REUNION = 7;
 const TOPE_POR_BLOQUE = 6;
 
 export const ORDENES_RESUMEN = Object.freeze([
-  { id: 'atencion', label: 'Lo que necesita atención' },
+  { id: 'atencion', label: 'Prioridad' },
   { id: 'fecha', label: 'Fecha final' },
   { id: 'etapa', label: 'Etapa del estudio' },
   { id: 'mio', label: 'Mi orden' },
@@ -312,13 +312,13 @@ export function siguientePaso(data, salud, proyectoId = null) {
     && fechaValida(item.inicio) && fechaValida(item.fin) && item.inicio <= finSemana && item.fin >= pico.semana) : [];
   const nombres = suyas.map((item) => nombre(item.nombre));
   const aqui = nombres.length === 0 ? ''
-    : nombres.length === 1 ? `; aquí le toca ${nombres[0]}`
-      : nombres.length === 2 ? `; aquí le tocan ${nombres[0]} y ${nombres[1]}`
-        : `; aquí le tocan ${nombres[0]} y ${nombres.length - 1} más`;
+    : nombres.length === 1 ? `. En este proyecto tiene ${nombres[0]}`
+      : nombres.length === 2 ? `. En este proyecto tiene ${nombres[0]} y ${nombres[1]}`
+        : `. En este proyecto tiene ${nombres[0]} y ${nombres.length - 1} más`;
   const consejo = nombres.length === 1
-    ? 'pásala a quien tenga días libres o muévela si puede esperar'
-    : 'pasa actividades a quien tenga días libres o mueve las que pueden esperar';
-  return `${persona} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}${aqui}: ${consejo}.`;
+    ? 'Pásala a quien tenga días libres o muévela si puede esperar'
+    : 'Pasa actividades a quien tenga días libres o mueve las que pueden esperar';
+  return `${persona} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}${aqui}. ${consejo}.`;
 }
 
 export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {

@@ -122,7 +122,7 @@ export default function VisorVersion({
                 value={texto}
                 rows={3}
                 onChange={setTexto}
-                status={demasiadoLargo ? { type: 'error', message: `Una nota breve: máximo ${MAX_NOTA} caracteres; tiene ${largo}. Lo largo va en Drive.` } : undefined}
+                status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_NOTA} caracteres. Esta nota tiene ${largo}. Un comentario más largo va en Drive.` } : undefined}
                 onKeyDown={(evento) => {
                   if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
                 }}

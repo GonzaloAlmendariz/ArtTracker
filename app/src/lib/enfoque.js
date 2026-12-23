@@ -1,7 +1,7 @@
 // Enfoque del dueño (F5, decisión «tú + un grupo»): recorta una lista a lo que
 // le toca a él o a su equipo y, si lo pide, a los proyectos aprobados. Lectura
 // pura: no muta datos. El perfil vive en `data.ajustes` (miResponsableId,
-// miGrupoId) y se elige en Equipo › Integrantes.
+// miGrupoId) y se elige en Equipo › Personas.
 import { diffDays, hoyISO, normalizarAjustes, responsablesDeEntregable } from './domain.js';
 import { proyectoAprobado, proyectoOperativo } from './project-lifecycle.js';
 import { CONTROL_PULSO_LABEL, coordinadoresDeProyecto } from './fechas-clave.js';
@@ -13,13 +13,13 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
 export const ALCANCES_ENFOQUE = Object.freeze(['todo', 'mi-equipo', 'yo']);
 export const ALCANCE_ENFOQUE_LABEL = Object.freeze({ todo: 'Todo', 'mi-equipo': 'Mi equipo', yo: 'Yo' });
-export const AVISO_SIN_PERFIL = 'Elige quién eres en Equipo › Integrantes';
+export const AVISO_SIN_PERFIL = 'Elige quién eres en Equipo › Personas';
 
 // La app la usa una sola persona: quien marcó «Soy yo» en Equipo es quien
 // registra reuniones y entradas, y no hace falta preguntarlo en cada diálogo.
 // Sin perfil elegido, los diálogos siguen ofreciendo la lista con este aviso.
 export const autorDeRegistro = (data) => miPerfil(data).yo?.id ?? null;
-export const AVISO_QUIEN_REGISTRA = 'Marca "Soy yo" en Equipo, Integrantes, y no se volverá a preguntar.';
+export const AVISO_QUIEN_REGISTRA = 'Marca "Soy yo" en Equipo › Personas y no se volverá a preguntar.';
 
 export const normalizarAlcance = (valor) => (ALCANCES_ENFOQUE.includes(valor) ? valor : 'todo');
 

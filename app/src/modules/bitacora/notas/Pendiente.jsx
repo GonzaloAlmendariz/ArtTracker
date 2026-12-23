@@ -79,7 +79,7 @@ function EditarAsunto({ item, data, alGuardar, alCancelar }) {
     <form className="nt-editar" onSubmit={(e) => { e.preventDefault(); alGuardar({ ...forma, responsableId: forma.responsableId || null, fecha: forma.fecha || null }); }}>
       <Selector label="Estado" options={ESTADOS} value={forma.estado} onChange={(estado) => setForma({ ...forma, estado })} />
       <Selector label="Responsable" options={personas} renderOption={renderOpcionTarjeta} startIcon={marcaElegida(personas, forma.responsableId)} value={forma.responsableId} onChange={(responsableId) => setForma({ ...forma, responsableId })} />
-      <div className="nt-editar-fecha"><span>Cuándo se revisa</span><SelectorFecha etiqueta="Cuándo se revisa" permiteVaciar valor={forma.fecha} onCambio={(fecha) => setForma({ ...forma, fecha: fecha || null })} /></div>
+      <div className="nt-editar-fecha"><span>Fecha de revisión</span><SelectorFecha etiqueta="Fecha de revisión" permiteVaciar valor={forma.fecha} onCambio={(fecha) => setForma({ ...forma, fecha: fecha || null })} /></div>
       <div className="nt-editar-botones"><Button label="Cancelar" variant="ghost" onClick={alCancelar} /><Button label="Guardar" variant="primary" type="submit" /></div>
     </form>
   );
@@ -151,7 +151,7 @@ function Grupo({ titulo, sinTitulo = false, items, aLaVista, abiertoPor, dibujar
 // En una columna las notas van debajo: se ve un grupo a la vez, con su cifra.
 function Casillas({ grupos, elegido, alElegir }) {
   return (
-    <div className="nt-casillas" role="group" aria-label="Qué ver de lo pendiente">
+    <div className="nt-casillas" role="group" aria-label="Filtrar pendientes">
       {GRUPOS.filter(([grupo]) => grupos[grupo].length > 0).map(([grupo, titulo]) => {
         const vivos = grupos[grupo].filter((x) => !x.sale);
         const tarde = vivos.filter((x) => x.tarde).length;

@@ -15,11 +15,11 @@ export const PLANES_RECUPERACION = Object.freeze({
   },
   riesgos: {
     label: 'Riesgos altos abiertos', diasRevision: 7,
-    accion: 'Revisar mitigación, disparador, dueño y fecha de próxima revisión.',
+    accion: 'Revisar la mitigación, el responsable y la fecha de la próxima revisión.',
   },
   'linea-base': {
     label: 'Fechas atrasadas frente al plan aprobado', diasRevision: 5,
-    accion: 'Validar la variación, su impacto y si corresponde aprobar una nueva línea base.',
+    accion: 'Revisar la variación y su impacto, y decidir si se aprueba un nuevo plan.',
   },
   capacidad: {
     label: 'Sobrecarga del equipo', diasRevision: 3,

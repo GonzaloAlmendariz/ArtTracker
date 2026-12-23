@@ -55,7 +55,7 @@ export default function NombreListaEditable({
           : onAbrir
           ? `${abierto ? 'Ocultar' : 'Ver'} el detalle de ${tipo} ${nombre}`
           : tieneBorrador
-            ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar`
+            ? `Continuar edición de ${tipo} ${nombre}, borrador sin guardar`
             : `Editar ${tipo} ${nombre}`}
         aria-expanded={onAbrir && !selecciona ? abierto : undefined}
         aria-current={selecciona && abierto ? 'true' : undefined}
@@ -74,7 +74,7 @@ export default function NombreListaEditable({
       {onAbrir && onEdit && (
         <IconButton
           className="lista-editar"
-          label={tieneBorrador ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar` : `Editar ${tipo} ${nombre}`}
+          label={tieneBorrador ? `Continuar edición de ${tipo} ${nombre}, borrador sin guardar` : `Editar ${tipo} ${nombre}`}
           tooltip={tieneBorrador ? 'Continuar edición' : `Editar ${tipo}`}
           tooltipAlignment="end"
           Icon={IconEditar}

@@ -8,7 +8,7 @@ import { conservarDesconocidos } from './campos-desconocidos.js';
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
 // Rótulo del segundo bloque según el tipo: qué conviene repetir o qué cambiar.
-export const APRENDIZAJE_LABEL = Object.freeze({ repetir: 'Qué repetir', mejorar: 'Qué haremos distinto' });
+export const APRENDIZAJE_LABEL = Object.freeze({ repetir: 'Práctica por repetir', mejorar: 'Cambio propuesto' });
 
 export const LIMITE_TITULO = 140;
 export const LIMITE_TEXTO = 2000;

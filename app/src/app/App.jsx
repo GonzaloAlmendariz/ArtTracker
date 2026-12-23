@@ -196,7 +196,7 @@ function ModuloApagado({ modulo, onEncender }) {
       <div className="panel modulo-apagado" role="status">
         <span className="micro-label">Módulo apagado</span>
         <h1 className="modulo-apagado-titulo">{modulo.titulo}</h1>
-        <p className="modulo-apagado-texto">{modulo.descripcion} Está apagado en Ajustes; sus datos se conservan.</p>
+        <p className="modulo-apagado-texto">{modulo.descripcion} Está apagado en Ajustes. Los datos se conservan.</p>
         <button type="button" className="btn-cta" onClick={onEncender}>Encender {modulo.titulo.toLowerCase()}</button>
       </div>
     </div>

@@ -63,7 +63,7 @@ export default function GanttDateHeader({
             <div key={dia}
               className={`gantt-dia ${esFinDeSemana(dia) ? 'is-finde' : ''} ${feriados?.has(dia) ? 'is-feriado' : ''} ${dia === hoy ? 'is-hoy' : ''} ${parseISO(dia).getDate() === 1 ? 'is-mes-inicio' : ''} ${parseISO(dia).getDay() === 1 ? 'is-lunes' : ''} ${dia === diaElegido ? 'is-elegido' : ''}`}
               onClick={onElegirDia ? () => onElegirDia(dia === diaElegido ? null : dia) : undefined}
-              title={feriados?.has(dia) ? `Feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}; no se avanza` : undefined}
+              title={feriados?.has(dia) ? `Feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}, sin avance` : undefined}
               aria-label={feriados?.has(dia) ? `${fmtLargo(dia)}, feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}` : fmtLargo(dia)}>
               <span>{fmtDiaSemana(dia)}</span>
               <strong className="tnum">{parseISO(dia).getDate()}</strong>

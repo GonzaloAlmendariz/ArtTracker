@@ -449,7 +449,7 @@ const SCRIPT = String.raw`
   var NOTA = {
     avance: { rotulo: 'Detalle del avance', ayuda: 'Ej.: revisión de 40 encuestas del piloto' },
     terminada: { rotulo: 'Resultado obtenido (opcional)', ayuda: 'Ej.: base depurada enviada a coordinación' },
-    listo: { rotulo: 'Nota para coordinación (opcional)', ayuda: 'Ej.: se revisaron los 180 casos; quedan dos dudas en la sección 3' },
+    listo: { rotulo: 'Nota para coordinación (opcional)', ayuda: 'Ej.: se revisaron los 180 casos y quedan dos dudas en la sección 3' },
     trabada: { rotulo: '¿Qué se espera o qué apoyo se necesita?', ayuda: 'Ej.: confirmación de la muestra por parte del cliente', obligatoria: true },
     nada: { rotulo: 'Motivo (opcional)', ayuda: 'Ej.: prioridad asignada a otro proyecto' },
     reprogramada: { rotulo: '¿Para qué fecha queda y por qué?', ayuda: 'Ej.: jueves 8 de octubre, por cambio del local', obligatoria: true }
@@ -530,9 +530,9 @@ const SCRIPT = String.raw`
   function colorSeguro(c) { return /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : ''; }
   function limiteMs() { return Date.parse(hoja.fecha + 'T' + hoja.horaLimite + ':00-05:00'); }
   function textoPlazo() {
-    if (hoja.reporte) return { texto: 'Enviado a las ' + horaDe(hoja.reporte.enviadoEn) + '; puede modificarse hasta el cierre del día', tono: 'ok' };
+    if (hoja.reporte) return { texto: 'Enviado a las ' + horaDe(hoja.reporte.enviadoEn) + '. Puede modificarse hasta el cierre del día', tono: 'ok' };
     var min = Math.ceil((limiteMs() - Date.now()) / 60000);
-    if (min <= 0) return { texto: 'El plazo venció a las ' + horaBonita(hoja.horaLimite) + '; el reporte aún puede enviarse', tono: 'tarde' };
+    if (min <= 0) return { texto: 'El plazo venció a las ' + horaBonita(hoja.horaLimite) + '. El reporte aún puede enviarse', tono: 'tarde' };
     var resto = min < 60 ? min + ' min' : Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
     return { texto: 'Plazo de envío: ' + horaBonita(hoja.horaLimite) + (min <= 240 ? ' (quedan ' + resto + ')' : ''), tono: '' };
   }
@@ -692,12 +692,12 @@ const SCRIPT = String.raw`
     if (f === 'listo' || f === 'revision') {
       var enviadoLocal = estado.enviados && estado.enviados[p.id];
       hijos.push(el('p', { clase: 'producto-estado', 'data-fase': 'revision' }, [icono('hora'),
-        enviadoLocal ? 'Enviado a revisión a las ' + horaDe(enviadoLocal) + '; en revisión de coordinación' : 'En revisión de coordinación' + (c.ronda > 1 ? ', ronda ' + c.ronda : '')]));
+        enviadoLocal ? 'Enviado a revisión a las ' + horaDe(enviadoLocal) + ', en revisión de coordinación' : 'En revisión de coordinación' + (c.ronda > 1 ? ', versión ' + c.ronda : '')]));
     } else if (f === 'visto_bueno') {
       hijos.push(el('p', { clase: 'producto-estado', 'data-fase': 'visto_bueno' }, [icono('aprobado'), 'Con visto bueno de coordinación']));
     } else if (f === 'comentarios') {
       hijos.push(el('div', { clase: 'producto-comentarios' }, [
-        el('p', null, [el('b', { texto: 'Comentarios de coordinación, ronda ' + c.ronda }), c.plazo ? '. Plazo de corrección: ' + fechaCorta(c.plazo) : '']),
+        el('p', null, [el('b', { texto: 'Comentarios de coordinación, versión ' + c.ronda }), c.plazo ? '. Plazo de corrección: ' + fechaCorta(c.plazo) : '']),
         c.comentarios ? el('p', { texto: c.comentarios }) : null
       ]));
     }
@@ -925,7 +925,7 @@ const SCRIPT = String.raw`
         hijos.push(bloque);
       });
       if (disponibles.length) {
-        var selector = el('select', { 'aria-label': 'Proyecto' }, [el('option', { value: '', texto: 'Seleccionar proyecto…' })].concat(
+        var selector = el('select', { 'aria-label': 'Proyecto' }, [el('option', { value: '', texto: 'Seleccionar proyecto' })].concat(
           disponibles.map(function (p) { return el('option', { value: p.id, texto: p.nombre }); })
         ));
         hijos.push(el('div', { clase: 'agregar-otro' }, [
@@ -1081,7 +1081,7 @@ const SCRIPT = String.raw`
         pintarEnviado();
         window.scrollTo(0, 0);
       })
-      .catch(function () { enviando = false; pintar(); mostrarMensaje('Sin conexión. El borrador se conserva en este dispositivo; el envío puede reintentarse.'); });
+      .catch(function () { enviando = false; pintar(); mostrarMensaje('Sin conexión. El borrador se conserva en este dispositivo. El envío puede reintentarse.'); });
   }
 
   // El resumen de lo registrado es el mismo al confirmar y al ver lo enviado:

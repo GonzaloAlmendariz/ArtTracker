@@ -119,7 +119,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
       <div className="astryx-dialog-cuerpo pegar-anotar">
         {!resultado ? (
           <>
-            <div className="registro-tipos" role="radiogroup" aria-label="Qué vas a pegar">
+            <div className="registro-tipos" role="radiogroup" aria-label="Tipo de texto">
               {TIPOS.map((t) => (
                 <button
                   key={t.id}
@@ -175,7 +175,7 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
             )}
             {resultado.propuestas.length === 0 ? (
               <p className="pegar-anotar-vacio">
-                No encontré nada que llevar al plan o a las notas. Prueba con otro tipo o elige el proyecto.
+                Sin cambios para el plan ni las notas. Prueba con otro tipo o elige el proyecto.
               </p>
             ) : (
               <ul className="pegar-anotar-lista" aria-label="Cambios propuestos">
@@ -199,8 +199,8 @@ export default function PegarYAnotar({ data, mutate, onCerrar, proyectoInicial =
               </ul>
             )}
             {resultado.senales.length > 0 && (
-              <section className="pegar-anotar-aparte" aria-label="Lo que leí y no cambia el plan">
-                <h3>También leí (no cambia nada)</h3>
+              <section className="pegar-anotar-aparte" aria-label="Información que no cambia el plan">
+                <h3>Información que no cambia el plan</h3>
                 <ul>{resultado.senales.map((s, i) => <li key={i}>{textoDeSenal(s, data.proyectos ?? [])}</li>)}</ul>
               </section>
             )}

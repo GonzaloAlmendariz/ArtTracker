@@ -302,7 +302,7 @@ async function cambiosDeSesion(request, env, usuario) {
     }
     if (r.estado !== 412) return error(r.error, r.estado);
   }
-  return json({ ok: false, codigo: 'conflicto_version', error: 'Hubo muchos guardados a la vez; se reintentará.' }, 409);
+  return json({ ok: false, codigo: 'conflicto_version', error: 'Hubo muchos guardados a la vez. Se reintentará.' }, 409);
 }
 
 async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive, ctx } = {}) {
@@ -850,7 +850,7 @@ export function crearWorker({ fetchImpl } = {}) {
         return await api(request, env, usuario, ruta, { fetchImpl, ctx });
       } catch (e) {
         console.error(e);
-        return error('Algo falló en el servidor; tus datos no cambiaron.', 500);
+        return error('Algo falló en el servidor. Los datos no cambiaron.', 500);
       }
     },
     // Cada 10 minutos (wrangler.toml › triggers): Drive por turnos y el

@@ -19,7 +19,7 @@ export default function BarraLote({ cantidad, responsables, onAplicar, onLimpiar
       <span className="acts-lote-accion">
         <label><span className="sr-only">Nuevo responsable</span>
           <select className="input" value={responsableId} onChange={(e) => setResponsableId(e.target.value)}>
-            <option value="">Responsable…</option>
+            <option value="">Responsable</option>
             {responsables.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
           </select>
         </label>
@@ -30,7 +30,7 @@ export default function BarraLote({ cantidad, responsables, onAplicar, onLimpiar
       <span className="acts-lote-accion">
         <label><span className="sr-only">Nuevo esfuerzo</span>
           <select className="input" value={esfuerzo} onChange={(e) => setEsfuerzo(e.target.value)}>
-            <option value="">Esfuerzo…</option>
+            <option value="">Esfuerzo</option>
             {ESFUERZO_ESCALA_TEXTO.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
           </select>
         </label>

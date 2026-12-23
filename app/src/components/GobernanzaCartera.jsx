@@ -16,7 +16,7 @@ const ESTADO_LABEL = {
   por_formalizar: 'Por asignar',
   incompleto: 'Brecha',
   revisar: 'Revisar',
-  sin_conduccion: 'Sin conducción',
+  sin_conduccion: 'Sin coordinación',
 };
 
 export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
@@ -36,16 +36,16 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
   };
   return (
     <div className="gobernanza-cartera">
-      <nav className="gobernanza-vistas" aria-label="Cambiar lectura de responsabilidades">
-        <div className="seg-switch" role="group" aria-label="Lectura de responsabilidades">
+      <nav className="gobernanza-vistas" aria-label="Vista de responsabilidades">
+        <div className="seg-switch" role="group" aria-label="Vista de responsabilidades">
           <button type="button" aria-pressed={vista === 'proyectos'} className={vista === 'proyectos' ? 'is-active' : ''} onClick={() => setVista('proyectos')}>Por proyecto</button>
-          <button type="button" aria-pressed={vista === 'matriz'} className={vista === 'matriz' ? 'is-active' : ''} onClick={() => setVista('matriz')}>Matriz transversal</button>
+          <button type="button" aria-pressed={vista === 'matriz'} className={vista === 'matriz' ? 'is-active' : ''} onClick={() => setVista('matriz')}>Por persona</button>
         </div>
-        <span>{vista === 'proyectos' ? 'Funciones asignadas y faltantes por estudio' : 'Funciones y concentración simultánea por persona'}</span>
+        <span>{vista === 'proyectos' ? 'Funciones asignadas y faltantes por estudio' : 'Funciones de cada persona en todos los proyectos'}</span>
       </nav>
       {vista === 'proyectos' ? <>
       <div className="gobernanza-cabecera" aria-hidden="true">
-        <span>Proyecto</span><span>Estado</span><span>Funciones esenciales</span><span>Lectura</span><span />
+        <span>Proyecto</span><span>Estado</span><span>Funciones esenciales</span><span>Detalle</span><span />
       </div>
       <div className="gobernanza-lista" role="list" aria-label="Cobertura de responsabilidades por proyecto">
         {gobernanza.proyectos.map((lectura) => {
@@ -93,8 +93,8 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
         })}
       </div>
       <footer className="gobernanza-footer">
-        <span><i className="is-covered" /> Cubierta y explícita</span>
-        <span><i className="is-implicit" /> Histórica sin asignar</span>
+        <span><i className="is-covered" /> Función asignada</span>
+        <span><i className="is-implicit" /> Participó sin función asignada</span>
         <span><i className="is-missing" /> Función faltante</span>
         <strong>Las sugerencias requieren confirmación y quedan en bitácora.</strong>
       </footer>
@@ -112,7 +112,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
           ]}
           note="Las funciones se guardan en la ficha del proyecto y quedan registradas en la bitácora."
         >
-          Solo se llenan las funciones vacías; las que ya tienen responsable no cambian.
+          Solo se llenan las funciones vacías. Las que ya tienen responsable no cambian.
         </ConfirmActionDialog>
       )}
     </div>

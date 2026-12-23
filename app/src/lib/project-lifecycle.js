@@ -19,7 +19,7 @@ export const ESTADOS_CICLO_PROYECTO = Object.freeze([
   Object.freeze({
     id: 'finalizado',
     label: 'Finalizado',
-    description: 'Deja de aparecer en las vistas diarias; se conservan ficha, presupuesto, bitácora y actas.',
+    description: 'Deja de aparecer en las vistas diarias. Se conservan la ficha, el presupuesto, la bitácora y las actas.',
   }),
 ]);
 

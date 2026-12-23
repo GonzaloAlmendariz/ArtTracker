@@ -66,7 +66,7 @@ export default function InsumosLane({
     <section className="insumos-lane insumos-lane--inputs" aria-labelledby="insumos-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Lo que necesitamos para empezar</span>
+          <span className="micro-label">Necesarios para comenzar</span>
           <h2 id="insumos-title">Insumos {proyecto.insumos.length > 0 && <span className="tnum">{proyecto.insumos.length}</span>}</h2>
         </div>
         {proyecto.insumos.length > 0 && !soloLectura && (
@@ -82,7 +82,7 @@ export default function InsumosLane({
             aria-label={creandoInsumo
               ? 'Descartar registro de insumo'
               : hayBorradorNuevoInsumo
-                ? 'Continuar creación de insumo; borrador sin guardar'
+                ? 'Continuar creación de insumo, borrador sin guardar'
                 : undefined}
             aria-expanded={creandoInsumo}
             aria-controls={creandoInsumo ? 'form-nuevo-insumo' : undefined}
@@ -112,7 +112,7 @@ export default function InsumosLane({
                   type="button"
                   className="estado"
                   data-tono={insumo.estado === 'recibido' ? 'hecho' : 'espera'}
-                  aria-label={`${insumo.nombre}: ${insumo.estado === 'recibido' ? 'recibido; marcar pendiente' : 'pendiente; marcar recibido'}`}
+                  aria-label={`${insumo.nombre}: ${insumo.estado === 'recibido' ? 'recibido, marcar pendiente' : 'pendiente, marcar recibido'}`}
                   onClick={() => {
                     const estado = insumo.estado === 'recibido' ? 'pendiente' : 'recibido';
                     aplicarConDeshacer({
@@ -231,7 +231,7 @@ export default function InsumosLane({
               variant="secondary"
               icon={<IconAgregar />}
               endContent={hayBorradorNuevoInsumo ? <Badge variant="neutral" label="Borrador" /> : undefined}
-              aria-label={hayBorradorNuevoInsumo ? 'Continuar creación de insumo; borrador sin guardar' : undefined}
+              aria-label={hayBorradorNuevoInsumo ? 'Continuar creación de insumo, borrador sin guardar' : undefined}
               onClick={() => abrirCreacionInsumo('empty')}
             />
           )}

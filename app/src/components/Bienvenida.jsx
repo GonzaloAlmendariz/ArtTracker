@@ -99,7 +99,7 @@ export default function Bienvenida({ data, personaId = null }) {
             Te damos la bienvenida a ArtTracker.
           </p>
         </div>
-        {cifras.length > 0 && <Indicadores items={cifras} label="Lo tuyo de hoy" enLinea />}
+        {cifras.length > 0 && <Indicadores items={cifras} label="Pendientes de hoy" enLinea />}
         <div className="bienvenida-acciones">
           <button ref={entrarRef} type="button" className="btn-cta bienvenida-entrar" onClick={() => cerrar()}>Entrar</button>
         </div>

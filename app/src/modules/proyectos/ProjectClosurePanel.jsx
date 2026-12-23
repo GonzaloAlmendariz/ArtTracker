@@ -260,7 +260,7 @@ export default function ProjectClosurePanel({
 
           {/* En piezas, sin punto (dueño, 3 oct). */}
           <p className="project-closure-intro">
-            <span>Resume qué se logró, qué cambió y qué aprendió el equipo</span>
+            <span>Resultado, desviaciones y aprendizajes del proyecto</span>
             <span>Al registrarla, el proyecto pasa a Finalizado y el acta queda en el historial</span>
           </p>
 
@@ -269,7 +269,7 @@ export default function ProjectClosurePanel({
                   ref={resultadoRef}
                   label="Resultado (obligatorio)"
                   description="Describe el resultado entregado y su nivel de aceptación."
-                  placeholder="Qué se entregó, a quién y con qué conformidad"
+                  placeholder="Productos entregados, destinatario y conformidad"
                   value={borrador.resultado}
                   rows={3}
                   required
@@ -290,7 +290,7 @@ export default function ProjectClosurePanel({
                   ref={aprendizajesRef}
                   label="Aprendizajes (obligatorio)"
                   description="Deja al menos una práctica que convenga repetir o evitar."
-                  placeholder="Qué debería hacer distinto el próximo proyecto"
+                  placeholder="Cambios sugeridos para el próximo proyecto"
                   value={borrador.aprendizajes}
                   rows={3}
                   required
@@ -364,7 +364,7 @@ export default function ProjectClosurePanel({
             { label: 'Actividades sin terminar', value: String(pendientes?.actividades ?? 0) },
             ...(pasosSinMarcar > 0 ? [{ label: 'Pasos de cierre sin marcar', value: String(pasosSinMarcar) }] : []),
           ]}
-          note="El proyecto dejará las vistas diarias. Se puede reabrir desde aquí; el acta se conserva."
+          note="El proyecto dejará las vistas diarias. Se puede reabrir desde aquí y el acta se conserva."
         >
           El proyecto pasará a Finalizado aunque todavía tiene trabajo abierto.
         </ConfirmActionDialog>

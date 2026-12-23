@@ -249,7 +249,7 @@ export function generarCronogramaPublicado(data, {
       <span class="cuando">${item.finReal < hoy ? '<b class="fuera">Fuera de fecha</b>' : `<b>${texto(fmtCorto(item.inicioReal))}</b>`}</span>
       <span class="que"><strong>${texto(item.nombre, 'Actividad sin nombre')}</strong><small>${piezas(texto(item.proyectoCodigo), item.kind === 'macro' ? 'Macro' : 'Micro', texto(ESTADO_LABEL[item.estado], 'Estado por definir'))}</small></span>
       <span class="cuanto"><strong>${texto(fmtCorto(item.inicioReal))} al ${texto(fmtCorto(item.finReal))}</strong><small>${escapar(etiquetaDuracion(item.inicioReal, item.finReal))}</small></span>
-    </li>`).join('')}</ul>` : '<p class="sin-items">Sin macros ni micros en la ventana publicada.</p>'}
+    </li>`).join('')}</ul>` : '<p class="sin-items">Sin macros ni micros en el periodo.</p>'}
     ${entregables.length ? `<ul class="compromisos">${entregables.map((item) => `<li>
       <span class="que"><strong>${texto(item.nombre, 'Entregable sin nombre')}</strong><small>${piezas(texto(item.proyectoCodigo), 'entregable comprometido')}</small></span>
       <span class="cuanto"><strong>${texto(fechaLegible(item.fecha))}</strong><small class="${item.fecha < hoy ? 'fuera' : ''}">${piezas(item.fecha < hoy ? 'Fuera de fecha' : '', texto(ESTADO_ENTREGABLE_LABEL[item.estado], 'Estado por definir'))}</small></span>
@@ -259,7 +259,7 @@ export function generarCronogramaPublicado(data, {
   const proyectoUnico = proyectos.length === 1 ? proyectos[0] : null;
   const identidad = proyectoUnico
     ? piezas(texto(proyectoUnico.codigo, 'S/C'), texto(proyectoUnico.nombre, 'Proyecto sin nombre'), proyectoUnico.cliente ? texto(proyectoUnico.cliente) : '')
-    : `Cartera de ${contarTexto(proyectos.length, 'proyecto', 'proyectos')}`;
+    : `Plan de ${contarTexto(proyectos.length, 'proyecto', 'proyectos')}`;
   const fechaGeneracion = fechaLegible(fechaValida(hoy) ? hoy : hoyISO());
 
   return `<!doctype html>
@@ -347,20 +347,20 @@ export function generarCronogramaPublicado(data, {
 <main>
   <header class="masthead">
     <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker: cronograma publicado</span><h1>Plan de trabajo del equipo</h1><p>${identidad}</p></div></div>
-    <div class="metadata"><strong>${texto(fechaLegible(ventana.inicio))} — ${texto(fechaLegible(ventana.fin))}</strong><p>Detalle: ${texto(NIVEL_PUBLICADO[nivelNormalizado])}</p><p>Generado ${texto(fechaGeneracion)}</p></div>
+    <div class="metadata"><strong>Del ${texto(fechaLegible(ventana.inicio))} al ${texto(fechaLegible(ventana.fin))}</strong><p>Detalle: ${texto(NIVEL_PUBLICADO[nivelNormalizado])}</p><p>Generado ${texto(fechaGeneracion)}</p></div>
   </header>
 
   <section>
-    <header><div><span class="section-kicker">01 Plan visible</span><h2>Cronograma en la ventana publicada</h2></div><p>Barra por trabajo, rombo por entrega y línea roja para hoy</p></header>
-    ${porProyecto.length ? `${escala}${porProyecto.map(bloqueProyecto).join('')}` : '<div class="empty">No hay proyectos operativos en el alcance publicado.</div>'}
+    <header><div><span class="section-kicker">01 Plan visible</span><h2>Cronograma del periodo</h2></div><p>Barra por trabajo, rombo por entrega y línea roja para hoy</p></header>
+    ${porProyecto.length ? `${escala}${porProyecto.map(bloqueProyecto).join('')}` : '<div class="empty">Sin proyectos activos en el periodo.</div>'}
   </section>
 
   <section>
-    <header><div><span class="section-kicker">02 Agenda por persona</span><h2>Qué le espera a cada responsable</h2></div><p>Macros y micros abiertos en la ventana, con duración esperada</p></header>
-    ${agenda.length ? `<div class="agenda-grid">${agenda.map(tarjetaPersona).join('')}</div>` : '<div class="empty">Ninguna persona tiene macros, micros ni entregables abiertos en la ventana publicada.</div>'}
+    <header><div><span class="section-kicker">02 Agenda por persona</span><h2>Actividades por responsable</h2></div><p>Macros y micros abiertas en el periodo, con su duración</p></header>
+    ${agenda.length ? `<div class="agenda-grid">${agenda.map(tarjetaPersona).join('')}</div>` : '<div class="empty">Ninguna persona tiene macros, micros ni entregables abiertos en el periodo.</div>'}
   </section>
 
-  <footer class="report-footer"><span><strong>Documento de lectura</strong> publicado desde el cronograma de ArtTracker</span><span>Refleja el estado operativo al momento de publicar; no reemplaza el workbench.</span></footer>
+  <footer class="report-footer"><span><strong>Solo lectura.</strong> Publicado desde el cronograma de ArtTracker</span><span>Datos al momento de publicar.</span></footer>
 </main>
 </body>
 </html>`;

@@ -230,7 +230,7 @@ test('un entregable interno puede ser avance de uno formal, y el formal resume s
   // El formal cuenta sus avances y dice en qué va el último.
   const proyecto = d.proyectos[0];
   assert.deepEqual(avancesDe(proyecto, 'e-final').map((e) => e.id), [avance.id]);
-  assert.equal(resumenDeAvances(avancesDe(proyecto, 'e-final'), '2026-10-01'), '1 avance; el último: entrega el lunes 5 oct');
+  assert.equal(resumenDeAvances(avancesDe(proyecto, 'e-final'), '2026-10-01'), '1 avance. Último: entrega el lunes 5 oct');
   let conVisto = marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d);
   conVisto = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-03T12:00:00.000Z' })(conVisto);
   assert.equal(resumenDeAvances(avancesDe(conVisto.proyectos[0], 'e-final'), '2026-10-05'), '1 avance, el último con visto bueno el 3 oct');

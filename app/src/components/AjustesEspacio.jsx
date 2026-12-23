@@ -250,7 +250,7 @@ function SeccionEquipo({ data, espacio, guardar, onCerrar }) {
           onClick={() => { onCerrar(); window.location.hash = '#/equipo/prueba'; }} />
       </span>
       <details className="espacio-nota">
-        <summary>Qué ve el equipo</summary>
+        <summary>Información visible para el equipo</summary>
         <p>
           Quien entra con rol de equipo ve el trabajo de todos: proyectos, cronograma y entregables con sus
           observaciones. No ve la carga, el presupuesto, los riesgos, las oportunidades ni tus notas.
@@ -320,7 +320,7 @@ function SeccionRitmo({ espacio, guardar }) {
             onChange={(activa) => guardar({ preguntaSemanal: { ...preguntaSemanal, activa } })} />
         </Fila>
         {preguntaSemanal.activa && (
-          <Fila titulo="Cuándo pregunta" ayuda="Si ese día no se trabaja, el anterior." apilada>
+          <Fila titulo="Día y hora de la pregunta" ayuda="Si ese día no se trabaja, el anterior." apilada>
             <span className="jornada-horas">
               <UnDia etiqueta="Día de la pregunta" valor={preguntaSemanal.dia} onCambio={(dia) => guardar({ preguntaSemanal: { ...preguntaSemanal, dia } })} />
               <SelectorHora etiqueta="Hora de la pregunta" valor={preguntaSemanal.hora}
@@ -391,7 +391,7 @@ function SeccionPlantillas({ data, espacio, guardar, mutate }) {
     <>
       <Grupo titulo="Correo del reporte al cliente">
         <CampoLargo label="Plantilla" filas={7} valor={reporteCliente.plantilla || PLANTILLA_REPORTE_CLIENTE}
-          tooltip="Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}; {avance} es lo que arma la app."
+          tooltip="Puedes usar {proyecto}, {cliente}, {semana}, {fecha} y {organizacion}. La app completa {avance}."
           onGuardar={(texto) => {
             const plantilla = texto.trim() === PLANTILLA_REPORTE_CLIENTE ? '' : texto;
             if (plantilla !== reporteCliente.plantilla) guardar({ reporteCliente: { ...reporteCliente, plantilla } });
@@ -430,7 +430,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar, seccionInicial 
 
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
-      <AppDialogHeader title="Ajustes del espacio" subtitle="Cómo trabaja tu organización. Solo lo ve coordinación." onClose={onCerrar} />
+      <AppDialogHeader title="Ajustes del espacio" subtitle="Solo los ve coordinación" onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo espacio-config">
         <nav className="espacio-nav" aria-label="Secciones de los ajustes del espacio">
           {SECCIONES.map(({ id, titulo, Icono, resumen }) => (

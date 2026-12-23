@@ -53,7 +53,7 @@ function Conexion() {
       {/* Qué es y por qué se pide, antes de los campos. */}
       <p className="reporte-nota">
         El equipo llena su reporte en una página web. Para publicar ahí las tareas de cada día y traer los reportes,
-        ArtTracker se conecta una sola vez con ese servicio. La dirección ya está puesta; falta la clave.
+        ArtTracker se conecta una sola vez con ese servicio. La dirección ya está puesta. Falta la clave.
       </p>
       <label>
         <span>Dirección del servicio</span>
@@ -105,8 +105,8 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
       <div className="astryx-dialog-cuerpo form-stack reporte-equipo">
         <p className="reporte-nota">
           Cada integrante registra el estado de sus tareas, proyecto por proyecto, y confirma el envío. Con la app abierta al
-          equipo, quien tiene correo lo llena en su espacio, con su propia cuenta; el enlace queda para quien aún no entra.
-          El plazo de envío es a las <strong>{horaBonita(hora)}</strong>; a esa hora llega el aviso con los reportes recibidos y pendientes.
+          equipo, quien tiene correo lo llena en su espacio, con su propia cuenta. El enlace es para quien aún no tiene acceso.
+          El plazo de envío es a las <strong>{horaBonita(hora)}</strong>. A esa hora llega el aviso con los reportes recibidos y pendientes.
         </p>
 
         <section className="reporte-bloque" aria-label="Servicio web">

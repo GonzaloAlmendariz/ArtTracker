@@ -64,7 +64,7 @@ test('documenta una transferencia de conducción sin alterar el mandato', () => 
   const html = generarDossierComite(reasignado, 'ev-1');
   assert.match(html, /Cambio de quién conduce/);
   assert.match(html, /Riesgo expuesto/);
-  assert.match(html, /Luis Responsable → Ana Coordinadora/);
+  assert.match(html, /Luis Responsable a Ana Coordinadora/);
   assert.match(html, /La agenda se mantiene/);
   assert.equal(validatePortfolioReport(html), html);
 });

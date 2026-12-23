@@ -117,7 +117,7 @@ function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
       )}
       {puede && !yaRespondi && (
         <div className="chat-estado-responder">
-          <span className="chat-tarea-acciones" role="group" aria-label="Cómo va">
+          <span className="chat-tarea-acciones" role="group" aria-label="Estado">
             {OPCIONES_ESTADO.map((o) => (
               <button key={o.id} type="button" className="chat-tarea-boton" aria-pressed={elegida === o.id} onClick={() => setElegida(o.id)}>{o.etiqueta}</button>
             ))}

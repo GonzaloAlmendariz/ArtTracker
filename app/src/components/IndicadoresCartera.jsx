@@ -81,7 +81,7 @@ export default function IndicadoresCartera({ data, navegar }) {
         {Object.entries(GRUPOS).map(([id, label]) => <button key={id} className={grupo === id ? 'is-active' : ''}
           aria-pressed={grupo === id} onClick={() => setGrupo(id)}>{label}</button>)}
       </div>
-      <label className="indicadores-buscar"><IconBuscar aria-hidden="true" /><span className="sr-only">Buscar indicador</span><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar indicador…" /></label>
+      <label className="indicadores-buscar"><IconBuscar aria-hidden="true" /><span className="sr-only">Buscar indicador</span><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar indicador" /></label>
       <button
         type="button"
         className={`indicadores-vista ${mostrarTodos ? '' : 'is-active'}`}
@@ -188,7 +188,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                   variant="compact"
                   Icon={IconBuscar}
                   title="Sin indicadores con este filtro"
-                  description='Ajusta el grupo o la búsqueda; los indicadores sin fuente siguen visibles como "Sin datos".'
+                  description='Cambia el grupo o la búsqueda. Los indicadores sin fuente aparecen como "Sin datos".'
                   actions={<button type="button" className="btn-ghost" onClick={() => {
                     setGrupo('todos');
                     setBusqueda('');
@@ -200,9 +200,7 @@ export default function IndicadoresCartera({ data, navegar }) {
           </div>
           {mostrarTodos && <footer className="indicadores-nota">
             <strong>Desgloses previstos</strong>
-            <span>Interno / externo, sector público / privado / otros, cualitativo / cuantitativo / mixto.</span>
-            {/* En piezas, sin punto y coma (dueño, 3 oct). */}
-            <p className="indicadores-piezas"><span>Los indicadores sin datos siguen a la vista para que sepas qué falta registrar</span><span>Nunca se rellenan con estimaciones</span></p>
+            <span>Origen (interno o externo), sector (público, privado u otro) y tipo de estudio (cualitativo, cuantitativo o mixto)</span>
           </footer>}
         </ViewRegion>
 
@@ -227,7 +225,6 @@ export default function IndicadoresCartera({ data, navegar }) {
                 ><i style={{ '--brecha-share': brecha.valor / mayorBrecha }} /></span>
               </span>)}
             </div>
-            <footer className="indicadores-brechas-nota"><strong>Solo informa, no prioriza.</strong><span>El equipo decide qué registrar primero; ArtTracker muestra dónde faltan datos.</span></footer>
           </ViewRegion>
         )}
       </ViewGrid>

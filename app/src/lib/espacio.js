@@ -126,7 +126,7 @@ function reporteClienteDe(valor) {
 export const COLUMNAS_OBSERVACIONES = Object.freeze([
   Object.freeze({ id: 'numero', nombre: 'N.°' }),
   Object.freeze({ id: 'punto', nombre: 'Punto de la pauta' }),
-  Object.freeze({ id: 'ubicacion', nombre: 'Dónde' }),
+  Object.freeze({ id: 'ubicacion', nombre: 'Ubicación' }),
   Object.freeze({ id: 'observacion', nombre: 'Observación' }),
   Object.freeze({ id: 'estado', nombre: 'Estado' }),
   Object.freeze({ id: 'ronda', nombre: 'Ronda' }),

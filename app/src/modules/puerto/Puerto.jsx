@@ -338,7 +338,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
           meta={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
           flush
           bodyClassName="puerto-tabla"
-          label="Cartera de proyectos"
+          label="Proyectos activos"
         >
           <header className="puerto-table-head" aria-hidden="true"><span>Proyecto</span><span>Etapa actual</span><span>Fecha final</span><span>Avance</span><span>Equipo</span></header>
       {proyectos.map((p) => {
@@ -507,7 +507,7 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
     >
       {!conEquipo && <p className="puerto-equipo-aviso">{AVISO_SIN_PERFIL} para ver solo a tu equipo.</p>}
       {filas.length === 0 ? (
-        <EmptyState variant="compact" title="Sin integrantes que medir" description="Agrega integrantes al equipo cuantitativo en Equipo › Integrantes." />
+        <EmptyState variant="compact" title="Sin integrantes que medir" description="Agrega integrantes al equipo cuantitativo en Equipo › Personas." />
       ) : (
         <ul className="puerto-equipo-lista">
           {filas.map((fila) => {
@@ -516,7 +516,7 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
             return (
               <li key={fila.responsableId}>
                 <button type="button" onClick={() => navegar?.(`/equipo/carga-actual?persona=${encodeURIComponent(fila.responsableId)}`, { nombre: persona.nombre })}
-                  title={`${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso y ${fila.pendiente} pendientes de ${fila.total}${fila.vencidas ? `; ${fila.vencidas} ya pasaron su fecha` : ''}. Abrir carga del equipo`}>
+                  title={`${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso y ${fila.pendiente} pendientes de ${fila.total}${fila.vencidas ? `. Vencidas: ${fila.vencidas}` : ''}. Abrir carga del equipo`}>
                   <Avatar resp={persona} />
                   <span className="puerto-equipo-nombre">{persona.nombre}</span>
                   {fila.total > 0 ? (
@@ -667,7 +667,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                     </div>
                   </div>
                   <div className="pipeline-card-operational">
-                    <span className="pipeline-card-coordination" data-empty={coordinadores.length ? undefined : ''} title={coordinadores.map((item) => item.nombre).join(', ') || 'El proyecto no tiene una coordinación explícita'}>
+                    <span className="pipeline-card-coordination" data-empty={coordinadores.length ? undefined : ''} title={coordinadores.map((item) => item.nombre).join(', ') || 'Proyecto sin coordinación asignada'}>
                       <small>Coordina</small><strong>{coordinacion}</strong>
                     </span>
                     <div className="proyecto-card-progress" aria-label={`Avance ${pct}%`}>
