@@ -5,7 +5,9 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
-import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, normalizarTexto, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, normalizarTexto, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
+import CambiosDelExcel from './CambiosDelExcel.jsx';
+import { conciliarConElExcel, conLoLeido } from '../../lib/schedule-import-conciliar.js';
 import OrdenarImportacion from './OrdenarImportacion.jsx';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
@@ -86,6 +88,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const [year, setYear] = useState(new Date().getFullYear());
   const [plan, setPlan] = useState(null);
   const [mappings, setMappings] = useState({});
+  const [personasElegidas, setPersonasElegidas] = useState([]);
+  // Entre ArtTracker y el Excel, cuando dicen cosas distintas.
+  const [elecciones, setElecciones] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mode, setMode] = useState('integrate');
@@ -117,7 +122,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       setRawSheets(sheets);
       setCandidateSheets(next.sheets.filter((sheet) => sheet.activities > 0));
       setSelectedSheet(next.sheet);
-      setPlan(next);
+      setPlan(conLoLeido(next));
+      setElecciones({});
+      setPersonasElegidas([]);
       setMappings(defaultMappings(next, data));
     } catch (reason) {
       setFile(null);
@@ -135,7 +142,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     try {
       const source = sheet ? rawSheets.filter((item) => item.sheet === sheet) : rawSheets;
       const next = analizarLibroCronograma({ sheets: source, fileName: file.name, defaultYear: nextYear, fasesAprendidas: data.fasesImportacion });
-      setPlan(next);
+      setPlan(conLoLeido(next));
+      setElecciones({});
+      setPersonasElegidas([]);
       setSelectedSheet(next.sheet);
       setMappings(defaultMappings(next, data));
     } catch (reason) {
@@ -144,9 +153,11 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   };
 
   const editActivity = (key, patch) => {
+    // Lo corregido aquí se aplica sin preguntar otra vez.
+    const campo = 'name' in patch ? 'nombre' : 'start' in patch || 'end' in patch ? 'fechas' : null;
     setPlan((current) => ({
       ...current,
-      activities: current.activities.map((item) => item.key === key ? { ...item, ...patch } : item),
+      activities: current.activities.map((item) => item.key === key ? { ...item, ...patch, ...(campo ? { aMano: [...new Set([...(item.aMano ?? []), campo])] } : {}) } : item),
     }));
     setConfirmed(false);
   };
@@ -160,13 +171,13 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     activities: conFechasDeMacrosOrdenadas(actividadesOrdenables).map((activity) => ({
       ...activity,
       responsibleId: mappings[activity.responsibleRaw] || null,
+      ...(personasElegidas.includes(activity.responsibleRaw) ? { aMano: [...(activity.aMano ?? []), 'responsable'] } : {}),
     })),
-  } : null, [mappings, plan, actividadesOrdenables]);
+  } : null, [mappings, plan, actividadesOrdenables, personasElegidas]);
   const selectedActivities = reviewedPlan?.activities.filter((item) => item.include !== false) ?? [];
   const invalidActivities = selectedActivities.filter((item) => !item.name.trim() || !item.phase || !item.start || !item.end || item.end < item.start);
-  const comparison = useMemo(() => reviewedPlan && projectId
-    ? compararCronogramaImportado(data, projectId, { ...reviewedPlan, activities: selectedActivities })
-    : null, [data, projectId, reviewedPlan, selectedActivities]);
+  const conciliacion = useMemo(() => (reviewedPlan && projectId && existingCount > 0
+    ? conciliarConElExcel(data, projectId, reviewedPlan, elecciones) : null), [data, projectId, reviewedPlan, existingCount, elecciones]);
   // Primero las fases del libro, luego las estándar que falten: cualquier fila
   // puede ir a cualquier fase, aunque el Excel no la nombre.
   const phaseOptions = [...new Set([...(plan?.activities.map((item) => item.phase).filter(Boolean) ?? []), ...FASES_IMPORTACION])];
@@ -186,8 +197,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setFaseLote('');
   };
   // Feriados del calendario peruano dentro de las fechas que se importan.
-  const inicioImportado = selectedActivities.map((item) => item.start).filter(Boolean).sort()[0];
-  const finImportado = selectedActivities.map((item) => item.end).filter(Boolean).sort().at(-1);
+  const filasQueQuedan = mode === 'integrate' && conciliacion ? conciliacion.plan.activities.filter((item) => item.include !== false) : selectedActivities;
+  const inicioImportado = filasQueQuedan.map((item) => item.start).filter(Boolean).sort()[0];
+  const finImportado = filasQueQuedan.map((item) => item.end).filter(Boolean).sort().at(-1);
   const feriadosPropuestos = useMemo(() => feriadosParaImportacion(data, {
     inicio: inicioImportado, fin: finImportado, feriadosExcel: plan?.feriadosExcel ?? [],
   }), [data, inicioImportado, finImportado, plan?.feriadosExcel]);
@@ -206,12 +218,12 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const desaparecidas = useMemo(() => {
     if (!reviewedPlan || !projectId || existingCount === 0) return [];
     try {
-      return planReimportacion(data, projectId, reviewedPlan, { hoy: hoyISO() }).desaparecidas
+      return planReimportacion(data, projectId, reviewedPlan, { hoy: hoyISO(), elecciones }).desaparecidas
         .filter((item) => item.deImportacion && item.estado !== 'hecha');
     } catch {
       return [];
     }
-  }, [data, projectId, reviewedPlan, existingCount]);
+  }, [data, projectId, reviewedPlan, existingCount, elecciones]);
   const [cerrarDesaparecidas, setCerrarDesaparecidas] = useState(false);
 
   const apply = () => {
@@ -219,6 +231,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       const next = mode === 'integrate' && existingCount > 0 ? aplicarReimportacion(data, {
         proyectoId: projectId,
         plan: reviewedPlan,
+        elecciones,
         desaparecidas: cerrarDesaparecidas ? 'no_aplica' : 'conservar',
         hoy: hoyISO(),
         updateDeadline,
@@ -295,7 +308,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones. Elige a la persona del equipo que asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
           <div className="schedule-mapping-list">
             {responsibilityGroups.map(([raw, count]) => <label key={raw}><span><strong>{raw}</strong><small>{count} {count === 1 ? 'macro o micro' : 'macros y micros'}</small></span>
-              <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setConfirmed(false); }}>
+              <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setPersonasElegidas((current) => [...new Set([...current, raw])]); setConfirmed(false); }}>
                 <option value="">Sin asignar todavía</option>
                 {data.responsables.map((person) => <option key={person.id} value={person.id}>{person.nombre}</option>)}
               </select>
@@ -346,15 +359,18 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       {step === 4 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
         <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.nombre} ({project.codigo})</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
         {existingCount > 0 ? <section className="schedule-mode-grid">
-          <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Actualiza coincidencias, agrega {comparison.newCount} nuevas y conserva {comparison.retainedCount} macros y micros locales.</small></span><b>Recomendado</b></label>
+          <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Aplica los cambios del Excel y conserva lo que se hizo en ArtTracker.</small></span><b>Recomendado</b></label>
           <label className={mode === 'replace' ? 'is-selected is-danger' : ''}><input type="radio" name="import-mode" value="replace" checked={mode === 'replace'} onChange={() => { setMode('replace'); setConfirmed(false); }} /><span><strong>Reemplazar el cronograma</strong><small>Retira fases, macros y micros actuales del proyecto antes de crear el plan importado.</small></span></label>
         </section> : <div className="schedule-create-mode"><IconCronograma aria-hidden="true" /><div><strong>Crear un cronograma nuevo</strong><span>El proyecto no tiene macros ni micros. Se crearán {selectedActivities.length} elementos en {new Set(selectedActivities.map((item) => item.phase)).size} fases.</span></div></div>}
-        <dl className="schedule-change-summary">
-          <div><dt>Se incorporan</dt><dd>{selectedActivities.length}</dd><small>macros y micros revisadas</small></div>
-          <div><dt>Se actualizan</dt><dd>{mode === 'integrate' ? comparison.changedCount : 0}</dd><small>coincidencias con cambios</small></div>
-          <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>solo están en ArtTracker</small></div>
-          <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio y fecha final</small></div>
-        </dl>
+        {mode === 'integrate' && conciliacion ? (
+          <CambiosDelExcel conciliacion={conciliacion} responsables={data.responsables} elecciones={elecciones}
+            onElegir={(siguientes) => { setElecciones(siguientes); setConfirmed(false); }} />
+        ) : (
+          <dl className="schedule-change-summary">
+            <div><dt>Macros y micros</dt><dd>{selectedActivities.length}</dd></div>
+            <div><dt>Fechas</dt><dd className="is-date tnum">Del {fmtLargo(inicioImportado)}<br />al {fmtLargo(finImportado)}</dd></div>
+          </dl>
+        )}
         <section className="schedule-options">
           {/* Opciones de sí o no: interruptores, no casillas. */}
           <div><Switch label="Actualizar la fecha final del proyecto" description="Usará el último día confirmado del cronograma." value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>

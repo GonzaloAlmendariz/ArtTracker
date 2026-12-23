@@ -5,6 +5,7 @@ import { feriadosPeruEntre } from './feriados-peru.js';
 import { nombreDeEntrega } from './serie-entregas.js';
 import { padreDeMicro } from './schedule-import.js';
 import { macroAMicro } from './convertir-actividad.js';
+import { loQueTrae } from './schedule-import-conciliar.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
@@ -233,6 +234,8 @@ export function aplicarImportacionCronograma(data, {
       inicio: activity.start,
       fin: activity.end,
       responsableId: activity.responsibleId,
+      ...(existing?.responsableIds && (existing.responsableId ?? null) !== (activity.responsibleId ?? null)
+        ? { responsableIds: activity.responsibleId ? [activity.responsibleId] : [] } : {}),
       estado: existing?.estado ?? 'pendiente',
       predecesoraClave: existing?.predecesoraClave ?? null,
       importSource: {
@@ -248,6 +251,7 @@ export function aplicarImportacionCronograma(data, {
         dateEvidence: activity.dateEvidence,
         dateConfidence: activity.dateConfidence,
         externalGate: activity.externalGate,
+        traia: activity.traia ?? loQueTrae(activity),
       },
     };
   });
@@ -275,18 +279,22 @@ export function aplicarImportacionCronograma(data, {
     const macro = importedMacroByActivityKey.get(activity.key);
     if (!macro) continue;
     const previas = micros.filter((micro) => micro.macroId === macro.id);
+    const rangoAntes = existingMacros.find((item) => item.id === macro.id);
     const entregas = activity.serie.fechas.map((fecha, i) => {
       const n = i + 1;
       const nombre = nombreDeEntrega(activity.name, n, activity.serie.semanal);
       const previa = previas.find((micro) => micro.importSource?.activityKey === activity.key && micro.importSource?.entrega === n)
         ?? previas.find((micro) => micro.fecha === fecha);
+      // La entrega se mueve si cambió en el Excel y nadie la movió en ArtTracker.
+      const traia = previa?.importSource?.fecha;
+      const seMueve = traia ? traia !== fecha && previa.fecha === traia : macro.inicio !== rangoAntes?.inicio || macro.fin !== rangoAntes?.fin;
       const micro = previa
-        ? { ...previa, fecha, dias: 1 }
+        ? { ...previa, ...(seMueve ? { fecha, dias: 1 } : {}), ...(previa.importSource ? { importSource: { ...previa.importSource, fecha } } : {}) }
         : {
           id: uid('mi'), proyectoId: projectId, macroId: macro.id, nombre, fecha, dias: 1, estado: 'pendiente',
           responsableId: activity.responsibleId, responsableIds: activity.responsibleId ? [activity.responsibleId] : [],
           predecesoraClave: null,
-          importSource: { importId, activityKey: activity.key, entrega: n },
+          importSource: { importId, activityKey: activity.key, entrega: n, fecha },
         };
       return { n, micro };
     });
@@ -333,7 +341,8 @@ export function aplicarImportacionCronograma(data, {
       const name = deliverableName(activity);
       const macro = importedMacroByActivityKey.get(activity.key);
       const existingIndex = deliverables.findIndex((item) =>
-        item.importSource?.activityKey === activity.key
+        (macro && item.importSource && item.macroId === macro.id)
+        || item.importSource?.activityKey === activity.key
         || (normalizarTexto(item.nombre) === normalizarTexto(name) && item.fecha === activity.end));
       if (existingIndex >= 0) {
         deliverables[existingIndex] = {

@@ -1098,6 +1098,7 @@ const definiciones = [
     esquema: objeto({
       proyectoId: ID,
       plan: { type: 'object', description: 'El plan que devuelve analizarLibroCronograma (con activities).' },
+      elecciones: { type: 'object', description: 'Donde ArtTracker y el Excel difieren: { "<clave>:<nombre|fechas|responsable>": "app" | "excel" }. Sin elegir, queda lo de ArtTracker.' },
       desaparecidas: { type: 'string', enum: ['conservar', 'no_aplica'], default: 'conservar' },
       updateDeadline: { type: 'boolean', default: true },
       createDeliverables: { type: 'boolean', default: true },
@@ -1117,10 +1118,10 @@ const definiciones = [
       return () => r.datos;
     },
     resumen: (a, d, ctx) => {
-      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy });
+      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy, elecciones: a.elecciones });
       return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
     },
-    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
+    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy, elecciones: a.elecciones }).lineas,
   },
 
   // ── Avance de campo ──────────────────────────────────────────────────────

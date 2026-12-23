@@ -16,6 +16,7 @@
 // deshacer: revertirImportacionCronograma).
 import { bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
 import { compararCronogramaImportado, padreDeMicro } from '../schedule-import.js';
+import { conciliarConElExcel } from '../schedule-import-conciliar.js';
 import { aplicarImportacionCronograma } from '../schedule-import-apply.js';
 import { planResolucion } from './vencidos.js';
 
@@ -26,10 +27,11 @@ const lista = (x) => (Array.isArray(x) ? x : []);
 export const filasConfirmadas = (plan) => lista(plan?.activities).filter((a) => a.include !== false
   && a.name && a.phase && ISO.test(a.start ?? '') && ISO.test(a.end ?? '') && a.end >= a.start);
 
-export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
+export function planReimportacion(datos, proyectoId, planLeido, { hoy, elecciones } = {}) {
   const proyecto = lista(datos.proyectos).find((p) => p.id === proyectoId);
   if (!proyecto) throw new TypeError('El proyecto de destino no existe.');
-  const filas = filasConfirmadas(plan);
+  const { plan, cambios, conservadas } = conciliarConElExcel(datos, proyectoId, { ...planLeido, activities: filasConfirmadas(planLeido) }, elecciones);
+  const filas = plan.activities;
   const comparacion = compararCronogramaImportado(datos, proyectoId, { activities: filas });
   const macros = new Map(lista(datos.macros).filter((m) => m.proyectoId === proyectoId).map((m) => [m.id, m]));
   // Filas que entraron como micro (L5): se comparan con sus fechas de micro.
@@ -88,6 +90,12 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
     ...cambian.map((c) => `Cambia "${c.antes.nombre}": ${c.campos.map((k) => `${k} ${c.antes[k] ?? '—'} → ${c.despues[k] ?? '—'}`).join('; ')}${c.cerradaYCambia ? ' (ya estaba hecha)' : ''}`),
     ...desaparecidas.map((x) => `Ya no está: "${x.nombre}"${x.estado === 'hecha' ? ' (hecha)' : !x.deImportacion ? ' (creada a mano: se conserva)' : x.entregablesPendientes ? ' (tiene entregables sin entregar: queda abierta)' : ''}`),
   ];
+  // Lo distinto que se quedó como está en ArtTracker, para que la vista previa lo diga.
+  const seConservan = [...new Set([
+    ...conservadas.map((c) => c.nombre),
+    ...cambios.filter((c) => c.campos.some((x) => x.pregunta && x.elegido === 'app')).map((c) => c.nombre),
+  ])];
+  lineas.push(...seConservan.map((nombre) => `Se conserva lo cambiado en ArtTracker: "${nombre}"`));
   return {
     proyectoId,
     archivo: plan?.fileName ?? null,
@@ -106,10 +114,11 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
 // entregables sin entregar quedan abiertas (nunca se da por entregado lo que
 // no se entregó) y se devuelven en `sinCerrar`.
 export function aplicarReimportacion(datos, {
-  proyectoId, plan, desaparecidas = 'conservar', hoy, ahora = new Date().toISOString(), ...opciones
+  proyectoId, plan, elecciones, desaparecidas = 'conservar', hoy, ahora = new Date().toISOString(), ...opciones
 }) {
-  const previo = planReimportacion(datos, proyectoId, plan, { hoy });
-  let siguiente = aplicarImportacionCronograma(datos, { ...opciones, projectId: proyectoId, plan, mode: 'integrate', appliedAt: ahora });
+  const previo = planReimportacion(datos, proyectoId, plan, { hoy, elecciones });
+  const resuelto = conciliarConElExcel(datos, proyectoId, { ...plan, activities: filasConfirmadas(plan) }, elecciones).plan;
+  let siguiente = aplicarImportacionCronograma(datos, { ...opciones, projectId: proyectoId, plan: resuelto, mode: 'integrate', appliedAt: ahora });
   const cerradas = [];
   const sinCerrar = [];
   if (desaparecidas === 'no_aplica') {
