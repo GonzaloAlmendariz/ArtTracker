@@ -241,7 +241,9 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     if (c >= 0) capsulas[c] = { ...capsulas[c], l: i + l - capsulas[c].i };
   }
   capsulas.sort((a, b) => a.i - b.i);
-  return { texto, partes, grupos, lecturas, capsulas, contextos };
+  // "Lección: …" que se dejó solo como texto: no crea la lección al guardar.
+  const soloTexto = conSuLugar(texto).filter(({ i, l }) => anclas.some((a) => a.k === 'solo' && a.o === 'leccion' && a.i >= i && a.i < i + l)).map(({ i, l }) => texto.slice(i, i + l));
+  return { texto, partes, grupos, lecturas, capsulas, contextos, soloTexto };
 }
 
 // "Se decidió que no se codifican y van en un anexo": la decisión llega hasta el

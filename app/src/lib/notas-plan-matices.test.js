@@ -134,3 +134,22 @@ test('un tramo ya leído no detiene la escritura', () => {
   const tardo = Math.round(performance.now() - t0);
   assert.ok(tardo < 1000, `tardó ${tardo} ms`);
 });
+
+test('adelantar todo no deja un paso fuera de su actividad', () => {
+  const [campo] = cambia('Todo se adelanta cuatro semanas').filter((p) => p.nombre === CAMPO);
+  const pasos = data.micros.filter((x) => x.macroId === data.macros.find((m) => m.proyectoId === base && m.nombre === CAMPO).id && x.estado !== 'hecha');
+  assert.ok(campo.fin >= pasos.map((x) => x.fin ?? x.fecha).sort().at(-1), campo.fin);
+});
+
+test('una lección que se deja solo como texto no se registra', () => {
+  const texto = 'Lección: funcionó muy bien hacer el piloto en dos zonas';
+  const registra = (anclas) => {
+    const doc = textoADocumento(texto);
+    const documento = leerDocumento(doc);
+    const { notas } = pedidosDeNota({ data, taller, documento, doc, nota: leer(documento.texto, anclas), hoy });
+    return registrarExtras(notas, { fecha: HOY, autorId: null })(data).lecciones.length - data.lecciones.length;
+  };
+  const [duda] = leer(texto).lecturas;
+  assert.equal(registra([]), 1);
+  assert.equal(registra([anclaDe(duda, null)]), 0);
+});
