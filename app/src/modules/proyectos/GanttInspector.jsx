@@ -168,7 +168,7 @@ export default function GanttInspector({
           <dd><strong>{tituloMargen}</strong>{margen <= 0 && <span>Un retraso más mueve la fecha final del proyecto.</span>}</dd>
         </div>}
         {!esEtapa && predecesora && <div><dt><IconDependencia aria-hidden="true" />Empieza después de</dt><dd><strong>{predecesora.nombre}</strong></dd></div>}
-        {!esEtapa && lineaBase?.existeAhora && <div><dt><IconHistorial aria-hidden="true" />Frente al plan inicial</dt><dd><strong>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</strong></dd></div>}
+        {!esEtapa && lineaBase?.existeAhora && <div><dt><IconHistorial aria-hidden="true" />Frente al plan aprobado</dt><dd><strong>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</strong></dd></div>}
         {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}
       </dl>
 

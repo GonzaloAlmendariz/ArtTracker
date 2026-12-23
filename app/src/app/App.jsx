@@ -899,12 +899,12 @@ function Shell({ tema, onCambiarTema }) {
         {soloLectura && !vistaDelEquipo && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>
-            <span>Puedes ver los proyectos, el plan y el calendario; los cambios no se guardan.</span>
+            <span>Se pueden ver los proyectos, el plan y el calendario. Los cambios no se guardan.</span>
           </div>
         )}
         {versionVieja && (
           <div className="app-error-banner app-version-vieja" role="alert">
-            <span><strong>Hay una versión nueva de ArtTracker.</strong> Recarga la página para usarla; mientras tanto, lo que cambies aquí no se guarda.</span>
+            <span><strong>Hay una versión nueva de ArtTracker.</strong> Recarga la página para usarla. Mientras tanto, los cambios no se guardan.</span>
             <button type="button" className="btn-cta" onClick={() => window.location.reload()}>Recargar</button>
           </div>
         )}

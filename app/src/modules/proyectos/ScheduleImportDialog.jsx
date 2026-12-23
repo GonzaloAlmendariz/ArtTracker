@@ -358,7 +358,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <section className="schedule-options">
           {/* Opciones de sí o no: interruptores, no casillas. */}
           <div><Switch label="Actualizar la fecha final del proyecto" description="Usará el último día confirmado del cronograma." value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
-          <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan inicial guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
+          <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan aprobado guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
           {feriadosPropuestos.nuevos.length > 0 && <div><Switch
             label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
             description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}

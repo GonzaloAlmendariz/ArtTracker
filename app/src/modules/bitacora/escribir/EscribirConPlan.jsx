@@ -527,7 +527,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                   autoFocus={window.matchMedia?.('(pointer: fine)').matches}
                   alListo={setEditor}
                   etiqueta={reporte ? 'Reporte del día' : 'Nota'}
-                  placeholder={reunion ? 'Qué se acuerda…' : reporte ? 'Qué pasó…' : 'Escribir…'}
+                  placeholder={reunion ? 'Escribe los acuerdos' : reporte ? 'Escribe el reporte del día' : 'Escribe una nota'}
                   alPegar={reporte ? (pegado) => conEncabezados(pegado, taller.proyectos.map((p) => p.proyecto)) : null}
                   personas={personas}
                   entregables={proyecto?.entregables ?? []}

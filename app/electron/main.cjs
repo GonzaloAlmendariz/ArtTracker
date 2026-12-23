@@ -243,7 +243,7 @@ async function exportPdfReport(content, suggestedName, title, { landscape = fals
 }
 
 async function exportPortfolio(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar informe de cartera de ArtTracker');
+  return exportPdfReport(content, suggestedName, 'Exportar informe de proyectos de ArtTracker');
 }
 
 async function exportCommittee(_evt, content, suggestedName) {
@@ -251,7 +251,7 @@ async function exportCommittee(_evt, content, suggestedName) {
 }
 
 async function exportSchedule(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar cronograma ejecutivo de ArtTracker', { landscape: true });
+  return exportPdfReport(content, suggestedName, 'Exportar cronograma de ArtTracker', { landscape: true });
 }
 
 // Anotador en su propia ventana (reporte del día, reunión de estatus o

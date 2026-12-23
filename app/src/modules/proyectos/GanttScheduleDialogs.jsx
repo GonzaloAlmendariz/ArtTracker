@@ -75,7 +75,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('macro', form.id))}
               value={form.predecesoraClave ?? undefined}
               onChange={(v) => set({ predecesoraClave: v ?? null })} />
-            <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
+            <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final. No mueve las fechas.</p>
           </div>
           <div className="dialog-actions">
             <span style={{ flex: 1 }} />
@@ -107,7 +107,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('micro', form.id))}
               value={form.predecesoraClave ?? undefined}
               onChange={(v) => set({ predecesoraClave: v ?? null })} />
-            <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
+            <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final. No mueve las fechas.</p>
           </div>
           <div className="dialog-actions">
             <span style={{ flex: 1 }} />
