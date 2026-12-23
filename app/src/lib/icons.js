@@ -105,6 +105,8 @@ export {
   RotateCcw as IconVolverAVer,
   Redo2 as IconRehacer,
   SunMoon as IconTema,
+  Sun as IconTemaClaro,
+  Moon as IconTemaOscuro,
   // Secciones de cada módulo en el riel en C (D23). Un glifo por destino.
   LayoutDashboard as IconSecVistaGeneral,
   ChartGantt as IconSecLineaTiempo,

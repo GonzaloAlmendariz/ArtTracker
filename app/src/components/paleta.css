@@ -1,10 +1,17 @@
-/* Paleta de comandos */
-.paleta-pie {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-caption);
-  color: var(--text-faint);
+/* Buscador (⌘K) */
+.paleta-pie { display: flex; gap: var(--space-5); padding: var(--space-2) var(--space-4); font-size: var(--text-caption); color: var(--text-soft); }
+.paleta-pie > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.paleta-pie kbd {
+  min-width: var(--space-5); padding: 0 var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-2);
+  color: var(--text-soft); font: 600 var(--text-caption) / calc(var(--space-5) - 2px) var(--font-ui); text-align: center;
+}
+/* La opción activa: tinte de la marca, no el gris del kit. */
+.paleta-teclado [role="option"] { --color-overlay-hover: var(--brand-primary-soft); min-height: var(--row-standard); border-radius: var(--radius-control); transition: background-color var(--dur-fast) var(--ease-std); }
+.paleta-teclado .opcion-tarjeta { width: 100%; gap: var(--space-3); }
+/* Anclado arriba: al filtrar, el campo no salta con el alto de la lista. */
+@media (min-width: 768px) {
+  .paleta-teclado dialog.astryx-dialog:modal { margin-top: 14dvh; margin-bottom: auto; }
 }
 
 /* Envoltorio solo para escuchar el teclado; no ocupa lugar. */
