@@ -147,6 +147,7 @@ export {
   MessageSquareWarning as IconNovedadObservaciones,
   BadgeCheck as IconNovedadVistoBueno,
   Inbox as IconNovedadParaRevisar,
+  MailWarning as IconNovedadCorreo,
   CalendarClock as IconNovedadPlazo,
   MessageSquareText as IconNovedadComentario,
   Lightbulb as IconNovedadPropuesta,
@@ -175,6 +176,8 @@ export {
   // Reporte del equipo: enlace personal, copiar y traer lo último.
   Link as IconEnlace,
   Copy as IconCopiar,
+  Printer as IconImprimir,
+  Share as IconCompartir,
   RefreshCw as IconActualizar,
   // Serie de entregas (reportes semanales) al importar un cronograma.
   Repeat as IconRepetir,
@@ -222,6 +225,7 @@ export {
   ThumbsUp as IconAprobar,
   Slash as IconTeclaBarra,
   AtSign as IconTeclaPersona,
+  UserRound as IconAlguienDelEquipo,
   DollarSign as IconTeclaFecha,
   Hash as IconTeclaPlan,
   // Notas › Escribir: gente de fuera y una frase que no cambia el plan.

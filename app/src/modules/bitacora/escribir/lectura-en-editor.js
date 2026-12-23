@@ -6,15 +6,20 @@ import { Extension } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { aPosicion, aTexto, leerDocumento } from '../../../lib/notas-plan/documento.js';
+import { aPosicion, aTexto, fijasDe, leerDocumento } from '../../../lib/notas-plan/documento.js';
+import { loQueSeVe, oracionCerrada } from '../../../lib/notas-plan/mientras-se-escribe.js';
 import { corregirPalabra, leerNota, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { fechaAlLado } from '../../../lib/notas-plan/edicion.js';
 import { colorPintado } from '../../../lib/colorProyecto.js';
 
 export const CLAVE_LECTURA = new PluginKey('lecturaDeNota');
-const PAUSA_DE_PALABRA = 420;
+// Una pausa de verdad: entre dos palabras de quien escribe rápido no alcanza.
+const PAUSA_AL_ESCRIBIR = 560;
 const DURA_EL_NACER = 420;
+// Al dictar, el teléfono reemplaza lo dicho varias veces: hasta que calla no se
+// redibuja la nota, para no cortarle el dictado.
+const PAUSA_AL_DICTAR = 700;
 const PIXELES_POR_DIA = 15;
 
 export const lecturaDe = (editor) => (editor && !editor.isDestroyed ? CLAVE_LECTURA.getState(editor.state) : null);
@@ -43,18 +48,29 @@ function palabraEnCurso(texto, c) {
 }
 
 const TONO_DE_TIPO = {
-  espera: 'aviso', sigue: 'aviso', quiza: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
+  espera: 'aviso', enespera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
 };
 const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
 
+// La frase donde se está escribiendo se dibuja sin adornos que ensanchen el
+// texto: el icono y el tono del tipo, y el día de una fecha, entran al pasar a otra.
+const juntoA = (texto, c, cursor) => cursor != null && c.i <= cursor && /^\s*(?:d(?:e(?:\s+\p{L}*)?)?)?$/u.test(texto.slice(c.i + c.l, Math.max(cursor, c.i + c.l)));
+
+// Lo puesto desde un menú (@, #, $) se ve igual que lo escrito a mano.
+const CAPSULA_DE_PIEZA = { persona: 'per', fecha: 'fec', macro: 'act', micro: 'act', entregable: 'act' };
+
 function decorar(doc, estado, puente) {
-  const { documento, nota, nacidas, jala } = estado;
+  const { documento, vista: { nota }, nacidas, jala, escribiendo, tecleando } = estado;
   const ahora = Date.now();
-  const fijas = documento.lineas.flatMap((l) => l.partes.filter((p) => p.fija));
+  const frase = escribiendo == null ? null : nota.lecturas.find((x) => escribiendo >= x.ini && escribiendo <= x.fin && !/[.;!?\n]\s*$/.test(nota.texto.slice(x.ini, escribiendo)));
+  const fijas = fijasDe(documento);
   const proyectoDe = (id) => puente.taller.proyectos.find((p) => p.id === id)?.proyecto;
   const decos = [];
   for (const c of nota.capsulas) {
-    if (fijas.some((p) => c.i < p.i + p.l && p.i < c.i + c.l)) continue;
+    const fija = fijas.find((p) => c.i < p.i + p.l && p.i < c.i + c.l);
+    if (fija && CAPSULA_DE_PIEZA[doc.nodeAt(fija.pos)?.attrs.clase] !== c.k) continue;
+    // Un nombre toma su forma al terminar la palabra, no en la última letra.
+    if (tecleando && c.k !== 'cab' && c.i + c.l === tecleando[0] + tecleando[1] && !nacidas.has(claveDe(nota.texto, c))) continue;
     const desde = aPosicion(documento, c.i);
     const hasta = aPosicion(documento, c.i + c.l, true);
     if (hasta <= desde) continue;
@@ -65,36 +81,50 @@ function decorar(doc, estado, puente) {
     if (c.k === 'per') icono = puente.iconoDePersona(c.pid, c.v);
     else if (c.k === 'cab') icono = `proyecto-${c.v}`;
     else if (c.k === 'ver') {
-      if (SIN_ICONO.has(c.v)) clases.push('es-texto');
-      else icono = `tipo-${c.v}`;
-      if (TONO_DE_TIPO[c.v]) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
+      const enCurso = frase && c.i >= frase.ini && c.i < frase.fin;
+      if (c.duda) clases.push('es-texto', 'es-duda');
+      else if (SIN_ICONO.has(c.v) || enCurso) clases.push('es-texto');
+      else {
+        icono = `tipo-${c.v}`;
+        if (c.l <= 24) clases.push('es-corta');
+      }
+      if (TONO_DE_TIPO[c.v] && !enCurso && !c.duda) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
     } else if (c.k === 'fec') {
-      const lado = fechaAlLado(nota.texto, c, { corta, conDia });
+      const lado = !fija && !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });
       if (lado) { attrs['data-fecha'] = lado.texto; if (lado.ojo) clases.push('es-aviso'); }
     }
     if (icono?.startsWith('persona-')) clases.push('con-cara');
     if (jala != null && jala === c.i && (c.k === 'fec' || c.k === 'dur')) clases.push('es-jalada');
     if (ahora - (nacidas.get(claveDe(nota.texto, c)) ?? 0) < DURA_EL_NACER) clases.push('es-nueva');
-    decos.push(Decoration.inline(desde, hasta, {
-      ...attrs, class: clases.join(' '), spellcheck: 'false',
-      style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}`,
-    }));
+    const dibujo = { ...attrs, class: clases.join(' '), spellcheck: 'false', style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}` };
+    decos.push(fija ? Decoration.node(fija.pos, fija.pos + 1, dibujo) : Decoration.inline(desde, hasta, dibujo));
+  }
+  // El contexto se ve aparte, con los asteriscos apenas marcados.
+  for (const { i, l, abierto, soloCierra } of nota.contextos) {
+    const de = aPosicion(documento, i);
+    const a = aPosicion(documento, i + l, true);
+    decos.push(Decoration.inline(de, a, { class: 'bitacora-contexto' }));
+    if (!soloCierra) decos.push(Decoration.inline(de, de + 1, { class: 'np-asterisco' }));
+    if (!abierto) decos.push(Decoration.inline(a - 1, a, { class: 'np-asterisco' }));
   }
   return DecorationSet.create(doc, decos);
 }
 const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
-function leer(doc, previo, { puente, tecleando, anclas, jala, documento = null }) {
+function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, asentada = true, documento = null, sinDibujar = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
-  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas });
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido) });
+  const vista = loQueSeVe(nota, previo?.vista, { cursor: escribiendo, asentada });
   const ahora = Date.now();
   const nacidas = new Map();
   for (const c of nota.capsulas) {
     const clave = claveDe(nota.texto, c);
+    // La palabra que se está terminando todavía no se dibuja.
+    if (tecleando && previo && !previo.nacidas.has(clave) && c.i + c.l === tecleando[0] + tecleando[1]) continue;
     nacidas.set(clave, previo ? previo.nacidas.get(clave) ?? ahora : 0);
   }
-  const estado = { documento: leido, nota, tecleando, anclas, jala, nacidas };
-  return { ...estado, deco: decorar(doc, estado, puente) };
+  const estado = { documento: leido, nota, vista, tecleando, anclas, jala, nacidas, escribiendo, asentada };
+  return { ...estado, deco: sinDibujar ? previo.deco.map(sinDibujar, doc) : decorar(doc, estado, puente), porDibujar: Boolean(sinDibujar) };
 }
 
 // ── Cambiar el texto desde fuera ────────────────────────────────────────────
@@ -124,6 +154,8 @@ export function agregarAlFinal(view, frase, { encabezado = null, jala = null } =
 }
 
 export const conAnclas = (view, anclas) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, anclas }));
+// Sin esperar la pausa: se ve todo lo que la nota dice hasta aquí.
+export const asentar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, alSalir: true }).setMeta('addToHistory', false));
 export const releer = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { releer: true }).setMeta('addToHistory', false));
 export const soltar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, jala: null }).setMeta('addToHistory', false));
 
@@ -137,7 +169,7 @@ export function aceptarLoQueSigue(view, puente, { palabra = false } = {}) {
   // Si después viene algo más que ofrecer, el espacio ya queda puesto.
   puente.espacioPuesto = !/\s$/.test(t) && Boolean(puente.sigue(`${hasta} `));
   if (puente.espacioPuesto) t += ' ';
-  view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true }).scrollIntoView());
+  view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true, sigue: true }).scrollIntoView());
   return true;
 }
 
@@ -147,6 +179,7 @@ export const LecturaDeNota = Extension.create({
   priority: 1050,
   // Una función y no el objeto: `configure` copia las opciones en profundidad.
   addOptions() { return { puente: () => null }; },
+  addStorage() { return { tabEn: null }; },
 
   addKeyboardShortcuts() {
     const puente = () => this.options.puente();
@@ -163,7 +196,23 @@ export const LecturaDeNota = Extension.create({
     };
     const conPalabraCorregida = () => { corregirAntes(this.editor.view, puente()); return false; };
     return {
-      Tab: () => aceptar(false),
+      // Tab hace una sola cosa a la vez: pone lo que está en gris; si no hay nada en
+      // gris, confirma la pregunta que lo tiene marcado. Tecleando todavía no hay
+      // ninguna de las dos: enseña lo que viene y nunca pone algo que no se vio.
+      Tab: () => {
+        if (aceptar(false) || puente()?.confirmar?.() || puente()?.mostrarYa?.()) return true;
+        const { state, view } = this.editor;
+        const { asentada, documento } = CLAVE_LECTURA.getState(state);
+        if (!asentada) { asentar(view); return true; }
+        // Sin nada que poner, el primer Tab se queda en la nota: si saliera, lo que se
+        // sigue tecleando caería en Guardar. El segundo seguido sí sale.
+        if (!documento.texto.trim() || this.editor.isActive('listItem') || this.editor.isActive('taskItem')) return false;
+        const repetido = this.storage.tabEn?.doc === state.doc && this.storage.tabEn.selection.eq(state.selection);
+        this.storage.tabEn = repetido ? null : state;
+        return !repetido;
+      },
+      ArrowDown: () => Boolean(puente()?.elegirOtra?.(1)),
+      ArrowUp: () => Boolean(puente()?.elegirOtra?.(-1)),
       ArrowRight: () => aceptar(true),
       'Mod-Enter': () => { puente()?.guardar(); return true; },
       'Alt-ArrowUp': () => correrFecha(1),
@@ -171,7 +220,7 @@ export const LecturaDeNota = Extension.create({
       Enter: conPalabraCorregida,
       Escape: () => {
         const p = puente();
-        if (!p?.sugerida) return false;
+        if (!p?.sugerida) return Boolean(p?.descartar?.());
         p.callar();
         return true;
       },
@@ -194,14 +243,38 @@ export const LecturaDeNota = Extension.create({
           const tecleando = tr.docChanged && !meta && !deHistoria
             ? palabraEnCurso(documento.texto, aTexto(documento, tr.selection.from))
             : meta?.quieto || tr.docChanged ? null : previo.tecleando;
-          return leer(state.doc, previo, { puente: puente(), tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, documento });
+          const p = puente();
+          const escribiendo = meta?.alSalir || vacio ? null
+            : tr.docChanged && (!meta || meta.sigue) && !deHistoria ? aTexto(documento, tr.selection.from) : tr.docChanged ? null : previo.escribiendo;
+          // Al cerrar la oración no hace falta esperar la pausa.
+          const asentada = tr.docChanged ? escribiendo == null || oracionCerrada(documento.texto.slice(0, escribiendo)) : meta?.releer ? previo.asentada : true;
+          const dictando = tr.docChanged && !meta && Date.now() - (p.dictando ?? 0) < PAUSA_AL_DICTAR;
+          return leer(state.doc, previo, { puente: p, tecleando, anclas, jala: meta && 'jala' in meta ? meta.jala : previo.jala, escribiendo, asentada, documento, sinDibujar: dictando ? tr.mapping : null });
         },
       },
       props: {
         decorations(state) { return CLAVE_LECTURA.getState(state).deco; },
+        // "* " al empezar un renglón abre contexto, no una viñeta (esa va con "-").
+        handleTextInput(view, desde, hasta, escrito) {
+          const { $from } = view.state.selection;
+          return escrito === ' ' && desde === hasta && $from.parent.type.name === 'paragraph' && $from.parentOffset === 1 && $from.parent.textBetween(0, 1) === '*';
+        },
         handleDOMEvents: {
           focus: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
-          blur: (view) => { requestAnimationFrame(() => !view.isDestroyed && puente()?.alLeer(view)); return false; },
+          blur: (view) => {
+            requestAnimationFrame(() => {
+              if (view.isDestroyed) return;
+              if (CLAVE_LECTURA.getState(view.state).escribiendo != null) asentar(view);
+              puente()?.alLeer(view);
+            });
+            return false;
+          },
+          // Más de una letra de golpe sin ser un pegado: dictado o el teclado del teléfono.
+          beforeinput: (_view, evento) => {
+            const p = puente();
+            if (p && (evento.inputType === 'insertDictationResult' || (evento.inputType === 'insertText' && (evento.data?.length ?? 0) > 1))) p.dictando = Date.now();
+            return false;
+          },
           pointerdown: (view, evento) => tomarCapsula(view, evento, puente()),
           mousedown: (view, evento) => {
             const c = capsulaEn(view, evento.target);
@@ -220,10 +293,10 @@ export const LecturaDeNota = Extension.create({
             const estado = CLAVE_LECTURA.getState(v.state);
             if (estado === CLAVE_LECTURA.getState(antes) && antes.selection.eq(v.state.selection)) return;
             window.clearTimeout(espera);
-            if (estado.tecleando) {
+            if (estado.tecleando || !estado.asentada || estado.porDibujar) {
               espera = window.setTimeout(() => {
                 if (!v.isDestroyed && !v.composing) v.dispatch(v.state.tr.setMeta(CLAVE_LECTURA, { quieto: true }).setMeta('addToHistory', false));
-              }, PAUSA_DE_PALABRA);
+              }, estado.porDibujar ? PAUSA_AL_DICTAR : PAUSA_AL_ESCRIBIR);
             }
             puente()?.alLeer(v);
           },
@@ -264,8 +337,12 @@ export const CorregirAlTerminar = Extension.create({
         handleTextInput(view, desde, hasta, texto) {
           const p = puente();
           if (!p || view.composing || desde !== hasta || texto.length !== 1) return false;
-          // Tras aceptar una sugerencia el espacio ya está: la coma va antes.
-          if (p.espacioPuesto && /[,.;:]/.test(texto) && view.state.doc.textBetween(Math.max(0, desde - 1), desde) === ' ') {
+          // Tras aceptar una sugerencia, o a una persona con @, el espacio ya está:
+          // el que se teclea no lo repite y la coma va antes.
+          const conEspacio = /^[ \u00a0]$/.test(view.state.doc.textBetween(Math.max(0, desde - 1), desde));
+          const trasPieza = conEspacio && view.state.doc.resolve(desde - 1).nodeBefore?.type.name === 'referencia';
+          if (trasPieza && texto === ' ') return true;
+          if ((p.espacioPuesto || trasPieza) && conEspacio && /[,.;:]/.test(texto)) {
             p.espacioPuesto = false;
             view.dispatch(view.state.tr.insertText(texto, desde - 1, desde));
             return true;

@@ -4,14 +4,15 @@
 import { feriadosSet, rangoMicro, responsablesDeActividad } from '../domain.js';
 import { feriadosPeru } from '../feriados-peru.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
-import { esperaActiva } from '../esperas.js';
+import { actividadAbierta, esperaActiva } from '../esperas.js';
 import { esOficial } from '../cronograma-oficial.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { formas } from './verbos.js';
 import { nor } from './palabras.js';
+import { NO_ES_NOMBRE } from './personas.js';
 import { aIso, deIso, dow } from './dias.js';
-import { nombreHablado } from './actividades.js';
+import { nombreHablado, sinAclaracion } from './actividades.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const DIAS_DE_LO_HECHO = 45;
@@ -66,10 +67,7 @@ export function aliasDe(proyecto, todos) {
 
 // "Envío a Rosa", "Comentarios de la CONTRALORÍA": gente de fuera que el plan
 // ya nombra.
-const deFueraEnNombre = (nombre) => [...String(nombre ?? '').matchAll(/\s(?:a|al|de|del|para)\s+(?:la\s+|el\s+)?(\p{Lu}[\p{L}]{2,})(?![\p{L}])/gu)].map((m) => m[1]);
-
-// "Rosa (Oficina de egresados)" se escribe "Rosa".
-const sinAclaracion = (n) => String(n ?? '').replace(/\s*\([^)]*\)/g, '').trim() || String(n ?? '');
+const deFueraEnNombre = (nombre) => [...String(nombre ?? '').matchAll(/\s(?:a|al|de|del|para)\s+(?:la\s+|el\s+)?(\p{Lu}[\p{L}]{2,})(?![\p{L}])/gu)].map((m) => m[1]).filter((w) => !NO_ES_NOMBRE.has(nor(w)));
 
 export function planDeProyecto(data, proyectoId, { hoy }) {
   const proyecto = lista(data?.proyectos).find((p) => p.id === proyectoId);
@@ -91,11 +89,15 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
   const comun = (kind, a, inicio, fin) => {
     const r = quienes(a);
     return {
+      // `n` es el nombre, y el único que se muestra o se escribe; `c`, cómo se le
+      // dice al hablar, solo sirve para reconocerla.
       id: claveActividadCronograma(kind, a.id), kind, ref: a.id, n: a.nombre, c: nombreHablado(a.nombre, repetidos),
       a: deIso(inicio), b: deIso(fin), r: r[0] ?? null, rs: r,
       tras: a.predecesoraClave ?? null,
       hecho: a.estado === 'hecha' ? deIso(fin) : null,
       empezo: a.estado === 'en_curso',
+      abierta: actividadAbierta(a) ? a.espera.que : null,
+      espera: esperaActiva(a) && !actividadAbierta(a) ? { de: a.espera.de ?? '', q: a.espera.que ?? '', v: a.espera.hasta ? deIso(a.espera.hasta) : null } : null,
     };
   };
   const t = macros
@@ -125,7 +127,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
     .map((i) => ({ id: `insumo:${i.id}`, ref: i.id, tipo: 'insumo', de: sinAclaracion(i.de), n: i.nombre, v: i.esperadoPara ? deIso(i.esperadoPara) : null, a: null }));
   for (const [kind, items] of [['macro', macros], ['micro', micros]]) {
     for (const x of items) {
-      if (!esperaActiva(x)) continue;
+      if (!esperaActiva(x) || actividadAbierta(x)) continue;
       e.push({
         id: `espera:${claveActividadCronograma(kind, x.id)}`, ref: x.id, kind, tipo: 'espera', de: sinAclaracion(x.espera.de), deQuien: x.espera.de ?? '', n: x.espera.que || x.nombre,
         v: x.espera.hasta ? deIso(x.espera.hasta) : null, a: x.espera.desde ? deIso(x.espera.desde) : null,

@@ -237,6 +237,7 @@ export const POR_QUE_NO_SALIO = {
   credencial: 'El permiso de Gmail venció o se retiró: se vuelve a conectar en Ajustes › Accesos.',
   api_apagada: 'Falta activar la Gmail API en Google Cloud.',
   google: 'Gmail no respondió.',
+  sin_guardar: 'No se pudo guardar para enviarlo después.',
 };
 
 // Manda un correo por persona. Nunca lanza: lo avisado ya está en la

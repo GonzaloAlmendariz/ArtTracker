@@ -331,7 +331,8 @@
    esquema oscuro, como menús y globos. */
 :root[data-theme="dark"] .astryx-toast * { color-scheme: dark; }
 /* La capa de contenido del aviso fija su tinta en negro: hereda la del tema. */
-:root[data-theme="dark"] .astryx-toast > * { color: inherit; }
+:root[data-theme="dark"] .astryx-toast > *,
+:root[data-theme="dark"] .astryx-toast button { color: inherit; }
 :root[data-theme="dark"] .astryx-toast {
   color-scheme: dark;
   background: var(--surface-flotante);

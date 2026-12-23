@@ -30,6 +30,8 @@
 .bitacora-contenido ul:not(.bitacora-tareas) { list-style: disc; }
 .bitacora-contenido ol { list-style: decimal; }
 .bitacora-contenido li::marker { color: var(--module-accent); font-weight: 600; }
+/* Lo que se escribió como contexto: acompaña a la nota y no cambia el plan. */
+.bitacora-contexto { color: var(--text-soft); font-style: italic; }
 .bitacora-contenido mark {
   padding: 0 var(--space-1);
   border-radius: var(--radius-compact);

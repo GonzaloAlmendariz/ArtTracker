@@ -152,7 +152,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           {tarea.tipo === 'compromiso' && ['en_curso', 'en_espera'].includes(tarea.estado) && <span>{ESTADO_COMPROMISO_LABEL[tarea.estado]}</span>}
           {tarea.espera && (
             <span className={tarea.espera.tarde ? 'is-vencida' : undefined} title={tarea.espera.que ?? undefined}>
-              {tarea.espera.tarde ? 'Sin respuesta' : 'En espera'}{tarea.espera.de ? ` de ${tarea.espera.de}` : ''}
+              {tarea.espera.abierta ? `Sigue hasta ${tarea.espera.que}` : <>{tarea.espera.tarde ? 'Sin respuesta' : 'En espera'}{tarea.espera.de ? ` de ${tarea.espera.de}` : ''}</>}
             </span>
           )}
           {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure "${fase}"` : `Macro: ${fase}`}</span>}

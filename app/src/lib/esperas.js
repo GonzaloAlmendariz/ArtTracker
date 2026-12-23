@@ -4,11 +4,14 @@
 // No es un estado nuevo: es un campo `espera` que convive con pendiente o en
 // curso, y que deja de contar como atraso mientras no llegue la respuesta.
 //
-//   espera: { de, que, desde, hasta?, llegoEn? }
+//   espera: { de, que, desde, hasta?, llegoEn?, abierta? }
 //
 // `de` es texto libre (D1: con autocompletado, sin registro de contrapartes);
 // `hasta`, el día en que la respuesta debería haber llegado; `llegoEn`, el día
 // en que llegó. Una espera que llegó se conserva: es la huella de cuánto tardó.
+// `abierta` (dueño, 22 dic: el campo «se mantiene abierto de forma indefinida
+// hasta que se llenen ciertas cuotas»): no se espera a nadie, la actividad sigue
+// hasta que se cumpla `que`. Su fecha de fin queda como lo previsto.
 import { diffDays } from './domain.js';
 import { compromisosDeCartera } from './compromisos.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
@@ -30,8 +33,9 @@ export function normalizarEspera(espera, hoy) {
   const hasta = dia(espera.hasta);
   const llegoEn = dia(espera.llegoEn);
   // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
-  return conservarDesconocidos(espera, ['de', 'que', 'desde', 'hasta', 'llegoEn'], {
+  return conservarDesconocidos(espera, ['de', 'que', 'desde', 'hasta', 'llegoEn', 'abierta'], {
     de, que, desde,
+    ...(espera.abierta === true && que ? { abierta: true } : {}),
     ...(hasta ? { hasta } : {}),
     ...(llegoEn ? { llegoEn } : {}),
   });
@@ -42,16 +46,20 @@ export const esperaActiva = (actividad) => Boolean(
   && (actividad.espera.de || actividad.espera.que),
 );
 
+// Una actividad sin fecha firme de cierre: «Sigue hasta completar las cuotas».
+export const actividadAbierta = (actividad) => esperaActiva(actividad) && actividad.espera.abierta === true;
+
 // «En espera de Fanny (CCSS)», o «En espera» si solo se dijo qué.
 export function textoEspera(espera) {
   if (!espera) return '';
+  if (espera.abierta) return `Sigue hasta ${espera.que}`;
   return espera.de ? `En espera de ${espera.de}` : 'En espera';
 }
 
 // Para el historial de la actividad: una línea que se pueda comparar.
 export function resumenEspera(espera) {
   if (!espera) return null;
-  const base = [espera.de, espera.que].filter(Boolean).join(': ');
+  const base = espera.abierta ? textoEspera(espera) : [espera.de, espera.que].filter(Boolean).join(': ');
   return espera.llegoEn ? `${base} (llegó)` : base;
 }
 
@@ -85,7 +93,7 @@ export function loQueEsperoDeOtros(data, hoy) {
   const items = [];
   for (const [kind, coleccion] of [['macro', data?.macros], ['micro', data?.micros]]) {
     for (const actividad of lista(coleccion)) {
-      if (!proyectos.has(actividad.proyectoId) || !esperaActiva(actividad)) continue;
+      if (!proyectos.has(actividad.proyectoId) || !esperaActiva(actividad) || actividadAbierta(actividad)) continue;
       const { espera } = actividad;
       items.push({
         id: `${kind}:${actividad.id}`, kind, actividadId: actividad.id,

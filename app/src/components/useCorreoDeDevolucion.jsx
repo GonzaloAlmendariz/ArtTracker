@@ -1,5 +1,5 @@
 // Al devolver una entrega o darle el visto bueno, el correo a quien la trabajó y
-// su resultado a la vista: si salió, un aviso breve; si no, uno que se queda hasta cerrarlo, con
+// su resultado a la vista: si salió o a qué hora sale, un aviso breve; si no, uno que se queda hasta cerrarlo, con
 // el motivo y «Reintentar» solo para quienes faltaron. Sin servidor (la app
 // con archivo local o la demo) no hace nada.
 import { Button } from '@astryxdesign/core/Button';
@@ -16,9 +16,10 @@ export function useCorreoDeDevolucion() {
     const uniqueID = `correo-devolucion-${pedido.entregableId}`;
     const r = await enviar(pedido);
     // El visto bueno se deshizo, o el producto es de quien lo dio: nada que decir.
-    if (pedido.tipo === 'visto_bueno' && (r.codigo === 'sin_devolver' || (r.ok && !r.enviados?.length && !r.faltan?.length))) return;
+    if (pedido.tipo === 'visto_bueno' && (r.codigo === 'sin_devolver' || (r.ok && !r.enviados?.length && !r.programados?.length && !r.faltan?.length))) return;
     const faltan = r.faltan ?? [];
-    const salio = r.enviados?.length ? `Correo enviado a ${listaDeNombres(r.enviados)}` : null;
+    const salio = r.enviados?.length ? `Correo enviado a ${listaDeNombres(r.enviados)}`
+      : r.programados?.length ? `El correo a ${listaDeNombres(r.programados)} sale ${r.cuando}` : null;
     if (r.ok && !faltan.length) {
       toast({ body: salio ?? `Sin correo: ${r.porque}`, uniqueID, autoHideDuration: DURACION_AVISO });
       return;
@@ -26,7 +27,7 @@ export function useCorreoDeDevolucion() {
     const a = faltan.length ? ` a ${listaDeNombres(faltan.map((p) => p.nombre))}` : '';
     let cerrar = null;
     cerrar = toast({
-      body: [salio && `${salio}.`, `No salió el correo${a}.`, r.porque ?? r.error].filter(Boolean).join(' '),
+      body: [salio && `${salio}.`, `No salió el correo${a}.`, r.porque ?? r.error, r.reintenta && 'Se vuelve a intentar solo.'].filter(Boolean).join(' '),
       type: 'error',
       isAutoHide: false,
       uniqueID,

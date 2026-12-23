@@ -62,7 +62,7 @@
 .np-proyecto-listo { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 
 /* ── La nota ──────────────────────────────────────────────────────────────── */
-.np-hoja { position: relative; padding: var(--space-4); transition: border-color var(--dur-base) var(--ease-std); }
+.np-hoja { position: relative; display: flex; flex-direction: column; padding: var(--space-4); transition: border-color var(--dur-base) var(--ease-std); }
 .np-hoja:focus-within { border-color: color-mix(in srgb, var(--np-color) 52%, var(--border)); }
 .np-hoja > .aviso-borrador { margin-bottom: var(--space-3); }
 .np-lienzo { position: relative; min-height: calc(var(--row-tall) * 2); cursor: text; }
@@ -79,7 +79,10 @@
   border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-2);
   color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); text-indent: 0; vertical-align: 2px;
 }
-@media (pointer: coarse) { .np-lo-que-sigue { z-index: 2; pointer-events: auto; } }
+@media (pointer: coarse) {
+  .np-lo-que-sigue { z-index: 2; pointer-events: auto; }
+  .np-lo-que-sigue kbd { display: none; }
+}
 
 /* Cápsulas: lo que se entendió, dibujado sobre lo escrito. */
 .np-cap {
@@ -88,21 +91,29 @@
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
   background: color-mix(in srgb, var(--np-color) 13%, var(--surface));
   color: color-mix(in srgb, var(--np-color) 82%, var(--ink));
-  font-weight: 500; white-space: nowrap; cursor: pointer;
+  font-weight: 500; cursor: pointer;
   transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
-.np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-arrive); }
+/* El asterisco que abre o cierra un contexto. */
+.np-asterisco { color: var(--text-faint); font-style: normal; }
+/* Lo que se entiende se abre paso poco a poco: el cursor no salta. */
+.np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-out) backwards; }
+.np-cap.es-nueva::before { animation: np-abre-icono var(--dur-pop) var(--ease-out) backwards; }
 .np-cap:is(.np-cap--per, .np-cap--ver, .np-cap--cab)::before {
   content: ""; display: inline-block; width: var(--icon-standard); height: var(--icon-standard);
   margin-right: var(--space-1); vertical-align: -2.5px; background: currentColor;
   -webkit-mask: var(--np-icono) center / contain no-repeat; mask: var(--np-icono) center / contain no-repeat;
 }
+/* Un nombre, una fecha o unos días no se parten, ni un verbo corto de su icono; una
+   actividad larga sí. */
+.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur, .np-cap--hor, .np-cap--ver.es-corta) { white-space: nowrap; }
 .np-cap.np-cap--per { background: var(--surface-deep); color: var(--text); }
 .np-cap.np-cap--per.con-cara::before {
   width: var(--space-5); height: var(--space-5); border-radius: 50%; vertical-align: -5px;
   -webkit-mask: none; mask: none; background: var(--np-icono) center / cover no-repeat var(--surface-mist);
 }
 .np-cap:is(.np-cap--fec, .np-cap--dur) { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--np-color) 34%, var(--surface)); cursor: ew-resize; touch-action: none; }
+.np-cap.np-cap--hor { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--np-color) 34%, var(--surface)); cursor: text; }
 .np-cap.np-cap--fec[data-fecha]::after { content: attr(data-fecha); margin-left: var(--space-2); font-size: var(--text-note); opacity: .74; }
 .np-cap.np-cap--fec.es-aviso::after { color: var(--warn-fg); opacity: 1; font-weight: 600; }
 .np-cap.es-jalada { background: var(--np-color); box-shadow: inset 0 0 0 1.5px var(--np-color); color: var(--surface); }
@@ -110,9 +121,13 @@
 .np-cap.np-cap--ver { padding-inline: 1px; background: none; color: var(--text-soft); }
 .np-cap.np-cap--ver.es-texto { padding-inline: 0; color: var(--text); font-weight: 400; }
 .np-cap.np-cap--ver.es-texto::before { display: none; }
+.np-cap.np-cap--ver.es-duda { box-shadow: none; text-decoration: underline dashed color-mix(in srgb, var(--np-color) 60%, var(--surface)) 1.5px; text-underline-offset: 4px; }
 .np-cap.np-cap--ver.es-aviso { color: var(--warn-fg); }
 .np-cap.np-cap--ver.es-bien { color: var(--success-fg); }
 .np-cap.np-cap--ver.es-mal { color: var(--danger-fg); }
+/* Lo puesto con @ toma la misma forma que un nombre escrito. */
+.editor-rico-superficie .np-cap.bitacora-ref { padding: 2px calc(var(--space-1) + 1px) 3px; border-radius: var(--radius-compact); font-size: inherit; font-weight: 500; cursor: pointer; }
+.np-cap.np-cap--act.bitacora-ref { background: color-mix(in srgb, var(--np-color) 13%, var(--surface)); box-shadow: none; color: color-mix(in srgb, var(--np-color) 82%, var(--ink)); }
 .np-cap.np-cap--cab { padding: 0; background: none; color: var(--text); font-weight: 600; cursor: text; }
 .np-cap.np-cap--cab::before { width: calc(var(--icon-standard) + 2px); height: calc(var(--icon-standard) + 2px); vertical-align: -3px; background: var(--np-color); }
 
@@ -128,6 +143,13 @@
 .np-cambios li { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-soft); font-size: var(--text-note); }
 .np-cambios svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--np-color); }
 .np-cambios b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.np-cambios li:has(.np-lo-que-falta) { align-items: flex-start; }
+.np-cambios li:has(.np-lo-que-falta) > svg { margin-top: 1px; }
+.np-lo-que-falta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; color: var(--text); font-weight: 400; }
+.np-lo-que-falta > span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.np-lo-que-falta > .tnum { color: var(--text-soft); }
+.np-lo-que-falta svg, .np-cambios .np-lo-que-falta svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
+.np-fila-texto .np-lo-que-falta { font-size: var(--text-caption); }
 .np-cambios s { text-decoration-thickness: 1px; font-variant-numeric: tabular-nums; }
 
 .np-falta, .np-rapidas { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
@@ -151,12 +173,59 @@
   .np-falta button:hover { border-color: color-mix(in srgb, var(--np-color) 42%, var(--border)); }
   .np-rapidas button:hover { background: var(--boton-tono-encima); }
 }
-.np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+
+/* Lo que se pregunta antes de mover el plan. La marcada es la que confirma Tab. */
+.np-hoja:has(.np-preguntas) .np-lienzo, .np-hoja:has(.np-preguntas) .np-lienzo .editor-rico .editor-rico-superficie { min-height: 0; }
+.np-preguntas { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.np-pregunta { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-1); border: 1.5px dashed color-mix(in srgb, var(--np-color) 38%, var(--border)); border-radius: var(--radius-panel); animation: np-sube var(--dur-panel) var(--ease-out) backwards; }
+.np-pregunta-de { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
+.np-pregunta-de p { flex: 1; min-width: 0; margin: 0; color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.np-pregunta-de p > span { margin-left: var(--space-3); white-space: nowrap; }
+.np-pregunta > button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; column-gap: var(--space-2);
+  min-height: var(--h-control-standard); padding: var(--space-1) var(--space-3); border-radius: var(--radius-control);
+  color: var(--text); font-size: var(--text-note); text-align: left;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.np-pregunta > button:active { transform: scale(var(--press-control)); }
+.np-pregunta > button[data-marcada] { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
+.np-pregunta > button > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--np-color); }
+.np-pregunta-que { min-width: 0; overflow-wrap: anywhere; font-weight: var(--control-weight); }
+.np-pregunta-dato { color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.np-pregunta-dato b { color: var(--text); font-weight: 600; }
+.np-pregunta-dato s { text-decoration-thickness: 1px; }
+.np-pregunta .avatar { width: var(--space-5); height: var(--space-5); }
+.np-pregunta kbd { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); transition: opacity var(--dur-fast) var(--ease-std); }
+.np-pregunta kbd[data-ausente] { opacity: 0; }
+.np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
+.np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
+.np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
+@media (hover: hover) {
+  .np-pregunta > button:hover, .np-pregunta-otra:hover { background: color-mix(in srgb, var(--np-color) 8%, var(--surface)); }
+}
+@media (pointer: coarse) { .np-pregunta kbd { display: none; } }
+
+.np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }
 .np-pie .btn-cta { flex: none; margin-left: auto; }
 .np-aviso { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); animation: np-sube var(--dur-panel) var(--ease-out); }
 .np-aviso > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); margin-top: 2px; }
 .np-aviso ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
+
+/* ── En la reunión: lo que hay que conversar ──────────────────────────────── */
+.np-izquierda:has(> .np-puntos) { grid-template-rows: auto auto minmax(0, 1fr); }
+.np-puntos.np-notas { min-height: 0; max-height: 46cqh; padding-bottom: var(--space-2); }
+.np-puntos ul { margin: 0; padding: 0; list-style: none; }
+.np-puntos button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }
+.np-puntos button:active { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
+@media (hover: hover) { .np-puntos button:hover { background: color-mix(in srgb, var(--np-color) 7%, var(--surface)); } }
+.np-puntos button > svg { width: var(--icon-standard); height: 1.4em; color: var(--np-color); }
+.np-puntos button > .avatar { width: var(--space-5); height: var(--space-5); }
+.np-puntos button:is([data-que="espera"], [data-que="riesgo"], [data-que="abierta"], [data-que="quizas"]) > svg { color: var(--warn); }
+.np-puntos button[data-listo] { color: var(--text-soft); }
+.np-puntos button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
+.np-puntos button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
 
 /* ── Notas anteriores ─────────────────────────────────────────────────────── */
 .np-notas { position: relative; min-height: calc(var(--row-tall) + var(--space-6)); overflow-y: auto; overflow-x: clip; }
@@ -266,6 +335,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-barra { min-width: var(--space-2); background: color-mix(in srgb, var(--np-color) 36%, var(--surface)); pointer-events: auto; cursor: pointer; }
 .np-barra.se-arrastra { cursor: grab; touch-action: pan-y; }
 .np-barra.es-curso { background: color-mix(in srgb, var(--np-color) 86%, var(--surface)); }
+/* Sin fecha firme de cierre: la barra se va perdiendo hacia su final previsto. */
+:is(.np-barra, .np-cola).es-abierta { mask-image: linear-gradient(90deg, black 45%, transparent); }
 .np-barra.es-hecha { background: color-mix(in srgb, var(--border-strong) 52%, var(--surface)); }
 :is(.np-barra--paso, .np-fila--paso .np-fantasma, .np-fila--paso .np-cola) { top: calc(50% - 6px); height: 12px; }
 .np-barra.es-hito, .np-fantasma.es-hito { top: calc(50% - 7px); width: 14px !important; min-width: 0; height: 14px; border-radius: 4px; transform: translateX(-3px) rotate(45deg); }
@@ -274,6 +345,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-fantasma { border: 1.5px dashed var(--border-strong); }
 .np-cola { clip-path: inset(0 0 0 2px round 1px var(--radius-compact) var(--radius-compact) 1px); background: var(--data-warn); }
 .np-cola:is(.es-duda, .es-menos) { clip-path: none; border-radius: 0 var(--radius-compact) var(--radius-compact) 0; border: 1.5px dashed color-mix(in srgb, var(--warn) 62%, var(--surface)); border-left: 0; background: none; }
+.np-cola.es-propuesta { border-color: color-mix(in srgb, var(--np-color) 62%, var(--surface)); }
 .np-cola.es-menos { border-color: color-mix(in srgb, var(--success) 60%, var(--surface)); }
 .np-fecha b.es-mas { color: var(--warn-fg); }
 .np-fecha b.es-menos { color: var(--success-fg); }
@@ -316,6 +388,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-hilos g { transition: opacity var(--dur-base) var(--ease-std); }
 .np-hilos g.es-tenue { opacity: .36; }
 .np-hilos g.se-va { opacity: 0; }
+.np-hilos g.es-punteado path { stroke-dasharray: .016 .02; animation: np-aparece var(--dur-base) var(--ease-out) backwards; }
 .np-hilos path { fill: none; stroke: var(--np-tono); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: 1; animation: np-traza var(--dur-pop) var(--ease-out) backwards; }
 .np-hilos circle { fill: var(--np-tono); animation: np-aparece var(--dur-base) var(--ease-out) backwards; }
 .np-hilos circle:last-child { animation-delay: var(--dur-panel); }
@@ -328,6 +401,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 .np-opcion > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
 .np-opcion-icono { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 50%; background: var(--surface-2); color: var(--text-soft); }
 .np-opcion-icono svg { width: var(--icon-compact); height: var(--icon-compact); }
+.np-opcion-dia { margin-left: auto; padding-left: var(--space-4); color: var(--text-soft); white-space: nowrap; }
 .np-opcion[aria-checked="true"] { background: var(--surface-deep); font-weight: 600; }
 @media (hover: hover) { .np-opcion:hover { background: var(--surface-deep); } }
 .np-calendario { padding: var(--space-1); }
@@ -349,6 +423,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-hoja { order: 1; }
   .np-plan { order: 2; }
   .np-notas { order: 3; max-height: none; overflow: visible; }
+  .np-puntos.np-notas { order: 1; max-height: none; }
   .np-hilos { display: none; }
   .np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) + var(--space-3)); }
   .np-leido { display: block; margin-top: var(--space-2); }
@@ -356,6 +431,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 }
 /* En una laptop baja el plan de siempre entra completo. */
 @media (max-height: 760px) and (min-width: 768px) {
+  .np-puntos button { padding-block: var(--space-1); }
   .np-cifras { padding-block: var(--space-3) var(--space-1); }
   .np-grupo, .np-fila--decisiones { margin-top: var(--space-2); }
   .np-gantt { padding-bottom: var(--space-2); }
@@ -396,7 +472,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 @keyframes np-sube { from { opacity: 0; translate: 0 var(--space-2); } }
 @keyframes np-cuenta { from { opacity: 0; translate: 0 calc(var(--space-2) * -1); } }
 @keyframes np-cae { from { opacity: 0; translate: 0 calc(var(--space-6) * -1); scale: .7; } }
-@keyframes np-cuaja { from { background-color: transparent; } }
+@keyframes np-cuaja { from { padding-inline: 0; background-color: transparent; } }
+@keyframes np-abre-icono { from { width: 0; margin-right: 0; opacity: 0; } }
 @keyframes np-crece { from { transform: scaleX(0); } }
 @keyframes np-baja { to { opacity: 0; translate: 0 var(--space-4); } }
 @keyframes np-abre { from { min-height: 0; height: 0; opacity: 0; } to { height: var(--np-alto); } }

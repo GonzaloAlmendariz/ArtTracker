@@ -49,7 +49,9 @@ import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
 import { correoDeRecordatorio, esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
 import { guardarNovedades, marcarConfirmada } from './novedades.js';
-import { enviarPorGmail, POR_QUE_NO_SALIO } from './gmail.js';
+import { enviarOGuardar } from './correos-programados.js';
+import { POR_QUE_NO_SALIO } from './gmail.js';
+import { cuandoSale } from '../../../app/src/lib/horario-correo.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -158,23 +160,39 @@ async function cuerpoJson(request) {
 
 // El recordatorio también por correo, desde el Gmail de coordinación. Solo
 // los que manda coordinación con su sesión: el correo sale a su nombre.
-// Devuelve lo que conviene avisarle a quien lo mandó (o null).
-async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, texto, canal, origen, fetchImpl }) {
+// Devuelve lo que conviene avisarle a quien lo mandó (o null); `correoEnHora` si
+// solo dice a qué hora sale.
+async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, mensajeId, texto, canal, origen, fetchImpl, ahora = Date.now() }) {
   if (!usuario?.editor || usuario.abierto || !bucketDe(env)) return null;
   const personas = new Map(activas(datos).map((r) => [r.id, r]));
   const para = recordatorio.para.filter((id) => id !== quien.personaId && personas.has(id));
   const conCorreo = para.filter((id) => personas.get(id).correo);
   const enlace = `${origen}/#/equipo/chat?canal=${encodeURIComponent(canal)}`;
-  const r = await enviarPorGmail(env, bucketDe(env), conCorreo.map((id) => ({
-    personaId: id, para: personas.get(id).correo, ...correoDeRecordatorio({ recordatorio, personaId: id, texto, autor: quien.nombre, datos, enlace }),
-  })), fetchImpl ? { fetchImpl } : {});
+  const r = await enviarOGuardar(env, bucketDe(env), datos, conCorreo.map((id) => {
+    const { asunto, texto: enTexto, html } = correoDeRecordatorio({ recordatorio, personaId: id, texto, autor: quien.nombre, datos, enlace });
+    const correo = { para: personas.get(id).correo, asunto, texto: enTexto, html };
+    return { pendiente: { id: `recordatorio:${mensajeId}:${id}`, tipo: 'recordatorio', personaId: id, mensajeId, canal, correo }, correo };
+  }), { ahora, ...(fetchImpl ? { fetchImpl } : {}) });
   if (!r) return null; // Gmail sin conectar: queda solo en la app.
   const nombres = (ids) => ids.map((id) => personas.get(id).nombre).join(', ');
   const sinCorreo = para.filter((id) => !personas.get(id).correo);
-  return [
-    r.fallidos.length ? `El recordatorio quedó en el chat, pero no salió por correo a ${nombres(r.fallidos)}. ${POR_QUE_NO_SALIO[r.motivo] ?? 'Conviene revisar su correo en Equipo.'}` : null,
+  const problema = Boolean(r.fallidos.length || sinCorreo.length);
+  const avisoCorreo = [
+    r.programados.length ? `El correo a ${nombres(r.programados)} sale ${cuandoSale(r.salida, ahora)}` : null,
+    r.fallidos.length ? `El recordatorio quedó en el chat, pero no salió por correo a ${nombres(r.fallidos)}. ${POR_QUE_NO_SALIO[r.motivo] ?? 'Conviene revisar su correo en Equipo.'}${r.reintenta ? ' Se vuelve a intentar solo.' : ''}` : null,
     sinCorreo.length ? `Sin correo en Equipo: ${nombres(sinCorreo)}.` : null,
-  ].filter(Boolean).join(' ') || null;
+  ].filter(Boolean).join(' ');
+  return avisoCorreo ? { avisoCorreo, ...(problema ? {} : { correoEnHora: true }) } : null;
+}
+
+// El correo de un recordatorio que esperó su hora: no sale si el mensaje se
+// borró o la persona ya confirmó.
+export async function correoPendienteDeRecordatorio(env, p, datos) {
+  const para = activas(datos).find((r) => r.id === p.personaId)?.correo;
+  if (!env.CHAT || !para) return null;
+  const { mensaje } = await chatDO(env.CHAT).pedir({ op: 'ver', id: p.mensajeId });
+  if (!mensaje || mensaje.borradoEn || mensaje.recordatorio?.confirmaron?.[p.personaId]) return null;
+  return { ...p.correo, para, de: 'Un recordatorio del chat.', ruta: `/equipo/chat?canal=${encodeURIComponent(p.canal)}` };
 }
 
 // Responde las rutas /api/chat/*; null si la ruta no es suya.
@@ -327,8 +345,8 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       canalRuta: `/equipo/chat?canal=${encodeURIComponent(canal)}`, en,
     }).filter((n) => n.para !== quien.personaId);
     if (novedades.length && bucketDe(env)) await guardarNovedades(bucketDe(env), novedades);
-    const avisoCorreo = await recordarPorCorreo({ env, usuario, quien, datos, recordatorio, texto, canal, origen: url.origin, fetchImpl });
-    return json({ ok: true, mensaje: publicado.mensaje, ...(avisoCorreo ? { avisoCorreo } : {}) });
+    const delCorreo = await recordarPorCorreo({ env, usuario, quien, datos, recordatorio, mensajeId: publicado.mensaje.id, texto, canal, origen: url.origin, fetchImpl });
+    return json({ ok: true, mensaje: publicado.mensaje, ...delCorreo });
   }
   if (ruta === '/api/chat/confirmar') {
     const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
