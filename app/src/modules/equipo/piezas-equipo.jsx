@@ -4,9 +4,10 @@
 import { useIrA } from '../../app/ir-a.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { ROL_LABEL } from '../../lib/domain.js';
+import { rutaPersona } from '../../lib/que-te-toca.js';
 import './piezas-equipo.css';
 
-export const rutaPersona = (id) => `/equipo/integrantes?persona=${encodeURIComponent(id)}`;
+export { rutaPersona };
 export const fmtDias = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
 export const cargoDe = (persona) => (persona.rol && persona.rol !== 'sin_definir' ? ROL_LABEL[persona.rol] : null);
 
@@ -32,16 +33,21 @@ export function QuienEs({ persona, esYo = false, detalle, fijo = false, classNam
   );
 }
 
-// "2 de 5 días" con su barra; pasado de lo que cabe, en rojo y con cuánto sobra.
+// "2 de 5 días" con su barra; sin nada, "Libre"; pasado de lo que cabe, la barra
+// entera es lo que tiene y lo que no cabe en la semana va en rojo.
 export function MedidorDias({ dias, capacidad, className = '', ...resto }) {
   const sobra = Math.round((dias - capacidad) * 10) / 10;
+  const entera = Math.max(dias, capacidad) || 1;
   return (
     <span className={`medidor-dias tnum ${className}`.trim()} data-sobre={sobra > 0 ? '' : undefined} {...resto}>
       <span className="medidor-dias-cifra">
-        <strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días
+        {dias > 0 ? <><strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días</> : <strong>Libre</strong>}
         {sobra > 0 && <em>{fmtDias(sobra)} de más</em>}
       </span>
-      <i aria-hidden="true"><b style={{ width: `${Math.min(100, capacidad ? (dias / capacidad) * 100 : dias ? 100 : 0)}%` }} /></i>
+      <i aria-hidden="true">
+        <b style={{ width: `${(Math.min(dias, capacidad) / entera) * 100}%` }} />
+        {sobra > 0 && <b data-sobra="" style={{ width: `${(sobra / entera) * 100}%` }} />}
+      </i>
     </span>
   );
 }

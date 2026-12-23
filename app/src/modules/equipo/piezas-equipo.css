@@ -12,12 +12,14 @@ button.quien-es { cursor: pointer; }
 .medidor-dias-cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); }
 .medidor-dias strong { color: var(--text); font-size: var(--text-body); font-weight: 600; }
 .medidor-dias em { margin-left: auto; color: var(--danger-fg); font-style: normal; font-weight: 600; }
-.medidor-dias > i { display: block; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
-.medidor-dias > i > b { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width var(--dur-asienta) var(--ease-asienta); }
+.medidor-dias > i { display: flex; gap: 2px; height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; }
+.medidor-dias > i > b { display: block; height: 100%; background: var(--primary); transition: width var(--dur-asienta) var(--ease-asienta); }
 .medidor-dias[data-sobre] strong { color: var(--danger-fg); }
-.medidor-dias[data-sobre] > i > b { background: var(--danger-fg); }
+.medidor-dias > i > b[data-sobra] { background: var(--danger-fg); }
 
-.cabeza-grupo { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-cta); }
+/* La franja junta el nombre del grupo, cuántos son y su menú. */
+.cabeza-grupo { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-standard); padding: 0 var(--space-1) 0 var(--space-4); border-radius: var(--radius-control); background: color-mix(in srgb, var(--text) 5%, transparent); }
 .cabeza-grupo > h2 { margin: 0; font-size: var(--text-body); font-weight: 600; }
+.cabeza-grupo > button { margin-left: auto; }
 .cabeza-grupo > .tnum { color: var(--text-soft); font-size: var(--text-note); }
 @media (prefers-reduced-motion: reduce) { .quien-es > .avatar, .medidor-dias > i > b { transition: none; } }

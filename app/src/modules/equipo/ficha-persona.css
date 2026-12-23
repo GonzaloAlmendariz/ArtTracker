@@ -1,0 +1,76 @@
+/* La ficha de una persona (FichaPersona.jsx). */
+.fic { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-3); min-width: 0; min-height: 0; }
+.fic-caras { position: relative; display: flex; gap: var(--space-1); min-width: 0; padding: var(--space-1); overflow-x: auto; scrollbar-width: none; border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill); background: var(--surface); }
+.fic-caras::-webkit-scrollbar { display: none; }
+.fic-cara { --fila-tinte-fuerza: 14%; display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--space-9); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-control); background: none; color: var(--text-soft); font: inherit; font-size: var(--text-note); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.fic-cara[aria-current] { color: var(--text); font-weight: 600; }
+.fic-cara > .avatar, .fic-cara-todos { flex: none; width: var(--space-7); height: var(--space-7); font-size: var(--text-caption); }
+.fic-cara-todos { display: grid; place-items: center; border-radius: 50%; background: var(--boton-tono); color: var(--primary); }
+.fic-cara-todos > svg { width: var(--icon-standard); height: var(--icon-standard); }
+/* La píldora entera se tiñe, en la forma de lo que se toca. */
+.fic-cara, .fic-cara::before { border-radius: var(--radius-pill); }
+.fic-cara[aria-current]::before { clip-path: inset(0 0 0 0 round var(--radius-pill)); }
+.fic-cara:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+.fic-cuerpo { display: grid; align-content: start; gap: var(--space-4); min-width: 0; min-height: 0; padding: 0 var(--space-1) var(--space-6); overflow-y: auto; animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.fic-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5) var(--space-7); padding: var(--space-5); }
+.fic-quien { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
+.fic-quien > .avatar { flex: none; width: calc(var(--space-9) * 2); height: calc(var(--space-9) * 2); font-size: var(--text-display); }
+.fic-quien > div { display: grid; gap: var(--space-1); min-width: 0; }
+.fic-quien h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin: 0; font-size: var(--text-display); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.fic-quien p { margin: 0; color: var(--text-soft); font-size: var(--text-body); }
+.fic-contacto { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-note); }
+.fic-contacto .capsula > span { overflow-wrap: anywhere; }
+
+.fic-cifras { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-5); }
+.fic-cifra { align-content: start; min-width: 5rem; margin: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.fic-cifra > span:first-child:not(.medidor-dias) { display: block; color: var(--text-soft); font-size: var(--text-note); line-height: 1.35; }
+.fic-cifra .medidor-dias { width: 11rem; font-size: var(--text-note); }
+.fic-cifra .medidor-dias strong { font-size: var(--text-title); line-height: 1.3; letter-spacing: -.01em; }
+.fic-cifra-entrega { display: grid; max-width: 15rem; cursor: pointer; }
+.fic-cifra-entrega small { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); line-height: 1.35; }
+.fic-cifra-entrega small > :first-child { flex: none; margin-top: 2px; }
+
+.fic-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); align-items: start; gap: var(--space-4); }
+.fic-principal, .fic-lado { display: grid; gap: var(--space-4); min-width: 0; }
+.fic-bloque { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-5) var(--space-5); }
+.fic-bloque > h2, .fic-titulo { margin: 0; font-size: var(--text-body); font-weight: 600; }
+.fic-nada { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.fic .hoy-lectura { padding: 0; }
+.fic-titulo { padding: 0 var(--space-5) var(--space-4); }
+
+.fic-proyectos { display: grid; gap: var(--space-1); margin: 0 calc(-1 * var(--space-2)); padding: 0; list-style: none; }
+.fic-proyectos button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--row-standard); padding: var(--space-2); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); font-weight: 500; line-height: 1.35; text-align: left; cursor: pointer; }
+.fic-proyectos button > :first-child { flex: none; }
+.fic-proyectos small { display: block; color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
+.fic-pendientes { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
+.fic-pendientes small { display: block; color: var(--text-soft); font-size: var(--text-caption); }
+.fic-pendientes small[data-vencido] { color: var(--warn-fg); font-weight: 500; }
+.fic-datos { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-note); line-height: 1.4; }
+.fic-datos > div { display: grid; gap: 1px; }
+.fic-datos dt { color: var(--text); font-weight: 500; }
+.fic-datos dd { margin: 0; color: var(--text-soft); }
+.fic-estructura dt { color: var(--text-soft); font-weight: 400; }
+.fic-estructura dd { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-1); }
+
+@media (max-width: 1279px) {
+  .fic-columnas { grid-template-columns: minmax(0, 1fr) 17rem; }
+}
+@media (max-width: 1023px) { .fic-hero, .fic-columnas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .fic { grid-template-rows: auto auto; }
+  /* "Todos" se queda a la vista: es la vuelta a la lista. */
+  .fic-todos { position: sticky; left: calc(-1 * var(--space-1)); z-index: 1; padding-inline: var(--space-2); background: var(--surface); }
+  .fic-todos > span:last-child { display: none; }
+  .fic-cuerpo { padding-inline: 0; overflow: visible; }
+  .fic-hero { padding: var(--space-4); }
+  .fic-quien { align-items: flex-start; gap: var(--space-4); }
+  .fic-quien > .avatar { width: calc(var(--space-8) * 1.8); height: calc(var(--space-8) * 1.8); }
+  .fic-quien h2 { font-size: var(--text-title); }
+  .fic-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .fic-cifra { min-width: 0; }
+  .fic-cifra .medidor-dias { width: auto; }
+  .fic-bloque { padding: var(--space-4); }
+  .fic-titulo { padding-inline: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) { .fic-cuerpo { animation: none; } }

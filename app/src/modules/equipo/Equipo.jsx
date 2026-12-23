@@ -13,19 +13,24 @@ import ModosCarga from '../../components/ModosCarga.jsx';
 import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
-  correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
+  contar, correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { actividadesAbiertasDe, resumenCarga } from '../../lib/equipo-semanas.js';
-import { IconAgregar, IconOrganigrama } from '../../lib/icons.js';
+import { IconActual, IconAgregar, IconChat, IconEditar, IconEliminar, IconOrganigrama, IconPendiente } from '../../lib/icons.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
 import * as mut from '../../lib/mutators.js';
 import { construirMatrizResponsabilidades } from '../../lib/responsibility-governance.js';
 import { useStore } from '../../lib/store.jsx';
-import { responsablesActivos } from '../../lib/team-management.js';
+import { referenciasHistoricasResponsable, referenciasOperativasResponsable, responsablesActivos } from '../../lib/team-management.js';
+import { useIrA } from '../../app/ir-a.jsx';
+import { rutaPersona } from '../../lib/que-te-toca.js';
+import { useChat } from '../chat/chat-contexto.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
 import CargaSemana from './CargaSemana.jsx';
 import EstructuraEquipo from './EstructuraEquipo.jsx';
+import FichaPersona from './FichaPersona.jsx';
+import MenuEquipo from './MenuEquipo.jsx';
 import Personas from './Personas.jsx';
 import './piezas-equipo.css';
 import './equipo.css';
@@ -40,7 +45,7 @@ const ALIASES_EQUIPO = {
   gestion: 'integrantes',
 };
 
-export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion }) {
+export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion, personaId = null }) {
   const { data, mutate } = useStore();
   const toast = useToast();
   const [formPersona, setFormPersona] = useState(null);
@@ -53,6 +58,28 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const seccionNormalizada = ALIASES_EQUIPO[equipoSeccion] ?? equipoSeccion;
   const vista = VISTAS_EQUIPO.has(seccionNormalizada) ? seccionNormalizada : 'integrantes';
   const activos = useMemo(() => responsablesActivos(data), [data]);
+  // Con ?persona= se ve su ficha; sin ella, todo el equipo.
+  const ficha = vista === 'integrantes' ? activos.find((persona) => persona.id === personaId) ?? null : null;
+  const irA = useIrA();
+  const canalDeFicha = useChat()?.estado?.personas?.find((x) => x.id === ficha?.id)?.canal;
+  const elegirFicha = (id) => irA(id ? rutaPersona(id) : '/equipo/integrantes', { destacar: false });
+  // Quien tiene trabajo a su nombre no se retira sin reasignarlo antes.
+  const retirar = (persona) => {
+    const operativas = referenciasOperativasResponsable(data, persona.id);
+    if (operativas.total > 0) {
+      const tiene = [
+        operativas.proyectos && contar(operativas.proyectos, 'proyecto', 'proyectos'),
+        operativas.actividades && contar(operativas.actividades, 'actividad', 'actividades'),
+        operativas.agenda && contar(operativas.agenda, 'evento de agenda', 'eventos de agenda'),
+        operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
+        operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
+        operativas.compromisos && contar(operativas.compromisos, 'pendiente', 'pendientes'),
+      ].filter(Boolean).join(', ');
+      toast({ body: `Antes de retirar a ${persona.nombre} hay que reasignar: ${tiene}.`, uniqueID: 'retirar-persona' });
+      return;
+    }
+    setPersonaEliminar({ persona, operativas, historicas: referenciasHistoricasResponsable(data, persona.id) });
+  };
   // «Mi perfil» (F5): se aplica directo y el aviso ofrece deshacer.
   const perfil = useMemo(() => miPerfil(data), [data]);
   const cambiarPerfil = (patch, mensaje) => {
@@ -173,7 +200,21 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 // (18 dic): aquí queda solo el aviso.
                 sinGrupo > 0 && { valor: sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
               ]} />}
-        action={vista === 'integrantes' ? (
+        action={ficha ? (
+          <span className="equipo-acciones-cabecera equipo-acciones-ficha">
+            {canalDeFicha && perfil.yo?.id !== ficha.id && (
+              <button type="button" className="btn-ghost" onClick={() => irA(`/equipo/chat?canal=${encodeURIComponent(canalDeFicha)}`)}><IconChat aria-hidden="true" /> Escribir</button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => abrirEdicion(ficha)}><IconEditar aria-hidden="true" /> Editar</button>
+            <MenuEquipo label={`Más acciones de ${ficha.nombre}`} items={[
+              perfil.yo?.id === ficha.id
+                ? { label: 'No soy yo', icon: <IconPendiente aria-hidden="true" />, onClick: () => elegirYo(null) }
+                : { label: 'Soy yo', icon: <IconActual aria-hidden="true" />, onClick: () => elegirYo(ficha) },
+              { type: 'divider' },
+              { label: 'Retirar del equipo', icon: <IconEliminar aria-hidden="true" />, onClick: () => retirar(ficha) },
+            ]} />
+          </span>
+        ) : vista === 'integrantes' ? (
           <span className="equipo-acciones-cabecera">
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
             <button type="button" className="btn-ghost equipo-boton-estructura" onClick={() => setEstructuraAbierta(true)}
@@ -229,6 +270,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         </ViewGrid>
         ) : vista === 'disponibilidad' ? (
           <AvailabilityPanel data={data} mutate={mutate} responsables={activos} />
+        ) : ficha ? (
+          <FichaPersona data={data} persona={ficha} activos={activos} carga={cargas.get(ficha.id)} perfil={perfil} elegir={elegirFicha} onEditar={abrirEdicion} />
         ) : (
           <Personas
             data={data}
@@ -236,9 +279,6 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             activos={activos}
             retirados={retirados}
             perfil={perfil}
-            onSoyYo={elegirYo}
-            onEditar={abrirEdicion}
-            onRetirar={setPersonaEliminar}
             onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))}
             onMiEquipo={elegirMiEquipo}
             nuevoGrupoRef={nuevoGrupoRef}

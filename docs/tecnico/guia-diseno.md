@@ -375,3 +375,9 @@ diciembre de 2026: se aplanan, y el vidrio queda para lo que flota.
 - Un grupo del menú que no cabe en la barra del iPhone sale en su panel
   (`gruposFueraDeBarra`), nunca solo en el buscador.
 - `EmptyState` pone el icono en `MarcaTono`. La carga dibuja filas, no tarjetas.
+
+### Equipo: las mismas piezas en sus tres vistas
+
+Personas, Carga y Funciones nombran a la gente con `modules/equipo/piezas-equipo.jsx`:
+`QuienEs` (cara, nombre y cargo; tocarla abre su ficha), `MedidorDias` ("2 de 5 días";
+lo que no cabe, en rojo) y `CabezaGrupo`. La ruta de una ficha es `rutaPersona(id)`.

@@ -113,3 +113,21 @@ export function resumenCarga(cargas, abiertas, hoy) {
     vencidas: new Set(abiertas.filter((x) => x.fin < hoy).map((x) => `${x.kind}:${x.a.id}`)).size,
   };
 }
+
+// Lo primero que se quiere saber de alguien (23 dic 2026): su próxima entrega,
+// aunque caiga después de las cuatro semanas que se dibujan.
+export function proximaEntregaDe(data, personaId, hoy) {
+  return proyectosEnMarcha(data).flatMap((p) => lista(p.entregables)
+    .filter((e) => e && !entregableCerrado(e) && responsablesDeEntregable(e).includes(personaId))
+    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: plazoVigente(e)?.fecha, proyecto: p })))
+    .filter((e) => e.fecha && e.fecha >= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'))[0] ?? null;
+}
+
+// Su función en cada proyecto en marcha, solo donde tiene una.
+export function funcionesDePersona(data, personaId) {
+  return proyectosEnMarcha(data).map((proyecto) => ({
+    proyecto,
+    funciones: [...new Set(lista(proyecto.asignaciones).filter((a) => a?.responsableId === personaId).map((a) => a.responsabilidad))],
+  })).filter((f) => f.funciones.length);
+}
