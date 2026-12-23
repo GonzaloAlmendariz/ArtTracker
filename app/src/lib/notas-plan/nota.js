@@ -11,6 +11,7 @@ import { horasEn } from './horas.js';
 import { conLoDeAntes, leerPremisas } from './premisas.js';
 import { loQueSubsana, pasoQueTocaba, pasosDelVerbo, pasosDePendiente, pasosHechos } from './pasos-dichos.js';
 import { crearPlan } from './plan.js';
+import { deSuRespuesta } from './plazo-del-cliente.js';
 import { loRevisaronEllos, revisionesDeOtro, segunQuienRevisa } from './quien-revisa.js';
 import { sinCambiosEn } from './sin-cambios.js';
 import { contextosEn, sinAsteriscos, sinContexto } from '../contexto-de-nota.js';
@@ -143,7 +144,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       lecturas.push({ ...x, pid: g.pid, clave: `${gi}_${n}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?\n]\s*$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
       n += 1;
     };
-    const premisas = leerPremisas(sinHoras, { lector, plan, equipo: plan.personas.map((p) => p.n), hoy: taller.hoy, dif: taller.dif });
+    const premisas = leerPremisas(sinHoras, { lector, plan, equipo: plan.personas.map((p) => p.n), hoy: taller.hoy, dif: taller.dif, mas: taller.mas });
     const enSuLugar = (x) => ({ ...x, ini: g.i + x.ini, fin: g.i + x.fin, v: { ...x.v, i: g.i + x.v.i }, ...(x.fuera ? { fuera: x.fuera.map((c) => ({ ...c, i: g.i + c.i })) } : {}) });
     const suyo = premisas.lecturas.map(enSuLugar);
     // Lo que se espera no es la actividad que lo espera: "no entrega los cruces".
@@ -194,7 +195,8 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     // "La revisión de la propuesta" puede ser la del cliente y no la de quien escribe.
     const revisiones = revisionesDeOtro(texto.slice(0, g.i) + sinHoras, { capsulas: deAqui, plan, fijas });
     for (const { c, madre, suya, duda } of revisiones) c.v = duda || !suya ? madre : suya.id;
-    const suyas = segunQuienRevisa(lecturas.splice(primera).map((x, _, todas) => (x.op.o === 'dec' ? decisionEntera(x, todas, texto) : x)), revisiones, { plan, hoy: taller.hoy, dif: taller.dif });
+    const suyas = segunQuienRevisa(lecturas.splice(primera).map((x, _, todas) => (x.op.o === 'dec' ? decisionEntera(x, todas, texto) : x)), revisiones, { plan, hoy: taller.hoy, dif: taller.dif })
+      .map((x) => (x.entera ? x : deSuRespuesta(x, { texto: texto.slice(0, g.i) + sinHoras, capsulas: deAqui, plan, equipo: plan.personas.map((p) => p.n) }))).filter(Boolean);
     const conHora = (x, _, lista) => { const h = horas.find((y) => y.i >= x.ini && y.i < x.fin && !lista.some((z) => z !== x && z.ini > x.ini && z.ini <= y.i)); return h ? ponHora(x, h.v, plan) : x; };
     lecturas.push(...conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, revisiones, capsulas: deAqui, arma: (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length }) }).map(conHora));
   });

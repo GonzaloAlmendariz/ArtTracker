@@ -9,6 +9,7 @@ import { cadaUnaConSuFecha, PARECE_CADA_FECHA } from './cada-fecha.js';
 import { acuerdoDeDia, encargo, PARECE_ENCARGO, seQueda, soloPregunta } from './encargos.js';
 import { DL, NN } from './fechas-dichas.js';
 import { con, dist, nor } from './palabras.js';
+import { PARECE_PLAZO, plazoDelCliente } from './plazo-del-cliente.js';
 import { PARECE_RECLAMO, trasEnviar } from './tras-enviar.js';
 import { formas } from './verbos.js';
 
@@ -231,11 +232,11 @@ function deSuTiempo([a, b], { z, piezas, equipo }) {
 }
 
 // Lo leído, con posiciones en el texto recibido, y el texto que falta leer.
-export function leerPremisas(texto, { lector, plan, equipo, hoy, dif }) {
+export function leerPremisas(texto, { lector, plan, equipo, hoy, dif, mas }) {
   const z = nor(texto);
   DE_VARIAS.lastIndex = 0;
-  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !PARECE_ARREGLO.test(z) && !PARECE_RECLAMO.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
-  const ctx = { z, texto, plan, lector, equipo, hoy, dif, piezas: lector.piezas(plan, texto, plan) };
+  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !PARECE_ARREGLO.test(z) && !PARECE_RECLAMO.test(z) && !SU_TIEMPO.test(z) && !PARECE_PLAZO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
+  const ctx = { z, texto, plan, lector, equipo, hoy, dif, mas, piezas: lector.piezas(plan, texto, plan) };
   const lecturas = [];
   let resto = texto;
   const tapar = (i, j) => { resto = resto.slice(0, i) + resto.slice(i, j).replace(/[^\n]/g, ' ') + resto.slice(j); };
@@ -253,7 +254,7 @@ export function leerPremisas(texto, { lector, plan, equipo, hoy, dif }) {
     if (vuelve) { lecturas.push(...vuelve.lecturas); vuelve.tramos.forEach((t) => tapar(...t)); }
     reclamo = vuelve ? { ...vuelve.reclamo, quedan: vuelve.reclamo.quedan ?? 2 } : reclamo?.quedan > 1 ? { ...reclamo, quedan: reclamo.quedan - 1 } : null;
     if (vuelve) { anteriores.push(oracion); continue; }
-    const entera = enEspera(oracion, ctx, anteriores) ?? dependeDeEso(oracion, ctx) ?? encargo(oracion, ctx, anterior) ?? arreglo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
+    const entera = plazoDelCliente(oracion, ctx, anteriores) ?? enEspera(oracion, ctx, anteriores) ?? dependeDeEso(oracion, ctx) ?? encargo(oracion, ctx, anterior) ?? arreglo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
     anteriores.push(oracion);
     if (entera) { lecturas.push(...entera.lecturas); entera.tramos.forEach((t) => tapar(...t)); continue; }
     const pregunta = soloPregunta(oracion, ctx);

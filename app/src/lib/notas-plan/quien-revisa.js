@@ -46,6 +46,17 @@ function deQuien(z, c, { capsulas, plan }) {
   return ['duda'];
 }
 
+// "La revisión de la propuesta", y el equipo no la revisa en el plan: es la del cliente.
+function soloDeEllos(c, t, z, plan) {
+  if (z.slice(c.i, c.i + c.l) !== 'revision') return null;
+  const cual = z.slice(c.i + c.l).match(/^\s+del?\s+(?:(?:el|la|los|las)\s+)?([a-zñ]{4,})(?:\s+del?\s+(?:(?:el|la|los|las)\s+)?([a-zñ]{4,}))?/);
+  const madres = cual ? plan.t.filter((x) => !x.madre && [cual[1], cual[2]].every((w) => !w || nor(x.n).split(/[^a-zñ]+/).includes(w))) : [];
+  const [madre] = madres;
+  if (madres.length !== 1 || madre.id === t.madre || plan.t.some((x) => x.madre === madre.id && REVISION.test(nor(x.n)) && !deEllos(nor(x.n), plan))) return null;
+  const suya = suRevision(plan, madre.id);
+  return suya && { madre: madre.id, suya, sola: true };
+}
+
 // Las revisiones nombradas en la nota que no son la de quien escribe, o que no se
 // sabe de quién son: [{ c, leida, madre, suya, quien, duda }].
 export function revisionesDeOtro(texto, { capsulas, plan, fijas }) {
@@ -55,8 +66,10 @@ export function revisionesDeOtro(texto, { capsulas, plan, fijas }) {
     if (!t?.madre || !REVISION.test(nor(t.n)) || deEllos(nor(t.n), plan) || !/\brevision/.test(z.slice(c.i, c.i + c.l))) return [];
     // Elegida a mano, no hay duda.
     if (fijas.some((p) => c.i < p.i + p.l && p.i < c.i + c.l)) return [];
-    const suya = suRevision(plan, t.id);
     let [de, quien] = deQuien(z, c, { capsulas, plan });
+    const otra = de === 'nuestra' ? null : soloDeEllos(c, t, z, plan);
+    if (otra) return [{ c, leida: t.id, ...otra, quien, duda: false }];
+    const suya = suRevision(plan, t.id);
     // Con una de las dos ya hecha, se habla de la que falta.
     if (de === 'duda') de = !suya || suya.hecho ? 'nuestra' : t.hecho ? 'suya' : 'duda';
     return de === 'nuestra' ? [] : [{ c, leida: t.id, madre: t.madre, suya, quien, duda: de === 'duda' }];
@@ -69,7 +82,7 @@ const CAMBIA_EL_PLAN = /^(?:fin|ini|mover|hecho|cambia|abierta|quiza)$/;
 export function segunQuienRevisa(lecturas, revisiones, { plan, hoy, dif }) {
   if (!revisiones.length) return lecturas;
   return lecturas.map((x) => {
-    const r = revisiones.findLast((y) => y.leida === x.op.t && y.c.i < x.fin);
+    const r = revisiones.findLast((y) => (y.leida === x.op.t || (y.sola && y.madre === x.op.t)) && y.c.i < x.fin);
     if (!r || x.op.o === 'resp') return x;
     if (!CAMBIA_EL_PLAN.test(x.op.o)) return { ...x, op: { ...x.op, t: r.duda || !r.suya ? r.madre : r.suya.id } };
     // "La revisión de la propuesta terminó el 22", y ese día acaba la del cliente:

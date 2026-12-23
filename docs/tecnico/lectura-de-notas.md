@@ -47,7 +47,13 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
 - **Quién revisa** (`notas-plan/quien-revisa.js`): una propuesta que va al cliente la
   revisa el equipo antes de enviarla y después el cliente, que en el plan son sus
   comentarios. "La oficina la revisó" termina el paso de ellos y nunca el del equipo;
-  "la revisión de la propuesta pasa al 13" pregunta cuál de las dos.
+  "la revisión de la propuesta pasa al 13" pregunta cuál de las dos. Si el equipo
+  no tiene esa revisión en el plan, es la del cliente.
+- **El plazo del cliente** (`notas-plan/plazo-del-cliente.js`): "yo les mando la
+  propuesta el 12 y ellos tienen hasta el viernes 15 para darme sus comentarios" son
+  dos pasos: el envío, de quien escribe, y los comentarios, del cliente. Ese plazo
+  nunca mueve el envío ni la actividad entera; "tienen tres días para responder" se
+  cuenta desde el envío. Si el plan no tiene ese paso, se espera su respuesta.
 - **Lo que hay que cambiar** (`notas-plan/arreglos.js`): "le gustó, salvo los colores.
   Bruno los cambia y me los pasa el 19" es el pendiente "Cambiar los colores".
 - **Volvió con un problema** (`notas-plan/tras-enviar.js`): "Rosa encontró un error en el
