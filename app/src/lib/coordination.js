@@ -3,7 +3,7 @@
 // confirmada, historial de etapas); nunca fabrica historia ni estima fechas.
 import { moduloActivo } from './modulos.js';
 import {
-  ETAPAS_ESTUDIO, diffDays, hoyISO, lunesDe, rangoMicro,
+  ETAPAS_ESTUDIO, diffDays, fechaDeEntrega, hoyISO, lunesDe, rangoMicro,
   responsablesDeActividad, responsablesMedibles,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
@@ -275,7 +275,7 @@ export function cicloRevisionEntregables(data, hoy = hoyISO()) {
           id: entregable.id,
           nombre: entregable.nombre,
           proyectoId: proyecto.id,
-          fecha: entregable.fecha,
+          fecha: fechaDeEntrega(entregable),
           responsableId: entregable.responsableId ?? null,
           // null = el entregable ya figura en revisión pero sin transición
           // registrada (dato importado); no se inventa una fecha de entrada.

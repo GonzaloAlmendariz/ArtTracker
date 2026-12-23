@@ -11,7 +11,7 @@
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
-  addDays, diffDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo,
+  addDays, diffDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
   proyectoFinalizado, responsablesDeActividad, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
@@ -60,7 +60,7 @@ export function moverDiasHabiles(iso, dias, feriados = null) {
 
 // Desde cuándo el dueño espera tenerlo para revisar.
 export const fechaRevision = (entregable, feriados = null) =>
-  moverDiasHabiles(entregable?.fecha, -anticipacionDe(entregable), feriados);
+  moverDiasHabiles(fechaDeEntrega(entregable), -anticipacionDe(entregable), feriados);
 
 // Ventanas de revisión de las entregas al cliente: desde que empieza la
 // revisión de coordinación hasta la entrega. El cronograma las dibuja bajo el
@@ -314,7 +314,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
   // y luego lo que llegó antes. Lo que no tiene fecha va al final, y sube al
   // cumplir tres días hábiles de espera.
   const turno = (i) => {
-    const fecha = i.entregable.porDefinir ? null : i.entregable.fecha;
+    const fecha = fechaDeEntrega(i.entregable);
     if (fecha) return fecha;
     const llego = i.enviadoEn ? diaDeTrabajo(i.enviadoEn) : null;
     return llego && moverDiasHabiles(llego, 3, feriados) <= hoy ? hoy : '9999';
@@ -324,7 +324,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
     || (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
   grupos.esperando.sort(porEnvio);
   grupos.revisando.sort(porEnvio);
-  grupos.por_enviar.sort((a, b) => String(a.entregable.fecha ?? '9999').localeCompare(String(b.entregable.fecha ?? '9999')));
+  grupos.por_enviar.sort((a, b) => (fechaDeEntrega(a.entregable) ?? '9999').localeCompare(fechaDeEntrega(b.entregable) ?? '9999'));
   const porPlazo = (a, b) => (a.ciclo.plazo ?? '').localeCompare(b.ciclo.plazo ?? '');
   grupos.vencidas.sort(porPlazo);
   grupos.corrigiendo.sort(porPlazo);
@@ -415,7 +415,8 @@ export function textoDeProducto(entregable, hoy, { delEquipo = false } = {}) {
   if (ciclo.fase === 'listo') return delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión';
   if (ciclo.fase === 'revision') return delEquipo ? 'En revisión de coordinación' : 'En tu revisión';
   if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
-  return entregable.fecha ? `Entrega ${diaEnFrase(entregable.fecha, hoy)}` : 'Sin fecha de entrega';
+  const fecha = fechaDeEntrega(entregable);
+  return fecha ? `Entrega ${diaEnFrase(fecha, hoy)}` : 'Fecha por definir';
 }
 
 // Los productos abiertos de una tarea del cierre («macro:id» o «micro:id»).
@@ -427,7 +428,7 @@ export function productosDeTarea(data, clave, hoy) {
   if (!proyecto) return [];
   return (kind === 'macro' ? entregablesDeMacro(proyecto, id) : entregablesDeMicro(proyecto, id))
     .filter((e) => !entregableCerrado(e))
-    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', fase: cicloDe(e).fase, texto: textoDeProducto(e, hoy) }));
+    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: fechaDeEntrega(e) ?? '', fase: cicloDe(e).fase, texto: textoDeProducto(e, hoy) }));
 }
 
 // Lo que una persona entrega en los próximos días y aún no está entre sus
@@ -442,7 +443,7 @@ export function proximasEntregas(data, responsableId, hoy, { dias = 7, excluir =
   for (const proyecto of lista(data?.proyectos)) {
     if (!proyectoOperativo(proyecto) || proyectoEnPausa(proyecto)) continue;
     for (const e of lista(proyecto.entregables)) {
-      if (entregableCerrado(e) || !ISO.test(e.fecha ?? '') || e.fecha <= hoy || e.fecha > limite) continue;
+      if (entregableCerrado(e) || !ISO.test(fechaDeEntrega(e) ?? '') || e.fecha <= hoy || e.fecha > limite) continue;
       const clave = e.microId ? `micro:${e.microId}` : e.macroId ? `macro:${e.macroId}` : null;
       if (clave && excluir.has(clave)) continue;
       const actividad = clave ? actividades.get(clave) : null;

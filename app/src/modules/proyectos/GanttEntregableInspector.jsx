@@ -11,7 +11,7 @@ import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
-  ESTADO_ENTREGABLE_LABEL, entregableCerrado, feriadosSet, fmtLargo, responsablesDeEntregable,
+  ESTADO_ENTREGABLE_LABEL, entregableCerrado, fechaDeEntrega, feriadosSet, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
 import {
   avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
@@ -62,7 +62,7 @@ export default function GanttEntregableInspector({
         </span>
       </span>}
       title={entregable.nombre}
-      lead={entregable.fecha ? <p className={`gantt-inspector-fecha${vencido ? ' is-vencida' : ''}`}>
+      lead={fechaDeEntrega(entregable) ? <p className={`gantt-inspector-fecha${vencido ? ' is-vencida' : ''}`}>
         <IconCalendario aria-hidden="true" />
         <span>
           <strong className="tnum">Entrega: {rangoLegible(entregable.fecha, entregable.fecha, hoy).toLocaleLowerCase('es')}</strong>
@@ -80,12 +80,12 @@ export default function GanttEntregableInspector({
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
 
       <dl className="gantt-inspector-details">
-        {(!entregable.fecha || revisionDesde) && (
+        {(!fechaDeEntrega(entregable) || revisionDesde) && (
           <div>
             <dt><IconHora aria-hidden="true" />Entrega</dt>
             <dd>
               {/* La fecha va en la cabecera; aquí, la revisión en curso. */}
-              {!entregable.fecha && <strong>Sin fecha</strong>}
+              {!fechaDeEntrega(entregable) && <strong>Por definir</strong>}
               {revisionDesde && <strong>{delEquipo ? 'En revisión de coordinación' : 'Tu revisión'} desde el {fmtLargo(revisionDesde)}</strong>}
             </dd>
           </div>

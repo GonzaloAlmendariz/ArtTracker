@@ -2,7 +2,7 @@
 // una agenda. Cada semana dice qué fase corre, qué empieza, qué se revisa y
 // qué se entrega, con quién lo hace. Es la lectura del teléfono; en pantallas
 // grandes se elige junto al Gantt. Sin React: se prueba con node --test.
-import { esEvento, lunesDe, rangoMicro } from './domain.js';
+import { esEvento, fechaDeEntrega, lunesDe, rangoMicro } from './domain.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const sumarDias = (iso, n) => {
@@ -61,7 +61,7 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
     if (fuera(mi)) continue;
     hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, kind: 'micro', id: mi.id, nombre: mi.nombre, responsableId: mi.responsableId, estado: mi.estado, fase: -1 });
   }
-  for (const e of entregables.filter((x) => !x.macroId && !x.microId && x.fecha)) {
+  for (const e of entregables.filter((x) => !x.macroId && !x.microId && fechaDeEntrega(x))) {
     if (ocultarHechas && ['entregado', 'aprobado'].includes(e.estado)) continue;
     // Los filtros (responsable, fuera de fecha) valen también para lo suelto.
     if (!filtro({ ...e, fecha: e.fecha, dias: 1, fin: e.fecha })) continue;

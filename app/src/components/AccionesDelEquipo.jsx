@@ -19,7 +19,7 @@ import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
 import SubirArchivos from './SubirArchivos.jsx';
 import { useStoreOpcional } from '../lib/store.jsx';
-import { entregableCerrado, fmtLargo } from '../lib/domain.js';
+import { entregableCerrado, fechaDeEntrega, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
 import { pedidoALaVista } from '../lib/pedidos-de-plazo.js';
@@ -166,7 +166,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         </p>
       )}
 
-      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={entregable.fecha} hoy={hoy} />}
+      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={fechaDeEntrega(entregable)} hoy={hoy} />}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -250,7 +250,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {abierto === 'plazo' && (
         <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado === 'plazo'}
-          pieza={{ tipo: 'entregable', id: entregable.id, fecha: entregable.fecha ?? null }}
+          pieza={{ tipo: 'entregable', id: entregable.id, fecha: fechaDeEntrega(entregable) }}
           onEnviar={pedirPlazo} onCancelar={() => setAbierto(null)} />
       )}
 

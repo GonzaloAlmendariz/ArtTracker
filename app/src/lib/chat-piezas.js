@@ -7,7 +7,7 @@
 // Sin React.
 import { sugerenciasDeFecha } from './fechas-naturales.js';
 import { normalizar } from './piezas-de-corrido.js';
-import { fmtCorto } from './domain.js';
+import { fechaDeEntrega, fmtCorto } from './domain.js';
 
 export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
 const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta|estado|nota|archivo):([^)\n]*)\)/g;
@@ -166,7 +166,7 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
       .slice(0, MAX_OPCIONES)
       .map(({ p, e }) => ({
         ...entregableComoOpcion(p, e),
-        detalle: [e.fecha ? `Vence el ${fmtCorto(e.fecha)}` : null, p.nombre].filter(Boolean).join(', '),
+        detalle: [fechaDeEntrega(e) ? `Vence el ${fmtCorto(e.fecha)}` : null, p.nombre].filter(Boolean).join(', '),
         grupo: fechasDichas.size === 1 && fechasDichas.has(e.fecha) ? `Vencen el ${fmtCorto(e.fecha)}` : 'De las personas nombradas',
       }));
     const yaPuestos = new Set(encajan.map((o) => o.valor));

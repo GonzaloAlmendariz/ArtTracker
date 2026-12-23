@@ -2327,7 +2327,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     // En revisión no se aprueba de un clic: se abre para dar el visto bueno o
     // devolverlo con observaciones.
     const porRevisar = entregable.estado === 'en_revision';
-    const estadoTexto = cicloDe(entregable).fase === 'comentarios' ? 'En corrección' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
+    const estadoTexto = cicloDe(entregable).fase === 'comentarios' ? 'En subsanación' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
     return (
       <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
         <button type="button" className="acts-result-open"

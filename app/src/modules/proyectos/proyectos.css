@@ -2132,9 +2132,13 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-.entregables-inspector-cabeza { display: grid; gap: var(--space-1); min-width: 0; }
+/* En columna y no en grilla: Safari medía mal un nombre de varios renglones
+   y la fecha quedaba encima. */
+.entregables-inspector-cabeza { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .entregables-inspector-datos { display: flex; flex-wrap: wrap; margin: 0; }
-.entregables-inspector-datos > * + *::before { content: ','; margin-inline-end: var(--space-1); }
+.entregables-inspector-datos { column-gap: var(--space-1); }
+/* La coma cierra el dato anterior: al partirse, ningún renglón empieza con ella. */
+.entregables-inspector-datos > *:not(:last-child)::after { content: ','; }
 .entregables-inspector-quien { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; }
 .entregables-inspector-quien > span:last-child { display: grid; min-width: 0; color: var(--text); font-size: var(--text-note); font-weight: 500; overflow-wrap: anywhere; }
 .entregables-inspector-quien small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }

@@ -42,7 +42,7 @@ function entregasDe(data, proyecto, { antes, dif, abiertas }) {
     const macro = macroDe(e);
     return {
       id: e.id, nombre: e.nombre, fecha: e.fecha, quienes: responsablesDeEntregable(e), alCliente: e.clase === 'cliente',
-      fase: { listo: 'En revisión', revision: 'En revisión', comentarios: 'Con comentarios', visto_bueno: 'Aprobado' }[fase] ?? null,
+      fase: { listo: 'En revisión', revision: 'En revisión', comentarios: 'En subsanación', visto_bueno: 'Con visto bueno' }[fase] ?? null,
       corrida: corridaDe(e.microId ? claveActividadCronograma('micro', e.microId) : claveActividadCronograma('macro', e.macroId), e.fecha),
       dependeDe: dependeDe(macro, e.fecha),
     };

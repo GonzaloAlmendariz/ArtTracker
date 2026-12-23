@@ -30,7 +30,7 @@ function TablaOculta({ titulo, columnas, filas }) {
 export const TRAMOS_CAMINO = Object.freeze({
   elaboracion: 'En elaboración',
   revision: 'En revisión',
-  correccion: 'En corrección',
+  correccion: 'En subsanación',
   visto_bueno: 'Con visto bueno',
 });
 

@@ -28,6 +28,7 @@ import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
+  fechaDeEntrega,
   feriadosSet,
   fmtLargo,
   fmtSegunAnio,
@@ -44,6 +45,7 @@ import {
   IconEliminar,
   IconEntregable,
   IconInsumos,
+  IconSiguiente,
 } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { entregablesPorPlan } from '../../lib/entregables-plan.js';
@@ -76,12 +78,15 @@ function textoCiclo(ciclo, delEquipo = false) {
     listo: `${delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión'}${version}`,
     revision: `${delEquipo ? 'En revisión de coordinación' : 'En tu revisión'}${version}`,
     // La fecha no se parte («19» / «dic 2026» quedaban en renglones distintos).
-    comentarios: `En corrección${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo).replace(/ /g, '\u00a0')}` : ''}`,
+    comentarios: `En subsanación${ciclo.plazo ? `, hasta el ${fmtSegunAnio(ciclo.plazo, hoyISO()).replace(/ /g, '\u00a0')}` : ''}`,
     visto_bueno: `Con visto bueno${version}`,
     entregado: `Entregado${version}`,
     elaboracion: null,
   }[ciclo.fase];
 }
+
+// Espera a coordinación: ya se entregó y falta revisarlo.
+const porRevisar = (entregable) => ['listo', 'revision'].includes(cicloDe(entregable).fase);
 
 // Carpetas del mapa de Drive para elegir dónde va el entregable (tanda 6).
 // Sin mapa configurado, las nueve primeras con su número.
@@ -200,7 +205,11 @@ export default function EntregablesLane({
   }, [entregableId]);
   const porOmision = entregablesOrdenados.find((item) => FASES_CON_PANEL.has(cicloDe(item).fase))
     ?? siguienteEntregable ?? entregablesOrdenados[0] ?? null;
-  const seleccionadoId = proyecto.entregables.some((item) => item.id === elegidoId) ? elegidoId : porOmision?.id ?? null;
+  // El que se abrió solo se queda: tras el visto bueno se ve lo que sigue en
+  // él, sin saltar al próximo por revisar.
+  const abiertoSolo = useRef(null);
+  if (!proyecto.entregables.some((item) => item.id === abiertoSolo.current)) abiertoSolo.current = porOmision?.id ?? null;
+  const seleccionadoId = proyecto.entregables.some((item) => item.id === elegidoId) ? elegidoId : abiertoSolo.current;
   const inspectorRef = useRef(null);
   useRelevo(inspectorRef, seleccionadoId);
   const formularioCreacionRef = useFormularioVisible(creandoEntregable);
@@ -275,7 +284,7 @@ export default function EntregablesLane({
   const renderInspector = (entregable) => {
     const { temporal, estado, indiceActual, ciclo, revisionDesde } = vistaDe(entregable);
     const aCargo = responsablesDeEntregable(entregable).map((id) => personaDe(id)).filter(Boolean);
-    const nuevaFecha = !entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== entregable.fecha ? temporal.plazo.fecha : null;
+    const nuevaFecha = !entregableCerrado(entregable) && temporal.plazo && temporal.plazo.fecha !== fechaDeEntrega(entregable) ? temporal.plazo.fecha : null;
     const avances = avancesDe(proyecto, entregable.id);
     const avanceDe = entregable.avanceDe ? proyecto.entregables.find((item) => item.id === entregable.avanceDe) : null;
     const conPanel = revision && !soloLectura && !delEquipo && FASES_CON_PANEL.has(ciclo.fase);
@@ -285,6 +294,8 @@ export default function EntregablesLane({
     const yaArriba = Boolean(unica) && !unica.archivo && !soloLectura && !delEquipo && Boolean(revision)
       && ((conPanel && ciclo.fase !== 'comentarios') || (['visto_bueno', 'entregado'].includes(ciclo.fase) && unica.adjuntos?.length > 0));
     // Con varias, la que se revisa ya está arriba: abajo van solo las anteriores.
+    const siguePorRevisar = revision && !soloLectura && !delEquipo && !porRevisar(entregable)
+      ? entregablesOrdenados.find((item) => item.id !== entregable.id && porRevisar(item)) ?? null : null;
     const enRevisionArriba = conPanel && ciclo.fase !== 'comentarios' && entregable.rondas?.length > 1 && !entregable.rondas.at(-1).archivo;
     return (
       <aside ref={inspectorRef} id="entregables-inspector" className="entregables-inspector" aria-label={`Detalle de ${entregable.nombre}`}>
@@ -299,7 +310,9 @@ export default function EntregablesLane({
             </span>
           )}
           <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
-            <time dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
+            {fechaDeEntrega(entregable)
+              ? <time dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
+              : <span>Fecha por definir</span>}
             {/* Con una nueva fecha de corrección, cuánto falta va con esa fecha. */}
             {temporal.texto && !nuevaFecha && <span>{temporal.texto.charAt(0).toLowerCase() + temporal.texto.slice(1)}</span>}
             <span>{claseDe(entregable) === 'cliente' ? 'al cliente' : 'interno'}</span>
@@ -362,7 +375,7 @@ export default function EntregablesLane({
         {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
             para «Lo entregué otro día» o mover la fecha. No mientras se revisa
             o se corrige (21 dic): ahí toca el visto bueno, no la entrega. */}
-        {!soloLectura && !entregableCerrado(entregable) && !FASES_CON_PANEL.has(ciclo.fase) && (() => {
+        {!soloLectura && !entregableCerrado(entregable) && !FASES_CON_PANEL.has(ciclo.fase) && fechaDeEntrega(entregable) && entregable.fecha <= hoyCierre && (() => {
           const item = {
             clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
             lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
@@ -469,6 +482,12 @@ export default function EntregablesLane({
           </details>
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
         </div>
+      )}
+      {siguePorRevisar && (
+        <button type="button" className="entregables-inspector-sigue" onClick={() => seleccionar(siguePorRevisar.id)}>
+          <span><small>Siguiente por revisar</small><strong>{siguePorRevisar.nombre}</strong></span>
+          <IconSiguiente aria-hidden="true" />
+        </button>
       )}
       </aside>
     );
@@ -820,7 +839,9 @@ export default function EntregablesLane({
                                     cuánto falta. Desde cuándo se revisa va en el detalle. */}
                                 <span>
                                   <span className="entregable-cuando">
-                                    <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
+                                    {fechaDeEntrega(entregable)
+                                      ? <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
+                                      : <span>Por definir</span>}
                                     {claseDe(entregable) === 'cliente' && <small className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</small>}
                                     {/* Con cronograma oficial, lo interno se dice. */}
                                     {marcarInternos && !esOficial(entregable) && <small className="entregable-clase" data-clase="interna">Interno</small>}

@@ -8,7 +8,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import {
-  hoyISO, lunesDe, matrizCarga,
+  fechaDeEntrega, hoyISO, lunesDe, matrizCarga,
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
@@ -167,7 +167,7 @@ export default function Puerto({
     ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
-      .filter((e) => !entregableCerrado(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
+      .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
     const semana = lunesDe(hoy);
     const carga = matrizCarga(data, [semana]).get(semana);
     const sobrecargados = [...(carga?.entries() ?? [])]
