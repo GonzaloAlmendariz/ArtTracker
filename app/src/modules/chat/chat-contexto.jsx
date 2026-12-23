@@ -71,6 +71,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   const [mensajes, setMensajes] = useState({ canal: null, lista: [], hayMas: false });
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState(null);
+  const [avisoBien, setAvisoBien] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!chat || !canal) return;
@@ -119,12 +120,14 @@ export function useConversacion(canal, { visible = true } = {}) {
         : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) {
+      setAvisoBien(false);
       setAviso(r.error);
       if (local) setMensajes((previo) => ({ ...previo, lista: quitarMensaje(previo.lista, local.id) }));
       return false;
     }
-    // El recordatorio quedó, pero algún correo no salió: se dice a quién.
+    // El recordatorio quedó: a qué hora sale su correo, o a quién no le salió.
     setAviso(r.avisoCorreo ?? null);
+    setAvisoBien(Boolean(r.correoEnHora));
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [r.mensaje], { deId: local?.id }) } : previo));
     if (!local) alEnviar?.();
     void ctx?.cargarEstado();
@@ -132,7 +135,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const responderEstado = async (preguntaId, opcion, nota) => {
     const r = await chat.responderEstado(canal, preguntaId, opcion, nota);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     void ctx?.cargarEstado();
@@ -140,14 +143,14 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const confirmar = async (mensajeId) => {
     const r = await chat.confirmar(mensajeId);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
   const guardarObservacion = async (mensajeId) => {
     const r = await chat.observacion(canal, mensajeId);
-    if (!r.ok) { setAviso(r.error); return false; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
     setAviso(null);
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
@@ -171,7 +174,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   };
   const borrar = async (id) => {
     const r = await chat.borrar(id);
-    if (!r.ok) { setAviso(r.error); return; }
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return; }
     setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) }));
   };
   const masAntiguos = async () => {
@@ -185,6 +188,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
   };
 }
