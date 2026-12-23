@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { addDays, fmtCorto } from '../../lib/domain.js';
-import { PASO_MINUTOS, aPaso, diasEntre, franjaEstirada, franjaMovida, horaDeMinutos } from '../../lib/calendario-mover.js';
+import { PASO_MINUTOS, aPaso, diasEntre, franjaEstirada, franjaMovida, horaDeMinutos, sePuedeMoverDeHora } from '../../lib/calendario-mover.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { CambioDeDias } from '../../components/Piezas.jsx';
 
@@ -76,6 +76,8 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }
       if (!zona || !lienzo.contains(zona)) return null;
       const dias = diasEntre(fecha, zona.dataset.fecha);
       if (columna && tieneHoras(zona)) {
+        // Una macro con hora cambia de día y conserva su hora.
+        if (!sePuedeMoverDeHora(evento)) return { dias, franja: null, fecha: zona.dataset.fecha, caja: cajaEnColumna(zona, evento) };
         const franja = franjaMovida(evento, minutosDe(evento.horaInicio) + minutoEnColumna(zona, y) - minuto);
         return { dias, franja, fecha: zona.dataset.fecha, caja: cajaEnColumna(zona, franja) };
       }
