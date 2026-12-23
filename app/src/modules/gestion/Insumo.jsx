@@ -35,7 +35,7 @@ function AgregarPunto({ nombre, alAgregar }) {
   return (
     <form className="ins-nuevo" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) { alAgregar(texto); setTexto(''); } else cerrar(); }}>
       {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-      <input autoFocus type="text" value={texto} maxLength={240} enterKeyHint="done" aria-label={`Punto de ${nombre}`} placeholder="Qué hay que conversar"
+      <input autoFocus type="text" value={texto} maxLength={240} enterKeyHint="done" aria-label={`Punto de ${nombre}`} placeholder="Tema por conversar"
         onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }} onBlur={() => { if (!texto.trim()) setTexto(null); }} />
       <button type="submit" className="btn-ghost" disabled={!texto.trim()} onMouseDown={(e) => e.preventDefault()}>Agregar</button>
     </form>

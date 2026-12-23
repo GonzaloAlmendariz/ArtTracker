@@ -35,7 +35,7 @@ export const GRUPOS_ATAJOS = Object.freeze([
     atajos: [
       { teclas: ['@'], que: 'Nombrar a una persona' },
       { teclas: ['$'], que: 'Poner una fecha o un plazo' },
-      { teclas: ['/'], que: 'Elegir el tipo de línea o una acción (Decisión, Estado…)' },
+      { teclas: ['/'], que: 'Elegir el tipo de línea o una acción (por ejemplo, Decisión o Estado)' },
       { teclas: ['#'], que: 'Nombrar una macro, micro o entregable del plan' },
     ],
   },

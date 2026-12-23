@@ -116,7 +116,7 @@ export default function SelectorDeObjeto({
           aria-activedescendant={activoId ? opcionId(activoId) : undefined}
           aria-autocomplete="list"
           aria-label="Buscar proyecto por código, nombre o cliente"
-          placeholder="Buscar proyecto…"
+          placeholder="Buscar proyecto"
           value={consulta}
           onChange={(event) => setConsulta(event.target.value)}
           onKeyDown={alTeclear}

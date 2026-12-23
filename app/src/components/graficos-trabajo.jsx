@@ -50,7 +50,7 @@ export function CaminoEntregable({ camino, nombre, className = '' }) {
   const verTextoHoy = camino.hoy && camino.hoy !== camino.hasta && camino.hoy !== camino.desde && versionesVisibles.every((v) => Math.abs(v.en - enHoy) > 8);
   const diaDelEje = (fecha) => (fecha === camino.hoy ? 'Hoy' : fmtCorto(fecha));
   const usados = Object.keys(TRAMOS_CAMINO).filter((tipo) => camino.dias[tipo] > 0);
-  const resumen = `${nombre ? `${nombre}: ` : ''}${usados.map((tipo) => `${TRAMOS_CAMINO[tipo].toLowerCase()} ${dias(camino.dias[tipo])}`).join(', ')}; ${contar(camino.versiones, 'versión', 'versiones')}.`;
+  const resumen = `${nombre ? `${nombre}: ` : ''}${usados.map((tipo) => `${TRAMOS_CAMINO[tipo].toLowerCase()} ${dias(camino.dias[tipo])}`).join(', ')}. ${contar(camino.versiones, 'versión', 'versiones')}.`;
   return (
     <figure className={`camino ${className}`.trim()}>
       <figcaption className="micro-label">Tiempo en cada etapa</figcaption>
@@ -103,12 +103,12 @@ const SERIES_RITMO = Object.freeze([
 ]);
 
 // ritmo: ritmoSemanal(data, personaId, hoy)
-export function RitmoSemanal({ ritmo, titulo = 'Tu ritmo semanal', quien = null, className = '' }) {
+export function RitmoSemanal({ ritmo, titulo = 'Versiones y actividades por semana', quien = null, className = '' }) {
   if (!ritmo) return null;
   const alto = Math.max(1, ritmo.mejor);
   const anteriores = ritmo.semanas.length - 1;
   return (
-    <section className={`ritmo ${className}`.trim()} aria-label={quien ? `Ritmo semanal de ${quien}` : titulo}>
+    <section className={`ritmo ${className}`.trim()} aria-label={quien ? `Versiones y actividades por semana de ${quien}` : titulo}>
       <h3 className="micro-label">{titulo}</h3>
       {ritmo.total === 0 && <p className="ritmo-frase">Sin versiones enviadas ni actividades hechas en estas semanas</p>}
       {ritmo.total > 0 && (
@@ -134,7 +134,7 @@ export function RitmoSemanal({ ritmo, titulo = 'Tu ritmo semanal', quien = null,
             {SERIES_RITMO.map((serie) => <li key={serie.id}><i data-serie={serie.id} />{serie.nombre}</li>)}
           </ul>
           <TablaOculta
-            titulo={quien ? `Ritmo semanal de ${quien}` : titulo}
+            titulo={quien ? `Versiones y actividades por semana de ${quien}` : titulo}
             columnas={['Semana', ...SERIES_RITMO.map((s) => s.nombre)]}
             filas={ritmo.semanas.map((s) => [`Semana del ${fmtCorto(s.lunes)}`, s.versiones, s.actividades])}
           />

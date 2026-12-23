@@ -14,9 +14,9 @@ import { REPORT_VISUAL_TOKENS } from './report-visual-kit.js';
 import { proyectoOperativo } from './project-lifecycle.js';
 
 const NIVELES = {
-  resumen: { etiqueta: 'Proyectos', detalle: 'Una lectura consolidada por proyecto' },
+  resumen: { etiqueta: 'Proyectos', detalle: 'Resumen por proyecto' },
   etapas: { etiqueta: 'Fases', detalle: 'Proyectos y fases de trabajo' },
-  detalle: { etiqueta: 'Macros y micros', detalle: 'Plan operativo con responsables y fechas' },
+  detalle: { etiqueta: 'Macros y micros', detalle: 'Plan de trabajo con responsables y fechas' },
 };
 
 const escapar = (valor) => String(valor ?? '')
@@ -110,9 +110,9 @@ function etiquetaRiesgo(actividad, hoy) {
     return { tono: 'warn', orden: 2, etiqueta: 'Margen ajustado', detalle: `${margen} ${margen === 1 ? 'día disponible' : 'días disponibles'}` };
   }
   if (actividad.lectura?.conflicto) {
-    return { tono: 'warn', orden: 3, etiqueta: 'Secuencia por revisar', detalle: 'La dependencia necesita validación' };
+    return { tono: 'warn', orden: 3, etiqueta: 'Secuencia por revisar', detalle: 'La dependencia está por confirmar' };
   }
-  return { tono: 'ok', orden: 9, etiqueta: 'En control', detalle: 'Sin señal crítica de plazo' };
+  return { tono: 'ok', orden: 9, etiqueta: 'En control', detalle: 'Sin alertas de plazo' };
 }
 
 function filaProyecto(item, horizonte) {
@@ -124,7 +124,7 @@ function filaProyecto(item, horizonte) {
     <td><strong>${texto(item.proyecto.codigo, 'S/C')}</strong><span>${texto(item.proyecto.nombre, 'Proyecto sin nombre')}</span><small>${texto(item.proyecto.cliente, 'Cliente por definir')}</small></td>
     <td><strong>${item.avance}%</strong><div class="progress"><i style="width:${item.avance}%"></i></div><small>${item.pendientes} pendientes, ${item.atrasadas} fuera de fecha</small></td>
     <td><strong>${texto(fechaLegible(item.proyecto.deadline))}</strong><small class="${atraso ? 'danger-text' : ''}">${atraso ? 'Fecha final comprometida' : 'Fecha final vigente'}</small></td>
-    <td><div class="timeline">${barra ? `<span class="bar ${atraso ? 'danger' : ''}" style="left:${barra.izquierda}%;width:${barra.ancho}%"></span>` : ''}${fechaFinalVisible ? `<i class="deadline" style="left:${posicion(item.proyecto.deadline, horizonte).toFixed(2)}%"></i>` : ''}</div><small>${barra ? `${texto(fechaLegible(item.rango.inicio))} — ${texto(fechaLegible(item.rango.fin))}` : 'Sin actividad dentro de la ventana'}</small></td>
+    <td><div class="timeline">${barra ? `<span class="bar ${atraso ? 'danger' : ''}" style="left:${barra.izquierda}%;width:${barra.ancho}%"></span>` : ''}${fechaFinalVisible ? `<i class="deadline" style="left:${posicion(item.proyecto.deadline, horizonte).toFixed(2)}%"></i>` : ''}</div><small>${barra ? `Del ${texto(fechaLegible(item.rango.inicio))} al ${texto(fechaLegible(item.rango.fin))}` : 'Sin actividad dentro de la ventana'}</small></td>
   </tr>`;
 }
 
@@ -153,7 +153,7 @@ function filasFases(items) {
       const alertas = actividades.filter((actividad) => etiquetaRiesgo(actividad, item.hoy).orden < 3).length;
       return `<tr>
         <td><strong>${texto(item.proyecto.codigo)}</strong><span>${texto(item.proyecto.nombre)}</span></td>
-        <td><strong>${texto(fase?.nombre, 'Sin fase asignada')}</strong><small>${texto(fechaLegible(rango.inicio))} — ${texto(fechaLegible(rango.fin))}</small></td>
+        <td><strong>${texto(fase?.nombre, 'Sin fase asignada')}</strong><small>Del ${texto(fechaLegible(rango.inicio))} al ${texto(fechaLegible(rango.fin))}</small></td>
         <td><strong>${actividades.length}</strong><small>${actividades.length === 1 ? 'macro o micro' : 'macros y micros'}</small></td>
         <td><strong>${avance}%</strong><div class="progress"><i style="width:${avance}%"></i></div></td>
         <td><span class="status ${alertas ? 'warn' : 'ok'}">${alertas ? `${alertas} por atender` : 'En control'}</span></td>
@@ -188,7 +188,7 @@ function filasRiesgos(items, hoy) {
     .sort((a, b) => a.riesgo.orden - b.riesgo.orden
       || String(a.actividad.finReal ?? '').localeCompare(String(b.actividad.finReal ?? '')))
     .slice(0, 10);
-  if (!riesgos.length) return '<div class="empty">No se identificaron macros ni micros que exijan una decisión inmediata de plazo.</div>';
+  if (!riesgos.length) return '<div class="empty">Sin alertas de plazo.</div>';
   return `<div class="risk-grid">${riesgos.map(({ item, actividad, riesgo }) => `<article class="risk-card ${riesgo.tono}">
     <header><span>${texto(item.proyecto.codigo)}</span><b>${texto(riesgo.etiqueta)}</b></header>
     <h3>${texto(actividad.nombre, 'Macro o micro sin nombre')}</h3>
@@ -280,10 +280,10 @@ export function generarCronogramaEjecutivo(data, {
     NIVELES[nivelNormalizado].etiqueta,
     nombreResponsable,
     soloFueraDeFecha ? 'solo macros y micros fuera de fecha' : 'todas las fechas',
-    incluirHechas ? 'incluye macros y micros hechos' : 'oculta macros y micros hechos',
+    incluirHechas ? 'incluye macros y micros hechas' : 'oculta macros y micros hechas',
     ventanaActiva
-      ? `ventana ${fechaLegible(periodoInicio)} — ${fechaLegible(periodoFin)}`
-      : 'horizonte completo',
+      ? `del ${fechaLegible(periodoInicio)} al ${fechaLegible(periodoFin)}`
+      : 'todo el periodo',
   ].join(', ');
 
   return `<!doctype html>
@@ -292,7 +292,7 @@ export function generarCronogramaEjecutivo(data, {
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cronograma ejecutivo - ArtTracker</title>
+  <title>Cronograma de proyectos - ArtTracker</title>
   <style>
     :root{${REPORT_VISUAL_TOKENS}--ink:var(--r-ink);--muted:var(--r-muted);--line:var(--r-line);--paper:var(--r-paper);--wash:var(--r-wash);--brand:var(--r-brand);--brand2:var(--r-brand-bright);--warn:var(--r-warn);--danger:var(--r-danger);--ok:var(--r-ok)}*{box-sizing:border-box}body{margin:0;background:var(--r-canvas);color:var(--ink);font:var(--r-text-micro)/1.4 var(--r-font-ui)}main{width:var(--r-page-landscape-width);min-height:var(--r-page-landscape-height);margin:0 auto;background:var(--paper);padding:var(--r-page-padding-schedule)}.eyebrow,.section-kicker{color:var(--brand);font-size:var(--r-text-micro);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.masthead{display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:var(--r-print-gap-lg)}.brand{display:flex;gap:var(--r-space-2);align-items:center}.mark{display:grid;place-items:center;width:var(--r-mark-size);height:var(--r-mark-size);border-radius:var(--r-radius-small);background:var(--brand);color: var(--r-paper);font-size:var(--r-text-title);font-weight:800}.brand h1{font-size:var(--r-text-title);line-height:1;margin:2px 0 var(--r-space-1)}.brand p,.metadata p{margin:0;color:var(--muted)}.metadata{text-align:right;max-width:var(--r-metadata-width-schedule)}.metadata strong{display:block;font-size:var(--r-text-micro)}.hero{display:grid;grid-template-columns:1.65fr repeat(5,1fr);gap:var(--r-space-1);margin:var(--r-print-gap-lg) 0}.hero-intro,.metric{border:1px solid var(--line);border-radius:var(--r-radius-small);padding:var(--r-space-2);background:var(--wash)}.hero-intro{background:var(--ink);color: var(--r-paper)}.hero-intro h2{margin:var(--r-space-1) 0 2px;font-size:var(--r-text-section)}.hero-intro p{margin:0;color:var(--r-on-dark-muted)}.metric span{display:block;color:var(--muted);font-size:var(--r-text-micro);font-weight:800;text-transform:uppercase}.metric strong{display:block;margin-top:var(--r-space-1);font-size:var(--r-text-title);line-height:1}.metric small{display:block;margin-top:var(--r-space-1);color:var(--muted);font-size:var(--r-text-micro)}section{margin-top:var(--r-print-gap-lg)}section>header{display:flex;justify-content:space-between;align-items:end;margin-bottom:var(--r-section-header-gap)}section h2{font-size:var(--r-text-body);margin:1px 0 0}section>header p{margin:0;color:var(--muted);max-width:var(--r-section-copy-max);text-align:right}table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;color:var(--muted);font-size:var(--r-text-micro);text-transform:uppercase;letter-spacing:.07em;padding:0 var(--r-space-2) var(--r-space-1);border-bottom:1px solid var(--ink)}td{padding:var(--r-space-2) var(--r-space-2);vertical-align:top;border-bottom:1px solid var(--line)}td strong,td span,td small{display:block}td small{margin-top:2px;color:var(--muted);font-size:var(--r-text-micro)}.portfolio-table th:nth-child(1){width:25%}.portfolio-table th:nth-child(2){width:13%}.portfolio-table th:nth-child(3){width:15%}.portfolio-table th:nth-child(4){width:47%}.detail-table th:nth-child(1){width:19%}.detail-table th:nth-child(2){width:29%}.detail-table th:nth-child(3){width:18%}.detail-table th:nth-child(4){width:16%}.progress{height:var(--r-progress-height);margin-top:var(--r-space-1);border-radius:var(--r-radius-small);background:var(--r-line);overflow:hidden}.progress i{display:block;height:100%;background:var(--brand2)}.timeline{position:relative;height:var(--r-timeline-height);margin:1px 0 var(--r-space-1);border-radius:var(--r-radius-small);background:repeating-linear-gradient(90deg,var(--r-chart-grid) 0,var(--r-chart-grid) calc(12.5% - 1px),var(--r-line) calc(12.5% - 1px),var(--r-line) 12.5%)}.timeline .bar{position:absolute;top:var(--r-timeline-bar-offset);height:var(--r-timeline-bar);border-radius:var(--r-radius-small);background:var(--brand2)}.timeline .bar.danger{background:var(--danger)}.timeline .deadline{position:absolute;top:1px;width:2px;height:calc(var(--r-timeline-height) - 2px);background:var(--ink)}.status,.type{display:inline-block;width:max-content;border-radius:var(--r-radius-small);padding:2px var(--r-space-2);background:var(--r-status-bg);color:var(--ink);font-size:var(--r-text-micro);font-weight:800;text-transform:uppercase}.status.danger{background:var(--r-danger-bg);color:var(--danger)}.status.warn{background:var(--r-warning-bg);color:var(--warn)}.status.ok{background:var(--r-success-bg);color:var(--ok)}.type{margin-bottom:var(--r-space-1);background:var(--r-info-bg);color:var(--brand)}.danger-text{color:var(--danger)}.risk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--r-space-1)}.risk-card{border:1px solid var(--line);border-left:var(--r-accent-rail) solid var(--brand2);border-radius:var(--r-radius-small);padding:var(--r-space-2);break-inside:avoid}.risk-card.danger{border-left-color:var(--danger)}.risk-card.warn{border-left-color:var(--warn)}.risk-card header{display:flex;justify-content:space-between;color:var(--muted);font-size:var(--r-text-micro);font-weight:800;text-transform:uppercase}.risk-card.danger header b{color:var(--danger)}.risk-card.warn header b{color:var(--warn)}.risk-card h3{font-size:var(--r-text-micro);margin:var(--r-space-1) 0 2px}.risk-card p{margin:0;color:var(--muted);font-size:var(--r-text-micro)}.risk-card footer{margin-top:var(--r-space-1);font-size:var(--r-text-micro);font-weight:700}.empty{border:1px dashed var(--line);padding:var(--r-space-2);color:var(--muted);text-align:center}.report-footer{display:flex;justify-content:space-between;gap:var(--r-space-3);border-top:1px solid var(--line);margin-top:var(--r-print-gap-md);padding-top:var(--r-print-gap-xs);color:var(--muted);font-size:var(--r-text-micro)}.report-footer strong{color:var(--ink)}@page{size:A4 landscape;margin:0}@media print{body{background: var(--r-paper)}main{margin:0}section{break-inside:auto}.hero,.risk-card,tr{break-inside:avoid}}
     section>header{break-after:avoid-page}
@@ -301,40 +301,40 @@ export function generarCronogramaEjecutivo(data, {
 <body>
 <main>
   <header class="masthead">
-    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker: dirección de estudios</span><h1>Cronograma ejecutivo</h1><p>Secuencia, responsables y riesgo de plazo en una sola lectura.</p></div></div>
+    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker: dirección de estudios</span><h1>Cronograma de proyectos</h1><p>Fechas, responsables y alertas de plazo</p></div></div>
     <div class="metadata"><strong>${texto(fechaLegible(hoy))}</strong><p>${texto(alcance)}</p><p>Generado ${texto(fechaGeneracion)}</p></div>
   </header>
 
   <div class="hero">
-    <div class="hero-intro"><span class="eyebrow">Lectura inmediata</span><h2>${atrasadas ? `${atrasadas} macros/micros fuera de fecha` : 'Plan sin vencimientos pendientes'}</h2><p>${criticas ? `${criticas} macros/micros no tienen margen antes de la fecha final.` : 'No se identificaron macros ni micros sin margen en el alcance visible.'}</p></div>
+    <div class="hero-intro"><span class="eyebrow">Resumen</span><h2>${atrasadas ? `${atrasadas} ${atrasadas === 1 ? 'actividad' : 'actividades'} fuera de fecha` : 'Plan sin vencimientos pendientes'}</h2><p>${criticas ? `${criticas} ${criticas === 1 ? 'actividad no tiene' : 'actividades no tienen'} margen antes de la fecha final.` : 'Sin actividades en el límite de la fecha final.'}</p></div>
     <div class="metric"><span>Proyectos</span><strong>${items.length}</strong><small>${texto(NIVELES[nivelNormalizado].detalle)}</small></div>
-    <div class="metric"><span>Pendientes</span><strong>${pendientes}</strong><small>${actividades.length} macros/micros visibles</small></div>
+    <div class="metric"><span>Pendientes</span><strong>${pendientes}</strong><small>de ${actividades.length} macros y micros</small></div>
     <div class="metric"><span>Fuera de fecha</span><strong>${atrasadas}</strong><small>requieren reprogramación o cierre</small></div>
     <div class="metric"><span>Sin margen</span><strong>${criticas}</strong><small>riesgo sobre la fecha final</small></div>
     <div class="metric"><span>Avance</span><strong>${avance}%</strong><small>${dependencias} ${dependencias === 1 ? 'dependencia visible' : 'dependencias visibles'}</small></div>
   </div>
 
   <section>
-    <header><div><span class="section-kicker">01. Horizonte</span><h2>Proyectos y fechas finales</h2></div><p>${ventanaActiva ? 'Ventana visible: ' : ''}${texto(fechaLegible(horizonte.inicio))} — ${texto(fechaLegible(horizonte.fin))}</p></header>
-    ${items.length ? `<table class="portfolio-table"><thead><tr><th>Proyecto</th><th>Avance</th><th>Fecha final</th><th>Horizonte relativo</th></tr></thead><tbody>${items.map((item) => filaProyecto(item, horizonte)).join('')}</tbody></table>` : '<div class="empty">No hay proyectos que coincidan con el alcance exportado.</div>'}
+    <header><div><span class="section-kicker">01. Fechas</span><h2>Proyectos y fechas finales</h2></div><p>${ventanaActiva ? 'Periodo visible: del ' : 'Del '}${texto(fechaLegible(horizonte.inicio))} al ${texto(fechaLegible(horizonte.fin))}</p></header>
+    ${items.length ? `<table class="portfolio-table"><thead><tr><th>Proyecto</th><th>Avance</th><th>Fecha final</th><th>Periodo</th></tr></thead><tbody>${items.map((item) => filaProyecto(item, horizonte)).join('')}</tbody></table>` : '<div class="empty">Sin proyectos con los filtros aplicados.</div>'}
   </section>
 
   ${nivelNormalizado === 'etapas' ? `<section>
-    <header><div><span class="section-kicker">02. Estructura</span><h2>Fases de trabajo</h2></div><p>Las cantidades reflejan los filtros activos al exportar.</p></header>
-    <table class="detail-table"><thead><tr><th>Proyecto</th><th>Fase</th><th>Contenido</th><th>Avance</th><th>Plazo</th></tr></thead><tbody>${filasFases(items) || '<tr><td colspan="5">No hay fases que coincidan con el foco visible.</td></tr>'}</tbody></table>
+    <header><div><span class="section-kicker">02. Estructura</span><h2>Fases de trabajo</h2></div><p>Cantidades según los filtros aplicados al exportar.</p></header>
+    <table class="detail-table"><thead><tr><th>Proyecto</th><th>Fase</th><th>Contenido</th><th>Avance</th><th>Plazo</th></tr></thead><tbody>${filasFases(items) || '<tr><td colspan="5">Sin fases con los filtros aplicados.</td></tr>'}</tbody></table>
   </section>` : ''}
 
   ${nivelNormalizado === 'detalle' ? `<section>
-    <header><div><span class="section-kicker">02. Ejecución</span><h2>Macros, micros y responsables</h2></div><p>Estado operativo al momento de la exportación.</p></header>
-    <table class="detail-table"><thead><tr><th>Proyecto y fase</th><th>Macro o micro</th><th>Responsable</th><th>Fechas</th><th>Riesgo de plazo</th></tr></thead><tbody>${filasActividades(items) || '<tr><td colspan="5">No hay macros ni micros que coincidan con el foco visible.</td></tr>'}</tbody></table>
+    <header><div><span class="section-kicker">02. Ejecución</span><h2>Macros, micros y responsables</h2></div><p>Estado al momento de la exportación.</p></header>
+    <table class="detail-table"><thead><tr><th>Proyecto y fase</th><th>Macro o micro</th><th>Responsable</th><th>Fechas</th><th>Riesgo de plazo</th></tr></thead><tbody>${filasActividades(items) || '<tr><td colspan="5">Sin macros ni micros con los filtros aplicados.</td></tr>'}</tbody></table>
   </section>` : ''}
 
   <section>
-    <header><div><span class="section-kicker">${nivelNormalizado === 'resumen' ? '02' : '03'}. Atención</span><h2>Prioridades de plazo</h2></div><p>Vencimientos, macros o micros sin margen y secuencias que requieren validación.</p></header>
+    <header><div><span class="section-kicker">${nivelNormalizado === 'resumen' ? '02' : '03'}. Atención</span><h2>Prioridades de plazo</h2></div><p>Vencimientos, macros o micros sin margen y dependencias por confirmar.</p></header>
     ${filasRiesgos(items, hoy)}
   </section>
 
-  <footer class="report-footer"><span><strong>Criterio visible</strong>: ${texto(criterio)}</span><span>Fuente: estado operativo persistido en ArtTracker. Documento ejecutivo, no reemplaza la ficha del proyecto.</span></footer>
+  <footer class="report-footer"><span><strong>Filtros</strong>: ${texto(criterio)}</span><span>Fuente: datos guardados en ArtTracker.</span></footer>
 </main>
 </body>
 </html>`;

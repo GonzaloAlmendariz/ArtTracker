@@ -76,7 +76,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
       <div className="astryx-dialog-cuerpo leccion-form">
         <ViewSwitch
           className="leccion-form-tipo"
-          label="La lección es sobre algo que"
+          label="Tipo de lección"
           value={form.tipo}
           onChange={(tipo) => cambiar({ tipo })}
           options={TIPOS_LECCION.map((id) => ({ id, label: TIPO_LECCION_LABEL[id] }))}
@@ -96,11 +96,11 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
           </div>
           <AppDateField label="Fecha" value={form.fecha} onChange={(fecha) => cambiar({ fecha: fecha ?? hoyISO() })} />
         </div>
-        <TextArea label="Qué pasó" rows={3} maxLength={deMas.quepaso ? undefined : tope(form.quepaso)} status={deMas.quepaso} value={form.quepaso}
+        <TextArea label="Situación" rows={3} maxLength={deMas.quepaso ? undefined : tope(form.quepaso)} status={deMas.quepaso} value={form.quepaso}
           placeholder="El hecho, en una o dos frases"
           onChange={(quepaso) => cambiar({ quepaso })} />
         <TextArea label={APRENDIZAJE_LABEL[form.tipo]} rows={3} maxLength={deMas.aprendizaje ? undefined : tope(form.aprendizaje)} status={deMas.aprendizaje} value={form.aprendizaje}
-          placeholder={form.tipo === 'repetir' ? 'Qué conviene hacer igual en el próximo proyecto' : 'Qué cambiaremos la próxima vez'}
+          placeholder={form.tipo === 'repetir' ? 'Práctica para el próximo proyecto' : 'Cambio para el próximo proyecto'}
           onChange={(aprendizaje) => cambiar({ aprendizaje })} />
         <div className="dialog-actions">
           <AvisoFaltante id="faltante-leccion" accion={leccion ? 'guardar' : 'registrarla'} faltantes={faltantes} />
@@ -119,7 +119,7 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
 function Leccion({ leccion, proyecto, autor, acciones, recientes }) {
   const Icono = ICONO_TIPO[leccion.tipo];
   const textos = [
-    leccion.quepaso && ['Qué pasó', leccion.quepaso],
+    leccion.quepaso && ['Situación', leccion.quepaso],
     leccion.aprendizaje && [APRENDIZAJE_LABEL[leccion.tipo], leccion.aprendizaje],
   ].filter(Boolean);
   return (
@@ -185,7 +185,7 @@ export default function LeccionesAprendidas({ data, mutate, modos, proyectoId, a
           <div className="lecciones">
             <div className="nt-filtros">
               {tipos.length > 1 && (
-                <div className="filter-chips" role="group" aria-label="Qué lecciones ver">
+                <div className="filter-chips" role="group" aria-label="Filtrar lecciones">
                   {['todos', ...tipos].map((t) => <button key={t} type="button" className="filter-chip" aria-pressed={tipo === t} onClick={() => cambiar('tipo', t === 'todos' ? null : t)}>{TIPO_LECCION_LABEL[t] ?? 'Todas'}</button>)}
                 </div>
               )}

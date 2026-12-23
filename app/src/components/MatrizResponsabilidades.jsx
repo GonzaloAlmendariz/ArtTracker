@@ -97,7 +97,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
                 {matriz.proyectos.map((proyecto) => {
                   const celda = fila.celdas.get(proyecto.id);
                   return <td key={proyecto.id}>
-                    {celda ? <button type="button" data-tipo={celda.tipo} onClick={() => abrirProyecto(proyecto.id)} aria-label={`Abrir ${proyecto.nombre}; ${fila.nombre}: ${celda.tipo === 'historica' ? 'participó sin función asignada' : celda.funciones.map((funcion) => RESPONSABILIDAD_LABEL[funcion] ?? funcion).join(', ')}`}>
+                    {celda ? <button type="button" data-tipo={celda.tipo} onClick={() => abrirProyecto(proyecto.id)} aria-label={`Abrir ${proyecto.nombre}. ${fila.nombre}: ${celda.tipo === 'historica' ? 'participó sin función asignada' : celda.funciones.map((funcion) => RESPONSABILIDAD_LABEL[funcion] ?? funcion).join(', ')}`}>
                       {celda.tipo === 'historica' ? <span className="matriz-historica"><IconParticipantes aria-hidden="true" />Histórico</span> : celda.funciones.map((funcion) => <span key={funcion}>{RESPONSABILIDAD_LABEL[funcion] ?? funcion}</span>)}
                       </button> : <span className="matriz-vacia" aria-hidden="true">—</span>}
                   </td>;

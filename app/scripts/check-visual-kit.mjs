@@ -368,7 +368,7 @@ for (const phaseContract of [
 }
 for (const riskMatrixContract of [
   'const ESCALA_RIESGO = [1, 2, 3, 4, 5];',
-  'aria-label="Matriz de riesgo cinco por cinco; filas de probabilidad y columnas de impacto"',
+  'aria-label="Matriz de riesgo de cinco por cinco, con la probabilidad en filas y el impacto en columnas"',
   "if (puntaje >= 15) return 'alto';",
 ]) {
   if (!projectControlSource.includes(riskMatrixContract)) {
@@ -707,8 +707,8 @@ for (const editorContract of [
   "label={creandoEntregable ? 'Descartar' : hayBorradorNuevoEntregable ? 'Continuar entregable' : 'Nuevo entregable'}",
   'endContent={hayBorradorNuevoInsumo ? <Badge variant="neutral" label="Borrador" /> : undefined}',
   'endContent={hayBorradorNuevoEntregable ? <Badge variant="neutral" label="Borrador" /> : undefined}',
-  "aria-label={hayBorradorNuevoInsumo ? 'Continuar creación de insumo; borrador sin guardar' : undefined}",
-  "aria-label={hayBorradorNuevoEntregable ? 'Continuar creación de entregable; borrador sin guardar' : undefined}",
+  "aria-label={hayBorradorNuevoInsumo ? 'Continuar creación de insumo, borrador sin guardar' : undefined}",
+  "aria-label={hayBorradorNuevoEntregable ? 'Continuar creación de entregable, borrador sin guardar' : undefined}",
   "setModoCreacion('insumo');",
   "setModoCreacion('entregable');",
   'const abrirEdicionInsumo = (insumo) => {',
@@ -776,7 +776,7 @@ for (const deliverableCycleContract of [
   "aria-current={esActual ? 'step' : undefined}",
   'aria-disabled={esActual || undefined}',
   'data-recorrido={indice < indiceActual || undefined}',
-  '; requiere confirmación`}',
+  ', requiere confirmación`}',
   'onClick={() => onSolicitarCambioEstado(entregable, paso)}',
   'const solicitarCambioEstado = (entregable, estadoDestino) => {',
   'const confirmarCambioEstado = () => {',

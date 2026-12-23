@@ -133,11 +133,11 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'compromiso vencido' : 'compromisos vencidos'}`;
     agregarFactor(factores, {
       id: 'ejecucion', label: 'Va por detrás del plan',
-      valor: avance.esperado === null ? `${vencimientos} vencidos` : `−${avance.brecha} pp`,
+      valor: avance.esperado === null ? `${vencimientos} vencidos` : `${avance.brecha} puntos bajo lo esperado`,
       penalizacion: Math.max(penalizacionVencimientos, penalizacionBrecha),
       detalle: avance.esperado === null
         ? `${textoVencimientos} permanece${vencimientos === 1 ? '' : 'n'} pendiente${vencimientos === 1 ? '' : 's'} fuera de fecha.`
-        : `Avance ${avance.real}% frente a ${avance.esperado}% esperado; ${textoVencimientos}.`,
+        : `Avance ${avance.real}% frente a ${avance.esperado}% esperado. ${textoVencimientos}.`,
       accion: planRecuperacion('ejecucion').accion,
     });
   }
@@ -167,14 +167,14 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   } : {
     id: 'linea-base', label: 'Fechas atrasadas frente al plan aprobado', valor: lineaBase.maxAtraso,
     penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2 + postergacionFinal * 0.8) : 0,
-    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}; la mayor, ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}.`,
+    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}. Atraso mayor: ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}.`,
     accion: planRecuperacion('linea-base').accion,
   });
 
   agregarFactor(factores, {
     id: 'capacidad', label: 'Sobrecarga del equipo', valor: capacidad.maxExceso,
     penalizacion: Math.min(12, capacidad.maxExceso * 2 + Math.max(0, capacidad.personas - 1)),
-    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'persona tiene' : 'personas tienen'} semanas con más trabajo del que cabe; la mayor, ${capacidad.maxExceso} ${capacidad.maxExceso === 1 ? 'día' : 'días'} de más.`,
+    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'persona tiene' : 'personas tienen'} semanas con sobrecarga. Exceso mayor: ${capacidad.maxExceso} ${capacidad.maxExceso === 1 ? 'día' : 'días'}.`,
     accion: planRecuperacion('capacidad').accion,
   });
 

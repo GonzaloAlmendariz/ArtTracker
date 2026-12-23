@@ -141,7 +141,7 @@ export function frasesDeCambio(version) {
     // Mientras se revisa, lo resuelto aún se está verificando.
     if (version.abierta) {
       frases.push(resueltas
-        ? `Responde a ${cuales} de la versión ${deRonda}; ${contar(resueltas, 'verificada', 'verificadas')}`
+        ? `Responde a ${cuales} de la versión ${deRonda}. Verificadas: ${resueltas}`
         : `Responde a ${cuales} de la versión ${deRonda}, por verificar`);
     } else frases.push(resueltas === total
       ? `Atiende ${cuales} de la versión ${deRonda}`

@@ -114,9 +114,9 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
         <div className="fic-columnas">
           <div className="fic-principal">
             {(linea.filas.length > 0 || linea.despues > 0) && <Bloque titulo="Próximas semanas"><SemanasPersona linea={linea} sombras={sombras} hoy={hoy} navegar={ir} /></Bloque>}
-            {dia.total + dia.avisadas.length === 0 ? <Bloque titulo="Lo que le toca"><p className="fic-nada">Nada pendiente</p></Bloque> : <div className="hoy-lectura"><div className="mi-dia">
-              <ListaMiDia data={data} dia={dia} hoy={hoy} navegar={ir} titulo={`Lo que le toca a ${persona.nombre}`} cuanto="Cuánto le toca"
-                cabeza={<h2 className="fic-titulo">Lo que le toca</h2>} />
+            {dia.total + dia.avisadas.length === 0 ? <Bloque titulo="Pendientes"><p className="fic-nada">Nada pendiente</p></Bloque> : <div className="hoy-lectura"><div className="mi-dia">
+              <ListaMiDia data={data} dia={dia} hoy={hoy} navegar={ir} titulo={`Pendientes de ${persona.nombre}`} cuanto="Cantidad de pendientes"
+                cabeza={<h2 className="fic-titulo">Pendientes</h2>} />
             </div></div>}
           </div>
           <div className="fic-lado">

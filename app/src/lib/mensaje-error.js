@@ -2,7 +2,7 @@
 // (para anotarlo si se repite). Un texto suelto conserva el aviso de siempre:
 // «Algo salió mal» + reintentar + el texto como detalle.
 
-const PASO_GENERICO = 'Vuelve a intentarlo; si se repite, anota este detalle:';
+const PASO_GENERICO = 'Vuelve a intentarlo. Si se repite, anota este detalle:';
 
 function detalleDe(error) {
   if (error == null || error === '') return '';

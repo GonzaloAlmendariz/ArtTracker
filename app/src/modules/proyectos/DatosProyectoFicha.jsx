@@ -169,10 +169,10 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
               foco de seguimiento; el documento es opcional (OS, contrato). */}
           {!frenteBorrador && <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><SelectorFecha id="f-aprobacion" etiqueta="Aprobado el" permiteVaciar valor={borrador.fechaAprobacion || null} onCambio={(v) => setBorrador((actual) => ({ ...actual, fechaAprobacion: v ?? '' }))} /></div>}
-          {!frenteBorrador && <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" maxLength={80} placeholder="Ej.: OS 045-2026, contrato…" value={borrador.aprobacionReferencia} onChange={set('aprobacionReferencia')} /></div>}
+          {!frenteBorrador && <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" maxLength={80} placeholder="Por ejemplo: OS 045-2026" value={borrador.aprobacionReferencia} onChange={set('aprobacionReferencia')} /></div>}
           <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" placeholder="https://drive.google.com/…" value={borrador.driveUrl} onChange={set('driveUrl')} /></div>
           <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" placeholder="https://drive.google.com/…" value={borrador.cronogramaUrl} onChange={set('cronogramaUrl')} /></div>
-          {!frenteBorrador && <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" placeholder="Ej.: orden de servicio, convenio…" value={borrador.gestionProyecto} onChange={set('gestionProyecto')} /></div>}
+          {!frenteBorrador && <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" placeholder="Por ejemplo: orden de servicio o convenio" value={borrador.gestionProyecto} onChange={set('gestionProyecto')} /></div>}
           <div className="field ficha-grid-ancho">
             <AprobacionFinalProyecto
               valor={borrador.aprobacionFinal}

@@ -131,11 +131,11 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader
         title="Estructura del equipo"
-        subtitle={`Quién responde a quién, ${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'}, ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
+        subtitle={`${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'}, ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo estructura-dialogo">
-      <section className="estructura-lienzo" aria-label="Quién responde a quién">
+      <section className="estructura-lienzo" aria-label="Jefaturas">
         <div className="estructura-raiz" {...zona(null)} aria-label="Suelta aquí para que no responda a nadie">
           <p className="estructura-ayuda">Arrastra a una persona sobre otra para que le responda, o un grupo sobre una persona para que el grupo le responda. Suelta en un espacio libre de este recuadro para que no responda a nadie.</p>
           <ul className="estructura-arbol">
@@ -154,9 +154,9 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
           </ul>
         </div>
       </section>
-      <aside className="estructura-panel" aria-label={seleccion ? `Ubicación de ${seleccion.nombre}` : 'A quién responde cada grupo'}>
+      <aside className="estructura-panel" aria-label={seleccion ? `Ubicación de ${seleccion.nombre}` : 'Jefatura de cada grupo'}>
         <span className="micro-label">{seleccion ? 'Ubicación' : 'Grupos'}</span>
-        <h3 className="estructura-panel-titulo">{seleccion ? seleccion.nombre : 'A quién responde cada grupo'}</h3>
+        <h3 className="estructura-panel-titulo">{seleccion ? seleccion.nombre : 'Jefatura de cada grupo'}</h3>
         {seleccion ? (
           <div className="estructura-edicion">
             <p className="estructura-cadena">

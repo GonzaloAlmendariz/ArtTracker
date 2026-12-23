@@ -174,7 +174,7 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
               <label className="field">
                 <span className="sr-only">Traer una lista guardada</span>
                 <select className="input" value="" onChange={(event) => event.target.value && mutate(mut.aplicarPasoTipo({ ...base, pasoTipoId: event.target.value }))}>
-                  <option value="">Traer una lista guardada…</option>
+                  <option value="">Traer una lista guardada</option>
                   {tipos.map((tipo) => <option key={tipo.id} value={tipo.id} disabled={tipo.pasos.length > libres}>{tipo.nombre} ({tipo.pasos.length})</option>)}
                 </select>
               </label>
@@ -328,7 +328,7 @@ export function AprobacionFinalProyecto({ valor, onCambio, personas = [] }) {
     <fieldset className="aprobacion-final-proyecto">
       <legend>Aprobación final</legend>
       <label className="field">
-        <span>Quién la da</span>
+        <span>Responsable de la aprobación</span>
         <select className="select" value={quien} onChange={(event) => {
           const elegido = event.target.value;
           setSinCuenta(elegido === '__sin_cuenta');
@@ -336,7 +336,7 @@ export function AprobacionFinalProyecto({ valor, onCambio, personas = [] }) {
           else if (elegido === '__sin_cuenta') onCambio({ aprobadorNombre: nombre, alcance });
           else onCambio({ aprobadorId: elegido, alcance });
         }}>
-          <option value="">Este proyecto no la lleva</option>
+          <option value="">Sin aprobación final</option>
           {personas.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
           <option value="__sin_cuenta">Alguien sin cuenta en la app</option>
         </select>
@@ -350,7 +350,7 @@ export function AprobacionFinalProyecto({ valor, onCambio, personas = [] }) {
       )}
       {quien && (
         <label className="field">
-          <span>A qué entregables alcanza</span>
+          <span>Entregables que la requieren</span>
           <select className="select" value={alcance} onChange={(event) => onCambio({ ...(valor ?? {}), alcance: event.target.value })}>
             <option value="cliente">Solo los que van al cliente</option>
             <option value="todos">Todos</option>

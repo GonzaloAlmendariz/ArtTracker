@@ -214,7 +214,7 @@ export default function ActivityCompletionControl({
               >
                 <span><IconProyecto aria-hidden="true" /></span>
                 <strong>Cliente</strong>
-                <small>El hito dependía y fue completado por el cliente.</small>
+                <small>Hito completado por el cliente</small>
               </button>
             </fieldset>
 
@@ -222,8 +222,8 @@ export default function ActivityCompletionControl({
               <fieldset className="activity-completion-team">
                 <legend>Responsables que lo realizaron</legend>
                 <p>{actividad?.responsableId
-                  ? 'El responsable asignado se selecciona automáticamente; puedes añadir a otras personas.'
-                  : 'Esta actividad no tiene responsable asignado; selecciona a una o más personas que la realizaron.'}</p>
+                  ? 'El responsable asignado ya está seleccionado. Puedes añadir a otras personas.'
+                  : 'Esta actividad no tiene responsable asignado. Selecciona a una o más personas que la realizaron.'}</p>
                 <div>
                   {responsablesElegibles.map((responsable) => (
                     <label key={responsable.id}>
@@ -233,7 +233,7 @@ export default function ActivityCompletionControl({
                         onChange={() => alternarResponsable(responsable.id)}
                       />
                       <Avatar resp={responsable} title={responsable.nombre} />
-                      <span><strong>{responsable.nombre}</strong><small>{ROL_LABEL[responsable.rol] ?? 'Sin rol definido'}</small></span>
+                      <span><strong>{responsable.nombre}</strong><small>{ROL_LABEL[responsable.rol] ?? 'Sin cargo definido'}</small></span>
                     </label>
                   ))}
                   {responsablesElegibles.length === 0 && (

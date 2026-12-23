@@ -77,7 +77,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
           placement="below"
           hasChevron={false}
           button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
-          items={[{ label: 'La recibí otro día…', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }]}
+          items={[{ label: 'La recibí otro día', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }]}
         />
       </span>
     );
@@ -94,9 +94,9 @@ export function AccionesRapidas({ item, ctl, hoy }) {
         hasChevron={false}
         button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
         items={[
-          ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día…', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
+          ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
           ...(item.avisada ? [{ label: 'Todavía falta', icon: <IconDeshacer aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'devolver' }) }] : []),
-          { label: 'Mover fecha…', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
+          { label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
           ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', icon: <IconNoAplica aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
         ]}
       />
@@ -109,7 +109,7 @@ export function FechaRapida({ item, ctl, hoy }) {
   return (
     <>
       {enFila?.clave === item.clave && (
-        <div className="hoy-rapido-fecha" role="group" aria-label={enFila.modo === 'mover' ? `Mover ${item.titulo}` : `Cuándo se entregó ${item.titulo}`}>
+        <div className="hoy-rapido-fecha" role="group" aria-label={enFila.modo === 'mover' ? `Mover ${item.titulo}` : `Fecha de entrega de ${item.titulo}`}>
           <AppDateField
             label={enFila.modo === 'mover' ? 'Nueva fecha' : item.tipo === 'conformidad' ? 'La recibí el' : 'Se entregó el'}
             value={enFila.fecha}

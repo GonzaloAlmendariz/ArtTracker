@@ -143,7 +143,7 @@ test('rechaza formalizar sin los mínimos o sin un timestamp válido', () => {
   );
   assert.throws(
     () => formalizarCierreProyecto(proyecto(), borrador(), 'fecha-inválida'),
-    /timestamp/i,
+    /fecha y hora del cierre/i,
   );
 });
 

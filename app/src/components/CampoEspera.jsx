@@ -26,7 +26,7 @@ export default function CampoEspera({ espera, onCambio, sugerencias = [] }) {
         <>
           <div className="form-inline is-arriba">
             <div className="campo-espera-quien">
-              <TextInput label="De quién" value={espera.de ?? ''} placeholder="Nombre (institución)"
+              <TextInput label="Persona o institución" value={espera.de ?? ''} placeholder="Nombre (institución)"
                 onChange={(de) => cambiar({ de })} />
               {opciones.length > 0 && (
                 <span className="campo-espera-sugerencias" aria-label="Personas ya usadas en el proyecto">
@@ -41,7 +41,7 @@ export default function CampoEspera({ espera, onCambio, sugerencias = [] }) {
               ayuda="Si no llega, avisa al día siguiente"
               onChange={(hasta) => cambiar({ hasta: hasta ?? undefined })} />
           </div>
-          <TextInput label="Qué se espera" value={espera.que ?? ''} placeholder="La respuesta, aprobación o insumo que falta"
+          <TextInput label="Pendiente de recibir" value={espera.que ?? ''} placeholder="La respuesta, aprobación o insumo que falta"
             onChange={(que) => cambiar({ que })} />
         </>
       )}

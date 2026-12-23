@@ -28,7 +28,7 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
   const datos = [];
   // En una macro o micro, el título es lo que se destraba: lo que se espera va
   // como el primer dato, con su etiqueta (U25b del loop de ingreso).
-  if (!['compromiso', 'insumo'].includes(item.kind) && item.que) datos.push(['Qué se espera', item.que]);
+  if (!['compromiso', 'insumo'].includes(item.kind) && item.que) datos.push(['Pendiente de recibir', item.que]);
   if (grupo === 'llego') {
     datos.push(['Llegó', fechaDato(item.llegoEn, hoy)]);
     if (item.tardo != null) datos.push(['Tardó', item.tardo === 0 ? 'El mismo día' : `${item.tardo} ${item.tardo === 1 ? 'día' : 'días'}`, item.aTiempo ? undefined : 'warn']);

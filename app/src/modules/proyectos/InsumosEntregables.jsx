@@ -372,7 +372,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     // Si el plan no deja mover la actividad (fase, reglas), se dice antes de
     // guardar y no se cambia nada.
     if (moverPadre && moverPadre(data) === data) {
-      const razonVisible = `No se puede mover "${vinculada.nombre}" a esa fecha; revísala en el Cronograma.`;
+      const razonVisible = `No se puede mover "${vinculada.nombre}" a esa fecha. Revísala en el Cronograma.`;
       setAnuncio(razonVisible);
       toast({ body: razonVisible, uniqueID: 'entregable-fecha' });
       return;
@@ -390,7 +390,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision }, { motivo })(moverPadre ? moverPadre(d) : d),
     ));
     setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió "${vinculada.nombre}".` : ''}`);
-    if (moverPadre) toast({ body: `Se movió "${vinculada.nombre}" al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
+    if (moverPadre) toast({ body: `Se movió "${vinculada.nombre}" al ${fmtLargo(fecha)} y el entregable también cambió de fecha.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);
   };
   // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
@@ -592,7 +592,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           )}
           {pideLlegada && (
             <TextArea
-              label={(cambioEstadoDetalle.entregable.rondas ?? []).length ? 'Qué cambió en esta versión' : 'Qué trae esta versión'}
+              label={(cambioEstadoDetalle.entregable.rondas ?? []).length ? 'Cambios de esta versión' : 'Descripción de esta versión'}
               placeholder="Opcional, una idea por línea"
               value={cambiosVersion}
               rows={2}

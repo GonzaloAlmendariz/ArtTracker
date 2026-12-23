@@ -81,7 +81,7 @@ export default class LimiteDeSeccion extends Component {
             Icon={IconAlerta}
             title="Esta sección no se pudo abrir"
             description={deCarga
-              ? 'No llegó a cargarse; quizá hay una versión nueva de ArtTracker. Tus datos no se tocaron. Vuelve a intentar para recargar la página, o elige otra sección.'
+              ? 'No se pudo cargar. Es posible que haya una versión nueva de ArtTracker. Tus datos no se tocaron. Vuelve a intentar para recargar la página, o elige otra sección.'
               : 'Algo falló al mostrarla. Tus datos no se tocaron. Vuelve a intentar o elige otra sección en el menú.'}
             actions={<button type="button" className="btn-cta" onClick={this.reintentar}>Volver a intentar</button>}
           />

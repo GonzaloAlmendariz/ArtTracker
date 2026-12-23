@@ -358,7 +358,7 @@ function buscarBarra(consulta, captura = false, verbos = ACCIONES_POR_DEFECTO, a
   }));
   // Al final de las acciones, la puerta para ajustar la lista (U0).
   if (abrirVerbos && (!aguja || NORMALIZAR('editar verbos').includes(aguja))) {
-    acciones.push({ clase: 'editar-verbos', valor: 'editar-verbos', etiqueta: 'Editar verbos…', detalle: 'Agregar, renombrar o quitar acciones', grupo: 'Acciones', abrir: abrirVerbos });
+    acciones.push({ clase: 'editar-verbos', valor: 'editar-verbos', etiqueta: 'Editar verbos', detalle: 'Agregar, renombrar o quitar acciones', grupo: 'Acciones', abrir: abrirVerbos });
   }
   const tipos = captura
     ? SECCIONES_DE_NOTA.filter((seccion) => coincide(seccion.titulo)).map((seccion) => ({
@@ -480,8 +480,8 @@ function anotarCierre({ editor, range, props }) {
 // desaparece a la primera tecla). Cada pastilla escribe su tecla donde está el
 // cursor y abre el mismo menú que abriría tecleándola.
 const HERRAMIENTAS_DE_ESCRITURA = Object.freeze([
-  { char: '/', Icon: IconTeclaBarra, nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
-  { char: '@', Icon: IconTeclaPersona, nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
+  { char: '/', Icon: IconTeclaBarra, nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes y decisiones' },
+  { char: '@', Icon: IconTeclaPersona, nombre: 'Persona', ayuda: 'Responsable o persona a quien se espera', requiere: 'personas' },
   { char: '$', Icon: IconTeclaFecha, nombre: 'Fecha', ayuda: 'Para cuándo: "$ viernes", "$ 18 dic"' },
   { char: '#', Icon: IconTeclaPlan, nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
 ]);
@@ -497,7 +497,7 @@ export default function EditorRico({
   value = '',
   onChange,
   limite = 3000,
-  placeholder = 'Escribe aquí…',
+  placeholder = 'Escribe aquí',
   etiqueta = 'Editor de texto con formato',
   compacto = false,
   // Toma de notas en vivo (reuniones): sin barra de formato, cada línea es un

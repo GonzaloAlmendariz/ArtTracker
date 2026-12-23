@@ -81,7 +81,7 @@ const VETADAS = [
   { patron: /reasignaci[oó]n segura|trabajo t[aá]ctico|pico previsto|presi[oó]n de capacidad/i, motivo: 'jerga', usar: 'pasar actividades a quien tenga días libres, la semana más cargada' },
   { patron: /capacidad (efectiva|declarada)/i, motivo: 'jerga', usar: 'capacidad' },
   { patron: /trayectoria semanal|resoluci[oó]n diaria|mapa de esfuerzo|serie categ[oó]rica/i, motivo: 'metáfora o jerga', usar: 'Carga por semana, Por día' },
-  { patron: /actividades concurrentes|sin trabajo calendarizado|criterio de medici[oó]n/i, motivo: 'jerga', usar: 'Actividades del día, Cómo se calcula' },
+  { patron: /actividades concurrentes|sin trabajo calendarizado|criterio de medici[oó]n/i, motivo: 'jerga', usar: 'Actividades del día, Método de cálculo' },
   { patron: /c[oó]mo aliviar/i, motivo: 'abstracto', usar: 'Reducir sobrecarga' },
   { patron: /\bTable\b/, motivo: 'anglicismo', usar: 'Tabla' },
   // B6 · Calendario y comités
@@ -89,7 +89,7 @@ const VETADAS = [
   { patron: /\blienzo\b/i, motivo: 'metáfora', usar: 'Calendario' },
   { patron: /\bcola de (conflictos|cruces)\b/i, motivo: 'jerga', usar: 'Cruces de agenda' },
   { patron: /\bocurrencias?\b/i, motivo: 'jerga', usar: 'evento, fecha de la serie' },
-  { patron: /\balcance (actual|del diagn[oó]stico)\b/i, motivo: 'jerga', usar: 'Qué se revisa' },
+  { patron: /\balcance (actual|del diagn[oó]stico)\b/i, motivo: 'jerga', usar: 'Alcance de la revisión' },
   { patron: /\bresumen del [aá]rea\b/i, motivo: 'abstracto', usar: 'Resumen del periodo' },
   { patron: /\bentregables y cierres\b|\bcierre comprometido\b|^Cierre · /i, motivo: 'inconsistente', usar: 'Fecha final' },
   { patron: /\bcompromisos? (del periodo|del mes|este d[ií]a|m[aá]s del|sin t[ií]tulo)\b|\botro compromiso\b/i, motivo: 'compromiso usado para eventos', usar: 'evento' },
@@ -109,7 +109,7 @@ const VETADAS = [
   { patron: /\bcartera activa cubierta\b|\bsin cubrir\b|\bl[ií]nea base de cobertura\b/i, motivo: 'jerga', usar: 'Revisados, No revisados' },
   // B8 · Avisos, confirmaciones y errores
   { patron: /\bborrador por prioridad\b/i, motivo: 'jerga', usar: 'Temas por prioridad' },
-  { patron: /\bresoluci[oó]n (requerida|pendiente)\b/i, motivo: 'abstracto', usar: 'Qué hay que decidir, Decisión pendiente' },
+  { patron: /\bresoluci[oó]n (requerida|pendiente)\b/i, motivo: 'abstracto', usar: 'Decisión pendiente' },
   { patron: /\bdossier\b/i, motivo: 'jerga', usar: 'Informe de la reunión de estatus' },
   { patron: /\bpreimagen\b/i, motivo: 'técnico', usar: 'cronograma anterior' },
   { patron: /\brestauraci[oó]n controlada\b|\bcorte verificado\b/i, motivo: 'jerga', usar: 'Restaurar respaldo, Vuelve al cronograma anterior' },

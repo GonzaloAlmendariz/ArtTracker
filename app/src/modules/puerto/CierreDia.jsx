@@ -190,7 +190,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           ))}
         </ul>
       )}
-      <div className="cierre-tarea-control" role="group" aria-label={`Cómo va ${tarea.titulo} de ${persona.nombre}`}>
+      <div className="cierre-tarea-control" role="group" aria-label={`Estado de ${tarea.titulo}, de ${persona.nombre}`}>
         {/* En espera de alguien de fuera: se pregunta si llegó la respuesta. */}
         {tarea.espera && (
           <button type="button" className="cierre-opcion" data-valor="bien" onClick={() => { onLlego?.(); elegir('bien'); }}>

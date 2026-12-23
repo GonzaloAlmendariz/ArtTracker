@@ -5,7 +5,7 @@ import { avisoDeError, errorConPaso } from './mensaje-error.js';
 test('un texto suelto conserva el aviso genérico con el texto como detalle', () => {
   assert.deepEqual(avisoDeError('EACCES: permission denied'), {
     mensaje: 'Algo salió mal.',
-    paso: 'Vuelve a intentarlo; si se repite, anota este detalle:',
+    paso: 'Vuelve a intentarlo. Si se repite, anota este detalle:',
     detalle: 'EACCES: permission denied',
   });
 });

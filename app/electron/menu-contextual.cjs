@@ -16,7 +16,7 @@ function plantillaMenuContextual(params, acciones) {
     } else {
       plantilla.push({ label: 'Sin sugerencias', enabled: false });
     }
-    plantilla.push({ label: `Agregar «${palabra}» al diccionario`, click: () => acciones.agregarAlDiccionario(palabra) });
+    plantilla.push({ label: `Agregar "${palabra}" al diccionario`, click: () => acciones.agregarAlDiccionario(palabra) });
     plantilla.push({ type: 'separator' });
   }
   const edicion = params?.editFlags ?? {};

@@ -116,7 +116,7 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
                       <IconSecReuniones aria-hidden="true" />Reunión{evento?.fecha ? ` del ${conDia(deIso(evento.fecha))}` : ''}<IconCerrar aria-hidden="true" />
                     </button>
                   ) : filtros.length > 1 && (
-                    <div className="filter-chips" role="group" aria-label="Qué notas ver">
+                    <div className="filter-chips" role="group" aria-label="Filtrar notas">
                       {filtros.map((f) => <button key={f.id} type="button" className="filter-chip" aria-pressed={ver === f.id} onClick={() => cambiar({ ver: f.id === 'todas' ? null : f.id, entrada: null })}>{f.label}</button>)}
                     </div>
                   )}

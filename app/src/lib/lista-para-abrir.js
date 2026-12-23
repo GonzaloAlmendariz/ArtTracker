@@ -47,16 +47,16 @@ export function listaParaAbrir(data, servidor = null) {
       estado: enPrueba.length ? 'listo' : 'falta',
       texto: enPrueba.length
         ? `${enPrueba.length === 1 ? 'Prueba primero 1 persona' : `Prueban primero ${enPrueba.length} personas`}`
-        : 'Quiénes prueban primero',
+        : 'Personas en prueba',
       ayuda: 'Marca abajo a las personas que usan la app primero. Sugerencia: dos personas durante dos semanas.',
       bloquea: false,
     },
     {
       id: 'correos',
       estado: !enPrueba.length ? 'por_confirmar' : sinCorreo.length ? 'falta' : 'listo',
-      texto: 'Cada persona que prueba tiene correo y rol',
+      texto: 'Cada persona en prueba tiene correo y cargo',
       ayuda: sinCorreo.length
-        ? `Falta en: ${sinCorreo.map((r) => r.nombre).join(', ')}. Se completa en Equipo › Personas; el correo es con el que entra a Google.`
+        ? `Falta en: ${sinCorreo.map((r) => r.nombre).join(', ')}. Se completa en Equipo › Personas, con el correo de su cuenta de Google.`
         : 'El correo une la cuenta de Google con su persona del equipo.',
       bloquea: true,
     },

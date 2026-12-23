@@ -229,11 +229,11 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                 </header>
                 <p className="salud-detalle-resumen">{seleccion.resumen}</p>
                 <div className="salud-detalle-factores">
-                  <span className="micro-label">Por qué este puntaje</span>
+                  <span className="micro-label">Factores del puntaje</span>
                   <div className="salud-factores">
                     {seleccion.factores.length ? seleccion.factores.map((factor) => (
                       <span key={factor.id} title={factor.detalle}><b>{factor.label}</b><small className="tnum">−{factor.penalizacion}</small></span>
-                    )) : <span className="is-clean"><b>Sin descuentos materiales</b><small>0</small></span>}
+                    )) : <span className="is-clean"><b>Sin descuentos</b><small>0</small></span>}
                   </div>
                 </div>
                 <div className="salud-accion">
@@ -243,7 +243,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                     {planActivo ? 'Plan activo' : 'Activar plan'}
                   </button>}
                 </div>
-                <p className="salud-confianza">La confianza indica cuántos datos respaldan el puntaje; no lo cambia.</p>
+                <p className="salud-confianza">La confianza indica cuántos datos respaldan el puntaje. No lo modifica.</p>
                 <button className="btn-ghost salud-detalle-abrir" onClick={() => abrirProyecto(seleccion.proyectoId)}>
                   <IconAbrir aria-hidden="true" /> Abrir proyecto
                 </button>
@@ -275,18 +275,18 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
     <section className="panel salud-cartera" aria-labelledby="salud-cartera-titulo">
       <header className={`salud-cartera-header is-${vista} ${ocultarTabs ? 'is-embedded' : ''}`}>
         <div className="salud-cartera-copy">
-          {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Vistas de cartera">
+          {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Vistas de los proyectos">
             <button type="button" role="tab" data-vista="salud" tabIndex={vista === 'salud' ? 0 : -1} aria-selected={vista === 'salud'} className={vista === 'salud' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'salud')} onClick={() => setVistaInterna('salud')}>Salud</button>
             <button type="button" role="tab" data-vista="gobernanza" tabIndex={vista === 'gobernanza' ? 0 : -1} aria-selected={vista === 'gobernanza'} className={vista === 'gobernanza' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'gobernanza')} onClick={() => setVistaInterna('gobernanza')}>Responsabilidades</button>
           </div>}
           {!ocultarTabs && <span className="micro-label">Funciones esenciales</span>}
-          <h2 id="salud-cartera-titulo">Responsabilidades de cartera</h2>
-          {!ocultarTabs && <p>Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.</p>}
+          <h2 id="salud-cartera-titulo">Responsabilidades por proyecto</h2>
+          {!ocultarTabs && <p>Funciones asignadas, participación sin función asignada y funciones faltantes. Las sugerencias vienen del mismo equipo.</p>}
         </div>
         <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
-          <span><small>Explícitos</small><strong className="tnum">{gobernanza.explicitos}</strong></span>
+          <span><small>Con funciones asignadas</small><strong className="tnum">{gobernanza.explicitos}</strong></span>
           <span><small>Completos</small><strong className="tnum">{gobernanza.completos}</strong></span>
-          <span className={gobernanza.conBrechas ? 'is-alerta' : ''}><small>Con brechas</small><strong className="tnum">{gobernanza.conBrechas}</strong></span>
+          <span className={gobernanza.conBrechas ? 'is-alerta' : ''}><small>Con funciones faltantes</small><strong className="tnum">{gobernanza.conBrechas}</strong></span>
           <span><small>Por asignar</small><strong className="tnum">{gobernanza.porFormalizar}</strong></span>
         </div>
       </header>

@@ -57,7 +57,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   return (
     <section className={`project-budget ${sinDatos ? 'is-vacio' : ''}`.trim()} aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí; Todos los proyectos muestra solo los totales'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí. "Todos los proyectos" muestra solo los totales'}</p></span>
         <div className="project-budget-propuesta" role="group" aria-label="Propuesta económica">
           <label>Monto ofertado<input type="number" min="0" step="0.01" inputMode="decimal" disabled={lectura}
             value={propuestaPropia.montoOfertado ?? ''}

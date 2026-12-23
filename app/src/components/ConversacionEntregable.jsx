@@ -85,7 +85,7 @@ export default function ConversacionEntregable({
             value={texto}
             rows={2}
             onChange={setTexto}
-            status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_MENSAJE} caracteres; tiene ${largo}.` } : undefined}
+            status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_MENSAJE} caracteres. Este tiene ${largo}.` } : undefined}
             onKeyDown={(evento) => {
               if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
             }}

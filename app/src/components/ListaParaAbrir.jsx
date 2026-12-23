@@ -63,7 +63,7 @@ export function PersonasEnPrueba({ data, onCambio }) {
   if (!activas.length) return <span className="espacio-vacio">Todavía no hay personas en el equipo.</span>;
   return (
     <CheckboxList
-      label="Quiénes prueban primero"
+      label="Personas en prueba"
       description='Sus medidas se ven con "Ver las medidas de la prueba".'
       density="compact"
       value={espacio.personasPrueba.filter((id) => activas.some((r) => r.id === id))}

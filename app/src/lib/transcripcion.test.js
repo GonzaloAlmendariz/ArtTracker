@@ -92,7 +92,7 @@ test('una fecha relativa que cae sábado o domingo pasa al lunes y lo avisa', ()
   // La línea lo avisa.
   const [linea] = lineasCandidatas('Kamila envía el informe en dos días.', base(), { proyectoIds: ['p-sat'], fechaReunion: '2026-10-02' });
   assert.deepEqual(linea.fechas, ['2026-10-05']);
-  assert.ok(linea.motivos.includes('«en dos días» cae domingo: pasa al lunes 5 oct 2026'), linea.motivos.join(' | '));
+  assert.ok(linea.motivos.includes('"en dos días" cae domingo: pasa al lunes 5 oct 2026'), linea.motivos.join(' | '));
 });
 
 test('no confunde horas, costumbres ni mañanas con fechas', () => {
@@ -336,7 +336,7 @@ test('«yo me encargo» se asigna a quien habla, en tercera persona, y la fecha 
     '- [ ] @[Kamila Ruiz](persona:r-kam) se encarga de actualizar el cuestionario para el viernes @[2 oct 2026](fecha:2026-10-02)',
   );
   assert.ok(c.motivos.some((m) => /Kamila Ruiz en primera persona/.test(m)));
-  assert.ok(c.motivos.some((m) => /«viernes» se leyó como 2 oct 2026/.test(m)));
+  assert.ok(c.motivos.some((m) => /"viernes" se leyó como 2 oct 2026/.test(m)));
   // Otra forma en primera persona: la pieza va al final.
   const [otra] = candidatas('Renzo: Yo lo mando el lunes sin falta.');
   assert.equal(otra.linea, '- [ ] Yo lo mando el lunes @[28 set 2026](fecha:2026-09-28) sin falta @[Renzo](persona:r-ren)');

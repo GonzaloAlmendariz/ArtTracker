@@ -157,7 +157,7 @@ test('el mismo día de la semana que el reporte pide revisar la fecha', () => {
     proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: '2026-10-06', reporte: true,
   });
   assert.deepEqual(linea.fechas, ['2026-10-13']);
-  assert.ok(linea.motivos.some((m) => m.endsWith('si es hoy, revisa la fecha')));
+  assert.ok(linea.motivos.some((m) => m.endsWith('Si es hoy, revisa la fecha')));
 });
 
 // Elegir el proyecto (U39) escribe su nombre exacto como título «### …»: cada

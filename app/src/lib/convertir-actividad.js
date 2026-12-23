@@ -95,7 +95,7 @@ export function destinoMacroAMicro(d, macroId) {
   if (tieneTareasFijas(d, macroId)) return { motivo: 'Tiene tareas que se repiten unidas a ella: primero desúnelas.' };
   const dias = diasDeMicroExacta(macro.inicio, macro.fin);
   if (!dias) return { motivo: 'Empieza o termina en fin de semana: como micro cambiaría sus fechas.' };
-  if (dias > MAX_DIAS_MACRO_A_MICRO) return { motivo: `Dura ${dias} días hábiles; una micro convertida dura ${MAX_DIAS_MACRO_A_MICRO} o menos.` };
+  if (dias > MAX_DIAS_MACRO_A_MICRO) return { motivo: `Dura ${dias} días hábiles. Una micro convertida dura ${MAX_DIAS_MACRO_A_MICRO} o menos.` };
   const contienen = lista(d.macros).filter((m) => m.id !== macroId && m.proyectoId === macro.proyectoId
     && m.inicio <= macro.inicio && macro.fin <= m.fin);
   const padre = contienen.find((m) => m.etapaId === macro.etapaId) ?? contienen[0];

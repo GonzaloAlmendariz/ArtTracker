@@ -30,7 +30,6 @@ for (const file of files.filter((candidate) => candidate.endsWith('.js'))) {
   const source = fs.readFileSync(file, 'utf8');
   if (
     source.includes('Kit visual de ArtTracker')
-    || source.includes('Kit visual…')
     || /["'`]\/kit["'`]/.test(source)
   ) {
     forbiddenContent.push(file);

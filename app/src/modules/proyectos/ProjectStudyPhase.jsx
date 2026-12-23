@@ -97,7 +97,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               </button>
             )}
           </span>
-          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}; ${recorridas} completadas`}>
+          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}, ${recorridas} completadas`}>
             <strong>{String(actualIndex + 1).padStart(2, '0')}</strong>
             <small>de {ETAPAS_ESTUDIO.length} etapas</small>
             <small>{recorridas} {recorridas === 1 ? 'completada' : 'completadas'}</small>
@@ -110,12 +110,12 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
             <strong className="tnum">{diasPermanencia != null ? contar(diasPermanencia, 'día', 'días') : 'Sin registro'}</strong>
             <small>{historial[0]?.fecha
               ? `Desde el ${fmtCorto(historial[0].fecha)}`
-              : 'Sin fecha de ingreso; se registrará en el próximo cambio de etapa'}</small>
+              : 'Sin fecha de ingreso. Se registrará en el próximo cambio de etapa'}</small>
           </span>
           <span className="study-phase-dwell-compare">
             <i className="study-phase-dwell-meter" role="img" aria-label={diasPermanencia != null
               ? `${contar(diasPermanencia, 'día', 'días')} en esta etapa (máximo previsto: ${umbralPermanencia})`
-              : `Sin tiempo registrado; máximo previsto: ${umbralPermanencia} días`}>
+              : `Sin tiempo registrado. Máximo previsto: ${umbralPermanencia} días`}>
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
             </i>
@@ -187,7 +187,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                       <span
                         className="study-phase-marker"
                         draggable={!lectura}
-                        aria-label={`${proyecto.nombre} está en ${ETAPA_ESTUDIO_LABEL[etapa]}${lectura ? '' : '; arrastra para cambiar de etapa'}`}
+                        aria-label={`${proyecto.nombre} está en ${ETAPA_ESTUDIO_LABEL[etapa]}${lectura ? '' : '. Arrastra para cambiar de etapa'}`}
                         onDragStart={!lectura ? (event) => {
                           event.dataTransfer.setData('text/plain', proyecto.id);
                           event.dataTransfer.effectAllowed = 'move';

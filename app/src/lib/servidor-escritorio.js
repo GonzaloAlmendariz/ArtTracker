@@ -27,7 +27,7 @@ export function fetchPorIpc(pedir) {
     const r = await pedir(ruta, { method: opciones.method ?? 'GET', headers: opciones.headers ?? {}, body: opciones.body });
     if (!r || r.error) {
       if (r?.error === 'no_conectado') {
-        return new Response('{"ok":false,"error":"Tu sesión con el servidor venció; vuelve a pegar tu enlace en Ajustes."}', { status: 401, headers: { 'content-type': 'application/json' } });
+        return new Response('{"ok":false,"error":"Tu sesión con el servidor venció. Vuelve a pegar tu enlace en Ajustes."}', { status: 401, headers: { 'content-type': 'application/json' } });
       }
       throw new TypeError(r?.error === 'ruta_no_permitida' ? 'Ruta no permitida.' : 'Failed to fetch');
     }
@@ -124,10 +124,10 @@ export function avisoServidor(estado, ahora = new Date()) {
   if (estado.modo !== 'sin-conexion') return null;
   const titulo = textoSinConexion(estado.sincronizado, ahora);
   const detalles = {
-    sesion: 'Tu sesión con el servidor venció. Pega de nuevo tu enlace personal en Ajustes › Servidor; mientras tanto puedes consultar esta copia.',
-    vacio: 'El servidor no tiene datos. Puedes consultar la copia de esta Mac; para editar, revisa el servidor en Ajustes › Servidor.',
-    error: 'El servidor no respondió bien. Puedes consultar todo; ArtTracker vuelve a intentarlo solo.',
-    red: 'Puedes consultar todo; para editar, espera a que vuelva la conexión. ArtTracker vuelve a intentarlo solo.',
+    sesion: 'Tu sesión con el servidor venció. Pega de nuevo tu enlace personal en Ajustes › Servidor. Mientras tanto se puede consultar esta copia.',
+    vacio: 'El servidor no tiene datos. Se puede consultar la copia de esta Mac. Para editar, revisa el servidor en Ajustes › Servidor.',
+    error: 'El servidor no respondió bien. Se puede consultar todo. ArtTracker vuelve a intentarlo solo.',
+    red: 'Se puede consultar todo. Para editar, espera a que vuelva la conexión. ArtTracker vuelve a intentarlo solo.',
   };
   return { tipo: 'sin-conexion', titulo, detalle: detalles[estado.motivo] ?? detalles.red };
 }

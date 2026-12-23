@@ -196,15 +196,15 @@ export function AppSidebar({
           menuWidth="var(--popover-menu-width)"
           items={[
             ...(import.meta.env.DEV && onKit
-              ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
+              ? [{ label: 'Kit visual', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
             ...(onPersonas ? [{ label: 'Personas del equipo', icon: <IconEquipo aria-hidden="true" />, onClick: onPersonas }] : []),
             ...(onAtajos ? [{ label: 'Atajos de teclado (?)', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
-            { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
+            { label: 'Historial de recuperación', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },
-            { label: 'Importar datos…', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
-            { label: 'Exportar datos…', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
+            { label: 'Importar datos', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
+            { label: 'Exportar datos', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
             ...(import.meta.env.VITE_BACKEND === 'nube'
               ? [{ type: 'divider' }, { label: `Publicado ${__PUBLICACION__.fecha}${__PUBLICACION__.commit ? `, ${__PUBLICACION__.commit}` : ''}`, isDisabled: true }]
               : []),

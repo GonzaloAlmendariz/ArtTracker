@@ -8,7 +8,7 @@ export default function PautaRevision({ puntos, marcados, onChange }) {
   return (
     <CheckboxList
       label="Pauta de revisión"
-      description="Lo que conviene repasar en este tipo de producto. Puedes seguir sin marcarlo todo."
+      description="Se puede continuar sin marcar todos los puntos."
       density="compact"
       value={marcados}
       onChange={onChange}

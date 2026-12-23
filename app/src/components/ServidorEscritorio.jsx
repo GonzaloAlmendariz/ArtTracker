@@ -149,7 +149,7 @@ export default function ServidorEscritorio() {
           <p className="servidor-escritorio-nota">
             {estado.vencida
               ? 'Tu sesión con el servidor venció. Pega de nuevo tu enlace personal para seguir.'
-              : 'Pega tu enlace personal del servidor. Esta Mac lo canjea una vez y guarda la sesión en el llavero; el enlace no se guarda.'}
+              : 'Pega tu enlace personal del servidor. Esta Mac lo usa una vez y guarda la sesión en el llavero. El enlace no se guarda.'}
           </p>
           <label className="field">
             <span>Tu enlace personal</span>
@@ -177,7 +177,7 @@ export default function ServidorEscritorio() {
 
       <div className="servidor-escritorio-acciones">
         {conectado && !estado.usar && revision !== 'vacio' && (
-          <Button label="Usar los datos del servidor…" variant="secondary" size="sm" isDisabled={trabajo.ocupado} onClick={revisar} />
+          <Button label="Usar los datos del servidor" variant="secondary" size="sm" isDisabled={trabajo.ocupado} onClick={revisar} />
         )}
         {window.arttracker?.descargarRespaldo && (
           <Button label="Descargar respaldo" variant="secondary" size="sm" onClick={descargar} />

@@ -19,7 +19,7 @@ export default function PasoYViene({ semana, porId }) {
     return (
       <div className="np-resumen es-una">
         <section aria-label={partes.find((p) => p.id === cual).titulo}>
-          <ViewSwitch label="Qué ver" value={cual} onChange={setCual} options={partes.map((p) => ({ id: p.id, label: p.titulo }))} />
+          <ViewSwitch label="Contenido" value={cual} onChange={setCual} options={partes.map((p) => ({ id: p.id, label: p.titulo }))} />
           {partes.filter((p) => p.id === cual).map((p) => lista(p, null))}
         </section>
       </div>

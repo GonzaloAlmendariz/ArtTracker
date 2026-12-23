@@ -65,11 +65,11 @@ export default function TrabajoEquipo({ navegar, persona: filtro = null, onPerso
       <div className="page-frame-body es-workbench">
         <div className="trabajo-equipo hoy-lectura">
           {coordinacion && (
-            <section className="panel hoy-principal trabajo-equipo-graficos" aria-label="Carga y ritmo del equipo">
+            <section className="panel hoy-principal trabajo-equipo-graficos" aria-label="Carga y trabajo terminado del equipo">
               <CargaEquipo carga={carga} onPersona={onPersona ? (id) => onPersona(id === soloDe ? null : id) : null} />
               {ritmo && (
                 <RitmoSemanal ritmo={ritmo} quien={activas.find((r) => r.id === soloDe)?.nombre}
-                  titulo={`Ritmo semanal de ${activas.find((r) => r.id === soloDe)?.nombre ?? 'esta persona'}`} />
+                  titulo={`Versiones y actividades por semana de ${activas.find((r) => r.id === soloDe)?.nombre ?? 'esta persona'}`} />
               )}
             </section>
           )}

@@ -2019,9 +2019,9 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
       : { fecha: sugerencia.propuesta.inicio };
   const actualizadas = patchList(lista, tarea.id, patch);
   const accion = esReasignacion
-    ? `se reasignó de ${responsableOrigen.nombre} a ${responsableDestino.nombre}, conservando sus fechas ${sugerencia.original.inicio}–${sugerencia.original.fin}`
-    : `se movió de ${sugerencia.original.inicio}–${sugerencia.original.fin} a ${sugerencia.propuesta.inicio}–${sugerencia.propuesta.fin} (+${sugerencia.desplazamientoDias} días)`;
-  const texto = `Ajuste por capacidad: “${tarea.nombre}” ${accion}. La decisión reduce el exceso estimado de ${sugerencia.excesoPortafolioAntes} a ${sugerencia.excesoPortafolioDespues} días-persona${sugerencia.lineaBaseAfectada ? ' y modifica la comparación con la línea base' : ''}.`;
+    ? `se reasignó de ${responsableOrigen.nombre} a ${responsableDestino.nombre}, conservando sus fechas del ${sugerencia.original.inicio} al ${sugerencia.original.fin}`
+    : `cambió de fechas, antes del ${sugerencia.original.inicio} al ${sugerencia.original.fin} y ahora del ${sugerencia.propuesta.inicio} al ${sugerencia.propuesta.fin} (+${sugerencia.desplazamientoDias} días)`;
+  const texto = `Ajuste por capacidad: "${tarea.nombre}" ${accion}. La decisión reduce el exceso estimado de ${sugerencia.excesoPortafolioAntes} a ${sugerencia.excesoPortafolioDespues} días de carga${sugerencia.lineaBaseAfectada ? ' y cambia fechas del plan aprobado' : ''}.`;
   return {
     ...d,
     ...(sugerencia.kind === 'macro' ? {

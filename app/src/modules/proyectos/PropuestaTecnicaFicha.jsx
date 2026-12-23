@@ -47,7 +47,7 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
         >
           <select className="select ficha-tipo-select" aria-label="Tipo de propuesta técnica" value={borrador.propuestaTipo}
             onChange={(event) => setBorrador((actual) => ({ ...actual, propuestaTipo: event.target.value }))}>
-            <option value="">Tipo de propuesta…</option>{PROPUESTA_TIPOS.map((item) => <option key={item} value={item}>{PROPUESTA_TIPO_LABEL[item]}</option>)}
+            <option value="">Tipo de propuesta</option>{PROPUESTA_TIPOS.map((item) => <option key={item} value={item}>{PROPUESTA_TIPO_LABEL[item]}</option>)}
           </select>
           <textarea id="f-propuesta" className="textarea ficha-propuesta-area" autoFocus value={borrador.propuesta}
             aria-label="Propuesta técnica y alcance" placeholder="Resumen del diseño metodológico, muestra y compromisos con el cliente"

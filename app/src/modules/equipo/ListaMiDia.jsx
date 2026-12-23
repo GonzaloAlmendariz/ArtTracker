@@ -52,7 +52,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false, onTarea = null }
 }
 
 // `dia`: miDia(data, personaId, hoy). `entregar`: con el botón para enviar.
-export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, onTarea = null, titulo = 'Lo que te toca', cuanto = 'Cuánto te toca', cabeza = null }) {
+export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, onTarea = null, titulo = 'Pendientes', cuanto = 'Cantidad de pendientes', cabeza = null }) {
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   const [abiertos, setAbiertos] = useState({});
   const listaRef = useRef(null);

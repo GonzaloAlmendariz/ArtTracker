@@ -28,7 +28,7 @@ export function MenuDestino({ data, propuesta, onCambiar }) {
       onOpenChange={setAbierto}
       placement="below"
       alignment="start"
-      label={`Dónde va ${propuesta.nombre}`}
+      label={`Ubicación de ${propuesta.nombre} en el plan`}
       closeButtonLabel="Cerrar"
       className="acordado-destino-popover"
       content={montado ? (
@@ -62,7 +62,7 @@ export function MenuDestino({ data, propuesta, onCambiar }) {
       ) : <span />}
     >
       {(trigger) => (
-        <button {...trigger} type="button" className="acordado-disparador" aria-label={`Dónde va: ${titulo}`}>
+        <button {...trigger} type="button" className="acordado-disparador" aria-label={`Ubicación en el plan: ${titulo}`}>
           <i className="acordado-marca" data-tipo={esMicro ? 'micro' : 'nueva'} aria-hidden="true" />
           <span className="acordado-disparador-texto"><b>{titulo}</b><span>{esMicro ? 'Un día' : 'Con su propio rango'}</span></span>
           <IconDesplegar className="acordado-chev" aria-hidden="true" />
