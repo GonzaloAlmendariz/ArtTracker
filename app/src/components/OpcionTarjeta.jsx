@@ -6,6 +6,7 @@
 import IconoProyecto from './IconoProyecto.jsx';
 import { Avatar } from './ui.jsx';
 import { ROL_LABEL } from '../lib/domain.js';
+import { tramosDeCoincidencia } from '../lib/buscar.js';
 import './opcion-tarjeta.css';
 
 export function opcionProyecto(proyecto) {
@@ -21,6 +22,7 @@ export function opcionActividad(tipo, value, nombre) {
 }
 
 export function MarcaOpcion({ opcion }) {
+  if (opcion?.Icon) return <opcion.Icon className="opcion-marca-icono" data-accion={opcion.accion || undefined} />;
   if (!opcion?.marca) return null;
   if (opcion.marca === 'proyecto' && opcion.proyecto) return <IconoProyecto proyecto={opcion.proyecto} size="compacto" />;
   if (opcion.marca === 'persona' && opcion.persona) return <Avatar resp={opcion.persona} title="" />;
@@ -30,12 +32,16 @@ export function MarcaOpcion({ opcion }) {
   return null;
 }
 
-export function OpcionTarjeta({ opcion }) {
+// `consulta`: lo escrito en el buscador; marca en el nombre lo que coincide.
+export function OpcionTarjeta({ opcion, consulta = '' }) {
+  const nombre = opcion.label ?? opcion.value;
   return (
     <span className="opcion-tarjeta">
       <span className="opcion-tarjeta-marca" aria-hidden="true"><MarcaOpcion opcion={opcion} /></span>
       <span className="opcion-tarjeta-texto">
-        <span className="opcion-tarjeta-nombre">{opcion.label ?? opcion.value}</span>
+        <span className="opcion-tarjeta-nombre">{consulta
+          ? tramosDeCoincidencia(nombre, consulta).map((t, i) => (t.marca ? <mark key={i}>{t.texto}</mark> : t.texto))
+          : nombre}</span>
         {opcion.detalle && <span className="opcion-tarjeta-detalle">{opcion.detalle}</span>}
       </span>
     </span>

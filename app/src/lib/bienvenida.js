@@ -22,15 +22,14 @@ export function debeMostrarBienvenida({ vista = false, automatico = false, forza
   return !vista;
 }
 
-// La frase de lo que toca hoy, con las cuentas de Mi día.
-export function fraseBienvenida(dia) {
-  const a = dia?.grupos?.atrasado?.length ?? 0;
-  const h = dia?.grupos?.hoy?.length ?? 0;
-  const c = dia?.grupos?.curso?.length ?? 0;
-  const partes = [a && `${a} con atraso`, h && `${h} para hoy`, c && `${c} en curso`].filter(Boolean);
-  if (!partes.length) return dia?.total ? 'Hoy no vence nada tuyo.' : 'No tienes pendientes por ahora.';
-  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0];
-  return `Tienes ${lista}.`;
+// Lo que toca hoy, con las cuentas de Mi día: cifras con su rótulo, no una frase.
+export function cifrasBienvenida(dia) {
+  const cuenta = (id) => dia?.grupos?.[id]?.length ?? 0;
+  return [
+    { valor: cuenta('atrasado'), etiqueta: 'Atrasado', tono: 'danger' },
+    { valor: cuenta('hoy'), etiqueta: 'Hoy' },
+    { valor: cuenta('curso'), etiqueta: 'En curso' },
+  ].filter((c) => c.valor > 0);
 }
 
 // «Viernes, 18 de diciembre».
