@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { miDia } from '../lib/que-te-toca.js';
 import {
-  CLAVE_BIENVENIDA, debeMostrarBienvenida, fechaLarga, fraseBienvenida, primerNombre, saludoPorHora,
+  CLAVE_BIENVENIDA, debeMostrarBienvenida, cifrasBienvenida, fechaLarga, primerNombre, saludoPorHora,
 } from '../lib/bienvenida.js';
 import { claveDeAvatar } from '../lib/avatar-pixeles.js';
 import { IconEditar } from '../lib/icons.js';
 import Avatar from '../modules/chat/Avatar.jsx';
 import { DialogoAvatar } from '../modules/chat/EditorAvatar.jsx';
 import { useChat } from '../modules/chat/chat-contexto.jsx';
+import { tonoDePersona } from '../lib/tono-persona.js';
+import Indicadores from './Indicadores.jsx';
 import IsotipoVivo from './IsotipoVivo.jsx';
 import './bienvenida.css';
 
@@ -47,6 +49,8 @@ export default function Bienvenida({ data, personaId = null }) {
   const clave = yoChat ? claveDeAvatar({ personaId: yoChat.personaId }) : null;
   const tieneAvatar = Boolean(clave && ctx?.estado?.avatares?.[clave]);
   const dia = useMemo(() => miDia(data, persona?.id ?? null, hoy), [data, persona?.id, hoy]);
+  const cifras = persona ? cifrasBienvenida(dia) : [];
+  const tono = tonoDePersona((data?.responsables ?? []).indexOf(persona));
   const saludo = saludoPorHora(new Date().getHours());
   const nombreCorto = primerNombre(nombre);
 
@@ -77,9 +81,9 @@ export default function Bienvenida({ data, personaId = null }) {
       aria-describedby="bienvenida-frase"
       onCancel={(e) => { e.preventDefault(); if (!editando) cerrar(); }}
     >
-      <div className="bienvenida-tarjeta">
+      <div className="bienvenida-tarjeta se-arma">
         <div className="bienvenida-marca"><IsotipoVivo /><span>ArtTracker</span></div>
-        <div className="bienvenida-avatar">
+        <div className="bienvenida-avatar" style={{ '--persona-tono': tono }}>
           <Avatar nombre={nombre || yoChat?.nombre || '?'} clave={clave} tamano="bienvenida" />
           {puedeEditar && (
             <button ref={avatarRef} type="button" className="bienvenida-cambiar" onClick={() => setEditando(true)}>
@@ -92,9 +96,10 @@ export default function Bienvenida({ data, personaId = null }) {
           <p className="bienvenida-fecha">{fechaLarga(hoy)}</p>
           <h1 id="bienvenida-titulo" className="bienvenida-titulo">{nombreCorto ? `${saludo}, ${nombreCorto}` : saludo}</h1>
           <p id="bienvenida-frase" className="bienvenida-frase">
-            Te damos la bienvenida a ArtTracker.{persona && <><br />{fraseBienvenida(dia)}</>}
+            Te damos la bienvenida a ArtTracker.
           </p>
         </div>
+        {cifras.length > 0 && <Indicadores items={cifras} label="Lo tuyo de hoy" enLinea />}
         <div className="bienvenida-acciones">
           <button ref={entrarRef} type="button" className="btn-cta bienvenida-entrar" onClick={() => cerrar()}>Entrar</button>
         </div>

@@ -13,21 +13,21 @@ export const MODULOS_OPCIONALES = Object.freeze([
   Object.freeze({
     id: 'presupuesto',
     titulo: 'Presupuesto y propuesta económica',
-    descripcion: 'Monto ofertado, partidas, horas planificadas y reales, y la propuesta económica en la ficha.',
+    descripcion: 'Monto, partidas y horas de cada proyecto.',
     secciones: Object.freeze(['proyectos:presupuesto']),
     alertas: Object.freeze([]),
   }),
   Object.freeze({
     id: 'riesgos',
     titulo: 'Riesgos y controles',
-    descripcion: 'Controles por etapa, matriz de riesgos y datos de cierre del proyecto.',
+    descripcion: 'Controles por etapa y matriz de riesgos.',
     secciones: Object.freeze(['proyectos:control-riesgos']),
     alertas: Object.freeze(['control', 'riesgo']),
   }),
   Object.freeze({
     id: 'indicadores',
     titulo: 'Indicadores y oportunidades',
-    descripcion: 'Indicadores de los proyectos, oportunidades y los datos que les faltan.',
+    descripcion: 'Cifras de los proyectos y datos que faltan.',
     secciones: Object.freeze(['panorama:indicadores', 'gestion-area:cobertura-datos']),
     alertas: Object.freeze(['oportunidad']),
   }),
@@ -35,7 +35,7 @@ export const MODULOS_OPCIONALES = Object.freeze([
     id: 'equipo',
     porDefecto: true,
     titulo: 'Equipo y carga',
-    descripcion: 'Personas, carga de esta semana y las próximas, disponibilidad y funciones de cada proyecto.',
+    descripcion: 'Personas, carga y disponibilidad.',
     secciones: Object.freeze([
       'panorama:coordinacion',
       'proyectos:roles',
@@ -50,14 +50,14 @@ export const MODULOS_OPCIONALES = Object.freeze([
     // Uso real (dic 2026): se usó una sola vez. Sus registros quedan intactos.
     id: 'cierre-dia',
     titulo: 'Cierre del día del equipo',
-    descripcion: 'Al final del día, cada persona marca qué hizo de lo que tenía en curso.',
+    descripcion: 'Cada persona marca lo que hizo en el día.',
     secciones: Object.freeze(['panorama:cierre-dia']),
     alertas: Object.freeze([]),
   }),
   Object.freeze({
     id: 'cierre',
     titulo: 'Cierre formal y actas del año',
-    descripcion: 'Acta de cierre con resultado y aprendizajes, y el libro de actas del año.',
+    descripcion: 'Resultado y aprendizajes al terminar un proyecto.',
     secciones: Object.freeze(['gestion-area:cierres-anio']),
     // Finalizar un proyecto sigue pidiendo el acta: la sección no sale en el
     // menú, pero el paso «Finalizado» de la ficha la abre.
