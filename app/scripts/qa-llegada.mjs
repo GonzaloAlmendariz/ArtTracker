@@ -62,11 +62,13 @@ for (const origen of ORIGENES) {
         const el = document.querySelector('[data-llegada]');
         if (el) {
           // Alfa del tinte (la sombra inset), en el formato que dé el navegador:
-          // rgba(r, g, b, a), color(srgb r g b / a) o sin alfa (= 1).
+          // rgba(r, g, b, a), color(srgb r g b / a) o sin alfa (= 1). Casi al
+          // apagarse, Chrome lo escribe con exponente (9.6e-7): sin leerlo, una
+          // muestra tomada justo ahí pasaba por opaca y daba una falsa alarma.
           const capas = getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/);
           const tinte = capas.find((capa) => capa.includes('inset')) ?? '';
           const color = tinte.match(/(rgba?|color|oklab|oklch|lab|lch)\([^)]*\)/)?.[0] ?? '';
-          const alfa = color.match(/\/\s*([\d.]+)\s*\)/)?.[1] ?? color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/)?.[1] ?? (color ? '1' : null);
+          const alfa = color.match(/\/\s*([\d.]+(?:e-\d+)?)\s*\)/)?.[1] ?? color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+(?:e-\d+)?)\)/)?.[1] ?? (color ? '1' : null);
           muestras.push(alfa === null ? null : Number(alfa));
         } else if (muestras.length) {
           break;
