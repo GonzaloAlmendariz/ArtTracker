@@ -9,7 +9,7 @@
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
 import TextoObservacion, { MensajeDevolucion } from './TextoObservacion.jsx';
 import { leerDevolucion } from '../lib/devolucion.js';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -23,6 +23,7 @@ import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
 import { avisoDeEntrega, productoEsDe } from '../lib/que-te-toca.js';
 import { rondaAbierta } from '../lib/revision.js';
+import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios } from '../lib/envios-en-curso.js';
 import { envioRetirable } from '../lib/revision-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
 import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
@@ -55,10 +56,6 @@ export function rondaPorCorregir(entregable) {
   return ultima?.resultado === 'comentarios' && lista(ultima.observaciones).length ? ultima : null;
 }
 
-// Lo que se prepara para enviar es de un solo producto: al mirar otro y volver
-// sigue ahí, y nunca pasa al otro. Dura lo que la pestaña abierta.
-const SIN_ENVIO = Object.freeze({ archivo: null, adjuntos: [], nota: '', marcados: [] });
-const enviosEnCurso = new Map();
 const admiteEnvio = (entregable) => !rondaAbierta(entregable) && !entregableCerrado(entregable) && !['entregado', 'aprobado'].includes(entregable.estado);
 
 // Se monta una vez por producto (`key` en EntregablesLane).
@@ -67,20 +64,15 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const personaId = usePersonaDelEquipo(data, { entregable });
   const accion = store?.accionDelEquipo ?? null;
   const claveEnvio = `${proyecto.id}:${entregable.id}`;
-  const [preparado] = useState(() => (admiteEnvio(entregable) ? enviosEnCurso.get(claveEnvio) : null) ?? SIN_ENVIO);
-  const [abierto, setAbierto] = useState(preparado === SIN_ENVIO ? null : 'enviar'); // 'enviar' | 'plazo' | null
+  const envio = useSyncExternalStore(suscribirEnvios, () => leerEnvio(claveEnvio));
+  const { archivo, adjuntos, nota, marcados } = envio;
+  const subiendo = envio.subiendo.length > 0;
+  const cambiar = (cambio) => cambiarEnvio(claveEnvio, cambio);
+  const [abierto, setAbiertoAqui] = useState(envio.abierto && admiteEnvio(entregable) ? 'enviar' : null); // 'enviar' | 'plazo' | null
+  const setAbierto = useCallback((cual) => { setAbiertoAqui(cual); cambiarEnvio(claveEnvio, { abierto: cual === 'enviar' }); }, [claveEnvio]);
   const [ocupado, setOcupado] = useState(null);
   const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
-  const [archivo, setArchivo] = useState(preparado.archivo);
-  const [adjuntos, setAdjuntos] = useState(preparado.adjuntos);
-  const [subiendo, setSubiendo] = useState(false);
-  const [nota, setNota] = useState(preparado.nota);
-  const [marcados, setMarcados] = useState(preparado.marcados);
-  useEffect(() => {
-    if (archivo || adjuntos.length || nota.trim() || marcados.length) enviosEnCurso.set(claveEnvio, { archivo, adjuntos, nota, marcados });
-    else enviosEnCurso.delete(claveEnvio);
-  }, [claveEnvio, archivo, adjuntos, nota, marcados]);
   const [fecha, setFecha] = useState(null);
   const [motivo, setMotivo] = useState('');
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
@@ -94,7 +86,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     // ya enviada o el producto cerrado, solo se muestra el producto.
     if (admiteEnvio(entregable)) { desplazar.current = true; setAbierto('enviar'); }
     setParametros((p) => { const sig = new URLSearchParams(p); sig.delete('enviar'); return sig; }, { replace: true });
-  }, [pideEnviar, setParametros, entregable]);
+  }, [pideEnviar, setParametros, setAbierto, entregable]);
   useEffect(() => {
     if (abierto !== 'enviar' || !desplazar.current) return undefined;
     desplazar.current = false;
@@ -140,7 +132,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   }], adjuntos.length
     ? `Versión enviada con ${adjuntos.length === 1 ? '1 archivo' : `${adjuntos.length} archivos`}. Coordinación la verá en su bandeja.`
     : 'Versión enviada. Coordinación la verá en su bandeja.')
-    .then((ok) => { if (ok) { setArchivo(null); setAdjuntos([]); setNota(''); setMarcados([]); } });
+    .then((ok) => { if (ok) { borrarEnvio(claveEnvio); } });
   const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
   const pedirPlazo = () => {
     if (!fecha) { setError('Elige la fecha que necesitas.'); return; }
@@ -229,10 +221,10 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
       {abierto === 'enviar' && (
         <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
           {/* Qué entrega, en sus palabras, antes que los archivos (dueño, 21 dic). */}
-          <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={setNota} />
-          <SubirArchivos proyecto={proyecto} entregable={entregable} value={adjuntos} onChange={setAdjuntos} onOcupado={setSubiendo} />
-          <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={setArchivo} label="O un archivo que ya está en Drive" />
-          <PautaRevision puntos={pauta} marcados={marcados} onChange={setMarcados} />
+          <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={(v) => cambiar({ nota: v })} />
+          <SubirArchivos proyecto={proyecto} entregable={entregable} envio={envio} cambiar={cambiar} />
+          <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={(v) => cambiar({ archivo: v })} label="O un archivo que ya está en Drive" />
+          <PautaRevision puntos={pauta} marcados={marcados} onChange={(v) => cambiar((e) => ({ marcados: typeof v === 'function' ? v(e.marcados) : v }))} />
           <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
           <div className="acciones-equipo-botones">
             <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
