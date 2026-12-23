@@ -454,6 +454,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 @container page-frame (max-width: 640px) {
   .np-escribir { --np-alto: calc(var(--space-9) + var(--space-7)); }
   .np-resumen { grid-template-columns: minmax(0, 1fr); }
+  .np-resumen .seg-switch { margin-bottom: var(--space-3); }
+  .np-rapidas button { width: 100%; }
   .np-resumen > section { padding: var(--space-4); }
   .np-fila, .np-fechas, .np-grupo { grid-template-columns: minmax(0, 1fr) auto; }
   .np-cifras { gap: var(--space-2) var(--space-6); padding: var(--space-3) var(--space-3) var(--space-2); }

@@ -33,6 +33,8 @@ import './lecciones.css';
 const ICONO_TIPO = { repetir: IconHecha, mejorar: IconRehacer };
 
 // La cuenta de letras sale recién cuando falta poco.
+// Hasta aquí se leen de un vistazo y buscar sobra.
+const CABEN_SIN_BUSCAR = 6;
 const tope = (texto) => (texto.length > LIMITE_TEXTO * 0.8 ? LIMITE_TEXTO : undefined);
 
 function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCerrar }) {
@@ -181,7 +183,7 @@ export default function LeccionesAprendidas({ data, mutate, modos, proyectoId, a
                   {['todos', ...tipos].map((t) => <button key={t} type="button" className="filter-chip" aria-pressed={tipo === t} onClick={() => cambiar('tipo', t === 'todos' ? null : t)}>{TIPO_LECCION_LABEL[t] ?? 'Todas'}</button>)}
                 </div>
               )}
-              <Buscar valor={buscar} alCambiar={setBuscar} dice="Buscar una lección" />
+              {(delProyecto.length > CABEN_SIN_BUSCAR || buscar) && <Buscar valor={buscar} alCambiar={setBuscar} dice="Buscar una lección" />}
             </div>
             {grupos.map((g) => (
               <section key={g.etapa} className="nt-dia lec-etapa" aria-labelledby={`lec-${g.etapa}`}>

@@ -12,20 +12,30 @@ import './lineas-de-proyecto.css';
 const dia = (iso) => conDia(deIso(iso));
 
 const ICONO_DE_AVANCE = { terminada: IconHecha, trabada: IconEstadoEspera, reprogramada: IconSecCalendario };
-// Un icono, qué y el dato nuevo; con `detalle`, un renglón debajo.
+const TONO_DE_AVANCE = { terminada: 'listo', trabada: 'aviso' };
+// Los cambios del plan que son un estado y no una fecha o una persona.
+const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
+
+// Un estado: el icono de la línea, su fondo y la palabra.
+const Estado = ({ tono = 'curso', children }) => <span className="lin-estado" data-tono={tono}>{children}</span>;
+
+// Un icono, qué y el dato nuevo; debajo, su estado y el `detalle`.
 function rotulo(c) {
   switch (c.que) {
-    case 'entregado': return { Icono: IconSecEntregables, que: c.nombre, dato: <b>{c.dato ?? 'Entregado'}</b> };
-    case 'vencida': return { Icono: IconEstadoVencido, que: c.nombre, detalle: [<b key="e">{c.fase ?? 'Atrasado'}</b>, `Era para el ${dia(c.fecha)}`] };
+    case 'entregado': return { Icono: IconSecEntregables, que: c.nombre, tono: c.dato && !c.hecho ? 'curso' : 'listo', estado: c.dato ?? 'Entregado' };
+    case 'vencida': return { Icono: IconEstadoVencido, que: c.nombre, tono: c.fase ? 'curso' : 'aviso', estado: c.fase ?? 'Atrasado', detalle: [`Era para el ${dia(c.fecha)}`] };
     case 'encargo': return {
       Icono: c.hecho ? IconHecha : IconSeleccionar, que: c.texto,
-      dato: c.hecho ? <b>Terminado</b> : null, detalle: !c.hecho && c.fecha ? [`Para el ${dia(c.fecha)}`] : null,
+      tono: 'listo', estado: c.hecho ? 'Terminado' : null, detalle: !c.hecho && c.fecha ? [`Para el ${dia(c.fecha)}`] : null,
     };
     // Lo que avisó cada persona de sus tareas.
-    case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, dato: c.dato && <b>{c.dato}</b> };
-    case 'nota': return { Icono: IconNovedadComentario, que: c.texto, dato: null };
+    case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato };
+    case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
     case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre };
-    default: return rotuloDeCambio(c);
+    default: {
+      const r = rotuloDeCambio(c);
+      return r && TONO_DE_CAMBIO[c.que] ? { ...r, tono: TONO_DE_CAMBIO[c.que], estado: r.dato, dato: null } : r;
+    }
   }
 }
 export const seDice = (c) => Boolean(rotulo(c));
@@ -41,11 +51,11 @@ export function LineaDeCambio({ c, porId }) {
   const { Icono } = r;
   const detalle = [...(r.detalle ?? []), c.motivo].filter(Boolean);
   return (
-    <li className="lin" data-que={c.que} data-hecho={c.hecho || undefined} data-fase={c.fase ? '' : undefined}>
+    <li className="lin" data-que={c.que} data-hecho={c.hecho || undefined} data-tono={(r.estado && r.tono) || undefined}>
       <Icono aria-hidden="true" />
       <span className="lin-que">
         {r.que}{r.que && r.dato ? ' ' : ''}{r.dato && <span className="lin-dato">{r.dato}</span>}
-        {detalle.length > 0 && <small>{detalle.map((d, i) => <span key={i}>{d}</span>)}</small>}
+        {(r.estado || detalle.length > 0) && <small>{r.estado && <Estado tono={r.tono}>{r.estado}</Estado>}{detalle.map((d, i) => <span key={i}>{d}</span>)}</small>}
       </span>
       <Caras quienes={c.quienes} porId={porId} />
     </li>
@@ -63,7 +73,7 @@ export function LineaConFecha({ e, porId, children = null }) {
       <span className="lin-que">
         {e.nombre}
         {(e.tarde || e.fase || e.dependeDe || children) && (
-          <small>{e.tarde && <b>Atrasado</b>}{e.fase && <span>{e.fase}</span>}{e.dependeDe && <span>Depende de {e.dependeDe}</span>}{children}</small>
+          <small>{e.tarde && <Estado tono="aviso">Atrasado</Estado>}{e.fase && <Estado>{e.fase}</Estado>}{e.dependeDe && <span>Depende de {e.dependeDe}</span>}{children}</small>
         )}
       </span>
       <Caras quienes={e.quienes} porId={porId} />

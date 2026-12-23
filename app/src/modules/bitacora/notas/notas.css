@@ -42,7 +42,7 @@
 .nt-nota > header h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .nt-nota > header > :last-child { margin-right: calc(var(--space-2) * -1); }
 .nt-nota .np-cambios { margin-top: var(--space-1); }
-.nt-tipo { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.nt-tipo { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 .nt-tipo svg { width: var(--icon-compact); height: var(--icon-compact); }
 .nt-tipo[data-tipo="decision"] { background: color-mix(in srgb, var(--tipo-decision, var(--signal)) 11%, var(--surface)); color: var(--tipo-decision, var(--signal)); }
 .nt-tipo[data-tipo="dificultad"] { background: var(--warn-bg); color: var(--warn-fg); }
@@ -134,7 +134,14 @@
   .nt-filtros .filter-chips { flex: 1 1 100%; }
   .nt-filtros .filter-chips > button { flex: 1 1 auto; justify-content: center; }
 }
-@media (max-width: 767px) { .bitacora-frame .page-header-end, .bitacora-frame .page-header-end > button { width: 100%; } .bitacora-frame .page-header-end > button { justify-content: center; } }
+@media (max-width: 767px) {
+  /* Los selectores juntos, y el botón después. */
+  .bitacora-frame > .page-header { display: contents; }
+  .app-shell .bitacora-frame > .page-header > .page-header-end { order: 1; }
+  .bitacora-frame > .page-frame-body { order: 2; }
+  .bitacora-frame .page-header-end, .bitacora-frame .page-header-end > button { width: 100%; }
+  .bitacora-frame .page-header-end > button { justify-content: center; }
+}
 @media (pointer: coarse) {
   .nt-buscar { height: var(--toque-minimo); }
   .nt-pieza button, .nt-ligar select { min-height: var(--toque-minimo); }

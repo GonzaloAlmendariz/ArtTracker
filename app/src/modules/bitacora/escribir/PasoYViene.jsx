@@ -1,18 +1,34 @@
 // Encima del plan, en la reunión: qué pasó en la semana y qué viene. Es lo que se
-// cuenta antes de anotar los acuerdos (dueño, 23 dic).
+// cuenta antes de anotar los acuerdos (dueño, 23 dic). En el teléfono se ve uno a
+// la vez, para que los acuerdos queden a la vista sin bajar.
+import { useState } from 'react';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, seDice } from '../../../components/LineasDeProyecto.jsx';
+import { ViewSwitch } from '../../../components/ui.jsx';
+import { useEnTelefono } from '../../../lib/use-en-telefono.js';
 
 const A_LA_VISTA = 4;
 
 export default function PasoYViene({ semana, porId }) {
+  const enTelefono = useEnTelefono();
+  const [cual, setCual] = useState('paso');
+  const partes = [
+    { id: 'paso', titulo: semana.titulo, vacio: 'Sin cambios', items: semana.paso.filter(seDice), dibujar: (c, i) => <LineaDeCambio key={i} c={c} porId={porId} /> },
+    { id: 'viene', titulo: 'Lo que viene', vacio: 'Nada con fecha', items: semana.viene, dibujar: (e) => <LineaConFecha key={e.id} e={e} porId={porId} /> },
+  ];
+  const lista = (p, titulo) => <GrupoDeLineas key={p.id} titulo={titulo} Titulo="h2" vacio={p.vacio} aLaVista={A_LA_VISTA} items={p.items} dibujar={p.dibujar} />;
+  if (enTelefono) {
+    return (
+      <div className="np-resumen es-una">
+        <section aria-label={partes.find((p) => p.id === cual).titulo}>
+          <ViewSwitch label="Qué ver" value={cual} onChange={setCual} options={partes.map((p) => ({ id: p.id, label: p.titulo }))} />
+          {partes.filter((p) => p.id === cual).map((p) => lista(p, null))}
+        </section>
+      </div>
+    );
+  }
   return (
     <div className="np-resumen">
-      <section aria-label={semana.titulo}>
-        <GrupoDeLineas titulo={semana.titulo} Titulo="h2" vacio="Sin cambios" aLaVista={A_LA_VISTA} items={semana.paso.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
-      </section>
-      <section aria-label="Lo que viene">
-        <GrupoDeLineas titulo="Lo que viene" Titulo="h2" vacio="Nada con fecha" aLaVista={A_LA_VISTA} items={semana.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
-      </section>
+      {partes.map((p) => <section key={p.id} aria-label={p.titulo}>{lista(p, p.titulo)}</section>)}
     </div>
   );
 }

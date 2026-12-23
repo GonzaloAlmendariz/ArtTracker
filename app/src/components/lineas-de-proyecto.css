@@ -7,8 +7,8 @@
 .lin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0 var(--space-2); min-width: 0; font-size: var(--text-note); line-height: 1.4; }
 .lin--fecha { grid-template-columns: calc(var(--space-8) + var(--space-7)) minmax(0, 1fr) auto; }
 .lin > svg { width: var(--icon-compact); height: 1.4em; margin-inline: 1px; color: var(--p-color); }
-.lin:is([data-que="hecha"], [data-que="llego"], [data-que="entregado"], [data-que="sin_riesgo"], [data-hecho]) > svg { color: var(--success); }
-.lin:is([data-que="riesgo"], [data-que="espera"], [data-que="en_espera"], [data-que="abierta"], [data-que="quizas"], [data-que="vencida"]) > svg { color: var(--warn); }
+.lin:is([data-que="hecha"], [data-que="llego"], [data-que="sin_riesgo"], [data-hecho], [data-tono="listo"]) > svg { color: var(--success); }
+.lin:is([data-que="riesgo"], [data-que="espera"], [data-que="en_espera"], [data-que="abierta"], [data-que="quizas"], [data-que="vencida"], [data-tono="aviso"]) > svg { color: var(--warn); }
 .lin > .avatar, .lin-quienes .avatar { width: var(--space-5); height: var(--space-5); }
 .lin-quienes { display: flex; gap: 2px; }
 .lin > button { margin-block: calc(var(--space-1) * -1); }
@@ -16,8 +16,14 @@
 .lin-cuando { display: grid; color: var(--text); font-weight: 600; white-space: nowrap; }
 .lin-que { min-width: 0; overflow-wrap: break-word; }
 .lin-que small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
-.lin-que small b { color: var(--warn-fg); font-weight: 600; }
-.lin[data-fase] .lin-que small b { color: var(--text); }
+.lin-que small:has(> .lin-estado) { align-items: center; row-gap: var(--space-1); margin-top: 2px; }
+.lin-estado {
+  display: inline-flex; align-items: center; min-height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-soft); font-weight: 600; line-height: 1.35;
+}
+.lin-estado b { font-weight: inherit; }
+.lin-estado[data-tono="listo"] { background: var(--success-bg); color: var(--success-fg); }
+.lin-estado[data-tono="aviso"] { background: var(--warn-bg); color: var(--warn-fg); }
 .lin-dato { color: var(--text-soft); white-space: nowrap; }
 .lin-dato b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .lin-dato s { text-decoration-thickness: 1px; font-variant-numeric: tabular-nums; }

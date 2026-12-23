@@ -14,7 +14,8 @@ export default function PuntosDeReunion({ puntos, porId, tratado, alTocar }) {
           const listo = tratado(p);
           const Icono = listo ? IconHecha : ICONO_DE_PUNTO[p.que];
           const quien = !listo && p.quien ? porId(p.quien) : null;
-          const detalle = detalleDePunto(p);
+          // Lo previsto ya lo dice el plan, al lado.
+          const detalle = detalleDePunto(p.que === 'abierta' ? { ...p, fecha: null } : p);
           return (
             <li key={p.id}>
               <button type="button" data-que={p.que} data-listo={listo || undefined} aria-label={`${p.texto}${listo ? ', en la nota' : ''}`} onClick={() => alTocar(p)}>

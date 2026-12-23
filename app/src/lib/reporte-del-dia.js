@@ -19,10 +19,13 @@ const delDia = (cuando, fecha) => Boolean(cuando) && (String(cuando).length === 
 // De cada entregable vale lo último que le pasó en el día.
 function entregablesDelDia(proyecto, fecha) {
   return lista(proyecto.entregables).flatMap((e) => {
-    if (e.estado === 'entregado' && delDia(lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1)?.fecha, fecha)) return [{ que: 'entregado', nombre: e.nombre, dato: 'Entregado' }];
+    if (e.estado === 'entregado' && delDia(lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1)?.fecha, fecha)) return [{ que: 'entregado', nombre: e.nombre, hecho: true, dato: 'Entregado' }];
     const ronda = lista(e.rondas).findLast((r) => delDia(r.cerradaEn, fecha) || delDia(r.enviadoEn, fecha));
     if (!ronda) return [];
-    if (delDia(ronda.cerradaEn, fecha)) return [{ que: 'entregado', nombre: e.nombre, dato: ronda.resultado === 'visto_bueno' ? 'Aprobado' : 'Devuelto con comentarios' }];
+    if (delDia(ronda.cerradaEn, fecha)) {
+      const aprobado = ronda.resultado === 'visto_bueno';
+      return [{ que: 'entregado', nombre: e.nombre, hecho: aprobado, dato: aprobado ? 'Aprobado' : 'Devuelto con comentarios' }];
+    }
     return [{ que: 'entregado', nombre: e.nombre, dato: `Versión ${ronda.n} recibida`, quienes: [ronda.enviadoPor].filter(Boolean) }];
   });
 }

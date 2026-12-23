@@ -648,6 +648,11 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Ya se dijo algo de un punto si está escrito o si la nota cambia su actividad.
   const dichas = activas.flatMap((x) => [x.op.t, x.op.id]).filter(Boolean);
   const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
+  // Lo que se espera ya está en "Por conversar": en el plan sale al hablar de eso.
+  const ultima = (id) => String(id).split(':').at(-1);
+  const yaDicho = new Set(puntos.filter((p) => p.que === 'espera' && !tratado(p)).map((p) => ultima(p.id)));
+  const filasVistas = filas.filter((f) => f.tipo !== 'espera' || f.nueva || f.id === elegida || !yaDicho.has(ultima(f.id)));
+  const cifrasVistas = cifras && { ...cifras, enEspera: cifras.enEspera - (filas.length - filasVistas.length) };
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
   const leidas = activas.filter(juntoAlFoco).flatMap((x) => rotulosDeLectura(x.op, plan, obra.base).map((r) => ({ ...r, clave: `${x.clave}${r.aparte ?? ''}` })));
   const otroSinTexto = !reporte && hayTexto && nota && pid !== leido.donde && !nota.partes.some((p) => p.pid === pid);
@@ -764,9 +769,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
             {semana && <PasoYViene key={`s${pid}`} semana={semana} porId={porId} />}
             {plan && (
               <PlanVivo
-                key={pid} codigo={obra.base.c} filas={filas} masPendientes={masPendientes} todosLosPendientes={todosLosPendientes} alVerPendientes={() => setTodos((v) => !v)}
+                key={pid} codigo={obra.base.c} filas={filasVistas} masPendientes={masPendientes} todosLosPendientes={todosLosPendientes} alVerPendientes={() => setTodos((v) => !v)}
                 proyecto={proyecto} desde={reunion?.anterior ? deIso(reunion.anterior.fecha) : null}
-                ventana={ventana} decisiones={decisiones} cifras={cifras} hoy={hoy} esHabil={taller.esHabil} mas={taller.mas}
+                ventana={ventana} decisiones={decisiones} cifras={cifrasVistas} hoy={hoy} esHabil={taller.esHabil} mas={taller.mas}
                 tocadas={tocadas} leves={leves} elegida={elegida} alElegir={(id) => setElegida((e) => (e === id ? null : id))}
                 alCorrer={correrBarra} alCorriendo={corriendo} alMarcar={marcar} alCompletar={completar} faltantes={faltantes} porNombre={porNombre} moviendo={moviendo}
               />
