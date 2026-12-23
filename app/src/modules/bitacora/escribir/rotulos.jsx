@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { loQueFalta } from '../../../lib/notas-plan/filas.js';
@@ -11,7 +11,7 @@ import { horaDicha } from '../../../lib/notas-plan/horas.js';
 export const ICONO_DE_TIPO = {
   quiza: IconAyuda, cambia: IconSecCalendario, mover: IconSecCalendario, fin: IconSecCalendario, ini: IconSecCalendario,
   sigue: IconSecEsperas, espera: IconSecEsperas, enespera: IconSecEsperas, pend: IconSeleccionar, dec: IconSecDecisiones, resp: IconTeclaPersona,
-  abierta: IconEstadoPendiente, siguen: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, solo: null,
+  abierta: IconEstadoPendiente, siguen: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, solo: null,
 };
 
 // El color de lo que cambia: el del proyecto; ámbar lo que está en duda o tiene
@@ -45,7 +45,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'quiza': return t ? { Icono, que: t.n, dato: t.quiza ? <b>{corta(t.quiza)}?</b> : null } : null;
     case 'hecho': return t ? { Icono, que: t.n, dato: <b>Terminado</b> } : null;
     case 'abierta': return t ? { Icono, que: t.n, dato: <b>Sigue hasta {op.q}</b> } : null;
-    case 'enespera': return t ? { Icono, que: t.n, dato: <b>En espera</b>, falta: loQueFalta(op), quien: t.rs } : null;
+    case 'enespera': return t ? { Icono, que: t.n, dato: <b>En espera</b>, falta: loQueFalta(op, base.personas), quien: t.rs } : null;
     case 'siguen': return {
       Icono: op.v === 'quedan' ? IconFijar : Icono, que: op.v === 'todos' || op.todo ? 'Todo lo demás' : 'Lo que sigue',
       dato: <b>{op.v === 'quedan' ? 'Se mantiene' : op.k ? cuantoSeCorre(op.k) : 'Se mueve igual'}</b>,
@@ -59,6 +59,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'cambia': return suelto(plan)?.v ? { Icono, que: suelto(plan).n, dato: <Paso de={suelto(base)?.v ? corta(suelto(base).v) : ''} a={conHora(corta(suelto(plan).v), op.hora)} /> } : null;
     case 'pend': return { Icono, que: op.q || 'Pendiente', dato: op.v ? <b>{conHora(corta(op.v), op.hora)}</b> : null, quien: nombres(op.r) };
     case 'dec': return { Icono, que: 'Decisión', dato: null };
+    case 'sobre': return !op.igual ? null : t ? { Icono: IconFijar, que: t.n, dato: <b>{corta(t.b)}, sin cambios</b>, quien: t.rs } : { Icono: IconFijar, que: 'Sin cambios', dato: null };
     default: return null;
   }
 }
@@ -72,6 +73,7 @@ export const rotulosDeLectura = (op, plan, base) => [
 
 // Una opción de lo que se pregunta: todavía no está en el plan.
 export function rotuloDeOpcion(op, base, mas) {
+  if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
   const t = base.t.find((x) => x.id === op.t);
   if (!t) return null;
   const Icono = ICONO_DE_TIPO[op.o];
@@ -82,7 +84,7 @@ export function rotuloDeOpcion(op, base, mas) {
       : op.o === 'hecho' ? <b>Terminado</b>
         : op.o === 'resp' ? <b>{juntos(op.r)}</b>
           : op.o === 'abierta' ? <b>Sigue hasta {op.q}</b> : null;
-  return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs, ...(op.o === 'enespera' ? { falta: loQueFalta(op) } : {}) };
+  return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs, ...(op.o === 'enespera' ? { falta: loQueFalta(op, base.personas) } : {}) };
 }
 
 // Lo que quedó guardado con la nota (lib/plan-de-nota.js).
@@ -94,11 +96,12 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
   switch (c.que) {
     case 'fecha': return { Icono: IconSecCalendario, que, dato: paso };
     case 'inicio': return { Icono: IconSecCalendario, que: que || 'Inicio', dato: paso };
-    case 'en_espera': return { Icono: IconSecEsperas, que, dato: <b>En espera</b>, falta: c.a ? { ...loQueFalta({ q: c.a, de: c.de }), v: undefined } : null };
+    case 'en_espera': return { Icono: IconSecEsperas, que, dato: <b>En espera</b>, falta: c.a ? { ...loQueFalta({ q: c.a, de: c.de, delEquipo: c.delEquipo }), v: undefined } : null };
     case 'empezo': return { Icono: IconSecCalendario, que, dato: <b>En marcha</b> };
     case 'hecha': return { Icono: IconHecha, que, dato: <b>Terminado</b> };
     case 'responsable': return { Icono: IconTeclaPersona, que, dato: <b>{c.a}</b> };
     case 'riesgo': return { Icono: IconRiesgo, que, dato: <b>Problema</b> };
+    case 'sin_cambios': return { Icono: IconFijar, que: que || 'Sin cambios', dato: que ? <b>Sin cambios</b> : null };
     case 'sin_riesgo': return { Icono: IconHecha, que, dato: <b>Resuelto</b> };
     case 'abierta': return { Icono: IconEstadoPendiente, que, dato: c.a ? <b>Sigue hasta {c.a}</b> : null };
     case 'quizas': return { Icono: IconAyuda, que, dato: c.a ? <b>{enCorto(c.a)}?</b> : null };
@@ -112,10 +115,10 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
 
 // Lo que falta para seguir: qué, de quién y para cuándo. Sin `v`, no se sabe
 // si tenía fecha y no se dice nada de ella.
-export const LoQueFalta = ({ que, de, v }) => (
+export const LoQueFalta = ({ que, de, v, delEquipo }) => (
   <span className="np-lo-que-falta">
     <span>{que}</span>
-    {de && <span><IconEntidad aria-hidden="true" />{de}</span>}
+    {de && <span>{delEquipo ? <IconAlguienDelEquipo aria-hidden="true" /> : <IconEntidad aria-hidden="true" />}{de}</span>}
     {v !== undefined && <span className="tnum">{v == null ? 'Sin fecha' : `Para el ${corta(v)}`}</span>}
   </span>
 );

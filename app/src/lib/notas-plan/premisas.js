@@ -7,7 +7,7 @@
 import { cadaUnaConSuFecha, PARECE_CADA_FECHA } from './cada-fecha.js';
 import { acuerdoDeDia, encargo, PARECE_ENCARGO, seQueda, soloPregunta } from './encargos.js';
 import { DL, NN } from './fechas-dichas.js';
-import { con, nor } from './palabras.js';
+import { con, dist, nor } from './palabras.js';
 import { formas } from './verbos.js';
 
 const suelta = (re) => re.replace(/\((?!\?)/g, '(?:');
@@ -122,6 +122,8 @@ function enEspera([a, b], ctx, anteriores) {
       })),
     };
   }
+  const noTermina = sinTerminar([a, b], ctx, abierta);
+  if (noTermina) return noTermina;
   // "Seguimos a la espera del campo para empezar la limpieza".
   const para = z.slice(a, b).match(ESPERA_PARA);
   if (!para) return null;
@@ -133,6 +135,54 @@ function enEspera([a, b], ctx, anteriores) {
   if (!falta) return null;
   const [ini, fin] = orillas(ctx.texto, desde, cuales.at(-1).fin);
   return { tramos: [[ini, fin]], lecturas: cuales.map((x) => ({ op: { o: 'enespera', t: x.v, ...falta }, causa: { i: r[0], l: r[1] - r[0] }, ini, fin, v: { i: ini, l: para[0].match(/^.*?espera(?:ndo)?/)[0].length }, dicha: { i: x.o, l: x.fin - x.o } })) };
+}
+// "Bruno no podrá terminar el script del segundo informe, por lo que estamos a la
+// espera": ese informe espera el script de Bruno.
+const NO_TERMINA = new RegExp(`\\b${AUN}no\\s+(?:(?:se|le|les|nos)\\s+)?(?:puede|pueden|podra|podran|podremos|pudo|pudieron|podia|logro|logra|lograra|alcanzo\\s+a|alcanza\\s+a|alcanzara\\s+a|llega\\s+a|llegara\\s+a|va\\s+a\\s+(?:poder|alcanzar\\s+a)|ha\\s+podido)\\s+(?:terminar|acabar|cerrar|completar|concluir|finalizar|entregar|culminar|tener(?:\\s+list[oa]s?)?)(?:l[oa]s?)?\\b`);
+function sinTerminar([a, b], { z, texto, piezas, plan, lector }, abierta) {
+  const m = z.slice(a, b).match(NO_TERMINA);
+  if (!m) return null;
+  const i = a + m.index;
+  const tras = i + m[0].length;
+  const espera = z.slice(tras, b).match(A_LA_ESPERA);
+  const quien = piezas.filter((x) => x.k === 'per' && x.o >= a && x.fin <= i).at(-1);
+  if (!espera || !quien) return null;
+  const corte = z.slice(tras, tras + espera.index).search(HASTA_AHI);
+  const fin = tras + (corte < 0 ? espera.index : corte);
+  const suya = piezas.filter((x) => x.k === 'act' && x.o >= tras && x.fin <= fin && abierta(x.v)).at(-1) ?? piezas.filter((x) => x.k === 'act' && x.fin <= quien.o && abierta(x.v)).at(-1);
+  if (!suya) return null;
+  // "El script del segundo informe": lo que falta va delante de la actividad.
+  const cortes = suya.o < tras ? [] : [...z.slice(tras, fin).matchAll(/\s+del?\s+/g)].map((c) => [tras + c.index, tras + c.index + c[0].length - 1]);
+  const corta = cortes.find(([, d]) => lector.acts(z.slice(d, fin), plan).some((x) => x.t.id === suya.v));
+  const parte = corta && texto.slice(tras, corta[0]).trim();
+  const nombre = plan.t.find((x) => x.id === suya.v).c;
+  const lo = { el: 'lo', la: 'la', los: 'los', las: 'las' }[con(nombre).split(' ')[0]] ?? 'lo';
+  const fecha = piezas.find((x) => x.k === 'fec' && !x.f?.pas && x.o >= tras && x.fin <= b);
+  const hasta = tras + espera.index + espera[0].length;
+  const [desde, final] = orillas(texto, quien.o, hasta);
+  return {
+    tramos: [[desde, final]],
+    lecturas: [{ op: { o: 'enespera', t: suya.v, de: quien.v, q: parte || `que ${lo} termine`, ...(fecha ? { v: fecha.v } : {}) }, causa: { i: tras, l: suya.o >= tras ? Math.max(0, suya.o - tras) : 0 }, ini: desde, fin: final, v: { i, l: m[0].trimEnd().length }, dicha: { i: suya.o, l: suya.fin - suya.o } }],
+  };
+}
+
+// "De ello depende el informe", "el informe depende de eso": espera lo que se
+// acaba de decir (`deLoAnterior`, que se completa al leer la nota entera).
+const DE_ESO = '(?:ell[oa]s?|es[oa]s?|est[oae]s?|(?:lo|la|el)\\s+cual(?:es)?)';
+const DE_ESO_DEPENDE = new RegExp(`\\b(?:y\\s+)?de\\s+${DE_ESO}\\s+(dep[a-z]{3,7})\\b`);
+const DEPENDE_DE_ESO = new RegExp(`\\b(dep[a-z]{3,7})\\s+de\\s+${DE_ESO}\\b(?!\\s+[a-z])`);
+const dice = (w) => ['depende', 'dependen', 'dependera', 'dependeran'].some((x) => dist(w, x, 2) <= 2);
+function dependeDeEso([a, b], { z, texto, piezas, plan }) {
+  const delante = z.slice(a, b).match(DE_ESO_DEPENDE);
+  const m = delante ?? z.slice(a, b).match(DEPENDE_DE_ESO);
+  if (!m || !dice(m[1])) return null;
+  const i = a + m.index;
+  const tras = i + m[0].length;
+  const cuales = piezas.filter((x) => x.k === 'act' && (delante ? x.o >= tras && x.fin <= b : x.o >= a && x.fin <= i) && plan.t.some((t) => t.id === x.v && !t.hecho));
+  if (!cuales.length) return null;
+  const [ini, fin] = orillas(texto, Math.min(i, cuales[0].o), Math.max(tras, cuales.at(-1).fin));
+  const v = { i: a + m.index + m[0].indexOf(m[1]), l: m[1].length };
+  return { tramos: [[ini, fin]], lecturas: [...new Map(cuales.map((x) => [x.v, x])).values()].map((x) => ({ op: { o: 'enespera', t: x.v }, deLoAnterior: true, ini, fin, v, dicha: { i: x.o, l: x.fin - x.o } })) };
 }
 const ESPERA_PARA = /\b(?:(?:estamos|quedamos|seguimos|sigue|esta|queda)\s+)?(?:a\s+la\s+espera\s+de|en\s+espera\s+de|esperando)(l?\s+[^,.;\n]+?)(\s+para\s+(?:poder\s+)?(?:empezar|iniciar|comenzar|arrancar|avanzar|hacer|continuar|seguir)(?:\s+(?:con|en|a\s+hacer))?\b)/;
 
@@ -182,7 +232,7 @@ function deSuTiempo([a, b], { z, piezas, equipo }) {
 export function leerPremisas(texto, { lector, plan, equipo }) {
   const z = nor(texto);
   DE_VARIAS.lastIndex = 0;
-  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
+  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !SU_TIEMPO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
   const ctx = { z, texto, plan, lector, equipo, piezas: lector.piezas(plan, texto, plan) };
   const lecturas = [];
   let resto = texto;
@@ -195,7 +245,7 @@ export function leerPremisas(texto, { lector, plan, equipo }) {
     if (!z.slice(...oracion).trim()) continue;
     if (deSuTiempo(oracion, ctx)) { tapar(...oracion); continue; }
     const anterior = anteriores.at(-1);
-    const entera = enEspera(oracion, ctx, anteriores) ?? encargo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
+    const entera = enEspera(oracion, ctx, anteriores) ?? dependeDeEso(oracion, ctx) ?? encargo(oracion, ctx, anterior) ?? acuerdoDeDia(oracion, ctx, anterior) ?? seQueda(oracion, ctx) ?? cadaUnaConSuFecha(oracion, ctx);
     anteriores.push(oracion);
     if (entera) { lecturas.push(...entera.lecturas); entera.tramos.forEach((t) => tapar(...t)); continue; }
     const pregunta = soloPregunta(oracion, ctx);

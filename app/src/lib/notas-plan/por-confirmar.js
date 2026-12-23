@@ -8,6 +8,7 @@
 // a Rosa, deja solo lo que ella entrega mañana.
 import { raizDe, VACIAS } from './actividades.js';
 import { deFecha, dia } from './dias.js';
+import { fechaComo } from './edicion.js';
 import { con, min, nor, plural } from './palabras.js';
 import { formas } from './verbos.js';
 
@@ -280,4 +281,12 @@ export function conSuNombre(texto, x, t) {
     return { i: x.ini, l: fin - x.ini, t: `${sujeto} ${min(resto)}${min(concuerda)}` };
   }
   return { i: x.v.i, l: x.v.l + eso.length, t: `${concuerda} ${nombre}` };
+}
+
+// "Hasta el 22 de diciembre" pasa a "hasta el 22 de enero" si ese era el día.
+export function conSuDia(texto, x, op) {
+  if (op.v === x.op.c.v) return null;
+  const i = x.ini + x.f.i;
+  const dicho = texto.slice(i, i + x.f.l);
+  return { i, l: x.f.l, t: `${dicho.match(/^(?:el|este|para el)\s+/i)?.[0] ?? ''}${fechaComo(dicho, op.v)}` };
 }

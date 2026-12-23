@@ -82,7 +82,10 @@ function decorar(doc, estado, puente) {
       const enCurso = frase && c.i >= frase.ini && c.i < frase.fin;
       if (c.duda) clases.push('es-texto', 'es-duda');
       else if (SIN_ICONO.has(c.v) || enCurso) clases.push('es-texto');
-      else icono = `tipo-${c.v}`;
+      else {
+        icono = `tipo-${c.v}`;
+        if (c.l <= 24) clases.push('es-corta');
+      }
       if (TONO_DE_TIPO[c.v] && !enCurso && !c.duda) clases.push(`es-${TONO_DE_TIPO[c.v]}`);
     } else if (c.k === 'fec') {
       const lado = !fija && !juntoA(nota.texto, c, escribiendo) && fechaAlLado(nota.texto, c, { corta, conDia });

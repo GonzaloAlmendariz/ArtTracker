@@ -35,9 +35,10 @@ const haceDias = (k) => `hace ${enDias(k)}`;
 // Qué falta para que una actividad en espera siga, quién lo debe y para cuándo:
 // "Faltan los cruces", "Falta que termine el campo".
 const YA_DICHO = /^(?:(?:el|la|los|las|un|una|unos|unas|su|sus|que)\s|[a-záéíóúñ]+[aei]r\s)/i;
-export function loQueFalta({ q, de, v = null }) {
+// `personas`: el equipo del plan, para saber si lo debe alguien de la casa.
+export function loQueFalta({ q, de, v = null, delEquipo = false }, personas = []) {
   const cosa = !q ? 'la respuesta' : YA_DICHO.test(q) ? min(q) : con(q);
-  return { que: `${/^(?:los|las|unos|unas|sus)\s/.test(cosa) ? 'Faltan' : 'Falta'} ${cosa}`, de: de === 'Campo' ? '' : de ?? '', v };
+  return { que: `${/^(?:los|las|unos|unas|sus)\s/.test(cosa) ? 'Faltan' : 'Falta'} ${cosa}`, de: de === 'Campo' ? '' : de ?? '', v, ...(delEquipo || personas.some((p) => p.n === de) ? { delEquipo: true } : {}) };
 }
 export function estadoEnPalabras(f, { hoy }) {
   if (f.estado === 'hecha') return 'Terminada';
@@ -73,7 +74,7 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
       estado: t.hecho ? 'hecha' : t.a <= hoy || t.empezo ? 'curso' : 'vendra',
     };
     return {
-      ...f, dice: estadoEnPalabras(f, { hoy }), falta: f.espera && !f.porConfirmar ? loQueFalta(f.espera) : null, tarde: f.estado !== 'hecha' && !f.sigue && !f.espera && f.b < hoy,
+      ...f, dice: estadoEnPalabras(f, { hoy }), falta: f.espera && !f.porConfirmar ? loQueFalta(f.espera, plan.personas) : null, tarde: f.estado !== 'hecha' && !f.sigue && !f.espera && f.b < hoy,
       reciente: Boolean(t.hecho && antes?.get(t.id) && !antes.get(t.id).hecho),
     };
   };

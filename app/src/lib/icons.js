@@ -223,6 +223,7 @@ export {
   ThumbsUp as IconAprobar,
   Slash as IconTeclaBarra,
   AtSign as IconTeclaPersona,
+  UserRound as IconAlguienDelEquipo,
   DollarSign as IconTeclaFecha,
   Hash as IconTeclaPlan,
   // Notas › Escribir: gente de fuera y una frase que no cambia el plan.

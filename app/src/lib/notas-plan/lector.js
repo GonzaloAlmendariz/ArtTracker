@@ -112,7 +112,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       /(?:^|[.,;]\s*|\b(?:que|y)\s+)(?!(?:el|la|los|las|todo|equipo)\b)[a-zñ]+\s+(?:se\s+queda|se\s+quedo|estara|estuvo|va\s+a\s+estar)\s+en\s+$/.test(z.slice(0, a.i)));
   // "Rosa llamó": es ella, no el "Envío a Rosa" del plan.
   const comoPersona = (z, a, s) => s.fuera?.some((n) => nor(n) === z.slice(a.i, a.i + a.l)) && !/\b(?:de|del|a|al|para)\s+(?:la\s+|el\s+)?$/.test(z.slice(0, a.i)) && !/^\s*(?:[:,–-]\s*)?(?:el\s+)?(?:\d|lunes|martes|miercoles|jueves|viernes)/.test(z.slice(a.i + a.l));
-  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema).filter((a) => !comoLugar(z, a) && !comoPersona(z, a, s));
+  // "Ya tiene mis comentarios": los de quien escribe, no los que da el cliente.
+  const deMi = (z, a) => /^(?:comentarios|observaciones)\b/.test(z.slice(a.i)) && /\b(?:mis|nuestr[oa]s)\s+$/.test(z.slice(0, a.i));
+  const acts = (z, s, tema) => buscar(z, s.t, hoy, tema).filter((a) => !comoLugar(z, a) && !comoPersona(z, a, s) && !deMi(z, a));
   const verbos = (z) =>
     [...z.matchAll(/(?<!\d)[a-zñ]+/g)]
       .map((m) => ({ w: m[0], i: m.index, l: m[0].length, f: formas(m[0]) }))

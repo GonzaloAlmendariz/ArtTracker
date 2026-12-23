@@ -13,7 +13,7 @@ import { ICONO_DE_TIPO } from './rotulos.jsx';
 
 const TIPOS = [['pend', IconSeleccionar, 'Pendiente'], ['espera', IconSecEsperas, 'En espera'], ['dec', IconSecDecisiones, 'Decisión']];
 const LO_LEIDO = {
-  hecho: 'Terminado', hechop: 'Terminado', llego: 'Recibido', riesgo: 'Problema', sinriesgo: 'Resuelto', resp: 'Responsable',
+  hecho: 'Terminado', hechop: 'Terminado', llego: 'Recibido', riesgo: 'Problema', igual: 'Sin cambios', sinriesgo: 'Resuelto', resp: 'Responsable',
   enespera: 'En espera', mover: 'Cambia la fecha', fin: 'Cambia la fecha', cambia: 'Cambia la fecha', ini: 'Cambia el inicio', sigue: 'Ya anotado',
 };
 const lunesDe = (n) => n - ((dow(n) + 6) % 7);
@@ -66,7 +66,10 @@ export default function MenuCapsula({ menu, alElegir, alCerrar, hoy, esHabil, po
     const el = raiz.current;
     const alCambiar = (e) => { if (e.newState === 'closed') alCerrar(menu.id); };
     el.addEventListener('toggle', alCambiar);
-    return () => el.removeEventListener('toggle', alCambiar);
+    // Si se sigue escribiendo, el menú se quita de encima.
+    const alEscribir = () => el.hidePopover?.();
+    document.addEventListener('beforeinput', alEscribir);
+    return () => { el.removeEventListener('toggle', alCambiar); document.removeEventListener('beforeinput', alEscribir); };
   }, [alCerrar, menu.id]);
   const elegir = (que, valor) => { raiz.current?.hidePopover?.(); alElegir(que, valor); };
 

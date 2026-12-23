@@ -26,7 +26,7 @@ import { alCorrerBarra, alCorrerCapsula, duracion, fechaComo, otraActividad } fr
 import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
 import { pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
 import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
-import { conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
+import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
 import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, fraseEn, leerNota, lecturasDe, loLeido, proyectoEn } from '../../../lib/notas-plan/nota.js';
@@ -212,14 +212,14 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     // menos el informe": solo falta saber cuál se queda, y se ve con la primera.
     const mirada = (x) => x.op.o === 'duda' && (x.clave === marcada.clave ? x.opciones[marcada.n] : x.op.c.o === 'siguen' && x.op.c);
     if (!nota.lecturas.some((x) => sinCuanto(x) || mirada(x))) return nota;
-    return { ...nota, lecturas: nota.lecturas.map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, c: mirada(x), ...(mirada(x).o === 'siguen' ? { mirando: true } : {}) } } : x)) };
+    return { ...nota, lecturas: nota.lecturas.map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, id: x.op.id, c: mirada(x), ...(mirada(x).o === 'siguen' ? { mirando: true } : {}) } } : x)) };
   }, [nota, escribiendo, marcada]);
   const lecturas = useMemo(() => (notaVista && obra ? lecturasDe(notaVista, pid) : []), [notaVista, obra, pid]);
   // Cómo estaba el plan en la reunión anterior: de ahí parte cada barra.
   const antes = useMemo(() => (reunion?.anterior && pid ? planEntonces(data, pid, reunion.anterior) : null), [data, pid, reunion?.anterior]);
   const plan = useMemo(() => (obra ? taller.conCambios(obra.base, notaVista ? cambiosDe(notaVista, pid) : []) : null), [obra, notaVista, pid, taller]);
   const filaDe = (x) => x.op.t ?? x.op.id ?? null;
-  const activas = lecturas.filter((x) => x.op.o !== 'sobre');
+  const activas = lecturas.filter((x) => x.op.o !== 'sobre' || x.op.igual);
   const enElCursor = (l) => l.find((x) => leido.cursor >= x.ini && leido.cursor <= x.fin + 1) ?? l.filter((x) => x.ini <= leido.cursor).at(-1) ?? l.at(-1);
   const foco = activas.length > VARIAS ? enElCursor(activas) : null;
   const juntoAlFoco = (x) => !foco || x === foco || !nota.texto.slice(Math.min(foco.ini, x.ini), Math.max(foco.ini, x.ini)).includes('\n');
@@ -299,7 +299,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     const { nota: actual, anclas } = lecturaDe(editor);
     const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.clave === x.clave) ?? x;
     const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
-    const cambio = t && conSuNombre(actual.texto, viva, t);
+    const cambio = t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
     if (cambio) {
       const corre = cambio.t.length - cambio.l;
       const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
@@ -406,12 +406,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   };
   const verOtras = (x, boton) => {
     const deQuien = taller.de(x.pid);
+    if (x.op.c.o === 'pend') { abrir({ pid: x.pid, caja: boton.getBoundingClientRect(), clase: 'fecha', capsula: null, deLaPregunta: x }); return; }
     abrir({ pid: x.pid, caja: boton.getBoundingClientRect(), clase: 'actividad', capsula: null, deLaPregunta: x, actividades: deQuien.base.t.filter((t) => !t.hecho && !t.conHora && !x.opciones.some((o) => o.t === t.id)).sort((a, b) => a.b - b.b) });
   };
   const elegirEnMenu = (que, valor) => {
     const { capsula, completa, frase, deLaPregunta } = menu;
     const { view } = editor;
-    if (deLaPregunta) { contestar(deLaPregunta, { ...deLaPregunta.op.c, t: valor.id }); return; }
+    if (deLaPregunta) { contestar(deLaPregunta, { ...deLaPregunta.op.c, ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
     const { nota: actual, anclas } = lecturaDe(editor);
     const poner = (cambio) => reemplazar(view, cambio);
     if (completa) {
@@ -593,7 +594,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     );
   }
 
-  const cuantas = (id) => (notaVista ? notaVista.lecturas.filter((x) => x.pid === id && x.op.o !== 'sobre').length : 0);
+  const cuantas = (id) => (notaVista ? notaVista.lecturas.filter((x) => x.pid === id && (x.op.o !== 'sobre' || x.op.igual)).length : 0);
   const filaElegida = elegida ? filas.find((f) => f.id === elegida) : null;
   const decisionElegida = elegida ? decisiones.find((d) => d.id === elegida) : null;
   const rapidas = hayTexto || !obra ? [] : obra.completar.rapidas(obra.plan);

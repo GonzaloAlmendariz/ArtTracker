@@ -40,6 +40,19 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
 - **Cada una con su fecha** (`notas-plan/cada-fecha.js`): "tener la limpieza el 7 para
   entregar la base el 14" pone el 7 en una y el 14 en la otra. "Conversar con Bruno la
   posibilidad de…" es un pendiente, y cada fecha se pregunta.
+- **Comentarios de una revisión** (`notas-plan/pasos-dichos.js`): "ya envié mis
+  comentarios" o "ya tiene mis observaciones" es la revisión de quien escribe, nunca
+  el envío. "Los subsana para mañana" es la subsanación; si el plan no la tiene, queda
+  como pendiente de quien los recibió.
+- **No podrá terminar**: "Bruno no podrá terminar el programa de la segunda entrega,
+  estamos a la espera" deja la entrega en espera, con qué falta y quién lo debe.
+- **De eso depende**: "de ello depende el informe" deja el informe en espera de lo que
+  se acaba de encargar, para el mismo día.
+- **Ya no se hace**: se guarda como decisión, entera. El plan no cambia.
+- **Sin cambios** (`notas-plan/sin-cambios.js`): "todo va conforme a lo planeado" queda
+  anotado y no mueve nada. Una actividad que ya tocaba el día que se dice, también.
+- **Un plazo que empieza y termina hoy** ("desde hoy hasta el 22 de diciembre", un 22 de
+  diciembre) se pregunta: ese día o el del mes siguiente. Lo elegido corrige el texto.
 
 Lo que va entre asteriscos es contexto (`contexto-de-nota.js`): se guarda y se ve en
 cursiva, y no se lee. Sin cerrar, llega hasta el final del renglón. Por qué alguien no

@@ -2,6 +2,7 @@
 // otro proyecto. Ese pedazo se lee en el plan de ese proyecto y no en el que se
 // venía escribiendo, donde movería una actividad que no es.
 import { nor, suena } from './palabras.js';
+import { formas } from './verbos.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 // Palabras de un nombre de proyecto que no dicen cuál es.
@@ -36,6 +37,10 @@ function menciones(z, proyectos) {
   for (const p of proyectos) {
     for (const apodo of p.apodos) {
       for (const m of z.matchAll(new RegExp(`(?<![a-zñ])${apodo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-zñ])`, 'g'))) salida.push({ i: m.index, l: m[0].length, pid: p.id });
+    }
+    // "Los formularios de capacita": el nombre a medio decir.
+    for (const m of z.matchAll(/(?<=\b(?:de|del|en)\s+(?:la\s+|el\s+)?)[a-zñ]{6,}(?![a-zñ])/g)) {
+      if (p.apodos.some((a) => a.length > m[0].length + 2 && !/\s/.test(a) && a.startsWith(m[0])) && !formas(m[0]).some((f) => f.t === 'i')) salida.push({ i: m.index, l: m[0].length, pid: p.id });
     }
     const suenan = new Set(p.apodos.filter((a) => a.length > 4 && !/\s/.test(a)).map(suena));
     for (const m of z.matchAll(/(?<![a-zñ])([a-zñ]{1,4}) ([a-zñ]{3,})(?![a-zñ])/g)) if (suenan.has(suena(m[1] + m[2]))) salida.push({ i: m.index, l: m[0].length, pid: p.id });

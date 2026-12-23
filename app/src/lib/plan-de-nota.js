@@ -8,12 +8,13 @@
 // que: fecha (cambió su fin), inicio, hecha, empezo, responsable, riesgo,
 // sin_riesgo, quizas (se dijo con duda y no cambió nada), nombrada, espera,
 // llego, pendiente, decision, abierta (sigue hasta que se cumpla `a`) y
-// en_espera (no avanza hasta tener `a`, que debe `de`). `hora` ("17:00") va con su fecha.
+// en_espera (no avanza hasta tener `a`, que debe `de`; `delEquipo` si es de la casa) y sin_cambios (se dijo que
+// sigue como estaba; sin nombre, todo el plan). `hora` ("17:00") va con su fecha.
 // `kind` e `id` faltan en lo que no es del plan.
 import { horaValida } from './notas-plan/horas.js';
 
 export const QUE_CAMBIA = Object.freeze([
-  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera',
+  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios',
 ]);
 export const MAX_CAMBIOS_DE_NOTA = 60;
 const CLASES = new Set(['macro', 'micro', 'insumo']);
@@ -37,6 +38,8 @@ export function planDeNotaSeguro(plan) {
         ...(a ? { a } : {}),
         ...(horaValida(x.hora) ? { hora: x.hora } : {}),
         ...(frase ? { frase } : {}),
+        // Lo debe alguien del equipo y no alguien de fuera.
+        ...(x.delEquipo === true ? { delEquipo: true } : {}),
         // Se movió porque otra se movió antes.
         ...(x.arrastre === true ? { arrastre: true } : {}),
       };

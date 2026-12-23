@@ -3,7 +3,7 @@
 // mañana" es la subsanación. Se busca entre los pasos abiertos de la actividad
 // de la que se venía hablando.
 import { formas } from './verbos.js';
-import { nor } from './palabras.js';
+import { con, dist, nor } from './palabras.js';
 
 const FAMILIAS = [
   ['revision', ['revisar', 'validar']],
@@ -13,6 +13,28 @@ const FAMILIAS = [
   ['presentacion', ['presentar', 'exponer']],
 ].map(([nombre, verbos]) => ({ nombre: new RegExp(`^(?:${nombre})\\b`), verbos: new Set(verbos) }));
 const familiaDe = (palabra) => { const f = formas(nor(palabra).replace(/(?<=r)l[oa]s?$/, '')); return FAMILIAS.find((x) => f.some((y) => x.verbos.has(y.v))) ?? null; };
+
+// "Le envié mis comentarios a Bruno", "Rosa ya tiene mis observaciones": eso es
+// haberlo revisado, y no el envío que el plan tiene para esa actividad.
+const REVISION = FAMILIAS[0];
+const SUBSANACION = FAMILIAS[3];
+const MIS_COMENTARIOS = /^(?:\s+(?!y\b|e\b|que\b|porque\b)[a-z0-9ñ]+){0,4}?\s+(mis|nuestr[oa]s|(?<!con\s)(?:l[oa]s|un[oa]s))\s+([a-zñ]{8,})(?!\s+(?:ya\s+)?(?:levantad|subsanad|corregid|incorporad|atendid|resuelt|absuelt))(.*)$/;
+const sonComentarios = (w, mios) => /^(?:comentarios|observaciones|correcciones|anotaciones)$/.test(w) || (mios && w.startsWith('com') && dist(w, 'comentarios', 3) <= 3);
+const daComentarios = (despues) => {
+  const m = nor(despues).split('\n')[0].match(MIS_COMENTARIOS);
+  const mios = /^(?:mis|nues)/.test(m?.[1]);
+  // "Los comentarios de la oficina" son de otro.
+  return Boolean(m) && sonComentarios(m[2], mios) && (mios || !/^\s+del?\b/.test(m[3]));
+};
+const LOS_DA = /^(?:pas|dej|compart|hice|hizo)/;
+const LOS_TIENE = /^(?:tiene|tienen|recibio|recibieron)$/;
+// La familia del verbo en su frase: `antes` y `despues`, lo que lo rodea.
+function familiaEn(palabra, antes, despues) {
+  if (LOS_TIENE.test(nor(palabra))) return /\bya\s+$/.test(nor(antes)) && daComentarios(despues) ? REVISION : null;
+  const familia = familiaDe(palabra);
+  if (!familia && LOS_DA.test(nor(palabra))) return daComentarios(despues) ? REVISION : null;
+  return familia && familia !== REVISION && daComentarios(despues) ? (familia === SUBSANACION ? familia : REVISION) : familia;
+}
 
 const FRENA = /(?:^|\s)(?:no|ni|nunca|sin|falta|faltan|si|cuando|apenas|quizas?|tal ?vez|creo(?: que)?|parece(?: que)?|iba a|habia que|debe|debio|por|para)\s+(?:(?:se|me|nos|lo|la|los|las|le|les|ya)\s+)*$/;
 // "Yo se la mando hoy" todavía no pasó; "Rosa la mando", sin tilde, sí.
@@ -26,8 +48,11 @@ const LLEGA = /(?:^|\s)(?:me|nos)\s+(?:(?:lo|la|los|las)\s+)?(?:mand|envi|pas|en
 // Los pasos abiertos de esa familia en la actividad `t`, el más cercano primero.
 function pasosDe(plan, familia, t, hoy, dif) {
   const macro = t.madre ?? t.id;
-  const suyos = plan.t.filter((x) => x.madre === macro && familia.nombre.test(nor(x.n)));
-  return { abiertos: suyos.filter((x) => !x.hecho).sort((a, b) => Math.abs(dif(a.b, hoy)) - Math.abs(dif(b.b, hoy))), hay: suyos.length > 0 };
+  const pasos = plan.t.filter((x) => x.madre === macro);
+  const suyos = pasos.filter((x) => familia.nombre.test(nor(x.n)));
+  // La segunda revisión no llega antes de que se subsane lo de la primera.
+  const falta = familia === REVISION && suyos.some((x) => x.hecho) && pasos.find((x) => !x.hecho && SUBSANACION.nombre.test(nor(x.n)));
+  return { abiertos: suyos.filter((x) => !x.hecho && !(falta && x.b >= falta.b)).sort((a, b) => Math.abs(dif(a.b, hoy)) - Math.abs(dif(b.b, hoy))), hay: suyos.length > 0 };
 }
 
 const DE_LA_ACTIVIDAD = /^(?:borrador|revision|entrega|envio|subsanacion|correccion|version|presentacion|comentarios)\b/;
@@ -48,8 +73,11 @@ export function pasosHechos(texto, { ini: base, fin: tope, capsulas, lecturas, p
     const suyas = capsulas.filter((c) => c.i >= ini && c.i < fin);
     if (suyas.some((c) => c.k === 'fec' && Number.isFinite(c.v) && c.v > hoy)) continue;
     for (const m of dicho.matchAll(/[a-záéíóúñ]{4,}/gi)) {
-      const familia = familiaDe(m[0]);
-      if (!familia || !pasado(m[0], formas(nor(m[0])), nor(dicho.slice(0, m.index)), sujetoAntes(capsulas, ini, ini + m.index, texto)) || FRENA.test(nor(dicho.slice(0, m.index)))) continue;
+      const antes = nor(dicho.slice(0, m.index));
+      const familia = familiaEn(m[0], antes, dicho.slice(m.index + m[0].length));
+      if (!familia || !(LOS_TIENE.test(nor(m[0])) || pasado(m[0], formas(nor(m[0])), antes, sujetoAntes(capsulas, ini, ini + m.index, texto))) || FRENA.test(antes)) continue;
+      // "Rosa me mandó sus comentarios": los recibió quien escribe.
+      if (familia === REVISION && LLEGA.test(nor(dicho))) break;
       const i = ini + m.index;
       const act = suyas.find((c) => c.k === 'act') ?? capsulas.filter((c) => c.k === 'act' && c.i < ini).at(-1);
       let t = act && plan.t.find((x) => x.id === act.v);
@@ -68,7 +96,7 @@ export function pasosHechos(texto, { ini: base, fin: tope, capsulas, lecturas, p
       if (!suyo && t.madre && act.i > i && !DE_LA_ACTIVIDAD.test(nor(t.n))) abiertos = t.hecho ? [] : [t];
       // "Se revisó el índice del informe": se hizo eso y no la revisión del informe.
       const parte = !suyo && act.i > i && nor(texto.slice(i + m[0].length, act.i)).match(/([a-zñ]{4,})\s+del?\s+(?:(?:el|la|los|las)\s+)?$/)?.[1];
-      if (parte && !formas(parte).length) abiertos = plan.t.filter((x) => !x.hecho && x.madre === (t.madre ?? t.id) && nor(x.n).includes(parte));
+      if (parte && !formas(parte).length && !sonComentarios(parte)) abiertos = plan.t.filter((x) => !x.hecho && x.madre === (t.madre ?? t.id) && nor(x.n).includes(parte));
       const cerca = abiertos.filter((x) => x.a <= hoy + 3);
       const cuales = (cerca.length ? cerca : abiertos).slice(0, 3);
       if (!cuales.length || salida.some((x) => x.op.t === cuales[0].id)) break;
@@ -77,6 +105,35 @@ export function pasosHechos(texto, { ini: base, fin: tope, capsulas, lecturas, p
       salida.push({ op: { ...op, t: cuales[0].id }, ini, fin, v: { i, l: m[0].length }, opciones: cuales.map((x) => ({ ...op, t: x.id })), obvio: !suyo && cuales.length === 1 && Math.abs(dif(cuales[0].b, hoy)) <= 1 });
       break;
     }
+  }
+  return salida;
+}
+
+// "Le envié mis comentarios a Bruno, los subsana para hoy": le toca a quien los
+// recibió. Es el paso del plan si está abierto; si ya se había subsanado antes,
+// es un pendiente nuevo.
+const SUBSANA = /(?:^|[,;.\n]|\b(?:y|que|quien)\b)\s*(?:(?:y|que|quien|el|ella|me|nos)\s+)*(?:(?:l[oa]s?)\s+)?((?:subsana|corrig|corrij|levanta|atiend|absuelv)[a-z]*)((?:\s+(?:mis|l[oa]s|es[oa]s|un[oa]s)\s+[a-zñ]{8,})?)\s*,?(?:\s+(?:para|hasta|a\s+mas\s+tardar))?(?:\s+el)?\s*$/;
+export function loQueSubsana(texto, { ini: base, fin: tope, capsulas, lecturas, plan, hoy, dif }) {
+  const salida = [];
+  for (const dia of capsulas.filter((c) => c.k === 'fec' && Number.isFinite(c.v) && c.v >= hoy && c.i >= base && c.i < tope)) {
+    const m = nor(texto.slice(base, dia.i)).match(SUBSANA);
+    const cosa = m?.[2].trim().split(/\s+/).at(-1);
+    if (!m || (cosa && !sonComentarios(cosa, /^\s*mis\b/.test(m[2]))) || !formas(m[1]).some((f) => /[pxs]/.test(f.t)) || pasado(m[1], formas(m[1]))) continue;
+    const i = base + m.index + m[0].lastIndexOf(m[1]);
+    const ini = base + m.index + m[0].search(/[a-zñ]/);
+    const fin = dia.i + dia.l;
+    // Se habló antes de los comentarios, y de quién los recibió.
+    const antes = nor(texto.slice(base, ini));
+    if (!/\b(?:com[en][a-z]{5}|observacion|correccion|revis)/.test(antes.slice(-160)) || lecturas.some((x) => (x.op.o !== 'sobre' || x.obvio) && x.ini < fin && ini < x.fin && x.fin > i)) continue;
+    const act = capsulas.filter((c) => c.k === 'act' && c.i < i).at(-1);
+    const quien = capsulas.filter((c) => c.k === 'per' && c.i < i && plan.personas.some((p) => p.n === c.v)).at(-1);
+    const t = act && plan.t.find((x) => x.id === act.v);
+    if (!t || !quien) continue;
+    const madre = plan.t.find((x) => x.id === t.madre) ?? t;
+    const { abiertos } = pasosDe(plan, SUBSANACION, t, hoy, dif);
+    const suyo = { ini, fin, v: { i, l: m[1].length }, f: { v: dia.v, i: dia.i - ini, l: dia.l } };
+    const opciones = abiertos.length ? conFecha(abiertos, dia.v) : [{ o: 'pend', q: `Subsanar los comentarios de ${con(madre.c)}`.replace(/ de el /, ' del '), r: quien.v, v: dia.v, t: madre.id }];
+    salida.push({ ...suyo, op: opciones[0], opciones });
   }
   return salida;
 }
@@ -92,7 +149,7 @@ export function pasosDelVerbo(x, { texto, capsulas, plan, hoy, dif }) {
   const palabra = x.v ? dichas.find((m) => (texto.slice(desde, desde + m.index).match(/[a-záéíóúñ]{4,}/gi) ?? []).length < 2) : dichas.find(yaPaso);
   // "Antes de mandarle el informe": eso solo sitúa lo que se cuenta.
   if (!palabra || LLEGA.test(nor(texto.slice(x.ini, x.fin))) || /\b(?:antes|despues|luego|previo)\s+(?:de|a)\s+$/.test(nor(texto.slice(x.ini, desde + palabra.index)))) return [];
-  const familia = familiaDe(palabra[0]);
+  const familia = familiaEn(palabra[0], texto.slice(x.ini, desde + palabra.index), texto.slice(desde + palabra.index + palabra[0].length, x.fin));
   // "Hoy se le envió" ya pasó: no es una fecha nueva.
   const paso = yaPaso(palabra);
   const act = capsulas.filter((c) => c.k === 'act' && c.i < x.fin).at(-1);
@@ -106,7 +163,7 @@ export function pasosDelVerbo(x, { texto, capsulas, plan, hoy, dif }) {
 
 // El que ya tocaba ese día es del que se habla, y no cambia.
 const elDeEseDia = (pasos, v) => (pasos.some((y) => y.b === v) ? pasos.filter((y) => y.b === v) : pasos);
-const conFecha = (pasos, v) => elDeEseDia(pasos, v).map((y) => (y.b === v ? { o: 'sobre', t: y.id } : { o: 'fin', t: y.id, v }));
+const conFecha = (pasos, v) => elDeEseDia(pasos, v).map((y) => (y.b === v ? { o: 'sobre', t: y.id, igual: true } : { o: 'fin', t: y.id, v }));
 
 // "No entregó la matriz, se pospone al 28", y la matriz termina el 30: lo que se
 // pospone es lo que tocaba antes de ese día. Los pasos abiertos, el último primero.
@@ -125,7 +182,7 @@ export function pasoQueTocaba(x, { texto, plan }) {
 // paso del plan. Devuelve qué le pasa a cada paso posible.
 export function pasosDePendiente(x, { texto, capsulas, plan, hoy, dif }) {
   const verbo = x.op.q?.match(/^[A-Za-zñÑ]+/)?.[0];
-  const familia = verbo && familiaDe(verbo);
+  const familia = verbo && familiaEn(verbo, '', x.op.q.slice(verbo.length));
   if (!familia || LLEGA.test(nor(texto.slice(x.ini, x.fin)))) return [];
   const act = capsulas.filter((c) => c.k === 'act' && c.i < x.fin).at(-1);
   const t = act && plan.t.find((y) => y.id === act.v);

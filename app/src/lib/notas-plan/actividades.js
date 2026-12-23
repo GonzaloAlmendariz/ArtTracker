@@ -19,6 +19,8 @@ const SINONIMOS = [
   ['envio', 'entrega final', 'entregable final', 'entrega'],
   ['entrega', 'envio'],
   ['piloto', 'prueba piloto'],
+  ['forms', 'xlsforms', 'xlsform', 'formularios', 'formulario'],
+  ['formularios', 'forms', 'form', 'xlsforms', 'xlsform'],
 ];
 // Palabras del nombre que no dicen de qué actividad se trata.
 export const VACIAS = new Set(

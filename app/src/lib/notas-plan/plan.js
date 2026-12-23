@@ -207,9 +207,10 @@ export function crearPlan({ hoy, esHabil }) {
       } else if ((o.o === 'riesgo' || o.o === 'sinriesgo') && t) { t.riesgo = o.o === 'riesgo'; t.h.push({ n }); }
       else if (o.o === 'sobre' && t) t.h.push({ n });
       else if (o.o === 'espera') s.e.push({ id: o.id, de: o.de, n: o.q, v: o.v ?? null, hora: o.hora ?? null, a: hoy, nueva: true, h: [{ n }] });
-      else if (o.o === 'pend') {
-        const rs = [].concat(o.r).filter(Boolean);
-        s.p.push({ id: o.id, r: rs[0] ?? null, rs, n: o.q, v: o.v ?? null, hora: o.hora ?? null, a: hoy, nueva: true, h: [{ n }] });
+      else if (o.o === 'pend' || (o.o === 'duda' && o.c.o === 'pend')) {
+        const p = o.c ?? o;
+        const rs = [].concat(p.r).filter(Boolean);
+        s.p.push({ id: p.id, r: rs[0] ?? null, rs, n: p.q, v: p.v ?? null, hora: p.hora ?? null, a: hoy, nueva: true, ...(o.c ? { porConfirmar: true } : {}), h: [{ n }] });
       } else if (o.o === 'dec') s.d.push({ id: o.id, n: o.q, a: hoy, nueva: true, h: [{ n }] });
       else if ((o.o === 'llego' || o.o === 'hechop') && suelto) {
         suelto.fin = hoy;

@@ -147,7 +147,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     } else if (op.o === 'enespera' && t && !antes.hecho) {
       const que = enUnaLinea(op.q, 160);
       pide('espera.registrar', { tipo: t.kind, id: t.ref, de: enUnaLinea(op.de, 80), que, ...(op.v ? { hasta: aIso(op.v) } : {}) }, t.n);
-      anota('en_espera', t, n, { a: que, ...(op.de ? { de: enUnaLinea(op.de, 80) } : {}) });
+      anota('en_espera', t, n, { a: que, ...(op.de ? { de: enUnaLinea(op.de, 80) } : {}), ...(ids.has(op.de) ? { delEquipo: true } : {}) });
     } else if (['fin', 'ini'].includes(op.o) && op.hora && t && t.a === t.a0 && t.b === t.b0) {
       // Se dijo la hora de algo que ya tenía ese día.
       const dia = aIso(op.o === 'ini' ? t.a : t.b);
@@ -169,7 +169,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     else if (op.o === 'riesgo' && t) anota('riesgo', t, n);
     else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);
     else if (op.o === 'quiza' && t) anota('quizas', t, n, t.quiza ? { a: aIso(t.quiza) } : {});
-    else if (op.o === 'sobre' && t) anota('nombrada', t, n);
+    else if (op.o === 'sobre' && (t || op.igual)) anota(op.igual ? 'sin_cambios' : 'nombrada', t, n);
   });
   // Un pendiente sin día no cabe en el plan: la nota queda por atender.
   const sinDia = lecturas.filter((x) => x.op.o === 'pend' && !x.op.v);
