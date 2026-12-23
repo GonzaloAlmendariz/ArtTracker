@@ -12,23 +12,8 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows:
-    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), .55fr)
-    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), 1.4fr);
+  grid-template-rows: clamp(15rem, 36%, 20rem) minmax(0, 1fr);
   gap: var(--view-gap);
-}
-
-.capacity-forecast {
-  min-height: 0;
-  margin: 0;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  border: 1px solid var(--contenedor-borde);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--contenedor-sombra);
-  overflow: hidden;
 }
 
 .capacity-section-head {
@@ -39,47 +24,6 @@
 }
 
 .capacity-section-head > span:first-child { display: grid; gap: var(--space-1); }
-
-.capacity-threshold {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-faint);
-  font-size: var(--text-caption);
-  white-space: nowrap;
-}
-
-/* La muestra de la leyenda replica la línea `grafico-capacidad` del kit. */
-.capacity-threshold i {
-  width: var(--space-5);
-  border-top: 1px dashed var(--warn-fg);
-  opacity: .7;
-}
-
-/* Claves de la trayectoria: capacidad (línea) y sobrecarga (trama). */
-.capacity-forecast-keys { display: inline-flex; align-items: center; gap: var(--space-3); }
-.capacity-over-key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-faint);
-  font-size: var(--text-caption);
-  white-space: nowrap;
-}
-.capacity-over-key i {
-  width: var(--space-4);
-  height: var(--space-3);
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--border));
-  background-image: repeating-linear-gradient(45deg, var(--danger) 0, var(--danger) 1.4px, transparent 1.4px, transparent 4px);
-  opacity: .8;
-}
-
-/* BarrasApiladas (kit compartido) absorbe el alto flexible de la región. */
-.capacity-forecast .chart-frame { min-height: 0; grid-template-rows: minmax(0, 1fr); }
-.capacity-forecast .grafico { width: 100%; height: 100%; }
-/* Leyenda del kit (LeyendaDistribucion) centrada bajo la trayectoria. */
-.capacity-series-legend { display: grid; gap: var(--space-1); justify-items: center; }
 
 .capacity-heatmap-panel {
   min-width: 0;
@@ -128,6 +72,8 @@
   text-transform: uppercase;
   letter-spacing: .04em;
 }
+
+.capacity-heatmap thead th.capacity-week-head[data-elegida] { background: var(--primary-soft); color: var(--primary) !important; }
 
 .capacity-day-head {
   min-width: var(--h-cta);
@@ -405,12 +351,10 @@
 
 /* iPad (18 dic): el bloque de la gráfica tomaba un 0,6 fr del alto y el
    dibujo se encogía a 75 px, centrado con aire a los lados. Hasta 1024 px
-   la gráfica mide lo que dibuja (ancho real, alto propio) y la vista se
-   desplaza, como en el teléfono. */
+   la gráfica tiene alto propio y la vista se desplaza, como en el teléfono. */
 @media (min-width: 768px) and (max-width: 1024px) {
   .app-shell .capacity-diagnosis-workbench { grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
-  .app-shell .capacity-forecast .grafico { height: auto; }
 }
 /* Teléfono: las claves de la gráfica bajan bajo el título; a su lado el
    título se partía en «Carga por / semana». */

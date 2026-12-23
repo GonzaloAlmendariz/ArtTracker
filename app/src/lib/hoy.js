@@ -2,8 +2,8 @@
 // solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro } from './domain.js';
-import { bandejaRevision } from './revision.js';
+import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro, responsablesDeEntregable } from './domain.js';
+import { bandejaRevision, cicloDe, diaEnFrase } from './revision.js';
 import { pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
@@ -27,6 +27,7 @@ export function entregasDeLaSemana(data, hoy = hoyISO(), dias = 7) {
         id: `${proyecto.id}:${entregable.id}`,
         proyecto: { id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo, color: proyecto.color ?? '', icono: proyecto.icono },
         entregableId: entregable.id,
+        entregable,
         nombre: entregable.nombre,
         fecha: entregable.fecha,
         dias: diffDays(hoy, entregable.fecha),
@@ -72,16 +73,28 @@ export function resumenDeHoy(data, hoy = hoyISO()) {
 }
 
 // Hoy por urgencia (oleada 2 de estética, dic 2026): una sola lista ordenada
-// por tiempo (Atrasado → Hoy → Esta semana → Sin fecha), sin duplicados. El
+// por tiempo (Atrasado → Hoy → Próximos días → Sin fecha), sin duplicados. El
 // tipo pasa al icono y a la línea gris; el color queda solo para lo atrasado.
 // Suma lo que antes solo se veía en el Plan (micros vencidas o de hoy) y la
 // agenda del día, que antes solo estaba en el Calendario.
 export const GRUPOS_URGENCIA = Object.freeze([
   { id: 'atrasado', titulo: 'Atrasado' },
   { id: 'hoy', titulo: 'Hoy' },
-  { id: 'semana', titulo: 'Esta semana' },
+  // Hasta seis días después de hoy: un martes incluye el lunes siguiente.
+  { id: 'semana', titulo: 'Próximos días' },
   { id: 'sinFecha', titulo: 'Sin fecha' },
 ]);
+
+// En qué va un producto que ya pasó por revisión: sin esto, uno devuelto al
+// equipo se leía en Hoy como listo para entregar (22 dic 2026).
+function enQueVa(entregable, hoy) {
+  const ciclo = cicloDe(entregable);
+  if (ciclo.fase === 'comentarios') return ciclo.plazo ? `en subsanación, hasta ${diaEnFrase(ciclo.plazo, hoy)}` : 'en subsanación';
+  return ciclo.fase === 'visto_bueno' ? 'con visto bueno, falta enviarlo' : null;
+}
+
+// «Hace 12 días»: en Hoy, bajo el título «Atrasado», no hace falta decir más.
+const haceDias = (dias) => `Hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
 
 function grupoPorFecha(fecha, hoy, limite) {
   if (!fecha) return 'sinFecha';
@@ -144,8 +157,10 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   for (const item of entregasDeLaSemana(data, hoy)) {
     poner(grupoPorFecha(item.fecha, hoy, limite), {
       clave: `entregable:${item.id}`, tipo: 'entregable', proyectoId: item.proyecto.id,
-      titulo: item.nombre, detalle: null, fecha: item.fecha,
+      titulo: item.nombre, detalle: enQueVa(item.entregable, hoy), fecha: item.fecha,
+      responsableIds: responsablesDeEntregable(item.entregable),
       aviso: item.vencida ? `Atrasada ${-item.dias} ${-item.dias === 1 ? 'día' : 'días'}` : null,
+      avisoCorto: item.vencida ? haceDias(-item.dias) : null,
       tono: item.vencida ? 'vencido' : null,
       lote: { tipo: 'entregable', proyectoId: item.proyecto.id, entregableId: item.entregableId },
       ruta: `/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregableId)}`,
@@ -174,6 +189,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
         titulo: a.nombre, detalle: madre ? madre.nombre : null,
         fecha: grupo === 'semana' ? inicio : fin,
         aviso: dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
+        avisoCorto: dias ? haceDias(dias) : null,
         tono: dias ? 'vencido' : null,
         lote: { tipo: kind, id: a.id, inicio: a.inicio ?? null, entregablesPendientes: bloqueoFinalizacionActividad(data, kind, a.id).pendientes.length },
         responsableIds: lista(a.responsableIds).length ? a.responsableIds : [a.responsableId].filter(Boolean),

@@ -34,7 +34,7 @@ function Panel({ valor, min, paso, desde, hasta, permiteVaciar, onUsar, onCerrar
   return (
     // Escape cierra solo el globo, no el formulario que lo contiene.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div className="sh-panel" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCerrar(); } }}>
+    <div className="sh-panel" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCerrar(); } }}>
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="sh-lista" role="listbox" aria-label="Horas" ref={listaRef} onKeyDown={moverFoco}>
         {horas.map((h) => (

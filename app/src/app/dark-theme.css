@@ -119,8 +119,7 @@
 :root[data-theme="dark"] .control-kpis > div,
 :root[data-theme="dark"] .seguimiento-metricas > span,
 :root[data-theme="dark"] .seguimiento-metricas > button,
-:root[data-theme="dark"] .oportunidad-col > header,
-:root[data-theme="dark"] .asignacion-fila {
+:root[data-theme="dark"] .oportunidad-col > header {
   background: color-mix(in srgb, var(--surface-paper) 88%, transparent);
 }
 :root[data-theme="dark"] .control-hero,
@@ -332,7 +331,8 @@
    esquema oscuro, como menús y globos. */
 :root[data-theme="dark"] .astryx-toast * { color-scheme: dark; }
 /* La capa de contenido del aviso fija su tinta en negro: hereda la del tema. */
-:root[data-theme="dark"] .astryx-toast > * { color: inherit; }
+:root[data-theme="dark"] .astryx-toast > *,
+:root[data-theme="dark"] .astryx-toast button { color: inherit; }
 :root[data-theme="dark"] .astryx-toast {
   color-scheme: dark;
   background: var(--surface-flotante);

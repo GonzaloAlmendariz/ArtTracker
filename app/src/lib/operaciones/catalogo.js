@@ -568,6 +568,20 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" espera ${a.que} de ${a.de}`,
   },
   {
+    nombre: 'actividad.dejar_abierta',
+    grupo: 'esperas',
+    titulo: 'Dejar una actividad sin fecha firme de cierre',
+    descripcion: 'La macro o micro sigue hasta que se cumpla una condición ("completar las cuotas"). Su fecha de fin queda como lo previsto y no cuenta como atraso. Se cierra con espera.cerrar o al marcarla hecha.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, hastaQue: TEXTO(160, 'Hasta qué sigue, en infinitivo: "completar las cuotas".') }, ['tipo', 'id', 'hastaQue']),
+    construir: (a, d, ctx) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está terminada', 'conflicto');
+      const espera = { de: '', que: a.hastaQue, desde: ctx.hoy, abierta: true };
+      return a.tipo === 'macro' ? mut.updMacro(a.id, { espera }) : mut.updMicro(a.id, { espera });
+    },
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" sigue hasta ${a.hastaQue}`,
+  },
+  {
     nombre: 'espera.cerrar',
     grupo: 'esperas',
     titulo: 'Llegó la respuesta',

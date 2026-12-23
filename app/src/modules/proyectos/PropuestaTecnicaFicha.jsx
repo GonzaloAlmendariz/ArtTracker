@@ -20,12 +20,13 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
     setBorrador(null);
   };
   const tipo = PROPUESTA_TIPO_LABEL[proyecto.propuestaTipo];
+  const escrito = Boolean(proyecto.propuesta?.trim());
 
   return (
     <ViewRegion
-      eyebrow="Alcance"
-      title="Propuesta técnica y alcance"
-      className="ficha-region-propuesta"
+      title="Alcance"
+      className={`ficha-region-propuesta ${!editando && !escrito ? 'ficha-solo-titulo' : ''}`.trim()}
+      meta={!editando && !escrito ? <span>Sin escribir</span> : null}
       bodyClassName="ficha-propuesta-body"
       actions={!esLectura && !editando && (
         <button type="button" className="btn-ghost" onClick={abrir}><IconEditar aria-hidden="true" />Editar</button>
@@ -35,9 +36,7 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
           «Editar», partía el título en dos renglones (iPad, 17 dic). */}
       {!editando && tipo && <span className="chip ficha-propuesta-tipo" title="Tipo de propuesta">{tipo}</span>}
       {!editando ? (
-        proyecto.propuesta?.trim()
-          ? <p className="ficha-propuesta-texto">{proyecto.propuesta}</p>
-          : <p className="ficha-propuesta-vacia">Sin resumen de la propuesta técnica: diseño metodológico, muestra y compromisos con el cliente</p>
+        escrito && <p className="ficha-propuesta-texto">{proyecto.propuesta}</p>
       ) : (
         <form
           className="ficha-propuesta-form"

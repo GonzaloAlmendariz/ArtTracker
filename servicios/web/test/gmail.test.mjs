@@ -1,6 +1,6 @@
 // Recordatorios por correo desde Gmail: conectar, enviar al mandar /recordar,
 // fallar sin perder el recordatorio y desconectar, con un Google falso.
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { crearWorker } from '../src/worker.js';
@@ -12,7 +12,14 @@ import { CLAVE_DRIVE_DUENO, URL_REVOCAR } from '../src/drive-conexion.js';
 import { ALCANCE_GMAIL, CLAVE_GMAIL_DUENO, encabezado, mensajeMime, olvidarTokenGmail, URL_ENVIAR } from '../src/gmail.js';
 import { CLAVE_CALENDARIO_DUENO } from '../src/calendario-google.js';
 import { CLAVE_DATOS } from '../src/datos.js';
+import { tareaProgramada } from '../src/programado.js';
+import { leerPendientes } from '../src/correos-programados.js';
 import { r2Falso } from './r2-falso.mjs';
+
+// Los correos al equipo tienen horario: el martes 22 a las 10:00 de Lima es hora de trabajo.
+const enLima = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-05:00`);
+mock.timers.enable({ apis: ['Date'], now: enLima('2026-12-22', '10:00') });
+const aLas = (fecha, hora) => mock.timers.setTime(enLima(fecha, hora));
 
 const TOKEN_DUENO = generarToken();
 const BASE = 'https://arttracker.ejemplo.com';
@@ -35,7 +42,8 @@ const DATOS = {
 };
 const RECORDAR = '/recordar Se debe tener la base para revisarla.\nPara @[23 dic](fecha:2026-12-23): @[Ana](persona:r1) @[Base](entregable:p1/e1)';
 
-async function preparar({ alcance = `openid email ${ALCANCE_GMAIL}`, respuestaEnvio = () => Response.json({ id: 'x' }), refresco = true } = {}) {
+async function preparar({ hora = '10:00', alcance = `openid email ${ALCANCE_GMAIL}`, respuestaEnvio = () => Response.json({ id: 'x' }), refresco = true } = {}) {
+  aLas('2026-12-22', hora);
   olvidarTokenGmail();
   const g = { enviados: [], revocados: [] };
   const fetchImpl = async (url, opciones = {}) => {
@@ -80,7 +88,8 @@ async function preparar({ alcance = `openid email ${ALCANCE_GMAIL}`, respuestaEn
     assert.equal(r.status, 200, JSON.stringify(cuerpo));
     return cuerpo;
   };
-  return { env, g, pedir, entrar, cookie, conectar, recordar };
+  const vuelta = () => tareaProgramada(env, { fetchImpl }).then((r) => r.pendientes);
+  return { env, g, vuelta, pedir, entrar, cookie, conectar, recordar };
 }
 const parte = (mime, tipo) => Buffer.from(mime.split(`Content-Type: ${tipo}`)[1].split('\r\n\r\n')[1].split('\r\n--')[0], 'base64').toString('utf8');
 
@@ -319,4 +328,80 @@ test('el correo a coordinación no hace esperar a quien envía', async () => {
   soltar();
   const [r] = await Promise.all(pendientes);
   assert.deepEqual([g.enviados.length, r.enviados], [1, ['r0']]);
+});
+
+// ---- Fuera del horario de trabajo -------------------------------------------
+test('de noche, la devolución espera a las 8:00 del siguiente día de trabajo', async () => {
+  const { conectar, devolver, g, vuelta, env } = await prepararDevolucion({ hora: '22:50' });
+  await conectar();
+  const r = await devolver();
+  assert.deepEqual([r.enviados, r.programados, r.faltan, r.cuando], [[], ['Ana Rojas'], [], 'mañana a las 8:00\u00a0a.\u00a0m.']);
+  await devolver(); // pedirlo otra vez no lo duplica
+  assert.equal((await leerPendientes(env.DATOS)).length, 1);
+  aLas('2026-12-23', '07:50');
+  await vuelta();
+  assert.equal(g.enviados.length, 0);
+  aLas('2026-12-23', '08:00');
+  assert.equal((await vuelta()).enviados, 1);
+  await vuelta();
+  assert.equal(g.enviados.length, 1);
+  // El plazo era para el 22: ya pasó, así que no se repite.
+  assert.match(parte(g.enviados[0], 'text/plain'), /Dueño dejó 1 observación\.\n/);
+  assert.deepEqual(await leerPendientes(env.DATOS), []);
+});
+
+test('si al llegar la hora ya no corresponde, el correo no sale', async () => {
+  const { env, conectar, devolver, recordar, pedir, entrar, g, vuelta } = await prepararDevolucion({ hora: '19:00' });
+  await conectar();
+  await devolver();
+  const r = await recordar();
+  assert.deepEqual([r.avisoCorreo, r.correoEnHora], ['El correo a Ana Rojas sale mañana a las 8:00\u00a0a.\u00a0m.', true]);
+  const { token } = await crearEnlace(env.DATOS, { nombre: 'Ana', correo: 'ana@ejemplo.com', personaId: 'r1' });
+  assert.equal((await pedir('/api/chat/confirmar', { metodo: 'POST', cookie: await entrar(token), cuerpo: { mensajeId: r.mensaje.id } })).status, 200);
+  const d = devuelta({ estado: 'en_revision' });
+  d.proyectos[0].entregables[0].rondas.push({ n: 2, enviadoEn: '2026-12-23T02:00:00Z', enviadoPor: 'r1' });
+  await env.DATOS.put(CLAVE_DATOS, JSON.stringify(d));
+  aLas('2026-12-23', '08:00');
+  assert.deepEqual(await vuelta(), { enviados: 0, fallidos: 0, descartados: 2 });
+  assert.equal(g.enviados.length, 0);
+});
+
+test('dos vueltas a la vez no lo mandan dos veces, y va al correo que la persona tiene al salir', async () => {
+  const { env, conectar, recordar, g, vuelta } = await preparar({ hora: '19:00' });
+  await conectar();
+  await recordar();
+  const d = structuredClone(DATOS);
+  d.responsables[1].correo = 'ana.nueva@ejemplo.com';
+  await env.DATOS.put(CLAVE_DATOS, JSON.stringify(d));
+  aLas('2026-12-23', '08:00');
+  await Promise.all([vuelta(), vuelta()]);
+  assert.deepEqual(g.enviados.map((m) => m.split('\r\n')[0]), ['To: ana.nueva@ejemplo.com']);
+});
+
+test('lo que Gmail no acepta se reintenta solo y se avisa una vez a coordinación', async () => {
+  let activada = false;
+  const respuestaEnvio = () => (activada ? Response.json({ id: 'x' }) : Response.json({ error: { errors: [{ reason: 'accessNotConfigured' }] } }, { status: 403 }));
+  const { conectar, devolver, g, vuelta, env, pedir, cookie } = await prepararDevolucion({ respuestaEnvio });
+  await conectar();
+  const r = await devolver();
+  assert.deepEqual([r.faltan.length, r.reintenta, r.porque], [1, true, 'Falta activar la Gmail API en Google Cloud.']);
+  aLas('2026-12-22', '10:30');
+  assert.equal((await vuelta()).fallidos, 1);
+  aLas('2026-12-22', '11:00');
+  await vuelta();
+  const { novedades } = await (await pedir('/api/novedades', { cookie })).json();
+  const avisos = novedades.filter((n) => n.tipo === 'correo');
+  assert.deepEqual(avisos.map((n) => [n.texto, n.ruta]), [['No salió el correo a Ana Rojas', '/proyectos/p1/insumos-entregables?entregable=e1']]);
+  activada = true;
+  aLas('2026-12-22', '11:30');
+  assert.equal((await vuelta()).enviados, 1);
+  assert.equal(g.enviados.length, 4);
+  assert.deepEqual(await leerPendientes(env.DATOS), []);
+});
+
+test('el correo a coordinación sale a cualquier hora', async () => {
+  const { conectar, enviar, g } = await prepararEnvio({ hora: '23:30' });
+  await conectar();
+  await enviar();
+  assert.equal(g.enviados.length, 1);
 });

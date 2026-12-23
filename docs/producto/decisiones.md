@@ -132,6 +132,14 @@ espera el visto bueno de coordinación.
 - **Sugerencia:** queda propuesto y coordinación lo acepta con un toque.
 - **Frena:** abrir Notas › Escribir al equipo.
 
+### C12. Estado semanal y el insumo de la reunión
+
+- **Qué pasa hoy:** Proyectos › Estado semanal y Notas › Reuniones cuentan casi
+  lo mismo: cómo va cada proyecto para la reunión de la semana.
+- **Sugerencia:** dejar solo Notas › Reuniones y retirar Estado semanal cuando
+  el insumo se haya usado en una reunión.
+- **Frena:** nada; mientras tanto siguen las dos.
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en
@@ -213,8 +221,11 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Notas que mueven el plan: se escribe con el cronograma al lado, cada frase corre su barra en vivo y Guardar aplica los cambios; al tocar una barra salen las notas que cambiaron su fecha. Primero la escritura y las notas de cada barra; después, el recorrido desde la última reunión y retirar Seguimiento y Decisiones como pestañas | 22 dic 2026 | «de acuerdo veamos de aplciarlso con la msiaestetica, logica, aniamciones fluida en la app» |
 | Al devolver una entrega, quien la corrige recibe también un correo corto, con el plazo y un botón a las observaciones (que se leen en la app), desde el Gmail de coordinación, y quien devuelve ve si salió. Amplía a las devoluciones el cambio a C9 del 21 dic | 22 dic 2026 | «como nos aseguramos que les llegue una notificación de correo electrónico?»; «Ok hagamos eso», a que "Devolver" mande el correo solo; «Los corres deben ser muchos mas sencillo ya que estamos describiendo todo en los comentarios»; «puedes diseñarlo con mejores features» (qué sumar es criterio de Claude); al devolver, «por un lado, un párrafo introductorio […] y luego la lista», donde cada enunciado puede llevar detalle, «pero esa descripción es opcional»; con el visto bueno también llega un correo, «porque así él ya sabe»: «o tiene que subsanar o ya acabó su chamba» |
 | Cuando el equipo envía una versión o una versión corregida, coordinación recibe un correo corto y un aviso en la app que se queda hasta cerrarlo, además del chat | 22 dic 2026 | «a mí tendría que llegar […] a mi correo cuando ellos o envían su borrador […] o envían una versión subsanada a partir de mis comentarios»; «o quizás no correo, pero sí un aviso en la aplicación» |
-| Al mover con una nota una fecha acordada con el cliente, el motivo es la frase escrita: no se pide nada más | 22 dic 2026 | «Basta la frase escrita» |
+| Los correos al equipo fuera del horario laboral salen al siguiente día de trabajo a las 8:00 a. m. El aviso a coordinación de una entrega recibida sale a cualquier hora (criterio de Claude) | 22 dic 2026 | «envirlo ahora nos eira lo correcta fuera dle horairo laboral se mana al dia siguiente a las 8am» |\n| Al mover con una nota una fecha acordada con el cliente, el motivo es la frase escrita: no se pide nada más | 22 dic 2026 | «Basta la frase escrita» |
 | Antes de publicar las notas que mueven el plan: que el gráfico se entienda solo, que las reuniones semanales entren en el mismo flujo y pulir la estética. La reunión de estatus recorre los proyectos con lo que cambió desde la anterior y deja el diálogo aparte | 22 dic 2026 | «la diferencia de los gráficos o lo que busca representar no todo termina de entenderse»; «¿dónde están las reuniones semanales?»; «hay un tema estético también a pulir» |
+| Notas › Reuniones es el insumo de la reunión semanal: por proyecto, qué se entrega y cuándo, qué cambió desde la anterior con su porqué y qué falta conversar; y del equipo, qué toca a cada persona hasta la siguiente. En la reunión, cada punto queda junto a la nota para apuntar lo que se decide | 22 dic 2026 | «tener el insumo de la reunión semanal con todos los puntos para recapitular la semana y apuntar las decisiones que se tomen el lunes» |
+| Si una etapa se atrasa o termina antes, lo que sigue suele correrse lo mismo, pero no siempre: el plan hace lo más probable y la nota (o un toque) dice lo contrario. Una actividad puede quedar sin fecha firme de cierre, "hasta completar las cuotas", sin contar como atraso | 22 dic 2026 | «si el campo se atrasa una semana o 2 semanas, los entregables también suelen, aunque no es una regla general»; «a veces se mantiene el campo como abierto de forma indefinida hasta que se llenen ciertas cuotas» |
+| C13. Al leer las notas la app no depende de un modelo de lenguaje: el modelo sirve para construir (escribir textos de prueba, encontrar patrones) y la app lee sola. Solo se aplica sin preguntar lo extremadamente obvio; lo demás se predice, con las opciones filtradas por fecha, persona y lo ya mencionado, y se confirma con Tab. Lo que se escribe y se corrige sirve para que mejore | 22 dic 2026 | «sí me gustaría que no sea dependiente de ese modelo»; «a menos que no sea algo extremadamente obvio, antes de asumir algo, es mejor que siempre haga la pregunta»; «podría ir prediciendo cosas y tú vayas apretando tab cuando quieras confirmar» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

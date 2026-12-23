@@ -1,0 +1,30 @@
+// En la reunión, lo que hay que conversar del proyecto (el mismo grupo del
+// insumo). Tocar un punto lo empieza en la nota; con la nota escrita, queda
+// marcado.
+import { Avatar } from '../../../components/ui.jsx';
+import { IconHecha } from '../../../lib/icons.js';
+import { detalleDePunto, ICONO_DE_PUNTO } from './rotulos.jsx';
+
+export default function PuntosDeReunion({ puntos, porId, tratado, alTocar }) {
+  return (
+    <section className="np-notas np-puntos" aria-labelledby="np-puntos">
+      <header className="np-notas-titulo"><h2 id="np-puntos">Por conversar</h2></header>
+      <ul>
+        {puntos.map((p) => {
+          const listo = tratado(p);
+          const Icono = listo ? IconHecha : ICONO_DE_PUNTO[p.que];
+          const quien = !listo && p.quien ? porId(p.quien) : null;
+          const detalle = detalleDePunto(p);
+          return (
+            <li key={p.id}>
+              <button type="button" data-que={p.que} data-listo={listo || undefined} aria-label={`${p.texto}${listo ? ', en la nota' : ''}`} onClick={() => alTocar(p)}>
+                {quien ? <Avatar resp={quien} title={quien.nombre} /> : <Icono key={String(listo)} aria-hidden="true" />}
+                <span>{p.texto}{detalle.length > 0 && <small>{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

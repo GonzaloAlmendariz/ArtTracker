@@ -35,11 +35,17 @@ function Bloque({ titulo, vacio, mas = 0, children }) {
   );
 }
 
-function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
+// También se abre en la fila de Todos los proyectos.
+export function DetalleProyecto({ id, proyecto, referenciaTexto, hoy }) {
+  // Los enlaces de esta vista llevan a lugares concretos: guardan el retorno.
+  const irA = useIrA();
   const { salud, paso, viene, necesita } = proyecto;
+  // La salud ya está en la fila: el bloque sale si agrega el corrimiento de la
+  // fecha final o el siguiente paso.
+  const conComoVa = necesita.items.length === 0 || (proyecto.fechaFinal.actual && proyecto.fechaFinal.dias !== 0);
   return (
     <div className="resumen-detalle" id={id}>
-      <Bloque titulo="Cómo va">
+      {conComoVa && <Bloque titulo="Cómo va">
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
           {/* La fecha final ya está en la fila: aquí solo si se movió frente al plan aprobado. */}
@@ -55,7 +61,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
             <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
           )}
         </dl>
-      </Bloque>
+      </Bloque>}
       <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos en este periodo" mas={paso.mas}>
         {(paso.items.length > 0 || paso.conversado) ? (
           <>
@@ -273,7 +279,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             <IconPasaA aria-hidden="true" />
           </button>
         </div>
-        {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} hoy={resumen.hoy} />}
+        {abierto && <DetalleProyecto id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} hoy={resumen.hoy} />}
       </li>
     );
   };

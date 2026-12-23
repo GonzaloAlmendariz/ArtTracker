@@ -58,7 +58,7 @@ async function leerJson(bucket, clave) {
 }
 
 // Lee, cambia y escribe con la condición del etag; reintenta si otro escribió.
-async function actualizarJson(bucket, clave, cambiar) {
+export async function actualizarJson(bucket, clave, cambiar) {
   for (let intento = 0; intento < REINTENTOS; intento += 1) {
     // eslint-disable-next-line no-await-in-loop
     const { valor, etag } = await leerJson(bucket, clave);

@@ -63,7 +63,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // Cuántos había sin leer al abrir, antes de darlos por leídos.
   const [alAbrir, setAlAbrir] = useState(null);
   if (alAbrir === null && !estado.cargando) setAlAbrir(estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0);
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -508,7 +508,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           onClick={seguirCursor}
           onInput={seguirCursor}
           onFocus={(e) => { campoRef.current = e.target; }}
-          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: 'error', message: aviso } : undefined}
+          status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: avisoBien ? 'success' : 'error', message: aviso } : undefined}
           onKeyDown={(evento) => {
             if (menuAbierto) {
               if ((evento.key === 'ArrowDown' || evento.key === 'ArrowUp') && opciones.length) {

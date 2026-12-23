@@ -1,0 +1,37 @@
+import CifraViva from './CifraViva.jsx';
+import { colorPintado } from '../lib/colorProyecto.js';
+import './tira-de-dias.css';
+
+const MAX_MARCAS = 4;
+
+// Los días que vienen, cada uno con cuánto tiene y una marca del color de cada
+// proyecto (22 dic 2026). Tocar un día filtra la lista; otra vez, la muestra
+// entera. Las celdas salen de lib/tira-dias.js.
+export default function TiraDeDias({ celdas, elegida = null, onElegir, colorDe, label }) {
+  return (
+    <div className="tira-dias" role="group" aria-label={label} data-filtrada={elegida ? '' : undefined}>
+      {celdas.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className="tira-dia"
+          aria-pressed={elegida === c.id}
+          aria-label={`${c.titulo}: ${c.valor}${c.feriado ? ', feriado' : ''}`}
+          disabled={!c.valor}
+          data-tono={c.valor ? c.tono : undefined}
+          onClick={() => onElegir(elegida === c.id ? null : c.id)}
+        >
+          <span className="tira-dia-valor tnum"><CifraViva valor={c.valor} /></span>
+          <span className="tira-dia-nombre">{c.etiqueta}</span>
+          {c.feriado && !c.valor
+            ? <span className="tira-dia-feriado">Feriado</span>
+            : (
+              <span className="tira-dia-marcas" aria-hidden="true">
+                {c.proyectos.slice(0, MAX_MARCAS).map((id) => <i key={id} style={{ '--p-color': colorPintado(colorDe(id) ?? 'var(--primary)') }} />)}
+              </span>
+            )}
+        </button>
+      ))}
+    </div>
+  );
+}

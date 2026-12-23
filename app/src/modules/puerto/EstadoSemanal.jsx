@@ -1,12 +1,13 @@
 // Estado semanal (tanda 6 del plan del equipo): una línea por estudio con su
-// salud, lo que cambió en la semana y lo trabado, para la reunión de estatus.
+// salud, lo que se entrega, lo que cambió en la semana y lo trabado, para la reunión de estatus.
 // El día y la hora de la reunión se configuran en Ajustes del espacio (lib/
 // estado-semanal.js). Solo lee; cada fila abre su proyecto.
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
-import { Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.jsx';
+import { Avatar, Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { fmtCorto } from '../../lib/domain.js';
 import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
 import { RESPUESTA_SEMANA_LABEL } from '../../lib/pregunta-semanal.js';
 import { IconCopiar, IconResponder, IconSecEsperas } from '../../lib/icons.js';
@@ -14,32 +15,52 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { useChat } from '../chat/chat-contexto.jsx';
 import './estado-semanal.css';
 
-function FilaEstudio({ fila, onAbrir }) {
+const Mas = ({ n, uno, varios }) => (n > 0 ? <li className="semanal-mas">y {n} {n === 1 ? uno : varios}</li> : null);
+
+function FilaEstudio({ fila, conTrabado, personaDe, onAbrir, onEntrega }) {
   return (
     <li className="semanal-fila">
       <button type="button" className="semanal-fila-cabeza" onClick={onAbrir} title={`Abrir ${fila.nombre}`}>
         <ProyectoIdentidad proyecto={fila} size="micro" mostrarCodigo={false} />
         <span className="semanal-salud" data-tono={fila.salud.tono}>{fila.salud.texto}</span>
       </button>
-      <div className="semanal-bloque">
+      <div className="semanal-bloque" data-vacio={!fila.entregas.length || undefined}>
+        <h4 className="micro-label">Se entrega</h4>
+        {fila.entregas.length ? (
+          <ul className="semanal-entregas">
+            {fila.entregas.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="fila-tinte" onClick={() => onEntrega(e.id)}>
+                  <span className="semanal-dia tnum" data-vencida={e.vencida || undefined}>{e.dia}</span>
+                  <span>{e.nombre}</span>
+                  <span className="semanal-quien">{e.responsableIds.map(personaDe).filter(Boolean).slice(0, 2).map((p) => <Avatar key={p.id} resp={p} title={p.nombre} />)}</span>
+                </button>
+              </li>
+            ))}
+            <Mas n={fila.entregasMas} uno="entrega más" varios="entregas más" />
+          </ul>
+        ) : <p className="semanal-nada">Sin entregas</p>}
+      </div>
+      <div className="semanal-bloque" data-vacio={!fila.cambios.length || undefined}>
         <h4 className="micro-label">Cambió en la semana</h4>
         {fila.cambios.length ? (
           <ul>
             {fila.cambios.map((c) => <li key={c}>{c}</li>)}
-            {fila.cambiosMas > 0 && <li className="semanal-mas">y {fila.cambiosMas} {fila.cambiosMas === 1 ? 'cambio más' : 'cambios más'}</li>}
+            <Mas n={fila.cambiosMas} uno="cambio más" varios="cambios más" />
           </ul>
         ) : <p className="semanal-nada">Sin cambios</p>}
       </div>
-      {/* «Trabado: Nada trabado» y «Nadie respondió todavía» se repetían en
-          cada estudio (18 dic): los bloques aparecen cuando tienen algo. */}
-      {fila.trabado.length > 0 && (
-      <div className="semanal-bloque" data-trabado>
-        <h4 className="semanal-salud" data-tono="atento"><IconSecEsperas aria-hidden="true" />Trabado</h4>
-        <ul>
-          {fila.trabado.map((t) => <li key={t}>{t}</li>)}
-          {fila.trabadoMas > 0 && <li className="semanal-mas">y {fila.trabadoMas} más</li>}
-        </ul>
-      </div>
+      {/* La columna sale solo si algún estudio tiene algo trabado. */}
+      {conTrabado && (
+        <div className="semanal-bloque" data-vacio={!fila.trabado.length || undefined}>
+          {fila.trabado.length > 0 && <>
+            <h4 className="semanal-salud" data-tono="atento"><IconSecEsperas aria-hidden="true" />Trabado</h4>
+            <ul>
+              {fila.trabado.map((t) => <li key={t}>{t}</li>)}
+              <Mas n={fila.trabadoMas} uno="más" varios="más" />
+            </ul>
+          </>}
+        </div>
       )}
       {fila.equipo?.respuestas.length > 0 && <RespuestasEquipo equipo={fila.equipo} />}
     </li>
@@ -94,6 +115,9 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
   const [tipo, setTipo] = useState('todos');
   const estado = useMemo(() => estadoSemanal(data, { tipoCliente: tipo === 'todos' ? null : tipo }), [data, tipo]);
   const sinRespuestas = estado.filas.some((f) => f.equipo) && estado.filas.every((f) => !f.equipo?.respuestas.length);
+  const irA = useIrA();
+  const conTrabado = estado.trabados > 0;
+  const personaDe = (id) => data.responsables.find((p) => p.id === id);
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(estadoSemanalEnTexto(estado));
@@ -107,10 +131,10 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
       className="semanal"
       title={estado.titulo}
       description={[
-        estado.pregunta?.texto ? `${estado.periodo}. ${estado.pregunta.texto}.` : `${estado.periodo}.`,
+        estado.pregunta?.texto ? `${estado.pregunta.texto}.` : null,
         // Una vez para todos y no en cada estudio (18 dic).
         sinRespuestas ? 'Nadie del equipo respondió todavía.' : null,
-      ].filter(Boolean).join(' ')}
+      ].filter(Boolean).join(' ') || undefined}
       meta={<Cifras items={[
         estado.filas.length > 0 && { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
         estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },
@@ -131,11 +155,20 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
       )}
     >
       {estado.filas.length ? (
-        <ul className="semanal-lista">
-          {estado.filas.map((fila) => <FilaEstudio key={fila.proyectoId} fila={fila} onAbrir={() => abrirProyecto?.(fila.proyectoId)} />)}
-        </ul>
+        <div className="semanal-tabla" data-trabado={conTrabado || undefined}>
+          <div className="semanal-fila semanal-titulos" aria-hidden="true">
+            <span>Proyecto</span><span>Se entrega</span><span>Cambió desde el {fmtCorto(estado.desde)}</span>{conTrabado && <span>Trabado</span>}
+          </div>
+          <ul className="semanal-lista">
+            {estado.filas.map((fila) => (
+              <FilaEstudio key={fila.proyectoId} fila={fila} conTrabado={conTrabado} personaDe={personaDe}
+                onAbrir={() => abrirProyecto?.(fila.proyectoId)}
+                onEntrega={(id) => irA(`/proyectos/${encodeURIComponent(fila.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(id)}`)} />
+            ))}
+          </ul>
+        </div>
       ) : (
-        <EmptyState Icon={IconSecEsperas} variant="compact" title="No hay estudios en curso" description="Cuando un estudio esté en curso, aparece aquí con lo de su semana." />
+        <EmptyState Icon={IconSecEsperas} variant="compact" title="Sin estudios en curso" />
       )}
     </ViewRegion>
   );

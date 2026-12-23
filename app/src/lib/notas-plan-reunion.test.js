@@ -10,7 +10,7 @@ import { aIso, corta, crearCalendario, deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
 import { cifrasDelPlan, filasDelPlan } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
-import { crearTaller, fraseDeTerminada, leerNota } from './notas-plan/nota.js';
+import { crearTaller, fraseDeTerminada, leerNota, loLeido } from './notas-plan/nota.js';
 import { cambiosDesdeReunion, planEntonces, reunionEnCurso } from './notas-plan/reunion.js';
 
 const HOY = '2026-12-22';
@@ -50,7 +50,7 @@ test('la reunión parte de cómo estaba el plan en la anterior', () => {
 test('lo que cambió desde la reunión: las fechas primero y sin repetir las micros que siguieron a su macro', () => {
   const { anterior } = reunionEnCurso(data, { hoy: HOY });
   const { cambios } = cambiosDesdeReunion(data, pid, anterior, { aIso, dif });
-  assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3 });
+  assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3, motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' });
   assert.equal(new Set(cambios.map((c) => c.nombre)).size, cambios.length);
   assert.deepEqual(cambiosDesdeReunion(data, pid, null, { aIso, dif }).cambios, []);
   // Una decisión escrita antes de que las notas movieran el plan también cuenta.
@@ -94,7 +94,7 @@ test('cada fila dice con palabras cómo va, y el plan avisa si pasa de la fecha 
   const taller = crearTaller(data, { hoy });
   const { plan } = taller.de(pid);
   const dice = (nombre) => filasDelPlan(plan, { hoy, dif }).filas.find((f) => f.n === nombre)?.dice;
-  assert.equal(dice('Trabajo de campo'), 'En marcha');
+  assert.equal(dice('Trabajo de campo'), 'Sigue hasta completar las cuotas de Lima Sur');
   assert.equal(dice('Revisión del instrumento'), 'Vencida hace 6 días');
   assert.match(dice('Supervisión de campo'), /^Empieza el \d+ \w+$/);
   assert.equal(cifrasDelPlan(plan, plan, { dif }).sePasa, 0);
@@ -107,7 +107,7 @@ test('marcar una actividad escribe una frase que se entiende, se llame como se l
   for (const { id } of taller.proyectos) {
     for (const t of taller.de(id).base.t.filter((x) => !x.hecho)) {
       const { lecturas } = leerNota(taller, fraseDeTerminada(taller, id, t), { base: id });
-      assert.ok(lecturas.some((x) => x.op.t === t.id && ['hecho', 'hechop'].includes(x.op.o)), `${t.n}: ${fraseDeTerminada(taller, id, t)}`);
+      assert.ok(lecturas.map(loLeido).some((op) => op.t === t.id && ['hecho', 'hechop'].includes(op.o)), `${t.n}: ${fraseDeTerminada(taller, id, t)}`);
     }
   }
 });

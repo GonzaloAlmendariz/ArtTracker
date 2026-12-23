@@ -2,7 +2,7 @@
 // «Editar datos». La edición trabaja sobre un borrador y guarda todo junto;
 // «Cancelar» lo descarta. Antes cada campo guardaba al teclear.
 import { useEffect, useState } from 'react';
-import { ETAPA_ESTUDIO_LABEL, fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
+import { fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import * as mut from '../../lib/mutators.js';
 import { ViewRegion } from '../../components/ui.jsx';
@@ -98,7 +98,6 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
 
   return (
     <ViewRegion
-      eyebrow="Ficha"
       title={frente ? 'Datos del frente' : 'Datos del proyecto'}
       className="ficha-region-datos"
       actions={!abierta && (
@@ -145,20 +144,19 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
         <form className="ficha-grid" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
           <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={borrador.nombre} aria-invalid={!!validacion.errores.nombre} onChange={set('nombre')} />{validacion.errores.nombre && <small className="field-error" role="alert">{validacion.errores.nombre}</small>}</div>
           <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={borrador.codigo} aria-invalid={!!validacion.errores.codigo} onChange={set('codigo')} />{validacion.errores.codigo && <small className="field-error" role="alert">{validacion.errores.codigo}</small>}</div>
-          <div className="field"><label htmlFor="f-clase">Clase</label><select id="f-clase" className="select" value={borrador.naturaleza ?? ''} aria-describedby="f-clase-ayuda" onChange={(event) => {
+          <div className="field"><label htmlFor="f-clase">Clase</label><select id="f-clase" className="select" value={borrador.naturaleza ?? ''} onChange={(event) => {
             // Pasar a frente quita la fecha final (un frente no la tiene);
             // volver antes de guardar la recupera.
             const naturaleza = event.target.value || null;
             setBorrador((actual) => ({ ...actual, naturaleza, deadline: naturaleza ? '' : (actual.deadline || original.deadline) }));
           }}>
             <option value="">Proyecto con cliente</option><option value={NATURALEZA_FRENTE}>Frente interno</option>
-          </select><small id="f-clase-ayuda" className="panel-hint">{frenteBorrador ? 'Trabajo del área sin cliente ni fecha final.' : 'Con cliente, fases y fecha final.'}</small></div>
+          </select></div>
           {!frenteBorrador && <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" value={borrador.cliente} onChange={set('cliente')} /></div>}
           {!frenteBorrador && <div className="field"><label htmlFor="f-tipo">Tipo de cliente</label><select id="f-tipo" className="select" value={borrador.tipoProyecto} onChange={set('tipoProyecto')}>{opcionesTipoCliente(data, borrador.tipoProyecto).map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>)}</select></div>}
           <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" value={borrador.categoriaId} onChange={set('categoriaId')}>
             <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
           </select></div>
-          {!frenteBorrador && <div className="field"><label>Etapa del estudio</label><span>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Sin etapa'}</span><small className="panel-hint">Se cambia desde "Cambiar etapa", arriba en la ficha.</small></div>}
           {!frenteBorrador && <>
           <div className="field"><label htmlFor="f-deadline">Fecha final</label><SelectorFecha id="f-deadline" etiqueta="Fecha final" valor={borrador.deadline || null} invalido={!borrador.deadline} onCambio={(v) => setBorrador((actual) => ({ ...actual, deadline: v ?? '' }))} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
           <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>

@@ -110,6 +110,7 @@ export const VB = new Map();
     venir: 'p:viene vienen|a:vino|s:venga|i:venir',
     sugerir: 'p:sugiere|a:sugirio sugirieron|i:sugerir',
     pedir: 'a:pidio pidieron|g:pidiendo|p:pide piden|y:pido',
+    corregir: 'a:corrigio corrigieron|g:corrigiendo|s:corrija corrijan|y:corrijo',
     seguir: 'a:siguio siguieron|p:sigue siguen|y:sigo|g:siguiendo|s:siga sigan',
     escribir: 'd:escrito',
     mover: 'p:mueve mueven',
@@ -194,6 +195,8 @@ export const VB = new Map();
   }
 }
 const CLIT = /^([a-zñ]{2,}(?:ar|er|ir|ando|iendo))((?:me|te|se|nos|le|les|lo|la|los|las){1,2})$/;
+// "atrasarse", "mandarme": infinitivo conocido con su pronombre.
+export const conPronombre = (w) => VB.has(w.match(CLIT)?.[1]);
 export const formas = (w) => {
   let l = VB.get(w);
   if (l) return l;

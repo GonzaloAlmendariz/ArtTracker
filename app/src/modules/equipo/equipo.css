@@ -20,23 +20,6 @@
 /* Vacíos de módulo: centrados en el lienzo completo del workbench (H-5). */
 .equipo-body.es-workbench > .empty-state { align-content: center; }
 
-.equipo-tarea-proy {
-  cursor: pointer;
-  /* Su columna tiene ancho para el nombre del proyecto más largo. */
-  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
-  justify-self: start;
-  /* Radio concéntrico con el chip del proyecto (4,8 + 5 ≈ 10 px): la píldora
-     entera no «cerraba» con la esquina del ícono. */
-  /* D17: alto mínimo, no fijo: con el nombre en dos líneas la píldora crece
-     y deja aire arriba y abajo. */
-  min-height: var(--h-control);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-  border: 1px solid var(--border); border-radius: var(--radius-control);
-  background: var(--surface-paper);
-  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
-}
-.equipo-tarea-proy:hover { background: var(--module-soft); border-color: var(--module-border); }
-
 /* ---------- Cobertura: la matriz gestiona su propio desborde (H-4) ---------- */
 .view-region-body.equipo-cobertura-body { display: grid; overflow: hidden; }
 /* Al alto de la matriz (H-3): con cuatro personas la región llenaba la
@@ -73,6 +56,3 @@
 .estado-btn:active { scale: .88; }
 .estado-btn[data-cambio] svg { animation: estado-llega var(--dur-base) var(--ease-arrive); }
 .estado-btn--hecha[data-cambio] svg path { stroke-dasharray: 9; animation: estado-traza var(--dur-base) var(--ease-out) var(--dur-stagger) backwards; }
-
-/* D17: el proyecto de cada actividad envuelve en vez de cortarse con «…». */
-.equipo-tarea-proy .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

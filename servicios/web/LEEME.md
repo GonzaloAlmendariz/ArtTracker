@@ -395,6 +395,12 @@ entrega. Lo manda el servidor después de guardar, sin que coordinación tenga l
 abierta; va al correo de su persona en Equipo o, si no tiene, a la cuenta de Gmail
 conectada, y responderlo le escribe a quien envió. Si no sale, el envío queda igual y
 el aviso está en Novedades, en el chat y en pantalla.
+Lo que va al equipo (recordatorios, devoluciones y vistos buenos) fuera del horario de
+trabajo sale a las 8:00 a. m. del siguiente día de trabajo: es horario de 8:00 a. m. a
+6:30 p. m., en los días del espacio y sin feriados (`app/src/lib/horario-correo.js`). Espera en
+`correos/pendientes.json` y lo manda la tarea de cada 10 minutos
+(`src/correos-programados.js`), solo si todavía corresponde. Lo que Gmail no acepta se
+reintenta cada media hora, hasta 7 días, y coordinación lo ve en Novedades.
 Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`
 y `app/src/lib/correo-devolucion.js`.
 

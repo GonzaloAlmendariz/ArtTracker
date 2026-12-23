@@ -104,6 +104,18 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
      junto a «Vencida hace 14 días», quedaba «Encuesta de satisfacción ciudad…». */
   .hoy-fila-linea > .proyecto-identidad .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 }
+/* Hoy y Mi día miden el grupo y no el texto: Safari no vuelve a medir el alto
+   de la fila cuando la consulta cambia el texto dentro de la rejilla, y los
+   renglones se encimaban (22 dic). */
+.hoy-lectura .hoy-grupo { container: hoy-grupo / inline-size; }
+.hoy-lectura .hoy-grupo .hoy-fila-texto { container: none; }
+@container hoy-grupo (max-width: 1000px) {
+  .hoy-lectura .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hoy-lectura .hoy-fila-linea > .proyecto-identidad { max-width: 100%; align-items: flex-start; }
+  /* En su propio renglón el proyecto se parte en vez de cortarse: a 1180 px,
+     junto a «Vencida hace 14 días», quedaba «Encuesta de satisfacción ciudad…». */
+  .hoy-lectura .hoy-fila-linea > .proyecto-identidad .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+}
 
 /* iPad y PC: dentro de cada grupo, la fecha y los avisos de todas las filas
    terminan en la misma columna, tengan o no «Hecho» y ⋯ (las esperas los
@@ -129,13 +141,45 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-quien) auto; }
 .hoy-fila { --hoy-quien: 6.5rem; }
 .hoy-fila-quien { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
+/* Hoy en iPad y PC: quién, cuándo y qué hacer caen en la misma columna en
+   toda la vista, no solo dentro de cada grupo (22 dic). */
+@media (min-width: 768px) {
+  .hoy { --hoy-cuando: 7.5rem; --hoy-acciones: 10rem; --hoy-boton: 6.75rem; }
+  .hoy .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-quien) var(--hoy-cuando); }
+  .hoy .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-quien) var(--hoy-cuando); }
+  .hoy .hoy-fila-plazo { justify-self: end; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul { grid-template-columns: minmax(0, 1fr) var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo ul:has(> .hoy-li-marcable) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-acciones); }
+  .hoy .hoy-grupo:not([data-grupo="conformidad"]) .hoy-rapido-boton { min-width: var(--hoy-boton); padding-inline: var(--space-2); }
+}
+@media (min-width: 768px) and (max-width: 1399px) {
+  .hoy { --hoy-cuando: 6.75rem; --hoy-acciones: 9.25rem; --hoy-boton: 6.25rem; }
+  .hoy .hoy-fila { --hoy-quien: 5.25rem; column-gap: var(--space-2); }
+}
 .hoy-fila-quien > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 767px) {
-  .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) auto; }
-  .hoy-fila-quien { grid-row: 1; grid-column: -2 / -1; align-self: start; }
-  .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 2 / -1; }
-  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 1 / -1; }
+  /* Quién y cuándo van juntos en el último renglón, frente al botón: al lado
+     del título, el avatar partía cada nombre en dos o tres renglones. */
+  .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 0; column-gap: var(--space-2); }
+  .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-icono { margin-right: var(--space-1); }
+  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr); }
+  .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-texto { grid-column: 2 / -1; }
+  .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-texto { grid-column: 1 / -1; }
+  .hoy-fila-quien { grid-row: 2; grid-column: 2; gap: var(--space-1); }
+  /* El renglón mide lo que el botón, para que no tape el texto de arriba. */
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien) > :is(.hoy-fila-quien, .hoy-fila-plazo) { min-height: 44px; margin-block: 2px 0; }
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-fecha { display: flex; align-items: center; }
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien) > .estado { align-self: center; min-height: 0; margin-block: 0; padding-inline: 6px; white-space: nowrap; }
+  .hoy-li-marcable .hoy-fila-quien { grid-column: 1; }
+  .hoy-fila-quien > .avatar { width: 22px; height: 22px; font-size: 10px; }
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 3; max-width: calc(100% - 7rem); }
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }
+  .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 2; }
+  .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 1 / -1; }
+  /* Sin acciones (solo lectura) también van uno al lado del otro. */
+  .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 3; }
+  .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }
+  .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien:not(:empty)):not(:has(> .hoy-fila-plazo)) { padding-block-end: var(--space-2); }
   .hoy-fila-quien:empty { display: none; }
 }
 /* Una fila con solo su texto (Trabajo del equipo › Sin productos abiertos,
@@ -149,4 +193,33 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .trabajo-equipo-proyecto > .hoy-grupo-cabeza { flex-wrap: wrap; row-gap: 0; }
   .trabajo-equipo-proyecto > .hoy-grupo-cabeza > .hoy-grupo-titulo { flex: 1 1 100%; padding-bottom: 0; }
   .trabajo-equipo-proyecto > .hoy-grupo-cabeza > .hoy-grupo-accion { margin-left: var(--space-3); }
+}
+
+/* Con algo en la agenda, el teléfono y el iPad la muestran primero: quedaba
+   debajo de toda la lista y la reunión del mediodía no se veía. */
+@media (max-width: 1099px) {
+  .hoy > .hoy-agenda[data-con-agenda] { order: -1; padding-top: var(--space-2); }
+  .hoy > .hoy-agenda[data-con-agenda] { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .hoy > .hoy-agenda[data-con-agenda] > :not(.btn-quiet) { grid-column: 1 / -1; }
+  .hoy > .hoy-agenda[data-con-agenda] > .btn-quiet { justify-self: start; }
+  .hoy > .hoy-agenda[data-con-agenda] .hoy-agenda-fila { grid-template-columns: 5.5rem minmax(0, 1fr); align-items: baseline; }
+}
+
+/* Lo que cambió desde ayer, en una línea que se abre. */
+.hoy-cambios { margin-top: var(--space-2); border-top: 1px solid var(--border); }
+.hoy-cambios > summary {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--row-relaxed); padding: 0 var(--space-5);
+  color: var(--text-soft); font-size: var(--text-caption); font-weight: 600;
+  list-style: none; cursor: pointer;
+}
+.hoy-cambios > summary::-webkit-details-marker { display: none; }
+.hoy-cambios > summary .tnum { color: var(--text-faint); }
+.hoy-cambios > summary svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); transform: rotate(-90deg); transition: transform var(--dur-fast) var(--ease-std); }
+.hoy-cambios[open] > summary svg { transform: none; }
+.hoy-cambios > summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.hoy-cambios .hoy-grupo-cabeza { display: none; }
+@media (max-width: 767px) {
+  .app-shell .hoy > .hoy-agenda[data-con-agenda] > .btn-quiet { margin-inline: var(--space-1) 0; padding-inline: var(--space-2) 0; }
+  .hoy > .hoy-agenda[data-con-agenda] .hoy-agenda-fila { grid-template-columns: 3.5rem minmax(0, 1fr); }
 }

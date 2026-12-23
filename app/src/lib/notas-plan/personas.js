@@ -5,7 +5,7 @@ import { formas } from './verbos.js';
 import { BIEN } from './palabras-comunes.js';
 import { nor } from './palabras.js';
 
-const NO_ES_NOMBRE = new Set(
+export const NO_ES_NOMBRE = new Set(
   (
     'lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre navidad ' +
     'el la los las un una lo su sus mi mis yo tu ella ellos ellas nosotros usted ustedes esto eso esta este estos estas ese esa todo toda todos todas nada nadie alguien algo cada otro otra otros otras ' +
