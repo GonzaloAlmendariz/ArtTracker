@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { crearWorker } from '../src/worker.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
-import { guardarNovedades, leerBandejas, MAX_EN_BANDEJA } from '../src/novedades.js';
+import { guardarNovedades, leerBandejas, MAX_EN_BANDEJA, retirarNovedades } from '../src/novedades.js';
 import { avisarPreguntaSemanal, destinatariosDelResumen, horaEnZona, mandarResumenes, proyectoDelTurno, TURNO_DRIVE_MIN } from '../src/programado.js';
 import { correoConfigurado, enviarCorreo } from '../src/correo.js';
+import { PARA_COORDINACION } from '../../../app/src/lib/novedades.js';
+import { bucketDe } from '../src/almacen-do.js';
 import { r2Falso } from './r2-falso.mjs';
 
 // Por el Worker, con Access como en las otras pruebas (chat.test.mjs).
@@ -208,4 +210,25 @@ test('la pregunta semanal llega a la bandeja una vez, cuando sale, solo a quien 
   // Con la app cerrada al equipo, nadie recibe nada.
   const cerrado = { ...d, ajustes: { espacio: { equipoAbierto: false } } };
   assert.equal((await avisarPreguntaSemanal(entorno(), cerrado, { ahora: Date.parse('2026-12-17T20:05:00Z') })).avisadas, 0);
+});
+
+test('abrir una novedad marca solo esa; las anteriores siguen sin leer', async () => {
+  const { env } = await preparar();
+  const en = (h) => new Date(Date.UTC(2026, 11, 18, h)).toISOString();
+  await guardarNovedades(bucketDe(env), [10, 11, 12].map((h) => ({ id: `n${h}`, en: en(h), para: 'r1', tipo: 'asignado', texto: `Novedad de las ${h}` })), { ahora: Date.UTC(2026, 11, 18, 13) });
+  const ana = { correo: 'ana@ejemplo.org' };
+  const una = await (await pedir(env, '/api/novedades/leido', { ...ana, metodo: 'POST', cuerpo: { ids: ['n12'] } })).json();
+  assert.equal(una.noLeidas, 2);
+  const lista = await (await pedir(env, '/api/novedades', ana)).json();
+  assert.deepEqual(lista.novedades.map((n) => [n.id, n.leida]), [['n12', true], ['n11', false], ['n10', false]]);
+  const todo = await (await pedir(env, '/api/novedades/leido', { ...ana, metodo: 'POST', cuerpo: {} })).json();
+  assert.equal(todo.noLeidas, 0);
+});
+
+test('una novedad que ya no vale sale de la bandeja, sin tocar las demás', async () => {
+  const { env } = await preparar();
+  const n = (id, objetivo) => ({ id, en: '2026-12-18T15:00:00.000Z', para: PARA_COORDINACION, tipo: 'terminada', texto: 'Ana terminó algo', objetivo });
+  await guardarNovedades(bucketDe(env), [n('a', { tipo: 'micro', id: 'mi1' }), n('b', { tipo: 'micro', id: 'mi2' })], { ahora: Date.UTC(2026, 11, 18, 16) });
+  await retirarNovedades(bucketDe(env), PARA_COORDINACION, [{ tipo: 'terminada', objetivo: { tipo: 'micro', id: 'mi1' } }]);
+  assert.deepEqual((await leerBandejas(bucketDe(env), [PARA_COORDINACION])).map((x) => x.id), ['b']);
 });

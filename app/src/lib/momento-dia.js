@@ -61,12 +61,20 @@ export function diaDeTrabajo(instante) {
   return Number.isFinite(ms) ? diaEnLima(ms - Number(FUERA_DE_HORARIO.hasta.slice(0, 2)) * 3600000) : null;
 }
 
+// ¿Es la madrugada que todavía cuenta como el día `hoy`? Lo que vence ese día
+// está a tiempo hasta las 6:00 a. m.
+export const LIMITE_MADRUGADA = 'Hasta las 6:00 a. m.';
+export const enSuMadrugada = (hoy, ahora = new Date()) => Boolean(hoy && ahora) && diaDeTrabajo(ahora) === hoy && diaEnLima(ahora) !== hoy;
+
 // ¿Venció? Un día pasado, siempre; el mismo día, solo si ya pasó la hora de
 // su momento. `ahora` es opcional: sin él (o si `hoy` no es el día de `ahora`)
 // se juzga por día, como siempre.
 export function vencioAhora({ fecha, momento = null, hoy, ahora = null, data = null }) {
   if (!fecha || !hoy) return false;
   if (fecha < hoy) return true;
+  // Pasada la medianoche sigue siendo el mismo día de trabajo, pero ninguna
+  // hora de ese día está por venir.
+  if (fecha === hoy && momento && enSuMadrugada(hoy, ahora)) return true;
   if (fecha > hoy || !momento || !ahora || diaEnLima(ahora) !== hoy) return false;
   const hora = horaDeMomento(momento, data);
   return Boolean(hora && horaEnLima(ahora) >= hora);

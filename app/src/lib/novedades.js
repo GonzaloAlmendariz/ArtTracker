@@ -17,6 +17,7 @@
 //     avisa que terminó una actividad, escribe en una conversación o deja una propuesta en la bandeja
 // Nunca a quien hizo el cambio.
 import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { pedidosDePlazo } from './pedidos-de-plazo.js';
 import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
 
@@ -209,6 +210,36 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     }
   }
 
+  // «Todavía falta»: vuelve a quien avisó, con lo que falta.
+  for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
+    const previas = porId(antes[coleccion]);
+    for (const act of lista(despues[coleccion])) {
+      const a = previas.get(act?.id);
+      if (!a?.avisoListo || act.avisoListo || !act.devuelta?.en || a.devuelta?.en === act.devuelta.en) continue;
+      sumar(a.avisoListo.por, {
+        tipo: 'observaciones', texto: `Todavía falta en "${nombreAct(act)}"`, ...(act.devuelta.texto ? { detalle: act.devuelta.texto } : {}),
+        proyectoId: act.proyectoId, proyecto: nombresProyecto.get(act.proyectoId),
+        ruta: rutaActividad(act.proyectoId, kind, act.id), objetivo: { tipo: kind, id: act.id },
+      });
+    }
+  }
+
+  // Un pedido de más plazo que no se aceptó: se le dice a quien lo hizo. El
+  // aceptado ya le llega como cambio de fecha.
+  const pedidosAntes = new Map(pedidosDePlazo(antes).map((p) => [p.pedidoId, p]));
+  for (const p of pedidosDePlazo(despues)) {
+    if (p.estado !== 'descartada' || p.retirado || pedidosAntes.get(p.pedidoId)?.estado !== 'pendiente') continue;
+    const e = p.tipo === 'entregable';
+    const pieza = e ? entregablesPlanos(despues).find((x) => x.e.id === p.id)?.e : lista(despues[`${p.tipo}s`]).find((x) => x.id === p.id);
+    if (!pieza) continue;
+    sumar(p.autorId, {
+      tipo: 'plazo', texto: `"${e ? nombreEnt(pieza) : nombreAct(pieza)}" conserva su fecha`,
+      detalle: p.respuesta ?? `Se pidió pasarla al ${fechaLlana(p.fecha)}`,
+      proyectoId: p.proyectoId, proyecto: nombresProyecto.get(p.proyectoId),
+      ruta: e ? rutaProducto(p.proyectoId, p.id) : rutaActividad(p.proyectoId, p.tipo, p.id), objetivo: { tipo: p.tipo, id: p.id },
+    });
+  }
+
   // Propuestas nuevas en la bandeja de coordinación.
   const propuestasAntes = new Set(lista(antes.propuestas).map((p) => p?.id));
   for (const p of lista(despues.propuestas)) {
@@ -220,6 +251,25 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
   }
 
   return salida.slice(0, MAX_NOVEDADES_POR_CAMBIO).map(normalizarNovedad).filter(Boolean);
+}
+
+// Lo que deja de valer con un guardado: quien avisó que terminó retiró su
+// aviso, o quien pidió más plazo retiró su pedido. Esas novedades salen de la
+// bandeja de coordinación, en vez de quedar diciendo algo que ya no es cierto.
+export function novedadesQueSeRetiran(antes, despues) {
+  const fuera = [];
+  for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
+    const nuevas = porId(despues?.[coleccion]);
+    for (const a of lista(antes?.[coleccion])) {
+      const act = a?.avisoListo ? nuevas.get(a.id) : null;
+      if (act && !act.avisoListo && act.estado !== 'hecha' && act.devuelta?.en === a.devuelta?.en) fuera.push({ tipo: 'terminada', objetivo: { tipo: kind, id: a.id } });
+    }
+  }
+  const previas = porId(antes?.propuestas);
+  for (const p of lista(despues?.propuestas)) {
+    if (p?.retirada && previas.get(p.id) && !previas.get(p.id).retirada) fuera.push({ tipo: 'propuesta', objetivo: { tipo: 'propuesta', id: p.id } });
+  }
+  return fuera;
 }
 
 // Novedades de una lectura de Drive contra la anterior: archivos nuevos por

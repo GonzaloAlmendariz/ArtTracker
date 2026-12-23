@@ -57,7 +57,7 @@ const backendLocal = {
         // quedan aquí: las acciones del equipo se aplican sobre ellos, como
         // en el servidor, y la pantalla recibe de nuevo su vista.
         demoEquipoCompleto = demoDataset({ conReporte: true });
-        return vistaEquipo(demoEquipoCompleto);
+        return vistaEquipo(demoEquipoCompleto, { personaId: 'todas' });
       }
       return demoDataset({ conReunion: variante === 'reunion', conReporte: variante === 'reporte' });
     }
@@ -530,7 +530,7 @@ export function StoreProvider({ children }) {
       if (demoEquipoCompleto) demoEquipoCompleto = r.datos;
       // Igual que con servidor: la vista se migra antes de mostrarla (sin
       // migrar le faltan listas como los insumos y la sección se cae).
-      const vista = migrarDatos(demoEquipoCompleto ? vistaEquipo(r.datos) : r.datos);
+      const vista = migrarDatos(demoEquipoCompleto ? vistaEquipo(r.datos, { personaId: 'todas' }) : r.datos);
       latestData.current = vista;
       setData(vista);
       return { ok: true, resultados: r.resultados, datos: vista };

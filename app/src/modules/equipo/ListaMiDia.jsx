@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import RespuestaDeTarea from '../../components/RespuestaDeTarea.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -20,7 +21,7 @@ const diaDeOrden = (item) => item.orden;
 // Lo que avisó que terminó no trae ruta: se abre en el plan.
 const rutaDeTarea = ({ proyectoId, tarea }) => rutaActividad(proyectoId, ...tarea.split(':'));
 
-function FilaMiDia({ item, proyecto, navegar, entregar = false, onTarea = null }) {
+function FilaMiDia({ data, hoy, item, proyecto, navegar, entregar = false, onTarea = null }) {
   // El icono dice qué es; en qué va lo dice la marca de la derecha. El círculo
   // vacío parecía una casilla y no respondía al toque (22 dic).
   const Icono = item.tipo === 'producto' ? IconEntregable : IconActividades;
@@ -35,6 +36,7 @@ function FilaMiDia({ item, proyecto, navegar, entregar = false, onTarea = null }
         <span className="hoy-fila-texto">
           <strong>{item.nombre}</strong>
           <span className="hoy-fila-linea"><ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />{item.detalle && <span>{item.detalle}</span>}{item.pasos?.total > 0 && <span className="mi-dia-pasos tnum"><IconListaTareas aria-hidden="true" />{item.pasos.hechos} de {item.pasos.total} {item.pasos.total === 1 ? 'paso' : 'pasos'}</span>}</span>
+          <RespuestaDeTarea data={data} devuelta={item.devuelta} pedido={item.pedido} fecha={item.fechaActual} hoy={hoy} />
         </span>
         {/* Lo que aún no empieza es solo una fecha: sin marca de estado. */}
         {item.tono === 'pendiente'
@@ -77,7 +79,7 @@ export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, 
               <h2 className="hoy-grupo-titulo">{g.id === 'semana' && celda ? celda.titulo : g.titulo}</h2>
             </div>
             <ul>
-              {visibles.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={entregar} onTarea={onTarea} />)}
+              {visibles.map((item) => <FilaMiDia key={item.clave} data={data} hoy={hoy} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} entregar={entregar} onTarea={onTarea} />)}
             </ul>
             {items.length > visibles.length && (
               <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setAbiertos((a) => ({ ...a, [g.id]: true }))}>
@@ -91,7 +93,7 @@ export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, 
         <section className="hoy-grupo" data-grupo="mi-dia-revision" aria-label="En revisión">
           <div className="hoy-grupo-cabeza"><h2 className="hoy-grupo-titulo">En revisión</h2></div>
           <ul>
-            {dia.avisadas.map((item) => <FilaMiDia key={item.clave} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} onTarea={onTarea} />)}
+            {dia.avisadas.map((item) => <FilaMiDia key={item.clave} data={data} hoy={hoy} item={item} proyecto={proyectoDe(item.proyectoId)} navegar={navegar} onTarea={onTarea} />)}
           </ul>
         </section>
       )}

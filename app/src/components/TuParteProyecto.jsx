@@ -6,7 +6,7 @@ import { useIrA } from '../app/ir-a.jsx';
 import TareaDelEquipo from './TareaDelEquipo.jsx';
 import { QuietAction, ViewRegion } from './ui.jsx';
 import { MarcaEstado } from './Estado.jsx';
-import { IconEntregable, IconEnCurso, IconEstadoPorVencer, IconPendiente } from '../lib/icons.js';
+import { IconEntregable, IconEnCurso, IconEstadoEspera, IconEstadoPorVencer, IconPendiente } from '../lib/icons.js';
 import '../modules/puerto/hoy.css';
 import './tu-parte-proyecto.css';
 
@@ -36,7 +36,7 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
   const productos = espacio.productos.filter((x) => x.proyectoId === proyecto.id);
   const actividades = espacio.cronograma.filter((a) => a.proyectoId === proyecto.id);
   // Una sola lista por cuándo toca: lo atrasado, lo que sigue por fecha y, al
-  // final, lo que ya se envió y espera revisión.
+  // final, lo que ya se envió y espera revisión y lo que espera a otra persona.
   const filas = [
     ...productos.map((x) => ({
       clave: x.id, nombre: x.nombre, detalle: null, ruta: x.ruta, texto: x.estado.texto, tono: x.estado.tono, Icono: IconEntregable,
@@ -44,8 +44,9 @@ export default function TuParteProyecto({ data, proyecto, onNavegar }) {
     })),
     ...actividades.map((a) => ({
       clave: a.clave, tarea: a.clave, nombre: a.nombre, detalle: a.detalle, ruta: a.ruta, texto: conMayuscula(a.texto),
-      tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente', Icono: a.atraso ? IconEstadoPorVencer : a.enCurso ? IconEnCurso : IconPendiente,
-      orden: `${a.atraso ? 0 : 1}${a.atraso || a.enCurso ? a.fin : a.inicio ?? a.fin}`,
+      tono: a.espera ? 'espera' : a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
+      Icono: a.espera ? IconEstadoEspera : a.atraso ? IconEstadoPorVencer : a.enCurso ? IconEnCurso : IconPendiente,
+      orden: a.espera ? `3${a.desdeEspera ?? ''}` : a.abierta ? '19998' : `${a.atraso ? 0 : 1}${a.atraso || a.enCurso ? a.fin : a.inicio ?? a.fin}`,
     })),
   ].sort((x, y) => x.orden.localeCompare(y.orden));
   const funciones = funcionesDe(proyecto, personaId);

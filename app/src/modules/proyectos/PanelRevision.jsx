@@ -30,6 +30,8 @@ export const FASES_CON_PANEL = new Set(['listo', 'revision', 'comentarios']);
 
 const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
 
+const contarPendientes = (n) => (n === 1 ? '1 pendiente' : `${n} pendientes`);
+
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
   const avisarPorCorreo = useCorreoDeDevolucion();
@@ -184,8 +186,8 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
             {ciclo.fase === 'listo' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={empezar} />}
             {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && (
               <>
-                <Button label="Devolver" variant="secondary" size="sm" onClick={() => onDevolviendo(true)} />
-                <Button label={pendientes ? `Dar visto bueno (${pendientes} sin verificar)` : 'Dar visto bueno'} variant="primary" size="sm"
+                <Button label={pendientes ? `Devolver con ${contarPendientes(pendientes)}` : 'Devolver'} variant={pendientes ? 'primary' : 'secondary'} size="sm" onClick={() => onDevolviendo(true)} />
+                <Button label={pendientes ? `Dar visto bueno (${pendientes} sin verificar)` : 'Dar visto bueno'} variant={pendientes ? 'secondary' : 'primary'} size="sm"
                   icon={<IconHecha aria-hidden="true" />} onClick={vistoBueno} />
               </>
             )}

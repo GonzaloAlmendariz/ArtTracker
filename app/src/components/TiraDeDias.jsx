@@ -20,19 +20,17 @@ export default function TiraDeDias({ celdas, elegida = null, onElegir, colorDe, 
           aria-label={`${c.titulo}: ${c.valor}${c.feriado ? `, feriado: ${c.feriado}` : ''}`}
           disabled={!c.valor}
           title={c.feriado ? `Feriado: ${c.feriado}` : undefined}
+          data-dia={/^\d{4}-/.test(c.id) ? '' : undefined}
           data-feriado={c.feriado ? '' : undefined}
           data-tono={c.valor ? c.tono : undefined}
           onClick={() => onElegir(elegida === c.id ? null : c.id)}
         >
           <span className="tira-dia-valor tnum"><CifraViva valor={c.valor} /></span>
           <span className="tira-dia-nombre">{c.etiqueta}</span>
-          {c.feriado
-            ? <span className="tira-dia-feriado">{nombreCortoFeriado(c.feriado)}</span>
-            : (
-              <span className="tira-dia-marcas" aria-hidden="true">
-                {c.proyectos.slice(0, MAX_MARCAS).map((id) => <i key={id} style={{ '--p-color': colorPintado(colorDe(id) ?? 'var(--primary)') }} />)}
-              </span>
-            )}
+          <span className="tira-dia-marcas" aria-hidden="true">
+            {c.proyectos.slice(0, MAX_MARCAS).map((id) => <i key={id} style={{ '--p-color': colorPintado(colorDe(id) ?? 'var(--primary)') }} />)}
+          </span>
+          {c.feriado && <span className="tira-dia-feriado">{nombreCortoFeriado(c.feriado)}</span>}
         </button>
       ))}
     </div>

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
@@ -8,6 +9,8 @@ import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
+import { DURACION_RECIEN } from '../../lib/recien-agregados.js';
+import { guardarLista, leerLista } from '../../lib/lista-al-volver.js';
 import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
@@ -64,10 +67,12 @@ export default function Hoy({ data, hoy, navegar }) {
   // La tira de arriba: tocar un día deja solo lo de ese día; al vaciarse, o al
   // volver a tocarlo, vuelve la lista entera.
   const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: nombresDeFeriados(data) }), [r, data, hoy]);
-  const [diaElegido, setDiaElegido] = useState(null);
+  const { state } = useLocation();
+  const volviendo = [useNavigationType() === 'POP', Boolean(state?.retornando)].some(Boolean);
+  const [antes] = useState(() => leerLista('hoy', { volviendo }));
+  const [diaElegido, setDiaElegido] = useState(antes.dia ?? null);
   const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
   const grupos = useMemo(() => gruposDeCelda(r.grupos, celda?.id), [r, celda?.id]);
-  const irA = (ruta) => navegar?.(ruta);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   // Quién lo lleva, siempre en su columna y con su avatar; lo tuyo dice «Tú».
   const responsable = (ids = []) => data.responsables?.find((p) => p.id === ids[0]) ?? null;
@@ -75,7 +80,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
   const [marcadas, setMarcadas] = useState(() => new Set());
-  const [verTodo, setVerTodo] = useState(() => new Set());
+  const [verTodo, setVerTodo] = useState(() => new Set(Array.isArray(antes.verTodo) ? antes.verTodo : []));
   const [moviendo, setMoviendo] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState(() => primerDiaHabil(addDays(hoy, 7), feriadosSet(data)));
   const [error, setError] = useState('');
@@ -83,7 +88,19 @@ export default function Hoy({ data, hoy, navegar }) {
   // Lo que vuelve con «Deshacer» (o entra nuevo a la lista) llega con una marca.
   const recientes = useRecienAgregados(Object.values(r.grupos ?? {}).flat().map((item) => item.clave), { desplazar: false });
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
-  const [verConformidades, setVerConformidades] = useState(false);
+  const [verConformidades, setVerConformidades] = useState(antes.verConformidades === true);
+  // La lista vuelve como estaba, con la fila que se abrió señalada un instante.
+  const [visitada, setVisitada] = useState(antes.visitada ?? null);
+  useEffect(() => {
+    if (!visitada) return undefined;
+    const t = window.setTimeout(() => setVisitada(null), DURACION_RECIEN);
+    return () => window.clearTimeout(t);
+  }, [visitada]);
+  const irA = (ruta, clave = null) => {
+    guardarLista('hoy', { dia: celda?.id ?? null, verTodo: [...verTodo], verConformidades, visitada: clave });
+    navegar?.(ruta);
+  };
+  const marcaDe = (clave) => (visitada === clave ? { 'data-recien-agregado': '' } : marcaRecien(recientes, clave));
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
   // anota el avance en el Resumen del proyecto.
   const desdeAyer = useMemo(() => queTeToca(data, { personaId: data.ajustes?.miResponsableId || null, hoy, coordinacion: true }), [data, hoy]);
@@ -194,14 +211,14 @@ export default function Hoy({ data, hoy, navegar }) {
                   const marcable = enLote && item.lote;
                   const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} data-lote={item.lote?.tipo} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaRecien(recientes, item.clave)}>
+                    <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} data-lote={item.lote?.tipo} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaDe(item.clave)}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
                           <span className="sr-only">Seleccionar {item.titulo}</span>
                         </label>
                       )}
-                      <button type="button" className="hoy-fila fila-tinte" onClick={() => irA(item.ruta)}>
+                      <button type="button" className="hoy-fila fila-tinte" onClick={() => irA(item.ruta, item.clave)}>
                         {!marcable && <Icono className="hoy-fila-icono" aria-hidden="true" />}
                         <span className="hoy-fila-texto">
                           <strong>{item.titulo}</strong>
@@ -216,7 +233,7 @@ export default function Hoy({ data, hoy, navegar }) {
                       {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
                       {item.accion && !rapido && (
                         <span className="hoy-rapido hoy-rapido--sola">
-                          <button type="button" className="btn-cta hoy-rapido-boton" aria-label={item.titulo} onClick={() => irA(item.ruta)}>{item.accion}</button>
+                          <button type="button" className="btn-cta hoy-rapido-boton" aria-label={item.titulo} onClick={() => irA(item.ruta, item.clave)}>{item.accion}</button>
                         </span>
                       )}
                       <FechaRapida item={item} ctl={rapida} hoy={hoy} />
@@ -264,8 +281,8 @@ export default function Hoy({ data, hoy, navegar }) {
             </div>
             <ul>
               {conformidades.slice(0, verConformidades ? conformidades.length : TOPE).map((item) => (
-                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido hoy-li-conformidad'}>
-                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`)}>
+                <li key={item.clave} {...marcaDe(item.clave)} className={soloLectura ? undefined : 'hoy-li-rapido hoy-li-conformidad'}>
+                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`, item.clave)}>
                     <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
                     <span className="hoy-fila-texto">
                       <strong>{item.titulo}</strong>

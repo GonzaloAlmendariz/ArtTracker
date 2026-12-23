@@ -6,7 +6,7 @@
 // - Alcance desde la tira de proyectos; activos primero y cartera por fases.
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
 import { senalar } from '../../app/llegada.js';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
@@ -62,6 +62,7 @@ import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
 import { ignorarRestoDelToque } from '../../lib/toque.js';
+import { productoEsDe } from '../../lib/que-te-toca.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -227,6 +228,8 @@ export default function Gantt({
   const personaEquipo = usePersonaDelEquipo(data);
   const abreEnLoSuyo = vistaDelEquipo && alcance === 'todos' && Boolean(personaEquipo);
   useEffect(() => { if (abreEnLoSuyo) setResponsableFiltro(personaEquipo); }, [abreEnLoSuyo, personaEquipo]);
+  // Con una persona elegida, los conteos y las entregas son solo los suyos.
+  const esDelFiltro = useCallback((entregable) => responsableFiltro === 'todos' || productoEsDe(data, entregable, responsableFiltro), [data, responsableFiltro]);
   const [soloFueraDeFecha, setSoloFueraDeFecha] = useState(false);
   const [mostrarRutaCritica, setMostrarRutaCritica] = useState(false);
   const [mostrarLineaBase, setMostrarLineaBase] = useState(true);
@@ -641,6 +644,7 @@ export default function Gantt({
         inicio: r.inicio, fin: p.deadline > r.fin ? p.deadline : r.fin,
         avance: progresoProyecto(data, p.id),
         actividades: actividades.length,
+        entregables: (p.entregables ?? []).filter(esDelFiltro).length,
         criticas: criticasProyecto,
         dependencias: analisisCritico?.dependencias ?? 0,
         wbs: `${pIndex + 1}`,
@@ -667,7 +671,7 @@ export default function Gantt({
         const entregablesFase = [
           ...macrosEtapa.flatMap((m) => entregablesDeMacro(p, m.id)),
           ...microsEtapa.flatMap((mi) => entregablesDeMicro(p, mi.id)),
-        ].filter((item) => item.fecha && !(ocultarHechas && entregableCerrado(item)));
+        ].filter((item) => item.fecha && esDelFiltro(item) && !(ocultarHechas && entregableCerrado(item)));
         filas.push({
           kind: 'etapa', id: e.id, nombre: e.nombre, inicio: e.inicio, fin: e.fin,
           pColor: pc, proyectoId: p.id, proyectoCodigo: p.codigo, wbs: `${eIndex + 1}`,
@@ -773,7 +777,7 @@ export default function Gantt({
       }
     }
     return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
-  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadorMicroDe]);
+  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, esDelFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadorMicroDe]);
   modeloRef.current = modelo;
   const recorrido = useMemo(() => (nivel !== 'semanas' ? [] : recorridoPorSemanas(data, proyectosVisibles, {
     ocultarHechas,
@@ -1601,6 +1605,7 @@ export default function Gantt({
   // antes (lib/revision.js); la cinta la dibuja como una franja bajo el rombo.
   const ventanasRevision = ventanasDeRevision(proyectosVisibles, { feriados: feriadosSet(data) })
     .filter((v) => v.hasta >= modelo.desdeReal && v.desde <= modelo.hastaReal)
+    .filter((v) => responsableFiltro === 'todos' || proyectosVisibles.some((p) => p.id === v.proyectoId && p.entregables.some((e) => e.id === v.entregableId && esDelFiltro(e))))
     .map((v) => {
       const ini = col(v.desde < modelo.desdeReal ? modelo.desdeReal : v.desde);
       const fin = col(v.hasta > modelo.hastaReal ? modelo.hastaReal : v.hasta);
@@ -1609,7 +1614,7 @@ export default function Gantt({
   const ventanaDe = new Map(ventanasRevision.map((v) => [`${v.proyectoId}:${v.entregableId}`, v]));
   for (const p of proyectosVisibles) {
     for (const entregable of p.entregables ?? []) {
-      if (!entregable.fecha) continue;
+      if (!entregable.fecha || !esDelFiltro(entregable)) continue;
       if (ocultarHechas && entregableCerrado(entregable)) continue;
       if (entregable.fecha < modelo.desdeReal || entregable.fecha > modelo.hastaReal) continue;
       const grupo = compromisosPorDia.get(entregable.fecha) ?? [];
@@ -2179,7 +2184,7 @@ export default function Gantt({
                           f.p.codigo,
                           cat && alcance === 'todos' ? cat.nombre : null,
                           `${f.actividades} ${f.actividades === 1 ? 'actividad' : 'actividades'}`,
-                          `${f.p.entregables.length} ${f.p.entregables.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}`,
+                          f.entregables > 0 ? `${f.entregables} ${f.entregables === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}` : null,
                         ].filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>])}</small>
                       </button>
                     </div>

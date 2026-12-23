@@ -3,7 +3,7 @@
 // Drive (servicios/web/src/novedades.js); aquí solo se lee, se marca leído y
 // se enciende o apaga el resumen por correo de cada mañana.
 //
-// Abrir la vista no marca nada: se marca al ir a una novedad (hasta esa) o
+// Abrir la vista no marca nada: se marca al ir a una novedad (solo esa) o
 // con «Marcar todo como leído».
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -74,8 +74,8 @@ export default function Novedades({ navegar }) {
 
   const grupos = useMemo(() => agruparPorDia(estado.novedades, { hoy, diaDe: diaLocal }), [estado.novedades, hoy]);
 
-  const marcar = async (hasta = null) => {
-    const r = await api.marcarLeido(hasta);
+  const marcarTodo = async () => {
+    const r = await api.marcarLeido();
     if (!r.ok) { setAviso(r.error); return; }
     setEstado((previo) => ({
       ...previo,
@@ -84,8 +84,15 @@ export default function Novedades({ navegar }) {
     }));
     avisarNoLeidas(r.noLeidas);
   };
+  // Abrir una marca solo esa: las anteriores siguen sin leer.
+  const marcarUna = async (n) => {
+    const r = await api.marcarLeidas([n.id]);
+    if (!r.ok) { setAviso(r.error); return; }
+    setEstado((previo) => ({ ...previo, noLeidas: r.noLeidas, novedades: previo.novedades.map((x) => (x.id === n.id ? { ...x, leida: true } : x)) }));
+    avisarNoLeidas(r.noLeidas);
+  };
   const ir = async (n) => {
-    if (!n.leida) await marcar(n.en);
+    if (!n.leida) await marcarUna(n);
     if (n.ruta) navegar?.(n.ruta);
   };
   // «Confirmo» de un «/recordar» sin abrir el chat.
@@ -101,7 +108,7 @@ export default function Novedades({ navegar }) {
       ...previo,
       novedades: previo.novedades.map((x) => (x.tipo === 'recordatorio' && x.objetivo?.id === n.objetivo.id ? { ...x, confirmada: x.confirmada ?? en } : x)),
     }));
-    if (!n.leida) await marcar(n.en);
+    if (!n.leida) await marcarUna(n);
   };
   const cambiarCorreo = async (valor) => {
     setEstado((previo) => ({ ...previo, preferencias: { ...previo.preferencias, correoDiario: valor } }));
@@ -147,7 +154,7 @@ export default function Novedades({ navegar }) {
         eyebrow="Hoy"
         title="Novedades"
         meta={estado.noLeidas > 0 ? `${estado.noLeidas} sin leer` : null}
-        action={estado.noLeidas > 0 ? <Button label="Marcar todo como leído" variant="secondary" size="sm" onClick={() => marcar()} /> : null}
+        action={estado.noLeidas > 0 ? <Button label="Marcar todo como leído" variant="secondary" size="sm" onClick={() => marcarTodo()} /> : null}
       />
       {aviso && <p className="novedades-aviso" role="alert">{aviso}</p>}
 

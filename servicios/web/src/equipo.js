@@ -81,7 +81,7 @@ export async function rutaEquipo(request, env, usuario, ruta) {
     return json({ ok: false, codigo: 'equipo_cerrado', error: 'La vista del equipo todavía no está abierta.' }, 403);
   }
   if (rol !== 'coordinacion' && datos) await registrarVisita(bucketDe(env), datos, usuario);
-  return json({ ok: true, rol, datos: datos ? vistaEquipo(datos) : null });
+  return json({ ok: true, rol, datos: datos ? vistaEquipo(datos, { personaId: usuario?.abierto ? null : quienEs(datos, usuario).personaId }) : null });
 }
 
 // Lo suyo: el reporte del día y la pregunta semanal de quien llama. Solo de

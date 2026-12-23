@@ -7,6 +7,7 @@ import { diffDays, fmtCorto } from './domain.js';
 import { cicloDe, diaEnFrase, normalizarRondas, observacionesDeTexto } from './revision.js';
 import { leerDevolucion } from './devolucion.js';
 import { diaDe } from './recorrido-entregable.js';
+import { LIMITE_MADRUGADA, enSuMadrugada } from './momento-dia.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
@@ -15,14 +16,14 @@ const sinArticulo = (fecha, hoy) => conMayuscula(diaEnFrase(fecha, hoy).replace(
 export const nombreVersion = (n) => (n > 1 ? `Versión ${n}, subsanada` : `Versión ${n}`);
 
 // Un plazo contra hoy: la fecha y cuánto queda. «Hoy» y «Mañana» ya lo dicen.
-export function lecturaDePlazo(fecha, hoy) {
+export function lecturaDePlazo(fecha, hoy, ahora = null) {
   if (!ISO.test(fecha ?? '')) return null;
   const dias = diffDays(hoy, fecha);
   const n = Math.abs(dias);
   const cuenta = `${n} ${n === 1 ? 'día' : 'días'}`;
   return {
     fecha: sinArticulo(fecha, hoy),
-    resto: dias < 0 ? `${cuenta} de atraso` : dias > 1 ? `Quedan ${cuenta}` : null,
+    resto: dias < 0 ? `${cuenta} de atraso` : dias > 1 ? `Quedan ${cuenta}` : dias === 0 && enSuMadrugada(hoy, ahora) ? LIMITE_MADRUGADA : null,
     vencido: dias < 0,
   };
 }
