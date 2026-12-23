@@ -147,6 +147,7 @@ export {
   MessageSquareWarning as IconNovedadObservaciones,
   BadgeCheck as IconNovedadVistoBueno,
   Inbox as IconNovedadParaRevisar,
+  MailWarning as IconNovedadCorreo,
   CalendarClock as IconNovedadPlazo,
   MessageSquareText as IconNovedadComentario,
   Lightbulb as IconNovedadPropuesta,

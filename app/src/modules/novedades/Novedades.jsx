@@ -18,7 +18,7 @@ import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
-  IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
+  IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadCorreo, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
   IconActual, IconRecordatorio,
 } from '../../lib/icons.js';
@@ -38,6 +38,7 @@ const ICONO = {
   mencion: IconNovedadMencion,
   pregunta: IconNovedadPregunta,
   recordatorio: IconRecordatorio,
+  correo: IconNovedadCorreo,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
