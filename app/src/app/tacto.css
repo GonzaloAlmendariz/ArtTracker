@@ -131,10 +131,10 @@
  *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
  *    pegados a otro y cuya zona invisible taparía al vecino. */
 @media (pointer: coarse) {
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn) {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura) {
     position: relative;
   }
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura, .capacity-niveles-btn)::after {
+  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura)::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;

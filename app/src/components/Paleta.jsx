@@ -6,6 +6,7 @@ import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
+import { rutaPersona } from '../lib/que-te-toca.js';
 import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionPersona, opcionProyecto } from './OpcionTarjeta.jsx';
 import { antetituloDe } from '../app/destinos.js';
@@ -226,10 +227,8 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (tipo === 'nav') acciones.abrirSeccion(valor, detalle);
     else if (tipo === 'proy') acciones.abrirProyecto(valor);
     else if (tipo === 'opp') acciones.abrirPuerto('oportunidades', valor);
-    // Sin el módulo de equipo, la persona se abre en Integrantes (siempre disponible).
-    else if (tipo === 'per') acciones.navegar(moduloActivo(data?.ajustes, 'equipo')
-      ? `/equipo/carga-actual?persona=${encodeURIComponent(valor)}`
-      : '/equipo/integrantes');
+    // Una persona abre su ficha.
+    else if (tipo === 'per') acciones.navegar(rutaPersona(valor));
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);

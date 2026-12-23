@@ -52,8 +52,6 @@
   /* La cabecera del proyecto toca el borde redondeado de su tarjeta, que
      recorta: el anillo va por dentro. */
   .resumen-proyecto-cabeza:focus-visible { outline-offset: -2px !important; }
-  /* Las actividades del día llenan el ancho de su panel con desplazamiento. */
-  .capacity-activity-list button:focus-visible { outline-offset: -2px !important; }
   .cal-day-item:focus-visible { outline-offset: -2px !important; }
   /* Observaciones al devolver y hora de llegada: el foco lo marca su caja con
      un borde sereno; sin el rectángulo verde por dentro. */

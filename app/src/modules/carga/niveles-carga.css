@@ -1,0 +1,26 @@
+.niveles-form { display: grid; gap: var(--space-3); }
+.niveles-intro { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }
+.niveles-field { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-ice); }
+.niveles-field-copy { display: grid; gap: var(--space-1); }
+.niveles-field-copy strong { font-size: var(--text-note); }
+.niveles-field-copy span { color: var(--text-faint); font-size: var(--text-caption); }
+.niveles-paso { display: inline-flex; align-items: center; gap: var(--space-2); }
+.niveles-paso button { width: var(--h-control); height: var(--h-control); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: var(--text-section); line-height: 1; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std); }
+.niveles-paso button:hover:not(:disabled) { border-color: var(--module-border); background: var(--module-soft); }
+.niveles-paso button:disabled { opacity: .4; cursor: not-allowed; }
+.niveles-paso > span { min-width: var(--space-5); text-align: center; font-size: var(--text-section); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Secciones del diálogo: niveles por persona + capacidad del grupo por semana */
+.niveles-grupo { display: grid; gap: var(--space-3); }
+.niveles-grupo + .niveles-grupo { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.niveles-titulo { margin: 0; font-size: var(--text-note); font-weight: 600; }
+.niveles-semana-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 40vh; overflow-y: auto; }
+.niveles-semana-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-ice);
+}
+.niveles-semana-item.is-editada { border-color: var(--module-border); background: var(--module-soft); }
+.niveles-semana-copy { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.niveles-semana-copy strong { font-size: var(--text-note); }
+.niveles-semana-copy span { color: var(--text-faint); font-size: var(--text-caption); }

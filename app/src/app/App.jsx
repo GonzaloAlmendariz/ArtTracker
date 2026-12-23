@@ -16,7 +16,8 @@ import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, se
 import { esPublicoEquipo, SECCIONES_DEL_EQUIPO } from './destinos.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
-import { tareaDelEquipo } from '../lib/que-te-toca.js';
+import { esVistaDelEquipo } from '../lib/como-equipo.js';
+import { rutaPersona, tareaDelEquipo } from '../lib/que-te-toca.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -348,8 +349,14 @@ function EquipoRoute() {
   const [sp] = useSearchParams();
   const A = useAbrir();
   const C = useAbrirContextual();
+  const { data } = useStore();
   const cambiarParametro = useParametroDeVista();
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
+  // Para coordinación, el espacio de alguien es su ficha en Personas.
+  if (seccion === 'tu-espacio' && data && !esVistaDelEquipo(data)) {
+    const persona = sp.get('persona') ?? data.ajustes?.miResponsableId;
+    return <Navigate to={persona ? rutaPersona(persona) : '/equipo/integrantes'} replace />;
+  }
   if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)}
     tarea={sp.get('tarea')} onTarea={(clave) => cambiarParametro('tarea', clave)} />;
   // Tanda 7: las medidas de la prueba con el equipo.
@@ -364,14 +371,13 @@ function EquipoRoute() {
       <Carga
         modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
         onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
-        abrirProyecto={C.abrirProyecto}
-        abrirBitacora={C.abrirBitacora}
       />
     );
   }
   return (
     <Equipo
       equipoSeccion={seccion ?? 'integrantes'}
+      personaId={sp.get('persona')}
       setEquipoSeccion={(s) => A.navigate(`/equipo/${s}`)}
       abrirProyecto={C.abrirProyecto}
       abrirBitacora={C.abrirBitacora}

@@ -3,7 +3,7 @@
 // las actividades que se siguen o se cruzan. Solo días de trabajo (lunes a
 // viernes). Lecturas puras, sin React.
 import {
-  addDays, diasLaborables, diffDays, entregableCerrado, esfuerzoDeActividadPersona, factorDeEsfuerzo, feriadosSet, lunesDe,
+  addDays, diffDays, entregableCerrado, lunesDe,
   rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { proyectosEnMarcha } from './que-te-toca.js';
@@ -81,24 +81,6 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
   return { filas, abiertas: abiertas.length, atrasadas, despues };
 }
 
-// La semana en curso, día por día: qué actividades tiene abiertas cada día y
-// cuánto pesan (el mismo peso que la carga semanal).
-export function diasDeLaSemana(data, personaId, hoy) {
-  const lunes = lunesDe(hoy);
-  const feriados = feriadosSet(data);
-  const abiertas = actividadesAbiertasDe(data, personaId);
-  return Array.from({ length: 5 }, (_, i) => {
-    const dia = addDays(lunes, i);
-    const feriado = diasLaborables(dia, dia, feriados).length === 0;
-    const suyas = feriado ? [] : abiertas.filter((x) => x.inicio <= dia && x.fin >= dia);
-    return {
-      dia, feriado, esHoy: dia === hoy,
-      carga: suyas.reduce((n, x) => n + factorDeEsfuerzo(esfuerzoDeActividadPersona(x.a, personaId)), 0),
-      actividades: suyas.map((x) => ({ id: `${x.kind}:${x.a.id}`, nombre: x.a.nombre, proyecto: x.proyecto })),
-    };
-  });
-}
-
 // De esta semana: lo que la cruza y lo que ya debía terminar. Lo demás espera.
 export function esDeEstaSemana({ inicio, fin }, hoy) {
   return Boolean(inicio) && inicio <= addDays(lunesDe(hoy), 6);
@@ -112,4 +94,22 @@ export function resumenCarga(cargas, abiertas, hoy) {
     conEspacio: cargas.filter((c) => c.dias < c.capacidad).length,
     vencidas: new Set(abiertas.filter((x) => x.fin < hoy).map((x) => `${x.kind}:${x.a.id}`)).size,
   };
+}
+
+// Lo primero que se quiere saber de alguien (23 dic 2026): su próxima entrega,
+// aunque caiga después de las cuatro semanas que se dibujan.
+export function proximaEntregaDe(data, personaId, hoy) {
+  return proyectosEnMarcha(data).flatMap((p) => lista(p.entregables)
+    .filter((e) => e && !entregableCerrado(e) && responsablesDeEntregable(e).includes(personaId))
+    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: plazoVigente(e)?.fecha, proyecto: p })))
+    .filter((e) => e.fecha && e.fecha >= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'))[0] ?? null;
+}
+
+// Su función en cada proyecto en marcha, solo donde tiene una.
+export function funcionesDePersona(data, personaId) {
+  return proyectosEnMarcha(data).map((proyecto) => ({
+    proyecto,
+    funciones: [...new Set(lista(proyecto.asignaciones).filter((a) => a?.responsableId === personaId).map((a) => a.responsabilidad))],
+  })).filter((f) => f.funciones.length);
 }

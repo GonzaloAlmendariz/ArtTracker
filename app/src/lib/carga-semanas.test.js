@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { semanasDeCarga } from './carga-semanas.js';
+import { celdaPorMirar, filasDeCarga, semanasDeCarga } from './carga-semanas.js';
 
 const celda = (o) => ({ dias: Object.values(o).reduce((a, b) => a + b, 0), porProyecto: new Map(Object.entries(o)) });
 
@@ -17,4 +17,18 @@ test('suma por proyecto, lo que sobra, lo libre y quién va pasado', () => {
   assert.deepEqual(r.columnas[0].pasados.map((p) => p.id), ['a']);
   assert.deepEqual(r.columnas[0].partes.map((p) => [p.proyecto.id, p.dias]), [['p2', 10], ['p1', 2]], 'el que más ocupa, primero');
   assert.equal(r.tope, 12);
+});
+
+test('una fila por persona, y se abre en quien tiene más de más', () => {
+  const base = {
+    semanas: ['s1', 's2'], responsables: [{ id: 'a' }, { id: 'b' }], proyectos: [{ id: 'p1' }, { id: 'p2' }], capacidadDe: (id) => (id === 'a' ? 5 : 2.5),
+  };
+  const filas = filasDeCarga({ ...base, matriz: new Map([['s1', new Map([['a', celda({ p1: 6 })]])], ['s2', new Map([['b', celda({ p2: 5, p1: 1 })]])]]) });
+  assert.deepEqual(filas.map((f) => f.celdas.map((c) => [c.dias, c.deMas])), [[[6, 1], [0, 0]], [[0, 0], [6, 3.5]]]);
+  assert.deepEqual(filas[1].celdas[1].partes.map((p) => p.proyecto.id), ['p1', 'p2']);
+  assert.deepEqual(celdaPorMirar(filas), { personaId: 'b', semana: 's2' });
+  assert.deepEqual(celdaPorMirar(filas, 's1'), { personaId: 'a', semana: 's1' });
+  const holgada = filasDeCarga({ ...base, matriz: new Map([['s1', new Map([['b', celda({ p1: 1 })]])], ['s2', new Map([['a', celda({ p1: 4 })]])]]) });
+  assert.deepEqual(celdaPorMirar(holgada), { personaId: 'b', semana: 's1' }, 'sin nadie pasado, quien más tiene esta semana');
+  assert.equal(celdaPorMirar([]), null);
 });
