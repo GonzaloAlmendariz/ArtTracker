@@ -68,11 +68,13 @@ export function crearPlan({ hoy, esHabil }) {
     const conSuCuenta = new Map(lecturas.flatMap(({ op }, n) => (op.o === 'mover' && op.k ? [[op.t, n]] : [])));
     const arrastrado = new Map();
     const pasosDe = (t) => s.t.filter((x) => x.madre === t.id && !x.hecho);
+    // "…pasa al 27, menos la supervisión": no la arrastra.
+    const seQueda = (y, n) => Boolean(lecturas[n]?.op.menos?.some((id) => deCual.get(id) === deCual.get(y.id)));
 
     // Lo que viene después de `t` en el orden del plan, antes de moverla.
     const siguientes = (t, k, n) => {
       if (dicho.get(n) === 'quedan') return [];
-      if (seLleva(n)) return loQueSigue(t, dicho.get(n) === 'todo');
+      if (seLleva(n)) return loQueSigue(t, dicho.get(n) === 'todo').filter((y) => !seQueda(y, n));
       const directas = (x) => s.t.filter((y) => y !== t && y.madre !== x.id && y.id !== x.madre && (conDependencias
         ? y.tras === x.id
         : !x.madre && !y.madre && !y.conHora && y.a > x.b));
@@ -80,7 +82,7 @@ export function crearPlan({ hoy, esHabil }) {
       for (const cola = [t]; cola.length;) {
         const x = cola.shift();
         for (const y of directas(x)) {
-          if (salida.includes(y) || (k < 0 && (y.fija || dif(x.b, y.a) > 1))) continue;
+          if (salida.includes(y) || seQueda(y, n) || (k < 0 && (y.fija || dif(x.b, y.a) > 1))) continue;
           salida.push(y);
           cola.push(y);
         }

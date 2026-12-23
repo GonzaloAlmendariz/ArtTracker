@@ -133,3 +133,13 @@ test('la hora se lee y queda con su fecha', () => {
   assert.deepEqual(nota.plan.map(({ que, id, de, a, hora }) => [que, id, de, a, hora]), [['fecha', 'p-borrador', '2026-12-28', '2026-12-28', '17:00']]);
   assert.equal(datos.micros.find((m) => m.id === 'p-borrador').fecha, '2026-12-28');
 });
+
+test('"la matriz pasa al 13, menos las tablas": lo que se deja aparte no se arrastra', () => {
+  assert.deepEqual(queda('La matriz pasa al 13 de enero.'), { 'Matriz de códigos': '12-28 01-13', 'Tablas por región': '01-14 01-25', 'Informe final': '01-26 02-03' });
+  for (const texto of ['La matriz pasa al 13 de enero, menos las tablas.', 'La matriz se atrasa tres días, salvo las tablas.', 'La Municipalidad llamó. La matriz pasa al 13 de enero, menos las tablas.']) {
+    assert.deepEqual(queda(texto), { 'Matriz de códigos': '12-28 01-13' }, texto);
+    assert.ok(!leer(texto).lecturas.some((x) => x.op.o === 'duda' && x.opciones.some((o) => nombre(o.t) === 'Tablas por región')), texto);
+  }
+  const { datos } = guardar('La matriz pasa al 13 de enero, menos las tablas.');
+  assert.deepEqual(['m-matriz', 'm-tablas'].map((id) => datos.macros.find((m) => m.id === id).fin), ['2027-01-13', '2027-01-20']);
+});

@@ -169,6 +169,8 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
       }
       if (op.o === 'pend') op = pulido([].concat(op.r ?? []).length ? op : conSuCargo(op, plan));
       if (ES_TIPO.test(op.o)) op = { ...op, id: `${op.o[0]}${gi}_${n}` };
+      const queda = /^(?:fin|mover|ini|siguen)$/.test(op.o) && premisas.salvo.find((y) => x.ini < g.i + y.i && g.i + y.ini < x.fin);
+      if (queda) op = { ...op, menos: queda.ids };
       agregar({ ...x, op });
     }
     // Lo que se escribe tras un punto y no cambia el plan es lo que se decidió:
@@ -370,7 +372,11 @@ function conPreguntas(suyas, { taller, texto, visto, g, plan, anclas, revisiones
     const pregunta = preguntaDe(x, { texto: visible, capsulas, lecturas: quedan, plan, antesDe: antesDe(x.ini), hoy, dif });
     // "Conversar la posibilidad de tenerla el 7": todavía no está decidido.
     if (!pregunta) return x.tentativa ? enDuda(x, [x.op]) : x;
-    const { opciones, ...mas } = pregunta;
+    const { opciones: todas, ...mas } = pregunta;
+    // Lo que se dejó fuera ("menos la supervisión") no puede ser lo que se mueve.
+    const opciones = x.op.menos ? todas.filter((o) => !x.op.menos.includes(o.t)) : todas;
+    if (x.op.menos && opciones.length < 2 && opciones[0]?.t === x.op.t) return x;
+    if (!opciones.length) return x;
     return { ...enDuda(x, x.soloEsta ? [x.op] : opciones), ...mas, leida: x.op.t };
   });
   // "Se atrasa, no, se adelanta dos días": lo corregido no es un problema.

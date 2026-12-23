@@ -32,7 +32,8 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   las tablas en espera de los cruces, sin cambiar su fecha.
 - **Varias a la vez**: "todo lo demás se atrasa un día, menos el informe" y "lo que
   sigue se adelanta 7 días" (una semana, cinco días hábiles) mueven esos días. Si hay
-  más de un informe, se pregunta cuál se queda.
+  más de un informe, se pregunta cuál se queda. "El campo pasa al 27, menos la
+  supervisión" mueve el campo sin arrastrar la supervisión.
 - **Encargos**: "piden una comparación, por lo que le pedí a Bruno que la haga para el
   22" es un solo pendiente, con su responsable y su día.
 - **Acuerdos**: "…por lo que quedamos en el viernes" es la fecha de lo que se venía

@@ -219,6 +219,18 @@ function deVarias([a, b], ctx) {
   return salida;
 }
 
+// "El campo pasa al 27, menos la supervisión": la supervisión se queda donde está.
+const SALVO = new RegExp(`${MENOS}(?!mal\\b)`);
+function salvoEsas([a, b], { z, piezas }) {
+  const m = z.slice(a, b).match(SALVO);
+  if (!m || !piezas.some((x) => /^(?:fec|dur)$/.test(x.k) && x.o >= a && x.fin <= a + m.index)) return null;
+  const i = a + m.index;
+  const suyas = piezas.filter((x) => x.k === 'act' && x.o >= i + m[0].length && x.fin <= b);
+  // Solo actividades: "menos la supervisión, que termina el 30" dice otra cosa.
+  const resto = suyas.reduceRight((t, x) => t.slice(0, x.o - i) + t.slice(x.fin - i), z.slice(i, b)).slice(m[0].length);
+  return suyas.length && !resto.replace(/\b(?:el|la|los|las|y|ni|de|del)\b/g, '').trim() ? { ini: a, i, fin: b, ids: [...new Set(suyas.map((x) => x.v))] } : null;
+}
+
 // "Rosa tiene exámenes hasta el 8", "Bruno sale temprano los martes por clases":
 // dice por qué alguien no está, no qué hay que hacer.
 const SU_TIEMPO = /\b(?:examen(?:es)?|clases|vacaciones|permiso|descanso\s+medico|licencia|cita\s+medica|enferm[oa]s?|viaja|viajara|viaje|mudanza|mudando)\b/;
@@ -231,13 +243,15 @@ function deSuTiempo([a, b], { z, piezas, equipo }) {
   return Boolean(quien) && equipo.includes(quien.v) && !z.slice(a, quien.o).trim() && !suyas.some((x) => x.k === 'act');
 }
 
-// Lo leído, con posiciones en el texto recibido, y el texto que falta leer.
+// Lo leído, con posiciones en el texto recibido, el texto que falta leer y, en
+// `salvo`, lo que una oración deja fuera de lo que mueve.
 export function leerPremisas(texto, { lector, plan, equipo, hoy, dif, mas }) {
   const z = nor(texto);
   DE_VARIAS.lastIndex = 0;
-  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !PARECE_ARREGLO.test(z) && !PARECE_RECLAMO.test(z) && !SU_TIEMPO.test(z) && !PARECE_PLAZO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto };
+  if (!/\bno\s+(?:se\s+)?p[ou]|\bespera|\bdep[a-z]{3}/.test(z) && !PARECE_ENCARGO.test(z) && !PARECE_CADA_FECHA.test(z) && !PARECE_ARREGLO.test(z) && !PARECE_RECLAMO.test(z) && !SU_TIEMPO.test(z) && !PARECE_PLAZO.test(z) && !SALVO.test(z) && !new RegExp(DE_VARIAS.source).test(z)) return { lecturas: [], resto: texto, salvo: [] };
   const ctx = { z, texto, plan, lector, equipo, hoy, dif, mas, piezas: lector.piezas(plan, texto, plan) };
   const lecturas = [];
+  const salvo = [];
   let resto = texto;
   const tapar = (i, j) => { resto = resto.slice(0, i) + resto.slice(i, j).replace(/[^\n]/g, ' ') + resto.slice(j); };
   let i = 0;
@@ -259,9 +273,12 @@ export function leerPremisas(texto, { lector, plan, equipo, hoy, dif, mas }) {
     if (entera) { lecturas.push(...entera.lecturas); entera.tramos.forEach((t) => tapar(...t)); continue; }
     const pregunta = soloPregunta(oracion, ctx);
     if (pregunta) tapar(...pregunta);
-    for (const x of deVarias(oracion, ctx)) { lecturas.push(x); tapar(x.ini, x.fin); }
+    const varias = deVarias(oracion, ctx);
+    for (const x of varias) { lecturas.push(x); tapar(x.ini, x.fin); }
+    const queda = varias.length ? null : salvoEsas(oracion, ctx);
+    if (queda) { salvo.push(queda); tapar(queda.i, queda.fin); }
   }
-  return { lecturas, resto };
+  return { lecturas, resto, salvo };
 }
 
 // "Lo que sigue" es de lo último que cambió antes en la nota; sin nada antes, de
