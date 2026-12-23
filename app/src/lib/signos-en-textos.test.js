@@ -12,11 +12,6 @@ const FUERA = new RegExp([
   /\.test\.js$/, /^modules\/kit\//, /demo/, /seed/, /fixtures/, /-ingreso|reporte-banco/,
   // Lo leen quienes conectan un agente, no el equipo.
   /^lib\/operaciones\//,
-  // Los cambia el hilo que rehace el flujo de notas (diciembre de 2026):
-  // al publicarse, salen de esta lista.
-  /^lib\/notas-plan\//, /^lib\/store\.jsx$/, /^app\/App\.jsx$/,
-  /^modules\/proyectos\/(Gantt|GanttScheduleDialogs|Proyectos)\.jsx$/,
-  /^modules\/bitacora\/escribir\/EscribirConPlan\.jsx$/,
 ].map((r) => r.source).join('|'));
 const PALABRAS = /[a-záéíóúñ)"}\]%]; ¿?[a-záéíóúñ]{1,}/i;
 const EN_CURSO = /^\s*(\S+ndo\b.*|https?:\/\/.*)…\s*$/;

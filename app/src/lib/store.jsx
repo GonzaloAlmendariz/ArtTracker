@@ -327,7 +327,7 @@ export function StoreProvider({ children }) {
     if (!data || !window.arttracker?.syncReminders) return undefined;
     let active = true;
     const sync = () => window.arttracker.syncReminders(construirRecordatorios(data))
-      .catch((e) => { if (active) setError(errorConPaso('No se pudieron programar los recordatorios.', 'Los eventos siguen en el Calendario; el próximo cambio vuelve a programarlos.', e)); });
+      .catch((e) => { if (active) setError(errorConPaso('No se pudieron programar los recordatorios.', 'Los eventos siguen en el Calendario. El próximo cambio vuelve a programarlos.', e)); });
     sync();
     const timer = setInterval(sync, 12 * 60 * 60 * 1000);
     return () => {
