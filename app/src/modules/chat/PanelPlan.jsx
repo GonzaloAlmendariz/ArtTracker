@@ -2,6 +2,8 @@
 // con quien se habla. Tocar una entrega la nombra en el mensaje; mientras se
 // escribe, la fila nombrada se tiñe con el color de su proyecto.
 import { useEffect, useRef } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { IconButton } from '../../components/ui.jsx';
@@ -61,7 +63,13 @@ function Entrega({ fila, hoy, nombrada, conProyecto, conCara, onNombrar }) {
 function Pendiente({ p, hoy, conCara }) {
   const { data, mutate, soloLectura } = useStore();
   const entrada = (data?.bitacora ?? []).find((e) => e.id === p.entradaId);
-  const marcar = () => { if (entrada) mutate(mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, p.indice) })); };
+  const toast = useToast();
+  // Hecho, sale del panel: sin "Deshacer" no se podía corregir desde aquí.
+  const marcar = () => entrada && aplicarConDeshacer({
+    toast, mutate, colecciones: ['bitacora'], uniqueID: 'chat-pendiente',
+    cambio: mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, p.indice) }),
+    mensaje: `"${p.titulo}" quedó hecho`,
+  });
   return (
     <li className="chat-plan-pendiente">
       <button type="button" className="chat-hecho" aria-label={`Marcar como hecho: ${p.titulo}`} disabled={soloLectura || !entrada} onClick={marcar}><IconActual size={12} aria-hidden="true" /></button>

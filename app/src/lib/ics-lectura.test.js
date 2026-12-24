@@ -116,6 +116,8 @@ test('leerIcs: una serie que empezó hace años sigue saliendo', () => {
   );
   assert.deepEqual(fechas(evento('DTSTART;VALUE=DATE:19650310', 'RRULE:FREQ=YEARLY'), '2027-01-01', '2027-12-31'), ['2027-03-10']);
   assert.deepEqual(fechas(evento('DTSTART;VALUE=DATE:20261201', 'RRULE:FREQ=DAILY;COUNT=5'), '2026-12-04', '2026-12-31'), ['2026-12-04', '2026-12-05']);
+  // De lunes a viernes: el 5 y el 6 de diciembre son fin de semana.
+  assert.deepEqual(fechas(evento('DTSTART;VALUE=DATE:20261201', 'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;COUNT=6'), '2026-12-03', '2026-12-31'), ['2026-12-03', '2026-12-04', '2026-12-07', '2026-12-08']);
 });
 
 test('leerIcs: cada mes, y cada dos semanas en varios días', () => {
@@ -123,6 +125,9 @@ test('leerIcs: cada mes, y cada dos semanas en varios días', () => {
   assert.deepEqual(cada('FREQ=MONTHLY'), ['2026-12-15', '2027-01-15', '2027-02-15', '2027-03-15']);
   assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=3TU'), ['2026-12-15', '2027-01-19', '2027-02-16', '2027-03-16']);
   assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=-1FR', '20261225'), ['2026-12-25', '2027-01-29', '2027-02-26', '2027-03-26']);
+  // Así lo manda Outlook: el tercer martes, y el último día de trabajo.
+  assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=TU;BYSETPOS=3'), ['2026-12-15', '2027-01-19', '2027-02-16', '2027-03-16']);
+  assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', '20261231'), ['2026-12-31', '2027-01-29', '2027-02-26', '2027-03-31']);
   // Empieza un miércoles: el lunes siguiente cae en la semana que se salta.
   assert.deepEqual(cada('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=4', '20261216'), ['2026-12-16', '2026-12-28', '2026-12-30', '2027-01-11']);
 });
@@ -149,4 +154,10 @@ test('leerIcs: lo de otra zona sale en su día de Lima, sin final y en el últim
   const diario = evento('DTSTART;TZID=Asia/Tokyo:20261201T090000', 'DTEND;TZID=Asia/Tokyo:20261201T100000', 'RRULE:FREQ=DAILY');
   const [ultimo] = leerIcs(diario, { desde: '2026-12-23', hasta: '2026-12-23' });
   assert.deepEqual([ultimo.fechaInicio, ultimo.horaInicio, ultimo.horaFin], ['2026-12-23', '19:00', '20:00']);
+});
+
+test('un evento con una fecha o una hora que no existe no llega al calendario', () => {
+  const con = (inicio) => leerIcs(`BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:x\nDTSTART:${inicio}\nSUMMARY:Prueba\nEND:VEVENT\nEND:VCALENDAR`);
+  for (const malo of ['20261301', '20270229', '20261224T250000']) assert.deepEqual(con(malo), [], malo);
+  assert.equal(con('20261224T090000')[0].horaInicio, '09:00');
 });

@@ -6,6 +6,8 @@ import { dia, MESES } from './dias.js';
 
 const ACE = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: 'u', à: 'a', è: 'e', ì: 'i', ò: 'o', ù: 'u' };
 export const nor = (t) => t.toLowerCase().replace(/[áéíóúüàèìòù]/g, (c) => ACE[c]);
+// Un nombre puede traer signos ("Ana (apoyo)"): así se busca tal como está.
+export const literal = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const may = (t) => t.charAt(0).toUpperCase() + t.slice(1),
   min = (t) => (/^[A-ZÁÉÍÓÚ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 export const larga = (n) => dia(n).getUTCDate() + ' de ' + MESES[dia(n).getUTCMonth()];

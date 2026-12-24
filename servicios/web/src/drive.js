@@ -263,7 +263,7 @@ export async function lecturaDeProyecto(bucket, env, {
   } catch (e) {
     // Un corte de red (fetch que falla) cuenta como error de Drive: se
     // devuelve la última lectura igual que con una respuesta de error.
-    const falla = e instanceof ErrorDrive ? e : new ErrorDrive('red', 'No se pudo llegar a Drive. Se muestra la última lectura.');
+    const falla = e instanceof ErrorDrive ? e : new ErrorDrive('red', 'No se pudo llegar a Drive. Inténtalo de nuevo en un momento.');
     if (!(e instanceof ErrorDrive)) console.error('Drive:', e);
     return { lectura: guardada, desdeCopia: true, error: { codigo: falla.codigo, mensaje: falla.message } };
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FilaProyecto } from './CambiarProyecto.jsx';
 import {
   IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconSecBitacora, IconTema,
@@ -34,6 +34,10 @@ export default function BarraSuperior({
     if (abierto && !d.open) d.showModal?.();
     else if (!abierto && d.open) d.close();
   }, [abierto]);
+
+  // Volver atrás cambia la pantalla de debajo: el panel no queda encima de otra.
+  const { pathname } = useLocation();
+  useEffect(() => { setAbierto(false); }, [pathname]);
 
   const cerrarY = (accion) => () => { setAbierto(false); accion?.(); };
   const { fijados, activos, frentes } = objeto ? proyectosDelPanel(objeto) : { fijados: [], activos: [], frentes: [] };

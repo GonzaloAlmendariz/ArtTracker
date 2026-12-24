@@ -407,13 +407,15 @@ export function bloquesBitacora(texto = '') {
 
     if (/^\d+[.)]\s+/.test(linea)) {
       const items = [];
+      // Con un párrafo en medio, la lista sigue en su número: "2. …" no vuelve a 1.
+      const desde = Number.parseInt(linea, 10);
       while (indice < lineas.length) {
         const item = lineas[indice].match(/^\d+[.)]\s+(.*)$/);
         if (!item) break;
         items.push(item[1]);
         indice += 1;
       }
-      bloques.push({ tipo: 'lista-ordenada', items });
+      bloques.push({ tipo: 'lista-ordenada', items, ...(desde > 1 ? { desde } : {}) });
       continue;
     }
 
@@ -483,7 +485,7 @@ export function textoPlano(texto = '', { unaLinea = false } = {}) {
   for (const bloque of bloquesBitacora(texto)) {
     if (bloque.tipo === 'separador') continue;
     if (bloque.tipo === 'lista') bloque.items.forEach((item) => lineas.push(`• ${sinMarcas(item)}`));
-    else if (bloque.tipo === 'lista-ordenada') bloque.items.forEach((item, indice) => lineas.push(`${indice + 1}. ${sinMarcas(item)}`));
+    else if (bloque.tipo === 'lista-ordenada') bloque.items.forEach((item, indice) => lineas.push(`${(bloque.desde ?? 1) + indice}. ${sinMarcas(item)}`));
     else if (bloque.tipo === 'tareas') bloque.items.forEach((item) => lineas.push(`${item.completada ? '☑' : '☐'} ${sinMarcas(item.texto)}`));
     else lineas.push(sinMarcas(bloque.texto));
   }

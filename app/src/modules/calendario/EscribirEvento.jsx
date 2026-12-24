@@ -7,6 +7,7 @@ import { esFinDeSemana, feriadosSet, fmtCorto, hoyISO, parseISO } from '../../li
 import { calcularConflictosParaEvento, primeraHoraLibre } from '../../lib/calendar-conflicts.js';
 import { avisoDeCarga, textoDeCarga } from '../../lib/carga-del-dia.js';
 import { camposEscritos } from '../../lib/evento-borrador.js';
+import { diaEnLima, horaEnLima } from '../../lib/momento-dia.js';
 import { horaDeMinutos } from '../../lib/calendario-mover.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { sugerenciaDeReuniones } from '../../lib/reunion-anterior.js';
@@ -30,7 +31,7 @@ export const cambiosDeSugerencia = (s, campos) => ({
 export function AvisosDelEvento({ data, eventos, campos, onCambio, conCarga = true }) {
   const hoy = hoyISO();
   const cruces = useMemo(() => calcularConflictosParaEvento(data, campos), [data, campos]);
-  const libre = useMemo(() => (cruces.length ? primeraHoraLibre(data, campos) : null), [cruces, data, campos]);
+  const libre = useMemo(() => (cruces.length ? primeraHoraLibre(data, campos, { ahora: campos.fecha === diaEnLima() ? horaEnLima() : null }) : null), [cruces, data, campos]);
   const carga = useMemo(() => {
     if (!conCarga) return null;
     const feriados = feriadosSet(data);

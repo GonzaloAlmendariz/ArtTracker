@@ -163,11 +163,11 @@ export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
           {faltan > 0 && <span> Antes de la reunión de estatus, {textoSalida(pregunta.cierra)}.</span>}
         </p>
       </div>
-      {conTrabajo.length > 0 && <ul className="rutina-lista">{conTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>}
+      {conTrabajo.length > 0 && <ul className="rutina-lista">{conTrabajo.map((p) => <RespuestaProyecto key={`${pregunta.semana}:${p.id}`} proyecto={p} enviar={enviar} />)}</ul>}
       {sinTrabajo.length > 0 && (
         <details className="rutina-sin-trabajo">
           <summary>Sin actividades esta semana <span className="tnum">{sinTrabajo.length} {sinTrabajo.length === 1 ? 'proyecto' : 'proyectos'}</span></summary>
-          <ul className="rutina-lista">{sinTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>
+          <ul className="rutina-lista">{sinTrabajo.map((p) => <RespuestaProyecto key={`${pregunta.semana}:${p.id}`} proyecto={p} enviar={enviar} />)}</ul>
         </details>
       )}
     </section>

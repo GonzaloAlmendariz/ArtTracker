@@ -14,6 +14,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
+import { celdasALineas, esTablaPegada } from '../lib/pegar-tabla.js';
 import {
   ACCIONES_POR_DEFECTO, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
 } from '../lib/bitacora-format.js';
@@ -723,14 +724,21 @@ export default function EditorRico({
         // Word arma sus viñetas con un «·» o «•» suelto, no con una lista: se
         // toma su texto y cada marca pasa a ser viñeta (U20 del loop del
         // reporte del día). Otro HTML (Notas, Docs) trae listas y va como siempre.
+        // Una tabla de Excel u otra hoja va como texto, una línea por fila.
+        const tabla = esTablaPegada(html, plano);
+        if (tabla) plano = celdasALineas(plano);
         const deWord = /mso-list|class="?Mso/i.test(html);
-        const seArma = deWord || (alPegarRef.current && /\n/.test(plano ?? ''));
+        const seArma = deWord || tabla || (alPegarRef.current && /\n/.test(plano ?? ''));
         if (seArma && plano) plano = plano.replace(/^[ \t]*[·•▪◦●○§o][ \t\u00a0]+/gmu, '- ');
         if (!datos || (html && !seArma) || !plano) return false;
         // En texto plano, «•» y «·» al inicio de la línea también son viñetas.
         plano = plano.replace(/^[ \t]*[·•][ \t\u00a0]+/gmu, '- ');
         // Una frase suelta se pega dentro de la línea, como siempre.
-        if (!/\n/.test(plano.trim())) return false;
+        if (!/\n/.test(plano.trim())) {
+          if (!tabla) return false;
+          view.dispatch(view.state.tr.insertText(plano).scrollIntoView());
+          return true;
+        }
         // Se lee como el texto ligero de siempre: las viñetas seguidas quedan
         // en una sola lista, igual que escritas a mano (U17).
         const nodo = view.state.schema.nodeFromJSON(textoADocumento((alPegarRef.current ?? ((t) => t))(plano.replace(/\r\n?/g, '\n'))));

@@ -17,8 +17,8 @@ import { useCorreoAlCerrar } from '../../components/useCorreoDeDevolucion.jsx';
 import { hayBorradorDevolucion, useBorradorDevolucion } from '../../components/useBorradorDevolucion.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
-import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
-import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
+import { diaDe, diaDeLlegada, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
+import { TEXTO_FUERA_DE_HORARIO, diaEnLima, fueraDeHorario } from '../../lib/momento-dia.js';
 import { cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.js';
 import { IconCita, IconEditar, IconHecha } from '../../lib/icons.js';
@@ -48,7 +48,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const observado = verificar ? observacionesDeRonda(rondas[verificar.ronda - 1]) : null;
   // La lista empieza con lo que quedó sin resolver o con lo que ya se escribió.
   const borrador = useBorradorDevolucion({
-    entregableId: entregable.id, ronda: ciclo.ronda, observado, hoy, abierta: Boolean(devolviendo), plazoPropuesto: () => plazoCorreccionPorDefecto(hoy, feriados),
+    entregableId: entregable.id, ronda: ciclo.ronda, observado, hoy, abierta: Boolean(devolviendo), plazoPropuesto: () => plazoCorreccionPorDefecto(diaEnLima(), feriados),
   });
   const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
   const escritas = devolucion ? observacionesEscritas(devolucion.observaciones) : [];
@@ -60,7 +60,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const destinatario = aCargo.length ? aCargo.join(' y ') : 'el equipo';
   const abrirLlegada = (ronda, indice) => setLlegada({
     ronda: ronda.n,
-    dia: diaDe(ronda.enviadoEn),
+    dia: diaDeLlegada(ronda),
     hora: null,
     min: diaDe(rondas[indice - 1]?.cerradaEn) ?? undefined,
     max: diaDe(ronda.revisionDesde ?? ronda.cerradaEn) ?? hoy,

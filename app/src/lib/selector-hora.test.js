@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duracionEntre, horaLegible, horasDeLista, leerHora } from './selector-hora.js';
+import { duracionEntre, finTrasInicio, horaLegible, horasDeLista, leerHora } from './selector-hora.js';
 
 test('lee la hora como se escribe', () => {
   for (const [entrada, salida] of [
@@ -17,4 +17,13 @@ test('lista de horas y duración', () => {
   assert.equal(duracionEntre('09:00', '10:30'), '1 h 30 min');
   assert.equal(duracionEntre('09:00', '09:45'), '45 min');
   assert.equal(duracionEntre('10:00', '09:00'), '');
+});
+
+test('al cambiar el inicio, la reunión sigue durando lo mismo', () => {
+  const diez = { horaInicio: '10:00', horaFin: '11:30' };
+  assert.equal(finTrasInicio(diez, '15:00'), '16:30');
+  assert.equal(finTrasInicio(diez, '23:00'), '23:59');
+  assert.equal(finTrasInicio(diez, null), '');
+  assert.equal(finTrasInicio({ horaInicio: '', horaFin: '' }, '09:00'), '10:00');
+  assert.equal(finTrasInicio({ horaInicio: '09:00', horaFin: '' }, '10:00', null), '');
 });

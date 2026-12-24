@@ -88,8 +88,11 @@ export default function Novedades({ navegar }) {
   }), [estado.novedades, hoy]);
 
   const marcarTodo = async () => {
-    const r = await api.marcarLeido();
+    // Hasta la última que se ve: una que llegó mientras tanto sigue sin leer.
+    const ultima = estado.novedades.reduce((max, n) => (n.en > max ? n.en : max), '');
+    const r = await api.marcarLeido(ultima || null);
     if (!r.ok) { setAviso(r.error); return; }
+    setAviso(null);
     setEstado((previo) => ({
       ...previo,
       noLeidas: r.noLeidas,
@@ -102,13 +105,15 @@ export default function Novedades({ navegar }) {
   const marcarUna = async (n) => {
     const r = await api.marcarLeidas([n.id]);
     if (!r.ok) { setAviso(r.error); return; }
+    setAviso(null);
     setEstado((previo) => ({ ...previo, noLeidas: r.noLeidas, novedades: previo.novedades.map((x) => (x.id === n.id ? { ...x, leida: true } : x)) }));
     avisarNoLeidas(r.noLeidas);
   };
   const ir = async (n) => {
     // Lo de una reunión se abre aquí mismo: cada cambio lleva a lo suyo.
     if (n.cambios?.length) setAbiertas((previas) => { const s = new Set(previas); if (!s.delete(n.id)) s.add(n.id); return s; });
-    if (!n.leida) await marcarUna(n);
+    // Sin esperar al servidor: con mala conexión, tocar parecía no hacer nada.
+    if (!n.leida) void marcarUna(n);
     if (n.ruta) navegar?.(n.ruta);
   };
   // «Confirmo» de un «/recordar» sin abrir el chat.
@@ -119,6 +124,7 @@ export default function Novedades({ navegar }) {
     const r = await chat.confirmar(n.objetivo.id);
     setConfirmando(null);
     if (!r.ok) { setAviso(r.error); return; }
+    setAviso(null);
     const en = r.mensaje?.recordatorio?.confirmaron ? Object.values(r.mensaje.recordatorio.confirmaron).at(-1) : new Date().toISOString();
     setEstado((previo) => ({
       ...previo,

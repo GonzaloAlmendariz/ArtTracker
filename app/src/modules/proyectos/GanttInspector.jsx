@@ -20,22 +20,25 @@ import { useIrA } from '../../app/ir-a.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import { EsperaAprobacionActividad, InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
+import { diaDelRegistro } from '../../lib/momento-dia.js';
 import { origenDe } from '../../lib/cronograma-oficial.js';
+
+const enLista = (nombres) => (nombres.length <= 1 ? nombres.join('') : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`);
 
 // La actividad de antes o la que sigue: quién la lleva y cuándo. Sin decir
 // "atrasada": el equipo ve a quién espera, no una falta (dueño, 23 dic 2026).
 function Vecina({ de, responsables, cuando }) {
-  const persona = responsables.find((r) => r.id === de.responsableIds[0]);
+  const personas = de.responsableIds.map((id) => responsables.find((r) => r.id === id)).filter(Boolean);
   return (
     <span className="gantt-vecina">
-      {persona && <Avatar resp={persona} />}
-      <span><strong>{de.nombre}</strong><span className="tnum">{persona ? `${persona.nombre}, ${cuando}` : cuando}</span></span>
+      {personas.length > 0 && <Avatar resp={personas[0]} />}
+      <span><strong>{de.nombre}</strong><span className="tnum">{personas.length ? `${enLista(personas.map((r) => r.nombre))}, ${cuando}` : cuando}</span></span>
     </span>
   );
 }
 
 export default function GanttInspector({
-  detalle, proyecto, responsable, criticidad, lineaBase, orden = null, antesProbable = null,
+  detalle, proyecto, quienes = [], criticidad, lineaBase, orden = null, antesProbable = null,
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
@@ -46,6 +49,7 @@ export default function GanttInspector({
   const irA = useIrA();
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
+  const sinResponsable = !quienes.length;
   const estado = esEtapa ? null : estadoDeActividad(detalle, { fin: detalle.fin, hoy: hoyISO() });
   // Lo propio se dice como en Mi día: "avisaste que terminó", no "pendiente".
   const suEstado = tuTarea ? estadoDeTarea(tuTarea, hoyISO()) : null;
@@ -182,14 +186,14 @@ export default function GanttInspector({
         })()}
         {/* El proyecto ya va bajo el título: aquí solo lo que no se ve arriba. */}
         {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Cierre del proyecto</dt><dd><strong className="tnum">{rangoLegible(proyecto.deadline, proyecto.deadline, hoyISO())}</strong></dd></div>}
-        {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
-          <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
+        {!esEtapa && <div className={`gantt-inspector-assignment${sinResponsable ? ' is-unassigned' : ''}`}>
+          <dt><IconParticipantes aria-hidden="true" />{quienes.length > 1 ? 'Responsables' : 'Responsable'}</dt>
           <dd>
-            {responsable && <span className="gantt-inspector-person"><Avatar resp={responsable} title={responsable.nombre} /><span><strong>{responsable.nombre}</strong></span></span>}
-            {!responsable && <strong>Sin responsable</strong>}
+            {quienes.map((persona) => <span key={persona.id} className="gantt-inspector-person"><Avatar resp={persona} title={persona.nombre} /><span><strong>{persona.nombre}</strong></span></span>)}
+            {sinResponsable && <strong>Sin responsable</strong>}
             {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
                 asignar responsable»); es el mismo dato que en el Plan. */}
-            {!responsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
+            {sinResponsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
               <Selector
                 label={`Responsable de ${detalle.nombre}`}
                 isLabelHidden
@@ -200,7 +204,7 @@ export default function GanttInspector({
                 onChange={(valor) => valor && onAsignarResponsable(valor)}
               />
             )}
-            {!responsable && <span className="gantt-inspector-connection">
+            {sinResponsable && <span className="gantt-inspector-connection">
               {onAsignarResponsable && !readOnly
                 ? 'Sin responsable no cuenta en la carga de nadie.'
                 : 'Asigna esta actividad desde el Plan para incorporarla a la carga individual.'}
@@ -224,7 +228,7 @@ export default function GanttInspector({
           <div><dt>Archivo</dt><dd title={archivoFuente}>{archivoFuente ?? 'Archivo no identificado'}</dd></div>
           <div><dt>Ubicación</dt><dd>{hojaFuente ?? 'Hoja no identificada'}{fuente.row ? `, fila ${fuente.row}` : ''}</dd></div>
           {versionFuente && <div><dt>Versión fuente</dt><dd className="tnum">{fmtLargo(versionFuente)}</dd></div>}
-          {importacion?.appliedAt && <div><dt>Incorporada</dt><dd className="tnum">{fmtLargo(importacion.appliedAt.slice(0, 10))}</dd></div>}
+          {importacion?.appliedAt && <div><dt>Incorporada</dt><dd className="tnum">{fmtLargo(diaDelRegistro(importacion.appliedAt))}</dd></div>}
           {fuente.responsibleRaw && <div><dt>Responsable original</dt><dd>{fuente.responsibleRaw}</dd></div>}
         </dl>
       </section>}

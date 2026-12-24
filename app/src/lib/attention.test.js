@@ -271,3 +271,22 @@ test('el atraso de un entregable se dice en singular cuando es un día', () => {
   assert.equal(detalle('e-1'), '1 día de atraso.');
   assert.equal(detalle('e-2'), 'Falta 1 día.');
 });
+
+test('una fecha a un día o de hoy no dice "1 días" ni "0 días"', () => {
+  const con = (deadline) => calcularAtenciones({ proyectos: [{ id: 'p', nombre: 'P', deadline, entregables: [], responsableIds: [] }], macros: [], micros: [], eventos: [], bitacora: [], responsables: [] }, '2026-12-22', { ahora: null })
+    .find((a) => a.tipo === 'proyecto').detalle;
+  assert.equal(con('2026-12-22'), 'Vence hoy.');
+  assert.equal(con('2026-12-23'), 'Falta 1 día para la fecha final.');
+  assert.equal(con('2026-12-21'), '1 día fuera del plazo contractual.');
+});
+
+test('lo atrasado es de todas las personas que lo comparten', () => {
+  const data = {
+    ...base(),
+    responsables: [{ id: 'r-1', nombre: 'Ana' }, { id: 'r-2', nombre: 'Luis' }],
+    proyectos: [{ id: 'p-1', nombre: 'Estudio', estado: 'ejecucion', entregables: [{ id: 'e-1', nombre: 'Base', fecha: '2026-07-10', estado: 'pendiente', responsableId: 'r-1', responsableIds: ['r-1', 'r-2'] }] }],
+    macros: [{ id: 'm-1', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-07-01', fin: '2026-07-10', estado: 'en_curso', responsableId: 'r-1', responsableIds: ['r-1', 'r-2'] }],
+  };
+  const items = calcularAtenciones(data, '2026-07-18');
+  for (const tipo of ['actividad', 'entregable']) assert.deepEqual(items.find((i) => i.tipo === tipo).responsableIds, ['r-1', 'r-2'], tipo);
+});

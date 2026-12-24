@@ -1,7 +1,7 @@
 // Las piezas comunes de los correos que salen desde el Gmail de coordinación
 // (recordatorios y devoluciones). Van con tablas y estilos en línea, sin
 // imágenes: es lo que respetan Gmail y Outlook. Sin React.
-import { fechaLlana } from './novedades.js';
+import { fmtCorto } from './domain.js';
 
 export const escapar = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -11,7 +11,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 // La hoja de calendario del correo: mes, día y día de la semana.
 export const hojaDeFecha = (iso) => `<table role="presentation" cellpadding="0" cellspacing="0" width="68" style="border-collapse:separate;border:1px solid #CFDDD6;border-radius:12px;background:#FFFFFF;text-align:center">
-<tr><td style="background:#134E4A;color:#FFFFFF;font-size:12px;line-height:16px;font-weight:600;padding:4px 0;border-radius:11px 11px 0 0">${fechaLlana(iso).split(' de ')[1].slice(0, 3)}</td></tr>
+<tr><td style="background:#134E4A;color:#FFFFFF;font-size:12px;line-height:16px;font-weight:600;padding:4px 0;border-radius:11px 11px 0 0">${fmtCorto(iso).split(' ')[1]}</td></tr>
 <tr><td style="font-size:28px;line-height:32px;font-weight:700;color:#1F2A27;padding:6px 0 0">${Number(iso.slice(8))}</td></tr>
 <tr><td style="font-size:12px;line-height:16px;color:#5B6B66;padding:0 0 7px">${diaDe(iso)}</td></tr>
 </table>`;

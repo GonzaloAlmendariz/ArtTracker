@@ -111,3 +111,18 @@ test('una pregunta descartada no se repite', () => {
   const [y] = dudas('Ya terminó la supervisión de campo.');
   assert.deepEqual(leer('Ya terminó la supervisión de campo.', [anclaDe(y, null)]).lecturas, []);
 });
+
+test('la fecha de algo que ya se nombra se confirma sin repetir su nombre', () => {
+  for (const texto of ['La fecha del informe cambia al 25 de enero', 'La nueva fecha del informe es el 25 de enero', 'Cambiar la fecha del informe al 25 de enero']) {
+    const elegida = confirmar(texto);
+    assert.equal(elegida.texto, texto);
+    assert.equal(dudas(texto, elegida.anclas).length, 0, texto);
+    const informe = guardar(texto, elegida.anclas).macros.find((m) => m.proyectoId === base && m.nombre.startsWith('Redacción del informe'));
+    assert.equal(informe.fin, '2027-01-25', texto);
+    // Y si no era eso, la frase se queda como texto.
+    const [x] = dudas(texto);
+    const sola = [anclaDe(x, null)];
+    assert.equal(dudas(texto, sola).length, 0, texto);
+    assert.equal(guardar(texto, sola).macros.find((m) => m.id === informe.id).fin, data.macros.find((m) => m.id === informe.id).fin, texto);
+  }
+});

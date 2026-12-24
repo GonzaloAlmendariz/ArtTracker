@@ -24,3 +24,12 @@ export function validarIdentidadProyecto(data, candidato, { exceptoId = candidat
     valor: { nombre, codigo },
   };
 }
+
+// El código pedido o, si otro proyecto ya lo usa, el siguiente que esté libre:
+// PROY-2026, PROY-2026-2, PROY-2026-3.
+export function codigoLibre(data, pedido) {
+  const usados = new Set((data?.proyectos ?? []).map((proyecto) => normalizarCodigoProyecto(proyecto?.codigo)));
+  let codigo = pedido;
+  for (let n = 2; usados.has(normalizarCodigoProyecto(codigo)); n += 1) codigo = `${pedido}-${n}`;
+  return codigo;
+}

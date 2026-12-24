@@ -67,7 +67,7 @@ export function correoDeDevolucion({ proyecto, entregable, ronda, plazo, observa
   const asunto = [`Observaciones: ${nombre}`, plazo ? `para el ${fechaLlana(plazo)}` : ''].filter(Boolean).join(', ');
   const cuantas = observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`;
   const titular = autor ? `${autor} dejó ${cuantas}` : `Hay ${cuantas}`;
-  const entregar = `${enlace}${enlace.includes('?') ? '&' : '?'}enviar=1`;
+  const entregar = `${enlace}${enlace.split('#').at(-1).includes('?') ? '&' : '?'}enviar=1`;
   const calendario = plazo ? enlaceNuevoEnGoogleCalendar({
     titulo: `Entregar: ${nombre}`, fecha: plazo, todoElDia: true, descripcion: `${proyecto.nombre}\n${enlace}`,
   }) : null;

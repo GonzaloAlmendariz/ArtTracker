@@ -14,8 +14,9 @@
 //   - un posible proyecto nuevo (TDR, invitación, cotización…) cuando el
 //     asunto no nombra ningún proyecto de la app.
 import { normalizar, ENVIADO } from '../transcripcion.js';
+import { fmtCorto } from '../domain.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { avanceDeCampo, CONFORMIDAD, limpiarCorreo, propuestaDeConformidad } from './anotador.js';
+import { avanceDeCampo, esConformidad, limpiarCorreo, propuestaDeConformidad } from './anotador.js';
 import { propuestaDeAvance } from './campo.js';
 import { clavesDeProyectos, entregableNombrado } from './nota-al-guardar.js';
 import { contextoCompleto } from './reloj.js';
@@ -55,7 +56,7 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
     ...(extracto ? { extracto: extracto.slice(0, 1000) } : {}),
     ...(correo.idExterno ? { idExterno: String(correo.idExterno).slice(0, 200) } : {}),
   });
-  const deDonde = `Correo del ${fecha}${asunto ? `: ${asunto}` : ''}`.slice(0, 300);
+  const deDonde = `Correo del ${fmtCorto(fecha)}${asunto ? `: ${asunto}` : ''}`.slice(0, 300);
 
   // Proyecto indicado por quien pega: manda sobre lo que diga el asunto. Una pista que no existe o está cerrada no adivina.
   const pista = correo.proyectoId ? lista(datos.proyectos).find((p) => p.id === correo.proyectoId) : null;
@@ -82,7 +83,7 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
     }
     const e = entregableNombrado(datos, proyecto.id, f);
     if (!e || vistos.has(e.id) || e.noAplica) continue;
-    if (CONFORMIDAD.test(n)) {
+    if (esConformidad(n)) {
       const p = propuestaDeConformidad(e, proyecto.id, fecha, deDonde);
       if (!p) continue;
       vistos.add(e.id);
@@ -94,7 +95,7 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
       vistos.add(e.id);
       salida.push({
         origen: 'correo', tipo: 'operaciones', proyectoId: proyecto.id,
-        resumen: `"${e.nombre}" se entregó el ${fecha}`,
+        resumen: `"${e.nombre}" se entregó el ${fmtCorto(fecha)}`,
         operaciones: [{ op: 'entregable.cambiar_estado', args: { proyectoId: proyecto.id, entregableId: e.id, estado: 'entregado' } }],
         evidencia: evidencia(f),
       });

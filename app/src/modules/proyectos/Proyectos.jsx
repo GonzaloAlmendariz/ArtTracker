@@ -1,11 +1,12 @@
 // Proyectos — datos y alcance, equipo, plan de trabajo, cronograma,
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
+import { descargarArchivo } from '../../lib/descargar-archivo.js';
 import { senalar } from '../../app/llegada.js';
 import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
 import HojaDetalle from '../../components/HojaDetalle.jsx';
 import { estadoDeActividad } from '../../lib/estado-actividad.js';
-import { destapar, loQueFalta } from '../../lib/destapar.js';
+import { destapar, loQueFalta, loQueSobra } from '../../lib/destapar.js';
 import { useReunionAbierta } from '../../lib/entre-ventanas.js';
 import { useSalida } from '../../lib/use-salida.js';
 import ExplicarCambio from './ExplicarCambio.jsx';
@@ -17,7 +18,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useStore, useStoreOpcional } from '../../lib/store.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
-import { NOMBRE_PARA_EL_EQUIPO } from '../../app/destinos.js';
+import { NOMBRE_PARA_EL_EQUIPO, SECCIONES_DEL_EQUIPO } from '../../app/destinos.js';
 import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
 import CampoProyecto from '../../components/CampoProyecto.jsx';
 import { aplicar } from '../../lib/operaciones/index.js';
@@ -36,7 +37,7 @@ import {
 import {
   contar, hoyISO, addDays, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO,
-  ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
+  ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, entregableCerrado, entregableNoAplica,
   entregablesDeMacro,
   RESPONSABILIDAD_LABEL,
   ESFUERZO_NORMAL, nivelDeEsfuerzo,
@@ -70,11 +71,11 @@ import PasosAlCrear, { textosDePasos } from '../../components/PasosAlCrear.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
-import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
+import { detectarProyecto, esEvento, feriadoDe, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { cambioDeEtapa, estadoQueSigueALaEtapa } from '../../lib/estado-sigue-etapa.js';
 import { fechaFinalConEntrega } from '../../lib/fecha-final.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
-import { cicloDe } from '../../lib/revision.js';
+import { cicloDe, entregableVencido, faseSinAtraso } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
@@ -103,6 +104,7 @@ const OPCIONES_MOMENTO = [{ value: 'todo', label: 'Todo el día' }, ...MOMENTOS.
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
+import { finTrasInicio } from '../../lib/selector-hora.js';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
 import { BarraDeFila, EjeDelPlan, FondoDelPlan, NombreDeMicro, TramosDeMacro, useLineaDelPlan } from './LineaEnLista.jsx';
@@ -116,7 +118,7 @@ import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
-import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import EliminarMacro, { eliminarActividad, loQueContiene } from './EliminarActividad.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
@@ -311,13 +313,7 @@ export default function Proyectos({
     try {
       let ok = true;
       if (window.arttracker?.exportMarkdown) ok = await window.arttracker.exportMarkdown(contenido, nombre);
-      else {
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(new Blob([contenido], { type: 'text/markdown;charset=utf-8' }));
-        enlace.download = nombre;
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
-      }
+      else descargarArchivo(contenido, nombre, 'text/markdown;charset=utf-8');
       if (ok) toastProyecto({ body: `${proyecto.nombre} exportado como Markdown (${nombre})`, uniqueID: 'proyecto-markdown' });
     } catch (error) {
       setError?.(errorConPaso('No se pudo exportar el proyecto.', 'Elige otra carpeta y vuelve a intentarlo.', error));
@@ -343,8 +339,15 @@ export default function Proyectos({
   const proyecto = proyectoEnRuta ?? data.proyectos[0] ?? null;
   // Sin proyecto válido en la ruta pero con proyectos disponibles: fija un id
   // canónico para que URL, sidebar y contenido nunca describan objetos distintos.
+  // Un enlace a un proyecto que se eliminó lo dice: sin aviso, el que se abre en
+  // su lugar parecía el del enlace.
+  const ultimoAbiertoRef = useRef(null);
+  if (proyectoEnRuta) ultimoAbiertoRef.current = proyectoId;
   useEffect(() => {
     if ((!proyectoId || !proyectoEnRuta) && proyecto && navegar) {
+      if (proyectoId && ultimoAbiertoRef.current !== proyectoId) {
+        toastProyecto({ body: `El proyecto de ese enlace ya no está. Se abrió ${proyecto.nombre}.`, uniqueID: 'proyecto-no-esta' });
+      }
       navegar(`/proyectos/${proyecto.id}/${seccion}`, { replace: true, state: estadoRutaRef.current });
     }
   }, [proyectoId, proyectoEnRuta, proyecto, seccion, navegar]);
@@ -404,12 +407,14 @@ export default function Proyectos({
     && formEtapaCronograma.inicio <= rangoMacrosDeFase.inicio && formEtapaCronograma.fin >= rangoMacrosDeFase.fin);
   const estaFinalizado = proyectoFinalizado(proyecto);
   // El equipo (tanda 7) lee el plan en el cronograma: el Plan de trabajo es
-  // la mesa de edición de coordinación.
+  // la mesa de edición de coordinación. Las demás secciones que no salen en su
+  // menú tampoco se abren con la dirección.
   const esFrenteInterno = esFrente(proyecto);
   const seccionVisible = (estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva))
     || !seccionAplica(proyecto, seccionActiva)
     ? 'ficha'
-    : vistaDelEquipo && seccionActiva === 'plan-trabajo' ? 'cronograma' : seccionActiva;
+    : !vistaDelEquipo || SECCIONES_DEL_EQUIPO.has(`proyectos:${seccionActiva}`) ? seccionActiva
+      : seccionActiva === 'plan-trabajo' ? 'cronograma' : 'ficha';
   const quitarActividad = (actividad, conMicros = false) => {
     setFormMacro(null);
     setFormMicro(null);
@@ -493,7 +498,7 @@ export default function Proyectos({
     const nombre = lista.find((a) => a.id === id)?.nombre ?? 'La actividad';
     const padre = tipo === 'macro' ? destinoMacroAMicro(data, id).padre : null;
     aplicarConDeshacer({
-      toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'convertir-actividad',
+      toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos', 'bitacora'], uniqueID: 'convertir-actividad',
       cambio: tipo === 'macro' ? macroAMicro(id) : microAMacro(id),
       mensaje: tipo === 'macro' ? `"${nombre}" ahora es micro de "${padre?.nombre}"` : `"${nombre}" ahora es una macro`,
     });
@@ -513,7 +518,9 @@ export default function Proyectos({
           fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
           conEntregable: conEntregable !== false, semanal: serieSemanal, pasos: textosDePasos(pasosNuevos),
         }),
-        mensaje: `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
+        mensaje: fechasSerieForm.length === 1
+          ? `1 entrega de "${campos.nombre.trim()}" creada${conEntregable !== false ? ', con su entregable' : ''}`
+          : `${fechasSerieForm.length} entregas de "${campos.nombre.trim()}" creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
       });
       setFormMicro(null);
       return;
@@ -789,7 +796,7 @@ export default function Proyectos({
                     <label htmlFor="macro-hora-inicio">Hora de inicio</label>
                     <SelectorHora id="macro-hora-inicio" etiqueta="Hora de inicio" valor={formMacro.horaInicio || null} permiteVaciar
                       invalido={!horarioMacroValido} describedBy={!horarioMacroValido ? 'macro-error-horario' : undefined}
-                      onCambio={(v) => setFormMacro({ ...formMacro, horaInicio: v ?? '' })} />
+                      onCambio={(v) => setFormMacro({ ...formMacro, horaInicio: v ?? '', horaFin: finTrasInicio(formMacro, v, null) })} />
                   </div>
                   <div className="field">
                     <label htmlFor="macro-hora-fin">Hora de fin</label>
@@ -991,7 +998,7 @@ export default function Proyectos({
                         {fechasSerieForm.map((fecha, i) => (
                           <li key={fecha}>
                             <strong>{nombreDeEntrega(formMicro.nombre.trim() || 'Entrega', i + 1, serieSemanal)}</strong>
-                            <span className="form-contexto-rango tnum">{fmtCorto(fecha)}{feriadosSet(data).has(fecha) ? ', feriado' : ''}</span>
+                            <span className="form-contexto-rango tnum">{fmtCorto(fecha)}{feriadoDe(data, fecha) ? `, ${feriadoDe(data, fecha).nombre || 'feriado'}` : ''}</span>
                           </li>
                         ))}
                       </ul>
@@ -1533,8 +1540,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </ol>
             </Destacado>
             {proximaEntrega && !finalizado && (
-              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(proximaEntrega.fecha))} tono={proximaEntrega.fecha < hoy ? 'danger' : undefined} className="ficha-dato-entrega">
-                <small className="tnum">{textoFalta(diffDays(hoy, proximaEntrega.fecha))}</small>
+              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(proximaEntrega.fecha))} tono={entregableVencido(proximaEntrega, hoy) ? 'danger' : undefined} className="ficha-dato-entrega">
+                <small className="tnum">{faseSinAtraso(proximaEntrega, hoy) ?? textoFalta(diffDays(hoy, proximaEntrega.fecha))}</small>
                 <button type="button" className="ficha-dato-nombre" onClick={() => onNavegar(`insumos-entregables?entregable=${encodeURIComponent(proximaEntrega.id)}`)}>{proximaEntrega.nombre}</button>
               </Destacado>
             )}
@@ -1652,7 +1659,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {(esFrente(proyecto) ? proyecto.entregables.length > 0
             : proyecto.entregables.length > 0 && (insumosPendientes > 0 || entregablesPor.pendiente !== proyecto.entregables.length)) && <ViewRegion
             title={proyecto.entregables.length === 0 ? `Sin ${palabraProducto}s todavía` : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
-            meta={proyecto.insumos.length
+            meta={insumosPendientes > 0
               ? <span className="tnum">{`${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}`}</span>
               : null}
             className="ficha-resumen-card"
@@ -1770,16 +1777,24 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   const [aire, setAire] = useState(0);
   const filaDe = (clave) => document.querySelector(`[data-fila-id="${CSS.escape(clave.slice(clave.indexOf(':') + 1))}"]`);
   const porDestapar = useRef(null);
+  // Sin transición: con "Reducir movimiento" todo lleva una mínima, y el aire
+  // recién puesto todavía mide cero cuando se vuelve a medir.
+  const aireRef = useRef(null);
   const dejarALaVista = (fila, borde) => {
     const falta = loQueFalta(fila, borde);
-    if (falta > 0) { porDestapar.current = { fila, borde }; setAire((a) => a + falta); } else destapar(fila, borde);
+    if (falta > 0) { porDestapar.current = { fila, borde, vueltas: 0 }; setAire((a) => a + falta); } else destapar(fila, borde);
   };
   useLayoutEffect(() => {
     if (!porDestapar.current) return;
-    const { fila, borde } = porDestapar.current;
-    // Si a la lista le sobraba sitio, ese hueco se come parte del aire: se completa.
+    const { fila, borde, vueltas } = porDestapar.current;
+    // Si a la lista le sobraba sitio, ese hueco se come parte del aire: se completa
+    // de una vez. Con tope: sin él, si el aire no llega a medirse, la sección se cae.
     const falta = loQueFalta(fila, borde);
-    if (falta > 1) { setAire((a) => a + falta); return; }
+    if (falta > 1 && vueltas < 5) {
+      porDestapar.current.vueltas += 1;
+      setAire((a) => a + falta + loQueSobra(aireRef.current));
+      return;
+    }
     porDestapar.current = null;
     destapar(fila, borde);
   }, [aire]);
@@ -2133,7 +2148,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     tabIndex: 0,
     'aria-label': etiqueta,
     'aria-keyshortcuts': 'ArrowUp ArrowDown',
-    title: `${{ macro: 'Arrástrala para cambiar su orden o llevarla a otra fase', micro: 'Arrástrala para cambiar su orden o llevarla a otra macro' }[tipo] ?? 'Arrástrala para cambiar el orden de las fases'}. Con el teclado, flechas arriba y abajo; ⌘Z deshace el último movimiento`,
+    title: `${{ macro: 'Arrástrala para cambiar su orden o llevarla a otra fase', micro: 'Arrástrala para cambiar su orden o llevarla a otra macro' }[tipo] ?? 'Arrástrala para cambiar el orden de las fases'}. Con el teclado, flechas arriba y abajo. ⌘Z deshace el último movimiento`,
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
@@ -2199,7 +2214,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     const ensayo = crear(data);
     if (!ensayo.ok) { toast({ body: nombre.length > 200 ? 'El nombre es muy largo: hasta 200 letras' : 'No se pudo agregar la micro', uniqueID: 'micro-escrita' }); return false; }
     aplicarConDeshacer({
-      toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'micro-escrita',
+      toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'micro-escrita',
       cambio: (d) => { const r = crear(d); return r.ok ? r.datos : d; },
       mensaje: `"${nombre}" se agregó para el ${fmtCorto(fecha)}`,
     });
@@ -2502,8 +2517,8 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
         onClick={() => onAbrirEntregables?.(entregable.id)}>
         <i aria-hidden="true" />
         <span><strong>{repite ? 'Entregable' : entregable.nombre}</strong></span>
-        <MarcaEstado tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado">
-          {cicloDe(entregable).fase === 'comentarios' ? 'En subsanación' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
+        <MarcaEstado tono={TONO_ENTREGABLE[entregableNoAplica(entregable) ? 'pendiente' : entregable.estado] ?? 'pendiente'} className="acts-result-estado">
+          {cicloDe(entregable).fase === 'comentarios' ? 'En subsanación' : estadoEntregableDicho(entregable)}
         </MarcaEstado>
       </button>
     </span>
@@ -2675,7 +2690,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                         <div className="acts-results-list">
                           {serie.micros.map((x) => {
                             const entregable = entregablesDeMicro(proyecto, x.id)[0];
-                            const estado = entregable ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado) : (ESTADO_LABEL[x.estado] ?? x.estado);
+                            const estado = entregable ? estadoEntregableDicho(entregable) : (ESTADO_LABEL[x.estado] ?? x.estado);
                             return (
                               <button key={x.id} type="button" className="acts-serie-fecha tnum"
                                 data-estado={entregable?.estado ?? x.estado}
@@ -2862,7 +2877,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
         <MotivoLoteDialog movidas={moverLote.movidas} onClose={() => setMoverLote(null)}
           onMover={(motivo) => { setMoverLote(null); aplicarEnLote({ tipo: 'mover', fecha: moverLote.fecha, motivo }); }} />
       )}
-      {aire > 0 && <div aria-hidden="true" style={{ height: aire }} />}
+      {aire > 0 && <div ref={aireRef} aria-hidden="true" style={{ height: aire, transitionProperty: 'none' }} />}
       </ViewRegion>
 
       {mostrarInspector && (
@@ -2943,7 +2958,11 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                     {riesgo.porMover.some((p) => p.oficial) && <small className="acts-inspector-aviso">Lo oficial se mueve aparte, con su motivo</small>}
                     {movibles.length > 0 && (
                       <button type="button" className="btn-ghost acts-inspector-accion"
-                        onClick={() => mutate(mut.moverCadenaAContinuacion({ proyectoId: proyecto.id, clave: riesgo.clave }))}>
+                        onClick={() => aplicarConDeshacer({
+                          toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'mover-cadena',
+                          cambio: mut.moverCadenaAContinuacion({ proyectoId: proyecto.id, clave: riesgo.clave }),
+                          mensaje: movibles.length === 1 ? `"${movibles[0].nombre}" pasó al ${fmtCorto(movibles[0].inicio)}` : `Se movieron ${movibles.length} actividades`,
+                        })}>
                         Mover a continuación
                       </button>
                     )}
@@ -2953,7 +2972,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
               {inspeccion.kind !== 'etapa' && itemInspeccion.espera && (
                 <div><dt>{rotuloDeEspera(itemInspeccion.espera)}</dt><dd>
                   <EsperaDeActividad actividad={itemInspeccion}
-                    onLlego={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))} />
+                    onLlego={() => anotarLlegada({ toast, mutate, data, kind: inspeccion.kind, id: itemInspeccion.id })} />
                 </dd></div>
               )}
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
@@ -3034,8 +3053,8 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
               <div className="acts-inspector-results">
                 {entregablesInspeccion.map((entregable) => <button key={entregable.id} type="button" onClick={() => onAbrirEntregables?.(entregable.id)}>
                   <IconEntregable aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
-                    ? 'Entregado'
-                    : `${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}. Debe entregarse antes de cerrar la macro`}</small></span>
+                    ? estadoEntregableDicho(entregable)
+                    : `${estadoEntregableDicho(entregable)}. Debe entregarse antes de cerrar la macro`}</small></span>
                 </button>)}
               </div>
             )}

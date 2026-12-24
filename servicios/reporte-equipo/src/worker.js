@@ -327,11 +327,13 @@ export async function avisarSiToca(env, ahoraMs = Date.now(), fetchImpl = fetch)
   if (ahoraMs < instanteLima(fecha, hoja.horaLimite)) return { avisado: false, motivo: 'temprano' };
   if (await env.REPORTES.get(`avisado:${fecha}`)) return { avisado: false, motivo: 'ya-avisado' };
   const reportes = (await listarReportes(env, fecha)).filter((r) => r.fecha === fecha);
-  await fetchImpl(env.AVISO_NTFY, {
+  const respuesta = await fetchImpl(env.AVISO_NTFY, {
     method: 'POST',
     headers: { Title: 'Reporte diario del equipo', Tags: 'clipboard' },
     body: textoAviso(hoja, reportes),
   });
+  // Rechazado: no se marca como avisado y sale en la siguiente revisión.
+  if (respuesta && respuesta.ok === false) return { avisado: false, motivo: 'rechazado' };
   await env.REPORTES.put(`avisado:${fecha}`, '1', { expirationTtl: 3 * 24 * 3600 });
   return { avisado: true };
 }

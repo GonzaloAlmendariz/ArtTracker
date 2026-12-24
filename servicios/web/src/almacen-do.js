@@ -29,6 +29,19 @@ export const RETENCION = [
 
 const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '');
 
+// Los trozos de un texto, sin partir en dos un emoji: cada mitad suelta se
+// guardaría como un signo ilegible.
+export function enTrozos(texto, largo = TROZO) {
+  const trozos = [];
+  for (let i = 0; i < texto.length;) {
+    let fin = Math.min(i + largo, texto.length);
+    if (fin < texto.length && /[\uD800-\uDBFF]/.test(texto[fin - 1])) fin -= 1;
+    trozos.push(texto.slice(i, fin));
+    i = fin;
+  }
+  return trozos.length ? trozos : [''];
+}
+
 // El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
 export function nucleoAlmacen(sql, { ahora = () => Date.now() } = {}) {
   sql.exec(`CREATE TABLE IF NOT EXISTS objetos (
@@ -70,14 +83,12 @@ export function nucleoAlmacen(sql, { ahora = () => Date.now() } = {}) {
       if (siNoExiste && actual) return null;
       if (siCoincide && (!actual || sinComillas(siCoincide) !== actual.etag)) return null;
       const etag = crypto.randomUUID().replace(/-/g, '');
-      const partes = Math.max(1, Math.ceil(texto.length / TROZO));
+      const trozos = enTrozos(texto);
       sql.exec('DELETE FROM partes WHERE clave = ?', clave);
-      for (let n = 0; n < partes; n += 1) {
-        sql.exec('INSERT INTO partes (clave, n, contenido) VALUES (?, ?, ?)', clave, n, texto.slice(n * TROZO, (n + 1) * TROZO));
-      }
+      for (const [n, trozo] of trozos.entries()) sql.exec('INSERT INTO partes (clave, n, contenido) VALUES (?, ?, ?)', clave, n, trozo);
       sql.exec(
         'INSERT OR REPLACE INTO objetos (clave, etag, bytes, subido, partes) VALUES (?, ?, ?, ?, ?)',
-        clave, etag, new TextEncoder().encode(texto).length, ahora(), partes,
+        clave, etag, new TextEncoder().encode(texto).length, ahora(), trozos.length,
       );
       if (RETENCION.some(({ prefijo }) => clave.startsWith(prefijo))) podar();
       return { clave, etag: `"${etag}"` };

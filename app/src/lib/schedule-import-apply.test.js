@@ -95,6 +95,20 @@ test('reemplaza únicamente el cronograma del proyecto confirmado', () => {
   assert.match(next.historialSistema[0].texto, /reemplazó/);
 });
 
+test('al reemplazar, los entregables de lo que se fue quedan sueltos y se pueden cambiar', () => {
+  const data = base();
+  data.proyectos[0].entregables = [
+    { id: 'e-macro', nombre: 'Informe', fecha: '2026-08-10', estado: 'pendiente', macroId: 'm-old' },
+    { id: 'e-micro', nombre: 'Anexo', fecha: '2026-08-05', estado: 'pendiente', microId: 'mi-old' },
+  ];
+  const next = aplicarImportacionCronograma(data, {
+    projectId: 'p-1', plan: plan(), mode: 'replace', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const sueltos = next.proyectos[0].entregables.filter((item) => item.id.startsWith('e-'));
+  assert.deepEqual(sueltos.map((item) => [item.macroId ?? null, item.microId ?? null, item.fecha]),
+    [[null, null, '2026-08-10'], [null, null, '2026-08-05']]);
+});
+
 test('no acepta un plan sin macros ni micros confirmados', () => {
   assert.throws(() => aplicarImportacionCronograma(base(), {
     projectId: 'p-1', plan: { ...plan(), activities: [] }, mode: 'integrate',
@@ -366,4 +380,26 @@ test('L5 ordenar: una fila elegida como micro a mano y una macro agregada al imp
   assert.equal(micro.fecha, '2026-08-03');
   assert.equal(micro.dias, 1);
   assert.equal(next.macros.some((m) => m.nombre === 'Entrega final'), false);
+});
+
+test('revertir no borra lo que se registró después en el proyecto', () => {
+  const original = base();
+  original.proyectos[0].entregables = [{ id: 'd-1', nombre: 'Informe', fecha: '2026-07-10', estado: 'pendiente', macroId: 'm-old' }];
+  const importado = aplicarImportacionCronograma(original, {
+    projectId: 'p-1', plan: plan(), mode: 'replace', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const p = importado.proyectos[0];
+  const rondas = [{ n: 1, enviadoEn: '2026-07-19T15:00:00.000Z' }];
+  const despues = { ...importado, proyectos: [{
+    ...p,
+    insumos: [{ id: 'i-1', nombre: 'Base', estado: 'recibido' }],
+    entregables: [...p.entregables.map((e) => (e.id === 'd-1' ? { ...e, estado: 'en_revision', rondas } : e)), { id: 'd-9', nombre: 'Agregado a mano', fecha: '2026-08-01', estado: 'pendiente' }],
+  }] };
+  const revertido = revertirImportacionCronograma(despues, { projectId: 'p-1' }).proyectos[0];
+  assert.deepEqual(revertido.insumos, [{ id: 'i-1', nombre: 'Base', estado: 'recibido' }]);
+  assert.deepEqual(revertido.entregables, [
+    { id: 'd-1', nombre: 'Informe', fecha: '2026-07-10', estado: 'en_revision', macroId: 'm-old', rondas },
+    { id: 'd-9', nombre: 'Agregado a mano', fecha: '2026-08-01', estado: 'pendiente' },
+  ]);
+  assert.equal(revertido.deadline, '2026-07-31');
 });

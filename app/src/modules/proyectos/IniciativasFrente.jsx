@@ -19,7 +19,7 @@ export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa =
   return (
     <ViewRegion
       title="Iniciativas"
-      meta={`${textoResumenFrente(resumen)}${enPausa ? ', En pausa' : ''}`}
+      meta={`${textoResumenFrente(resumen)}${enPausa ? ', en pausa' : ''}`}
       className="frente-iniciativas"
       actions={(
         <>

@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useIrA } from '../../app/ir-a.jsx';
 import { rutaDeNota } from '../../lib/chat-avisos.js';
+import { rutaPropia } from '../../lib/enlace.js';
 import { useStore } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import { TextoConEmojis } from './Emoji.jsx';
@@ -187,7 +188,12 @@ function TextoConPiezas({ texto, data, en = null }) {
       <p>
         {visibles.map((p, i) => {
           if (p.tipo === 'texto') return <span key={i}><Suelto texto={p.texto} en={en} /></span>;
-          if (p.tipo === 'enlace') return <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
+          if (p.tipo === 'enlace') {
+            const ruta = rutaPropia(p.url);
+            return ruta
+              ? <a key={i} href={`#${ruta}`} onClick={(e) => { e.preventDefault(); irA(ruta); }}>{p.url}</a>
+              : <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
+          }
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
           if (p.clase === 'archivo') return null; // va en la lista de archivos debajo
           if (p.clase === 'persona') return <strong key={i} className="chat-pieza" data-clase="persona">{p.texto}</strong>;

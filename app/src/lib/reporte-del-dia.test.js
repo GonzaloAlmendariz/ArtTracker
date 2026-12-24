@@ -149,3 +149,10 @@ test('lo anotado en la reunión del día va en una línea y no se vuelve a crear
   assert.deepEqual(otra('Bruno llama a la imprenta.'), [{ o: 'sobre', igual: true, anotado: 'Llamar a la imprenta' }]);
   assert.equal(otra('Carla llama a la imprenta.')[0].o, 'pend');
 });
+
+test('lo entregado de madrugada sale en el reporte de esa noche', () => {
+  const satisfaccion = { ...proyecto('SAT-2026'), entregables: [{ id: 'x', nombre: 'Base final', rondas: [{ n: 1, enviadoEn: '2026-12-23T07:10:00.000Z' }] }] };
+  const recibido = (dia) => pasoEnElDia(data, satisfaccion, dia).filter((c) => c.nombre === 'Base final').length;
+  assert.equal(recibido(HOY), 1);
+  assert.equal(recibido('2026-12-23'), 0);
+});

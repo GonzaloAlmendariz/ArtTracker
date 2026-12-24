@@ -12,6 +12,7 @@ import { diaDeTrabajo } from '../../lib/momento-dia.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { desdeBorradorAnterior, diaPorProyecto, diasDelReporte, notasDelReporte, notasGenerales, reporteEnTexto } from '../../lib/reporte-del-dia.js';
 import { estadoReportesDelDia } from '../../lib/reporte-equipo.js';
+import { useAlCambiarDia, useDiaDeTrabajo } from '../../lib/use-dia-actual.js';
 import CorregirNota from '../bitacora/escribir/CorregirNota.jsx';
 import EscribirConPlan, { CLAVE_REPORTE } from '../bitacora/escribir/EscribirConPlan.jsx';
 import DiasDelReporte from './DiasDelReporte.jsx';
@@ -43,6 +44,11 @@ export default function ReporteDelDia({ data, mutate, flotante = false, onCerrar
     return diaDeTrabajo(new Date()) ?? hoyISO();
   });
   const [corrigiendo, setCorrigiendo] = useState(null);
+  // Abierto desde ayer: pasa al reporte de hoy, salvo que quede algo a medio
+  // escribir o corregir en el de ayer.
+  useAlCambiarDia(useDiaDeTrabajo(), (ayer, hoyDeTrabajo) => {
+    if (fecha === ayer && !corrigiendo && !leerBorrador(`${CLAVE_REPORTE}${ayer}`, CON_TEXTO)) setFecha(hoyDeTrabajo);
+  });
   // Deshacer un guardado de un día que ya no está abierto devuelve su borrador.
   const [devueltos, setDevueltos] = useState(0);
   const alDevolver = useCallback(() => setDevueltos((n) => n + 1), []);

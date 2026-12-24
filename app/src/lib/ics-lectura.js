@@ -38,6 +38,8 @@ function leerFechaHora(valor, params = {}) {
   const m = String(valor).trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
   if (!m) return null;
   const [, y, mo, d, h, mi, , z] = m;
+  // Una fecha o una hora que no existe: ese evento no se puede ubicar.
+  if (new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))).toISOString().slice(0, 10) !== iso(y, mo, d) || Number(h ?? 0) > 23 || Number(mi ?? 0) > 59) return null;
   if (params.VALUE === 'DATE' || h === undefined) return { fecha: iso(y, mo, d), hora: null };
   if (!z) {
     const zona = params.TZID?.replace(/"/g, '');
@@ -78,6 +80,8 @@ function leerRegla(valor) {
     // «MO», o «2MO» y «-1FR» (el segundo lunes, el último viernes) en las mensuales.
     dias: regla.BYDAY ? regla.BYDAY.split(',').map((dia) => ({ dia: dia.slice(-2), orden: Number(dia.slice(0, -2)) || 0 })) : null,
     diasDelMes: regla.BYMONTHDAY ? regla.BYMONTHDAY.split(',').map(Number) : null,
+    // Outlook dice "el segundo lunes" así: BYDAY=MO;BYSETPOS=2.
+    posiciones: regla.BYSETPOS ? regla.BYSETPOS.split(',').map(Number).filter(Boolean) : null,
   };
 }
 
@@ -90,17 +94,25 @@ const lunesDe = (n) => n - resto(n + 3);
 const diasEntre = (a, b) => aNumero(b) - aNumero(a);
 
 // ¿Cae la serie en ese día? `n` e `inicio` son números de día.
-function crearRegla(inicio, { frecuencia, intervalo, dias, diasDelMes }) {
+function crearRegla(inicio, { frecuencia, intervalo, dias, diasDelMes, posiciones }) {
   const partes = (n) => { const f = new Date(n * DIA_MS); return { a: f.getUTCFullYear(), m: f.getUTCMonth(), d: f.getUTCDate() }; };
   const primero = partes(inicio);
-  const enElMes = (n, { a, m, d }) => {
+  const enElMes = (n, x) => {
+    if (!caeEnElMes(n, x)) return false;
+    if (!posiciones) return true;
+    const ultimo = new Date(Date.UTC(x.a, x.m + 1, 0)).getUTCDate();
+    const delMes = Array.from({ length: ultimo }, (_, i) => i + 1).filter((d) => caeEnElMes(n - x.d + d, { ...x, d }));
+    return posiciones.some((p) => delMes.at(p > 0 ? p - 1 : p) === x.d);
+  };
+  const caeEnElMes = (n, { a, m, d }) => {
     const ultimo = new Date(Date.UTC(a, m + 1, 0)).getUTCDate();
     if (diasDelMes) return diasDelMes.some((x) => (x < 0 ? ultimo + 1 + x : x) === d);
     if (!dias) return d === primero.d;
     return dias.some(({ dia, orden }) => dia === diaSemana(n) && (!orden
       || (orden > 0 ? Math.ceil(d / 7) === orden : Math.ceil((ultimo - d + 1) / 7) === -orden)));
   };
-  if (frecuencia === 'DAILY') return (n) => (n - inicio) % intervalo === 0;
+  // "Todos los días laborables" viene como DAILY con sus días.
+  if (frecuencia === 'DAILY') return (n) => (n - inicio) % intervalo === 0 && (!dias || dias.some(({ dia }) => dia === diaSemana(n)));
   if (frecuencia === 'WEEKLY') {
     const suyos = dias?.map((x) => x.dia) ?? [diaSemana(inicio)];
     return (n) => ((lunesDe(n) - lunesDe(inicio)) / 7) % intervalo === 0 && suyos.includes(diaSemana(n));

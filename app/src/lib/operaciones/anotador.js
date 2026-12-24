@@ -20,7 +20,7 @@ import { fragmentosInline, referenciaComoTexto } from '../bitacora-format.js';
 import { propuestasDeLaReunion } from '../acordado.js';
 import { fechasDeTexto, lineasCandidatas, normalizar, notaDeReunionParticular, proyectoParecido } from '../transcripcion.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { addDays } from '../domain.js';
+import { addDays, fmtCorto } from '../domain.js';
 import { CATALOGO, esPublica } from './catalogo.js';
 import { aplicar, listarOperaciones, previsualizarLote } from './index.js';
 import { contextoCompleto } from './reloj.js';
@@ -54,7 +54,6 @@ const CITA_INICIO = /^\s*(?:>|el .{3,80} escribi[oó]:|on .{3,80} wrote:|-{2,}\s
 const CABECERA_FECHA = /^\s*(?:enviado(?: el)?|sent|fecha|date)\s*:\s*(.+)$/i;
 function fechaDeCabecera(lineas, hoy) {
   for (const linea of lineas) {
-    if (CITA_INICIO.test(linea)) break;
     const valor = linea.match(CABECERA_FECHA)?.[1];
     if (!valor) continue;
     const iso = valor.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
@@ -68,15 +67,24 @@ function fechaDeCabecera(lineas, hoy) {
 
 export function limpiarCorreo(texto = '', hoy = null) {
   const lineas = String(texto).replace(/\r\n?/g, '\n').split('\n');
-  const enviado = hoy ? fechaDeCabecera(lineas, hoy) : null;
   const asunto = lineas.map((l) => l.match(/^\s*(?:asunto|subject)\s*:\s*(.+)$/i)?.[1]).find(Boolean)?.replace(/^(?:\s*(?:re|rv|fw|fwd)\s*:\s*)+/i, '').trim() ?? null;
   const cuerpo = [];
-  for (const linea of lineas) {
-    if (CITA_INICIO.test(linea) || FIRMA.test(linea)) break;
-    if (CABECERA.test(linea)) continue;
+  const cabeceras = [];
+  // Las cabeceras van arriba: ya en el mensaje, "Fecha: 15 de enero" es parte de él.
+  let arriba = true;
+  for (const [i, linea] of lineas.entries()) {
+    const conTexto = cuerpo.some((l) => l.trim());
+    if (CITA_INICIO.test(linea) || (conTexto && FIRMA.test(linea))) break;
+    // El correo anterior, como lo pega Outlook bajo la respuesta.
+    if (conTexto && /^\s*(?:de|from)\s*:/i.test(linea) && lineas.slice(i + 1, i + 4).some((l) => CABECERA_FECHA.test(l))) break;
+    if (CABECERA.test(linea) && arriba) { cabeceras.push(linea); continue; }
+    if (!linea.trim() && i > 0 && !CABECERA.test(lineas.slice(i).find((l) => l.trim()) ?? '')) arriba = false;
+    // "Saludos, equipo:" al empezar es un saludo, no la firma.
+    if (!conTexto && FIRMA.test(linea) && linea.trim().length <= 40) continue;
     if (/^\s*(?:hola|estimad[oa]s?|buen(?:os|as) (?:d[ií]as|tardes|noches))\b.{0,40},?\s*$/i.test(linea)) continue;
     cuerpo.push(linea);
   }
+  const enviado = hoy ? fechaDeCabecera(cabeceras, hoy) : null;
   return { asunto, cuerpo: cuerpo.join('\n').trim(), ...(enviado ? { enviado } : {}) };
 }
 
@@ -92,7 +100,14 @@ export function correoComoNota(texto, { proyectos = [], hoy }) {
 }
 
 // ── Señales propias ───────────────────────────────────────────────────────
-export const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad|conformidad (?:del|de la) cliente|(?:esta|estamos|quedo|quedamos|qued[oó]) conformes?|aprob[oó]|aprobaron|dio (?:el|su) (?:visto bueno|ok)|dieron (?:el|su) (?:visto bueno|ok))\b/;
+const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad|conformidad (?:del|de la) cliente|(?:esta|estamos|quedo|quedamos|qued[oó]) conformes?|aprob[oó]|aprobaron|dio (?:el|su) (?:visto bueno|ok)|dieron (?:el|su) (?:visto bueno|ok))\b/;
+// "El cliente aún no aprobó el informe" dice lo contrario. Recibe el texto sin
+// tildes ni mayúsculas.
+const SIN_CONFORMIDAD = /\b(?:no|nadie|ni|sin que|falta que|si)\s+(?:(?:nos|lo|la|los|las|se|ha|han|el|cliente)\s+)*$/;
+export function esConformidad(texto) {
+  const hallada = CONFORMIDAD.exec(texto);
+  return Boolean(hallada) && !SIN_CONFORMIDAD.test(texto.slice(0, hallada.index));
+}
 export const RENEGOCIA = /\b(?:termina|terminara|cierra|cerrara|se mueve|se movera|se pasa|pasa al|pasa para|se reprograma|reprogramad[oa]|se posterga|postergad[oa]|se extiende|extendemos|nueva fecha|nuevo plazo|se amplia|ampliamos|plazo hasta|se adelanta|adelantamos|queda para|quedo para)\b/;
 const ESPERA_LIBRE = /(?<![\p{L}])\b(?:esperar|esperamos|esperando|a la espera de|estamos esperando|falta que nos (?:env[ií]en|manden|pasen))\s+(?:la |el |los |las |una |un )?(.+?)(?:\s+(?:de|del|de la)\s+([^,.;]+?))?(?:\s+hasta\b.*)?$/iu;
 
@@ -177,18 +192,18 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
   const filasDelTexto = String(texto).split('\n');
   const porLinea = new Map(); // `${proyectoId}:${indiceEnNota}` → candidata
   const lineasDe = new Map();
-  const motivo = `${origenTitulo} del ${fecha}`.slice(0, 180);
+  const motivo = `${origenTitulo} del ${fmtCorto(fecha)}`.slice(0, 180);
 
   for (const c of candidatas) {
     let linea = c.linea;
     const n = normalizar(c.original);
     // Conformidad del cliente: es una decisión, no un pendiente.
-    if (CONFORMIDAD.test(n)) {
+    if (esConformidad(n)) {
       const e = entregableNombrado(datos, c.proyectoId, c.original)
         ?? lista(c.entregables).map((id) => datos.proyectos.find((p) => p.id === c.proyectoId)?.entregables?.find((x) => x.id === id)).find(Boolean);
       linea = `**Decisión:** ${capitalizar(plano(linea))}${e ? ` ${referenciaComoTexto('entregable', e.id, e.nombre)}` : ''}`;
       senales.push({ tipo: 'conformidad', proyectoId: c.proyectoId, texto: c.original, entregableId: e?.id ?? null });
-      const conformidad = propuestaDeConformidad(e, c.proyectoId, fecha, `${origenTitulo} del ${fecha}`);
+      const conformidad = propuestaDeConformidad(e, c.proyectoId, fecha, `${origenTitulo} del ${fmtCorto(fecha)}`);
       if (conformidad) propuestas.push({ ...conformidad, linea: c.original });
     }
     // Avance de campo por cuotas: señal para mostrar, sin tocar el plan.
@@ -229,7 +244,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
           propuestas.push({
             op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` },
             linea: c.original, proyectoId: c.proyectoId, confianza: 'alta',
-            razon: `Nueva fecha para "${act.nombre}": ${nueva}`, marcaMover: `${clase}:${act.id}`,
+            razon: `Nueva fecha para "${act.nombre}": ${fmtCorto(nueva)}`, marcaMover: `${clase}:${act.id}`,
           });
         }
       }

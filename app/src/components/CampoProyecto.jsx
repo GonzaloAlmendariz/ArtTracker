@@ -25,7 +25,7 @@ const ESTADO = {
   sin_meta: { tono: 'espera', texto: 'Sin meta' },
   sin_registros: { tono: 'pendiente', texto: 'Sin avance registrado' },
 };
-const miles = (n) => (n == null ? '—' : String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+const miles = (n) => (n == null ? '—' : String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 
 export function textoEstadoCampo(r) {
   if (!r) return '';
@@ -69,7 +69,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     setCifra('');
   };
   const registrar = async () => {
-    const n = Number.parseInt(String(cifra).replace(/[.\s]/g, ''), 10);
+    const n = Number.parseInt(String(cifra).replace(/[.,\s]/g, ''), 10);
     if (!Number.isFinite(n) || n < 0) { setError('Escribe una cifra.'); return; }
     if (equipoAnota) {
       setOcupado(true);
@@ -91,7 +91,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     }, `Avance de campo anotado (${miles(n)}${comoAcumulado ? ' en total' : ' del día'})`);
   };
   const definir = () => {
-    const n = Number.parseInt(String(meta).replace(/[.\s]/g, ''), 10);
+    const n = Number.parseInt(String(meta).replace(/[.,\s]/g, ''), 10);
     if (!Number.isFinite(n) || n <= 0) { setError('Escribe la meta, por ejemplo 2500.'); return; }
     aplicarOp({ op: 'campo.definir_meta', args: { proyectoId: proyecto.id, meta: n, ...(unidad.trim() ? { unidad: unidad.trim() } : {}) } }, `Meta de campo: ${miles(n)}`);
   };

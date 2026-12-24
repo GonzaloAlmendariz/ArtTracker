@@ -296,7 +296,7 @@ export function textoRecordatorio(item, proyecto, hoy, fmt = (iso) => iso) {
     `Hola${de ? `, ${de}` : ''}:`,
     '',
     `Queda pendiente: ${asunto}${proyecto ? ` (${proyecto})` : ''}.`,
-    ...(hasta ? [`La fecha prevista era el ${fmt(hasta)}.`] : dias > 0 ? [`Se pidió el ${fmt(desde)}.`] : []),
+    ...(hasta ? [`La fecha prevista ${hasta < hoy ? 'era' : 'es'} el ${fmt(hasta)}.`] : dias > 0 ? [`Se pidió el ${fmt(desde)}.`] : []),
     '¿Para cuándo podría estar?',
     '',
     'Gracias.',

@@ -18,7 +18,8 @@
 // y se une a una o se crea la macro que lo produce. Se mantiene la regla: una
 // macro con micros no recibe entregables. Lógica pura: (data) => data.
 import { esFrente } from './frentes.js';
-import { diasLaborables, fmtCorto, macroTieneMicros, rangoMicro, uid } from './domain.js';
+import { diasLaborables, fmtCorto, hoyISO, macroTieneMicros, rangoMicro, uid } from './domain.js';
+import { anioCercano, MES_DE, MES_PATRON } from './fechas-naturales.js';
 import { leerEspacio } from './espacio.js';
 import { proyectoAprobado, proyectoFinalizado } from './project-lifecycle.js';
 import { addMacro, crearSerieDeEntregas } from './mutators.js';
@@ -43,6 +44,9 @@ const VINETA = /^\s*(?:[-*•·–]|\d{1,2}[.)])\s+/;
 const REFERENCIA = /^\s*((?:producto|entregable|prod\.?|p)\s*n?[°º.]?\s*\d{1,2})\s*[:.\-–—)]\s*/i;
 const FECHA_FIN = /[\s,;:\-–—(]+(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\)?\s*$/;
 const ISO_FIN = /[\s,;:\-–—(]+(\d{4}-\d{2}-\d{2})\)?\s*$/;
+// «Informe final, 15 de marzo de 2027», «Base de datos (20 ene)».
+let fechaConMes = null;
+const FECHA_CON_MES = () => (fechaConMes ??= new RegExp(`[\\s,;:\\-–—(]+(?:(?:el|para el|al)\\s+)?(\\d{1,2})[º°]?\\s+(?:de\\s+)?(${MES_PATRON})\\.?(?:,?\\s+(?:del?\\s+)?(\\d{4}))?\\)?\\s*$`));
 const POR_DEFINIR = /[\s,;:\-–—(]+(?:fecha\s+)?por\s+definir\)?\s*$/i;
 const INTERNO = /\s*\((?:interno|uso interno)\)\s*|\s*[-–—,]\s*interno\s*$/i;
 
@@ -61,15 +65,28 @@ export function tipoSugerido(data, nombre) {
   return null;
 }
 
-const fechaDe = (dia, mes, anio, anioPorDefecto) => {
-  const a = anio ? (anio.length === 2 ? `20${anio}` : anio) : String(anioPorDefecto);
-  const iso = `${a}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+const isoDe = (anio, mes, dia) => `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+// Sin año, el que la deja entre hoy y la fecha final del proyecto. Si ninguno
+// cabe ahí, el más cercano.
+function anioDeEntrega(dia, mes, hoy, fechaFinal) {
+  const este = Number(hoy.slice(0, 4));
+  const ultimo = ISO.test(fechaFinal ?? '') ? Number(fechaFinal.slice(0, 4)) : este - 1;
+  for (let a = este; a <= ultimo; a += 1) {
+    const fecha = isoDe(a, mes, dia);
+    if (fecha >= hoy && fecha <= fechaFinal) return a;
+  }
+  return anioCercano(hoy, Number(mes), Number(dia)) ?? este;
+}
+
+const fechaDe = (dia, mes, anio, { hoy, fechaFinal } = {}) => {
+  const a = anio ? (anio.length === 2 ? `20${anio}` : anio) : anioDeEntrega(dia, mes, hoy, fechaFinal);
+  const iso = isoDe(a, mes, dia);
   const fecha = new Date(`${iso}T12:00:00Z`);
   return Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== iso ? null : iso;
 };
 
-export function leerLineasEntregables(textoPegado, { data = null, anio = new Date().getFullYear() } = {}) {
-  return String(textoPegado ?? '').split(/\r?\n/).flatMap((cruda) => {
+export function leerLineasEntregables(textoPegado, { data = null, hoy = hoyISO(), fechaFinal = null } = {}) {
+  return String(textoPegado ?? '').normalize('NFC').split(/\r?\n/).flatMap((cruda) => {
     let linea = cruda.replace(VINETA, '').trim();
     if (!linea) return [];
     let referencia = '';
@@ -87,13 +104,17 @@ export function leerLineasEntregables(textoPegado, { data = null, anio = new Dat
     let fecha = null;
     const iso = linea.match(ISO_FIN);
     const corta = !iso && linea.match(FECHA_FIN);
-    const isoValida = iso && fechaDe(iso[1].slice(8, 10), iso[1].slice(5, 7), iso[1].slice(0, 4), anio);
+    const conMes = !iso && !corta && sinTildes(linea).match(FECHA_CON_MES());
+    const isoValida = iso && fechaDe(iso[1].slice(8, 10), iso[1].slice(5, 7), iso[1].slice(0, 4));
     if (isoValida) {
       fecha = isoValida;
       linea = linea.slice(0, iso.index);
     } else if (corta) {
-      fecha = fechaDe(corta[1], corta[2], corta[3], anio);
+      fecha = fechaDe(corta[1], corta[2], corta[3], { hoy, fechaFinal });
       if (fecha) linea = linea.slice(0, corta.index);
+    } else if (conMes) {
+      fecha = fechaDe(conMes[1], MES_DE.get(conMes[2]), conMes[3], { hoy, fechaFinal });
+      if (fecha) linea = linea.slice(0, conMes.index);
     } else if (POR_DEFINIR.test(linea)) {
       linea = linea.replace(POR_DEFINIR, '');
     }

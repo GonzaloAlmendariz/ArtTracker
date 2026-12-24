@@ -208,7 +208,8 @@ export function reporteCliente(data, proyectoId, { hoy = hoyISO(), semana: seman
   const pendientes = alCliente.filter((e) => !entregableEntregado(e));
   const conFecha = pendientes
     .map((e) => ({ e, fecha: fechaParaElCliente(e) }))
-    .filter((x) => x.fecha && x.fecha > semana.hasta)
+    // También lo que se entrega entre hoy y el día del reporte.
+    .filter((x) => x.fecha && (x.fecha > semana.hasta || x.fecha >= hoy))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const proximas = (conFecha.filter((x) => x.fecha <= limite).length ? conFecha.filter((x) => x.fecha <= limite) : conFecha.slice(0, 1))
     .slice(0, TOPE_PROXIMAS)

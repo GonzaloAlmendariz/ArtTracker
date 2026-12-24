@@ -1,4 +1,4 @@
-import { diffDays } from './domain.js';
+import { contar, diffDays } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { resumirPresupuestoProyecto } from './project-budget.js';
 import { proyectosConCliente } from './frentes.js';
@@ -33,10 +33,11 @@ export const INDICADORES_PULSO = [
 ].map(([id, grupo, nombre]) => ({ id, grupo, nombre }));
 
 const porcentaje = (n, d) => (d ? (n / d) * 100 : null);
-const dineroValido = (v) => Number.isFinite(Number(v)) && Number(v) >= 0;
+// Un campo vacío no es un cero: "Sin calificar" no cuenta como calificado.
+const dineroValido = (v) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0;
 const promedio = (valores) => valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
 const fmtPct = (v) => v == null ? '—' : `${Math.round(v * 10) / 10}%`;
-const fmtDias = (v) => v == null ? '—' : `${Math.round(v)} días`;
+const fmtDias = (v) => v == null ? '—' : contar(Math.round(v), 'día', 'días');
 
 function medicion(valor, formato, cobertura, universo, fuente) {
   const completitud = universo > 0 ? Math.round((cobertura / universo) * 100) : (cobertura > 0 ? 100 : 0);
@@ -57,21 +58,23 @@ export function calcularIndicadores(data) {
   const proyectos = proyectosConCliente(Array.isArray(data.proyectos) ? data.proyectos : []);
   const cerrados = proyectos.filter(proyectoFinalizado);
   const oportunidades = Array.isArray(data.oportunidades) ? data.oportunidades : null;
-  const presentadas = oportunidades?.filter((o) => o.presentada || ['presentada', 'ganada', 'no_ganada'].includes(o.estado)) ?? [];
-  const ganadas = oportunidades?.filter((o) => o.resultado === 'ganada' || o.estado === 'ganada') ?? [];
+  // Cuenta el estado de hoy: una que se marcó ganada y volvió a evaluación
+  // guarda la marca vieja, y el motivo se elige al cambiar el estado a mano.
+  const presentadas = oportunidades?.filter((o) => ['presentada', 'ganada', 'no_ganada'].includes(o.estado)) ?? [];
+  const ganadas = oportunidades?.filter((o) => o.estado === 'ganada') ?? [];
   const medidas = new Map();
 
   medidas.set(1, medicion(oportunidades?.length ?? null, (v) => String(v), oportunidades ? oportunidades.length || 1 : 0, oportunidades ? oportunidades.length || 1 : 0, 'Registro de oportunidades'));
   for (const [id, motivo] of [[2, 'plazo'], [3, 'experiencia_presupuestal'], [4, 'equipo_consultor'], [5, 'alcance']]) {
     medidas.set(id, medicion(
-      oportunidades ? porcentaje(oportunidades.filter((o) => o.motivoNoPresentada === motivo).length, oportunidades.length) : null,
+      oportunidades ? porcentaje(oportunidades.filter((o) => o.estado === 'no_continuar' && o.motivoNoPresentada === motivo).length, oportunidades.length) : null,
       fmtPct, oportunidades?.length ?? 0, oportunidades?.length ?? 0, 'Evaluación de oportunidades'
     ));
   }
   medidas.set(6, medicion(oportunidades ? presentadas.length : null, (v) => String(v), oportunidades ? 1 : 0, oportunidades ? 1 : 0, 'Propuestas presentadas'));
   for (const [id, motivo] of [[7, 'presupuestal'], [8, 'tecnico']]) {
     medidas.set(id, medicion(
-      oportunidades ? porcentaje(presentadas.filter((o) => o.resultado === 'no_ganada' && o.motivoResultado === motivo).length, presentadas.length) : null,
+      oportunidades ? porcentaje(presentadas.filter((o) => o.estado === 'no_ganada' && o.motivoResultado === motivo).length, presentadas.length) : null,
       fmtPct, presentadas.length, presentadas.length, 'Resultado de propuestas'
     ));
   }
@@ -86,7 +89,9 @@ export function calcularIndicadores(data) {
 
   const conDato = (campo, predicado = (v) => v !== '' && v != null) => cerrados.filter((p) => predicado(p.desempeno?.[campo]));
   const cierreConFecha = conDato('fechaCierreReal');
-  medidas.set(14, medicion(porcentaje(cierreConFecha.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, cierreConFecha.length), fmtPct, cierreConFecha.length, cerrados.length, 'Fecha de cierre real frente a la fecha final del contrato'));
+  // Sin fecha final no hay plazo que comparar: no cuenta como tarde.
+  const conPlazo = cierreConFecha.filter((p) => p.deadline);
+  medidas.set(14, medicion(porcentaje(conPlazo.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, conPlazo.length), fmtPct, conPlazo.length, cerrados.length, 'Fecha de cierre real frente a la fecha final del contrato'));
   const imprevistos = conDato('usoImprevistos');
   medidas.set(15, medicion(porcentaje(imprevistos.filter((p) => p.desempeno.usoImprevistos === 'no').length, imprevistos.length), fmtPct, imprevistos.length, cerrados.length, 'Ficha contractual de cierre'));
   const presupuestados = cerrados.map((proyecto) => ({ proyecto, resumen: resumirPresupuestoProyecto(proyecto) }))

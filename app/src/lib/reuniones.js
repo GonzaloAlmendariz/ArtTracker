@@ -6,7 +6,7 @@
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
 import { expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
-import { diffDays, entregableCerrado, fmtLargo, rangoMicro, ROL_LABEL } from './domain.js';
+import { contar, diffDays, entregableCerrado, fmtLargo, rangoMicro, ROL_LABEL } from './domain.js';
 import { compromisosDeCartera, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto, SIGUE_A_LA_ANTERIOR } from './transcripcion.js';
@@ -75,11 +75,11 @@ export function actaComoTexto(sesion, data) {
   const encabezado = [
     `${nombreDeSesion(sesion)}, ${fmtLargo(sesion.fecha)}`,
     autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
-    `${sesion.notas.length} ${sesion.notas.length === 1 ? 'proyecto' : 'proyectos'}`,
+    contar(sesion.proyectoIds.length, 'proyecto', 'proyectos'),
   ].filter(Boolean).join('\n');
   const cuerpo = sesion.notas.map((nota) => {
     const proyecto = proyectoDe(nota.proyectoId);
-    const titulo = proyecto ? `${proyecto.nombre} (${proyecto.codigo})` : 'Proyecto no disponible';
+    const titulo = proyecto ? `${proyecto.nombre}${proyecto.codigo ? ` (${proyecto.codigo})` : ''}` : 'Proyecto no disponible';
     return `${titulo}\n${'—'.repeat(titulo.length)}\n${textoPlano(nota.texto)}`;
   }).join('\n\n');
   return `${encabezado}\n\n${cuerpo}\n`;

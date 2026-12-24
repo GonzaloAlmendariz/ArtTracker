@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../app/ir-a.jsx';
-import { cuantoFalta, reunionesPorAvisar } from '../lib/aviso-reunion.js';
+import { cuantoFalta, reunionesPorAvisar, reunionPorEmpezar } from '../lib/aviso-reunion.js';
 import { useStore } from '../lib/store.jsx';
 import { Avatar } from './ui.jsx';
 import './aviso-reunion.css';
@@ -21,12 +21,20 @@ export default function AvisoReunion() {
   const ahora = useRef(null);
   ahora.current = { data, irA };
   const vistos = useRef(null);
+  const abiertos = useRef(new Map());
   useEffect(() => {
     if (window.arttracker?.syncReminders) return undefined;
     vistos.current ??= leerVistos();
     const mirar = () => {
       const { data: datos } = ahora.current;
       if (!datos || document.visibilityState === 'hidden') return;
+      // "En 15 minutos" ya no es cierto al empezar la reunión, ni si se movió o
+      // se canceló: el aviso se retira solo.
+      for (const [clave, cerrar] of abiertos.current) {
+        if (reunionPorEmpezar(datos, clave)) continue;
+        abiertos.current.delete(clave);
+        cerrar?.();
+      }
       const [toca] = reunionesPorAvisar(datos, { vistos: vistos.current });
       if (!toca) return;
       vistos.current = [...vistos.current, toca.clave].slice(-60);
@@ -46,6 +54,7 @@ export default function AvisoReunion() {
         ),
         endContent: <Button label="Abrir" variant="ghost" size="sm" onClick={() => { cerrar?.(); ahora.current.irA(`/calendario?evento=${encodeURIComponent(evento.id)}`); }} />,
       });
+      abiertos.current.set(toca.clave, cerrar);
     };
     mirar();
     const reloj = setInterval(mirar, CADA_MS);

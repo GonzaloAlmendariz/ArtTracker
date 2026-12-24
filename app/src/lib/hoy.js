@@ -6,7 +6,7 @@ import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDa
 import { bandejaRevision, cicloDe, diaEnFrase } from './revision.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
-import { proyectosOperativos } from './project-lifecycle.js';
+import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { actividadAvisada } from './que-te-toca.js';
 import { esperandoConformidad } from './operaciones/consultas.js';
 
@@ -117,10 +117,13 @@ function grupoPorFecha(fecha, hoy, limite) {
 export function urgenciasDeHoy(data, hoy = hoyISO()) {
   const limite = addDays(hoy, 6);
   const operativos = new Map(proyectosOperativos(lista(data?.proyectos)).map((p) => [p.id, p]));
+  // El plan de un proyecto en pausa no pide nada, igual que en Mi día y Por
+  // revisar. Lo que se espera de otros sí: puede ser lo que lo tiene en pausa.
+  const enPausa = new Set(lista(data?.proyectos).filter(proyectoEnPausa).map((p) => p.id));
   const grupos = Object.fromEntries(GRUPOS_URGENCIA.map((g) => [g.id, []]));
   const vistos = new Set();
   const poner = (grupo, item) => {
-    if (!grupo || vistos.has(item.clave)) return;
+    if (!grupo || vistos.has(item.clave) || (item.tipo !== 'espera' && enPausa.has(item.proyectoId))) return;
     vistos.add(item.clave);
     grupos[grupo].push({ ...item, grupo });
   };

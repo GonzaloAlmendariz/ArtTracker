@@ -92,6 +92,18 @@ export function PanelFlotante({ data, mutate }) {
   }, [vista]);
   // Al abrirse vuelve a su esquina.
   useEffect(() => { if (flotante) setPos(null); }, [flotante?.tipo]);
+  // Al girar el iPad o achicar la ventana, el panel movido a mano quedaba fuera
+  // de la pantalla, sin encabezado que tocar: vuelve a su esquina.
+  useEffect(() => {
+    const revisar = () => {
+      const caja = panelRef.current?.getBoundingClientRect();
+      if (!caja || (caja.right <= window.innerWidth && caja.bottom <= window.innerHeight)) return;
+      setPos(null);
+      setMedida(null);
+    };
+    window.addEventListener('resize', revisar);
+    return () => window.removeEventListener('resize', revisar);
+  }, []);
 
   if (!flotante || !data) return null;
   const { tipo, titulo, props = {} } = flotante;

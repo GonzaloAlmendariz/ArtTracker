@@ -74,7 +74,9 @@ const finDeMes = (hoy) => {
 
 // Fechas escritas en cifras: 14/8, 14-08, 14.8.2026. El día va primero, que es
 // como se escribe acá; el año es opcional y por defecto es el que corre.
-function fechaEnCifras(consulta, hoy) {
+function fechaEnCifras(escrita, hoy) {
+  // «2027/01/05» es lo mismo con el año delante.
+  const consulta = escrita.replace(/^(20\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})$/, '$3/$2/$1');
   const cifras = consulta.match(/^(\d{1,2})[/\-.](\d{1,2})(?:[/\-.](\d{2,4}))?$/);
   if (!cifras) return null;
   const dia = Number(cifras[1]);
@@ -147,7 +149,7 @@ const palabrasCompletasDe = () => (palabrasCompletas ??= [
 export function fechaCompleta(consulta = '', hoy = hoyISO()) {
   const texto = normalizar(consulta).replace(/\s+/g, ' ');
   if (!texto) return null;
-  const entera = /^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$/.test(texto)
+  const entera = /^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$|^20\d{2}[/\-.]\d{2}[/\-.]\d{2}$/.test(texto)
     || DIA_CON_MES.test(texto)
     || /^en \d{1,3} ?(d|dia|dias|semana|semanas)$/.test(texto)
     || (palabrasCompletasDe().includes(texto) && !palabrasCompletasDe().some((palabra) => palabra.startsWith(`${texto} `)));
@@ -167,7 +169,7 @@ export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
   if (cifras) {
     sumar(cifras);
     // En enero, "28 dic" puede ser el que pasó o el próximo.
-    const conAnio = /\d{4}$|[/\-.]\d{1,2}[/\-.]\d{2}$/.test(texto);
+    const conAnio = /^\d{4}|\d{4}$|[/\-.]\d{1,2}[/\-.]\d{2}$/.test(texto);
     if (!conAnio && cifras.slice(0, 4) < hoy.slice(0, 4)) sumar(`${hoy.slice(0, 4)}${cifras.slice(4)}`);
     return encontradas.map((iso) => candidato(hoy, iso));
   }

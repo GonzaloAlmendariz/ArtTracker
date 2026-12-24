@@ -11,7 +11,7 @@ import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
-  ESTADO_ENTREGABLE_LABEL, entregableCerrado, fechaDeEntrega, feriadosSet, fmtLargo, responsablesDeEntregable,
+  estadoEntregableDicho, entregableCerrado, fechaDeEntrega, feriadosSet, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
 import {
   avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
@@ -58,7 +58,7 @@ export default function GanttEntregableInspector({
       eyebrow={<span className="gantt-inspector-cabeza">
         <span className="gantt-inspector-kind"><i style={{ background: colorPintado(proyecto.color) }} />{delEquipo ? 'Producto' : 'Entregable'}</span>
         <span className={`gantt-inspector-state estado-entregable-${entregable.estado}`}>
-          <i />{ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
+          <i />{estadoEntregableDicho(entregable)}
         </span>
       </span>}
       title={entregable.nombre}

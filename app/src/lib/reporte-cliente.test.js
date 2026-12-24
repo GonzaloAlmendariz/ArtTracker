@@ -136,3 +136,9 @@ test('lo que debe un proveedor no se le pide al cliente, y una semana pasada no 
   const revision = pasada.secciones.find((s) => s.id === 'revision')?.lineas ?? [];
   assert.equal(revision.some((l) => l.includes('Instrumento final')), false);
 });
+
+test('una entrega entre hoy y el día del reporte no desaparece', () => {
+  const d = datos();
+  Object.assign(d.proyectos[0].entregables[2], { fechaComprometida: '2026-12-17' });
+  assert.match(reporteCliente(d, 'p1', { hoy: HOY }).texto, /Base de datos depurada: 17 de diciembre/);
+});

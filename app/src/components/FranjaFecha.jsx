@@ -69,6 +69,8 @@ export default function FranjaFecha({ contexto, valor = null, rango = null, hoy,
     if (movido) onCambio?.(modoRango ? [addDays(inicio, movido), addDays(fin, movido)] : addDays(inicio, movido));
     setMovido(0);
   };
+  // Si el sistema corta el gesto (otra ventana, un desplazamiento), nada se mueve.
+  const alCancelar = () => { arrastre.current = null; setMovido(0); };
   // Con teclado: flechas mueven un día.
   const alTecla = (event) => {
     const paso = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -127,7 +129,7 @@ export default function FranjaFecha({ contexto, valor = null, rango = null, hoy,
             aria-valuenow={diffDays(desde, a)} aria-valuemin={0} aria-valuemax={n - 1}
             data-arrastrando={movido !== 0 || undefined}
             style={{ '--x': pct(izq(a)), '--w': pct(ancho(a, b)) }}
-            onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
+            onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alCancelar}
             onKeyDown={alTecla} onClick={(event) => event.stopPropagation()}
           >
             <em data-nombre>{nombreNueva}</em>
@@ -140,7 +142,7 @@ export default function FranjaFecha({ contexto, valor = null, rango = null, hoy,
             aria-valuenow={diffDays(desde, a)} aria-valuemin={0} aria-valuemax={n - 1}
             data-arrastrando={movido !== 0 || undefined}
             style={{ '--x': pct(centro(a)) }}
-            onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
+            onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alCancelar}
             onKeyDown={alTecla} onClick={(event) => event.stopPropagation()}
           >
             {movido !== 0 && <b className="franja-marca-dia tnum">{fmtCorto(a)}</b>}

@@ -60,8 +60,10 @@ const sumarLinea = (cuerpo, linea) => {
   const base = String(cuerpo ?? '').replace(/\s+$/, '');
   return base ? `${base}\n\n${linea}` : linea;
 };
+// Por renglón: al escribir debajo de una casilla, el editor las junta en una lista.
+const tieneLinea = (cuerpo, linea) => String(cuerpo ?? '').split('\n').some((renglon) => renglon.trim() === linea.trim());
 const quitarLinea = (cuerpo, linea) => String(cuerpo ?? '')
-  .split('\n\n').filter((bloque) => bloque.trim() !== linea.trim()).join('\n\n');
+  .split('\n').filter((renglon) => renglon.trim() !== linea.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
@@ -120,16 +122,16 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // Descartar se puede deshacer: perder lo escrito por un clic es justo lo que
   // el borrador quiere evitar.
   const descartarBorrador = () => {
-    const copia = { titulo, proyectoIds, textos, texto, porPunto, candidatas, buscadoCon };
+    const copia = { titulo, fecha, proyectoIds, textos, texto, porPunto, candidatas, buscadoCon };
     borrarBorrador(claveBorrador);
     // Descartar una reunión agendada vuelve a su agenda, no a una hoja en blanco.
-    setTitulo(agendada?.titulo ?? ''); setProyectoIds(inicioAgendado.proyectoIds); setTextos(inicioAgendado.textos);
+    setTitulo(agendada?.titulo ?? ''); setFecha(agendada?.fecha ?? hoyISO()); setProyectoIds(inicioAgendado.proyectoIds); setTextos(inicioAgendado.textos);
     setTexto(''); setPorPunto({}); setRecuperado(null);
     let cerrar = null;
     cerrar = toast({
       body: 'Se descartó el borrador.', uniqueID: 'particular-borrador', autoHideDuration: DURACION_AVISO,
       endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
-        setTitulo(copia.titulo); setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setTexto(copia.texto); setPorPunto(copia.porPunto);
+        setTitulo(copia.titulo); setFecha(copia.fecha); setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setTexto(copia.texto); setPorPunto(copia.porPunto);
         setCandidatas(copia.candidatas); setBuscadoCon(copia.buscadoCon); cerrar?.();
       }} />,
     });
@@ -153,7 +155,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const buscar = () => {
     if (!puedeBuscar) return;
     const halladas = lineasCandidatas(texto, data, { proyectoIds, fechaReunion: fecha })
-      .map((candidata) => ({ ...candidata, estado: 'propuesta' }));
+      // Lo que ya está en la nota no se vuelve a proponer: quedaría dos veces.
+      .map((candidata) => ({ ...candidata, estado: tieneLinea(textos[candidata.proyectoId], candidata.linea) ? 'aceptada' : 'propuesta' }));
     setCandidatas(halladas);
     setBuscadoCon(claveDeBusqueda(texto, fecha, proyectoIds));
     setEditando(null);
@@ -231,7 +234,11 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(cambio.deshacer);
           cerrarAviso?.();
-          toast({ body: 'Se deshizo el registro de la reunión.', uniqueID: 'reunion-particular' });
+          // Lo escrito vuelve como borrador, salvo que ya haya otro empezado.
+          if (!leerBorrador(claveBorrador, { campos: CAMPOS_BORRADOR })) {
+            guardarBorrador(claveBorrador, { titulo, fecha, proyectoIds, textos, texto, porPunto }, { campos: CAMPOS_BORRADOR });
+          }
+          toast({ body: 'Se deshizo el registro. Lo escrito está al volver a abrir la reunión.', uniqueID: 'reunion-particular' });
         }} />
       ),
     });
@@ -384,7 +391,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           />
           <div className="particular-fuente-pie">
             <small>
-              El texto se lee sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
+              {texto.length >= LIMITE_FUENTE
+                ? 'El texto es muy largo y el final quedó fuera. Pega el resto en otra reunión.'
+                : 'El texto se lee sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.'}
             </small>
             <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
               title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>

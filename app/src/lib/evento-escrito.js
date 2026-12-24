@@ -67,7 +67,9 @@ function crearDias(hoy) {
     if (m > 12) { m -= 12; a += 1; } else if (MES_DE.has(cual) && m < mes) a += 1;
     let f = orden === 'ultimo' ? toISO(new Date(a, m, 0)) : iso(a, m, 1);
     while (diaDe(f) !== numeroDeDia(dia)) f = addDays(f, orden === 'ultimo' ? -1 : 1);
-    return orden === 'ultimo' ? f : addDays(f, 7 * (ORDINALES[orden] - 1));
+    const fecha = orden === 'ultimo' ? f : addDays(f, 7 * (ORDINALES[orden] - 1));
+    // "El primer lunes del mes", ya pasado, es el del mes que viene.
+    return cual === 'mes' && fecha < hoy ? enesimo(orden, dia, 'proximo mes') : fecha;
   };
   return { proximo, delMes, enesimo, finDeMes: () => toISO(new Date(anio, mes, 0)) };
 }
@@ -130,12 +132,29 @@ function leerRepeticion(r, dias) {
   return salida;
 }
 
+// "Del 28 al 3 de enero": el 28 es del mes anterior.
+const delMesAnterior = (dia, fin) => {
+  const f = parseISO(fin);
+  const antes = new Date(f.getFullYear(), f.getMonth() - 1, Number(dia));
+  return antes.getDate() === Number(dia) ? toISO(antes) : null;
+};
+
 // Varios días seguidos: "del 11 al 13 de enero", "7 y 8 de enero".
 function leerTramo(r, dias) {
-  let m = r.buscar(`del?\\s+(\\d{1,2})(?:\\s+(?:de\\s+)?(${MES}))?\\s+al\\s+(\\d{1,2})(?:\\s+(?:de\\s+)?(${MES}))?`);
+  // "Del 11/1 al 13/1", "del 28 al 30/1".
+  let m = r.mirar('del?\\s+(\\d{1,2})(?:/(\\d{1,2}))?\\s+al\\s+(\\d{1,2})/(\\d{1,2})');
   if (m) {
-    const fecha = dias.delMes(m[1], m[2] ?? m[4]);
+    const nombre = (n) => [...MES_DE].find(([, valor]) => valor === Number(n))?.[0];
+    const [mes, mesFin] = [nombre(m[2] ?? m[4]), nombre(m[4])];
+    let fin = mesFin ? dias.delMes(m[3], mesFin) : null;
+    const fecha = !mes ? null : fin && !m[2] && Number(m[1]) > Number(m[3]) ? delMesAnterior(m[1], fin) : dias.delMes(m[1], mes);
+    if (fecha && fin && fin < fecha) fin = dias.delMes(m[3], mesFin, Number(fecha.slice(0, 4)) + 1);
+    if (fecha && fin && fin >= fecha) { r.tomar(m); return { fecha, fin }; }
+  }
+  m = r.buscar(`del?\\s+(\\d{1,2})(?:\\s+(?:de\\s+)?(${MES}))?\\s+al\\s+(\\d{1,2})(?:\\s+(?:de\\s+)?(${MES}))?`);
+  if (m) {
     let fin = dias.delMes(m[3], m[4] ?? m[2]);
+    const fecha = fin && m[4] && !m[2] && Number(m[1]) > Number(m[3]) ? delMesAnterior(m[1], fin) : dias.delMes(m[1], m[2] ?? m[4]);
     if (fecha && fin && fin < fecha) fin = m[4] || m[2] ? dias.delMes(m[3], m[4] ?? m[2], Number(fecha.slice(0, 4)) + 1) : null;
     return fecha && fin ? { fecha, fin } : null;
   }
@@ -170,7 +189,7 @@ function leerHoras(r) {
     for (const x of r.todas(fuente)) {
       if (fuente === HORA && !x[2] && !x[3] && !x[4] && !x[5] && !/\dh/.test(x[0])) continue; // un número suelto
       const inicio = minutosDichos(x.slice(1, 6));
-      if (inicio != null && inicio < ULTIMO_MINUTO - 45) { r.tomar(x); return { inicio }; }
+      if (inicio != null && inicio <= ULTIMO_MINUTO - 45) { r.tomar(x); return { inicio }; }
     }
   }
   if (!r.mirar('(?:antes|despues) del medio\\s?dia') && r.buscar('(?:al?\\s+)?medio\\s?dia')) return { inicio: 720 };
@@ -179,11 +198,20 @@ function leerHoras(r) {
 
 // { fecha }, { opciones: [fechas] } si caben varias o { noExiste } ("30 de febrero").
 function leerDia(r, dias, hoy, esHabil) {
-  let m = r.buscar('(20\\d\\d)-(\\d{2})-(\\d{2})');
-  if (m) return { fecha: m[0] };
+  let m = r.mirar('(20\\d\\d)[-/](\\d{2})[-/](\\d{2})');
+  if (m) {
+    const fecha = m.slice(1).join('-');
+    const existe = toISO(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) === fecha;
+    r.tomar(m, { borrar: existe });
+    return existe ? { fecha } : { noExiste: m[0] };
+  }
   m = r.mirar(`${MANERA}(?:(?:${DIA})\\s+)?(\\d{1,2})\\s+(?:de\\s+)?(${MES})(?:\\s+(?:del?\\s+)?(20\\d\\d))?`);
   if (m) { const fecha = dias.delMes(m[1], m[2], m[3]); r.tomar(m, { borrar: Boolean(fecha) }); return fecha ? { fecha } : { noExiste: `${m[1]} de ${m[2]}` }; }
-  m = r.mirar(`${MANERA}(?:(?:${DIA})\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?`);
+  m = r.mirar(`${MANERA}(?:primero|1(?:ro|ero|\\.?[º°]))\\s+de\\s+(${MES})(?:\\s+(?:del?\\s+)?(20\\d\\d))?`);
+  if (m) { r.tomar(m); return { fecha: dias.delMes(1, m[1], m[2]) }; }
+  // Con guion o punto hace falta el año: "9-10" o "5.30" pueden ser horas.
+  m = r.mirar(`${MANERA}(?:(?:${DIA})\\s+)?(\\d{1,2})[-.](\\d{1,2})[-.](20\\d{2}|\\d{2})`)
+    ?? r.mirar(`${MANERA}(?:(?:${DIA})\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?`);
   if (m) {
     const mes = [...MES_DE].find(([, n]) => n === Number(m[2]))?.[0];
     const fecha = mes ? dias.delMes(m[1], mes, m[3] && (m[3].length === 2 ? `20${m[3]}` : m[3])) : null;
@@ -194,6 +222,8 @@ function leerDia(r, dias, hoy, esHabil) {
   if (m) return { fecha: dias.enesimo(m[1], m[2], m[3]) };
   if (r.buscar('pasado manana')) return { fecha: addDays(hoy, 2) };
   // "En la mañana" es un momento del día, no el día siguiente.
+  m = r.buscar('esta (?:misma )?(?:manana|tarde|noche)');
+  if (m) return { fecha: hoy };
   m = r.mirar('manana');
   if (m && !/\b(?:la|de|media)\s*$/.test(r.texto.slice(0, m.index))) { r.tomar(m); return { fecha: addDays(hoy, 1) }; }
   if (r.buscar('hoy')) return { fecha: hoy };
@@ -255,7 +285,7 @@ export function leerDiasDeTexto(texto, { hoy, esHabil = SIN_FIN_DE_SEMANA } = {}
 /**
  * Lo que se puede sacar del título, o null si no dice nada nuevo.
  * `titulo`: sin lo leído (las personas y el proyecto se quedan). Solo si se dijo:
- * `duracion` (minutos, sin hora), `recurrencia`, `recurrenciaDias`,
+ * `duracion` (minutos, sin hora), `todoElDia`, `recurrencia`, `recurrenciaDias`,
  * `recurrenciaHasta`, `opciones` (fechas entre las que elegir) y `noExiste`.
  */
 export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = [], proyectos = [], esHabil = SIN_FIN_DE_SEMANA } = {}) {
@@ -273,6 +303,7 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
     const inicio = Math.ceil((ahora + (cuanto === 'media' ? 30 : /min/.test(luego[1]) ? Number(cuanto) : numero(cuanto) * 60)) / 15) * 15;
     if (inicio < ULTIMO_MINUTO - 45) { r.tomar(luego); horas = { inicio }; dia = { fecha: hoy }; }
   }
+  const todoElDia = Boolean(r.buscar(`todo el dia(?!\\s+\\d{1,2}(?!\\d|\\s+(?:de\\s+)?${MES}))`));
   const duracion = leerDuracion(r);
   const repite = leerRepeticion(r, dias);
   if (repite.fecha) dia = { fecha: repite.fecha };
@@ -282,7 +313,7 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
   const tramo = dia.fecha ? null : leerTramo(r, dias);
   if (tramo) dia = { fecha: tramo.fecha };
   // Una fecha con mes va antes que la hora: es la que menos se confunde.
-  if (!dia.fecha && r.mirar(`\\d{1,2}\\s+(?:de\\s+)?${MES}`)) dia = leerDia(r, dias, hoy, esHabil);
+  if (!dia.fecha && r.mirar(`(?:\\d{1,2}\\s+(?:de\\s+)?${MES}|\\d{1,2}[-.]\\d{1,2}[-.](?:20)?\\d{2}|20\\d\\d[-/]\\d{2}[-/]\\d{2})`)) dia = leerDia(r, dias, hoy, esHabil);
   horas ??= leerHoras(r);
   if (!dia.fecha && !dia.noExiste) dia = leerDia(r, dias, hoy, esHabil);
   const fecha = dia.fecha ?? null;
@@ -294,6 +325,7 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
   const ultimo = tramo?.fin ?? (cuantosDias > 1 && fecha ? addDays(fecha, cuantosDias - 1) : null);
   const extras = {
     ...(duracion && !horas ? { duracion } : {}),
+    ...(todoElDia && !horas ? { todoElDia } : {}),
     ...(repite.recurrencia ? { recurrencia: repite.recurrencia } : ultimo ? { recurrencia: 'diaria' } : {}),
     ...(repite.recurrenciaDias ? { recurrenciaDias: repite.recurrenciaDias } : {}),
     ...(repite.recurrencia && repite.hasta ? { recurrenciaHasta: repite.hasta } : ultimo ? { recurrenciaHasta: ultimo } : {}),

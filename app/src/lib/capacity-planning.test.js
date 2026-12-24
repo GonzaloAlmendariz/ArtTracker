@@ -77,6 +77,22 @@ test('reasignar cambia la lista de responsables, con su esfuerzo, y la sugerenci
   assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-08-15')(actualizado), actualizado);
 });
 
+test('propone reasignar también lo que ya guarda su lista de responsables', () => {
+  const data = escenario();
+  data.responsables[0].rol = 'analista';
+  data.responsables.push({ id: 'r-2', nombre: 'Luis', rol: 'analista' });
+  data.proyectos[0].responsableIds = ['r-1', 'r-2'];
+  data.macros[0].responsableIds = ['r-1'];
+  Object.assign(data.micros[0], { responsableIds: ['r-1'], esfuerzoPorResponsable: { 'r-1': 'alto' } });
+  const sugerencia = analizarPlanCapacidad(data, semanas).sugerencias[0];
+  assert.equal(sugerencia.tipoAjuste, 'reasignar');
+  // Quien va segundo en la lista también se puede aliviar.
+  data.responsables.push({ id: 'r-9', nombre: 'Coordinación', rol: 'coordinacion' });
+  Object.assign(data.micros[0], { responsableIds: ['r-9', 'r-1'], responsableId: 'r-9' });
+  const segunda = analizarPlanCapacidad(data, semanas).sugerencias[0];
+  assert.deepEqual([segunda.responsableId, segunda.responsableDestinoId], ['r-1', 'r-2']);
+});
+
 test('no recomienda movimientos que rompen el deadline contractual', () => {
   const plan = analizarPlanCapacidad(escenario('2026-09-04'), semanas);
   assert.equal(plan.excesoTotal, 1);

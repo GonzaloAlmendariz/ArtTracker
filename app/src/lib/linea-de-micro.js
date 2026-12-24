@@ -30,6 +30,20 @@ function buscarPiezas(z, { lector, personas, equipo, esHabil }) {
     const [desde, hasta] = lector.fechas(`del ${m[1]}${m[2] ? ` de ${m[2]}` : ''} al ${m[3]} de ${m[4]}`);
     if (hasta) poner('fecha', m.index, m.index + m[0].length, { a: desde.v0 ?? desde.v, v: hasta.v0 ?? hasta.v });
   }
+  // "Del 11/1 al 13/1", y "15 al 17" sin mes al cerrar la línea.
+  const cierra = (resto) => /^\s*(?:$|,)/.test(resto) || equipo.some((p) => resto.trim().startsWith(llano(p.n).split(' ')[0]));
+  for (const [patron, hasta, alFinal] of [
+    [/\b(?:del?\s+)?(\d{1,2}(?:\/\d{1,2})?)\s+al\s+(\d{1,2}\/\d{1,2})\b(?!\/)/g, (m) => [m[1].includes('/') ? m[1] : `${m[1]}/${m[2].split('/')[1]}`, m[2]]],
+    [/\b(?:del?\s+)?(\d{1,2})\s+al\s+(\d{1,2})\b/g, (m) => [m[1], m[2]], true],
+  ]) {
+    for (const m of z.matchAll(patron)) {
+      if (alFinal && !cierra(z.slice(m.index + m[0].length))) continue;
+      const [desde, fin] = hasta(m).map((dicho) => lector.fechas(`el ${dicho}`)[0]);
+      const a = desde?.v0 ?? desde?.v;
+      const v = fin?.v0 ?? fin?.v;
+      if (a != null && v != null && a <= v) poner('fecha', m.index, m.index + m[0].length, { a, v });
+    }
+  }
   // "semana del 11": del primer al último día hábil de esa semana.
   for (const m of z.matchAll(new RegExp(`\\b(?:la\\s+)?semana del\\s+(?:lunes\\s+)?\\d{1,2}(?:\\s+(?:de\\s+)?${MES})?`, 'g'))) {
     const f = lector.fechas(m[0].replace(/^la\s+/, ''))[0] ?? lector.fechas(m[0].replace(/^.*semana del/, 'el'))[0];

@@ -243,9 +243,15 @@ function calcularMatrizConCambio(data, semanas, base, cambiadas) {
   return matriz;
 }
 
-function tareaReasignada(tarea, responsableDestinoId) {
+// Cambia a la persona donde manda, que es la lista, con el esfuerzo que tenía.
+function tareaReasignada(tarea, origenId, destinoId) {
   const { kind, ...item } = tarea;
-  return { ...item, responsableId: responsableDestinoId };
+  const { [origenId]: esfuerzo, ...esfuerzos } = item.esfuerzoPorResponsable ?? {};
+  const responsableIds = responsablesDeActividad(tarea).map((id) => (id === origenId ? destinoId : id));
+  return {
+    ...item, responsableIds, responsableId: responsableIds[0],
+    ...(esfuerzo === undefined ? {} : { esfuerzoPorResponsable: { ...esfuerzos, [destinoId]: esfuerzo } }),
+  };
 }
 
 function tareasMovibles(data, responsableId, semana) {
@@ -257,7 +263,7 @@ function tareasMovibles(data, responsableId, semana) {
     ...data.macros.map((tarea) => ({ ...tarea, kind: 'macro' })),
     ...data.micros.map((tarea) => ({ ...tarea, kind: 'micro' })),
   ].filter((tarea) => {
-    if (tarea.responsableId !== responsableId || tarea.estado !== 'pendiente' || !proyectosActivos.has(tarea.proyectoId)) return false;
+    if (!responsablesDeActividad(tarea).includes(responsableId) || tarea.estado !== 'pendiente' || !proyectosActivos.has(tarea.proyectoId)) return false;
     const rango = rangoTarea(tarea);
     return rango.inicio <= finSemana && rango.fin >= semana
       && diasLaborables(rango.inicio > semana ? rango.inicio : semana, rango.fin < finSemana ? rango.fin : finSemana, feriadosSet(data)).length > 0;
@@ -280,10 +286,11 @@ function grupoMovible(data, proyecto, tarea, desplazamientoDias) {
     ? data.micros.filter((m) => m.macroId === tarea.id).map((m) => ({ ...m, kind: 'micro' })) : [];
   if ([tarea, ...micros].some((x) => fechaPactada(proyecto, x)) || micros.some((m) => m.estado !== 'pendiente')) return null;
   const claves = new Set();
+  const feriados = feriadosSet(data);
   for (const x of [tarea, ...micros]) {
     const { inicio, fin } = rangoTarea(x);
     const nuevo = { inicio: addDays(inicio, desplazamientoDias), fin: addDays(fin, desplazamientoDias) };
-    if (nuevo.fin > proyecto.deadline) return null;
+    if (nuevo.fin > proyecto.deadline || feriados.has(nuevo.inicio)) return null;
     if (x === tarea && tarea.kind === 'micro') {
       const macro = data.macros.find((m) => m.id === tarea.macroId);
       if (macro && (nuevo.inicio < macro.inicio || nuevo.fin > macro.fin)) return null;
@@ -344,7 +351,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         tareaNombre: tarea.nombre,
         proyectoId: tarea.proyectoId,
         proyectoCodigo: proyecto.codigo,
-        responsableId: tarea.responsableId,
+        responsableId: sobrecarga.responsableId,
         semanaOrigen: sobrecarga.semana,
         semanaDestino: lunesDe(propuesta.inicio),
         original,
@@ -377,17 +384,18 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
   const candidatas = [];
   for (const tarea of tareasMovibles(data, sobrecarga.responsableId, sobrecarga.semana)) {
     const proyecto = proyectoPorId.get(tarea.proyectoId);
-    const responsableOrigen = responsablePorId.get(tarea.responsableId);
+    const responsableOrigen = responsablePorId.get(sobrecarga.responsableId);
     if (!proyecto || !responsableOrigen?.rol) continue;
     const equipoIds = new Set(responsableIdsOperativosProyecto(proyecto));
     const alternativas = activos.filter((responsable) =>
       responsable.id !== responsableOrigen.id
       && responsable.rol === responsableOrigen.rol
       && equipoIds.has(responsable.id)
+      && !responsablesDeActividad(tarea).includes(responsable.id)
     );
     for (const responsableDestino of alternativas) {
       const matrizSimulada = matrizConCambio(data, semanas, base, tarea,
-        [{ kind: tarea.kind, actividad: tareaReasignada(tarea, responsableDestino.id) }], `reasignar:${responsableDestino.id}`);
+        [{ kind: tarea.kind, actividad: tareaReasignada(tarea, responsableOrigen.id, responsableDestino.id) }], `reasignar:${responsableOrigen.id}:${responsableDestino.id}`);
       const resumenSimulado = resumenMatriz(matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({

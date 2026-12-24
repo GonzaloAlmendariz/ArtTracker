@@ -126,7 +126,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
   const raicesPorGrupo = new Map();
   const raicesSueltas = [];
   for (const nodo of arbol) {
-    const grupo = grupos.find((item) => item.id === nodo.persona.grupoId && !item.jefeId);
+    const grupo = grupos.find((item) => item.id === nodo.persona.grupoId && !activos.some((p) => p.id === item.jefeId));
     if (grupo) raicesPorGrupo.set(grupo.id, [...(raicesPorGrupo.get(grupo.id) ?? []), nodo]);
     else raicesSueltas.push(nodo);
   }
@@ -139,7 +139,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader
         title="Estructura del equipo"
-        subtitle={`${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'}, ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
+        subtitle={`${activos.length} ${activos.length === 1 ? 'integrante' : 'integrantes'}${grupos.length ? `, ${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}` : ''}`}
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo estructura-dialogo">

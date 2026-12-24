@@ -1,4 +1,5 @@
 import { estadoCicloProyecto, proyectoAprobado, proyectoFinalizado, proyectoOperativo } from './project-lifecycle.js';
+import { responsablesDeActividad } from './domain.js';
 import { esFrente } from './frentes.js';
 import { estaVencida } from './estado-actividad.js';
 
@@ -44,7 +45,7 @@ export function actividadCoincideCronograma(actividad, {
   hoy = null,
 } = {}) {
   if (!actividad) return false;
-  if (responsableId !== 'todos' && actividad.responsableId !== responsableId) return false;
+  if (responsableId !== 'todos' && !responsablesDeActividad(actividad).includes(responsableId)) return false;
   if (soloFueraDeFecha) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy ?? '')) return false;
     if (!estaVencida(actividad, actividad.finReal, hoy)) return false;

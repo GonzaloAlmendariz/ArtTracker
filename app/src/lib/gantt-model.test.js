@@ -59,3 +59,9 @@ test('«Solo aprobados» deja fuera los proyectos sin fecha de aprobación', () 
     ['p-2']
   );
 });
+
+test('filtrar por persona encuentra también a quien va segunda en la actividad', () => {
+  const compartida = { responsableId: 'r-1', responsableIds: ['r-1', 'r-2'], estado: 'pendiente', finReal: '2026-07-20' };
+  assert.equal(actividadCoincideCronograma(compartida, { responsableId: 'r-2' }), true);
+  assert.equal(actividadCoincideCronograma(compartida, { responsableId: 'r-3' }), false);
+});

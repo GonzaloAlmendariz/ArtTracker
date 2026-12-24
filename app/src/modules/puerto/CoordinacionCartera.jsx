@@ -4,7 +4,7 @@
 // Todo dato proviene del dominio persistido; los vacíos declaran qué se
 // empezará a medir en lugar de fabricar historia.
 import { useMemo, useState } from 'react';
-import { contar, ETAPA_ESTUDIO_LABEL, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { contar, conteoDeEstados, ETAPA_ESTUDIO_LABEL, fmtCorto, hoyISO } from '../../lib/domain.js';
 import {
   cicloRevisionEntregables, compromisosHorizonte, desempenoRealizacion,
   flujoPlanPorProyecto, permanenciaPorFase, trabajoEnCursoPorPersona,
@@ -28,6 +28,7 @@ const formatoDesvio = (dias) => {
 };
 
 const textoVentana = (actividad) => {
+  if (actividad.enEspera) return 'En espera';
   if (actividad.vencida) return `Venció hace ${contar(Math.abs(actividad.diasAlFinPlan), 'día', 'días')}`;
   if (actividad.diasDesdeInicioPlan < 0) return `Inicia en ${contar(-actividad.diasDesdeInicioPlan, 'día', 'días')}`;
   return `Día ${actividad.diasDesdeInicioPlan + 1} del plan`;
@@ -195,7 +196,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                           title={`Abrir ${entregable.nombre} en Entregables`}
                         >
                           <span className="coord-actividad-nombre">{entregable.nombre}</span>
-                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, vence el {fmtCorto(entregable.fecha)}</span>
+                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}{entregable.fecha ? `, vence el ${fmtCorto(entregable.fecha)}` : ''}</span>
                           <span className={`coord-actividad-dias tnum ${entregable.diasEnRevision != null && entregable.diasEnRevision >= 7 ? 'is-vencida' : ''}`}>
                             {entregable.diasEnRevision != null
                               ? `${contar(entregable.diasEnRevision, 'día', 'días')} esperando`
@@ -390,7 +391,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <ViewRegion
           eyebrow="Plan"
           title="Avance del plan"
-          meta={`${totalPlan} ${totalPlan === 1 ? 'actividad' : 'actividades'}`}
+          meta={totalPlan > 0 ? `${totalPlan} ${totalPlan === 1 ? 'actividad' : 'actividades'}` : null}
           bodyClassName="coord-flujo"
           label="Flujo del plan por proyecto"
         >
@@ -422,7 +423,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                     <span className="coord-flujo-medida">
                       <PillApilada
                         size="compact"
-                        titulo={`Plan de ${proyecto.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso, ${fila.pendiente} pendientes`}
+                        titulo={`Plan de ${proyecto.nombre}: ${conteoDeEstados(fila)}`}
                         partes={[
                           { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
                           { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },

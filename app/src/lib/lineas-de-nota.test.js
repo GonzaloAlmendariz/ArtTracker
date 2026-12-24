@@ -80,6 +80,9 @@ test('la hora escrita a mano se lee en 24 horas', () => {
   assert.equal(horaDeTexto('a las 3'), '15:00');
   assert.equal(horaDeTexto('12 p.m.'), '12:00');
   assert.equal(horaDeTexto('sin hora'), null);
+  assert.equal(horaDeTexto('Reunión el lunes 15:00'), '15:00');
+  assert.equal(horaDeTexto('a las 3 hrs'), '15:00');
+  assert.equal(horaDeTexto('Reunión de 2 h el lunes'), null, 'es lo que dura');
 });
 
 test('las viñetas bajo una línea que ya tiene casilla siguen siendo su detalle', () => {

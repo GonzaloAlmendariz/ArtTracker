@@ -242,13 +242,14 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
           const n = observacionesAbiertas(e);
           grupos.revision.push({
             ...base, clave: `revision:${e.id}`, orden: ciclo.plazo ?? '9999',
-            texto: `"${e.nombre}" volvió con ${contar(n, 'observación', 'observaciones')}`,
+            texto: `"${e.nombre}" volvió con ${n ? contar(n, 'observación', 'observaciones') : 'comentarios'}`,
             detalle: ciclo.plazo ? `corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'sin plazo de corrección',
           });
         }
         if (mio) {
           const plazo = lecturaPlazo(e, hoy);
-          if (plazo.vencido) {
+          // Para el equipo, lo que ya envió no es atraso suyo mientras se revisa.
+          if (plazo.vencido && (coordinacion || estadoLlano(e, hoy).atraso)) {
             grupos.atraso.push({
               ...base, clave: `atraso:${e.id}`, orden: plazo.plazo?.fecha ?? '',
               texto: `"${e.nombre}"`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
@@ -284,10 +285,13 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
 
   // Actividades con atraso: abiertas, de la persona y con su fin antes de hoy.
   const enMarcha = new Set(proyectos.map((p) => p.id));
+  // La actividad que es el producto mismo ya salió con él, y lo que la persona
+  // avisó que terminó ya no está en sus manos.
+  const { mismas } = personaId ? enlacesConProductos(data, personaId, proyectos) : { mismas: new Set() };
   for (const { kind, a, fin } of actividadesDe(data)) {
     if (!enMarcha.has(a.proyectoId) || a.estado === 'hecha' || a.noAplica || !ISO.test(fin ?? '') || fin >= hoy) continue;
     if (!personaId || !responsablesDeActividad(a).includes(personaId)) continue;
-    if (enPausaDePlazo(a)) continue; // no es atraso suyo
+    if (enPausaDePlazo(a) || actividadAvisada(a) || mismas.has(`${kind}:${a.id}`)) continue; // no es atraso suyo
     grupos.atraso.push({
       clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
       texto: `"${a.nombre}"`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,

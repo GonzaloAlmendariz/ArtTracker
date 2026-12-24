@@ -12,6 +12,7 @@
 // también (lib/servidor-escritorio.js). Sin conectar, todo sigue con el
 // archivo local, como siempre.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { descargarArchivo } from './descargar-archivo.js';
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
@@ -30,6 +31,7 @@ import { COMO_EQUIPO, esVistaDelEquipo } from './como-equipo.js';
 import { avisarGuardado, conLoPropio, escucharVentanas, esVentanaCronograma, pedirDatos } from './entre-ventanas.js';
 import { novedadesDeDemo } from './novedades-demo.js';
 import { subirArchivoDemo } from './adjuntos-demo.js';
+import { useDatosAlDia } from './use-dia-actual.js';
 
 const LS_KEY = 'arttracker-data';
 // La demo (solo dev, solo navegador) muestra una bandeja de novedades de ejemplo.
@@ -423,12 +425,7 @@ export function StoreProvider({ children }) {
       // La exportación es un archivo que puede viajar: sin tokens ni calendario privado.
       const exportable = quitarSecretos(data);
       if (window.arttracker) return await window.arttracker.export(exportable);
-      const blob = new Blob([JSON.stringify(exportable, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'arttracker-export.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      descargarArchivo(JSON.stringify(exportable, null, 2), 'arttracker-export.json', 'application/json');
       return true;
     } catch (e) {
       setError(errorConPaso('No se pudieron exportar los datos.', 'Elige otra carpeta y vuelve a intentarlo.', e));
@@ -662,9 +659,10 @@ export function StoreProvider({ children }) {
     return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
   }, []);
 
+  const datosAlDia = useDatosAlDia(data);
   const value = useMemo(
     () => ({
-      data,
+      data: datosAlDia,
       mutate,
       exportar,
       importar,
@@ -710,7 +708,7 @@ export function StoreProvider({ children }) {
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, porGuardar, olvidarRechazados, correoDeDevolucion]
+    [datosAlDia, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, porGuardar, olvidarRechazados, correoDeDevolucion]
   );
   return (
     <StoreCtx.Provider value={value}>

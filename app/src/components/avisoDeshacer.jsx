@@ -34,6 +34,19 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
   return deshacible;
 }
 
+// "Llegó la respuesta": lo mismo desde el Plan, el Cronograma, el Calendario y
+// la lista de esperas.
+export function anotarLlegada({ toast, mutate, data, kind, id, fecha }) {
+  const actividad = (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id);
+  if (!actividad?.espera) return;
+  const { abierta, de } = actividad.espera;
+  aplicarConDeshacer({
+    toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'espera-llego',
+    cambio: mut.llegoLaRespuesta({ kind, id, ...(fecha ? { fecha } : {}) }),
+    mensaje: abierta ? `"${actividad.nombre}" ya tiene fecha` : `Llegó la respuesta${de ? ` de ${de}` : ''}: "${actividad.nombre}" sigue su curso`,
+  });
+}
+
 // Marcar realizada, reabrir o cambiar el estado de una macro o micro (U6):
 // cambios de un clic sin confirmación, así que dejan aviso y Deshacer.
 export function accionesRealizacion({ toast, mutate, data }) {

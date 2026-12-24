@@ -296,3 +296,8 @@ test('la viñeta vacía que deja el último Enter no se guarda como un guion sue
   };
   assert.equal(documentoATexto(documento), '- llamar al cliente');
 });
+
+test('una lista numerada con un párrafo en medio sigue en su número', () => {
+  const nota = '1. Muestra\n\nSe revisó el marco.\n\n2. Campo\n3. Informe';
+  assert.equal(documentoATexto(textoADocumento(nota)), nota);
+});

@@ -2,12 +2,11 @@
 // frase que lo explica. Junta lo que guarda la propia actividad (historial.js:
 // arrastres, reuniones, notas) con las notas que la nombraron sin moverla.
 import { agruparMovimientosSeguidos } from '../historial-actividad.js';
+import { diaDelRegistro } from '../momento-dia.js';
 import { notasDeActividad } from '../plan-de-nota.js';
 
-export const diaLocal = (cuando) => {
-  const d = new Date(cuando);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+// El día en que se guardó algo. Lo de la madrugada es de la noche anterior.
+export const diaLocal = (cuando) => diaDelRegistro(cuando);
 const DE_FECHA = ['fin', 'fecha', 'inicio'];
 const DE_LA_NOTA = new Set(['fecha', 'inicio']);
 

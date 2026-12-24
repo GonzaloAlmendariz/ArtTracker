@@ -4,12 +4,13 @@
 // renombrarlos). Los IDs de sección antiguos siguen resolviéndose vía aliases.
 import { useCallback, useMemo, useState } from 'react';
 import { useIrA } from '../../app/ir-a.jsx';
+import { estaVencida } from '../../lib/estado-actividad.js';
 import { useStore } from '../../lib/store.jsx';
 import {
   fechaDeEntrega, hoyISO, lunesDe, matrizCarga,
   progresoProyecto, macrosDe, fmtCorto, desdeCuandoCuenta, diffDays, rangoMicro,
 } from '../../lib/domain.js';
-import { entregableCerrado } from '../../lib/domain.js';
+import { contar, conteoDeEstados, entregableCerrado } from '../../lib/domain.js';
 import { actividadEnCurso } from '../../lib/en-curso.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
@@ -153,7 +154,7 @@ export default function Puerto({
     const atrasadas = [
       ...data.macros,
       ...data.micros.map((mi) => ({ ...mi, fin: rangoMicro(mi).fin })),
-    ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
+    ].filter((a) => idsActivos.has(a.proyectoId) && estaVencida(a, a.fin, hoy)).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
       .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
@@ -397,10 +398,10 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
               <DeltaCorte
                 delta={tendenciaSalud.delta}
                 fechaAnterior={tendenciaSalud.ultimo ? fmtCorto(tendenciaSalud.ultimo.fecha) : null}
-                formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
+                formato={(valor) => `${valor > 0 ? '+' : ''}${valor} ${Math.abs(valor) === 1 ? 'punto' : 'puntos'}`}
                 sinBaseTexto="Sin registro anterior"
               />
-              <span>{salud.factoresActivos} factores en contra{conEquipo ? `, ${salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga` : ''}</span>
+              <span>{contar(salud.factoresActivos, 'factor', 'factores')} en contra{conEquipo ? `, ${contar(salud.planCapacidad.celdasSobrecargadas, 'semana', 'semanas')} con sobrecarga` : ''}</span>
             </footer>
           </section>
           <dl className="puerto-cifras" aria-label="Cifras de los proyectos">
@@ -501,13 +502,13 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
             return (
               <li key={fila.responsableId}>
                 <button type="button" onClick={() => navegar?.(`/equipo/carga-actual?persona=${encodeURIComponent(fila.responsableId)}`, { nombre: persona.nombre })}
-                  title={`${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso y ${fila.pendiente} pendientes de ${fila.total}${fila.vencidas ? `. Vencidas: ${fila.vencidas}` : ''}. Abrir carga del equipo`}>
+                  title={`${persona.nombre}: ${conteoDeEstados(fila)}, de ${fila.total}${fila.vencidas ? `. Vencidas: ${fila.vencidas}` : ''}. Abrir carga del equipo`}>
                   <Avatar resp={persona} />
                   <span className="puerto-equipo-nombre">{persona.nombre}</span>
                   {fila.total > 0 ? (
                     <PillApilada
                       size="compact"
-                      titulo={`Actividades de ${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso, ${fila.pendiente} pendientes`}
+                      titulo={`Actividades de ${persona.nombre}: ${conteoDeEstados(fila)}`}
                       partes={[
                         { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
                         { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },

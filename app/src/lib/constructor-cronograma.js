@@ -173,19 +173,25 @@ export const crearEnCronograma = ({ tipo, proyectoId, etapaId = null, macroId = 
 };
 
 // Mueve una fase entera con sus macros y micros `dias` días (las micros que
-// caen en un día que no se trabaja pasan al siguiente). Sirve para ponerla en paralelo.
+// caen en un día que no se trabaja pasan al siguiente, y su macro y la fase las
+// siguen cubriendo). Sirve para ponerla en paralelo.
 export const moverFase = (proyectoId, etapaId, dias) => (d) => {
   const etapa = d.proyectos.find((p) => p.id === proyectoId)?.etapas?.find((item) => item.id === etapaId);
   if (!etapa || !dias) return d;
-  let siguiente = updSub(proyectoId, 'etapas', etapaId, { inicio: addDays(etapa.inicio, dias), fin: addDays(etapa.fin, dias) })(d);
+  const feriados = feriadosSet(d);
   const nota = { motivo: `Se movió la fase "${etapa.nombre}"` };
+  let siguiente = d;
+  let ultimo = addDays(etapa.fin, dias);
   for (const macro of d.macros.filter((m) => m.proyectoId === proyectoId && m.etapaId === etapaId)) {
-    siguiente = updMacro(macro.id, { inicio: addDays(macro.inicio, dias), fin: addDays(macro.fin, dias) }, nota)(siguiente);
-    for (const micro of d.micros.filter((mi) => mi.macroId === macro.id)) {
-      siguiente = updMicro(micro.id, { fecha: siguienteHabil(addDays(micro.fecha, dias), feriadosSet(d)) }, nota)(siguiente);
-    }
+    const suyas = d.micros.filter((mi) => mi.macroId === macro.id).map((mi) => ({ ...mi, fecha: siguienteHabil(addDays(mi.fecha, dias), feriados) }));
+    const inicio = addDays(macro.inicio, dias);
+    const dentro = suyas.filter((mi) => rangoMicro(d.micros.find((x) => x.id === mi.id)).fin <= macro.fin).map((mi) => rangoMicro(mi).fin);
+    const fin = [addDays(macro.fin, dias), ...dentro].sort().at(-1);
+    if (macro.fin <= etapa.fin && fin > ultimo) ultimo = fin;
+    siguiente = updMacro(macro.id, { inicio, fin }, nota)(siguiente);
+    for (const micro of suyas) siguiente = updMicro(micro.id, { fecha: micro.fecha }, nota)(siguiente);
   }
-  return siguiente;
+  return updSub(proyectoId, 'etapas', etapaId, { inicio: addDays(etapa.inicio, dias), fin: ultimo })(siguiente);
 };
 
 // ---------- vínculos (lo que va después de qué) ----------
@@ -234,15 +240,23 @@ export function vinculoEnConflicto(d, origen, destino) {
   return inicioDeActividad(destino.kind, b) <= finDeActividad(origen.kind, a);
 }
 
-// Mueve el destino al día hábil siguiente al fin del origen, con su duración.
+// Mueve el destino al día hábil siguiente al fin del origen, con su duración en
+// días hábiles. Una macro lleva sus micros abiertas, cada una en su mismo lugar.
 export const moverAContinuacion = ({ origen, destino }) => (d) => {
   const a = actividadDe(d, origen);
   const b = actividadDe(d, destino);
   if (!a || !b) return d;
-  const inicio = siguienteHabil(addDays(finDeActividad(origen.kind, a), 1), feriadosSet(d));
+  const feriados = feriadosSet(d);
+  const inicio = siguienteHabil(addDays(finDeActividad(origen.kind, a), 1), feriados);
   if (destino.kind === 'macro') {
-    const fin = addDays(b.fin, diffDays(b.inicio, inicio));
-    const movida = updMacro(b.id, { inicio, fin })(d);
+    const fin = finHabil(inicio, diasHabiles(b.inicio, b.fin, feriados), feriados);
+    let movida = updMacro(b.id, { inicio, fin })(d);
+    if (movida === d) return d;
+    for (const micro of d.micros.filter((mi) => mi.macroId === b.id && mi.fecha && mi.estado !== 'hecha')) {
+      const fecha = finHabil(inicio, diasHabiles(b.inicio, micro.fecha, feriados), feriados);
+      movida = updMicro(micro.id, { fecha }, { motivo: `Se movió la macro "${b.nombre}"` })(movida);
+      movida = extenderMacro(b.id, fecha, finHabil(fecha, micro.dias ?? 1, null))(movida);
+    }
     return b.etapaId ? extenderFase(b.proyectoId, b.etapaId, inicio, fin)(movida) : movida;
   }
   const movida = updMicro(b.id, { fecha: inicio })(d);

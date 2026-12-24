@@ -39,3 +39,5 @@
 @media (prefers-reduced-motion: reduce) {
   .hoja-detalle { animation: none; transition: none; }
 }
+/* Avisos que ya estaban cuando se abrió la hoja (lib/avisos-encima.js). */
+[data-toast-id][data-detras] { display: none; }

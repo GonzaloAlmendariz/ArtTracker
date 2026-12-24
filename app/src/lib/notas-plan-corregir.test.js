@@ -170,3 +170,25 @@ test('un pendiente que alguien movió después no se vuelve a mover al corregir 
   const dos = aplica(una, corrige(una, 'Bruno envía el avance del informe para el 7 de enero'));
   assert.equal(dos.micros.find((m) => m.id === id).fecha, '2027-01-07');
 });
+
+test('eliminar una nota no deja sin empezar lo que ya estaba en curso', () => {
+  const m = campo(DEMO);
+  const data = { ...DEMO, macros: DEMO.macros.map((x) => (x.id === m.id ? { ...x, estado: 'en_curso' } : x)) };
+  const con = guarda(data, 'Empezó el trabajo de campo');
+  assert.equal(campo(planAlEliminar(con, con.bitacora.at(-1)).deshacer(con)).estado, 'en_curso');
+  // Terminarla y arrepentirse también la deja en curso.
+  const lista = guarda(data, 'Terminó el trabajo de campo');
+  const nota = lista.bitacora.at(-1);
+  if (campo(lista).estado === 'hecha') {
+    assert.equal(campo(datosAntesDeNota(lista, nota).datos).estado, 'en_curso');
+    assert.equal(campo(planAlEliminar(lista, nota).deshacer(lista)).estado, 'en_curso');
+  } else assert.fail('la nota no terminó la actividad');
+});
+
+test('una nota que ya estaba por atender se puede corregir y sumar otro pendiente sin fecha', () => {
+  const una = guarda(DEMO, 'Bruno debe enviar el listado de colegios');
+  assert.equal(una.bitacora.at(-1).seguimientoEstado, 'requiere_accion');
+  const dos = aplica(una, corrige(una, 'Bruno debe enviar el listado de colegios. Carla debe pedir los permisos'));
+  assert.equal(dos.bitacora.at(-1).seguimientoEstado, 'requiere_accion');
+  assert.equal(dos.bitacora.at(-1).plan.length, 2);
+});

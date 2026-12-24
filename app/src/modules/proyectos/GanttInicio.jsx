@@ -2,7 +2,7 @@
 // (una plantilla con sus fechas ya calculadas, solo las fases o en blanco) y
 // se ve el resultado antes de crearlo. Después se sigue en el modo Construir.
 import { useMemo, useState } from 'react';
-import { diffDays, fmtCorto, fmtLargo } from '../../lib/domain.js';
+import { contar, diffDays, fmtCorto, fmtLargo } from '../../lib/domain.js';
 import { DIAS_FASE_SUGERIDOS, PLANTILLAS_CRONOGRAMA, finHabil, planDePlantilla, siguienteHabil } from '../../lib/constructor-cronograma.js';
 import { Switch } from '@astryxdesign/core/Switch';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -82,11 +82,11 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
           )}
           {plan && (
             <ol className="gantt-inicio-fases" style={{ '--p-color': colorPintado(proyecto.color) }}>
-              {plan.fases.map((fase) => {
+              {plan.fases.map((fase, n) => {
                 const desde = diffDays(plan.inicio, fase.inicio);
                 const largo = diffDays(fase.inicio, fase.fin) + 1;
                 return (
-                  <li key={fase.nombre}>
+                  <li key={`${n}-${fase.nombre}`}>
                     <span className="gantt-inicio-fase-nombre">
                       <strong>{fase.nombre}</strong>
                       <small className="tnum">{fmtCorto(fase.inicio)} al {fmtCorto(fase.fin)}{fase.macros.length ? `, ${fase.macros.length} ${fase.macros.length === 1 ? 'macro' : 'macros'}` : ''}</small>
@@ -106,7 +106,7 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
               {holgura !== null && (holgura === 0 ? ', el mismo día de la fecha final.'
                 : holgura > 0 ? `, ${holgura} ${holgura === 1 ? 'día' : 'días'} antes de la fecha final.`
                   : `, ${-holgura} ${holgura === -1 ? 'día' : 'días'} después de la fecha final (${fmtCorto(deadline)}).`)}
-              {plan.macros > 0 && <span className="tnum"> {plan.macros} macros{plan.entregables ? ` y ${plan.entregables} entregables` : ''}, ya unidas en orden.</span>}
+              {plan.macros > 0 && <span className="tnum"> {contar(plan.macros, 'macro', 'macros')}{plan.entregables ? ` y ${contar(plan.entregables, 'entregable', 'entregables')}` : ''}{plan.macros > 1 ? ', ya unidas en orden' : ''}.</span>}
             </p>
           )}
         </section>

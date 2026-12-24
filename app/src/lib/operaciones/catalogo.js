@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, ETAPAS_ESTUDIO, fechasDeEvento, feriadosSet, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -213,7 +213,7 @@ const definiciones = [
       notas.forEach((n) => proyecto(d, n.proyectoId));
       return mut.addEntradasReunion({ fecha: fecha ?? ctx.hoy, autorId: yo(d, ctx), notas, titulo: titulo ?? '', fuente: fuente ?? '' });
     },
-    resumen: (a) => `${a.titulo ? `Reunión "${a.titulo}"` : 'Reunión de estatus'} con ${a.notas.length} nota(s)`,
+    resumen: (a) => `${a.titulo ? `Reunión "${a.titulo}"` : 'Reunión de estatus'} con ${a.notas.length} ${a.notas.length === 1 ? 'nota' : 'notas'}`,
   },
   {
     nombre: 'acuerdo.seguimiento',
@@ -477,7 +477,7 @@ const definiciones = [
       if (actual.predecesoraClave === clave) falla('La actividad ya depende de esa', 'sin_efecto');
       const finPrevia = a.predecesoraTipo === 'micro' ? rangoMicro(previa).fin : previa.fin;
       const inicioActual = a.tipo === 'micro' ? actual.fecha : actual.inicio;
-      if (finPrevia > inicioActual) falla(`"${nombreDe(previa)}" termina el ${finPrevia}, después de que empiece "${nombreDe(actual)}" (${inicioActual})`, 'conflicto');
+      if (finPrevia > inicioActual) falla(`"${nombreDe(previa)}" termina el ${fmtCorto(finPrevia)}, después de que empiece "${nombreDe(actual)}" (${fmtCorto(inicioActual)})`, 'conflicto');
       const porClave = new Map([
         ...(d.macros ?? []).map((m) => [`macro:${m.id}`, m.predecesoraClave ?? null]),
         ...(d.micros ?? []).map((m) => [`micro:${m.id}`, m.predecesoraClave ?? null]),
@@ -525,7 +525,7 @@ const definiciones = [
       }
       return mut.cambiarEstadoActividadAbierta({ kind: a.tipo, id: a.id, estado: a.estado });
     },
-    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" → ${a.estado}`,
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" pasa a "${ESTADO_LABEL[a.estado] ?? a.estado}"`,
   },
   {
     nombre: 'actividad.marcar_hecha',
@@ -546,8 +546,11 @@ const definiciones = [
       const bloqueo = bloqueoFinalizacionActividad(d, a.tipo, a.id);
       if (bloqueo.bloqueada) falla(`No se puede cerrar: ${bloqueo.pendientes.map((e) => `"${e.nombre}"`).join(', ')} sigue sin entregar`, 'conflicto');
       const sinAprobacion = exigirAprobacionOConfirmar(d, a.tipo, actual, a.confirmarSinAprobacion);
+      // Quien la tenía y ya no está en el equipo no impide cerrarla.
+      const activos = new Set((d.responsables ?? []).filter((r) => r.estado !== 'retirado').map((r) => r.id));
+      const suyos = (actual.responsableIds ?? []).filter((id) => activos.has(id));
       const quienes = a.ejecutor === 'cliente' ? [] : personasValidas(d, a.responsableIds?.length ? a.responsableIds
-        : (actual.responsableIds?.length ? actual.responsableIds : [yo(d, ctx)].filter(Boolean)));
+        : suyos.length ? suyos : [yo(d, ctx)].filter(Boolean));
       if (a.ejecutor === 'pulso' && !quienes.length) falla('Indica quién la hizo (responsableIds)');
       const hecha = mut.confirmarActividadRealizada({ kind: a.tipo, id: a.id, ejecutor: a.ejecutor, responsableIds: quienes, confirmadoEn: ctx.ahora });
       if (!sinAprobacion) return hecha;
@@ -637,7 +640,7 @@ const definiciones = [
       if (fin >= ctx.hoy) falla('La actividad todavía no vence', 'conflicto');
       return mut.decirCuantoFalta({ kind: a.tipo, id: a.id, dias: a.dias, hoy: ctx.hoy });
     },
-    resumen: (a, d) => `Faltan ${a.dias} días de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
+    resumen: (a, d) => `${a.dias === 1 ? 'Falta 1 día' : `Faltan ${a.dias} días`} de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'actividad.dejar_abierta',
@@ -758,14 +761,14 @@ const definiciones = [
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
-      if (e.estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
+      if (e.estado === a.estado) falla(`Ya está en "${ESTADO_ENTREGABLE_LABEL[a.estado] ?? a.estado}"`, 'conflicto');
       const falta = a.estado === 'entregado' ? faltaParaEnviar(d, a.proyectoId, e) : [];
       if (falta.length) falla(`${textoFaltaParaEnviar(falta)} de "${e.nombre}"`, 'conflicto');
       // Si deja de estar entregado, la conformidad del cliente ya no vale.
       const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
-    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" → ${a.estado}`,
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" pasa a "${ESTADO_ENTREGABLE_LABEL[a.estado] ?? a.estado}"`,
   },
   {
     nombre: 'entregable.marcar_al_cliente',
@@ -791,7 +794,7 @@ const definiciones = [
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.noAplica) falla('El entregable ya no aplica', 'conflicto');
       if (e.estado !== 'entregado') falla('Primero márcalo como entregado: la conformidad llega después de la entrega', 'conflicto');
-      if (e.conformidad?.en) falla(`Ya tiene conformidad del ${e.conformidad.en}`, 'conflicto');
+      if (e.conformidad?.en) falla(`Ya tiene conformidad del ${fmtCorto(e.conformidad.en)}`, 'conflicto');
       const nota = a.nota?.trim();
       return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: { en: a.fecha ?? ctx.hoy, ...(nota ? { nota } : {}) } });
     },
@@ -831,14 +834,14 @@ const definiciones = [
     esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, motivo: MOTIVO, enlace: ENLACE }, ['proyectoId', 'entregableId', 'fecha']),
     construir: (a, d) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
-      if (e.fecha === a.fecha) falla('El entregable ya tiene esa fecha', 'conflicto');
+      if (e.fecha === a.fecha && !e.porDefinir) falla('El entregable ya tiene esa fecha', 'conflicto');
       // El enlace viaja con el motivo; sin motivo, con el mismo texto que pone
       // la actividad por omisión, para que no se pierda.
       const base = a.motivo?.trim() || (a.enlace ? `Fecha del entregable "${e.nombre}"` : '');
       const motivo = base && a.enlace ? `${base}\n${a.enlace.trim()}` : base;
       return e.macroId || e.microId
         ? mut.moverFinDeActividadDeEntregable(a.proyectoId, a.entregableId, a.fecha, motivo)
-        : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha }, notaDeCambio(a));
+        : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha, ...(e.porDefinir ? { porDefinir: false } : {}) }, notaDeCambio(a));
     },
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
   },
@@ -917,7 +920,7 @@ const definiciones = [
       entregable(d, a.proyectoId, a.entregableId);
       return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, mensaje: a.mensaje ?? '', observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
-    resumen: (a, d) => `Devolver "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" con ${a.observaciones.length} observación(es)`,
+    resumen: (a, d) => `Devolver "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" con ${a.observaciones.length} ${a.observaciones.length === 1 ? 'observación' : 'observaciones'}`,
   },
 
   // Pasos marcables y pasos que esperan una aprobación (tanda 4)
@@ -1035,7 +1038,7 @@ const definiciones = [
       const p = proyecto(d, a.proyectoId);
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (!llevaAprobacionFinal(p, e)) falla('Este entregable no lleva aprobación final', 'conflicto');
-      if (e.aprobacionFinal?.en) falla(`Ya tiene aprobación final del ${e.aprobacionFinal.en}`, 'conflicto');
+      if (e.aprobacionFinal?.en) falla(`Ya tiene aprobación final del ${fmtCorto(e.aprobacionFinal.en)}`, 'conflicto');
       const config = configAprobacion(p);
       return mut.registrarAprobacionFinal(a.proyectoId, e.id, {
         en: a.fecha ?? ctx.hoy,
@@ -1606,7 +1609,7 @@ const definiciones = [
         id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
         resumen: `${quien} pide mover ${pieza.correccion ? 'la corrección de ' : ''}"${pieza.nombre}" al ${a.fecha}${motivo ? `: ${motivo}` : ''}`,
         proyectoId: pieza.proyectoId,
-        operaciones: [operacionDelPedido({ ...pieza, fecha: a.fecha, motivo: motivo || `Más plazo para ${quien}`.slice(0, 200) })],
+        operaciones: [operacionDelPedido({ ...pieza, fecha: a.fecha, feriados: feriadosSet(d), motivo: motivo || `Más plazo para ${quien}`.slice(0, 200) })],
         plazo: { tipo: pieza.tipo, id: pieza.id, proyectoId: pieza.proyectoId, fecha: a.fecha, antes: pieza.antes, ...(pieza.correccion ? { correccion: true } : {}) },
         evidencia: {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
         ...(autorId ? { autorId } : {}),

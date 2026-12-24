@@ -20,6 +20,13 @@ test('una reunión con su día y su hora se ofrece para agendar', () => {
   assert.deepEqual(ofrecer('reunión con Bruno el lunes a las 10').map((x) => [x.clase, x.titulo, x.detalle]), [['reunion', 'Reunión con Bruno', 'lun 28 dic, de 10:00 a 11:00']]);
 });
 
+test('una reunión con su hora de fin, y en víspera de feriado', () => {
+  const lee = (q, hoy = HOY) => { const r = reunionDicha(q, { data, taller: crearTaller(data, { hoy: deIso(hoy) }) }); return [r.titulo, r.fecha, r.horaInicio, r.horaFin]; };
+  assert.deepEqual(lee('reunión el lunes de 9 a 11'), ['Reunión', '2026-12-28', '09:00', '11:00']);
+  assert.deepEqual(lee('reunión con Bruno mañana de 3 a 4:30 pm'), ['Reunión con Bruno', '2026-12-24', '15:00', '16:30']);
+  assert.deepEqual(lee('reunión mañana 3pm', '2026-12-24'), ['Reunión', '2026-12-25', '15:00', '16:00']);
+});
+
 test('sin día ni hora es una búsqueda', () => {
   for (const q of ['reunión', 'reunión de estatus', 'reuniones', 'supervisión', 'informe sat', 'procesamiento de datos']) assert.deepEqual(ofrecer(q), [], q);
 });

@@ -44,6 +44,8 @@ export const ETIQUETA_TIPO = Object.fromEntries([
 // («10:30») puede ser una hora dicha, y solo se quita al inicio o entre
 // corchetes.
 const MARCA_DE_TIEMPO = /[[(]\s*\d{1,2}:\d{2}(?::\d{2})?\s*[\])]|\b\d{1,2}:\d{2}:\d{2}\b|^\s*\d{1,2}:\d{2}\b\s*[-–—]?/g;
+// "Presupuesto: bajar 10 %" dice de qué se trata, no quién habla.
+const TEMA_DE_LINEA = /^(?:(?:el|la|los|las)\s+)?(?:agenda|analisis|base|bases|campo|capacitacion|codificacion|contratos?|cronograma|cuestionarios?|encuestas|entrevistas|entregables?|equipo|fechas?|ficha|grupos focales|guias?|informes?|instrumentos?|logistica|manual|materiales|metodologia|muestra|pagos?|piloto|plan|presentacion|presupuesto|procesamiento|propuesta|reclutamiento|reporte|supervision|trabajo de campo|transcripciones|viajes?|viaticos)(?:\s+(?:de|del|final|preliminar|cualitativ[oa]s?|cuantitativ[oa]s?)\b.*)?$/;
 const HABLANTE_GENERICO = /^(?:hablante|speaker|participante|interlocutor|persona|voz|orador(?:a)?)\s*[a-z0-9]{0,3}$/;
 
 // Encabezados que anuncian el tipo de lo que sigue («Acuerdos:», «Próximos
@@ -147,6 +149,19 @@ function diaConNumero(fecha, indice, numero) {
 let patronesFecha = null;
 const patronesFechaDe = () => (patronesFecha ??= [
   {
+    // «2027-01-15» y «15-01-2027», como las escriben los resúmenes. Tras «:» es
+    // el valor de una pieza, no algo dicho.
+    patron: /(?<![\w:/-])(?:(\d{4})[-/](\d{2})[-/](\d{2})|(\d{1,2})[-.](\d{1,2})[-.](\d{4}))(?![\w/-])/g,
+    resolver: (m, fecha) => (m[1] ? conAnio(fecha, Number(m[2]), Number(m[3]), m[1]) : conAnio(fecha, Number(m[5]), Number(m[4]), m[6])),
+    modo: 'reemplazar',
+  },
+  {
+    // «El primero de marzo», «1ro de enero», «1.º de enero».
+    patron: new RegExp(String.raw`(?<![\p{L}\d])(?:primero|1(?:ro|ero|\.?[º°]))\s+de\s+(${MES_PATRON})\.?(?:,?\s+(?:(?:de|del)\s+)?(\d{4}))?(?![\p{L}\d])`, 'gu'),
+    resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[1]), 1, m[2]),
+    modo: 'reemplazar',
+  },
+  {
     patron: new RegExp(String.raw`\b(\d{1,2})\s+de\s+(${MES_PATRON})\.?(?:,?\s+(?:(?:de|del)\s+)?(\d{4}))?\b`, 'g'),
     resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
     modo: 'reemplazar',
@@ -234,9 +249,9 @@ const patronesFechaDe = () => (patronesFecha ??= [
   {
     // Lo que ya pasó: «ayer», «el martes pasado». Sin esto «el martes
     // pasado» se leía como el martes que viene.
-    patron: new RegExp(String.raw`\b(?:(${DIAS_SEMANA.join('|')})\s+pasado|ayer)\b`, 'g'),
+    patron: new RegExp(String.raw`\b(?:(${DIAS_SEMANA.join('|')})\s+pasado|(anteayer|antes\s+de\s+ayer|antier)|ayer)\b`, 'g'),
     resolver: (m, fecha) => {
-      if (!m[1]) return addDays(fecha, -1);
+      if (!m[1]) return addDays(fecha, m[2] ? -2 : -1);
       const indice = DIAS_SEMANA.indexOf(m[1]);
       return addDays(fecha, -(((diaDeSemana(fecha) - indice + 7) % 7) || 7));
     },
@@ -274,8 +289,8 @@ const patronesFechaDe = () => (patronesFecha ??= [
     modo: 'reemplazar',
   },
   {
-    // «Mañana», pero no «en la mañana» ni «por la mañana», que son una hora.
-    patron: /(?<!\bla\s)\bmanana\b/g,
+    // «Mañana», pero no «en la mañana» ni «esta mañana», que son una hora.
+    patron: /(?<!\b(?:la|esta)\s)\bmanana\b/g,
     resolver: (_m, fecha) => addDays(fecha, 1),
     modo: 'anotar',
     contada: true,
@@ -845,6 +860,8 @@ function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {
         // «Ayuda Monetaria: terminar…»: el proyecto, no alguien que habla.
         hablante = null;
         linea = `En ${conHablante[1].trim()}, ${resto}`;
+      } else if (resto && TEMA_DE_LINEA.test(quien)) {
+        hablante = null;
       } else if (resto && /^\p{Lu}/u.test(conHablante[1].trim()) && quien.split(/\s+/).length <= 3) {
         // Alguien de fuera del equipo («Cliente:», «Juan (MINSA):»).
         hablante = null;
@@ -852,7 +869,10 @@ function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {
       }
       if (!linea) continue;
     }
-    linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
+    linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)](?!\d))\s*)+(?=\S)/u, '');
+    // Una casilla marcada ya se hizo: no vuelve como pendiente.
+    const hecha = /^\[[xX]\]\s/.test(linea);
+    linea = linea.replace(/^\[[ xX]\]\s+/, '');
     // Un título suelto de proyecto («Acredita Institucional») cierra la
     // sección sin proyecto.
     if (seccionSinProyecto && linea.split(/\s+/).length <= 5 && !/[.;:!?]$/.test(linea) && esProyecto(linea, proyectos)) seccionSinProyecto = null;
@@ -883,7 +903,7 @@ function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {
         salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: true, tema, fila });
         continue;
       }
-      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema, fila });
+      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema, fila, hecha });
     }
   }
   return salida;
@@ -925,13 +945,35 @@ function partir(linea) {
 // pistas y se retiran, para que lo demás lo reconozca el mismo lector de
 // transcripciones: «/revisar instrumento @Kamila $viernes» se lee como un
 // pendiente de Kamila para el viernes. Solo cambian las líneas con marcas.
-const MARCA_SIMPLE = /(^|[\s(«"])[@$#](?=[\p{L}\d])/gu;
+// «$500» y «$1,200» son montos, no fechas.
+const MARCA_SIMPLE = /(^|[\s(«"])(?!\$(?:\d{3}|\d{1,2}[.,]\d))[@$#](?=[\p{L}\d])/gu;
 const MARCA_BARRA = /(^|[\s(«"])\/(\p{L}+)/gu;
 const ACCION_POR_PALABRA = new Map(ACCIONES_EN_LINEA.map((accion) => [accion.valor, accion.valor]));
 const TIPO_POR_PALABRA = new Map(TIPOS_DE_LINEA.flatMap((tipo) => [
   [normalizar(tipo.tipo), tipo],
   [normalizar(tipo.etiqueta), tipo],
 ]));
+
+// Los resúmenes traen los acuerdos en una tabla («| Responsable | Tarea | Fecha |»).
+// Cada fila se lee como una línea con la tarea primero; el encabezado no es una.
+const CELDA_TAREA = /^(?:tareas?|accion(?:es)?|actividad(?:es)?|compromisos?|pendientes?|acuerdos?|que|descripcion)\b/;
+function filasDeTabla(texto = '') {
+  const lineas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const esFila = (linea) => /^\s*\|.*\|\s*$/.test(linea ?? '');
+  const esRaya = (linea) => esFila(linea) && /^[\s|:-]+$/.test(linea) && linea.includes('-');
+  const celdas = (linea) => linea.trim().slice(1, -1).split('|').map((celda) => celda.trim());
+  let encabezado = null;
+  return lineas.map((linea, i) => {
+    if (!esFila(linea)) { encabezado = null; return linea; }
+    if (esRaya(linea)) return '';
+    if (esRaya(lineas[i + 1])) { encabezado = celdas(linea).map((celda) => normalizar(celda).replace(/[*_]/g, '').trim()); return ''; }
+    const valores = celdas(linea);
+    const tarea = encabezado?.findIndex((celda) => CELDA_TAREA.test(celda)) ?? -1;
+    if (tarea < 0 || !valores[tarea]) return valores.filter(Boolean).join(', ');
+    const nombre = encabezado[tarea].startsWith('acuerdo') ? 'Acuerdo' : 'Pendiente';
+    return `${nombre}: ${[valores[tarea].replace(/[.;]+$/, ''), ...valores.filter((celda, j) => j !== tarea && celda && !/^(?:[-–—#]|\d{1,3})$/.test(celda))].join(', ')}`;
+  }).join('\n');
+}
 
 export function leerMarcasDeResumen(texto = '') {
   return String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map((linea) => {
@@ -1001,7 +1043,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
   // La fila del texto de donde salió la línea anterior: en el reporte, lo que
   // sigue en la misma viñeta sin decir nada nuevo la detalla (U10).
   let filaAnterior = null;
-  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas, proyectos, { reporte })) {
+  for (const oracion of oraciones(leerMarcasDeResumen(filasDeTabla(texto)), personas, proyectos, { reporte })) {
     const anterior = candidataAnterior;
     const filaDeAnterior = filaAnterior;
     candidataAnterior = null;
@@ -1126,8 +1168,8 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     }
     // Lo que se espera de alguien de fuera («Esperar la respuesta de Lucía»)
     // es un compromiso en espera: va a la lista de Esperas con de quién.
-    const espera = oracion.explicito ? null : esperaEnTexto(original, { equipo: nombresEquipo });
-    if (espera) { tipo = 'pendiente'; fuerte = true; }
+    const espera = oracion.explicito || oracion.hecha ? null : esperaEnTexto(original, { equipo: nombresEquipo });
+    if (espera || oracion.hecha) { tipo = 'pendiente'; fuerte = true; }
     // En el reporte del día cada línea la escribió el dueño y cuenta: lo que
     // no dice otra cosa («Preguntarle a Jorge…», «Elaboración de material…»)
     // es algo por hacer (U5 del loop del reporte del día).
@@ -1221,7 +1263,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
       if (!personas.some(([clave]) => clave === normalizar(primera))) cuerpo = cuerpo[0].toLocaleLowerCase('es') + cuerpo.slice(1);
     }
     if (tipo === 'pendiente') cuerpo = cuerpo[0].toLocaleUpperCase('es') + cuerpo.slice(1);
-    const linea = `${PREFIJO_TIPO[tipo]}${cuerpo}`.slice(0, 600);
+    const linea = `${oracion.hecha ? '- [x] ' : PREFIJO_TIPO[tipo]}${cuerpo}`.slice(0, 600);
     if (vistas.has(normalizar(linea))) continue;
     vistas.add(normalizar(linea));
 
@@ -1267,7 +1309,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
       }
     }
     let confianza = fuerte && !diaQueNoCalza && !numeroQueNoCalza ? 'alta' : 'media';
-    if (tipo === 'pendiente' && (!(personaIds.length || /responsable:equipo/.test(cuerpo)) || !(fechasIso.length || fechas.some((f) => f.clase === 'plazo')))) {
+    if (tipo === 'pendiente' && !oracion.hecha && (!(personaIds.length || /responsable:equipo/.test(cuerpo)) || !(fechasIso.length || fechas.some((f) => f.clase === 'plazo')))) {
       confianza = 'media';
       if (!personaIds.length && !/responsable:equipo/.test(cuerpo)) motivos.push('Falta quién');
       if (!fechas.length) motivos.push('Falta cuándo');

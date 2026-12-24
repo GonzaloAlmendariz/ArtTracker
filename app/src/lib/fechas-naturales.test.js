@@ -134,3 +134,8 @@ test('sin año es el día más cercano: en enero, un día de diciembre es el que
   assert.deepEqual(valores('31 feb', '2027-01-04'), []);
   assert.deepEqual(fechasDeTexto('se entregó el 28 de diciembre', '2027-01-04').map((f) => f.valor), ['2026-12-28']);
 });
+
+test('con el año delante, el día y el mes no se cambian de lugar', () => {
+  assert.equal(sugerenciasDeFecha('2027/01/05', '2026-12-24')[0].valor, '2027-01-05');
+  assert.equal(fechaCompleta('2027-01-05', '2026-12-24')?.valor, '2027-01-05');
+});

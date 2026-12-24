@@ -11,7 +11,7 @@
 //     llevan la misma marca y conservan su estado: nunca se dan por
 //     entregados.
 // Funciones puras sobre los datos; los cambios usan los mutadores de siempre.
-import { addDays, bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
+import { addDays, bloqueoFinalizacionActividad, contar, rangoMicro } from '../domain.js';
 import { esperaActiva } from '../esperas.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
 import * as mut from '../mutators.js';
@@ -95,7 +95,7 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
     if (vistos.has(clave)) { problemas.push(`"${nombre}" aparece dos veces`); continue; }
     vistos.add(clave);
     if (!a) { problemas.push(`No existe la ${item.tipo} ${item.id}`); continue; }
-    if (!proyectoOperativo(d, a.proyectoId)) { problemas.push(`"${nombre}": su proyecto está cerrado`); continue; }
+    if (!proyectoOperativo(lista(d.proyectos).find((p) => p.id === a.proyectoId))) { problemas.push(`"${nombre}": su proyecto está cerrado`); continue; }
     if (a.estado === 'hecha') { problemas.push(`"${nombre}" ya está cerrada`); continue; }
     const motivo = item.motivo?.trim() || null;
 
@@ -113,9 +113,9 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
         : [];
       for (const m of arrastradas) pasos.push(mut.updMicro(m.id, corrida('micro', m, dias), nota));
       const finNuevo = item.tipo === 'micro' ? rangoMicro({ ...a, ...nuevas }).fin : nuevas.fin;
-      lineas.push(`Mover "${nombre}" ${dias > 0 ? `${dias} días más tarde` : `${-dias} días antes`} (termina el ${finNuevo})`
+      lineas.push(`Mover "${nombre}" ${contar(Math.abs(dias), 'día', 'días')} ${dias > 0 ? 'más tarde' : 'antes'} (termina el ${finNuevo})`
         + `${arrastradas.length ? `, con ${arrastradas.length === 1 ? 'su micro abierta' : `sus ${arrastradas.length} micros abiertas`}` : ''}`
-        + `${finNuevo < hoy ? '; sigue vencida' : ''}${motivo ? ` (${motivo})` : ''}`);
+        + `${finNuevo < hoy ? ', sigue vencida' : ''}${motivo ? ` (${motivo})` : ''}`);
       continue;
     }
 

@@ -33,7 +33,9 @@ export function puntosLimpios(puntos) {
 
 // Lo que la reunión puede tratar dentro de un proyecto: sus entregables aún no
 // entregados y sus compromisos abiertos.
-export function vinculosDeProyecto(data, proyectoId) {
+// `guardado`: el vínculo que ya tiene la reunión. Sigue entre las opciones aunque
+// se haya cerrado; si no, guardar otro cambio de la reunión lo quitaría.
+export function vinculosDeProyecto(data, proyectoId, guardado = null) {
   if (!proyectoId) return [];
   const proyecto = lista(data?.proyectos).find((item) => item.id === proyectoId);
   const entregables = lista(proyecto?.entregables)
@@ -56,8 +58,23 @@ export function vinculosDeProyecto(data, proyectoId) {
       label: compromiso.titulo,
       detalle: compromiso.fecha ? `Compromiso para el ${fmtCorto(compromiso.fecha)}` : 'Compromiso sin fecha',
     }));
-  return [...entregables, ...compromisos];
+  const opciones = [...entregables, ...compromisos];
+  if (!guardado || opciones.some((opcion) => esVinculo(opcion, guardado))) return opciones;
+  const nombre = guardado.clase === 'entregable' ? lista(proyecto?.entregables).find((item) => item.id === guardado.entregableId)?.nombre : null;
+  return [...opciones, {
+    value: `guardado:${guardado.entregableId ?? `${guardado.entradaId}:${guardado.indice}`}`,
+    clase: guardado.clase,
+    id: guardado.entregableId ?? null,
+    ...(guardado.clase === 'compromiso' ? { entradaId: guardado.entradaId, indice: guardado.indice } : {}),
+    label: nombre || guardado.etiqueta || 'Vínculo guardado',
+    detalle: 'Ya no está pendiente',
+  }];
 }
+
+// ¿Esta opción es el vínculo guardado en la reunión?
+export const esVinculo = (opcion, guardado) => opcion.clase === guardado?.clase && (guardado.clase === 'entregable'
+  ? opcion.id === guardado.entregableId
+  : opcion.entradaId === guardado.entradaId && opcion.indice === guardado.indice);
 
 // El vínculo guardado en el evento: lo mínimo para volver a encontrarlo y su
 // nombre de ese momento, por si luego cambia o se cumple.

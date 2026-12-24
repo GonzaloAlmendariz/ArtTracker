@@ -82,8 +82,9 @@ export function calcularConflictosParaEvento(data, evento) {
 
 // La primera hora del mismo día en que todos están libres, con la misma
 // duración: de media en media hora desde el cruce hasta el fin de la jornada, y
-// si no hay, antes. null si el día está lleno.
-export function primeraHoraLibre(data, evento, { desde = 8 * 60, hasta = 18 * 60 } = {}) {
+// si no hay, antes. null si el día está lleno. `ahora` ("HH:MM"), si el evento
+// es de hoy: una hora que ya pasó no sirve.
+export function primeraHoraLibre(data, evento, { desde = 8 * 60, hasta = 18 * 60, ahora = null } = {}) {
   const inicio = minutos(evento?.horaInicio);
   if (inicio == null) return null;
   const fin = minutos(evento.horaFin);
@@ -91,7 +92,7 @@ export function primeraHoraLibre(data, evento, { desde = 8 * 60, hasta = 18 * 60
   const hora = (total) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   const candidatas = [];
   for (let m = Math.ceil((inicio + 1) / 30) * 30; m + dura <= hasta; m += 30) candidatas.push(m);
-  for (let m = Math.floor((inicio - 1) / 30) * 30; m >= desde; m -= 30) candidatas.push(m);
+  for (let m = Math.floor((inicio - 1) / 30) * 30; m >= Math.max(desde, minutos(ahora) ?? 0); m -= 30) candidatas.push(m);
   for (const m of candidatas) {
     const franja = { horaInicio: hora(m), horaFin: hora(m + dura) };
     if (!calcularConflictosParaEvento(data, { ...evento, ...franja }).length) return franja;

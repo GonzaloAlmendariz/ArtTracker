@@ -1314,3 +1314,38 @@ test('eliminar una macro con sus micros conserva los entregables', () => {
   assert.deepEqual([todo.macros.length, todo.micros.map((x) => x.id)], [0, ['otra']]);
   assert.deepEqual(todo.proyectos[0].entregables.map((e) => [e.id, e.macroId ?? null, e.microId ?? null]), [['e1', null, null], ['e2', null, null]]);
 });
+
+test('un entregable cuya actividad ya no existe se puede cambiar y queda suelto', () => {
+  const datos = {
+    proyectos: [{ id: 'p-1', nombre: 'P', etapas: [], entregables: [{ id: 'e-1', nombre: 'Informe', fecha: '2026-12-20', estado: 'pendiente', macroId: 'm-ya-no' }] }],
+    macros: [], micros: [], responsables: [],
+  };
+  const [entregable] = updSub('p-1', 'entregables', 'e-1', { nombre: 'Informe final' })(datos).proyectos[0].entregables;
+  assert.equal(entregable.nombre, 'Informe final');
+  assert.equal(entregable.macroId, null);
+  assert.equal(entregable.fecha, '2026-12-20');
+  // Atarlo a una actividad que no existe sigue sin aceptarse.
+  assert.strictEqual(updSub('p-1', 'entregables', 'e-1', { macroId: 'm-otra' })(datos), datos);
+});
+
+test('dos oportunidades ganadas el mismo año se convierten en dos proyectos', () => {
+  const nueva = (id) => addOportunidad({ id, nombre: `Estudio ${id}`, cliente: 'Cliente', estado: 'ganada', fechaIdentificada: '2026-01-05', fechaEntregaEstimada: '2026-06-30' });
+  const datos = nueva('op-2')(nueva('op-1')({ proyectos: [], oportunidades: [] }));
+  const fin = convertirOportunidadEnProyecto('op-2', 'p-2')(convertirOportunidadEnProyecto('op-1', 'p-1')(datos));
+  const [uno, dos] = fin.proyectos.map((p) => p.codigo);
+  assert.equal(fin.proyectos.length, 2);
+  assert.equal(dos, `${uno}-2`);
+});
+
+test('mover la fecha de un entregable no deja su micro empezando en fin de semana o feriado', async () => {
+  const { moverFinDeActividadDeEntregable } = await import('./mutators.js');
+  const { rangoMicro } = await import('./domain.js');
+  const d = {
+    ...migrarDatos({ proyectos: [{ id: 'p', nombre: 'P', estado: 'ejecucion', etapas: [], entregables: [{ id: 'e', nombre: 'Base', microId: 'mi', fecha: '2026-12-17' }] }], macros: [], micros: [], responsables: [] }),
+    micros: [{ id: 'mi', proyectoId: 'p', nombre: 'Base', fecha: '2026-12-15', dias: 3, estado: 'pendiente' }],
+  };
+  const a = moverFinDeActividadDeEntregable('p', 'e', '2026-12-21')(d);
+  assert.deepEqual([a.micros[0].fecha, rangoMicro(a.micros[0]).fin, a.proyectos[0].entregables[0].fecha], ['2026-12-17', '2026-12-21', '2026-12-21']);
+  const b = moverFinDeActividadDeEntregable('p', 'e', '2026-12-28')(d);
+  assert.deepEqual([b.micros[0].fecha, rangoMicro(b.micros[0]).fin], ['2026-12-23', '2026-12-28']);
+});
