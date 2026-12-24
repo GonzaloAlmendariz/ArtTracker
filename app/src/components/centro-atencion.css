@@ -122,6 +122,13 @@
 .atencion-piezas,
 .atencion-card-main small.atencion-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); overflow: visible; -webkit-line-clamp: unset; }
 
+/* iPad y teléfono: el proyecto en su propio renglón. Al lado del tipo se partía
+   en columnas de dos palabras. */
+@media (max-width: 1279px) {
+  .atencion-card-meta { flex-wrap: wrap; row-gap: 2px; }
+  .atencion-card-meta .atencion-proyecto { order: 1; flex: 1 1 100%; }
+}
+
 /* Teléfono (revisión estética 16 dic, punto 1): la columna de responsables
    guardaba su ancho de escritorio y el nombre del proyecto quedaba en 8 px,
    una letra por renglón. La columna cede a su contenido y los datos de la
@@ -130,7 +137,6 @@
   .atencion-card { grid-template-columns: minmax(0, 1fr) auto; }
   .atencion-card > aside { min-width: 0; }
   .atencion-card-meta { flex-wrap: wrap; row-gap: 2px; }
-  .atencion-card-meta .atencion-proyecto { flex: 1 1 8rem; }
   .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow-wrap: normal; }
   .atencion-card-meta time { margin-left: 0; }
   /* La persona queda en su avatar (el nombre completo en el globo). */
@@ -147,6 +153,7 @@
     margin-top: calc(var(--space-2) * -1);
     padding: 0 var(--space-2) var(--space-2) calc(var(--space-3) + var(--space-7) + 2px + var(--space-2));
   }
+  .atencion-card > aside .icon-btn { flex: none; min-width: var(--toque-minimo); }
   .atencion-card > aside:not(:has(.icon-btn, button)) { justify-content: flex-start; }
 }
 

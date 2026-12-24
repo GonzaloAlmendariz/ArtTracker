@@ -345,7 +345,7 @@ export default function CentroAtencion({
               )}
             </>
           )}
-          end={<span className="atencion-fecha" title={`Alertas calculadas con los datos al ${fmtCorto(hoy)}`}><IconAlerta aria-hidden="true" />{filtrosEnLinea.busqueda ? 'Datos al ' : <span className="sr-only">Datos al </span>}<strong className="tnum">{fmtCorto(hoy)}</strong></span>}
+          end={<span className="atencion-fecha" title={`Alertas calculadas con los datos al ${fmtCorto(hoy)}`}><IconAlerta aria-hidden="true" /><span>Datos al</span><strong className="tnum">{fmtCorto(hoy)}</strong></span>}
         />
 
         <ViewGrid template="cols-main-aside-wide" className="atencion-layout">
