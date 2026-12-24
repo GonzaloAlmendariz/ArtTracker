@@ -159,6 +159,7 @@
 }
 .np-hoja-que-baja p { margin-block: 0; }
 
+.np-pie .btn-cta kbd { margin-left: var(--space-1); opacity: .72; font: 500 var(--text-micro) / 1 var(--font-ui); white-space: nowrap; }
 /* En la reunión, la nota guardada va a la pestaña de su proyecto. */
 .np-viaja {
   position: fixed; z-index: 60; max-height: calc(var(--row-tall) * 2); overflow: hidden; padding: var(--space-3) var(--space-4); pointer-events: none;

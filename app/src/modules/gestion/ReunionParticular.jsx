@@ -32,7 +32,7 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import { autorDeRegistro } from '../../lib/enfoque.js';
 import BotonSoyYo from '../../components/BotonSoyYo.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
-import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/reuniones-agendadas.js';
+import { notaDeAgenda, proyectosDeAgendada, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/reuniones-agendadas.js';
 import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
 } from '../../lib/transcripcion.js';
@@ -70,7 +70,7 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrado
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto'];
 
-export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, flotante = false, alRevisar = null, restoreFocusRef = null }) {
+export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, flotante = false, alRevisar = null, alRegistrar = null, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
@@ -105,9 +105,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const autorId = autores.some((persona) => persona.id === autorElegido)
     ? autorElegido
     : autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id ?? null;
-  const inicioAgendado = agendada?.proyectoId && proyectos.some((proyecto) => proyecto.id === agendada.proyectoId)
-    ? { proyectoIds: [agendada.proyectoId], textos: {} }
-    : { proyectoIds: [], textos: {} };
+  const inicioAgendado = { proyectoIds: agendada ? proyectosDeAgendada(agendada).filter((id) => proyectos.some((proyecto) => proyecto.id === id)) : [], textos: {} };
   const [proyectoIds, setProyectoIds] = useState(() => recuperado?.proyectoIds ?? inicioAgendado.proyectoIds);
   // Lo escrito en vivo, por proyecto.
   const [textos, setTextos] = useState(() => recuperado?.textos ?? inicioAgendado.textos);
@@ -237,7 +235,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         }} />
       ),
     });
-    onCerrar();
+    (alRegistrar ?? onCerrar)();
     if (revisar) alRevisar(reunionId);
   };
 

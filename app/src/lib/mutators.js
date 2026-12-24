@@ -2072,8 +2072,9 @@ export const anotarPlanDeEntrada = (id, plan) => (d) => {
 };
 
 // `reunionId`: la reunión de estatus en la que se escribió (solo tipo `reunion`).
-export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null }) => (d) => {
-  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId } : {}) });
+// `titulo`: el de una reunión particular.
+export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null, titulo = '' }) => (d) => {
+  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId, titulo } : {}) });
   return entrada ? { ...d, bitacora: [...d.bitacora, entrada] } : d;
 };
 // Reunión interna: una sola sesión deja memoria en varios proyectos a la vez.

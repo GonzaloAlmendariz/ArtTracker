@@ -5,8 +5,9 @@ import { textoPlano } from '../bitacora-format.js';
 import { lineasDeDecision } from '../decisiones.js';
 import { rangoMicro } from '../domain.js';
 import { conComillasRectas } from '../motivo-cambio.js';
-import { sesionesDeEstatus } from '../reuniones.js';
+import { sesionesDeEstatus, sesionesDeReunion } from '../reuniones.js';
 import { equipoDeLaReunion, proyectosDelRecorrido } from '../reunion-estatus.js';
+import { proyectosOperativos } from '../project-lifecycle.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { diaLocal } from './detras.js';
 import { deIso } from './dias.js';
@@ -30,6 +31,20 @@ export function reunionEnCurso(data, { id = null, hoy }) {
     orden: [...enMarcha, ...porEmpezar, ...otros].map((p) => p.id),
     enMarcha: enMarcha.map((p) => p.id),
     conNota: new Set(sesion?.proyectoIds ?? []),
+  };
+}
+
+// Una reunión sobre un tema: recorre solo sus proyectos, en el orden en que se
+// marcaron, y no se compara con la anterior. `propuesta`: { titulo, fecha,
+// proyectoIds } mientras no tenga ninguna nota.
+export function reunionParticularEnCurso(data, { id, propuesta }) {
+  const sesion = sesionesDeReunion(data).find((s) => s.id === id) ?? null;
+  const vigentes = new Set(proyectosOperativos(data?.proyectos).map((p) => p.id));
+  const orden = [...new Set([...lista(propuesta?.proyectoIds), ...lista(sesion?.proyectoIds)])].filter((x) => vigentes.has(x));
+  return {
+    id, titulo: sesion?.titulo ?? propuesta?.titulo ?? '', fecha: sesion?.fecha ?? propuesta?.fecha, anterior: null,
+    orden, enMarcha: orden, solo: new Set(orden), conNota: new Set(sesion?.proyectoIds ?? []),
+    escrito: lista(sesion?.notas).map((n) => n.texto).join('\n'),
   };
 }
 

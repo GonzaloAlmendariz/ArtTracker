@@ -206,7 +206,8 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
 // { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
 // `fuera`: lo que las reglas del plan no dejan hacer (una actividad con su
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
-// `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus;
+// `reunion`: { id, fecha, titulo } si la nota se escribe en una reunión; el
+// título, si trata un tema concreto;
 // `reporte`, si es el reporte del día.
 export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false, tipo: tipoFijo = null, solo = null }) {
   // `solo`: al corregir una nota guardada, todo el texto es de su proyecto.
@@ -224,7 +225,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
   if (larga) return { ...vacio, error: 'La nota es muy larga para un solo proyecto: divídela en dos.' };
 
   const fecha = reunion?.fecha ?? aIso(hoy);
-  const enReunion = reunion ? { reunionId: reunion.id } : {};
+  const enReunion = reunion ? { reunionId: reunion.id, ...(reunion.titulo ? { titulo: reunion.titulo } : {}) } : {};
   const pedidos = notas.map(({ proyectoId, texto, tipo }) => ({ op: 'nota.registrar', args: { proyectoId, texto, tipo, fecha, ...enReunion } }));
   let ensayo = aplicarLote(data, pedidos, CTX);
   if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };

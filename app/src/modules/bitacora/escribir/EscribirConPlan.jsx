@@ -68,6 +68,7 @@ const LIMITE_REPORTE = 24000;
 const VARIAS = 3;
 const CTX = { canal: 'interfaz' };
 const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha, fin: IconSecCalendario };
+const ATAJO_GUARDAR = /Mac|iP/.test(globalThis.navigator?.platform ?? '') ? '⌘ ↵' : 'Ctrl ↵';
 const conTeclado = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
@@ -105,7 +106,7 @@ function viajaASuProyecto(hoja, pestana, proyecto) {
 // se corrige (CorregirNota.jsx). `data` llega sin lo que esa nota cambió.
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null }) {
   const toast = useToast();
-  const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? CLAVE_REUNION : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
+  const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
   // sigue siendo el mismo día aunque se abra después.
@@ -116,9 +117,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (edicion) return taller.proyectos.filter((p) => p.id === edicion.nota.proyectoId);
     if (!reunion) return taller.proyectos;
     const lugar = new Map(reunion.orden.map((id, i) => [id, i]));
-    return [...taller.proyectos].sort((a, b) => (lugar.get(a.id) ?? 99) - (lugar.get(b.id) ?? 99));
+    return taller.proyectos.filter((p) => !reunion.solo || reunion.solo.has(p.id)).sort((a, b) => (lugar.get(a.id) ?? 99) - (lugar.get(b.id) ?? 99));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taller, reunion?.orden.join()]);
+  }, [taller, reunion?.orden.join(), reunion?.solo]);
   const existe = useCallback((id) => taller.proyectos.some((p) => p.id === id), [taller]);
   const [texto, setTexto] = useState(() => recuperado?.texto ?? edicion?.nota.texto ?? '');
   // El proyecto de lo que va antes del primer encabezado: el del borrador, el
@@ -785,6 +786,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 {edicion && <button type="button" className="btn-ghost" onClick={() => { borrarBorrador(CLAVE_BORRADOR); edicion.alTerminar(); }}>Cancelar</button>}
                 <button type="button" className="btn-cta" disabled={!algoEscrito && !reunion} aria-keyshortcuts="Meta+Enter Control+Enter" onClick={guardar}>
                   {repasando ? 'Guardar sin confirmar' : !reunion ? 'Guardar' : hayTexto ? (siguiente ? 'Guardar y seguir' : 'Guardar y terminar') : siguiente ? 'Siguiente' : 'Terminar'}
+                  {hayTexto && conTeclado() && <kbd aria-hidden="true">{ATAJO_GUARDAR}</kbd>}
                 </button>
               </footer>
             </section>

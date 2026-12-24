@@ -11,7 +11,7 @@ import { leerDocumento } from './notas-plan/documento.js';
 import { cifrasDelPlan, filasDelPlan } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { crearTaller, fraseDeTerminada, leerNota, loLeido } from './notas-plan/nota.js';
-import { cambiosDesdeReunion, planEntonces, reunionEnCurso } from './notas-plan/reunion.js';
+import { cambiosDesdeReunion, planEntonces, reunionEnCurso, reunionParticularEnCurso } from './notas-plan/reunion.js';
 
 const HOY = '2026-12-22';
 const hoy = deIso(HOY);
@@ -110,4 +110,14 @@ test('marcar una actividad escribe una frase que se entiende, se llame como se l
       assert.ok(lecturas.map(loLeido).some((op) => op.t === t.id && ['hecho', 'hechop'].includes(op.o)), `${t.n}: ${fraseDeTerminada(taller, id, t)}`);
     }
   }
+});
+
+test('una reunión sobre un tema recorre solo sus proyectos y conserva su título', () => {
+  const [a, b, c] = data.proyectos;
+  const propuesta = { titulo: 'Con el cliente', fecha: HOY, proyectoIds: [b.id, a.id] };
+  const nueva = reunionParticularEnCurso(data, { id: 'reu-x', propuesta });
+  assert.deepEqual([nueva.titulo, nueva.orden, nueva.anterior, nueva.conNota.size], ['Con el cliente', [b.id, a.id], null, 0]);
+  const con = { ...data, bitacora: [...data.bitacora, { id: 'n', tipo: 'reunion', reunionId: 'reu-x', titulo: 'Con el cliente', proyectoId: c.id, fecha: HOY, texto: 'Muestra: lista' }] };
+  const sigue = reunionParticularEnCurso(con, { id: 'reu-x', propuesta: null });
+  assert.deepEqual([sigue.titulo, sigue.orden, [...sigue.conNota], sigue.escrito], ['Con el cliente', [c.id], [c.id], 'Muestra: lista']);
 });

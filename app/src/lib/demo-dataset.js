@@ -366,6 +366,16 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
       ],
     },
   };
+  // Y una con el cliente, hoy, sobre dos proyectos.
+  const conCliente = {
+    id: 'ev-demo-cliente', titulo: 'Avances con la contraparte', tipo: 'reunion', fecha: hoy, horaInicio: '15:00', horaFin: '16:00',
+    proyectoId: proyecto('DIG-2026'), responsableIds: [autorId, persona('Bruno')].filter(Boolean),
+    descripcion: '', ubicacion: '', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '', recordatorioMinutos: 0, estado: 'pendiente',
+    reunionParticular: {
+      contraparte: 'Oficina de estudios', vinculo: null, reunionId: null, proyectoIds: [proyecto('DIG-2026'), proyecto('SOC-2026')],
+      agenda: [{ id: 'a1', titulo: 'Fecha del primer borrador' }, { id: 'a2', titulo: 'Base de contactos de las sedes' }],
+    },
+  };
   // Desde esa reunión el campo se corrió: es lo que la siguiente recorre.
   const sat = proyecto('SAT-2026');
   const campo = datos.macros.find((m) => m.proyectoId === sat && m.nombre === 'Trabajo de campo');
@@ -394,7 +404,7 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   return {
     ...conReportes,
     micros: conReportes.micros.map(conCambios),
-    eventos: [...(datos.eventos ?? []), siguiente],
+    eventos: [...(datos.eventos ?? []), siguiente, conCliente],
     bitacora: [
       ...datos.bitacora,
       nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.', [

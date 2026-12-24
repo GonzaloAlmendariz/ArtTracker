@@ -68,11 +68,17 @@
   .reu-buscar { flex: 1 0 100%; margin-right: var(--space-1); }
   .reu-sesion-cuerpo, .reu-agendadas > li { padding-inline: var(--space-4); }
 }
-/* En el teléfono "Terminar" va en la línea del título de la reunión. */
+.reu-de-que { margin-left: var(--space-3); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; }
+/* En el teléfono "Terminar" va con lo que se ha visto, bajo el título. */
 @media (max-width: 767px) {
   .app-shell .page-header.reu-encabezado { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-2); }
   .reu-encabezado > .page-header-copy { display: contents; }
-  .reu-encabezado .page-header-eyebrow { grid-column: 1 / -1; }
+  .reu-encabezado :is(.page-header-eyebrow, h1, .page-header-end) { grid-column: 1 / -1; }
+  .reu-encabezado h1 { white-space: normal; }
+  .reu-de-que { display: block; margin: 0; }
+  .app-shell .reu-encabezado .page-header-end { flex-wrap: nowrap; justify-content: flex-end; }
+  .reu-encabezado .reu-vistos { margin-right: auto; }
+  .app-shell .reu-encabezado .page-header-end > .btn { padding-inline: var(--space-3); white-space: nowrap; }
   /* En el teléfono no hay dos ventanas a la vez. */
   .reu-al-lado { display: none; }
 }
