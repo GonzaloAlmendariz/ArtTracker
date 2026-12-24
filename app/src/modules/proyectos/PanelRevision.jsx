@@ -24,7 +24,7 @@ import { agregarObservaciones, plazoAlDevolver } from '../../lib/ayudas-al-devol
 import { useMensajeDeEntregable } from '../../lib/use-mensaje-entregable.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
-import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
+import { diaDe, diaDeLlegada, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
 import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
 import { rotuloDeAvance } from '../../lib/avance-por-nombre.js';
 import { avancesDe, cicloDe, cuandoConHora, diaEnFrase, normalizarRondas, observacionesAVerificar } from '../../lib/revision.js';
@@ -71,10 +71,10 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   // lo que ya se escribió. El plazo depende de la hora: se mira al abrir.
   const [porAgregar, setPorAgregar] = useState([]);
   const abrirDevolucion = (textos = []) => { setPorAgregar(textos); onDevolviendo(true); };
-  const salida = devolviendo ? plazoAlDevolver(data, hoy, { conCorreo }) : null;
+  const salida = devolviendo ? plazoAlDevolver(data, { conCorreo }) : null;
   const borrador = useBorradorDevolucion({
     entregableId: entregable.id, ronda: ciclo.ronda, observado, hoy, abierta: Boolean(devolviendo), deAvances: pendientesDeAvances, agregar: porAgregar,
-    plazoPropuesto: () => plazoAlDevolver(data, hoy, { conCorreo }).plazo,
+    plazoPropuesto: () => plazoAlDevolver(data, { conCorreo }).plazo,
   });
   const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
   const escritas = devolucion ? observacionesEscritas(devolucion.observaciones) : [];
@@ -92,7 +92,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const destinatario = aCargo.length ? aCargo.join(' y ') : 'el equipo';
   const abrirLlegada = (ronda, indice) => setLlegada({
     ronda: ronda.n,
-    dia: diaDe(ronda.enviadoEn),
+    dia: diaDeLlegada(ronda),
     hora: null,
     min: diaDe(rondas[indice - 1]?.cerradaEn) ?? undefined,
     max: diaDe(ronda.revisionDesde ?? ronda.cerradaEn) ?? hoy,

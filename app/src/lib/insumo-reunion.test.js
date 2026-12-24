@@ -160,6 +160,8 @@ test('lo que se repite con otro número y los mismos días se dice una vez', () 
   const [junta, otra] = juntarRepetidos([...semanas, fecha('Informe final')]);
   assert.deepEqual([junta.que, junta.nombre, junta.corrida, junta.items.length, otra.nombre], ['juntas', 'Reporte de avance del campo, semanas 1 a 4', -1, 4, 'Informe final']);
   assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 3')])[0].nombre, 'Entregas 1 y 3');
+  assert.equal(juntarRepetidos([fecha('Reporte de campo 1'), fecha('Reporte de campo 2')])[0].nombre, 'Reportes de campo 1 y 2');
+  assert.equal(juntarRepetidos([fecha('Reunión 1'), fecha('Reunión 2')])[0].nombre, 'Reuniones 1 y 2');
   assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 2', 2)]).length, 2, 'con otros días no se junta');
   assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 2', -1, { motivo: 'Lo pidió el cliente' })]).length, 2, 'un motivo no se esconde');
 });

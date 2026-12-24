@@ -11,7 +11,7 @@ import { fmtCorto } from './domain.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from './revision.js';
 import { leerDevolucion } from './devolucion.js';
 import { enlaceDrive, normalizarArchivo } from './drive-versiones.js';
-import { diaDe, puntualidadDeRonda, textoPuntualidad } from './recorrido-entregable.js';
+import { diaDe, diaDeLlegada, puntualidadDeRonda, textoPuntualidad } from './recorrido-entregable.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const DIA_MS = 86400000;
@@ -160,7 +160,7 @@ export function frasesDeCambio(version) {
 export function resumenDeVersiones(entregable) {
   const rondas = normalizarRondas(entregable?.rondas);
   if (!rondas.length) return 'Sin versiones enviadas';
-  const ultima = diaDe(rondas.at(-1).enviadoEn);
+  const ultima = diaDeLlegada(rondas.at(-1));
   return `${contar(rondas.length, 'versión', 'versiones')}, la última del ${fmtCorto(ultima)}`;
 }
 

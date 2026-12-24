@@ -86,3 +86,15 @@ test('el nombre del archivo dice el proyecto y para quién es', () => {
   assert.equal(nombreDeArchivo([proyecto, proyecto], 'equipo', HOY), 'cronograma-proyectos-2026-12-23.pdf');
   assert.deepEqual(hojasDeCronograma({ ...datos, macros: [], micros: [] }, { ...proyecto, entregables: [], etapas: [] }, { hoy: HOY }), []);
 });
+
+test('la hoja no llama atrasado a lo que espera a otra persona ni a lo que ya está en revisión', () => {
+  const proyecto = {
+    id: 'p', nombre: 'Estudio', etapas: [],
+    entregables: [{ id: 'e', nombre: 'Informe', fecha: '2026-09-10', estado: 'en_revision', rondas: [{ n: 1, enviadaEn: '2026-09-09T15:00:00.000Z' }] }],
+  };
+  const datos = {
+    responsables: [], proyectos: [proyecto], micros: [],
+    macros: [{ id: 'm', proyectoId: 'p', nombre: 'Permisos', inicio: '2026-09-01', fin: '2026-09-05', estado: 'pendiente', espera: { de: 'Cliente', que: 'la carta' } }],
+  };
+  assert.deepEqual(filasDeHoja(datos, proyecto, { hoy: '2026-09-20' }).filter((f) => f.tipo !== 'fase').map((f) => [f.nombre, f.estado]), [['Permisos', null], ['Informe', null]]);
+});

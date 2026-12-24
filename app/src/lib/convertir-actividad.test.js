@@ -100,3 +100,15 @@ test('convertir conserva el renglón del plan aprobado con su nuevo tipo', async
   assert.deepEqual(proyecto.cronogramaBaseline.items[0], { kind: 'macro', id: 'mi', inicio: '2026-12-15', fin: '2026-12-15' });
   assert.equal(esOficial(r.macros.find((m) => m.id === 'mi'), { proyecto, kind: 'macro' }), true);
 });
+
+test('las notas siguen encontrando la actividad después de convertirla', () => {
+  const con = { ...base(), bitacora: [
+    { id: 'n1', texto: 'Decisión: se amplía @[Limpieza](micro:mi1)', plan: [{ que: 'fecha', kind: 'micro', id: 'mi1' }] },
+    { id: 'n2', texto: 'Nada' },
+  ] };
+  const d = microAMacro('mi1')(con);
+  assert.equal(d.bitacora[0].texto, 'Decisión: se amplía @[Limpieza](macro:mi1)');
+  assert.equal(d.bitacora[0].plan[0].kind, 'macro');
+  assert.equal(d.bitacora[1], con.bitacora[1]);
+  assert.equal(macroAMicro('mi1')(d).bitacora[0].texto, con.bitacora[0].texto);
+});

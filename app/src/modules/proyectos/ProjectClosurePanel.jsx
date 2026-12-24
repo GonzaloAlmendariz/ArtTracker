@@ -12,6 +12,7 @@ import {
   IconAlerta, IconCompuerta, IconHistorial, IconVolver,
 } from '../../lib/icons.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { marcarPasoCierre, pasosDeCierre } from '../../lib/cierre-servicio.js';
@@ -20,6 +21,7 @@ import './project-closure-panel.css';
 const formatearFechaHora = (valor) => new Intl.DateTimeFormat('es-PE', {
   dateStyle: 'long',
   timeStyle: 'short',
+  timeZone: 'America/Lima',
 }).format(new Date(valor));
 
 const formatearFecha = (valor) => {
@@ -46,6 +48,15 @@ const ETIQUETA_ESTADO_CIERRE = {
   reabierto: 'Reabierto',
   incompleto: 'Sin acta',
   pendiente: 'Por cerrar',
+};
+
+// Lo escrito en el acta queda en este aparato hasta registrarla: cambiar de
+// pestaña o recargar no la borra.
+const CAMPOS_ACTA = ['resultado', 'desviaciones', 'aprendizajes'];
+const claveActa = (proyecto) => `arttracker:borrador-cierre:${proyecto?.id}`;
+const actaDejada = (proyecto) => {
+  const dejada = leerBorrador(claveActa(proyecto), { campos: CAMPOS_ACTA });
+  return dejada && Object.fromEntries(CAMPOS_ACTA.map((campo) => [campo, dejada[campo] ?? '']));
 };
 
 function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReapertura, reabriendo }) {
@@ -128,7 +139,7 @@ export default function ProjectClosurePanel({
   const historial = useMemo(() => listarCierresFormalizadosProyecto(proyecto), [proyecto]);
   const cierre = useMemo(() => leerCierreFormalizadoProyecto(proyecto), [proyecto]);
   const inicial = useMemo(() => crearBorradorCierreProyecto(proyecto), [proyecto]);
-  const [borrador, setBorrador] = useState(inicial);
+  const [borrador, setBorrador] = useState(() => actaDejada(proyecto) ?? inicial);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   const [confirmandoReapertura, setConfirmandoReapertura] = useState(false);
   const [confirmandoCierre, setConfirmandoCierre] = useState(null);
@@ -143,7 +154,7 @@ export default function ProjectClosurePanel({
   const ocupadoFormalizando = formalizando || accionInterna === 'formalizar';
   const ocupadoReabriendo = reabriendo || accionInterna === 'reabrir';
   useEffect(() => {
-    setBorrador(inicial);
+    setBorrador(actaDejada(proyecto) ?? inicial);
     setIntentoEnvio(false);
     setConfirmandoReapertura(false);
   }, [
@@ -155,7 +166,12 @@ export default function ProjectClosurePanel({
     cierre?.formalizadoEn,
   ]);
 
-  const actualizar = (campo) => (valor) => setBorrador((actual) => ({ ...actual, [campo]: valor }));
+  const actualizar = (campo) => (valor) => {
+    const siguiente = { ...borrador, [campo]: valor };
+    setBorrador(siguiente);
+    if (CAMPOS_ACTA.some((c) => siguiente[c] !== inicial[c])) guardarBorrador(claveActa(proyecto), siguiente, { campos: CAMPOS_ACTA });
+    else borrarBorrador(claveActa(proyecto));
+  };
 
   const formalizar = async (event) => {
     event.preventDefault();
@@ -180,6 +196,7 @@ export default function ProjectClosurePanel({
     setAccionInterna('formalizar');
     try {
       await onFormalizar(valor);
+      borrarBorrador(claveActa(proyecto));
       setConfirmandoCierre(null);
     } finally {
       setAccionInterna(null);

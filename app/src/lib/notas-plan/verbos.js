@@ -124,6 +124,8 @@ export const VB = new Map();
       const [t, l] = g.split(':');
       for (const w of l.split(' ')) pon(w, v, t);
     }
+  // "Venció ayer" o "está vencida" no dicen que se terminó: solo "vence el 22" da una fecha.
+  for (const [w, l] of VB) if (l.some((q) => q.v === 'vencer')) VB.set(w, l.filter((q) => q.v !== 'vencer' || /[pfi]/.test(q.t)));
   VB.delete('correo');
   VB.set('este', []);
   VB.set('junto', []);
@@ -213,7 +215,7 @@ const NOINF = new Set(
 );
 // Familias de verbos según lo que hacen con el plan.
 export const GR = {
-  fin: 'terminar acabar cerrar completar finalizar culminar concluir entregar salir',
+  fin: 'terminar acabar cerrar completar finalizar culminar concluir entregar salir vencer',
   ini: 'empezar iniciar arrancar comenzar',
   mas: 'posponer ampliar aumentar atrasar retrasar demorar postergar aplazar alargar prolongar extender perder',
   mov: 'dejar programar agendar calcular mantener mover pasar cambiar reprogramar quedar ir correr ser caer',

@@ -35,6 +35,8 @@ import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
 import { instalarSalidaDeDialogos } from './lib/salida-dialogos.js';
+import { vigilarPaginaFija } from './lib/pagina-suelta.js';
+import { ignorarArchivosFuera } from './lib/archivo-fuera.js';
 import { movimientoReducido } from './lib/reacomodo.js';
 import { empezarEnPrioridades } from './lib/entrada.js';
 
@@ -45,6 +47,9 @@ empezarEnPrioridades();
 instalarSalidaDeGlobos();
 // Los diálogos se cierran con su entrada al revés (copia que sale).
 instalarSalidaDeDialogos();
+// Al cerrar dos ventanas seguidas, la página quedaba fija.
+vigilarPaginaFija();
+ignorarArchivosFuera();
 
 const THEME_STORAGE_KEY = 'arttracker:tema';
 function temaInicial() {

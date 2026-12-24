@@ -12,8 +12,8 @@ import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
-import { fmtCorto, fmtFechaHora } from '../lib/domain.js';
-import { entregableEntregado } from '../lib/domain.js';
+import { contar, fmtCorto, fmtFechaHora } from '../lib/domain.js';
+import { entregableEntregado, entregableNoAplica } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 import { piezasDeNota } from '../lib/texto-corto.js';
@@ -64,7 +64,9 @@ const ETAPAS_POSTERIORES = ['preprocesamiento', 'procesamiento', 'entregables', 
 
 function estadoSugerido(data, proyecto, id) {
   const macros = data.macros.filter((m) => m.proyectoId === proyecto.id);
-  const entregados = proyecto.entregables.filter((e) => entregableEntregado(e)).length;
+  // Lo que ya no aplica no se espera: con uno así el control nunca se cumplía.
+  const productos = proyecto.entregables.filter((e) => !entregableNoAplica(e));
+  const entregados = productos.filter((e) => entregableEntregado(e)).length;
   if (id === 'transferencia') return proyecto.asignaciones?.length && proyecto.codigo ? 'aprobado' : 'en_revision';
   if (id === 'planificacion') return proyecto.etapas.length && macros.length ? 'aprobado' : proyecto.etapas.length ? 'en_revision' : 'pendiente';
   if (id === 'instrumentos') return proyecto.insumos.length ? 'en_revision' : 'pendiente';
@@ -72,7 +74,7 @@ function estadoSugerido(data, proyecto, id) {
     if (ETAPAS_POSTERIORES.includes(proyecto.etapaEstudio)) return 'aprobado';
     return ['campo', 'supervision'].includes(proyecto.etapaEstudio) ? 'en_revision' : 'pendiente';
   }
-  if (id === 'productos') return proyecto.entregables.length && entregados === proyecto.entregables.length
+  if (id === 'productos') return productos.length && entregados === productos.length
     ? 'aprobado' : entregados ? 'en_revision' : 'pendiente';
   if (id === 'cierre') return proyectoFinalizado(proyecto) ? 'aprobado' : 'pendiente';
   return 'pendiente';
@@ -85,6 +87,10 @@ function nivelRiesgo(probabilidad, impacto) {
   return 'bajo';
 }
 
+// Un riesgo antiguo solo dice su nivel: de ahí sale la probabilidad, la misma
+// en la tarjeta, la matriz y la suma.
+const probabilidadDe = (r) => Number(r.probabilidad ?? (r.nivel === 'alto' ? 3 : r.nivel === 'bajo' ? 1 : 2));
+
 const NIVEL_LABEL = { alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
 const ESCALA_RIESGO = [1, 2, 3, 4, 5];
 const PROBABILIDAD_LABEL = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'];
@@ -96,6 +102,12 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   const toast = useToast();
   const personasActivas = responsablesActivos(data);
   const { metodologia } = leerEspacio(data);
+  // Quien ya se retiró sigue a cargo hasta que se elija a otra persona: sin su
+  // nombre en la lista, el campo salía en blanco.
+  const opcionesPersona = (actualId) => {
+    const actual = actualId && !personasActivas.some((r) => r.id === actualId) && data.responsables.find((r) => r.id === actualId);
+    return (actual ? [...personasActivas, actual] : personasActivas).map((r) => <option key={r.id} value={r.id}>{r.nombre}{r === actual ? ', ya no está en el equipo' : ''}</option>);
+  };
   // Los selectores del riesgo cambian con un clic y sin confirmación (U27):
   // dejan aviso con Deshacer. Título y mitigación se escriben y no lo necesitan.
   const cambiarRiesgo = (riesgo, patch, detalle) => aplicarConDeshacer({
@@ -122,7 +134,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   const progreso = Math.round((aprobadas / compuertas.length) * 100);
   const riesgos = proyecto.riesgos ?? [];
   const riesgosAbiertos = riesgos.filter((r) => r.estado !== 'cerrado');
-  const exposicion = riesgosAbiertos.reduce((acc, r) => acc + Number(r.probabilidad ?? (r.nivel === 'alto' ? 3 : r.nivel === 'bajo' ? 1 : 2)) * Number(r.impacto ?? 2), 0);
+  const exposicion = riesgosAbiertos.reduce((acc, r) => acc + probabilidadDe(r) * Number(r.impacto ?? 2), 0);
   const historial = [...(proyecto.controlHistorial ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 8);
 
   const actualizarControl = (control, patch, detalle) => mutate(mut.setControlProyecto(
@@ -207,7 +219,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         <label>Responsable
                           <select value={control.responsableId ?? ''} onChange={(e) => actualizarControl(control, { responsableId: e.target.value || null }, 'Responsable actualizado')}>
                             <option value="">Sin asignar</option>
-                            {personasActivas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                            {opcionesPersona(control.responsableId)}
                           </select>
                         </label>
                         {responsableSugerido && (
@@ -258,9 +270,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 <span className="risk-heatmap-row" role="row" key={`probabilidad-${probabilidad}`}>
                   <span className="risk-heatmap-axis tnum" role="rowheader" title={PROBABILIDAD_LABEL[probabilidad - 1]}>{probabilidad}</span>
                   {ESCALA_RIESGO.map((impacto) => {
-                    const conteo = riesgosAbiertos.filter((riesgo) => Number(riesgo.probabilidad ?? 2) === probabilidad && Number(riesgo.impacto ?? 2) === impacto).length;
+                    const conteo = riesgosAbiertos.filter((riesgo) => probabilidadDe(riesgo) === probabilidad && Number(riesgo.impacto ?? 2) === impacto).length;
                     const nivel = nivelRiesgo(probabilidad, impacto);
-                    return <span className="risk-heatmap-cell tnum" role="gridcell" data-nivel={nivel} data-occupied={conteo > 0 || undefined} aria-label={`Probabilidad ${probabilidad}, impacto ${impacto}: ${conteo} riesgos`} key={`${probabilidad}-${impacto}`}>{conteo || ''}</span>;
+                    return <span className="risk-heatmap-cell tnum" role="gridcell" data-nivel={nivel} data-occupied={conteo > 0 || undefined} aria-label={`Probabilidad ${probabilidad}, impacto ${impacto}: ${contar(conteo, 'riesgo', 'riesgos')}`} key={`${probabilidad}-${impacto}`}>{conteo || ''}</span>;
                   })}
                 </span>
               ))}
@@ -268,7 +280,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
             </div>
             <div className="riesgos-lista">
               {riesgos.map((riesgo) => {
-                const probabilidad = Number(riesgo.probabilidad ?? (riesgo.nivel === 'alto' ? 3 : riesgo.nivel === 'bajo' ? 1 : 2));
+                const probabilidad = probabilidadDe(riesgo);
                 const impacto = Number(riesgo.impacto ?? 2);
                 const nivel = nivelRiesgo(probabilidad, impacto);
                 const responsable = data.responsables.find((r) => r.id === riesgo.responsableId);
@@ -293,7 +305,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                     <footer>
                       <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => cambiarRiesgo(riesgo, { responsableId: e.target.value || null }, e.target.value ? `responsable ${personasActivas.find((r) => r.id === e.target.value)?.nombre ?? ''}` : 'sin responsable')}>
                         <option value="">Sin responsable</option>
-                        {personasActivas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                        {opcionesPersona(riesgo.responsableId)}
                       </select>
                       <select aria-label="Estado del riesgo" value={riesgo.estado ?? 'abierto'} onChange={(e) => cambiarRiesgo(riesgo, { estado: e.target.value }, `estado ${ESTADO_RIESGO_LABEL[e.target.value] ?? e.target.value}`)}>
                         <option value="abierto">Abierto</option><option value="mitigando">Mitigando</option><option value="cerrado">Cerrado</option>
@@ -385,7 +397,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           }}
           details={[
             { label: 'Riesgo', value: riesgoEliminar.titulo },
-            { label: 'Nivel de riesgo', value: `${Number(riesgoEliminar.probabilidad ?? 2) * Number(riesgoEliminar.impacto ?? 2)} puntos` },
+            { label: 'Nivel de riesgo', value: `${probabilidadDe(riesgoEliminar) * Number(riesgoEliminar.impacto ?? 2)} de 25` },
             { label: 'Estado', value: riesgoEliminar.estado === 'cerrado' ? 'Cerrado' : riesgoEliminar.estado === 'mitigando' ? 'Mitigando' : 'Abierto' },
           ]}
           note="El registro dejará de aparecer en la matriz de riesgos del proyecto."

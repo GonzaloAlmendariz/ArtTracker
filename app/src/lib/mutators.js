@@ -2,7 +2,7 @@
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
   entregableCerrado,
-  addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
+  MAX_DIAS_MICRO, primerDiaHabil, addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { normalizarPeriodo } from './periodos.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
@@ -14,17 +14,17 @@ import {
 } from './team-management.js';
 import { HORAS_SEMANA_POR_DEFECTO, diasLibresDe, horasHabituales, normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
-import { validarIdentidadProyecto } from './project-identity.js';
+import { codigoLibre, validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
 import { MAX_ENTREGAS_SERIE, nombreDeEntrega } from './serie-entregas.js';
 import { hayCiclo } from './jerarquia.js';
 import { registrarEnColeccion } from './historial-actividad.js';
 import { macroSinNadaPendiente } from './cierre-de-macro.js';
 import { normalizarEspera } from './esperas.js';
-import { momentoValido } from './momento-dia.js';
+import { diaDeTrabajo, momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
 import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
-import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
+import { esDeQuienElabora, microHasta, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
 import { AVISOS_DEL_CRONOGRAMA, riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
@@ -38,7 +38,7 @@ import {
   nivelDeEsfuerzo, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, macroTieneMicros, normalizarEtapaEstudio,
   bloqueoFinalizacionActividad, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
-import { normalizarPresupuestoProyecto } from './project-budget.js';
+import { normalizarPresupuestoProyecto, presupuestoConCierre, presupuestoEditado } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ajustesCierreDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
@@ -358,7 +358,7 @@ export const confirmarEtapaImportada = ({ proyectoId }) => (d) => {
 export const actualizarPresupuestoProyecto = ({ proyectoId, presupuesto }) => (d) => {
   const proyecto = proyectoOperativo(d, proyectoId);
   if (!proyecto) return d;
-  const normalizado = normalizarPresupuestoProyecto(presupuesto, proyecto.desempeno);
+  const normalizado = presupuestoEditado(proyecto.presupuesto, presupuesto, proyecto.desempeno);
   return { ...d, proyectos: patchList(d.proyectos, proyectoId, { presupuesto: normalizado }) };
 };
 
@@ -778,8 +778,9 @@ export const updDesempenoProyecto = (pid, patch) => (d) => {
   return {
     ...d,
     proyectos: d.proyectos.map((p) => (p.id === pid ? {
-    ...p,
-    desempeno: { ...(p.desempeno ?? {}), ...patch },
+      ...p,
+      desempeno: { ...(p.desempeno ?? {}), ...patch },
+      presupuesto: presupuestoConCierre(p.presupuesto, p.desempeno, { ...(p.desempeno ?? {}), ...patch }),
     } : p)),
   };
 };
@@ -842,7 +843,7 @@ export const convertirOportunidadEnProyecto = (oportunidadId, proyectoId) => (d)
   const identidad = validarIdentidadProyecto(d, {
     id: proyectoId,
     nombre: oportunidadValida.valor.nombre,
-    codigo: oportunidad?.codigoProyecto || `PROY-${new Date().getFullYear()}`,
+    codigo: codigoLibre(d, oportunidad?.codigoProyecto || `PROY-${new Date().getFullYear()}`),
   });
   if (
     !oportunidad
@@ -1132,7 +1133,7 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha,
   const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable "${entregable.nombre}"` };
   if (micro) {
     const fin = rangoMicro(micro).fin;
-    return fin === fecha ? d : updMicro(micro.id, { fecha: addDays(micro.fecha, diffDays(fin, fecha)) }, motivo)(d);
+    return fin === fecha ? d : updMicro(micro.id, microHasta(micro, fecha, MAX_DIAS_MICRO, feriadosSet(d)), motivo)(d);
   }
   if (macro) {
     if (macro.fin === fecha) return d;
@@ -1140,7 +1141,8 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha,
     // (pasar la reunión del viernes al jueves). Si no, se ajusta solo el fin.
     if (fecha < macro.inicio) {
       const corrimiento = diffDays(macro.fin, fecha);
-      return updMacro(macro.id, { inicio: addDays(macro.inicio, corrimiento), fin: fecha }, motivo)(d);
+      const inicio = primerDiaHabil(addDays(macro.inicio, corrimiento), feriadosSet(d));
+      return updMacro(macro.id, { inicio: inicio < fecha ? inicio : fecha, fin: fecha }, motivo)(d);
     }
     return updMacro(macro.id, { fin: fecha }, motivo)(d);
   }
@@ -1157,8 +1159,10 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   // limpia el otro; la fecha sigue el fin del padre vigente.
   let vinculoEntregable = {};
   if (key === 'entregables' && candidata) {
-    let macroId = candidata.macroId ?? null;
-    let microId = candidata.microId ?? null;
+    // Si su actividad ya no existe, queda suelto: un vínculo roto no puede
+    // impedir que se renombre, se entregue o se reasigne.
+    let macroId = d.macros.some((item) => item.id === candidata.macroId) || Object.hasOwn(patch, 'macroId') ? candidata.macroId ?? null : null;
+    let microId = d.micros.some((item) => item.id === candidata.microId) || Object.hasOwn(patch, 'microId') ? candidata.microId ?? null : null;
     if (Object.hasOwn(patch, 'macroId')) { macroId = patch.macroId ?? null; if (macroId) microId = null; }
     if (Object.hasOwn(patch, 'microId')) { microId = patch.microId ?? null; if (microId) macroId = null; }
     const macro = macroId ? d.macros.find((item) => item.id === macroId && item.proyectoId === pid) : null;
@@ -1397,7 +1401,7 @@ function instanteDeLlegada(dia, registro, hora = null) {
   const conHora = /^\d{2}:\d{2}$/.test(hora ?? '');
   const momento = new Date(`${dia}T${conHora ? hora : '12:00'}:00`);
   if (Number.isNaN(momento.getTime())) return { instante: registro, sinHora: false };
-  if (!conHora && toISO(new Date(registro)) === dia) return { instante: registro, sinHora: false };
+  if (!conHora && diaDeTrabajo(registro) === dia) return { instante: registro, sinHora: false };
   if (momento.toISOString() > registro) return { instante: registro, sinHora: false };
   return { instante: momento.toISOString(), sinHora: !conHora };
 }
@@ -2095,6 +2099,7 @@ export const delMicro = (id) => (d) => {
 // Las propuestas de capacidad son optimistas: solo se aplican si las fechas
 // originales siguen vigentes. La misma transacción deja la decisión en la
 // bitácora para que una reprogramación nunca sea un cambio anónimo.
+const enDecimas = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
   const lista = sugerencia?.kind === 'macro' ? d.macros : sugerencia?.kind === 'micro' ? d.micros : null;
   const tarea = lista?.find((item) => item.id === sugerencia.tareaId);
@@ -2146,9 +2151,9 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
   const microsMovidas = d.micros.map((m) => (tambien.has(m.id) ? { ...m, fecha: addDays(m.fecha, sugerencia.desplazamientoDias) } : m));
   const finMicro = new Map(microsMovidas.filter((m) => tambien.has(m.id)).map((m) => [m.id, rangoMicro(m).fin]));
   const accion = esReasignacion
-    ? `se reasignó de ${responsableOrigen.nombre} a ${responsableDestino.nombre}, conservando sus fechas del ${sugerencia.original.inicio} al ${sugerencia.original.fin}`
-    : `cambió de fechas, antes del ${sugerencia.original.inicio} al ${sugerencia.original.fin} y ahora del ${sugerencia.propuesta.inicio} al ${sugerencia.propuesta.fin} (+${sugerencia.desplazamientoDias} días${tambien.size ? `, con ${tambien.size === 1 ? 'su micro' : `sus ${tambien.size} micros`}` : ''})`;
-  const texto = `Ajuste por capacidad: "${tarea.nombre}" ${accion}. La decisión reduce el exceso estimado de ${sugerencia.excesoPortafolioAntes} a ${sugerencia.excesoPortafolioDespues} días de carga${sugerencia.lineaBaseAfectada ? ' y cambia fechas del plan aprobado' : ''}.`;
+    ? `se reasignó de ${responsableOrigen.nombre} a ${responsableDestino.nombre}, conservando sus fechas, del ${fmtCorto(sugerencia.original.inicio)} al ${fmtCorto(sugerencia.original.fin)}`
+    : `cambió de fechas, antes del ${fmtCorto(sugerencia.original.inicio)} al ${fmtCorto(sugerencia.original.fin)} y ahora del ${fmtCorto(sugerencia.propuesta.inicio)} al ${fmtCorto(sugerencia.propuesta.fin)} (${sugerencia.desplazamientoDias} días después${tambien.size ? `, con ${tambien.size === 1 ? 'su micro' : `sus ${tambien.size} micros`}` : ''})`;
+  const texto = `Ajuste por capacidad: "${tarea.nombre}" ${accion}. La decisión reduce el exceso estimado de ${enDecimas(sugerencia.excesoPortafolioAntes)} a ${enDecimas(sugerencia.excesoPortafolioDespues)} días de carga${sugerencia.lineaBaseAfectada ? ' y cambia fechas del plan aprobado' : ''}.`;
   return {
     ...d,
     ...(sugerencia.kind === 'macro' ? {

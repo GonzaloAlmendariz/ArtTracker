@@ -26,7 +26,7 @@ import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
-  entregableCerrado,
+  entregableCerrado, entregableNoAplica,
   fechaDeEntrega,
   feriadosSet,
   fmtLargo,
@@ -355,9 +355,8 @@ export default function EntregablesLane({
               <MenuMas label={`Más acciones para ${entregable.nombre}`} items={[
                 ...(entregableCerrado(entregable) ? [] : [{ label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => cierreRapido.abrirMover(itemRapido) }]),
                 ...(entregableCerrado(entregable) || piezasDe(entregable).length ? [] : [{ label: 'Archivos que incluye', icon: <IconArchivo aria-hidden="true" />, onClick: () => setContenidoDe(entregable.id) }]),
-                { type: 'section', title: 'Cambiar estado', items: ESTADO_ENTREGABLE_ORDEN.filter((paso) => paso !== entregable.estado)
-                  .map((paso) => ({ label: ESTADO_ENTREGABLE[paso].label, onClick: () => onSolicitarCambioEstado(entregable, paso) })) },
-                { type: 'divider' },
+                ...(entregableNoAplica(entregable) ? [] : [{ type: 'section', title: 'Cambiar estado', items: ESTADO_ENTREGABLE_ORDEN.filter((paso) => paso !== entregable.estado)
+                  .map((paso) => ({ label: ESTADO_ENTREGABLE[paso].label, onClick: () => onSolicitarCambioEstado(entregable, paso) })) }, { type: 'divider' }]),
                 { label: `Eliminar ${palabra}`, icon: <IconEliminar aria-hidden="true" />, onClick: () => onSolicitarEliminacion({ kind: 'entregable', item: entregable }) },
               ]} />
             </span>
@@ -391,7 +390,10 @@ export default function EntregablesLane({
           onGuardar={(cambios) => guardarDatos(entregable.id, cambios)}
           onTipo={asignarTipo}
         />
-      <div
+      {/* Lo que ya no se hará no tiene paso siguiente: se reabre desde su actividad. */}
+      {entregableNoAplica(entregable) ? entregable.noAplica.motivo && (
+        <p className="entregable-no-aplica">Motivo: {entregable.noAplica.motivo}</p>
+      ) : <div
         className="entregable-ciclo"
         role="group"
         aria-label={`Estados del ${palabra} ${entregable.nombre}, estado actual ${estado.label}`}
@@ -413,7 +415,7 @@ export default function EntregablesLane({
             );
           })}
         </ol>
-      </div>
+      </div>}
 
         {/* Una sola acción principal, según el momento. En revisión la pone el
             panel. */}

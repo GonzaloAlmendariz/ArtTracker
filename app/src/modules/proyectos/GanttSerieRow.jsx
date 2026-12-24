@@ -2,7 +2,7 @@
 // cada semana) va en una sola fila, con una marca por fecha. Cada marca es la
 // micro de ese día; si tiene entregable, lleva su rombo con el tono de su
 // estado. Elegir una marca abre esa entrega en el detalle.
-import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
+import { estadoEntregableDicho, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { IconRepetir } from '../../lib/icons.js';
 import { estaVencida } from '../../lib/estado-actividad.js';
 import { MarcaFuera } from './GanttFuera.jsx';
@@ -54,7 +54,7 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
         {visibles.map(({ micro, entregable }) => {
           const vencida = estaVencida(micro, micro.fin, hoy);
           const estado = entregable
-            ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado)
+            ? estadoEntregableDicho(entregable)
             : (ESTADO_LABEL[micro.estado] ?? micro.estado);
           return (
             <button key={micro.id} type="button"

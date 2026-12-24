@@ -36,6 +36,7 @@
 // persona del equipo. Canales: «General», uno por proyecto sin cerrar y los
 // directos. Un directo lo leen solo sus miembros, coordinación incluida
 // (decisión C7 del dueño, 15 dic 2026: «Privados»).
+import { enlaceDirecto } from '../../../app/src/lib/entrada.js';
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto, VIGENCIA_CONEXION_MS } from './chat-do.js';
@@ -57,7 +58,7 @@ import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
 import { correoDeRecordatorio, entregasDelPlan, esRecordar, leerRecordatorio, novedadesDeRecordatorio, recordatorioAlDia, sinComando, todoEnviado } from '../../../app/src/lib/chat-recordar.js';
-import { guardarNovedades, marcarConfirmada } from './novedades.js';
+import { avisarCambio, guardarNovedades, marcarConfirmada } from './novedades.js';
 import { enviarOGuardar } from './correos-programados.js';
 import { POR_QUE_NO_SALIO } from './gmail.js';
 import { cuandoSale } from '../../../app/src/lib/horario-correo.js';
@@ -124,6 +125,27 @@ export async function avisarEnElChat(env, antes, despues, usuario) {
     console.error('No se pudieron publicar los avisos en el chat:', e);
     return 0;
   }
+}
+
+// Lo que el chat guarda en los datos del proyecto, a nombre de quien escribe. Una
+// propuesta del equipo llega también a Novedades de coordinación.
+function servicioDe(env, usuario, quien) {
+  const base = almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } });
+  const leidos = new Map();
+  return crearServicio({
+    almacen: {
+      leer: async () => {
+        const r = await base.leer();
+        leidos.set(r.version, r.datos);
+        return r;
+      },
+      escribir: async (pedido) => {
+        const r = await base.escribir(pedido);
+        await avisarCambio(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
+        return r;
+      },
+    },
+  });
 }
 
 // ¿Puede leer y escribir en este canal?
@@ -218,7 +240,7 @@ async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, men
   const personas = new Map(activas(datos).map((r) => [r.id, r]));
   const para = recordatorio.para.filter((id) => id !== quien.personaId && personas.has(id));
   const conCorreo = para.filter((id) => personas.get(id).correo);
-  const enlace = `${origen}/#/equipo/chat?canal=${encodeURIComponent(canal)}`;
+  const enlace = enlaceDirecto(origen, `/equipo/chat?canal=${encodeURIComponent(canal)}`);
   const r = await enviarOGuardar(env, bucketDe(env), datos, conCorreo.map((id) => {
     const { asunto, texto: enTexto, html } = correoDeRecordatorio({ recordatorio, personaId: id, texto, autor: quien.nombre, datos, enlace });
     const correo = { para: personas.get(id).correo, asunto, texto: enTexto, html };
@@ -394,7 +416,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
     }
     const soltar = () => chat.pedir({ op: 'anotarEnvio', autorClave: quien.clave, envio });
     const linea = lineaDeCompromiso(tarea);
-    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    const servicio = servicioDe(env, usuario, quien);
     const ctx = { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' };
     // Coordinación deja el pendiente directo en la bitácora del proyecto; el
     // equipo lo propone y llega a la bandeja de coordinación (C8).
@@ -516,7 +538,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
     }
     const respuesta = respuestaValida({ opcion: cuerpo.opcion, nota: cuerpo.nota });
     if (respuesta.error) return falla(400, 'invalida', respuesta.error);
-    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    const servicio = servicioDe(env, usuario, quien);
     try {
       const r = await servicio.ejecutar(
         [{ op: 'nota.registrar', args: { proyectoId, texto: notaDeBitacora(respuesta), tipo: 'avance' } }],
@@ -557,7 +579,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
     // Se reserva el mensaje antes de escribir: un segundo pedido a la vez recibe 409.
     const reserva = await chat.pedir({ op: 'reservarObservacion', id: mensaje.id });
     if (reserva.error) return falla(409, 'ya', 'Ese mensaje ya se guardó como observación.');
-    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    const servicio = servicioDe(env, usuario, quien);
     let r;
     try {
       r = await servicio.ejecutar([pedido], { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' });

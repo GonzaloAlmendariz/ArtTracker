@@ -13,7 +13,7 @@ import { ALCANCE_GMAIL, CLAVE_GMAIL_DUENO, encabezado, mensajeMime, olvidarToken
 import { CLAVE_CALENDARIO_DUENO } from '../src/calendario-google.js';
 import { CLAVE_DATOS } from '../src/datos.js';
 import { tareaProgramada } from '../src/programado.js';
-import { leerPendientes } from '../src/correos-programados.js';
+import { CLAVE_PENDIENTES, enviarPendientes, leerPendientes } from '../src/correos-programados.js';
 import { r2Falso } from './r2-falso.mjs';
 
 // Los correos al equipo tienen horario: el martes 22 a las 10:00 de Lima es hora de trabajo.
@@ -115,7 +115,7 @@ test('conectado, cada persona nombrada recibe su correo', async () => {
   assert.match(g.enviados[0], /^To: ana@ejemplo\.com\r\nSubject: =\?UTF-8\?B\?/);
   const texto = parte(g.enviados[0], 'text/plain');
   assert.match(texto, /Está pendiente para el 23 de diciembre:\n- Base codificada ñandú \(Estudio Alfa\)\n\nSe debe tener la base para revisarla\./);
-  assert.ok(texto.includes(`${BASE}/#/equipo/chat?canal=general`));
+  assert.ok(texto.includes(`${BASE}/?ver#/equipo/chat?canal=general`));
 });
 
 test('quien no tiene correo se dice; uno mismo no se escribe', async () => {
@@ -223,7 +223,7 @@ test('devolver avisa con el plazo y el enlace a quien envió la entrega, no a qu
   assert.match(g.enviados[0], /^To: ana@ejemplo\.com\r\n/);
   const texto = parte(g.enviados[0], 'text/plain');
   assert.match(texto, /Dueño dejó 1 observación, por corregir para el martes 22 de diciembre\.\n/);
-  assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
+  assert.ok(texto.includes(`${BASE}/?ver#/proyectos/p1/insumos-entregables?entregable=e1`));
 });
 
 test('si el correo de la devolución no sale, se dice a quién le falta y por qué', async () => {
@@ -291,7 +291,7 @@ test('cuando el equipo envía una versión, coordinación recibe un correo', asy
   assert.match(g.enviados[0], /^To: dueno@ejemplo\.com\r\nReply-To: ana@ejemplo\.com\r\n/);
   const texto = parte(g.enviados[0], 'text/plain');
   assert.match(texto, /Ana Rojas envió su versión\.\n\nBase limpia <b>\n/);
-  assert.ok(texto.includes(`${BASE}/#/proyectos/p1/insumos-entregables?entregable=e1`));
+  assert.ok(texto.includes(`${BASE}/?ver#/proyectos/p1/insumos-entregables?entregable=e1`));
   assert.ok(parte(g.enviados[0], 'text/html').includes('Base limpia &lt;b&gt;'));
 });
 
@@ -404,4 +404,26 @@ test('el correo a coordinación sale a cualquier hora', async () => {
   await conectar();
   await enviar();
   assert.equal(g.enviados.length, 1);
+});
+
+test('si un correo no se puede armar, los demás salen una sola vez', async () => {
+  const { conectar, env, g } = await preparar();
+  await conectar();
+  const fetchImpl = async (url) => {
+    if (url === URL_TOKEN) return Response.json({ access_token: 'tok-gmail', expires_in: 3600 });
+    g.enviados.push(url);
+    return Response.json({ id: 'x' });
+  };
+  const enEspera = (id) => ({ id, tipo: id, personaId: 'r1', salir: '2026-12-22T14:00:00.000Z', creado: '2026-12-22T13:00:00.000Z' });
+  await env.DATOS.put(CLAVE_PENDIENTES, JSON.stringify({ pendientes: [enEspera('uno'), enEspera('dos')] }));
+  const correo = { para: 'ana@ejemplo.com', asunto: 'A', texto: 'a', html: 'a' };
+  let chatCaido = true;
+  const armar = { uno: async () => correo, dos: async () => { if (chatCaido) throw new Error('Chat: 500'); return correo; } };
+  const vuelta = () => enviarPendientes(env, env.DATOS, DATOS, { armar, fetchImpl });
+  assert.equal((await vuelta()).enviados, 1);
+  assert.deepEqual((await leerPendientes(env.DATOS)).map((p) => p.id), ['dos']);
+  chatCaido = false;
+  assert.equal((await vuelta()).enviados, 1);
+  assert.equal(g.enviados.length, 2);
+  assert.deepEqual(await leerPendientes(env.DATOS), []);
 });

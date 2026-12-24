@@ -15,6 +15,7 @@ import {
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
+import { finTrasInicio } from '../../lib/selector-hora.js';
 import { Avatar } from '../../components/ui.jsx';
 
 export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProgramada, restoreFocusRef = null }) {
@@ -67,7 +68,7 @@ export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProg
           <div className="field">
             <label htmlFor="estatus-inicio">Inicio</label>
             <SelectorHora id="estatus-inicio" etiqueta="Inicio" valor={horaInicio || null}
-              invalido={!horarioValido} onCambio={(v) => setHoraInicio(v ?? '')} />
+              invalido={!horarioValido} onCambio={(v) => { setHoraInicio(v ?? ''); setHoraFin(finTrasInicio({ horaInicio, horaFin }, v)); }} />
           </div>
           <div className="field">
             <label htmlFor="estatus-fin">Fin</label>

@@ -70,6 +70,11 @@ const FRASES = [
   ['Revisar cuotas de 18 a 25 años el lunes', 'Revisar cuotas de 18 a 25 años', '2026-12-28', null, null],
   ['Informe de avance 2 de 4 el viernes 8', 'Informe de avance 2 de 4', '2027-01-08', null, null],
   ['Mar de Copas en vivo sábado 9pm', 'Mar de Copas en vivo', '2026-12-26', '21:00', '22:00'],
+  ['Visita del 28/12 al 3/1', 'Visita', '2026-12-28', null, null, 'diaria', '2027-01-03'],
+  ['Campo del 28 al 3 de enero', 'Campo', '2026-12-28', null, null, 'diaria', '2027-01-03'],
+  ['Campo del 28 al 3/1', 'Campo', '2026-12-28', null, null, 'diaria', '2027-01-03'],
+  ['Taller del 28 al 30/1', 'Taller', '2027-01-28', null, null, 'diaria', '2027-01-30'],
+  ['Turno de noche mañana 11pm', 'Turno de noche', '2026-12-24', '23:00', '23:45'],
   ['Reunión con campo mañana 11pm a 1am', 'Reunión con campo 11pm a 1am', '2026-12-24', null, null],
 ];
 
@@ -92,4 +97,19 @@ test('con dos días posibles se elige, y un día que no existe se dice', () => {
 test('las fechas de un periodo escritas en su nombre (C39)', () => {
   assert.deepEqual(leerDiasDeTexto('Cierre del 5 al 9 de enero', { hoy: '2026-12-31' }), { titulo: 'Cierre', inicio: '2027-01-05', fin: '2027-01-09' });
   assert.equal(leerDiasDeTexto('Baja carga', { hoy: '2026-12-31' }), null);
+});
+
+test('"el primer lunes del mes", ya pasado, es el del mes que viene', () => {
+  assert.equal(leerTituloDeEvento('Comité el primer lunes del mes', { hoy: '2026-12-24' }).fecha, '2027-01-04');
+  assert.equal(leerTituloDeEvento('Comité el último jueves del mes', { hoy: '2026-12-24' }).fecha, '2026-12-31');
+});
+
+test('"esta mañana" es hoy, y una fecha con guiones o puntos no se lee como hora', () => {
+  const leer = (texto) => { const e = leerTituloDeEvento(texto, { hoy: '2026-12-24' }); return [e.titulo, e.fecha, e.horaInicio]; };
+  assert.deepEqual(leer('Reunión esta mañana a las 9'), ['Reunión', '2026-12-24', '09:00']);
+  assert.deepEqual(leer('Reunión 5.1.27'), ['Reunión', '2027-01-05', null]);
+  assert.deepEqual(leer('Reunión 05-01-2027 10am'), ['Reunión', '2027-01-05', '10:00']);
+  assert.deepEqual(leer('Reunión 2027/01/05'), ['Reunión', '2027-01-05', null]);
+  assert.deepEqual(leer('Reunión el primero de marzo'), ['Reunión', '2027-03-01', null]);
+  assert.deepEqual(leer('Visita de 9.30 a 10.30'), ['Visita', null, '09:30']);
 });

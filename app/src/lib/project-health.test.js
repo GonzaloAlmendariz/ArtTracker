@@ -156,3 +156,10 @@ test('con riesgos y equipo apagados, ni los controles ni la sobrecarga pesan en 
   const encendido = evaluarSaludProyecto({ ...data, ajustes: { modulos: { riesgos: true } } }, 'p-1', '2026-07-18');
   assert.equal(encendido.factores.some((f) => f.id === 'bloqueos'), true);
 });
+
+test('lo que espera a otra persona no cuenta como atraso', () => {
+  const data = base();
+  data.micros.push({ id: 'mi-1', proyectoId: 'p-1', nombre: 'Base del cliente', fecha: '2026-07-09', dias: 1, estado: 'pendiente', espera: { de: 'cliente', que: 'la base', hasta: '2026-07-20' } });
+  const detalle = evaluarSaludProyecto(data, 'p-1', '2026-07-18').factores.find((f) => f.id === 'ejecucion')?.detalle ?? '';
+  assert.doesNotMatch(detalle, /atraso/);
+});

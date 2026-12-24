@@ -191,7 +191,11 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       // Quien escribe ya leyó hasta su propio mensaje. Un aviso del trabajo no:
       // sale al guardar fuera del chat y no debe dar por leído lo anterior.
-      if (!aviso) sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
+      // Ni lo que llegó antes y aún no vio: un mensaje escrito sin conexión sale
+      // después, sin que nadie haya abierto el chat.
+      if (!aviso && !sinLeerDe(autor.clave, canal, leidoHasta(autor.clave, canal)).length) {
+        sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
+      }
       return { mensaje: mensajeDe(fila(id)) };
     },
     // Antes de guardar algo que después lleva su mensaje: { mensaje } si ese envío

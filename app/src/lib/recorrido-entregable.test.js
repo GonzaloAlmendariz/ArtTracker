@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { puntualidadDeRonda, recorridoDeEntregable, tramosDeRevision } from './recorrido-entregable.js';
+import { diaDe, puntualidadDeRonda, recorridoDeEntregable, tramosDeRevision } from './recorrido-entregable.js';
 import { darVistoBueno, devolverConComentarios, fijarLlegadaRonda, marcarListoParaRevision, recibirParaRevision, updSub } from './mutators.js';
 
 const base = () => ({
@@ -72,8 +72,8 @@ test('el recorrido cuenta los hechos en orden sin repetir lo que dicen las ronda
 });
 
 test('lo registras hoy pero llegó ayer a las 6 p. m.: cumplió con lo pactado', () => {
-  // Pactado el 2 oct; lo registras el 3 oct a las 06:51 y llegó el 2 oct a las 18:00.
-  const registro = a('2026-10-03', '06:51');
+  // Pactado el 2 oct; lo registras el 3 oct a las 14:51 y llegó el 2 oct a las 18:00.
+  const registro = a('2026-10-03', '14:51');
   let d = recibirParaRevision({ ...ids, fecha: registro, llegoEl: '2026-10-02', llegoA: '18:00' })(base());
   const ronda = e(d).rondas[0];
   assert.equal(ronda.enviadoEn, a('2026-10-02', '18:00'));
@@ -115,4 +115,16 @@ test('en la vista del equipo el recorrido se cuenta desde coordinación', () => 
   assert.deepEqual(equipo, ['Lo enviaste', 'Coordinación empezó a revisarlo', 'Coordinación lo devolvió con 1 observación']);
   const analista = recorridoDeEntregable(entregable, { hoy: '2026-10-10', nombreDe }).hechos.map((h) => h.titulo);
   assert.deepEqual(analista, ['Carla lo envió', 'Empezaste a revisarlo', 'Lo devolviste con 1 observación']);
+});
+
+test('lo que pasa de madrugada es de la noche anterior, no de mañana', () => {
+  // 24 dic, 2:00 a. m. de Lima.
+  assert.equal(diaDe('2026-12-24T07:00:00.000Z'), '2026-12-23');
+  assert.equal(diaDe('2026-12-24T12:00:00.000Z'), '2026-12-24');
+  assert.equal(diaDe(null), null);
+});
+
+test('una llegada anotada sin hora cuenta el día escrito, también fuera de Lima', () => {
+  const e = { fecha: '2026-07-01', rondas: [{ n: 1, enviadoEn: '2026-07-02T10:00:00.000Z', llegoSinHora: true, revisionDesde: '2026-07-03T10:00:00.000Z' }] };
+  assert.equal(puntualidadDeRonda(e, 0).dias, 1);
 });

@@ -90,7 +90,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
   const llegaron = useMemo(() => respuestasRecientes(data, hoy), [data, hoy]);
   const tarde = esperas.filter((item) => item.vencida);
   const esperando = esperas.filter((item) => !item.vencida);
-  const personas = new Set(esperas.map((item) => (item.de ?? '').toLowerCase())).size;
+  const personas = new Set(esperas.map((item) => (item.de ?? '').trim().toLowerCase()).filter(Boolean)).size;
 
   const llego = (item) => {
     if (item.kind === 'compromiso') {

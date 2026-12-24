@@ -2,26 +2,32 @@
 // entregas y su fecha final, sobre una escala que comparten todos los
 // proyectos a la vista. Solo lee; la dibuja components/LineaProyecto.jsx.
 import { addDays, diffDays, entregableCerrado, fmtCorto, hoyISO, macrosDe } from './domain.js';
+import { esperaActiva } from './esperas.js';
+import { entregableVencido } from './revision.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // Lo pasado que se deja a la vista: suficiente para ver de dónde viene lo que
 // corre hoy, sin que un proyecto antiguo encoja todo lo que falta.
 const PASADO = 21;
 const FUTURO = 240;
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+
+// Lo que espera a alguien de fuera, o sigue hasta completar algo, no va tarde.
+export const estadoDeTramo = (actividad, inicio, fin, hoy) => (actividad.estado === 'hecha' ? 'hecha'
+  : inicio > hoy ? 'por-venir'
+    : fin < hoy && !esperaActiva(actividad) ? 'atrasada' : 'en-curso');
 
 // Macros con fechas, en orden.
 export function tramosDeProyecto(data, proyecto, hoy = hoyISO()) {
   return macrosDe(data, proyecto.id)
-    .filter((m) => m.inicio || m.fin)
+    .filter((m) => (m.inicio || m.fin) && !m.noAplica)
     .map((m) => {
       const inicio = m.inicio ?? m.fin;
       const fin = m.fin && m.fin >= inicio ? m.fin : inicio;
-      const hecha = m.estado === 'hecha';
       return {
         id: m.id, nombre: m.nombre, inicio, fin,
         responsableIds: lista(m.responsableIds).length ? m.responsableIds : [m.responsableId].filter(Boolean),
-        estado: hecha ? 'hecha' : fin < hoy ? 'atrasada' : inicio <= hoy ? 'en-curso' : 'por-venir',
+        estado: estadoDeTramo(m, inicio, fin, hoy),
       };
     })
     .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
@@ -42,10 +48,10 @@ export function lineaDeProyecto(data, proyecto, hoy = hoyISO()) {
   const macros = tramosDeProyecto(data, proyecto, hoy);
   const tramos = macros.length ? macros : tramosDeFases(proyecto, hoy);
   const entregas = lista(proyecto.entregables)
-    .filter((e) => e?.fecha && !e.porDefinir)
+    .filter((e) => e?.fecha && !e.porDefinir && !e.noAplica)
     .map((e) => ({
       id: e.id, nombre: e.nombre, fecha: e.fecha,
-      estado: entregableCerrado(e) ? 'hecha' : e.fecha < hoy ? 'atrasada' : 'por-venir',
+      estado: entregableCerrado(e) ? 'hecha' : entregableVencido(e, hoy) ? 'atrasada' : 'por-venir',
     }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const fechas = [...tramos.flatMap((t) => [t.inicio, t.fin]), ...entregas.map((e) => e.fecha), proyecto.deadline].filter(Boolean).sort();

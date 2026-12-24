@@ -60,12 +60,16 @@ function Panel({ valor, min, paso, desde, hasta, permiteVaciar, onUsar, onCerrar
             }
           }}
         />
-        {escrito && (
-          <small className="sh-lectura" data-error={!leida || fueraDeMin(leida) || undefined}>
-            {!leida ? 'No reconozco esa hora' : fueraDeMin(leida) ? `Tiene que ser después de las ${horaLegible(min)}` : `Enter para usar las ${horaLegible(leida)}`}
+        {escrito && (!leida || fueraDeMin(leida)) && (
+          <small className="sh-lectura" data-error>
+            {leida ? `Tiene que ser después de ${horaLegible(min)}` : 'No reconozco esa hora'}
           </small>
         )}
       </label>
+      {/* Con el dedo no hay un Enter a la vista: la hora escrita se usa tocándola. */}
+      {leida && !fueraDeMin(leida) && (
+        <button type="button" className="sh-usar tnum" onClick={() => onUsar(leida)}>Usar {horaLegible(leida)}</button>
+      )}
       {permiteVaciar && valor && <button type="button" className="sf-quitar sh-quitar" onClick={() => onUsar(null)}>Quitar la hora</button>}
     </div>
   );

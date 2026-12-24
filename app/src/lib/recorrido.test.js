@@ -86,3 +86,24 @@ test('lo vencido se mide con su último día, y lo que empezó o espera no vence
   const micro = hitosDelProyecto({ macros: [], micros: [{ id: 'x', proyectoId: 'p1', nombre: 'Piloto', fecha: '2026-12-22', dias: 2, estado: 'pendiente' }] }, { id: 'p1' })[0];
   assert.equal(micro.fin, '2026-12-23');
 });
+
+test('la entrega de una macro se lee aunque la macro tenga micros o sea un evento', () => {
+  const p = { id: 'p1', etapas: [], entregables: [
+    { id: 'e1', nombre: 'Informe', macroId: 'm1', fecha: '2026-12-22', estado: 'pendiente' },
+    { id: 'e2', nombre: 'Acta', macroId: 'm2', fecha: '2026-12-23', estado: 'pendiente' },
+  ] };
+  const d = {
+    macros: [
+      { id: 'm1', proyectoId: 'p1', nombre: 'Redacción', inicio: '2026-12-14', fin: '2026-12-22', estado: 'pendiente' },
+      { id: 'm2', proyectoId: 'p1', nombre: 'Reunión', inicio: '2026-12-23', fin: '2026-12-23', evento: true, estado: 'pendiente' },
+    ],
+    micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Borrador', fecha: '2026-12-15', dias: 1, estado: 'pendiente' }],
+  };
+  assert.deepEqual(hitosDelProyecto(d, p).filter((h) => h.tipo === 'entrega').map((h) => h.id).sort(), ['e1', 'e2']);
+});
+
+test('un entregable con fecha por definir no sale con la provisional que guarda', () => {
+  const proyecto = { id: 'x', etapas: [], entregables: [{ id: 'd', macroId: 'm', nombre: 'Informe', fecha: '2027-01-08', porDefinir: true, estado: 'pendiente' }] };
+  const datos = { macros: [{ id: 'm', proyectoId: 'x', nombre: 'Redacción', inicio: '2027-01-04', fin: '2027-01-08', estado: 'pendiente' }], micros: [] };
+  assert.deepEqual(hitosDelProyecto(datos, proyecto).map((h) => [h.tipo, h.nombre]), [['empieza', 'Redacción'], ['termina', 'Redacción']]);
+});

@@ -7,6 +7,7 @@ import { planRecuperacion } from './health-actions.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 import { proyectosConCliente } from './frentes.js';
+import { esperaActiva } from './esperas.js';
 import { entregableVencido } from './revision.js';
 
 const ESTADOS = [
@@ -113,7 +114,8 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   ];
   const vencidas = actividades.filter((item) => {
     const fin = item.fin ?? (item.fecha ? rangoMicro(item).fin : null);
-    return item.estado !== 'hecha' && fin && fin < hoy;
+    // Lo que espera a otra persona no es un atraso propio, como en Hoy.
+    return item.estado !== 'hecha' && !esperaActiva(item) && fin && fin < hoy;
   });
   // En tu revisión no hay atraso del equipo (revision.js, plazoVigente).
   const entregablesVencidos = (proyecto.entregables ?? []).filter((item) => entregableVencido(item, hoy));
@@ -157,11 +159,11 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'atraso' : 'atrasos'}`;
     agregarFactor(factores, {
       id: 'ejecucion', label: 'Va por detrás del plan',
-      valor: avance.esperado === null ? `${vencimientos} vencidos` : `${avance.brecha} puntos bajo lo esperado`,
+      valor: avance.esperado === null || avance.brecha <= 0 ? textoVencimientos : `${avance.brecha} ${avance.brecha === 1 ? 'punto' : 'puntos'} bajo lo esperado`,
       penalizacion: Math.max(penalizacionVencimientos, penalizacionBrecha),
       detalle: avance.esperado === null
         ? `${textoVencimientos} permanece${vencimientos === 1 ? '' : 'n'} pendiente${vencimientos === 1 ? '' : 's'} fuera de fecha.`
-        : `Avance ${avance.real}% frente a ${avance.esperado}% esperado. ${textoVencimientos}.`,
+        : `Avance ${avance.real}% frente a ${avance.esperado}% esperado.${vencimientos ? ` ${textoVencimientos}.` : ''}`,
       accion: planRecuperacion('ejecucion').accion,
     });
   }
@@ -203,7 +205,11 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   } : {
     id: 'linea-base', label: 'Fechas atrasadas frente al plan aprobado', valor: lineaBase.maxAtraso,
     penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2 + postergacionFinal * 0.8) : 0,
-    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}. Atraso mayor: ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}.`,
+    detalle: `${[
+      lineaBase.atrasadas > 0 && `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}. Atraso mayor: ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}`,
+      lineaBase.eliminadas > 0 && `${lineaBase.eliminadas} ${lineaBase.eliminadas === 1 ? 'actividad retirada' : 'actividades retiradas'} del plan aprobado`,
+      postergacionFinal > 0 && `La fecha final se movió ${postergacionFinal} ${postergacionFinal === 1 ? 'día' : 'días'}`,
+    ].filter(Boolean).join('. ')}.`,
     accion: planRecuperacion('linea-base').accion,
   });
 

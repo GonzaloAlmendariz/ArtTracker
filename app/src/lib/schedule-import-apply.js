@@ -463,7 +463,53 @@ export function aplicarImportacionCronograma(data, {
       }),
     };
   }
-  return resultado;
+  return soltarEntregablesSinActividad(resultado, projectId);
+}
+
+// Al reemplazar el plan, los entregables de las actividades que se fueron se
+// conservan sueltos, con su fecha, como al eliminar una actividad a mano.
+function soltarEntregablesSinActividad(data, projectId) {
+  const macros = new Set(data.macros.map((item) => item.id));
+  const micros = new Set(data.micros.map((item) => item.id));
+  const soltar = (entregable) => {
+    const sinMacro = entregable.macroId && !macros.has(entregable.macroId);
+    const sinMicro = entregable.microId && !micros.has(entregable.microId);
+    if (!sinMacro && !sinMicro) return entregable;
+    return { ...entregable, ...(sinMacro ? { macroId: null } : {}), ...(sinMicro ? { microId: null } : {}) };
+  };
+  return {
+    ...data,
+    proyectos: data.proyectos.map((proyecto) => (proyecto.id === projectId
+      ? { ...proyecto, entregables: (proyecto.entregables ?? []).map(soltar) }
+      : proyecto)),
+  };
+}
+
+// Lo que una importación cambia del proyecto. Lo demás (insumos, asignaciones,
+// datos generales) se pudo tocar después y no vuelve atrás.
+const CAMPOS_DE_IMPORTACION = [
+  'etapas', 'deadline', 'confianzaFin', 'cronogramaBaseline', 'cronogramaImportaciones', 'cronogramaFuenteActual',
+];
+const ENLACES_DE_ENTREGABLE = ['fecha', 'macroId', 'microId'];
+function conCampos(actual, antes, campos) {
+  const salida = { ...actual };
+  for (const campo of campos) {
+    if (Object.hasOwn(antes, campo)) salida[campo] = antes[campo];
+    else delete salida[campo];
+  }
+  return salida;
+}
+function proyectoSinLaImportacion(actual, antes, importId) {
+  const previos = new Set((antes.entregables ?? []).map((item) => item.id));
+  const ahora = new Map((actual.entregables ?? []).map((item) => [item.id, item]));
+  // Cada entregable vuelve a su fecha y su actividad; las versiones enviadas y
+  // el estado que tomó después se conservan.
+  const entregables = [
+    ...(antes.entregables ?? []).map((item) => (ahora.has(item.id) ? conCampos(ahora.get(item.id), item, ENLACES_DE_ENTREGABLE) : item)),
+    ...(actual.entregables ?? []).filter((item) => !previos.has(item.id)
+      && (item.importSource?.importId !== importId || item.rondas?.length)),
+  ];
+  return { ...conCampos(actual, antes, CAMPOS_DE_IMPORTACION), entregables };
 }
 
 export function revertirImportacionCronograma(data, {
@@ -481,7 +527,7 @@ export function revertirImportacionCronograma(data, {
   if (!latest.preimage?.project || !Array.isArray(latest.preimage.macros) || !Array.isArray(latest.preimage.micros)) {
     throw new TypeError('Esta importación no guardó el cronograma anterior, así que no se puede revertir.');
   }
-  const restoredProject = structuredClone(latest.preimage.project);
+  const restoredProject = proyectoSinLaImportacion(project, structuredClone(latest.preimage.project), latest.id);
   const macros = [
     ...(data.macros ?? []).filter((item) => item.proyectoId !== projectId),
     ...structuredClone(latest.preimage.macros),
@@ -503,7 +549,7 @@ export function revertirImportacionCronograma(data, {
     },
   ];
   const feriadosAgregados = new Set(latest.feriadosAgregados ?? []);
-  return {
+  return soltarEntregablesSinActividad({
     ...data,
     proyectos: data.proyectos.map((item) => item.id === projectId ? restoredProject : item),
     macros,
@@ -511,5 +557,5 @@ export function revertirImportacionCronograma(data, {
     bitacora,
     historialSistema,
     feriados: (data.feriados ?? []).filter((item) => !feriadosAgregados.has(item.fecha)),
-  };
+  }, projectId);
 }

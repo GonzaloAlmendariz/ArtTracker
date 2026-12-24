@@ -51,6 +51,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
   const [formNueva, setFormNueva] = useState(null);
   // Seleccionar muestra el expediente; editar abre un diálogo con un borrador.
   const [borradorEdicion, setBorradorEdicion] = useState(null);
+  const edicionBase = useRef(null);
   const [oportunidadEliminar, setOportunidadEliminar] = useState(null);
   const [colDestino, setColDestino] = useState(null);
   const [mostrarTodasEtapas, setMostrarTodasEtapas] = useState(false);
@@ -130,17 +131,18 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     requestAnimationFrame(() => tarjetasRef.current.get(id)?.focus());
   };
 
-  const abrirEdicion = () => setBorradorEdicion(seleccionada ? { ...seleccionada } : null);
+  const abrirEdicion = () => {
+    edicionBase.current = seleccionada;
+    setBorradorEdicion(seleccionada ? { ...seleccionada } : null);
+  };
   const cerrarEdicion = () => setBorradorEdicion(null);
   const guardarEdicion = () => {
     if (!seleccionada || !borradorEdicion || Object.keys(validarOportunidad(borradorEdicion)).length) return;
-    const { id: _id, proyectoId: _proyectoId, ...patch } = borradorEdicion;
-    const limpio = {
-      ...patch,
-      nombre: patch.nombre.trim(),
-      cliente: patch.cliente.trim(),
-    };
-    mutate(mut.updOportunidad(seleccionada.id, limpio));
+    const { id: _id, proyectoId: _proyectoId, ...campos } = borradorEdicion;
+    const limpio = { ...campos, nombre: campos.nombre.trim(), cliente: campos.cliente.trim() };
+    // Solo lo que cambió aquí: lo demás pudo cambiarlo otra persona mientras tanto.
+    const patch = Object.fromEntries(Object.entries(limpio).filter(([campo, valor]) => valor !== edicionBase.current?.[campo]));
+    mutate(mut.updOportunidad(seleccionada.id, patch));
     setBorradorEdicion(null);
   };
 
@@ -314,7 +316,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <label className="ancho">Nombre<input autoFocus aria-invalid={!!erroresSeleccionada.nombre} aria-describedby={erroresSeleccionada.nombre ? 'op-error-nombre' : undefined} value={borradorEdicion.nombre} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, nombre: e.target.value })} /><ErrorCampo id="op-error-nombre">{erroresSeleccionada.nombre}</ErrorCampo></label>
             <label className="ancho">Cliente<input aria-invalid={!!erroresSeleccionada.cliente} aria-describedby={erroresSeleccionada.cliente ? 'op-error-cliente' : undefined} value={borradorEdicion.cliente} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, cliente: e.target.value })} /><ErrorCampo id="op-error-cliente">{erroresSeleccionada.cliente}</ErrorCampo></label>
             <label>Estado<select value={borradorEdicion.estado} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, estado: e.target.value })}>{OPORTUNIDAD_ESTADOS.map((v) => <option key={v} value={v}>{OPORTUNIDAD_ESTADO_LABEL[v]}</option>)}</select></label>
-            <label>Responsable<select value={borradorEdicion.responsableId ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, responsableId: e.target.value || null })}><option value="">Sin asignar</option>{responsablesDisponibles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
+            <label>Responsable<select value={borradorEdicion.responsableId ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, responsableId: e.target.value || null })}><option value="">Sin asignar</option>{data.responsables.filter((r) => r.estado !== 'retirado' || r.id === borradorEdicion.responsableId).map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
             <label>Identificada<SelectorFecha etiqueta="Identificada" permiteVaciar invalido={!!erroresSeleccionada.fechaIdentificada} describedBy={erroresSeleccionada.fechaIdentificada ? 'op-error-identificada' : undefined} valor={borradorEdicion.fechaIdentificada || null} onCambio={(v) => setBorradorEdicion({ ...borradorEdicion, fechaIdentificada: v ?? '' })} /><ErrorCampo id="op-error-identificada">{erroresSeleccionada.fechaIdentificada}</ErrorCampo></label>
             <label>Límite de propuesta<SelectorFecha etiqueta="Límite de propuesta" permiteVaciar invalido={!!erroresSeleccionada.fechaLimitePropuesta} describedBy={erroresSeleccionada.fechaLimitePropuesta ? 'op-limite-ayuda op-error-limite' : 'op-limite-ayuda'} valor={borradorEdicion.fechaLimitePropuesta || null} onCambio={(v) => setBorradorEdicion({ ...borradorEdicion, fechaLimitePropuesta: v ?? '' })} /><small id="op-limite-ayuda" className="oportunidad-ayuda">Último día para enviar la propuesta. Genera una alerta.</small><ErrorCampo id="op-error-limite">{erroresSeleccionada.fechaLimitePropuesta}</ErrorCampo></label>
             <label>Presentación<SelectorFecha etiqueta="Presentación" permiteVaciar invalido={!!erroresSeleccionada.fechaPresentacion} describedBy={erroresSeleccionada.fechaPresentacion ? 'op-error-presentacion' : undefined} valor={borradorEdicion.fechaPresentacion || null} onCambio={(v) => setBorradorEdicion({ ...borradorEdicion, fechaPresentacion: v ?? '' })} /><ErrorCampo id="op-error-presentacion">{erroresSeleccionada.fechaPresentacion}</ErrorCampo></label>

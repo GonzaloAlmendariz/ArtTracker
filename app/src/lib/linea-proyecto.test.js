@@ -67,3 +67,20 @@ test('un plan terminado se ve entero aunque sea de hace meses', () => {
   const ventana = ventanaDeLineas([lineaDeProyecto(terminado, p, HOY)], HOY, { entera: true });
   assert.ok(ventana.desde <= '2026-03-02' && ventana.hasta >= '2026-07-30' && ventana.hasta < HOY, `${ventana.desde} a ${ventana.hasta}`);
 });
+
+test('lo que ya se entregó a revisión no sale como entrega vencida', () => {
+  const con = (extra) => lineaDeProyecto({ macros: [], micros: [] }, { id: 'p', entregables: [{ id: 'e', nombre: 'Informe', fecha: '2026-12-10', estado: 'en_elaboracion', ...extra }] }, '2026-12-23').siguiente.estado;
+  assert.equal(con({}), 'atrasada');
+  assert.equal(con({ estado: 'en_revision', rondas: [{ entregadaEn: '2026-12-09T15:00:00.000Z' }] }), 'por-venir');
+  assert.equal(con({ estado: 'aprobado' }), 'por-venir');
+});
+test('lo que espera a alguien de fuera no va tarde y lo que ya no aplica no se dibuja', () => {
+  const p = { id: 'p1', entregables: [{ id: 'x', nombre: 'X', fecha: '2026-12-01', estado: 'pendiente', noAplica: { en: '2026-12-02' } }] };
+  const m = { proyectoId: 'p1', inicio: '2026-12-01', fin: '2026-12-10', estado: 'pendiente' };
+  const linea = lineaDeProyecto({ macros: [
+    { ...m, id: 'a', nombre: 'A', espera: { de: 'Cliente', que: 'La base', desde: '2026-12-05' } },
+    { ...m, id: 'b', nombre: 'B' }, { ...m, id: 'c', nombre: 'C', estado: 'hecha', noAplica: { en: '2026-12-02' } },
+  ], micros: [] }, p, HOY);
+  assert.deepEqual(linea.tramos.map((t) => [t.nombre, t.estado]), [['A', 'en-curso'], ['B', 'atrasada']]);
+  assert.deepEqual(linea.entregas, []);
+});

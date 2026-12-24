@@ -1401,8 +1401,8 @@
 /* Arrastrar: lo que se mueve sigue al puntero, su lugar de antes se atenúa y
    los días a donde va se tiñen. */
 @media (hover: hover) and (pointer: fine) {
-  [data-mover] { cursor: grab; }
-  .cal-week-hour-col { cursor: cell; }
+  .cal-page:not(.es-consulta) [data-mover] { cursor: grab; }
+  .cal-page:not(.es-consulta) .cal-week-hour-col { cursor: cell; }
 }
 html.cal-arrastrando, html.cal-arrastrando * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 [data-arrastrando] { opacity: .35; }

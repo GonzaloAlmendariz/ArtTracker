@@ -55,7 +55,7 @@ export default function BitacoraFormattedContent({ texto, className = '', onTogg
           // Viñetas justo debajo de una casilla: son su detalle (lo que dirá el
           // correo, los pasos de la tarea) y se leen con sangría bajo ella.
           const esDetalle = bloques[index - 1]?.tipo === 'tareas';
-          return <Tag key={index} className={esDetalle ? 'bitacora-lista-detalle' : undefined}>{bloque.items.map((item, itemIndex) => <li key={itemIndex}><ContenidoInline texto={item} /></li>)}</Tag>;
+          return <Tag key={index} start={bloque.desde} className={esDetalle ? 'bitacora-lista-detalle' : undefined}>{bloque.items.map((item, itemIndex) => <li key={itemIndex}><ContenidoInline texto={item} /></li>)}</Tag>;
         }
         if (bloque.tipo === 'tareas') {
           return (

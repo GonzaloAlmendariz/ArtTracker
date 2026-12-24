@@ -100,7 +100,8 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
       const pieza = piezaComoTexto('entregable', `${p.id}/${e.id}`, e.nombre || e.titulo || 'producto');
       const a = previos.get(e.id);
       if (!a) { sumar(p.id, `${quien} agregó el producto ${pieza}`); continue; }
-      const cicloAntes = cicloDe(a);
+      // Deshacer un "ya no aplica" no es volver a mandarlo ni a devolverlo.
+      const cicloAntes = cicloDe({ ...a, noAplica: null });
       const ciclo = cicloDe(e);
       const rondas = lista(e.rondas).length;
       const rondasAntes = lista(a.rondas).length;
@@ -136,7 +137,9 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
       }
       if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
       if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como "ya no aplica"`);
-      if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
+      if (a.porDefinir && !e.porDefinir && ISO.test(e.fecha ?? '') && !entregableCerrado(e)) {
+        sumar(p.id, `${pieza} ya tiene fecha: ${fmtCorto(e.fecha)}`);
+      } else if (!e.porDefinir && ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
         sumar(p.id, `Cambió el plazo de ${pieza}: pasó ${rangoLlano(a.fecha, e.fecha)}`);
       }
     }

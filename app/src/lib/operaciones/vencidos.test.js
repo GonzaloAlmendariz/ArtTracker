@@ -167,3 +167,10 @@ test('noAplica del entregable sobrevive a guardar y abrir los datos', () => {
   const e = leido.proyectos.find((x) => x.id === conEntregable.proyectoId).entregables.find((x) => x.id === conEntregable.entregablesPendientes[0].id);
   assert.deepEqual(e.noAplica, { en: HOY });
 });
+
+test('vencidos.resolver: no toca un proyecto finalizado', async () => {
+  const { planResolucion } = await import('./vencidos.js');
+  const d = { proyectos: [{ id: 'p', nombre: 'Uno', estado: 'finalizado', entregables: [] }], macros: [{ id: 'm', proyectoId: 'p', nombre: 'Campo', inicio: '2026-01-05', fin: '2026-01-09', estado: 'pendiente' }], micros: [], responsables: [] };
+  const { problemas } = planResolucion(d, { items: [{ tipo: 'macro', id: 'm', accion: 'mover', dias: 7 }] }, { hoy: '2026-02-01' });
+  assert.match(problemas[0], /está cerrado/);
+});

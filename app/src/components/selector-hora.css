@@ -3,8 +3,21 @@
 .sh-panel { display: grid; gap: var(--space-2); padding: var(--space-3); width: 17rem; }
 .sh-escribir { display: grid; gap: var(--space-1); font-size: var(--text-micro); font-weight: 600; color: var(--text-soft); }
 .sh-escribir .input { font-size: var(--text-body, 14px); }
-.sh-lectura { font-weight: 500; color: var(--text-faint); }
-.sh-lectura[data-error] { color: var(--warn-fg); }
+.sh-lectura { font-weight: 500; color: var(--warn-fg); }
+.sh-usar {
+  all: unset;
+  box-sizing: border-box;
+  min-height: var(--h-control);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-compact);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--text-note);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sh-usar:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 .sh-lista {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -34,4 +47,5 @@
   .sh-panel { width: 100%; box-sizing: border-box; }
   .sh-lista { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 40vh; }
   .sh-hora { height: var(--toque-minimo, 44px); }
+  .sh-usar { min-height: var(--toque-minimo, 44px); }
 }

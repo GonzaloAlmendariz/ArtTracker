@@ -21,8 +21,9 @@
 //     decisión o acuerdo (la nota ya los muestra así). Solo proponen algo si
 //     cambian una fecha del plan o dan conformidad a un entregable.
 import { normalizar, fechasDeTexto, PENDIENTE, FUTURO } from '../transcripcion.js';
+import { fmtCorto } from '../domain.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { armar, avanceDeCampo, CONFORMIDAD, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
+import { armar, avanceDeCampo, esConformidad, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
 import { propuestaDeAvance } from './campo.js';
 import { contextoCompleto } from './reloj.js';
 import { CLASES_REFERENCIA } from '../bitacora-format.js';
@@ -165,8 +166,9 @@ function nombreDeTarea(texto, fecha, persona) {
     s = `${s.slice(0, fecha.inicio).replace(CONECTOR_FECHA, '')} ${s.slice(fecha.fin)}`;
   }
   if (persona) {
-    const pila = persona.nombre.split(/\s+/)[0];
-    s = s.replace(new RegExp(`^\\s*@?(?:${persona.nombre}|${pila})\\s*[:,-]?\\s*`, 'iu'), '');
+    // Un nombre puede traer paréntesis: «Ana (apoyo)».
+    const [completo, pila] = [persona.nombre, persona.nombre.split(/\s+/)[0]].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    s = s.replace(new RegExp(`^\\s*@?(?:${completo}|${pila})\\s*[:,-]?\\s*`, 'iu'), '');
   }
   s = s.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/[\s,;:.-]+$/, '').trim();
   // «va a revisar…» → «Revisar…»: el compromiso ya lo dice la propuesta.
@@ -196,7 +198,7 @@ function actividadNombrada(datos, proyectoId, texto) {
   const candidatas = [
     ...lista(datos.macros).filter((m) => m.proyectoId === proyectoId).map((a) => ['macro', a]),
     ...lista(datos.micros).filter((m) => m.proyectoId === proyectoId).map((a) => ['micro', a]),
-  ].filter(([, a]) => a.estado !== 'hecha' && plano(a.nombre).length >= 6 && t.includes(` ${plano(a.nombre)} `));
+  ].filter(([, a]) => a.estado !== 'hecha' && !a.noAplica && plano(a.nombre).length >= 6 && t.includes(` ${plano(a.nombre)} `));
   return candidatas.length === 1 ? candidatas[0] : null;
 }
 export function entregableNombrado(datos, proyectoId, texto) {
@@ -252,7 +254,7 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
   const propuestas = [];
   const senales = [];
   const lecturas = [];
-  const motivo = `la nota del ${fecha}`;
+  const motivo = `la nota del ${fmtCorto(fecha)}`;
 
   for (const nota of conProyecto) {
     const pid = nota.proyectoId;
@@ -278,14 +280,14 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
           ? (a.fecha !== f.valor ? { tipo: 'micro', id: a.id, fecha: f.valor } : null)
           : (a.fin !== f.valor ? { tipo: 'macro', id: a.id, ...(f.valor < a.inicio ? { inicio: f.valor } : {}), fin: f.valor } : null);
         if (args) {
-          propuestas.push({ ...base, op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` }, confianza: 'alta', razon: `Nueva fecha para "${a.nombre}": ${f.valor}` });
+          propuestas.push({ ...base, op: 'actividad.mover', args: { ...args, motivo: `Acordado en ${motivo}` }, confianza: 'alta', razon: `Nueva fecha para "${a.nombre}": ${fmtCorto(f.valor)}` });
           continue;
         }
       }
       // Conformidad del cliente a un entregable que la línea nombra.
-      if (leida.clase !== 'tarea' && CONFORMIDAD.test(nt)) {
+      if (leida.clase !== 'tarea' && esConformidad(nt)) {
         const e = entregableNombrado(datos, pid, leida.texto);
-        const conformidad = propuestaDeConformidad(e, pid, fecha, `Nota del ${fecha}`);
+        const conformidad = propuestaDeConformidad(e, pid, fecha, `Nota del ${fmtCorto(fecha)}`);
         if (conformidad) propuestas.push({ ...base, ...conformidad });
         continue;
       }
@@ -316,7 +318,7 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
         args: { macroId: macro.id, nombre, fecha: f.valor, ...(persona ? { responsableIds: [persona.id] } : {}) },
         // Casilla o acuerdo con persona y fecha: alta. Frase suelta: media.
         confianza: leida.clase === 'frase' ? 'media' : 'alta',
-        razon: `${persona ? `${persona.nombre}, ` : ''}${f.dicho ? `"${f.dicho}" = ` : ''}${f.valor}, en "${macro.nombre}"`,
+        razon: `${persona ? `${persona.nombre}, ` : ''}${f.dicho ? `"${f.dicho}" = ` : ''}${fmtCorto(f.valor)}, en "${macro.nombre}"`,
       });
     }
   }

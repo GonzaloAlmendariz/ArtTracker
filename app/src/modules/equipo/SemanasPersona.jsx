@@ -28,7 +28,7 @@ export const feriadosDeSemanas = (data, hoy, personaId = null) => {
 };
 
 const detalleDe = ({ actividades, entregas }, hoy) => [
-  ...actividades.map((a) => `${a.nombre}, ${fmtCorto(a.inicio)} al ${fmtCorto(a.fin)}`),
+  ...actividades.map((a) => `${a.nombre}, ${a.inicio === a.fin ? fmtCorto(a.inicio) : `${fmtCorto(a.inicio)} al ${fmtCorto(a.fin)}`}`),
   ...entregas.map((e) => `Entrega: ${e.nombre}, ${cuandoCorto(e.fecha, hoy)}`),
 ];
 

@@ -47,7 +47,7 @@ function DevolverDialog({ item, agregar, data, mutate, hoy, feriados, alargueDe,
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
   const conCorreo = Boolean(useStoreOpcional()?.correoDeDevolucion);
-  const [salida] = useState(() => plazoAlDevolver(data, hoy, { conCorreo }));
+  const [salida] = useState(() => plazoAlDevolver(data, { conCorreo }));
   const borrador = useBorradorDevolucion({
     entregableId: item.entregable.id, ronda: item.ciclo.ronda, hoy, agregar, plazoPropuesto: () => salida.plazo,
     observado: observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2)),
@@ -449,7 +449,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
               indicadores.rondasPorProducto > 1 && {
                 valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
                 etiqueta: 'Versiones por producto',
-                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}${indicadores.masDeDos ? `. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos` : ''}`,
               },
               indicadores.sobreLaHora > 0 && {
                 valor: indicadores.sobreLaHora,

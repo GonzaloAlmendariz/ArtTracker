@@ -57,12 +57,12 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
     const recurso = herramientaLimpia(herramienta);
     if (recurso) agregar({ responsabilidad, sujetoTipo: 'recurso', responsableId: null, recurso });
   };
-  const aplicar = (pasan = [], cuantos = 0) => {
+  const aplicar = (pasan = [], cuantos = 0, despues = borrador) => {
     const proyectoId = proyecto.id;
-    const funciones = cambiarFunciones({ proyectoId, antes, despues: borrador, fecha: hoyISO() });
+    const funciones = cambiarFunciones({ proyectoId, antes, despues, fecha: hoyISO() });
     // Si el proyecto cambió después de guardar, deshacer revierte solo las
     // funciones y lo que se pasó, y conserva lo demás.
-    const sinFunciones = cambiarFunciones({ proyectoId, antes: borrador, despues: antes, fecha: hoyISO() });
+    const sinFunciones = cambiarFunciones({ proyectoId, antes: despues, despues: antes, fecha: hoyISO() });
     aplicarConDeshacer({
       toast,
       mutate,
@@ -74,11 +74,15 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
     onCerrar();
   };
   const guardar = () => {
+    // Una herramienta escrita sin tocar "Agregar" también cuenta.
+    const recurso = abierta && FUNCIONES_CON_HERRAMIENTA.includes(abierta) ? herramientaLimpia(herramienta) : '';
+    const escrita = recurso && { responsabilidad: abierta, sujetoTipo: 'recurso', responsableId: null, recurso };
+    const final = escrita && !borrador.some((x) => claveFuncion(x) === claveFuncion(escrita)) ? [...borrador, escrita] : borrador;
     const eran = antes.map(claveFuncion).sort().join('|');
-    if (borrador.map(claveFuncion).sort().join('|') === eran) { onCerrar(); return; }
-    const conPendientes = pendientesDelRelevo(data, proyecto.id, antes, borrador);
-    if (conPendientes.length) { setSentido('sigue'); setRelevos(conPendientes); }
-    else aplicar();
+    if (final.map(claveFuncion).sort().join('|') === eran) { onCerrar(); return; }
+    const conPendientes = pendientesDelRelevo(data, proyecto.id, antes, final);
+    if (conPendientes.length) { setBorrador(final); setHerramienta(''); setSentido('sigue'); setRelevos(conPendientes); }
+    else aplicar([], 0, final);
   };
 
   if (relevos) {

@@ -19,7 +19,17 @@ const instante = (v) => (typeof v === 'string' && Number.isFinite(Date.parse(v))
 export function nombreDeAdjunto(valor) {
   const base = String(valor ?? '').split(/[\\/]/).pop() ?? '';
   // eslint-disable-next-line no-control-regex
-  return base.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160);
+  const nombre = base.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (nombre.length <= 160) return nombre;
+  // Se acorta el nombre, no su extensión: sin ella el archivo no se abre. Por
+  // letras enteras, porque medio emoji no se puede enviar.
+  const extension = nombre.match(/\.[a-z0-9]{1,10}$/i)?.[0] ?? '';
+  let corto = '';
+  for (const letra of nombre.slice(0, nombre.length - extension.length)) {
+    if (corto.length + letra.length + extension.length > 160) break;
+    corto += letra;
+  }
+  return `${corto.trimEnd()}${extension}`;
 }
 
 export function tamanoLegible(bytes) {

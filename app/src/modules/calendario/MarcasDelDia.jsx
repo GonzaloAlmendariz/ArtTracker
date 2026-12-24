@@ -75,7 +75,7 @@ function Formulario({ data, inicial, eventos, onMarcarPeriodo, onMarcarFeriado, 
   );
 }
 
-export default function MarcasDelDia({ data, fecha, eventos = [], onMarcarPeriodo, onQuitarPeriodo, onMarcarFeriado, onQuitarFeriado, onMover }) {
+export default function MarcasDelDia({ data, fecha, soloLectura = false, eventos = [], onMarcarPeriodo, onQuitarPeriodo, onMarcarFeriado, onQuitarFeriado, onMover }) {
   const [form, setForm] = useState(null);
   useEffect(() => { setForm(null); }, [fecha]);
   if (form) return <Formulario data={data} inicial={form} eventos={eventos} onMarcarPeriodo={onMarcarPeriodo} onMarcarFeriado={onMarcarFeriado} onMover={onMover} onCerrar={() => setForm(null)} />;
@@ -87,20 +87,20 @@ export default function MarcasDelDia({ data, fecha, eventos = [], onMarcarPeriod
           <span><strong>Feriado</strong>{feriado.nombre && <em>{feriado.nombre}</em>}</span>
           <small className="tnum">{fmtCorto(fecha)}</small>
         </span>
-        {!feriado.nacional && <button type="button" className="cal-feriado-quitar" onClick={() => onQuitarFeriado(fecha)}>Quitar</button>}
+        {!soloLectura && !feriado.nacional && <button type="button" className="cal-feriado-quitar" onClick={() => onQuitarFeriado(fecha)}>Quitar</button>}
       </div>}
       {periodosDelDia(data, fecha).map((periodo) => (
         <div key={periodo.id} className="cal-periodo-tag" role="group" aria-label={`${periodo.nombre}, ${textoDePeriodo(periodo, fmtLargo)}`}>
           <span className="cal-periodo-tag-copy">
             <span><strong>{periodo.nombre}</strong><small className="tnum">{textoDePeriodo(periodo, fmtCorto)}</small></span>
           </span>
-          <button type="button" className="cal-feriado-quitar" onClick={() => setForm({ tipo: 'periodo', id: periodo.id, nombre: periodo.nombre, inicio: periodo.inicio, fin: periodo.fin })}>Cambiar</button>
-          <button type="button" className="cal-feriado-quitar" onClick={() => onQuitarPeriodo(periodo)}>Quitar</button>
+          {!soloLectura && <button type="button" className="cal-feriado-quitar" onClick={() => setForm({ tipo: 'periodo', id: periodo.id, nombre: periodo.nombre, inicio: periodo.inicio, fin: periodo.fin })}>Cambiar</button>}
+          {!soloLectura && <button type="button" className="cal-feriado-quitar" onClick={() => onQuitarPeriodo(periodo)}>Quitar</button>}
         </div>
       ))}
-      <button type="button" className="cal-feriado-trigger" onClick={() => setForm({ tipo: 'periodo', id: null, nombre: '', inicio: fecha, fin: fecha })}>
+      {!soloLectura && <button type="button" className="cal-feriado-trigger" onClick={() => setForm({ tipo: 'periodo', id: null, nombre: '', inicio: fecha, fin: fecha })}>
         <IconAgregar aria-hidden="true" />Marcar un feriado o periodo
-      </button>
+      </button>}
     </div>
   );
 }

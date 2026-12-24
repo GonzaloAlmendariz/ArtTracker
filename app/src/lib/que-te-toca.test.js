@@ -227,3 +227,21 @@ test('lo que sigue abierto hasta completar algo se queda en curso, también con 
     assert.equal(grupos.espera.length, 0);
   }
 });
+
+test('lo que ya no está en manos de la persona no cuenta como atraso', () => {
+  const d = datos();
+  d.macros[1].avisoListo = { por: 'ana', en: '2026-07-21T15:00:00Z' };
+  // El informe sale de su actividad: es el mismo trabajo, una sola vez.
+  d.macros.push({ id: 'm4', proyectoId: 'p1', nombre: 'Redacción', inicio: '2026-07-10', fin: '2026-07-18', estado: 'en_curso', responsableIds: ['ana'] });
+  d.proyectos[0].entregables[2].macroId = 'm4';
+  assert.deepEqual(queTeToca(d, { personaId: 'ana', hoy: HOY }).grupos.atraso.map((x) => x.texto), ['"Informe"']);
+  // Enviado al cliente tarde, pero en revisión de coordinación.
+  Object.assign(d.proyectos[0].entregables[1], { fecha: '2026-07-20', clase: 'cliente' });
+  assert.equal(queTeToca(d, { personaId: 'beto', hoy: HOY }).grupos.atraso.length, 0);
+});
+
+test('un producto devuelto con todo atendido no dice "0 observaciones"', () => {
+  const d = datos();
+  d.proyectos[0].entregables[0].rondas[0].observaciones[0].estado = 'resuelta';
+  assert.equal(queTeToca(d, { personaId: 'ana', hoy: HOY }).grupos.revision[0].texto, '"Cuestionario" volvió con comentarios');
+});

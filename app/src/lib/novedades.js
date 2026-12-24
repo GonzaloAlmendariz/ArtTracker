@@ -18,7 +18,7 @@
 //   · lo encargado o movido en una reunión sale junto, al terminarla
 //     (novedades-reunion.js)
 // Nunca a quien hizo el cambio.
-import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { entregableCerrado, entregableEntregado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { pedidosDePlazo } from './pedidos-de-plazo.js';
 import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
@@ -141,10 +141,11 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     const quienes = responsablesDeEntregable(e);
     const antesQuienes = a ? responsablesDeEntregable(a) : [];
     const nuevos = quienes.filter((id) => !antesQuienes.includes(id));
-    sumarA(nuevos, { ...base, tipo: 'asignado', texto: `Te asignaron "${nombre}"`, ...(ISO.test(e.fecha ?? '') ? { detalle: `Para el ${fechaLlana(e.fecha)}` } : {}) });
+    sumarA(nuevos, { ...base, tipo: 'asignado', texto: `Te asignaron "${nombre}"`, ...(!e.porDefinir && ISO.test(e.fecha ?? '') ? { detalle: `Para el ${fechaLlana(e.fecha)}` } : {}) });
     if (!a) continue;
     const viejos = quienes.filter((id) => antesQuienes.includes(id));
-    const cicloAntes = cicloDe(a);
+    // Deshacer un "ya no aplica" no es volver a mandarlo ni a devolverlo.
+    const cicloAntes = cicloDe({ ...a, noAplica: null });
     const ciclo = cicloDe(e);
     const rondasAntes = lista(a.rondas).length;
     const rondas = lista(e.rondas).length;
@@ -157,7 +158,7 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
       sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `"${nombre}" tiene visto bueno` });
     }
-    if (entregableCerrado(e) && !entregableCerrado(a) && ciclo.fase !== 'visto_bueno') {
+    if (entregableEntregado(e) && !entregableCerrado(a) && ciclo.fase !== 'visto_bueno') {
       sumarA(viejos, { ...base, tipo: 'visto_bueno', texto: `"${nombre}" quedó entregado` });
     }
     if (ciclo.fase === 'listo' && (cicloAntes.fase !== 'listo' || rondas !== rondasAntes)) {
@@ -169,7 +170,10 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
         ...(rondas > 1 ? { detalle: [`Versión ${rondas}`, correccion?.marcadas ? correccionLlana(correccion) : null].filter(Boolean).join(', ') } : {}),
       });
     }
-    if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
+    // Lo que estaba "por definir" guarda una fecha provisional que nadie ve.
+    if (a.porDefinir && !e.porDefinir && ISO.test(e.fecha ?? '') && !entregableCerrado(e)) {
+      sumarA(viejos, { ...base, tipo: 'plazo', texto: `"${nombre}" ya tiene fecha`, detalle: `Para el ${fechaLlana(e.fecha)}`, a: e.fecha });
+    } else if (!e.porDefinir && ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
       sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de "${nombre}"`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}`, de: a.fecha, a: e.fecha });
     }
     const vistos = new Set(lista(a.conversacion).map((m) => m?.id));
@@ -274,8 +278,10 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
   const propuestasAntes = new Set(lista(antes.propuestas).map((p) => p?.id));
   for (const p of lista(despues.propuestas)) {
     if (!p?.id || propuestasAntes.has(p.id) || (p.estado && p.estado !== 'pendiente')) continue;
+    // El resumen guarda sus fechas como 2027-01-14.
+    const que = recortar(String(p.titulo ?? p.resumen ?? '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, (f) => fechaLlana(f)), 200);
     sumar(PARA_COORDINACION, {
-      tipo: 'propuesta', texto: recortar(p.titulo ?? p.resumen, 200) ? `Propuesta nueva: ${recortar(p.titulo ?? p.resumen, 200)}` : 'Llegó una propuesta nueva',
+      tipo: 'propuesta', texto: que ? `Propuesta nueva: ${que}` : 'Llegó una propuesta nueva',
       objetivo: { tipo: 'propuesta', id: p.id }, ruta: '/panorama/hoy',
     });
   }
@@ -316,8 +322,10 @@ export function encargosRetirados(antes, despues) {
 }
 
 // Lo que deja de valer con un guardado: quien avisó que terminó retiró su
-// aviso, o quien pidió más plazo retiró su pedido. Esas novedades salen de la
-// bandeja de coordinación, en vez de quedar diciendo algo que ya no es cierto.
+// aviso, quien pidió más plazo retiró su pedido, o se deshizo una devolución,
+// un visto bueno o una asignación. Esas novedades salen de la bandeja donde
+// están (`para`; sin él, la de coordinación), en vez de decir algo que ya no
+// es cierto.
 export function novedadesQueSeRetiran(antes, despues) {
   const fuera = [];
   for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
@@ -329,6 +337,29 @@ export function novedadesQueSeRetiran(antes, despues) {
   }
   // Se reabrió lo que iba antes: quien sigue todavía no puede empezar.
   for (const s of listasParaEmpezar(despues, antes)) fuera.push({ tipo: 'empezar', para: s.quienes, objetivo: { tipo: s.clave.split(':')[0], id: s.clave.slice(s.clave.indexOf(':') + 1) } });
+  // Se deshizo una devolución, un visto bueno, un envío o una asignación.
+  const quedan = porId(entregablesPlanos(despues).map(({ e }) => e));
+  for (const { e: a } of entregablesPlanos(antes)) {
+    const e = quedan.get(a.id);
+    const objetivo = { tipo: 'entregable', id: a.id };
+    const quienes = responsablesDeEntregable(a);
+    const sinEl = quienes.filter((id) => !e || !responsablesDeEntregable(e).includes(id));
+    if (sinEl.length) fuera.push({ tipo: 'asignado', para: sinEl, objetivo });
+    if (!e) continue;
+    const [rondasAntes, rondas] = [lista(a.rondas), lista(e.rondas)];
+    const era = rondasAntes.at(-1)?.resultado;
+    if (era && rondas.length === rondasAntes.length && !rondas.at(-1).resultado) fuera.push({ tipo: era === 'visto_bueno' ? 'visto_bueno' : 'observaciones', para: quienes, objetivo });
+    if (rondas.length < rondasAntes.length && cicloDe(a).fase === 'listo') fuera.push({ tipo: 'para_revisar', objetivo });
+    if (entregableCerrado(a) && !entregableCerrado(e)) fuera.push({ tipo: 'visto_bueno', para: quienes, objetivo });
+  }
+  for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
+    const siguen = porId(despues?.[coleccion]);
+    for (const a of lista(antes?.[coleccion])) {
+      const act = siguen.get(a?.id);
+      const sinElla = responsablesDeActividad(a).filter((id) => !act || !responsablesDeActividad(act).includes(id));
+      if (sinElla.length) fuera.push({ tipo: 'asignado', para: sinElla, objetivo: { tipo: kind, id: a.id } });
+    }
+  }
   const previas = porId(antes?.propuestas);
   for (const p of lista(despues?.propuestas)) {
     if (p?.retirada && previas.get(p.id) && !previas.get(p.id).retirada) fuera.push({ tipo: 'propuesta', objetivo: { tipo: 'propuesta', id: p.id } });

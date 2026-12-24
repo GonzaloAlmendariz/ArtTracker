@@ -116,6 +116,8 @@ export async function retirarNovedades(bucket, para, fuera) {
   const clave = (n) => `${n?.tipo}|${n?.objetivo?.tipo}|${n?.objetivo?.id}`;
   const quitar = new Set(lista(fuera).map(clave));
   try {
+    const { valor } = await leerJson(bucket, claveBandeja(para));
+    if (!lista(valor?.novedades).some((n) => quitar.has(clave(n)))) return true;
     await actualizarJson(bucket, claveBandeja(para), (previa) => ({ novedades: lista(previa?.novedades).filter((n) => !quitar.has(clave(n))) }));
     return true;
   } catch (e) {

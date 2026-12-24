@@ -1,3 +1,4 @@
+import { llano } from '../lib/buscar.js';
 import { leerEspacio } from '../lib/espacio.js';
 import { useMemo, useState } from 'react';
 import { calcularIndicadores } from '../lib/indicators.js';
@@ -71,7 +72,7 @@ export default function IndicadoresCartera({ data, navegar }) {
   const visibles = indicadores.filter((i) =>
     (mostrarTodos || i.estado !== 'instrumentar') &&
     (grupo === 'todos' || i.grupo === grupo) &&
-    (!busqueda.trim() || `${i.id} ${i.nombre}`.toLowerCase().includes(busqueda.trim().toLowerCase()))
+    (!busqueda.trim() || llano(`${i.id} ${i.nombre}`).includes(llano(busqueda.trim())))
   );
   const ordenIndicadores = useOrdenTabla(visibles, ORDEN_INDICADORES);
 

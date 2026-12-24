@@ -87,3 +87,9 @@ test('el resumen de la mañana, la API y el MCP muestran lo que espera conformid
   const r = await llamar({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'esperando_conformidad', arguments: {} } });
   assert.deepEqual(JSON.parse(r.result.content[0].text).resultados.map((e) => e.id), ['d-inf']);
 });
+
+test('"no aprobó" no se lee como conformidad del cliente', async () => {
+  const { esConformidad } = await import('./anotador.js');
+  for (const si of ['el cliente aprobo el informe', 'dio su conformidad', 'aprobaron el cuestionario']) assert.equal(esConformidad(si), true, si);
+  for (const no of ['el cliente aun no aprobo el informe', 'todavia no nos dio su conformidad', 'falta que el cliente de su conformidad']) assert.equal(esConformidad(no), false, no);
+});

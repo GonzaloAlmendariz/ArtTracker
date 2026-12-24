@@ -23,7 +23,7 @@ test('pegar la lista de la propuesta: referencia, fecha, por definir e interno',
     '3. Informe final (2027-06-15)',
     '• Acta de reunión (interno)',
     '',
-  ].join('\n'), { data: base(), anio: 2027 });
+  ].join('\n'), { data: base(), hoy: '2027-01-10' });
   assert.equal(filas.length, 4);
   assert.deepEqual(filas[0], { nombre: 'Instrumento aprobado', referencia: 'Producto 1', paraQuien: 'cliente', fecha: '2027-03-15', tipo: 'instrumento' });
   assert.equal(filas[1].nombre, 'Base de datos depurada');
@@ -127,7 +127,7 @@ test('mover una fecha ya definida desde la lista queda en su historial', () => {
 });
 
 test('una fecha ISO imposible al pegar queda por definir', () => {
-  const [fila] = leerLineasEntregables('Informe final, 2027-13-15', { anio: 2027 });
+  const [fila] = leerLineasEntregables('Informe final, 2027-13-15', { hoy: '2027-01-10' });
   assert.equal(fila.fecha, null);
 });
 
@@ -137,4 +137,28 @@ test('la vista del equipo conserva «por definir»', async () => {
   const vista = vistaEquipo(d);
   const e = vista.proyectos[0].entregables[0];
   assert.equal(e.porDefinir, true);
+});
+
+test('una fecha sin año cae entre hoy y la fecha final del proyecto', () => {
+  const fecha = (texto, opciones) => leerLineasEntregables(`Informe, ${texto}`, { hoy: '2026-12-24', ...opciones })[0].fecha;
+  assert.equal(fecha('15/03', { fechaFinal: '2027-06-30' }), '2027-03-15');
+  assert.equal(fecha('30/12', { fechaFinal: '2027-06-30' }), '2026-12-30');
+  assert.equal(fecha('15/11', { fechaFinal: '2027-12-31' }), '2027-11-15');
+  assert.equal(fecha('15/03', { fechaFinal: '2026-12-31' }), '2027-03-15');
+  assert.equal(fecha('15/03'), '2027-03-15');
+});
+
+test('ponerle a lo "por definir" la misma fecha en que cierra el proyecto lo deja definido', async () => {
+  const { aplicar } = await import('./operaciones/index.js');
+  const d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Informe' }] })(base());
+  const r = aplicar(d, { op: 'entregable.mover_fecha', args: { proyectoId: 'p1', entregableId: d.proyectos[0].entregables[0].id, fecha: '2027-06-30' } }, { hoy: '2027-01-10' });
+  assert.equal(r.ok, true);
+  assert.equal(r.datos.proyectos[0].entregables[0].porDefinir, undefined);
+});
+
+test('la fecha de una línea pegada también se lee con el mes en palabras', () => {
+  const leer = (t) => leerLineasEntregables(t, { hoy: '2026-12-24', fechaFinal: '2027-06-30' }).map((e) => [e.nombre, e.fecha]);
+  assert.deepEqual(leer('Producto 2: Informe final, 15 de marzo de 2027\nPresentación de resultados (20 ene)\n- Diseño metodológico: el 5 de abril\nReporte de 12 de mayo a junio'), [
+    ['Informe final', '2027-03-15'], ['Presentación de resultados', '2027-01-20'], ['Diseño metodológico', '2027-04-05'], ['Reporte de 12 de mayo a junio', null],
+  ]);
 });

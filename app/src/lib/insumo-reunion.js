@@ -160,7 +160,7 @@ function sinNota(proyecto, desde, cambios, dif) {
       salida.push({ que: 'fecha', nombre: e.nombre, de: movida[0].de, a: e.fecha, corrida: dif(deIso(movida[0].de), deIso(e.fecha)), deEntrega: true, ...(typeof motivo === 'string' && motivo ? { motivo } : {}) });
     }
   }
-  const etapa = lista(proyecto.historialEtapasEstudio).findLast((m) => String(m.fecha ?? '') >= desde && ETAPA_ESTUDIO_LABEL[m.hacia]);
+  const etapa = lista(proyecto.historialEtapasEstudio).findLast((m) => (diaDelRegistro(m.fecha) || '') >= desde && ETAPA_ESTUDIO_LABEL[m.hacia]);
   if (etapa && etapa.hacia === proyecto.etapaEstudio) salida.push({ que: 'etapa', texto: ETAPA_ESTUDIO_LABEL[etapa.hacia] });
   for (const i of lista(proyecto.insumos)) if (i.estado === 'recibido' && i.llegoEn >= desde && !dichos.has(i.nombre)) salida.push({ que: 'llego', nombre: i.nombre });
   return salida;
@@ -213,7 +213,15 @@ function tareasDelEquipo(data, { actividades, integrantes, hoy }) {
 // Y lo que se movió junto, en un mismo guardado: "3 actividades".
 const CON_NUMERO = /^(.*\S)(\s+)(\d{1,3})$/;
 const PARA_JUNTAR = 3;
-const enPlural = (nombre) => nombre.replace(/[aeiouáéíóú]$/i, '$&s');
+// Se cuenta la cosa, no lo que la acompaña: "Reportes de campo", y en "Reporte de
+// avance, semana" lo que se numera es la semana.
+const enPlural = (nombre) => {
+  const desde = nombre.lastIndexOf(',') + 1;
+  const [palabra] = nombre.slice(desde).split(/\s(?:de|del|para|con)\s/);
+  const hasta = desde + palabra.length;
+  const plural = palabra.replace(/ión$/i, 'ion').replace(/([aeiouáéó])$|([lrdn])$/i, (letra, vocal) => (vocal ? `${letra}s` : `${letra}es`));
+  return nombre.slice(0, desde) + plural + nombre.slice(hasta);
+};
 function losNumeros(numeros) {
   const n = [...numeros].sort((a, b) => a - b);
   if (n.length > 2 && n.every((x, i) => !i || x === n[i - 1] + 1)) return `${n[0]} a ${n.at(-1)}`;

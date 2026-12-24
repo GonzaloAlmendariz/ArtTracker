@@ -425,9 +425,9 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           details={[
             { label: 'Integrante', value: personaEliminar.persona.nombre },
             { label: 'Cargo', value: ROL_LABEL[personaEliminar.persona.rol] },
-            { label: 'Asignaciones activas', value: personaEliminar.operativas.total },
-            { label: 'Historial', value: `${personaEliminar.historicas.total} ${personaEliminar.historicas.total === 1 ? 'registro' : 'registros'}` },
-          ]}
+            personaEliminar.operativas.total > 0 && { label: 'Asignaciones activas', value: personaEliminar.operativas.total },
+            personaEliminar.historicas.total > 0 && { label: 'Historial', value: `${personaEliminar.historicas.total} ${personaEliminar.historicas.total === 1 ? 'registro' : 'registros'}` },
+          ].filter(Boolean)}
           note="Dejará de aparecer en las listas para asignar, en la capacidad y en la carga. Su historial se conserva y se puede reactivar."
           fallbackFocusRef={agregarIntegranteRef}
           onClose={() => setPersonaEliminar(null)}

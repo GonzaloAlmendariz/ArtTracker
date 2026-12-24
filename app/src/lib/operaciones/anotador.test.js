@@ -189,3 +189,11 @@ test('correo: un año escrito en la cabecera se respeta (un correo viejo no pasa
   assert.equal(r.fecha, '2026-12-18');
   assert.equal(r.desdeEnvio, undefined);
 });
+
+test('un correo que empieza con "Gracias" o "Saludos" no queda vacío, y el correo citado no pone su fecha', () => {
+  assert.equal(limpiarCorreo('Gracias.\nConfirmamos la fecha.\n\nSaludos\nAna').cuerpo, 'Confirmamos la fecha.');
+  const conFecha = limpiarCorreo('Enviado el: 3 de enero de 2027\nPara: B\n\nReunión de cierre\nFecha: 15 de enero', '2027-01-10');
+  assert.deepEqual(conFecha, { asunto: null, cuerpo: 'Reunión de cierre\nFecha: 15 de enero', enviado: '2027-01-03' });
+  const respuesta = limpiarCorreo('Sí, aprobado.\n\nDe: Ana\nEnviado: lunes, 3 de enero de 2027\nPara: B\nAsunto: Informe\n\nPor favor revisar.', '2027-01-10');
+  assert.deepEqual(respuesta, { asunto: 'Informe', cuerpo: 'Sí, aprobado.' });
+});

@@ -8,6 +8,7 @@ import { addDays, fmtCorto, hoyISO, ZONA_HORARIA } from './domain.js';
 import { proximaReunionDe, reunionAnteriorDe } from './dia-de-reunion.js';
 import { fechasClaveDeProyecto } from './fechas-clave.js';
 import { conDia, deIso } from './notas-plan/dias.js';
+import { diaDeTrabajo, enSuMadrugada } from './momento-dia.js';
 import { nombreTipoCliente } from './espacio.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 import { resumenOperativo } from './resumen-operativo.js';
@@ -57,7 +58,7 @@ function entregasDe(data, proyecto, hoy, hasta) {
   return cerca.length ? cerca : abiertas.slice(0, 1);
 }
 
-export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), horaActual = horaLima(ahora), tipoCliente = null, anterior = false } = {}) {
+export function estadoSemanal(data, { ahora = new Date(), hoy = diaDeTrabajo(ahora), horaActual = horaLima(ahora), tipoCliente = null, anterior = false } = {}) {
   // La reunión de hoy se queda todo el día, que es cuando se usa (S1, 23 dic).
   // `anterior`: la última que ya pasó, con los cambios de su semana.
   const pasada = anterior ? reunionAnteriorDe(data, hoy) : null;
@@ -69,14 +70,16 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
   const esperas = loQueEsperoDeOtros(data, hoy);
   const proyectos = new Map((data?.proyectos ?? []).map((p) => [p.id, p]));
   // Lo que respondió el equipo a la pregunta semanal (tanda 12).
-  const pregunta = respuestasParaReunion(data, reunion, { dia: hoy, hora: horaActual });
+  const pregunta = respuestasParaReunion(data, reunion, { dia: enSuMadrugada(hoy, ahora) ? hoyISO(ahora) : hoy, hora: horaActual });
   const filas = resumen.proyectos.map((p) => {
     const proyecto = proyectos.get(p.proyectoId) ?? {};
     const cambios = p.paso.items.map((h) => h.texto);
-    const trabado = [
+    // Dos esperas iguales se dicen una vez.
+    const trabado = [...new Set([
       ...esperas.filter((e) => e.proyectoId === p.proyectoId).map(textoEspera),
-      ...p.necesita.items.filter((n) => n.prioridad === 'critica').map((n) => n.texto),
-    ];
+      // Lo que se espera de otros ya está arriba, con a quién se le pidió.
+      ...p.necesita.items.filter((n) => n.prioridad === 'critica' && n.tipo !== 'espera' && !n.texto.startsWith('Sin respuesta')).map((n) => n.texto),
+    ])];
     const entregas = proyecto.id ? entregasDe(data, proyecto, hoy, addDays(reunion.fecha, 7)) : [];
     return {
       proyectoId: p.proyectoId,

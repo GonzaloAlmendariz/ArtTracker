@@ -227,6 +227,8 @@ export function crearBuscador() {
           if (nivel === 4 && !ES_TEMA.test(antes) && !traeVerbo(antes) && !(ABRE.test(antes) && !formas(m[0]).some((f) => !f.n))) continue;
           // "Rosa entrega las tablas" es lo que hace; "la entrega", la actividad.
           if (/^entregas?$/.test(m[0]) && !/\b(?:la|una|las|de)\s+$/.test(z.slice(0, m.index)) && nivel > 0) continue;
+          // "Ayer se hicieron 45 encuestas" cuenta cuántas van; no es el trabajo de campo.
+          if (/^(?:encuestas|entrevistas|casos)$/.test(m[0]) && /\d\s+$/.test(antes)) continue;
           // "Todavía no entrega los cruces": tampoco es la entrega.
           if (/^entregas?\s/.test(m[0]) && /\b(?:no|nos|me|se|le|les|ya|aun|todavia)\s+$/.test(antes)) continue;
           halladas.push({ x, i: m.index, l: m[0].length, nivel });

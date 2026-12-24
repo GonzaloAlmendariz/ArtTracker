@@ -97,7 +97,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               </button>
             )}
           </span>
-          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}, ${recorridas} completadas`}>
+          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}${recorridas > 0 ? `, ${recorridas} ${recorridas === 1 ? 'completada' : 'completadas'}` : ''}`}>
             <strong>{String(actualIndex + 1).padStart(2, '0')}</strong>
             <small>de {ETAPAS_ESTUDIO.length} etapas</small>
             {recorridas > 0 && <small>{recorridas} {recorridas === 1 ? 'completada' : 'completadas'}</small>}
@@ -232,7 +232,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
         >
           {historial.length ? (
             <>
-              <div className="study-phase-timeline" role="img" aria-label={`Tiempo en cada etapa: ${segmentosPermanencia.map((segmento) => `${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} ${segmento.dias} días`).join('; ')}`}>
+              <div className="study-phase-timeline" role="img" aria-label={`Tiempo en cada etapa: ${segmentosPermanencia.map((segmento) => `${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} ${contar(segmento.dias, 'día', 'días')}`).join(', ')}`}>
                 {segmentosPermanencia.map((segmento) => (
                   <span
                     key={segmento.id}

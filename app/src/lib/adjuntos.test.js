@@ -66,3 +66,11 @@ test('el aviso del chat al mandar una versión lleva sus archivos para bajarlos'
   assert.deepEqual(archivos.map((p) => [p.valor, p.texto]), [['ad-bbbbbbbbbb', 'ad-bbbbbbbbbb.xlsx'], ['ad-cccccccccc', 'ad-cccccccccc.xlsx']]);
   assert.match(textoLegible(aviso.texto), /^Ana mandó Base para revisar con 2 archivos: ad-bbbbbbbbbb\.xlsx ad-cccccccccc\.xlsx\nBase limpia, Script de limpieza$/);
 });
+
+test('un nombre muy largo se acorta sin perder la extensión ni partir un emoji', () => {
+  const corto = nombreDeAdjunto(`${'Base de datos '.repeat(20)}.xlsx`);
+  assert.ok(corto.length <= 160 && corto.endsWith('.xlsx'));
+  const conEmoji = nombreDeAdjunto(`${'a'.repeat(154)}🙂🙂.xlsx`);
+  assert.equal(conEmoji, `${'a'.repeat(154)}.xlsx`);
+  encodeURIComponent(conEmoji);
+});

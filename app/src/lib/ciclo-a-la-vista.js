@@ -6,7 +6,7 @@
 import { diffDays, fmtCorto } from './domain.js';
 import { cicloDe, diaEnFrase, normalizarRondas, observacionesDeTexto } from './revision.js';
 import { leerDevolucion } from './devolucion.js';
-import { diaDe } from './recorrido-entregable.js';
+import { diaDe, diaDeLlegada } from './recorrido-entregable.js';
 import { LIMITE_MADRUGADA, enSuMadrugada } from './momento-dia.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,7 +47,7 @@ export function etapasDelCiclo(entregable, hoy) {
   const dia = (instante) => conMayuscula(corta(diaDe(instante), hoy));
   const etapas = [];
   for (const r of rondas.slice(-2)) {
-    etapas.push({ id: `version-${r.n}`, nombre: `Versión ${r.n}`, cuando: dia(r.enviadoEn), estado: 'hecha' });
+    etapas.push({ id: `version-${r.n}`, nombre: `Versión ${r.n}`, cuando: conMayuscula(corta(diaDeLlegada(r), hoy)), estado: 'hecha' });
     if (r.resultado === 'comentarios') etapas.push({ id: `ronda-${r.n}`, nombre: `Observaciones, ronda ${r.n}`, cuando: dia(r.cerradaEn), estado: 'hecha' });
     else if (!r.resultado) etapas.push({ id: 'revision', nombre: 'Tu revisión', cuando: r.revisionDesde ? `Desde ${corta(diaDe(r.revisionDesde), hoy)}` : 'Por empezar', estado: 'actual' });
   }

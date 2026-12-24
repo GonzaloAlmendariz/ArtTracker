@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { juntarPlazos,
-  agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, PARA_COORDINACION, rangoLlano, entregasPorAvisar,
+  agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, novedadesQueSeRetiran, PARA_COORDINACION, rangoLlano, entregasPorAvisar,
 } from './novedades.js';
 import { resumenDelDia, tocaResumen } from './resumen-diario.js';
 
@@ -133,7 +133,7 @@ test('el resumen del día: asunto, saludo, enlaces y vacío', () => {
   assert.match(r.asunto, /1 pendiente y 1 novedad/);
   assert.match(r.texto, /Hola, Ana\./);
   assert.match(r.texto, /Con atraso: "Informe"/);
-  assert.match(r.html, /href="https:\/\/app\.ejemplo\.org\/a"/);
+  assert.match(r.html, /href="https:\/\/app\.ejemplo\.org\/\?ver#\/a"/);
   const vacio = resumenDelDia(base({ fecha: '2026-12-30' }), { personaId: 'r1', hoy: '2026-12-15' });
   assert.equal(vacio.vacio, true);
   const malicioso = resumenDelDia(d, { personaId: 'r1', hoy: '2026-12-15', novedades: [{ texto: '<script>x</script>' }] });
@@ -173,4 +173,39 @@ test('una fecha que cambia varias veces sin leer es un solo aviso', () => {
   const abierta = { ...uno, id: 'n1' };
   assert.equal(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-20', '2027-01-19')], [abierta], { leidas: ['n1'] }).length, 2, 'ya leyó la otra fecha: que volvió también se dice');
   assert.equal(juntarPlazos([{ ...dos, objetivo: { tipo: 'entregable', id: 'e2' } }], [uno]).length, 2);
+});
+
+test('lo que se deshace deja de avisarse: devolución, visto bueno, envío y asignación', () => {
+  const con = (e) => ({ responsables: [{ id: 'r1', nombre: 'Ana' }, { id: 'r2', nombre: 'Bruno' }], proyectos: [{ id: 'p1', nombre: 'P', entregables: e ? [{ id: 'e1', nombre: 'Informe', estado: 'en_curso', responsableIds: ['r1'], ...e }] : [] }], macros: [], micros: [] });
+  const ronda = (x) => [{ n: 1, enviadoEn: '2026-12-20T15:00:00.000Z', enviadoPor: 'r1', ...x }];
+  const tipos = (a, b) => novedadesQueSeRetiran(a, b).map((f) => [f.tipo, ...(f.para ?? ['coordinacion'])]);
+  assert.deepEqual(tipos(con({ rondas: ronda({ resultado: 'comentarios' }) }), con({ rondas: ronda() })), [['observaciones', 'r1']]);
+  assert.deepEqual(tipos(con({ rondas: ronda({ resultado: 'visto_bueno' }) }), con({ rondas: ronda() })), [['visto_bueno', 'r1']]);
+  assert.deepEqual(tipos(con({ rondas: ronda() }), con({ rondas: [] })), [['para_revisar', 'coordinacion']]);
+  assert.deepEqual(tipos(con({ responsableIds: ['r1', 'r2'] }), con({})), [['asignado', 'r2']]);
+  assert.deepEqual(tipos(con({}), con(null)), [['asignado', 'r1']]);
+  // Enviar la versión corregida o devolverla no retira nada.
+  assert.deepEqual(tipos(con({ rondas: ronda({ resultado: 'comentarios' }) }), con({ rondas: [...ronda({ resultado: 'comentarios' }), { n: 2, enviadoEn: '2026-12-21T15:00:00.000Z' }] })), []);
+});
+
+test('el correo del día dice cuántos pendientes hay aunque no quepan todos', () => {
+  const macros = Array.from({ length: 15 }, (_, i) => ({ id: `x${i}`, proyectoId: 'p1', nombre: `Tarea ${i}`, inicio: '2026-12-01', fin: '2026-12-10', estado: 'en_curso', responsableIds: ['r1'] }));
+  const d = { proyectos: [{ id: 'p1', nombre: 'Estudio Alfa', estado: 'ejecucion', entregables: [] }], macros, micros: [], responsables: [{ id: 'r1', nombre: 'Ana Ruiz' }] };
+  const r = resumenDelDia(d, { personaId: 'r1', hoy: '2026-12-15' });
+  assert.match(r.asunto, /15 pendientes/);
+  assert.match(r.texto, /Y 3 pendientes más en la app\./);
+  assert.match(r.html, /Y 3 pendientes más en la app\./);
+});
+
+test('lo que ya no aplica no se avisa como entregado, y lo que está por definir no da una fecha', () => {
+  const con = (e) => ({
+    responsables: [{ id: 'a', nombre: 'Ana' }], macros: [], micros: [],
+    proyectos: [{ id: 'p', nombre: 'Estudio', entregables: e ? [{ id: 'e', nombre: 'Informe', fecha: '2027-01-10', estado: 'pendiente', responsableIds: ['a'], ...e }] : [] }],
+  });
+  const avisos = (antes, despues) => novedadesDelCambio(antes, despues, { autor: { rol: 'coordinacion' } });
+  assert.deepEqual(avisos(con({}), con({ noAplica: { en: '2026-12-24' } })), []);
+  assert.equal(avisos(con({}), con({ estado: 'entregado' }))[0].texto, '"Informe" quedó entregado');
+  const [asignado] = avisos(con(null), con({ porDefinir: true }));
+  assert.equal(asignado.texto, 'Te asignaron "Informe"');
+  assert.equal(asignado.detalle, undefined);
 });

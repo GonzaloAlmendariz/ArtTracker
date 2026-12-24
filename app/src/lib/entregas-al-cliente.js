@@ -1,7 +1,7 @@
 // Qué entregas van al cliente y cuál ya no llega a su fecha (dueño, 24 dic
 // 2026: "Marcarlas una vez por proyecto"). La marca es `clase` del entregable,
 // la misma que usan Entregables y Por revisar.
-import { entregableCerrado, feriadosSet, hoyISO } from './domain.js';
+import { entregableCerrado, feriadosSet, hoyISO, fechaDeEntrega } from './domain.js';
 import { avisosDelCronograma } from './cascada.js';
 import { aplicarLote } from './operaciones/index.js';
 import { esOficial } from './cronograma-oficial.js';
@@ -33,7 +33,7 @@ export function entregaEnRiesgo(data, proyecto, hoy = hoyISO()) {
   const tarde = alCliente.flatMap((e) => {
     const aviso = avisos.get(claveActividadCronograma(e.microId ? 'micro' : 'macro', e.microId ?? e.macroId));
     // Si es su propia actividad la que venció, ya se ve como vencida.
-    const dias = aviso && aviso.motivo === 'predecesora' && e.fecha && aviso.fin > e.fecha ? habilesEntre(e.fecha, aviso.fin, feriados) : 0;
+    const dias = aviso && aviso.motivo === 'predecesora' && fechaDeEntrega(e) && aviso.fin > e.fecha ? habilesEntre(e.fecha, aviso.fin, feriados) : 0;
     return dias > 0 ? [{ id: e.id, nombre: e.nombre, fecha: e.fecha, probable: aviso.fin, tarde: dias, causa: aviso.causa }] : [];
   }).sort((a, b) => b.tarde - a.tarde || a.fecha.localeCompare(b.fecha));
   return tarde.length ? { ...tarde[0], cuantas: tarde.length } : null;

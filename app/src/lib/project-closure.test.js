@@ -10,6 +10,7 @@ import {
   leerCierreFormalizadoProyecto,
   migrarHistorialCierreProyecto,
   normalizarBorradorCierreProyecto,
+  proyectosDelAnioDeCierre,
   validarBorradorCierreProyecto,
 } from './project-closure.js';
 
@@ -172,4 +173,18 @@ test('solo aplicar la transacción cambia el estado de un cierre ya formalizado'
   assert.equal(cerrado.estado, ESTADO_PROYECTO_TRAS_APLICAR_CIERRE);
   assert.strictEqual(cerrado.desempeno, desempenoFormalizado);
   assert.equal(cerrado.desempeno.cierreFormalizadoEn, '2026-07-19T20:30:00.000Z');
+});
+
+test('las actas del año no arrastran las de años anteriores', () => {
+  const conActa = (id, deadline, en) => ({ ...formalizarCierreProyecto({ ...proyecto(), id }, borrador(), en), deadline });
+  const proyectos = [
+    conActa('viejo', '2026-07-30', '2026-08-02T15:00:00.000Z'),
+    // Última noche del año en Lima, ya enero en UTC.
+    conActa('anoche', '2026-12-15', '2027-01-01T03:00:00.000Z'),
+    conActa('tarde', '2026-12-20', '2027-01-05T15:00:00.000Z'),
+    { ...proyecto(), id: 'nuevo', deadline: '2027-03-01' },
+    { ...proyecto(), id: 'sin-acta', deadline: '2026-11-01' },
+  ];
+  assert.deepEqual(proyectosDelAnioDeCierre(proyectos, '2027').map((p) => p.id), ['nuevo', 'tarde']);
+  assert.deepEqual(proyectosDelAnioDeCierre(proyectos, '2026').map((p) => p.id), ['tarde', 'anoche', 'sin-acta', 'viejo']);
 });

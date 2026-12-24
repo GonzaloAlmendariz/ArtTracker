@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   datosCargaPorGrupo, FILTRO_EQUIPO_SIN_GRUPO, referenciasHistoricasResponsable,
   referenciasOperativasResponsable, referenciasResponsable, responsablesActivos,
-  inicialesUnicas, nombreCorto,
+  inicialesUnicas, nombreCorto, personasJuntas,
 } from './team-management.js';
 import { migrarDatos, normalizarCorreo } from './domain.js';
 import {
@@ -246,4 +246,12 @@ test('nombre corto: primer nombre, con inicial del apellido si se repite', () =>
   assert.equal(nombreCorto(equipo[0], equipo), 'Gabriel A.');
   assert.equal(nombreCorto(equipo[2], equipo), 'Ulises');
   assert.equal(nombreCorto({ id: 'x', nombre: '' }, equipo), '');
+});
+
+test('varias personas en una etiqueta: se nombran las dos, o la primera y cuántas más', () => {
+  const p = (id, nombre) => ({ id, nombre, corto: nombre });
+  assert.equal(personasJuntas([null]), null);
+  assert.equal(personasJuntas([p('a', 'Ana')]).corto, 'Ana');
+  assert.equal(personasJuntas([p('a', 'Ana'), p('h', 'Hugo')]).corto, 'Ana y Hugo');
+  assert.equal(personasJuntas([p('a', 'Ana'), p('h', 'Hugo'), p('d', 'Diana')]).corto, 'Ana y 2 más');
 });

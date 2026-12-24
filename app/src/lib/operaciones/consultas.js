@@ -5,7 +5,7 @@
 // interno de importación (fuente, preimage, importSource).
 import { textoPlano } from '../bitacora-format.js';
 import { compromisosDeCartera } from '../compromisos.js';
-import { addDays, diffDays, entregableCerrado, entregableEsperandoConformidad, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro } from '../domain.js';
+import { addDays, diffDays, entregableCerrado, entregableEsperandoConformidad, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro, responsablesDeEntregable } from '../domain.js';
 import { diaEnZona } from './reloj.js';
 import { campoEnCurso, lineaDeCampo } from './campo.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
@@ -13,6 +13,7 @@ import { proyectoFinalizado } from '../project-lifecycle.js';
 import { CAMPOS_RONDA, redactarSnapshot } from '../web-snapshot.js';
 import { quitarSecretos } from '../secretos.js';
 import { espacioPublico } from '../espacio.js';
+import { entregableVencido } from '../revision.js';
 import { ausenciasAvisadas } from '../ausencias.js';
 import { pedidosDePlazo } from '../pedidos-de-plazo.js';
 import { fechaCambiada } from '../cadena-del-equipo.js';
@@ -32,7 +33,7 @@ const espera = (e) => (e ? quitarVacios({ de: e.de || null, que: e.que || null, 
 function actividadPublica(d, kind, a) {
   return quitarVacios({
     tipo: kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre,
-    inicio: inicioDe(kind, a), fin: finDe(kind, a), estado: a.estado,
+    inicio: inicioDe(kind, a), fin: finDe(kind, a), estado: a.estado, noAplica: a.noAplica ? true : undefined,
     ...(kind === 'micro' ? { macroId: a.macroId, dias: a.dias } : { etapaId: a.etapaId, evento: a.evento || undefined }),
     responsables: nombresDe(d, a.responsableIds?.length ? a.responsableIds : [a.responsableId]),
     responsableIds: a.responsableIds,
@@ -49,8 +50,10 @@ const instruccionesPublicas = (a) => quitarVacios({
 });
 
 const entregablePublico = (d, proyectoId, e) => quitarVacios({
-  id: e.id, proyectoId, nombre: e.nombre, fecha: e.fecha, estado: e.estado,
-  macroId: e.macroId, microId: e.microId, responsables: nombresDe(d, e.responsableIds),
+  // Por definir, la fecha guardada es provisional: no se da por buena.
+  id: e.id, proyectoId, nombre: e.nombre, fecha: e.porDefinir ? undefined : e.fecha, porDefinir: e.porDefinir || undefined, estado: e.estado,
+  noAplica: e.noAplica ? true : undefined,
+  macroId: e.macroId, microId: e.microId, responsables: nombresDe(d, responsablesDeEntregable(e)),
   rondas: lista(e.rondas).length || undefined,
   conformidad: e.conformidad?.en ? e.conformidad : undefined,
 });
@@ -206,7 +209,7 @@ export function buscar(d, q, { limite = 30 } = {}) {
   const mira = (texto) => sinTildes(texto).includes(t);
   for (const p of lista(d.proyectos)) {
     if (mira(p.nombre) || mira(p.codigo) || mira(p.cliente)) hallazgos.push({ tipo: 'proyecto', id: p.id, nombre: p.nombre });
-    for (const e of lista(p.entregables)) if (mira(e.nombre)) hallazgos.push({ tipo: 'entregable', id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha });
+    for (const e of lista(p.entregables)) if (mira(e.nombre)) hallazgos.push({ tipo: 'entregable', id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.porDefinir ? undefined : e.fecha });
   }
   for (const [kind, col] of [['macro', d.macros], ['micro', d.micros]]) {
     for (const a of lista(col)) if (mira(a.nombre)) hallazgos.push({ tipo: kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, fin: finDe(kind, a) });
@@ -223,7 +226,7 @@ export function buscar(d, q, { limite = 30 } = {}) {
 // lo muestre sin lógica propia.
 const fechaCorta = (iso) => {
   const [, m, d] = String(iso ?? '').split('-');
-  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
   return iso ? `${Number(d)} ${meses[Number(m) - 1]}` : '';
 };
 
@@ -235,10 +238,13 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     .slice(0, maximo)
     .map((n) => ({ id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, tipo: n.tipo, extracto: n.texto.split('\n').find((l) => l.trim())?.slice(0, 160) ?? '' }));
   const proyecto = new Map(lista(d.proyectos).map((p) => [p.id, p.codigo || p.nombre]));
+  const originales = new Map(lista(d.proyectos).flatMap((p) => lista(p.entregables).map((e) => [`${p.id}/${e.id}`, e])));
+  const entregasAtrasadas = r.entregables.filter((e) => entregableVencido(originales.get(`${e.proyectoId}/${e.id}`), hoy));
   const datos = {
     hoy,
     agendaDeHoy: r.agenda.filter((e) => e.fecha === hoy),
     atrasadas: r.atrasadas.slice(0, maximo),
+    entregasAtrasadas: entregasAtrasadas.slice(0, maximo),
     esperasVencidas: r.esperas.filter((e) => e.vencida).slice(0, maximo),
     entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).slice(0, maximo),
     esperandoConformidad: r.esperandoConformidad.slice(0, maximo),
@@ -247,6 +253,7 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     acuerdosRecientes,
     totales: {
       atrasadas: r.atrasadas.length,
+      entregasAtrasadas: entregasAtrasadas.length,
       esperasVencidas: r.esperas.filter((e) => e.vencida).length,
       entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).length,
       acuerdosAbiertos: r.acuerdosAbiertos.length,
@@ -261,6 +268,7 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     `# Resumen de la mañana, ${fechaCorta(hoy)}`,
     ...seccion('Hoy en la agenda', datos.agendaDeHoy, (e) => `${e.horaInicio ? `${e.horaInicio} ` : ''}${e.titulo}${e.proyectoId ? ` (${proyecto.get(e.proyectoId) ?? ''})` : ''}`, datos.agendaDeHoy.length),
     ...seccion('Atrasado', datos.atrasadas, (a) => `${a.nombre} (${proyecto.get(a.proyectoId) ?? ''}), vencía el ${fechaCorta(a.fin)}`, datos.totales.atrasadas),
+    ...seccion('Entregas atrasadas', datos.entregasAtrasadas, (e) => `${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}), era para el ${fechaCorta(e.fecha)}`, datos.totales.entregasAtrasadas),
     ...seccion('Esperas vencidas', datos.esperasVencidas, (e) => `${e.que ?? 'Respuesta'}${e.de ? ` de ${e.de}` : ''} (${proyecto.get(e.proyectoId) ?? ''}), debía llegar el ${fechaCorta(e.hasta)}`, datos.totales.esperasVencidas),
     ...seccion('Entregas de la semana', datos.entregasDeLaSemana, (e) => `${fechaCorta(e.fecha)}: ${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}, ${(ESTADO_ENTREGABLE_LABEL[e.estado] ?? e.estado).toLowerCase()})`, datos.totales.entregasDeLaSemana),
     ...seccion('Esperando conformidad del cliente', datos.esperandoConformidad, (e) => `${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}), entregado el ${fechaCorta(e.entregadoEl)}`, datos.totales.esperandoConformidad),

@@ -1,6 +1,7 @@
 // Subida de archivos en la demo ?demo=equipo (sin servidor): el archivo queda
 // en memoria del navegador y su descarga es un enlace blob:, para revisar la
 // pantalla de «Enviar versión» sin tocar datos reales.
+import { descargarArchivo } from './descargar-archivo.js';
 import { MAX_BYTES_ADJUNTO, nombreDeAdjunto, tamanoLegible } from './adjuntos.js';
 import { nombresUnicos, pedazosDeZip } from './zip.js';
 
@@ -33,9 +34,5 @@ export async function descargarZipDemo(adjuntos, nombre) {
   const entradas = contenidos.map((datos, i) => ({ nombre: nombres[i], bytes: datos.length, fecha: adjuntos[i].subidoEn, datos }));
   const pedazos = [];
   for await (const p of pedazosDeZip(entradas, async (e) => e.datos)) pedazos.push(p);
-  const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(new Blob(pedazos, { type: 'application/zip' }));
-  enlace.download = nombre;
-  enlace.click();
-  setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
+  descargarArchivo(new Blob(pedazos, { type: 'application/zip' }), nombre);
 }

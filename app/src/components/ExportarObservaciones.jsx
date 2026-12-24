@@ -4,6 +4,7 @@
 // Ajustes del espacio. Sin observaciones en ninguna ronda, no se muestra.
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
+import { descargarArchivo } from '../lib/descargar-archivo.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import {
   comoCsv, comoHtml, comoTabulado, rondasConObservaciones, tablaDeObservaciones,
@@ -22,15 +23,7 @@ async function copiar(tabla) {
   }
 }
 
-function descargar(tabla) {
-  const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(new Blob([comoCsv(tabla)], { type: 'text/csv;charset=utf-8' }));
-  enlace.download = `${tabla.nombreArchivo}.csv`;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
-}
+const descargar = (tabla) => descargarArchivo(comoCsv(tabla), `${tabla.nombreArchivo}.csv`, 'text/csv;charset=utf-8');
 
 export default function ExportarObservaciones({ proyecto, entregable, nombrePunto, className = '' }) {
   const toast = useToast();
@@ -52,12 +45,14 @@ export default function ExportarObservaciones({ proyecto, entregable, nombrePunt
       toast({ body: 'No se pudo copiar. Prueba con "Descargar para Excel".', uniqueID: 'exportar-observaciones' });
     }
   };
-  // Con varias rondas, primero la última; las anteriores van debajo.
-  const items = rondas.flatMap((r, i) => [
-    ...(rondas.length > 1 ? [{ label: i === 0 ? `Versión ${r.n} (más reciente)` : `Versión ${r.n}`, isDisabled: true }] : []),
+  const opciones = (r) => [
     { label: 'Copiar como tabla', icon: <IconCopiar aria-hidden="true" />, onClick: () => accion('copiar', r.n) },
     { label: 'Descargar para Excel', icon: <IconHojaCalculo aria-hidden="true" />, onClick: () => accion('descargar', r.n) },
-  ]);
+  ];
+  // Con varias rondas, primero la última; las anteriores van debajo.
+  const items = rondas.length === 1 ? opciones(rondas[0]) : rondas.map((r, i) => (
+    { type: 'section', title: i === 0 ? `Versión ${r.n} (más reciente)` : `Versión ${r.n}`, items: opciones(r) }
+  ));
   return (
     <DropdownMenu
       placement="below"

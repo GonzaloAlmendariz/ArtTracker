@@ -7,7 +7,8 @@
 //
 // En los datos completos se leen de `propuestas`; en la vista del equipo
 // llegan solo los de quien la abre, en `pedidosPlazo`.
-import { addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, rangoMicro, responsablesDeActividad } from './domain.js';
+import { diffDays, entregableCerrado, fechaDeEntrega, MAX_DIAS_MICRO, rangoMicro, responsablesDeActividad } from './domain.js';
+import { microHasta } from './pasos-del-producto.js';
 import { sumarHabiles } from './rondas.js';
 import { cicloDe } from './revision.js';
 import { diaDelRegistro } from './momento-dia.js';
@@ -81,22 +82,15 @@ export function tambienEseDia(data, personaId, fecha, { proyectos, esSuyo, salvo
   return [...new Set([...suyos, ...tareas].map((x) => x.nombre))];
 }
 
-// La operación que mueve la pieza si se acepta. Una micro conserva cuántos
-// días dura: se corre entera hasta terminar en la fecha pedida, contando hacia
-// atrás los mismos días de lunes a viernes que cuenta rangoMicro.
-function inicioParaTerminar(micro, fin) {
-  let inicio = fin;
-  for (let restantes = (micro.dias ?? 1) - 1; restantes > 0;) {
-    inicio = addDays(inicio, -1);
-    if (!esFinDeSemana(inicio)) restantes -= 1;
-  }
-  return inicio;
-}
-
-export function operacionDelPedido({ tipo, actividad = null, entregable = null, proyectoId, fecha, motivo }) {
+// La operación que mueve la pieza si se acepta. Una micro se corre entera hasta
+// terminar en la fecha pedida, con los mismos días de trabajo.
+export function operacionDelPedido({ tipo, actividad = null, entregable = null, proyectoId, fecha, motivo, feriados }) {
   const nota = motivo ? { motivo } : {};
   if (tipo === 'entregable' && enCorreccion(entregable)) return { op: 'entregable.mover_correccion', args: { proyectoId, entregableId: entregable.id, ronda: entregable.rondas.length, fecha, ...nota } };
   if (tipo === 'entregable') return { op: 'entregable.mover_fecha', args: { proyectoId, entregableId: entregable.id, fecha, ...nota } };
-  if (tipo === 'micro') return { op: 'actividad.mover', args: { tipo, id: actividad.id, fecha: inicioParaTerminar(actividad, fecha), ...nota } };
+  if (tipo === 'micro') {
+    const quedaria = microHasta(actividad, fecha, MAX_DIAS_MICRO, feriados);
+    return { op: 'actividad.mover', args: { tipo, id: actividad.id, fecha: quedaria.fecha, ...(quedaria.dias !== (actividad.dias ?? 1) ? { dias: quedaria.dias } : {}), ...nota } };
+  }
   return { op: 'actividad.mover', args: { tipo, id: actividad.id, fin: fecha, ...nota } };
 }

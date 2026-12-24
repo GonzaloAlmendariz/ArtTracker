@@ -65,3 +65,8 @@ test('proyectoComoMarkdown: con cronograma oficial, lo interno sale marcado (due
   assert.match(md, /\*\*Avance interno\*\* _\(interno\)_/);
   assert.doesNotMatch(md, /\*\*Informe final\*\* _\(interno\)_/);
 });
+
+test('proyectoComoMarkdown: lo que está por definir no lleva su fecha provisional', () => {
+  const datos = { proyectos: [{ id: 'p1', nombre: 'Uno', entregables: [{ id: 'e1', nombre: 'Informe', fecha: '2026-12-30', porDefinir: true, estado: 'pendiente' }] }] };
+  assert.match(proyectoComoMarkdown(datos, 'p1', '2026-12-24'), /\*\*Informe\*\*[^\n]*: fecha por definir/);
+});

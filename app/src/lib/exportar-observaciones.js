@@ -89,7 +89,7 @@ export function tablaDeObservaciones(data, { proyecto, entregable, ronda = null,
     encabezado: rellenarEncabezado(plantilla.encabezado, valores),
     columnas: plantilla.columnas.map((c) => NOMBRE_COLUMNA.get(c)),
     filas,
-    nombreArchivo: `Observaciones - ${valores.entregable || 'producto'} - ronda ${valores.ronda || ''}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(),
+    nombreArchivo: `Observaciones - ${valores.entregable || 'producto'}${valores.ronda ? ` - versión ${valores.ronda}` : ''}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(),
   };
 }
 

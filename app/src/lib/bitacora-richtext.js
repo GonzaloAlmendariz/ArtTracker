@@ -64,7 +64,7 @@ function bloqueANodo(bloque) {
     case 'lista':
       return { type: 'bulletList', content: bloque.items.map(itemDeLista) };
     case 'lista-ordenada':
-      return { type: 'orderedList', attrs: { start: 1 }, content: bloque.items.map(itemDeLista) };
+      return { type: 'orderedList', attrs: { start: bloque.desde ?? 1 }, content: bloque.items.map(itemDeLista) };
     case 'tareas':
       return {
         type: 'taskList',
@@ -137,7 +137,7 @@ function nodoABloque(nodo) {
         .map((texto) => `- ${texto}`).join('\n');
     case 'orderedList':
       return (nodo.content ?? []).map(contenidoDeItem).filter(Boolean)
-        .map((texto, posicion) => `${posicion + 1}. ${texto}`)
+        .map((texto, posicion) => `${(nodo.attrs?.start ?? 1) + posicion}. ${texto}`)
         .join('\n');
     case 'taskList':
       return (nodo.content ?? [])

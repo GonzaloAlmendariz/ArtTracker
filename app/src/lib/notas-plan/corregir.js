@@ -39,7 +39,7 @@ export function datosAntesDeNota(data, nota) {
         x = { ...x, [c.campo]: c.de, ...(c.campo === 'responsableIds' ? { responsableId: c.de?.[0] ?? null } : {}) };
       }
     }
-    if (x.estado === 'hecha' && de('hecha', x.id)) x = { ...x, estado: 'pendiente', realizacion: null };
+    if (x.estado === 'hecha' && de('hecha', x.id)) x = { ...x, estado: suyos.find((c) => c.id === x.id && c.que === 'hecha').de === 'en_curso' ? 'en_curso' : 'pendiente', realizacion: null };
     if (x.estado === 'en_curso' && de('empezo', x.id)) x = { ...x, estado: 'pendiente' };
     if (x.espera && (de('en_espera', x.id) || de('abierta', x.id))) x = { ...x, espera: null };
     return [x];
@@ -79,8 +79,10 @@ export function lecturasAlCorregir(nota, { taller, todo = false }) {
       if (!dicha(x.frase)) return [x];
       if (x.op.o !== 'duda') return conPlan || x.op.o === 'sobre' ? [x] : [];
       const base = taller.de(x.pid)?.base;
+      // Otra frase pudo cambiar la misma actividad.
+      const deEsta = siguesDicha(x.frase);
       const refDe = (id) => base?.t.find((t) => t.id === id)?.ref;
-      const fue = lista(x.opciones).find((o) => o.o !== 'cierra' && lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
+      const fue = lista(x.opciones).find((o) => o.o !== 'cierra' && lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && deEsta(c.frase) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
       return fue ? [{ ...x, op: fue }] : [];
     }),
   });
@@ -107,7 +109,12 @@ function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' 
       : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo } }];
   }
   if (c.que === 'responsable' && previo?.responsableIds?.length) return [{ op: 'actividad.asignar', args: { tipo: c.kind, id: c.id, responsableIds: previo.responsableIds } }];
-  if (c.que === 'hecha' && ahora.estado === 'hecha') return [{ op: 'actividad.reabrir', args: { tipo: c.kind, id: c.id } }];
+  if (c.que === 'hecha' && ahora.estado === 'hecha') {
+    return [
+      { op: 'actividad.reabrir', args: { tipo: c.kind, id: c.id } },
+      ...(c.de === 'en_curso' ? [{ op: 'actividad.cambiar_estado', args: { tipo: c.kind, id: c.id, estado: 'en_curso' } }] : []),
+    ];
+  }
   if (c.que === 'empezo' && ahora.estado === 'en_curso') return [{ op: 'actividad.cambiar_estado', args: { tipo: c.kind, id: c.id, estado: 'pendiente' } }];
   if (['en_espera', 'abierta'].includes(c.que) && ahora.espera && !ahora.espera.llegoEn) return [{ op: 'espera.cerrar', args: { tipo: c.kind, id: c.id } }];
   return [];
@@ -232,7 +239,8 @@ export function cambiosAlCorregir({ data, antes, nota, texto, leida, movidas = n
       if (typeof f.c.id !== 'object') plan.push({ ...f.c, ...(f.v?.de ? { de: f.v.de } : {}) });
       else plan.push({ ...f.c, id: lugar.has(f) ? { $creado: lugar.get(f) } : undefined });
     }
-    if (porAtender) pedidos.push({ op: 'acuerdo.seguimiento', args: { entradaId: nota.id, estado: 'requiere_accion' } });
+    // Si ya estaba por atender no hay nada que cambiar, y pedirlo haría fallar todo.
+    if (porAtender && nota.seguimientoEstado !== 'requiere_accion') pedidos.push({ op: 'acuerdo.seguimiento', args: { entradaId: nota.id, estado: 'requiere_accion' } });
     if (plan.length) pedidos.push({ op: 'nota.anotar_plan', args: { entradaId: nota.id, plan: plan.map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined))) } });
     return { pedidos, fuera: faltan.map((x) => ({ nombre: x.f.nombre, motivo: x.motivo })) };
   };

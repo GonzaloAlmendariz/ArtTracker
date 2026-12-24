@@ -8,17 +8,18 @@ import { comentarEntregable, mensajesDe, preguntasDe } from './conversacion-entr
 const lima = (iso) => Date.parse(`${iso}:00-05:00`);
 
 test('de día el plazo propuesto es hoy; de noche, el día en que sale el correo', () => {
-  assert.deepEqual(plazoAlDevolver({}, '2027-01-13', { ahora: lima('2027-01-13T10:00') }), { plazo: '2027-01-13', cuando: null });
-  const noche = plazoAlDevolver({}, '2027-01-13', { ahora: lima('2027-01-13T19:00') });
+  assert.deepEqual(plazoAlDevolver({}, { ahora: lima('2027-01-13T10:00') }), { plazo: '2027-01-13', cuando: null });
+  const noche = plazoAlDevolver({}, { ahora: lima('2027-01-13T19:00') });
   assert.equal(noche.plazo, '2027-01-14');
   assert.match(noche.cuando, /^mañana a las 8:00/);
   // De madrugada el día de trabajo sigue siendo el anterior: el correo sale a las 8.
-  assert.equal(plazoAlDevolver({}, '2027-01-13', { ahora: lima('2027-01-14T02:00') }).plazo, '2027-01-14');
+  assert.equal(plazoAlDevolver({}, { ahora: lima('2027-01-14T02:00') }).plazo, '2027-01-14');
+  assert.equal(plazoAlDevolver({}, { ahora: lima('2027-01-14T02:00'), conCorreo: false }).plazo, '2027-01-14');
   // Viernes de noche: el lunes. La víspera de un feriado nacional: el día después.
-  assert.equal(plazoAlDevolver({}, '2027-01-15', { ahora: lima('2027-01-15T20:00') }).plazo, '2027-01-18');
-  assert.equal(plazoAlDevolver({}, '2026-12-24', { ahora: lima('2026-12-24T19:00') }).plazo, '2026-12-28');
+  assert.equal(plazoAlDevolver({}, { ahora: lima('2027-01-15T20:00') }).plazo, '2027-01-18');
+  assert.equal(plazoAlDevolver({}, { ahora: lima('2026-12-24T19:00') }).plazo, '2026-12-28');
   // Sin correo no hay nada que esperar.
-  assert.deepEqual(plazoAlDevolver({}, '2027-01-13', { ahora: lima('2027-01-13T19:00'), conCorreo: false }), { plazo: '2027-01-13', cuando: null });
+  assert.deepEqual(plazoAlDevolver({}, { ahora: lima('2027-01-13T19:00'), conCorreo: false }), { plazo: '2027-01-13', cuando: null });
 });
 
 test('los puntos sin marcar de la pauta se agregan una sola vez', () => {

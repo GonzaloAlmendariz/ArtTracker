@@ -23,6 +23,7 @@ const ESPERA = /\b(?:a la espera|en espera de|esperando|pendiente(?:s)? de (?:su
 const PASADO = /\b(?:envio|entrego|mando|realizo|hizo|termino|culmino|presento|reviso|compartio|se realizo|se hizo|se reviso|se presento|ya (?:se )?\w+(?:o|aron))\b/;
 // Una hora dicha a mano: «3pm», «15:00», «a las 3», «10 am».
 const HORA = /\b(?:a las\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|hrs?|h)\b|\ba las\s+(\d{1,2})(?:[:.](\d{2}))?\b/;
+const HORA_CON_MINUTOS = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
 const EVENTO = /\b(?:reunion|llamada|taller|retroalimentacion|capacitacion|presentacion|sesion|visita|exposicion|videollamada)\b/;
 // Algo para decir en otra reunión: «en la reunión intersemanal del 12 oct mencionarles…».
 const OTRA_REUNION = /\b(?:en|para) (?:la|el) (?:proxim[ao] |siguiente )?(?:reunion|intersemanal|comite|sesion)\b/;
@@ -31,15 +32,19 @@ const MENCION = /\b(?:mencion\w*|coment\w*|plante\w*|pregunt\w*|propon\w*|toc\w*
 const INICIO_CONVERSAR = /^(?:preguntar\w*|mencionar\w*|plantear\w*|comentar\w*|consultar\w*)\b/;
 
 export function horaDeTexto(texto = '') {
-  const m = normalizar(texto).match(HORA);
+  const plano = normalizar(texto);
+  // "15:00" es una hora aunque no diga "a las".
+  const m = plano.match(HORA) ?? plano.match(HORA_CON_MINUTOS);
   if (!m) return null;
+  // "Reunión de 2 h" dice cuánto dura, no a qué hora es.
+  if (/^hr?s?$/.test(m[3] ?? '') && !m[2] && Number(m[1]) < 8 && !m[0].startsWith('a las')) return null;
   let horas = Number(m[1] ?? m[4]);
   const minutos = Number(m[2] ?? m[5] ?? 0);
   const sufijo = (m[3] ?? '').replace(/[\s.]/g, '');
   if (sufijo.startsWith('p') && horas < 12) horas += 12;
   if (sufijo.startsWith('a') && horas === 12) horas = 0;
   // «a las 3» sin am/pm en horario de oficina es de la tarde.
-  if (!sufijo && m[4] && horas >= 1 && horas <= 7) horas += 12;
+  if ((!sufijo && m[4]) || /^hr?s?$/.test(sufijo)) { if (horas >= 1 && horas <= 7) horas += 12; }
   if (horas > 23 || minutos > 59) return null;
   return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
 }

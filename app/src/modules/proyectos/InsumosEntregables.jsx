@@ -570,7 +570,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           fallbackFocusRef={fallbackEliminacionRef}
           details={[
             { label: elementoEliminar.kind === 'insumo' ? 'Insumo' : 'Entregable', value: elementoEliminar.item.nombre },
-            ...(elementoEliminar.kind === 'entregable' ? [{ label: 'Fecha', value: fmtLargo(elementoEliminar.item.fecha) }] : []),
+            ...(elementoEliminar.kind === 'entregable' ? [{ label: 'Fecha', value: fechaDeEntrega(elementoEliminar.item) ? fmtLargo(elementoEliminar.item.fecha) : 'Por definir' }] : []),
             ...(elementoEliminarTieneBorrador ? [{ label: 'Borrador', value: 'Se descartará junto con el registro' }] : []),
           ]}
           note={elementoEliminarTieneBorrador

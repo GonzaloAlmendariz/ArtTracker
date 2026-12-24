@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -22,9 +23,14 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
   const proyectoDe = (id) => datos.proyectos.find((item) => item.id === id);
   const aplicarPropuesta = () => {
     const esReasignacion = propuestaPendiente.tipoAjuste === 'reasignar';
-    mutate(mut.aplicarReprogramacionCarga(propuestaPendiente, hoyISO()));
+    aplicarConDeshacer({
+      toast, mutate, cambio: mut.aplicarReprogramacionCarga(propuestaPendiente, hoyISO()), uniqueID: 'capacity-reschedule',
+      colecciones: ['macros', 'micros', 'proyectos', 'bitacora'],
+      mensaje: esReasignacion
+        ? `"${propuestaPendiente.tareaNombre}" pasó a ${propuestaPendiente.responsableDestinoNombre}`
+        : `"${propuestaPendiente.tareaNombre}" pasó al ${rango(propuestaPendiente.propuesta)}`,
+    });
     setPropuestaPendiente(null);
-    toast({ body: `${esReasignacion ? 'Reasignación' : 'Reprogramación'} aplicada y registrada en la bitácora`, uniqueID: 'capacity-reschedule' });
   };
   const detallePropuesta = propuestaPendiente ? {
     esReasignacion: propuestaPendiente.tipoAjuste === 'reasignar',

@@ -66,6 +66,26 @@ const moverEntregables = (d, proyectoId, de, a, fecha) => ({
   })),
 });
 
+// Las notas la siguen encontrando: sus menciones en el texto (y en lo que se
+// decidió) y lo que quedó anotado del plan llevan el tipo nuevo.
+const moverEnNotas = (d, id, de, a) => {
+  const vieja = `](${de}:${id})`;
+  const esSuya = (c) => c?.kind === de && c.id === id;
+  if (!lista(d.bitacora).some((n) => String(n?.texto ?? '').includes(vieja) || lista(n?.plan).some(esSuya))) return d;
+  return {
+    ...d,
+    bitacora: d.bitacora.map((n) => {
+      const enTexto = String(n?.texto ?? '').includes(vieja);
+      const enPlan = lista(n?.plan).some(esSuya);
+      return !enTexto && !enPlan ? n : {
+        ...n,
+        ...(enTexto ? { texto: n.texto.replaceAll(vieja, `](${a}:${id})`) } : {}),
+        ...(enPlan ? { plan: n.plan.map((c) => (esSuya(c) ? { ...c, kind: a } : c)) } : {}),
+      };
+    }),
+  };
+};
+
 export function puedeSerMacro(d, microId) {
   const micro = lista(d?.micros).find((m) => m.id === microId);
   return Boolean(micro && proyectoAbierto(d, micro.proyectoId));
@@ -84,6 +104,7 @@ export const microAMacro = (microId) => (d) => {
   };
   siguiente = moverEntregables(siguiente, micro.proyectoId, { campo: 'microId', id: microId }, { campo: 'macroId', id: microId }, fin);
   siguiente = moverEnLineaBase(siguiente, micro.proyectoId, microId, 'micro', 'macro');
+  siguiente = moverEnNotas(siguiente, microId, 'micro', 'macro');
   return moverDependencias(siguiente, claveActividadCronograma('micro', microId), claveActividadCronograma('macro', microId));
 };
 
@@ -150,5 +171,6 @@ export const macroAMicro = (macroId, { padreId = null, ajustarFechas = false } =
   let siguiente = { ...d, macros, micros: [...lista(d.micros), micro] };
   siguiente = moverEntregables(siguiente, macro.proyectoId, { campo: 'macroId', id: macroId }, { campo: 'microId', id: macroId }, rangoMicro(micro).fin);
   siguiente = moverEnLineaBase(siguiente, macro.proyectoId, macroId, 'macro', 'micro');
+  siguiente = moverEnNotas(siguiente, macroId, 'macro', 'micro');
   return moverDependencias(siguiente, claveActividadCronograma('macro', macroId), claveActividadCronograma('micro', macroId));
 };

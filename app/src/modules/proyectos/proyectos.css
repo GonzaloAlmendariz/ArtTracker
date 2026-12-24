@@ -2271,6 +2271,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregables-inspector .entregables-inspector-rapido > .hoy-rapido { grid-row: 1; align-self: center; padding-block-end: 0; }
 .entregables-inspector .entregables-inspector-rapido { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
 .entregables-inspector .entregables-inspector-rapido > .hoy-rapido { order: 0; }
+.entregable-no-aplica { margin: 0; font-size: var(--text-body); color: var(--text-soft); }
 .entregables-inspector-rapido-texto { flex: 1 1 auto; order: 0; }
 .entregables-inspector-rapido > :is(.hoy-rapido-fecha, .hoy-rapido-error) { flex: 1 0 100%; }
 .entregables-inspector-rapido-texto { font-size: var(--text-caption); color: var(--text-soft); }

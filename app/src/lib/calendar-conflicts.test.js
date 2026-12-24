@@ -59,6 +59,10 @@ test('propone la primera hora libre del mismo día, con la misma duración', () 
   const data = { proyectos: [], eventos: [evento('a', '10:00', '11:00'), evento('b', '11:00', '12:00')] };
   const nuevo = { titulo: 'Nuevo', fecha: '2026-12-24', horaInicio: '10:00', horaFin: '11:00', responsableIds: ['r1'] };
   assert.deepEqual(primeraHoraLibre(data, nuevo), { horaInicio: '12:00', horaFin: '13:00' });
+  // A las 11:30 de ese día, las horas de la mañana ya pasaron.
+  const tarde = { ...data, eventos: [evento('a', '12:00', '18:00')] };
+  assert.deepEqual(primeraHoraLibre(tarde, { ...nuevo, horaInicio: '15:00', horaFin: '16:00' }), { horaInicio: '11:00', horaFin: '12:00' });
+  assert.equal(primeraHoraLibre(tarde, { ...nuevo, horaInicio: '15:00', horaFin: '16:00' }, { ahora: '11:30' }), null);
   const lleno = { proyectos: [], eventos: [evento('a', '08:00', '18:00')] };
   assert.equal(primeraHoraLibre(lleno, nuevo), null);
 });

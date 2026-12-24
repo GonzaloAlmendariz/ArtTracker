@@ -35,6 +35,13 @@ export function fechasParaNuevaMacro(fase, macrosDeLaFase = [], feriados) {
   return { inicio, fin: fase.fin };
 }
 
+// Una semana de trabajo: desde un miércoles termina el martes, no el domingo.
+function quintoDeLunesAViernes(inicio) {
+  let fin = inicio;
+  for (let i = 0; i < 4; i += 1) fin = primerDiaHabil(addDays(fin, 1), null);
+  return fin;
+}
+
 // Una fase nueva empieza el día hábil siguiente a la última fase (o a hoy, si
 // es la primera) y llega hasta la fecha final del proyecto. Si esa fecha ya
 // pasó o no existe, se propone una semana hábil.
@@ -42,6 +49,6 @@ export function fechasParaNuevaFase(etapas = [], hoy, fechaFinal = null, feriado
   const ultimoFin = etapas.map((etapa) => etapa.fin).filter(Boolean).sort().pop();
   let inicio = ultimoFin && ultimoFin >= hoy ? addDays(ultimoFin, 1) : hoy;
   inicio = primerDiaHabil(inicio, feriados);
-  const fin = fechaFinal && fechaFinal > inicio ? fechaFinal : addDays(inicio, 4);
+  const fin = fechaFinal && fechaFinal > inicio ? fechaFinal : quintoDeLunesAViernes(inicio);
   return { inicio, fin };
 }

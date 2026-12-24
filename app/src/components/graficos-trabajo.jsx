@@ -50,7 +50,7 @@ export function CaminoEntregable({ camino, nombre, className = '' }) {
   const verTextoHoy = camino.hoy && camino.hoy !== camino.hasta && camino.hoy !== camino.desde && versionesVisibles.every((v) => Math.abs(v.en - enHoy) > 8);
   const diaDelEje = (fecha) => (fecha === camino.hoy ? 'Hoy' : fmtCorto(fecha));
   const usados = Object.keys(TRAMOS_CAMINO).filter((tipo) => camino.dias[tipo] > 0);
-  const resumen = `${nombre ? `${nombre}: ` : ''}${usados.map((tipo) => `${TRAMOS_CAMINO[tipo].toLowerCase()} ${dias(camino.dias[tipo])}`).join(', ')}. ${contar(camino.versiones, 'versión', 'versiones')}.`;
+  const resumen = `${nombre ? `${nombre}: ` : ''}${usados.map((tipo) => `${TRAMOS_CAMINO[tipo].toLowerCase()} ${dias(camino.dias[tipo])}`).join(', ')}.${camino.versiones > 0 ? ` ${contar(camino.versiones, 'versión', 'versiones')}.` : ''}`;
   return (
     <figure className={`camino ${className}`.trim()}>
       <figcaption className="micro-label">Tiempo en cada etapa</figcaption>

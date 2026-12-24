@@ -33,6 +33,7 @@ const TOPE = 5;
 const textoPlazo = (item) => {
   if (item.estado === 'cumplida') return 'Cumplida';
   if (item.estado === 'vencida') return `Vencida hace ${contar(Math.abs(item.dias), 'día', 'días')}`;
+  if (item.fase) return item.fase;
   if (item.dias === 0) return 'Hoy';
   return `En ${contar(item.dias, 'día', 'días')}`;
 };

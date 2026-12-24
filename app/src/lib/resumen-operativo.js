@@ -4,7 +4,6 @@
 // estatus, qué viene en dos semanas y qué necesita. Todo sale de los datos
 // ya registrados; con los mismos datos, dice siempre lo mismo.
 import {
-  entregableCerrado,
   addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
 import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
@@ -16,6 +15,7 @@ import { moduloActivo } from './modulos.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
 import { proyectosConCliente } from './frentes.js';
+import { plazoVigente } from './revision.js';
 import { diaDelRegistro } from './momento-dia.js';
 
 export const HORIZONTE_DIAS = 14;
@@ -222,7 +222,8 @@ function queHaPasado(data, proyecto, desde, hoy) {
   const lectura = lecturaDeProyecto(data, proyecto.id);
   const conversado = lectura.estado && dentro(lectura.estado.fecha, desde, hoy) ? lectura.estado : null;
   hechos.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  return { ...recortar(hechos), conversado };
+  // `hechos`: todos, para las cifras; en la fila se ven los primeros.
+  return { ...recortar(hechos), conversado, hechos };
 }
 
 // Qué viene en las próximas dos semanas: inicios y cierres de macros, micros,
@@ -242,8 +243,10 @@ function queViene(data, proyecto, hoy) {
     if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: `Se hace ${nombre(micro.nombre)}${dias > 1 ? ` (${dias} días)` : ''}` });
   }
   for (const entregable of lista(proyecto.entregables)) {
-    if (entregableCerrado(entregable) || entregable.porDefinir) continue;
-    if (dentro(entregable.fecha, hoy, hasta)) proximos.push({ fecha: entregable.fecha, texto: `Entrega de ${nombre(entregable.nombre)}` });
+    // El plazo que corre: lo devuelto vence con su corrección, y lo que ya se
+    // envió a revisión no se vuelve a anunciar.
+    const plazo = plazoVigente(entregable);
+    if (plazo && dentro(plazo.fecha, hoy, hasta)) proximos.push({ fecha: plazo.fecha, texto: `${plazo.tipo === 'correccion' ? 'Corrección' : 'Entrega'} de ${nombre(entregable.nombre)}` });
   }
   if (dentro(proyecto.deadline, hoy, hasta)) proximos.push({ fecha: proyecto.deadline, texto: 'Fecha final del proyecto' });
   proximos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.texto.localeCompare(b.texto, 'es'));
@@ -286,7 +289,7 @@ function queNecesita(atenciones, proyectoId) {
       const seccion = destinoDeAlerta(item.tipo, proyectoId);
       const destino = seccion ? { ...seccion, ruta: item.target?.path ?? seccion.ruta, destacar: destacarDeAtencion(item) } : null;
       // En pantalla, como instrucción corta: sin el punto final del informe.
-      return { prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item).replace(/\.$/, ''), destino };
+      return { tipo: item.tipo, prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item).replace(/\.$/, ''), destino };
     });
   return recortar(necesarias);
 }
@@ -458,7 +461,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const deNivel = (nivel, etiqueta, tono) => (conteo[nivel]
     ? { valor: conteo[nivel], etiqueta, tono, ids: proyectos.filter((p) => p.salud.nivel === nivel).map((p) => p.proyectoId) } : null);
   const deHechos = (filtro, etiqueta) => {
-    const contados = proyectos.map((p) => [p.proyectoId, p.paso.items.filter(filtro)]).filter(([, hechos]) => hechos.length);
+    const contados = proyectos.map((p) => [p.proyectoId, p.paso.hechos.filter(filtro)]).filter(([, hechos]) => hechos.length);
     return contados.length ? {
       valor: contados.reduce((total, [, hechos]) => total + hechos.length, 0), etiqueta,
       ids: contados.map(([id]) => id), hechos: Object.fromEntries(contados),

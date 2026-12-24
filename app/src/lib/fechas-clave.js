@@ -6,6 +6,7 @@
 import { moduloActivo } from './modulos.js';
 import { diffDays, entregableCerrado, hoyISO, responsablesDeEntregable } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
+import { faseSinAtraso } from './revision.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -52,9 +53,10 @@ export function fechasClaveAbiertas(proyecto, hoy = hoyISO(), { conControles = t
   for (const entregable of lista(proyecto.entregables)) {
     if (entregableCerrado(entregable) || entregable?.porDefinir || !tieneFecha(entregable?.fecha)) continue;
     const dias = diffDays(hoy, entregable.fecha);
+    const fase = faseSinAtraso(entregable, hoy);
     items.push({
       tipo: 'entregable', id: entregable.id, titulo: entregable.nombre,
-      fecha: entregable.fecha, dias, estado: estadoPorPlazo(dias),
+      fecha: entregable.fecha, dias, estado: fase ? 'proxima' : estadoPorPlazo(dias), ...(fase ? { fase } : {}),
       // Equipo actual del entregable (responsableIds + encargado de entrega);
       // el campo heredado responsableId solo cuenta si no hay equipo.
       responsableIds: responsablesDeEntregable(entregable),
@@ -107,7 +109,7 @@ export function fechasClaveDeProyecto(data, proyecto, hoy = hoyISO()) {
     });
   }
   for (const entregable of lista(objetivo.entregables)) {
-    if (entregable?.estado !== 'entregado' || !tieneFecha(entregable.fecha)) continue;
+    if (entregable?.estado !== 'entregado' || entregable.noAplica || !tieneFecha(entregable.fecha)) continue;
     items.push({
       tipo: 'entregable', id: entregable.id, titulo: entregable.nombre,
       fecha: entregable.fecha, dias: diffDays(hoy, entregable.fecha), estado: 'cumplida',

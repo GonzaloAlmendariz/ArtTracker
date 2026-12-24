@@ -33,6 +33,7 @@
 // alConfirmar(datos): cada vez que el servidor confirma un estado (carga,
 // guardado, fusión o refresco). La app de escritorio lo usa para su copia
 // local de lectura; fetchImpl le permite hablar con el servidor por IPC.
+import { recordarParaDespuesDeEntrar } from './entrada.js';
 import { CABECERA_VERSION, VERSION_APP, marcarVersionVieja } from './version-app.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
 import { crearPorEnviar } from './por-enviar.js';
@@ -94,7 +95,7 @@ const conRed = (fetchImpl) => async (recurso, opciones = {}) => {
 
 // Sin sesión (401): /entrar pide el enlace personal; con Access configurado,
 // el Worker manda /entrar a «/» y Access pide el correo y el código.
-const irAEntrar = () => globalThis.location?.assign?.('/entrar');
+const irAEntrar = () => { recordarParaDespuesDeEntrar(); globalThis.location?.assign?.('/entrar'); };
 
 // Un 409 «conflicto_version» (muchos guardados a la vez en el servidor) se
 // reintenta unas veces antes de avisar.

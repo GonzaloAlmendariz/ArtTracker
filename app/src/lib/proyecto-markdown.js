@@ -84,7 +84,7 @@ export function proyectoComoMarkdown(datos, proyectoId, hoy) {
     lineas.push('## Entregables', '');
     entregables.forEach((e) => {
       const estado = e.noAplica ? 'Ya no aplica' : ESTADO_ENTREGABLE_LABEL[e.estado] ?? ESTADO_LABEL[e.estado] ?? '';
-      lineas.push(`${casilla(e.estado === 'entregado' || e.estado === 'aprobado')} **${e.nombre}**${interna(e, 'entregable').replace('interna', 'interno')}: ${fecha(e.fecha)}${estado ? ` (${estado.toLocaleLowerCase('es')})` : ''}`);
+      lineas.push(`${casilla(e.estado === 'entregado' || e.estado === 'aprobado')} **${e.nombre}**${interna(e, 'entregable').replace('interna', 'interno')}: ${e.porDefinir ? 'fecha por definir' : fecha(e.fecha)}${estado ? ` (${estado.toLocaleLowerCase('es')})` : ''}`);
     });
     lineas.push('');
   }

@@ -32,5 +32,11 @@ export function reunionesPorAvisar(data, { ahora = Date.now(), vistos = [] } = {
   return salida.sort((a, b) => a.faltan - b.faltan);
 }
 
+// ¿Sigue por empezar la reunión de un aviso que está en pantalla? `clave` es
+// la que dio `reunionesPorAvisar`.
+export const reunionPorEmpezar = (data, clave, { ahora = Date.now() } = {}) => (
+  reunionesPorAvisar(data, { ahora }).some((r) => r.clave === clave)
+);
+
 export const cuantoFalta = (minutos) => (minutos < 60 ? `En ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}`
   : minutos < 720 ? `En ${Math.round(minutos / 60)} ${Math.round(minutos / 60) === 1 ? 'hora' : 'horas'}` : 'Mañana');

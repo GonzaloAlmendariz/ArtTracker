@@ -2,6 +2,8 @@
 // lado, semana por semana, las que son distintas (vacaciones, permisos). Tocar
 // una semana la muestra; se cambia con su botón y nada se guarda hasta Guardar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewRegion } from '../../components/ui.jsx';
 import { IconAgregar, IconAnterior, IconAusencia, IconEditar, IconEquipo, IconEstudio, IconSiguiente, IconVacaciones } from '../../lib/icons.js';
 import { addDays, feriadosSet, fmtCorto, hoyISO, lunesDe } from '../../lib/domain.js';
@@ -217,6 +219,7 @@ function tramoDe(suyas, i) {
 
 export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
   const esteLunes = lunesDe(hoyISO());
+  const toast = useToast();
   const [editando, setEditando] = useState(null);
   const [desde, setDesde] = useState(esteLunes);
   const [elegida, setElegida] = useState(null);
@@ -252,6 +255,11 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
       r.horasDisponibles === habitual && !r.motivo && !r.nota && iguales(r.dias ? comoNumeros(r) : deSiempre, deSiempre) ? mut.clearDisponibilidadSemanal(r)(previo) : mut.setDisponibilidadSemanal(r)(previo)
     ), d));
   };
+  const quitar = (registro, persona) => aplicarConDeshacer({
+    toast, mutate, colecciones: ['disponibilidades'], uniqueID: 'horario-semana',
+    cambio: mut.clearDisponibilidadSemanal(registro),
+    mensaje: `${persona.nombre} vuelve a su horario de siempre, ${textoSemana(registro.semana)}`,
+  });
   const guardarSemanas = (...lo) => { guardar(...lo); cerrar(); };
   const elegir = (responsableId, semana) => {
     setEditando(null);
@@ -326,7 +334,7 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
                   <div className="disp-abierto">
                     <p className="disp-cual">{textoSemana(suya.semana)}</p>
                     <EditorSemana registro={registro} fija={suya} personas={responsables} habitualDe={habitualDe} libresDe={libresDe} feriados={feriados} guardar={guardar} onGuardar={guardarSemanas} onCancelar={cerrar}
-                      onQuitar={registro && (() => { mutate(mut.clearDisponibilidadSemanal(registro)); cerrar(); })} />
+                      onQuitar={registro && (() => { quitar(registro, persona); cerrar(); })} />
                   </div>
                 ) : (
                   <div className="disp-abierto disp-lectura" key={suya.semana}>

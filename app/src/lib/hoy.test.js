@@ -136,3 +136,15 @@ test('conformidadesPendientes: lo entregado sin conformidad de las últimas sema
   assert.deepEqual(lista.map((i) => i.titulo), ['Informe']);
   assert.deepEqual(pedidoConformidad(lista[0], '2026-12-10'), [{ op: 'entregable.registrar_conformidad', args: { proyectoId: 'p1', entregableId: 'e1', fecha: '2026-12-10' } }]);
 });
+
+test('un proyecto en pausa no pide su trabajo en Hoy, pero sí lo que se espera de otros', () => {
+  const data = {
+    proyectos: [{ id: 'p1', nombre: 'Estudio', estado: 'activo', condicionOperativa: 'pausado', insumos: [], entregables: [{ id: 'e1', nombre: 'Informe', fecha: '2026-12-02', estado: 'pendiente' }] }],
+    macros: [{ id: 'ma1', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-12-01', fin: '2026-12-03', estado: 'en_curso' }],
+    micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'ma1', nombre: 'Permisos', fecha: '2026-12-02', estado: 'pendiente', espera: { de: 'Cliente', que: 'La carta', desde: '2026-11-20', hasta: '2026-12-01' } }],
+    eventos: [],
+  };
+  const titulos = (d) => Object.values(urgenciasDeHoy(d, '2026-12-10').grupos).flat().map((i) => i.titulo).sort();
+  assert.deepEqual(titulos(data), ['La carta']);
+  assert.deepEqual(titulos({ ...data, proyectos: [{ ...data.proyectos[0], condicionOperativa: 'operativo' }] }), ['Campo', 'Informe', 'La carta']);
+});

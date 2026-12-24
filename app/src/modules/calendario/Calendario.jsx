@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { descargarArchivo } from '../../lib/descargar-archivo.js';
 import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
 import ExplicarCambio from '../proyectos/ExplicarCambio.jsx';
 import { useCambioPropuesto } from '../proyectos/useCambioPropuesto.js';
@@ -10,14 +11,14 @@ import PasoDePeriodo from '../../components/PasoDePeriodo.jsx';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
-import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import * as mut from '../../lib/mutators.js';
 import {
   RECURRENCIA_EVENTO_LABEL, RECURRENCIAS_EVENTO, TIPO_EVENTO_LABEL, TIPOS_EVENTO,
-  addDays, derivarEventosCalendario, esTramoDeDias, esFeriado, feriadosSet, primerDiaHabil, esFinDeSemana, feriadoDe,
+  addDays, contar, derivarEventosCalendario, esTramoDeDias, esFeriado, feriadosSet, primerDiaHabil, esFinDeSemana, feriadoDe,
   fmtCorto, fmtLargo, hoyISO, lunesDe, parseISO, toISO,
   ESTADO_ENTREGABLE_LABEL,
 } from '../../lib/domain.js';
@@ -71,12 +72,14 @@ import MotivoCambioDialog from '../proyectos/MotivoCambioDialog.jsx';
 import { diasDeAgenda, separarDia, sigueEnCurso } from '../../lib/calendario-dia.js';
 import { DIAS_DE_LA_SEMANA, finPropuesto, primerDiaDeSerie, textoDeRepeticion } from '../../lib/repeticion.js';
 import { nombreCortoFeriado } from '../../lib/feriados-peru.js';
+import { finTrasInicio } from '../../lib/selector-hora.js';
 import { diasEntre, horaDeMinutos, planDeMovimiento, planDeSerie, sePuedeMover, sePuedeMoverDeHora } from '../../lib/calendario-mover.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { useAlCambiarDia, useHoy } from '../../lib/use-dia-actual.js';
 import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
 import { useTeclasDePantalla } from '../../lib/use-recorrido-teclado.js';
 import { useSalida } from '../../lib/use-salida.js';
@@ -467,12 +470,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   };
   const recien = (campo) => (recienPuesto.includes(campo) ? 'es-recien' : '');
   // Cambiar el inicio corre el fin: la reunión sigue durando lo mismo.
-  const cambiarInicio = (v) => setForm((f) => {
-    const antes = minutosDeHora(f.horaInicio);
-    const fin = minutosDeHora(f.horaFin);
-    const dura = antes != null && fin != null && fin > antes ? fin - antes : 60;
-    return { ...f, horaInicio: v ?? '', horaFin: v ? horaDeMinutos(Math.min(1425, minutosDeHora(v) + dura)) : '' };
-  });
+  const cambiarInicio = (v) => setForm((f) => ({ ...f, horaInicio: v ?? '', horaFin: finTrasInicio(f, v) }));
   const [masDetalles, setMasDetalles] = useState(() => Boolean(
     inicial.descripcion || inicial.ubicacion || inicial.enlace || (inicial.recurrencia && inicial.recurrencia !== 'ninguna'),
   ));
@@ -720,7 +718,7 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
         <div className="field cal-campo-hora">
           <label htmlFor="cal-reprogramar-inicio">Inicio</label>
           <SelectorHora id="cal-reprogramar-inicio" etiqueta="Inicio" valor={form.horaInicio || null} permiteVaciar
-            onCambio={(v) => setForm((actual) => ({ ...actual, horaInicio: v ?? '' }))} />
+            onCambio={(v) => setForm((actual) => ({ ...actual, horaInicio: v ?? '', horaFin: finTrasInicio(actual, v, null) }))} />
         </div>
         <div className="field cal-campo-hora">
           <label htmlFor="cal-reprogramar-fin">Fin</label>
@@ -898,19 +896,19 @@ function NotaDelEvento({ texto = '', onGuardar }) {
 const mesDeAgenda = (fecha) => (parseISO(fecha).getFullYear() === new Date().getFullYear()
   ? mesTitulo(fecha).replace(/\s\d{4}$/, '')
   : mesTitulo(fecha));
-function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], eventosTodos = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, onGuardarNota, onMover, onPasarFecha, onOmitirFecha, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], eventosTodos = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, onGuardarNota, onMover, onPasarFecha, onOmitirFecha, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
-    const feriadoFooter = fechaElegida
+    const feriadoFooter = fechaElegida && (!soloLectura || feriadoDe(data, fechaElegida) || periodosDelDia(data, fechaElegida).length)
       ? <>
-        <MarcasDelDia data={data} fecha={fechaElegida} eventos={eventosTodos} onMarcarPeriodo={onMarcarPeriodo} onQuitarPeriodo={onQuitarPeriodo}
+        <MarcasDelDia data={data} soloLectura={soloLectura} fecha={fechaElegida} eventos={eventosTodos} onMarcarPeriodo={onMarcarPeriodo} onQuitarPeriodo={onQuitarPeriodo}
           onMarcarFeriado={onMarcarFeriado} onQuitarFeriado={onQuitarFeriado} onMover={onMover} />
       </>
       : null;
 
     // En Día y Agenda el lienzo ya dice lo del día: al lado va el mes para
     // moverse y lo que está en curso, no la misma lista otra vez.
-    if (navegador) return <aside className="cal-inspector is-navegador">{navegador}<div className="inspector-actions">{feriadoFooter}</div></aside>;
+    if (navegador) return <aside className="cal-inspector is-navegador">{navegador}{feriadoFooter && <div className="inspector-actions">{feriadoFooter}</div>}</aside>;
 
     // Día elegido con algo que mostrar (compromisos o feriado): el inspector
     // muestra ESE día, no el resumen genérico.
@@ -996,7 +994,7 @@ function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, co
   const proyecto = data.proyectos.find((p) => p.id === evento.proyectoId);
   const personas = evento.responsableIds.map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
   const comite = leerComiteCalendario(data, evento);
-  const editable = evento.sourceKind === 'evento' && !comite;
+  const editable = !soloLectura && evento.sourceKind === 'evento' && !comite;
   // Una macro o una micro se lee igual que en el Plan y el Cronograma (G29).
   const actividad = ['macro', 'micro'].includes(evento.sourceKind)
     ? (evento.sourceKind === 'macro' ? data.macros : data.micros).find((item) => item.id === evento.sourceId) ?? null : null;
@@ -1096,7 +1094,8 @@ function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, co
           ? <div><dt><IconDescripcion aria-hidden="true" />Nota</dt><dd>
             <NotaDelEvento key={evento.id} texto={editable ? evento.descripcion : evento.nota} onGuardar={(texto) => onGuardarNota(evento, texto)} />
           </dd></div>
-          : evento.descripcion && !evento.reunionParticular && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd className="cal-detalle-texto">{evento.descripcion}</dd></div>}
+          : soloLectura && actividad ? evento.nota && <div><dt><IconDescripcion aria-hidden="true" />Nota</dt><dd className="cal-detalle-texto">{evento.nota}</dd></div>
+            : evento.descripcion && !evento.reunionParticular && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd className="cal-detalle-texto">{evento.descripcion}</dd></div>}
         {evento.ubicacion && <div><dt><IconUbicacion aria-hidden="true" />Ubicación</dt><dd>{evento.ubicacion}</dd></div>}
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>
@@ -1105,7 +1104,7 @@ function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, co
           ficha del proyecto» en una fecha final) no se repite aquí. */}
       {proyecto && <div className="cal-project-actions">
         {accionHogar?.destino !== 'ficha' && <button className="btn-ghost" onClick={() => abrirProyecto(proyecto.id)}>Abrir ficha</button>}
-        <button className="btn-ghost" onClick={() => abrirBitacora(proyecto.id)}>Ver bitácora</button>
+        {abrirBitacora && <button className="btn-ghost" onClick={() => abrirBitacora(proyecto.id)}>Ver bitácora</button>}
         {/* Un entregable (o la actividad que lo produce) se puede agendar con hora. */}
         {onAgendarEntregable && (evento.sourceKind === 'entregable' || (['macro', 'micro'].includes(evento.sourceKind) && evento.entregableId)) && (
           <button className="btn-ghost" onClick={(e) => onAgendarEntregable(evento, e.currentTarget)}>Agendar con hora</button>
@@ -1119,14 +1118,14 @@ function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, co
         {editable ? <>
           <button className="btn-cta" data-calendar-editor-trigger="edit-event" onClick={() => onEditar(evento)}>Editar evento</button>
           <button className="cal-danger-btn" onClick={() => onEliminar(evento)} title="Eliminar evento"><IconEliminar aria-hidden="true" />Eliminar</button>
-        </> : evento.sourceKind === 'compromiso' ? <>
+        </> : soloLectura && ['evento', 'compromiso'].includes(evento.sourceKind) && !comite ? null : evento.sourceKind === 'compromiso' ? <>
           {/* Cerrarlo desde el día en que aparece es el cierre natural: se marca
               la misma casilla de la nota, no una copia. */}
           <button className="btn-cta" onClick={() => onMarcarCompromiso(evento)}>
             <IconHecha aria-hidden="true" />Marcar como hecho
           </button>
           <p><IconRecordatorio aria-hidden="true" />Se tacha en la nota donde se escribió.</p>
-        </> : comite ? <>
+        </> : comite && !abrirDecisiones ? null : comite ? <>
           <div className="cal-committee-action-row">
             <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
               <IconSiguiente aria-hidden="true" />{accionHogar.label}
@@ -1134,7 +1133,7 @@ function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, co
             <IconButton label="Exportar informe de la reunión de estatus" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)}
               disabled={accionesComite.exportando} disabledReason="Preparando el informe…" />
           </div>
-          {comite.estado === 'programado' && <>
+          {!soloLectura && comite.estado === 'programado' && <>
             <div className="cal-committee-acciones">
               <button className="btn-ghost" onClick={() => accionesComite.reprogramar(comite.eventoId)}><IconCalendario aria-hidden="true" />Reprogramar</button>
               <button className="btn-ghost" onClick={() => accionesComite.logistica(comite.eventoId)}><IconUbicacion aria-hidden="true" />Lugar y enlace</button>
@@ -1293,7 +1292,9 @@ const leerPersonaElegida = () => { try { return localStorage.getItem(CLAVE_PERSO
 const guardarPersonaElegida = (id) => { try { localStorage.setItem(CLAVE_PERSONA, id); } catch { /* sin almacenamiento: vuelve a lo suyo */ } };
 
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
-  const { data: guardada, mutate, setError } = useStore();
+  // El equipo consulta el calendario y no guarda aquí: lo que creara o moviera se
+  // perdía al recargar.
+  const { data: guardada, mutate, setError, soloLectura = false } = useStore();
   // Mover una macro o una micro se explica en una nota antes de guardarse,
   // igual que en el Cronograma y el Plan. Mientras tanto el calendario se ve
   // como va a quedar, con lo que se mueve con ella.
@@ -1382,6 +1383,11 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const [ancla, setAncla] = useState(eventoInicial?.fecha ?? previo?.ancla ?? hoyISO());
   const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : previo?.seleccionId ?? null);
   const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? previo?.fechaElegida ?? hoyISO());
+  // Abierto desde ayer y mostrando ayer: pasa a hoy. Otra fecha elegida se queda.
+  useAlCambiarDia(useHoy(), (ayer, hoy) => {
+    setAncla((actual) => (actual === ayer ? hoy : actual));
+    setFechaElegida((actual) => (actual === ayer ? hoy : actual));
+  });
   // Si ya estaba abierto y llega otro evento pedido (un enlace desde otra
   // sección), se muestra igual que al entrar: agenda, su fecha y su detalle.
   const eventoPedidoRef = useRef(calendarioEventoId);
@@ -1843,6 +1849,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // resume ese mes, y al volver se encuentra el día como estaba.
   const diaALaVista = !['mes', 'semana'].includes(vista) || (fechaElegida >= cuadricula[0] && fechaElegida <= cuadricula[cuadricula.length - 1]);
   const nuevoEvento = (fechaPedida, trigger, franja = null) => {
+    if (soloLectura) return;
     // Con «Nuevo evento» y el día de hoy en fin de semana, se propone el
     // próximo día hábil: nadie agenda la reunión del equipo para el domingo.
     // Un día elegido a propósito (doble clic en la celda) se respeta.
@@ -2078,12 +2085,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       let ok;
       if (window.arttracker?.exportCommittee) ok = await window.arttracker.exportCommittee(contenido, nombre);
       else {
-        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(blob);
-        enlace.download = nombre.replace(/\.pdf$/i, '.html');
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
+        descargarArchivo(contenido, nombre.replace(/\.pdf$/i, '.html'), 'text/html;charset=utf-8');
         ok = true;
       }
       if (ok) toast({ body: 'Informe de la reunión de estatus exportado', uniqueID: 'committee-report' });
@@ -2113,15 +2115,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       });
       let ok = true;
       if (window.arttracker?.exportCalendar) ok = await window.arttracker.exportCalendar(contenido, nombre);
-      else {
-        const blob = new Blob([contenido], { type: 'text/calendar;charset=utf-8' });
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(blob);
-        enlace.download = nombre;
-        enlace.click();
-        URL.revokeObjectURL(enlace.href);
-      }
-      if (ok) toast({ body: `${lista.length} eventos de ${etiqueta} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
+      else descargarArchivo(contenido, nombre, 'text/calendar;charset=utf-8');
+      if (ok) toast({ body: `${contar(lista.length, 'evento', 'eventos')} de ${etiqueta} ${lista.length === 1 ? 'exportado' : 'exportados'} como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
     } catch (error) {
       setError(errorConPaso('No se pudo exportar el calendario.', 'Si el archivo está abierto en otro programa, ciérralo o elige otra carpeta. Luego vuelve a intentarlo.', error));
     }
@@ -2177,17 +2172,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const inspector = buscando && !seleccionado ? (
     <ResultadosBusqueda data={data} eventos={filtrados} consulta={consulta} onElegir={seleccionarDesdeConflictos} />
   ) : (
-    <Inspector data={data} navegador={conNavegador && <>{tira(true)}<EnCurso data={data} eventos={enCursoVista} onSelect={seleccionar} /></>} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={diaALaVista ? fechaElegida : null} eventosDelDia={diaALaVista ? eventosDelDiaElegido : []} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={(evento) => editarEvento(evento)} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
+    <Inspector data={data} soloLectura={soloLectura} navegador={conNavegador && <>{tira(true)}<EnCurso data={data} eventos={enCursoVista} onSelect={seleccionar} /></>} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={diaALaVista ? fechaElegida : null} eventosDelDia={diaALaVista ? eventosDelDiaElegido : []} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={(evento) => editarEvento(evento)} onEditarCronograma={editarCronograma} onAgendarEntregable={soloLectura ? null : agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
                         // `sourceId` es la entrada y `compromisoIndice` la casilla
                         // dentro de su texto, contada igual que en la bitácora.
                         const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);
                         if (!entrada) return;
-                        mutate(mut.updEntrada(entrada.id, {
-                          texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
-                        }));
+                        const cambio = mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, item.compromisoIndice) });
                         const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
-                        if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                      }} onLlegoRespuesta={(kind, id) => mutate(mut.llegoLaRespuesta({ kind, id }))} eventosTodos={visibles} onPasarFecha={pasarFecha} onOmitirFecha={(evento) => { eliminarDelCalendario(evento, { soloEsta: true }); setSeleccionId(null); }} onMarcarFeriado={marcarFeriado} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} onGuardarNota={guardarNota} onMover={moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                        if (compromiso && efectoAlCumplir.ofrecer(compromiso)) mutate(cambio);
+                        else aplicarConDeshacer({ toast, mutate, cambio, colecciones: ['bitacora'], mensaje: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
+                      }} onLlegoRespuesta={soloLectura ? null : (kind, id) => anotarLlegada({ toast, mutate, data, kind, id })} eventosTodos={visibles} onPasarFecha={soloLectura ? null : pasarFecha} onOmitirFecha={(evento) => { eliminarDelCalendario(evento, { soloEsta: true }); setSeleccionId(null); }} onMarcarFeriado={marcarFeriado} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} onGuardarNota={soloLectura ? null : guardarNota} onMover={soloLectura ? null : moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={delEquipo ? null : abrirBitacora} abrirDecisiones={delEquipo ? null : abrirDecisiones} accionesComite={{
                         reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                         verVinculado: abrirComiteVinculado,
                         exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
@@ -2221,7 +2215,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const periodoDeVista = vista === 'mes' ? inicioMes(ancla) : vista === 'semana' ? rangoSemana[0] : ancla;
 
   return (
-    <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
+    <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''} ${soloLectura ? 'es-consulta' : ''}`}>
       <PageHeader
         eyebrow={antetituloDe('calendario', 'calendario') ?? 'Fechas'}
         title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
@@ -2254,7 +2248,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
            el panel lateral ya no repite «Programar evento». */
         /* La barra de abajo no lleva «+» (dueño, 13 dic): en el teléfono este
            botón queda redondo, junto a Calendario | Cruces (calendario.css). */
-        action={<button ref={nuevoEventoRef} className="btn-cta cal-nuevo-evento" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" /><span className="cal-nuevo-evento-texto">Nuevo evento</span></button>}
+        action={!soloLectura && <button ref={nuevoEventoRef} className="btn-cta cal-nuevo-evento" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" /><span className="cal-nuevo-evento-texto">Nuevo evento</span></button>}
       />
       {seccion === 'principal' ? (
       <ViewToolbar
@@ -2420,8 +2414,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           <Reacomodo key={`${vista}:${periodoDeVista}`} raiz=".cal-canvas" piezas=".cal-month-segment, .cal-week-segment"
             clave={(vista === 'mes' ? layoutMes : layoutSemana).segmentos.map((x) => `${x.evento.id}:${x.semana}:${x.columnaInicio}:${x.carril}`).join('|')} />
           {enTelefono && tira()}
-          <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} avisoDe={avisoAlMover}
-            onCrear={(fecha, franja) => nuevoEvento(fecha, nuevoEventoRef.current, franja)} />
+          {!soloLectura && <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} avisoDe={avisoAlMover}
+            onCrear={(fecha, franja) => nuevoEvento(fecha, nuevoEventoRef.current, franja)} />}
           {vista === 'mes' && <div className="cal-month">
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>
             {/* La cuadrícula lleva sus semanas como filas (role row, sin caja
@@ -2525,7 +2519,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 {rangoSemana.map((fecha, i) => (
                   <button key={fecha} className={`cal-week-allday-cell ${fecha === hoyISO() ? 'is-today' : ''} ${periodosSemana.has(fecha) ? 'has-periodo' : ''} ${feriadoDe(data, fecha) ? 'is-holiday' : ''}`}
                     data-fecha={fecha} style={{ gridColumn: i + 1 }}
-                    aria-label={`Elegir el ${fmtLargo(fecha)}. Doble clic para programar un evento`}
+                    aria-label={`Elegir el ${fmtLargo(fecha)}${soloLectura ? '' : '. Doble clic para programar un evento'}`}
                     onClick={() => { setFechaElegida(fecha); setSeleccionId(null); }}
                     onDoubleClick={(event) => nuevoEvento(fecha, event.currentTarget)} />
                 ))}
@@ -2548,7 +2542,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             <div className="cal-week-hours" aria-label="Eventos con hora">
               {/* Sin nada con hora, la cuadrícula vacía se explica sola. */}
               {bloquesSemana.every((bloques) => bloques.length === 0) && (
-                <p className="cal-week-hours-vacio">Esta semana no hay reuniones con hora. <span className="cal-pista-puntero">Haz clic en una hora para programar una.</span><span className="cal-pista-tacto">Toca una hora para programar una.</span></p>
+                <p className="cal-week-hours-vacio">Esta semana no hay reuniones con hora.{!soloLectura && <>{' '}<span className="cal-pista-puntero">Haz clic en una hora para programar una.</span><span className="cal-pista-tacto">Toca una hora para programar una.</span></>}</p>
               )}
               <div className="cal-week-hour-gutter" aria-hidden="true">
                 {ejeSemana.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}
@@ -2606,7 +2600,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 </div>}
                 <div className="cal-dayview-hours" aria-label="Eventos con hora">
                   {bloquesDia.length === 0 && (
-                    <p className="cal-week-hours-vacio">Este día no hay reuniones con hora. <span className="cal-pista-puntero">Haz clic en una hora para programar una.</span><span className="cal-pista-tacto">Toca una hora para programar una.</span></p>
+                    <p className="cal-week-hours-vacio">Este día no hay reuniones con hora.{!soloLectura && <>{' '}<span className="cal-pista-puntero">Haz clic en una hora para programar una.</span><span className="cal-pista-tacto">Toca una hora para programar una.</span></>}</p>
                   )}
                   <div className="cal-week-hour-gutter" aria-hidden="true">
                     {ejeDia.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}

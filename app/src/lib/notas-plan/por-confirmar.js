@@ -88,6 +88,18 @@ export function seLlaman(plan, texto, c) {
   return (primeras.length ? primeras : iguales).sort((a, b) => b.b - a.b);
 }
 
+// "Cambiar la fecha del informe al 25" o "postergar el informe hasta el 25" no es
+// una tarea nueva para ese día: es mover el informe, y se pregunta cuál.
+const CAMBIAR_FECHA = /^(?:(?:cambiar|mover|correr|pasar|postergar|aplazar|posponer|reprogramar|atrasar|retrasar|adelantar)\s+(?:la\s+)?(?:nueva\s+)?(?:fecha|entrega)\s+del?|(?:mover|postergar|aplazar|posponer|reprogramar|atrasar|retrasar|adelantar))\s+(.+)$/;
+export function pideMover(plan, { q, v }) {
+  const dichas = palabrasEn(nor(q ?? '').match(CAMBIAR_FECHA)?.[1] ?? '');
+  if (!dichas.length || !Number.isFinite(v)) return [];
+  const raices = new Set(dichas.map(raizDe));
+  const iguales = abiertas(plan).filter((y) => !y.madre && conPalabras(dichas)(y));
+  const primeras = iguales.filter((y) => raices.has(raizDe(palabrasEn(y.n)[0] ?? '')));
+  return [...primeras, ...iguales.filter((y) => !primeras.includes(y))].slice(0, MAXIMO).map((y) => ({ o: 'fin', t: y.id, v }));
+}
+
 export const mueveLejos = (plan, op, dif) => op.o === 'fin' && Math.abs(dif(plan.t.find((t) => t.id === op.t).b, op.v)) > SALTO;
 
 // "Pasa al 20 de enero, no, al 22": un día suelto es del mes que se venía diciendo.
@@ -231,6 +243,8 @@ export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, pl
     const llana = nor(dicho);
     if (DUDA.test(` ${llana} `) || /(?:^|\s)(?:no|ni|nunca|sin)\s/.test(llana)) continue;
     if (significativas(nor(tapar(dicho, ini, suyas))).length) continue;
+    // "Se hicieron 45 encuestas el 21" cuenta un avance; no termina ninguna actividad.
+    if (/\d+\s+[a-zñ]{4,}/.test(nor(tapar(dicho, ini, suyas)))) continue;
     const verbos = [...llana.matchAll(/[a-zñ]{4,}/g)].map((m) => ({ i: ini + m.index, l: m[0].length, f: formas(m[0].replace(/(?<=r)l[oa]s?$/, '')) })).filter((y) => y.f.length && !suyas.some((c) => y.i >= c.i && y.i < c.i + c.l && c.k !== 'ver'));
     // "La entrega es mañana" la nombra; "mañana se entrega", lo que pasa.
     const nombre = (y) => /(?:^|\s)(?:la|una|hay|de|otra|primera|ultima)\s+$/.test(nor(texto.slice(ini, y.i)));
@@ -256,6 +270,8 @@ export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, pl
     salida.push({
       op, ini, fin, cumple, plazo: verbo.f.length === 0, pronombre: /(?:^|\s)(?:lo|la|los|las)\s+[a-zñ]+/.test(llana), entrega: verbo.f.some((y) => ENTREGA.includes(y.v)), v: { i: verbo.i, l: verbo.l }, f: f && { v: op.v, i: f.i - ini, l: f.l },
       de: suyas.filter((c) => c.k === 'per').map((c) => c.v),
+      // "La fecha del informe cambia al 25": "informe" también es un verbo, pero dice cuál.
+      palabras: palabrasEn([...nor(tapar(dicho, ini, suyas)).matchAll(/(?:^|\s)(?:del|de la|de los|de las|el)\s+([a-zñ]{4,})/g)].map((m) => m[1]).join(' ')),
     });
   }
   return salida;
@@ -263,7 +279,10 @@ export function sinNombrar(texto, { ini: base, fin: tope, capsulas, lecturas, pl
 // "Se le da hasta el lunes", "tiene plazo hasta el 6".
 function plazoDado(llana, ini) {
   const m = llana.match(/(?:^|\s)((?:se\s+)?(?:les?\s+)?(?:da|dan|di|dio|dimos|damos|doy|daremos|tiene|tienen)(?:\s+(?:plazo|tiempo|chance))?)\s+hasta\s/);
-  return m && { i: ini + m.index + m[0].indexOf(m[1]), l: m[1].length, f: [] };
+  if (m) return { i: ini + m.index + m[0].indexOf(m[1]), l: m[1].length, f: [] };
+  // "La nueva fecha del informe es el 25 de enero".
+  const es = llana.match(/^(?:(?:y|la|el|nueva|nuevo|su)\s+)*(?:fecha|entrega|cierre|plazo)\s+(?:(?:final|limite|nueva|de entrega|de cierre)\s+)?del?\s+[^,;]*?\b(es|sera|seria)\s+(?:el|para el)\s/);
+  return es && { i: ini + es[0].lastIndexOf(es[1]), l: es[1].length, f: [] };
 }
 const diasDe = (c) => (c.v?.sem ? c.v.n * 5 : c.v?.n);
 
@@ -273,6 +292,8 @@ const diasDe = (c) => (c.v?.sem ? c.v.n * 5 : c.v?.n);
 // ya lo dice o si `t` es de lo que se venía hablando.
 export function conSuNombre(texto, x, t) {
   if (!x.suelta && (!x.sinNombre || t.id === x.leida)) return null;
+  // "La fecha del informe cambia al 25": ya se dijo de qué, no se repite después del verbo.
+  if (x.palabras?.length && conPalabras(x.palabras)(t)) return null;
   const fin = x.v.i + x.v.l;
   const eso = texto.slice(fin, x.fin).match(ES_ESO)?.[0] ?? '';
   const nombre = con(t.n);

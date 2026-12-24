@@ -6,7 +6,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
-import { leerCierreFormalizadoProyecto } from '../../lib/project-closure.js';
+import { leerCierreFormalizadoProyecto, proyectosDelAnioDeCierre } from '../../lib/project-closure.js';
 import { coordinadoresDeProyecto } from '../../lib/fechas-clave.js';
 import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 
@@ -41,9 +41,7 @@ const TITULOS = {
 
 function CierresAnio({ data, abrirProyecto }) {
   const anio = hoyISO().slice(0, 4);
-  const proyectos = useMemo(() => [...data.proyectos]
-    .filter((proyecto) => (proyecto.deadline ?? '').startsWith(anio) || leerCierreFormalizadoProyecto(proyecto))
-    .sort((a, b) => (b.deadline ?? '').localeCompare(a.deadline ?? '')), [anio, data.proyectos]);
+  const proyectos = useMemo(() => proyectosDelAnioDeCierre(data.proyectos, anio), [anio, data.proyectos]);
   const conActa = proyectos.filter((proyecto) => leerCierreFormalizadoProyecto(proyecto)).length;
   const pendientes = proyectos.length - conActa;
   // El 0 % es un dato real del año en curso y se muestra tal cual (QA §4).
@@ -53,7 +51,7 @@ function CierresAnio({ data, abrirProyecto }) {
     titulo: `Trimestre ${trimestre}`,
     valor: proyectos.filter((proyecto) => {
       const mes = Number(String(proyecto.deadline ?? '').slice(5, 7));
-      return mes > 0 && Math.ceil(mes / 3) === trimestre;
+      return proyecto.deadline?.startsWith(anio) && mes > 0 && Math.ceil(mes / 3) === trimestre;
     }).length,
     color: `var(--seq-${trimestre})`,
   }));

@@ -3,11 +3,12 @@
 // confirmada, historial de etapas); nunca fabrica historia ni estima fechas.
 import { moduloActivo } from './modulos.js';
 import {
-  ETAPAS_ESTUDIO, diffDays, fechaDeEntrega, hoyISO, lunesDe, rangoMicro,
+  ETAPAS_ESTUDIO, diffDays, entregableNoAplica, fechaDeEntrega, hoyISO, lunesDe, rangoMicro,
   responsablesDeActividad, responsablesMedibles,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { leerRealizacionActividad } from './activity-completion.js';
+import { esperaActiva } from './esperas.js';
 import { fechasClaveAbiertas } from './fechas-clave.js';
 import { actividadEnCurso } from './en-curso.js';
 import { diaDelRegistro } from './momento-dia.js';
@@ -58,7 +59,8 @@ export function trabajoEnCursoPorPersona(data, hoy = hoyISO()) {
       // posición de hoy dentro de la ventana planificada de la actividad.
       diasDesdeInicioPlan: diffDays(rango.inicio, hoy),
       diasAlFinPlan: diffDays(hoy, rango.fin),
-      vencida: rango.fin < hoy,
+      vencida: rango.fin < hoy && !esperaActiva(actividad),
+      enEspera: esperaActiva(actividad),
     };
     const asignados = responsablesDeActividad(actividad);
     if (!asignados.length) {
@@ -93,8 +95,10 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
   const registrar = (item) => {
     if (activos.has(item.proyectoId) && typeof item.fecha === 'string' && item.fecha) items.push(item);
   };
+  // Lo que espera a alguien de fuera no está vencido: sin fecha por delante, no sale.
+  const fuera = (actividad, fin) => actividad.estado === 'hecha' || actividad.noAplica || (fin < hoy && esperaActiva(actividad));
   for (const macro of lista(data?.macros)) {
-    if (macro.estado === 'hecha') continue;
+    if (fuera(macro, macro.fin)) continue;
     const asignados = responsablesDeActividad(macro);
     registrar({
       tipo: 'actividad', kind: 'macro', clave: false, id: macro.id, nombre: macro.nombre,
@@ -104,8 +108,8 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
     });
   }
   for (const micro of lista(data?.micros)) {
-    if (micro.estado === 'hecha') continue;
     const rango = rangoMicro(micro);
+    if (fuera(micro, rango.fin)) continue;
     const asignados = responsablesDeActividad(micro);
     registrar({
       tipo: 'actividad', kind: 'micro', clave: false, id: micro.id, nombre: micro.nombre,
@@ -194,7 +198,7 @@ export function avancePorPersona(data, hoy = hoyISO(), ids = null) {
       else {
         if (actividadEnCurso(actividad, hoy, { inicio, fin })) celda.enCurso += 1;
         else celda.pendiente += 1;
-        if (fin && fin < hoy) celda.vencidas += 1;
+        if (fin && fin < hoy && !esperaActiva(actividad)) celda.vencidas += 1;
       }
     }
   };
@@ -270,7 +274,7 @@ export function cicloRevisionEntregables(data, hoy = hoyISO()) {
           .find((siguiente) => ['aprobado', 'entregado'].includes(siguiente.a));
         if (salida) duraciones.push(Math.max(0, diffDays(fechaDeIso(paso.fecha), fechaDeIso(salida.fecha))));
       });
-      if (entregable.estado === 'en_revision') {
+      if (entregable.estado === 'en_revision' && !entregableNoAplica(entregable)) {
         const ultimaEntrada = [...transiciones].reverse().find((paso) => paso.a === 'en_revision');
         enRevision.push({
           id: entregable.id,

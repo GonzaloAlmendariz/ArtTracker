@@ -84,8 +84,17 @@ export async function enviarPendientes(env, bucket, datos, { armar, fetchImpl, a
   for (const p of listos) {
     const salida = salidaDe(p.tipo, datos, ahora);
     if (salida > ahora) { cambios.set(p.id, { salir: iso(salida) }); continue; } // la tarea se atrasó y ya es tarde
-    // eslint-disable-next-line no-await-in-loop
-    const correo = p.creado > vencidos ? await armar[p.tipo]?.(p, datos, { ahora }) : null;
+    let correo = null;
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      if (p.creado > vencidos) correo = await armar[p.tipo]?.(p, datos, { ahora });
+    } catch (e) {
+      // El chat no respondió (se reinicia al publicar): este sale en la vuelta
+      // siguiente. Sin apartarlo, los ya enviados volverían a salir.
+      console.error(`No se pudo armar el correo ${p.id}:`, e);
+      cambios.set(p.id, { salir: iso(ahora) });
+      continue;
+    }
     if (!correo) { cambios.set(p.id, null); resultado.descartados += 1; continue; }
     // eslint-disable-next-line no-await-in-loop
     const r = await enviarPorGmail(env, bucket, [{ ...correo, personaId: p.personaId }], { ahora, ...(fetchImpl ? { fetchImpl } : {}) });

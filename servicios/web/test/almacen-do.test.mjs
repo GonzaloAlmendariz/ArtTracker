@@ -52,6 +52,16 @@ test('un documento de varios MB se parte en trozos y vuelve igual', async () => 
   assert.equal((await leer(bucket)).texto, grande);
 });
 
+test('un emoji justo donde se parte el texto vuelve entero', async () => {
+  const bucket = bucketDO(espacioFalso());
+  const largo = 512 * 1024;
+  for (const antes of [largo - 1, largo, 2 * largo - 2, 2 * largo - 1]) {
+    const texto = `${'x'.repeat(antes)}👍${'y'.repeat(largo)}`;
+    await bucket.put('prueba', texto); // eslint-disable-line no-await-in-loop
+    assert.ok((await (await bucket.get('prueba')).text()) === texto, `emoji en ${antes}`); // eslint-disable-line no-await-in-loop
+  }
+});
+
 test('list pagina por prefijo y la retención poda lo viejo', () => {
   let reloj = Date.UTC(2026, 0, 1);
   const nucleo = nucleoAlmacen(sqlFalso(), { ahora: () => reloj });

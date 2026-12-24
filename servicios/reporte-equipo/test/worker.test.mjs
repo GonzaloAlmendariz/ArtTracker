@@ -181,6 +181,8 @@ test('el aviso al teléfono sale una sola vez, después de la hora límite', asy
   const fetchFalso = async (url, opciones) => { enviados.push({ url, body: opciones.body }); return new Response('ok'); };
   assert.equal((await avisarSiToca(env, AHORA, fetchFalso)).motivo, 'temprano');
   const despues = Date.parse('2026-10-03T17:45:00-05:00');
+  // Un rechazo del servicio de avisos no cuenta como avisado.
+  assert.equal((await avisarSiToca(env, despues, async () => ({ ok: false }))).motivo, 'rechazado');
   assert.equal((await avisarSiToca(env, despues, fetchFalso)).avisado, true);
   assert.equal((await avisarSiToca(env, despues + 600000, fetchFalso)).motivo, 'ya-avisado');
   assert.equal(enviados.length, 1);

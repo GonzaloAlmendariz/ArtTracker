@@ -4,7 +4,7 @@ import { Popover } from '@astryxdesign/core/Popover';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, responsablesDeActividad, ROL_LABEL } from '../../lib/domain.js';
 import { cierreDeUnToque, momentoDelDia } from '../../lib/cierre-de-un-toque.js';
 import {
   EJECUTORES_REALIZACION,
@@ -13,11 +13,11 @@ import {
 import { IconActual as IconMarcaHecha, IconEnCurso, IconEquipo, IconHecha, IconPendiente, IconProyecto } from '../../lib/icons.js';
 import { useEspacio } from '../../lib/use-espacio.js';
 import { Avatar } from '../../components/ui.jsx';
+import { diaDelRegistro as diaDe } from '../../lib/momento-dia.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
 import './activity-completion.css';
 
-const diaDe = (instante) => hoyISO(new Date(instante));
 const nombrePersona = (responsable) => responsable?.nombre ?? 'Persona no disponible';
 
 export default function ActivityCompletionControl({
@@ -66,7 +66,7 @@ export default function ActivityCompletionControl({
   // quedar escondido al final de la lista.
   const vieneMarcado = (responsable) => (realizacion?.responsableIds?.length
     ? realizacion.responsableIds.includes(responsable.id)
-    : responsable.id === actividad?.responsableId);
+    : responsablesDeActividad(actividad).includes(responsable.id));
   const responsablesElegibles = responsables
     .filter((responsable) => responsable.estado !== 'retirado' || responsableIds.includes(responsable.id))
     .sort((a, b) => Number(vieneMarcado(b)) - Number(vieneMarcado(a)));
@@ -98,7 +98,7 @@ export default function ActivityCompletionControl({
     const ejecutorInicial = realizacion?.ejecutor ?? EJECUTORES_REALIZACION.PULSO;
     const idsIniciales = realizacion?.responsableIds?.length
       ? realizacion.responsableIds
-      : deUnToque.ids?.length ? deUnToque.ids : actividad?.responsableId ? [actividad.responsableId] : [];
+      : deUnToque.ids?.length ? deUnToque.ids : responsablesDeActividad(actividad);
     setEjecutor(ejecutorInicial);
     setResponsableIds(idsIniciales);
     setDia(realizacion?.confirmadoEn ? diaDe(realizacion.confirmadoEn) : hoy);

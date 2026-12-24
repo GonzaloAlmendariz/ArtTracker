@@ -14,8 +14,8 @@ const lista = (v) => (Array.isArray(v) ? v : []);
 // Devuelta de noche, el correo sale el siguiente día de trabajo: el plazo que se
 // propone es ese día, no uno que ya venció al leerlo. `cuando`: «mañana a las
 // 8:00 a. m.»; null si el correo sale al momento o no hay correo.
-export function plazoAlDevolver(data, hoy, { ahora = Date.now(), conCorreo = true } = {}) {
-  const base = plazoCorreccionPorDefecto(hoy, feriadosSet(data));
+export function plazoAlDevolver(data, { ahora = Date.now(), conCorreo = true } = {}) {
+  const base = plazoCorreccionPorDefecto(diaEnLima(ahora), feriadosSet(data));
   const salida = conCorreo ? salidaDelCorreo(data, ahora) : ahora;
   if (salida <= ahora) return { plazo: base, cuando: null };
   const dia = diaEnLima(salida);

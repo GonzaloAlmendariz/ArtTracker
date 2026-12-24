@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
 import * as mut from '../lib/mutators.js';
-import { hoyISO } from '../lib/domain.js';
+import { contar, hoyISO } from '../lib/domain.js';
 import { IconAbrir, IconControl } from '../lib/icons.js';
 import { construirMatrizResponsabilidades } from '../lib/responsibility-governance.js';
 import MatrizResponsabilidades from './MatrizResponsabilidades.jsx';
@@ -60,7 +60,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
             <article className="gobernanza-proyecto" data-estado={lectura.estado} role="listitem" key={lectura.proyectoId}>
               <div className="gobernanza-identidad">
                 <IconoProyecto proyecto={proyecto ?? {}} size="compacto" />
-                <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'}, {proyecto?.responsableIds?.length ?? 0} personas</small></span>
+                <span><strong>{proyecto?.nombre ?? 'Proyecto'}</strong><small className="tnum">{proyecto?.codigo ?? 'S/C'}, {contar(proyecto?.responsableIds?.length ?? 0, 'persona', 'personas')}</small></span>
               </div>
               <div className="gobernanza-estado">
                 <span>{ESTADO_LABEL[lectura.estado]}</span>

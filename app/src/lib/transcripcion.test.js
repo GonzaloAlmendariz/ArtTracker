@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fechasDeTexto, lineasCandidatas, notaDeReunionParticular, notasPorProyecto,
+  fechasDeTexto, leerMarcasDeResumen, lineasCandidatas, notaDeReunionParticular, notasPorProyecto,
   proyectosParaReunionParticular, tipoDeLinea,
 } from './transcripcion.js';
 import { lineasDeDecision, origenDeDecision, registroDeDecisiones } from './decisiones.js';
@@ -656,4 +656,38 @@ test('más formas de decir una fecha: pasado, mediados, principios, fin de la pr
   assert.deepEqual(valor('dentro de 2 semanas'), ['2027-01-01']);
   assert.deepEqual(valor('en un mes'), ['2027-01-18']);
   assert.deepEqual(valor('el miércoles de la otra semana', '2026-12-14'), ['2026-12-23']);
+});
+
+test('"esta mañana" no es mañana, "anteayer" es dos días antes y una fecha en cifras se lee', () => {
+  const dia = (t) => fechasDeTexto(t, '2026-12-24').map((f) => f.valor);
+  assert.deepEqual(dia('Esta mañana se envió el informe'), []);
+  assert.deepEqual(dia('Lo vemos mañana en la mañana'), ['2026-12-25']);
+  assert.deepEqual(dia('Anteayer llamó el cliente'), ['2026-12-22']);
+  assert.deepEqual(dia('El informe sale el 2027-01-15, no el 20-01-2027'), ['2027-01-15', '2027-01-20']);
+  assert.deepEqual(dia('El campo empieza el 1.º de marzo'), ['2027-03-01']);
+  assert.deepEqual(dia('Lo ve @[Ana](persona:r-1) el @[14 ago](fecha:2026-08-14)'.replace('14 ago', 'catorce')), []);
+});
+
+test('un monto conserva su signo y un decimal al inicio no se lee como viñeta', () => {
+  assert.equal(leerMarcasDeResumen('Pagar $1,200 de viáticos el $22 dic'), 'Pagar $1,200 de viáticos el 22 dic');
+  assert.equal(leerMarcasDeResumen('Pagar $500 a Ana'), 'Pagar $500 a Ana');
+  const [linea] = lineasCandidatas('Acuerdos:\n2.5 puntos más de muestra para la zona sur', { responsables: [], proyectos: [{ id: 'p', nombre: 'Estudio' }] }, { proyectoIds: ['p'], fechaReunion: '2026-12-24' });
+  assert.match(linea.linea, /2\.5 puntos/);
+});
+
+test('una tabla se lee por filas y una casilla marcada no vuelve como pendiente', () => {
+  const data = { responsables: [{ id: 'a', nombre: 'Ana Pérez' }], proyectos: [{ id: 'p', nombre: 'Estudio' }] };
+  const texto = '| N | Responsable | Tarea | Fecha |\n|---|:---|---|---|\n| 1 | Ana | Enviar la base limpia. | 2027-01-15 |\n\n- [x] Contrato firmado y enviado al cliente';
+  const lineas = lineasCandidatas(texto, data, { proyectoIds: ['p'], fechaReunion: '2026-12-24' });
+  assert.deepEqual(lineas.map((l) => l.linea), [
+    '- [ ] Enviar la base limpia, @[Ana Pérez](persona:a), @[15 ene 2027](fecha:2027-01-15)',
+    '- [x] Contrato firmado y enviado al cliente',
+  ]);
+  assert.deepEqual(lineas.map((l) => l.motivos), [[], []]);
+});
+
+test('"Muestra: ..." dice de qué se trata, no quién habla', () => {
+  const de = (texto) => lineasCandidatas(texto, { ...base(), micros: [] }, { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.original);
+  assert.deepEqual(de('Muestra: hay que ampliarla a 450 encuestas para el 2 de octubre'), ['Muestra: hay que ampliarla a 450 encuestas para el 2 de octubre']);
+  assert.deepEqual(de('Cliente: enviar la lista de contactos el 2 de octubre'), ['enviar la lista de contactos el 2 de octubre']);
 });
