@@ -1903,14 +1903,14 @@ export default function Gantt({
                     <Switch label="Solo proyectos aprobados" description="Con orden de servicio o contrato."
                       value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
                   )}
-                  <Switch label={`Solo vencidas (${actividadesFueraDeFecha})`}
+                  <Switch label={actividadesFueraDeFecha ? `Solo vencidas (${actividadesFueraDeFecha})` : 'Solo vencidas'}
                     description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
                     value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
                 </section>
                 <section aria-label="Contenido visible">
                   <span className="gantt-opciones-titulo">Ver</span>
                   <Switch label="Actividades hechas" value={!ocultarHechas} onChange={(valor) => setOcultarHechas(!valor)} />
-                  <Switch label={`Resaltar fechas críticas (${fechasCriticas})`}
+                  <Switch label={fechasCriticas ? `Resaltar fechas críticas (${fechasCriticas})` : 'Resaltar fechas críticas'}
                     description={dependencias
                       ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} entre actividades.`
                       : 'Las que no pueden retrasarse sin mover la fecha final. Las dependencias se definen al editar.'}
