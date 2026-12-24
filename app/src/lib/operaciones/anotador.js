@@ -80,6 +80,17 @@ export function limpiarCorreo(texto = '', hoy = null) {
   return { asunto, cuerpo: cuerpo.join('\n').trim(), ...(enviado ? { enviado } : {}) };
 }
 
+// Un correo como nota de Escribir: su texto, el proyecto que dice el asunto y
+// el día en que se envió, si es de los últimos dos meses.
+export function correoComoNota(texto, { proyectos = [], hoy }) {
+  const { asunto, cuerpo, enviado } = limpiarCorreo(texto, hoy);
+  return {
+    texto: cuerpo || String(texto).trim(),
+    proyectoId: (asunto && proyectoParecido(asunto, proyectos)?.id) || null,
+    fecha: enviado && enviado <= hoy && enviado >= addDays(hoy, -62) ? enviado : hoy,
+  };
+}
+
 // ── Señales propias ───────────────────────────────────────────────────────
 export const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad|conformidad (?:del|de la) cliente|(?:esta|estamos|quedo|quedamos|qued[oó]) conformes?|aprob[oó]|aprobaron|dio (?:el|su) (?:visto bueno|ok)|dieron (?:el|su) (?:visto bueno|ok))\b/;
 export const RENEGOCIA = /\b(?:termina|terminara|cierra|cerrara|se mueve|se movera|se pasa|pasa al|pasa para|se reprograma|reprogramad[oa]|se posterga|postergad[oa]|se extiende|extendemos|nueva fecha|nuevo plazo|se amplia|ampliamos|plazo hasta|se adelanta|adelantamos|queda para|quedo para)\b/;

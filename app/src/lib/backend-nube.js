@@ -390,6 +390,7 @@ export function crearBackendNube({
       marcarLeido(hasta = null) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: hasta ? { hasta } : {} }); },
       preferencias(cambio) { return this.pedir('/api/novedades/preferencias', { metodo: 'POST', cuerpo: cambio }); },
       resumen() { return this.pedir('/api/novedades/resumen'); },
+      reunionTerminada(reunionId) { return this.pedir('/api/novedades/reunion-terminada', { metodo: 'POST', cuerpo: { reunionId } }); },
     },
     // Lo que el equipo puede hacer (tanda 7, POST /api/equipo/operaciones):
     // la lista corta de operaciones/equipo.js. Tras aplicar, trae la vista del

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.js';
+import { hoyISO } from '../../../lib/domain.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { detrasDeLaFecha } from '../../../lib/notas-plan/detras.js';
 import { marcaRecien, useRecienAgregados } from '../../../lib/use-recien-agregados.js';
@@ -16,11 +17,21 @@ const POR_VEZ = 20;
 function Cabeza({ iso, hoy, reunion, autor }) {
   return (
     <header className="np-nota-cabeza">
-      <time className="tnum" dateTime={iso}>{deIso(iso) === hoy ? 'Hoy' : conDia(deIso(iso))}</time>
+      <time className="tnum" dateTime={iso}>{iso === hoyISO() && deIso(iso) === hoy ? 'Hoy' : conDia(deIso(iso))}</time>
       {reunion && <span><IconSecReuniones aria-hidden="true" />Reunión</span>}
       {autor && <Avatar resp={autor} title={autor.nombre} />}
     </header>
   );
+}
+
+// Se mide hasta donde llega el texto y no la caja: en pantalla táctil una
+// casilla mide más que su renglón y pasaba el límite sin cortar nada.
+function textoCortado(el) {
+  if (el.scrollHeight <= el.clientHeight + 4) return false;
+  const texto = document.createRange();
+  texto.selectNodeContents(el);
+  const abajo = Math.max(...[...texto.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.height < 40).map((r) => r.bottom));
+  return abajo > el.getBoundingClientRect().bottom + 4;
 }
 
 export function TextoPlegable({ abierta: deInicio = false, children }) {
@@ -32,7 +43,7 @@ export function TextoPlegable({ abierta: deInicio = false, children }) {
   useLayoutEffect(() => {
     const el = caja.current;
     if (!el || abierta) return undefined;
-    const medir = () => setLarga(el.scrollHeight > el.clientHeight + 4);
+    const medir = () => setLarga(textoCortado(el));
     medir();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const mira = new ResizeObserver(medir);

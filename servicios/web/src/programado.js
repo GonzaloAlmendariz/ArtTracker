@@ -17,6 +17,8 @@
 //      (correos-programados.js).
 //   3. Deja la pregunta semanal (versión 2, tanda 12) en la bandeja de cada
 //      persona a quien se le pregunta, una vez por semana, cuando sale.
+//   6. Deja en la bandeja de cada persona, en un solo aviso, lo que cambió en
+//      una reunión que terminó (novedades-reunion.js).
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { lecturaDeProyecto, modoDrive } from './drive.js';
@@ -28,6 +30,7 @@ import { correoConfigurado, enviarCorreo } from './correo.js';
 import {
   bandejasDe, cambiarEstado, conLeidas, guardarNovedades, leerBandejas, leerEstado,
 } from './novedades.js';
+import { enviarReuniones } from './novedades-reunion.js';
 import { interesadosEnProyecto, novedadesDeDrive } from '../../../app/src/lib/novedades.js';
 import { resumenDelDia, tocaResumen } from '../../../app/src/lib/resumen-diario.js';
 import { proyectosEnMarcha } from '../../../app/src/lib/que-te-toca.js';
@@ -231,6 +234,7 @@ export async function tareaProgramada(env, opciones = {}) {
   try { resultado.drive = await revisarDrive(env, datos, opciones); } catch (e) { console.error('Drive programado:', e); }
   try { resultado.correo = await mandarResumenes(env, datos, opciones); } catch (e) { console.error('Resumen diario:', e); }
   try { resultado.pregunta = await avisarPreguntaSemanal(env, datos, opciones); } catch (e) { console.error('Pregunta semanal:', e); }
+  try { resultado.reuniones = await enviarReuniones(env, datos, opciones); } catch (e) { console.error('Avisos de reuniones:', e); }
   try { resultado.recordar = await recordarDelDia(env, datos, opciones); } catch (e) { console.error('Recordatorios del día:', e); }
   try {
     resultado.pendientes = await enviarPendientes(env, bucketDe(env), datos, {

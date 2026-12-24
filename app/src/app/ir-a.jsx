@@ -2,8 +2,8 @@
 // contextuales (llevan a un lugar concreto de otra sección): guarda de dónde
 // se vino. El riel, el menú, las pestañas y el selector de proyecto NO lo usan:
 // cambiar de sección por cuenta propia vacía la pila (ver lib/retorno.js).
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
 import { apilar, destacarDeRuta, etiquetaDeRuta, guardarPila, leerPila, lugarDeRuta, pilaAlLlegar } from '../lib/retorno.js';
 import { esPublicoEquipo, NOMBRE_PARA_EL_EQUIPO } from './destinos.js';
@@ -75,6 +75,46 @@ export function useRetornoEnShell() {
     fijarPila(pilaAlLlegar(pila, ruta, { esSalto: Boolean(location.state?.salto), esRetorno: Boolean(location.state?.retornando) }));
     if (location.state?.restaurarScroll) restaurarScroll(location.state.restaurarScroll);
   }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// En el teléfono todas las secciones comparten la caja que se desplaza: una
+// nueva se abre arriba, y con «Atrás» se vuelve al punto donde se estaba.
+export function useSeccionArriba() {
+  const location = useLocation();
+  const tipo = useNavigationType();
+  const puntos = useRef(new Map());
+  const actual = useRef(location);
+  useEffect(() => {
+    // En captura: la caja entra después, cuando la app termina de abrir.
+    const anotar = (e) => { if (e.target.classList?.contains('app-main')) puntos.current.set(actual.current.key, e.target.scrollTop); };
+    document.addEventListener('scroll', anotar, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', anotar, { capture: true });
+  }, []);
+  // Antes que los efectos de la vista: si ella lleva a una nota o a una
+  // actividad concreta, manda ella.
+  useLayoutEffect(() => {
+    const previa = actual.current;
+    actual.current = location;
+    if (previa.key === location.key || location.state?.restaurarScroll) return undefined;
+    const caja = document.querySelector('.app-main');
+    if (!caja) return undefined;
+    if (tipo !== 'POP') {
+      // Cambiar un filtro no mueve la vista.
+      if (previa.pathname !== location.pathname) caja.scrollTop = 0;
+      return undefined;
+    }
+    const top = puntos.current.get(location.key) ?? 0;
+    let cuadro = 0;
+    let intentos = 0;
+    // La sección puede tardar en tener su alto.
+    const volver = () => {
+      caja.scrollTop = top;
+      intentos += 1;
+      if (caja.scrollTop < top - 1 && intentos < 40) cuadro = requestAnimationFrame(volver);
+    };
+    volver();
+    return () => cancelAnimationFrame(cuadro);
+  }, [location, tipo]);
 }
 
 export default function VolverA() {

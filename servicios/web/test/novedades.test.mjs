@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { crearWorker } from '../src/worker.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
+import { enviarReuniones } from '../src/novedades-reunion.js';
 import { guardarNovedades, leerBandejas, MAX_EN_BANDEJA } from '../src/novedades.js';
 import { avisarPreguntaSemanal, destinatariosDelResumen, horaEnZona, mandarResumenes, proyectoDelTurno, TURNO_DRIVE_MIN } from '../src/programado.js';
 import { correoConfigurado, enviarCorreo } from '../src/correo.js';
@@ -208,4 +209,37 @@ test('la pregunta semanal llega a la bandeja una vez, cuando sale, solo a quien 
   // Con la app cerrada al equipo, nadie recibe nada.
   const cerrado = { ...d, ajustes: { espacio: { equipoAbierto: false } } };
   assert.equal((await avisarPreguntaSemanal(entorno(), cerrado, { ahora: Date.parse('2026-12-17T20:05:00Z') })).avisadas, 0);
+});
+
+test('lo que cambia en una reunión sale al terminarla, en un solo aviso por persona', async () => {
+  const env = entorno();
+  const conPlan = (extra) => ({ ...datos(), macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2027-01-04', fin: '2027-01-08', responsableIds: ['r1'] }], bitacora: [], ...extra });
+  let etag = (await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: conPlan(), cabeceras: { 'if-none-match': '*' } })).headers.get('etag');
+  const nota = (id) => ({ id, tipo: 'reunion', reunionId: 'reu1', fecha: '2026-12-23', texto: 'x' });
+  const encargo = { id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Avance', fecha: '2027-01-05', dias: 1, responsableIds: ['r1'], origen: { reunionId: 'reu1', entradaId: 'n2' } };
+  const movida = (fin) => [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2027-01-04', fin, responsableIds: ['r1'] }];
+  let final;
+  for (const cambio of [{ macros: movida('2027-01-15'), bitacora: [nota('n1')] }, { macros: movida('2027-01-20'), micros: [encargo], bitacora: [nota('n1'), nota('n2')] }]) {
+    final = conPlan(cambio);
+    const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: final, cabeceras: { 'if-match': etag } });
+    assert.equal(r.status, 200);
+    etag = r.headers.get('etag');
+  }
+  assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 0);
+  assert.equal(await enviarReuniones(env, final, { ahora: Date.now() + 10 * 60_000 }), 0);
+  assert.equal((await pedir(env, '/api/novedades/reunion-terminada', { metodo: 'POST', cuerpo: { reunionId: 'reu1' } })).status, 200);
+  assert.equal(await enviarReuniones(env, final, { ahora: Date.now() + 3 * 60_000 }), 1);
+  const [n] = await leerBandejas(env.DATOS, ['r1']);
+  assert.equal(n.tipo, 'reunion');
+  assert.equal(n.detalle, '1 encargo, 1 fecha cambiada');
+  assert.equal(await enviarReuniones(env, final, { ahora: Date.now() + 9 * 60 * 60_000 }), 0);
+});
+
+test('un encargo de una nota suelta llega enseguida y se retira al deshacerla', async () => {
+  const { env, etag } = await preparar();
+  const con = { ...datos(), micros: [{ id: 'mi1', proyectoId: 'p1', nombre: 'Avance', fecha: '2027-01-05', dias: 1, responsableIds: ['r1'], origen: { entradaId: 'n1' } }] };
+  const r = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con, cabeceras: { 'if-match': etag } });
+  assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 1);
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos(), cabeceras: { 'if-match': r.headers.get('etag') } });
+  assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 0);
 });

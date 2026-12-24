@@ -30,6 +30,7 @@ import { ListaDeCambios, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx
 import Insumo from './Insumo.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
+import { rutaRevisarReunion } from '../../lib/modos-bitacora.js';
 import ReunionParticular from './ReunionParticular.jsx';
 import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
@@ -102,7 +103,7 @@ function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, al
 
 // `reunion`: 'nueva' o la reunión que se retoma (?reunion=); abre el recorrido.
 export default function Reuniones({ navegar, reunion = null, proyectoId = null, cambiarParametro }) {
-  const { data, mutate } = useStore();
+  const { data, mutate, guardarAhora, novedades } = useStore();
   const toast = useToast();
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
   const { flotante, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
@@ -149,7 +150,12 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const abrirReunion = (id, pid = null) => navegar(`/gestion-area/reuniones?reunion=${encodeURIComponent(id)}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`);
   // Con la primera nota la reunión ya existe: al recargar se sigue en ella.
   const alGuardar = useCallback((id) => cambiarParametro?.('reunion', id), [cambiarParametro]);
-  const alTerminar = useCallback((id) => { setAbierta(id); navegar('/gestion-area/reuniones'); }, [navegar]);
+  const alTerminar = useCallback((id) => {
+    setAbierta(id);
+    navegar('/gestion-area/reuniones');
+    // Ya guardado todo, el equipo recibe lo que cambió, en un solo aviso.
+    Promise.resolve(guardarAhora?.()).then(() => novedades?.reunionTerminada?.(id)).catch(() => {});
+  }, [navegar, guardarAhora, novedades]);
   if (reunion) {
     return <ReunionConPlan data={data} mutate={mutate} sesionId={reunion} proyectoInicial={proyectoId} alGuardar={alGuardar} alTerminar={alTerminar} />;
   }
@@ -261,6 +267,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
         <ReunionParticular
           data={data}
           mutate={mutate}
+          alRevisar={(id) => navegar(rutaRevisarReunion(id))}
           agendada={enCurso}
           onCerrar={() => setEnCurso(null)}
         />
@@ -269,6 +276,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
         <ReunionParticular
           data={data}
           mutate={mutate}
+          alRevisar={(id) => navegar(rutaRevisarReunion(id))}
           restoreFocusRef={otrasRef}
           onCerrar={() => setParticular(false)}
         />

@@ -8,6 +8,14 @@ let correoDiario = true;
 function ejemplos(ahora = Date.now()) {
   const hace = (min) => new Date(ahora - min * MIN).toISOString();
   return [
+    {
+      id: 'd0', en: hace(4), para: 'demo', tipo: 'reunion', texto: 'Reunión del lun 21 dic', detalle: '1 encargo, 2 fechas cambiadas', autor: 'Coordinación',
+      cambios: [
+        { texto: 'Te asignaron la actividad "Avance del informe"', detalle: 'Para el 4 de enero', proyecto: 'Evaluación del programa escolar', ruta: '/proyectos' },
+        { texto: 'Cambió la fecha de "Trabajo de campo"', detalle: 'Ahora termina el 15 de enero (antes, el 8 de enero)', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
+        { texto: 'Cambió el plazo de "Base de datos depurada"', detalle: 'Pasó del 12 al 19 de enero', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
+      ],
+    },
     { id: 'd1', en: hace(8), para: 'demo', tipo: 'observaciones', texto: '"Cuestionario de hogares" volvió con observaciones', detalle: 'Corregir para el viernes', proyecto: 'Estudio de movilidad urbana', autor: 'Coordinación' },
     { id: 'd2', en: hace(35), para: 'demo', tipo: 'drive', texto: 'Marta Salas agregó 3 archivos a 3. Trabajo de campo', detalle: 'base_hogares.xlsx, actas_campo.pdf, fotos_zona_norte.zip', proyecto: 'Estudio de movilidad urbana', autor: 'Marta Salas' },
     { id: 'd3', en: hace(90), para: 'demo', tipo: 'comentario', texto: 'Diego Paredes escribió sobre "Informe de resultados"', detalle: 'Ya subí la versión con los cuadros corregidos; queda pendiente la sección de conclusiones.', proyecto: 'Evaluación del programa escolar', autor: 'Diego Paredes' },

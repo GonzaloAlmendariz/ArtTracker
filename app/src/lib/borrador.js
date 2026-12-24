@@ -4,6 +4,9 @@
 // descartarlos. `almacen` se inyecta para poder probarlo sin navegador.
 const almacenPorDefecto = () => (typeof window !== 'undefined' ? window.localStorage : null);
 
+// La nota de Escribir; una guardada que se corrige lleva además su id.
+export const CLAVE_NOTA = 'arttracker:borrador-nota';
+
 // Hay algo que vale la pena guardar: algún texto escrito en los campos dados.
 export function tieneTexto(valor) {
   if (typeof valor === 'string') return Boolean(valor.trim());
@@ -31,6 +34,12 @@ export function guardarBorrador(clave, borrador, { campos = null, almacen = alma
 
 export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
+}
+
+// El día en que se escribió, en la hora de quien escribe.
+export function diaDelBorrador(borrador) {
+  if (borrador?.fecha) return borrador.fecha;
+  return borrador?.guardado ? new Date(borrador.guardado).toLocaleDateString('en-CA') : null;
 }
 
 export const horaDelBorrador = (borrador) => (borrador?.guardado

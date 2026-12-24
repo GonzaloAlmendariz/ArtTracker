@@ -17,6 +17,7 @@ import { cuandoMomento, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { leerEspacio } from './espacio.js';
 import { diaEnZona } from './operaciones/reloj.js';
+import { tareaDelEquipo } from './que-te-toca.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -277,13 +278,15 @@ export function normalizarReportesDia(valor) {
 export function fusionarReportes(data, recibidos) {
   const actuales = new Map(lista(data?.reportesDia).map((reporte) => [llave(reporte), reporte]));
   let cambios = 0;
+  let conAvisos = data;
   for (const reporte of normalizarReportesDia(recibidos)) {
     const previo = actuales.get(llave(reporte));
     if (previo && previo.enviadoEn >= reporte.enviadoEn) continue;
     actuales.set(llave(reporte), reporte);
+    conAvisos = avisarCompletadas(conAvisos, reporte);
     cambios += 1;
   }
-  return cambios ? { ...data, reportesDia: [...actuales.values()] } : data;
+  return cambios ? { ...conAvisos, reportesDia: [...actuales.values()] } : data;
 }
 
 export function reporteDe(data, fecha, responsableId) {
@@ -426,8 +429,35 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
   };
 }
 
+// "Completada" en el reporte es el mismo aviso que "Avisar que terminaste": la
+// actividad queda por cerrar para coordinación. Si al corregir el reporte del
+// día deja de estar completada, el aviso que puso ese reporte se retira.
+function avisarCompletadas(data, reporte) {
+  const completadas = (r) => new Set(lista(r?.tareas).filter((t) => t.avance === 'terminada').map((t) => t.clave));
+  const ahora = completadas(reporte);
+  const antes = completadas(reporteDe(data, reporte.fecha, reporte.responsableId));
+  const cambios = new Map();
+  for (const clave of ahora) {
+    if (!antes.has(clave) && tareaDelEquipo(data, reporte.responsableId, clave)?.puedeAvisar) {
+      cambios.set(clave, { por: reporte.responsableId, en: reporte.enviadoEn, reporte: reporte.fecha });
+    }
+  }
+  for (const clave of antes) if (!ahora.has(clave)) cambios.set(clave, null);
+  if (!cambios.size) return data;
+  const aplicar = (items, tipo) => lista(items).map((x) => {
+    const aviso = cambios.get(`${tipo}:${x.id}`);
+    if (aviso) return { ...x, avisoListo: aviso };
+    if (aviso === null && x.avisoListo?.por === reporte.responsableId && x.avisoListo.reporte === reporte.fecha) {
+      const { avisoListo: _retirado, ...resto } = x;
+      return resto;
+    }
+    return x;
+  });
+  return { ...data, macros: aplicar(data.macros, 'macro'), micros: aplicar(data.micros, 'micro') };
+}
+
 // Productor: deja (o reemplaza) el reporte del día de una persona.
 export const guardarReporteDia = (reporte) => (data) => ({
-  ...data,
+  ...avisarCompletadas(data, reporte),
   reportesDia: [...lista(data?.reportesDia).filter((r) => llave(r) !== llave(reporte)), reporte],
 });
