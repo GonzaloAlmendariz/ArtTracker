@@ -1,11 +1,12 @@
 // La lista de conversaciones, como en un chat de teléfono: la cara, el nombre,
 // la última línea y la hora, lo más reciente arriba. Arriba, un solo campo
 // busca conversaciones y personas; al final, con quién aún no se escribe.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { hoyISO } from '../../lib/domain.js';
 import { leerBorrador } from '../../lib/borrador.js';
 import { textoLegible } from '../../lib/chat-piezas.js';
-import { buscarConversaciones, canalesRecientes, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
+import { buscarConversaciones, canalesRecientes, cuandoDeCanal, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
 import { IconAlerta, IconBuscar, IconCerrar, IconEditar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Avatar, { AvatarCanal } from './Avatar.jsx';
@@ -22,13 +23,29 @@ export default function ListaCanales({ actual = null, onAbrir }) {
   const { estado, porEnviar } = useChat();
   const hoy = hoyISO();
   const [consulta, setConsulta] = useState('');
-  const canales = useMemo(() => canalesRecientes(estado.canales), [estado.canales]);
+  // Con el puntero sobre la lista, el orden espera: nadie toca la fila que no era.
+  const listaRef = useRef(null);
+  const [encima, setEncima] = useState(false);
+  const orden = useRef([]);
+  const canales = useMemo(() => {
+    const recientes = canalesRecientes(estado.canales);
+    if (!encima || !orden.current.length) return recientes;
+    const lugar = (c) => { const i = orden.current.indexOf(c.id); return i < 0 ? orden.current.length : i; };
+    return [...recientes].sort((a, b) => lugar(a) - lugar(b));
+  }, [estado.canales, encima]);
+  useEffect(() => { orden.current = canales.map((c) => c.id); }, [canales]);
   const hallado = useMemo(() => buscarConversaciones(consulta, { canales, personas: estado.personas }), [consulta, canales, estado.personas]);
   const buscando = Boolean(consulta.trim());
+  // Un proyecto donde nadie ha escrito va al final, en una línea, con las personas.
+  const conAlgo = (c) => c.ultimo || c.id === 'general' || porEnviar.some((m) => m.canal === c.id) || borradorDe(c.id, estado.yo);
+  const conversaciones = hallado.canales.filter(conAlgo);
+  const vacias = hallado.canales.filter((c) => !conAlgo(c));
+  const paraMi = buscando ? 0 : conversaciones.filter((c) => c.paraMi > 0).length;
+  const primero = conversaciones[0]?.id ?? hallado.personas[0]?.canal ?? vacias[0]?.id;
   const abrir = (id) => { setConsulta(''); onAbrir?.(id); };
 
   return (
-    <nav className="chat-lista" aria-label="Conversaciones" aria-busy={estado.cargando || undefined}>
+    <nav ref={listaRef} className="chat-lista" onPointerEnter={(e) => setEncima(e.pointerType === 'mouse')} onPointerLeave={() => setEncima(false)} aria-label="Conversaciones" aria-busy={estado.cargando || undefined}>
       <div className="chat-buscar">
         <IconBuscar size={16} aria-hidden="true" />
         <input
@@ -41,40 +58,45 @@ export default function ListaCanales({ actual = null, onAbrir }) {
           onChange={(e) => setConsulta(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Escape' && consulta) { e.preventDefault(); setConsulta(''); }
-            const primero = hallado.canales[0]?.id ?? hallado.personas[0]?.canal;
             if (e.key === 'Enter' && buscando && primero && !e.nativeEvent?.isComposing) { e.preventDefault(); abrir(primero); }
           }}
         />
         {consulta && <button type="button" className="chat-accion" aria-label="Borrar la búsqueda" onClick={() => setConsulta('')}><IconCerrar aria-hidden="true" /></button>}
       </div>
-      {hallado.canales.length > 0 && (
-        <ul>
-          {hallado.canales.map((c) => {
+      {!buscando && <Reacomodo clave={conversaciones.map((c) => c.id).join()} raiz={listaRef} piezas=".chat-lista-canales > li, .chat-lista-personas" />}
+      {conversaciones.length > 0 && (
+        <ul className="chat-lista-canales">
+          {conversaciones.map((c, i) => {
             const borrador = c.id === actual ? null : borradorDe(c.id, estado.yo);
             const sinEnviar = c.id !== actual && porEnviar.some((m) => m.canal === c.id && m.fallo);
-            const sinLeer = c.noLeidos > 0 && c.id !== actual;
+            const mios = c.id === actual ? 0 : c.paraMi ?? 0;
+            const sinLeer = c.noLeidos > 0 && c.id !== actual && !mios;
+            const cuando = cuandoDeCanal(c);
             return (
-              <li key={c.id}>
+              <li key={c.id} data-pieza={c.id} data-corte={paraMi > 0 && i === paraMi && !encima ? '' : undefined}>
                 <button
                   type="button"
                   className="chat-fila"
                   aria-current={c.id === actual ? 'page' : undefined}
-                  data-sin-leer={sinLeer ? '' : undefined}
+                  data-para-mi={mios ? '' : undefined}
                   onClick={() => abrir(c.id)}
                 >
                   <AvatarCanal canal={c} estado={estado} />
                   <span className="chat-fila-texto">
                     <span className="chat-fila-arriba">
-                      {c.ultimo && <time className="tnum" dateTime={c.ultimo.en}>{cuandoEnLista(c.ultimo.en, hoy)}</time>}
+                      {cuando && <time className="tnum" dateTime={cuando}>{cuandoEnLista(cuando, hoy)}</time>}
                       <span className="chat-fila-nombre">{c.nombre}</span>
                     </span>
                     <span className="chat-fila-abajo">
                       {sinEnviar
                         ? <span className="chat-fila-ultimo" data-sin-enviar=""><IconAlerta size={12} aria-hidden="true" />No enviado</span>
                         : borrador
-                        ? <span className="chat-fila-ultimo" data-borrador=""><IconEditar size={12} aria-hidden="true" /><span className="sr-only">Borrador: </span>{borrador}</span>
+                        ? <span className="chat-fila-ultimo" data-borrador=""><IconEditar size={12} aria-hidden="true" />Borrador: {borrador}</span>
                         : <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>}
-                      {sinLeer && <span className="chat-no-leidos tnum" data-urgente={c.urgentes ? '' : undefined} aria-label={`${c.noLeidos} sin leer${c.urgentes ? ', urgente' : ''}`}>{c.noLeidos}</span>}
+                      {mios > 0 && <span className="chat-no-leidos tnum" aria-label={mios === 1 ? '1 mensaje para ti' : `${mios} mensajes para ti`}>{mios}</span>}
+                      {sinLeer && (c.urgentes
+                        ? <span className="chat-urgente"><IconAlerta size={12} aria-hidden="true" />Urgente</span>
+                        : <span className="chat-punto"><span className="sr-only">Sin leer</span></span>)}
                     </span>
                   </span>
                 </button>
@@ -83,15 +105,23 @@ export default function ListaCanales({ actual = null, onAbrir }) {
           })}
         </ul>
       )}
-      {hallado.personas.length > 0 && (
-        <section className="chat-lista-personas" aria-label="Escribir a">
-          <h2>Escribir a</h2>
+      {hallado.personas.length + vacias.length > 0 && (
+        <section className="chat-lista-personas" aria-label="Sin mensajes">
+          <h2>Sin mensajes</h2>
           <ul>
             {hallado.personas.map((p) => (
               <li key={p.id}>
                 <button type="button" className="chat-fila chat-fila--persona" onClick={() => abrir(p.canal)}>
                   <Avatar nombre={p.nombre} clave={p.id} tamano="chica" />
                   <span className="chat-fila-nombre">{p.nombre}</span>
+                </button>
+              </li>
+            ))}
+            {vacias.map((c) => (
+              <li key={c.id}>
+                <button type="button" className="chat-fila chat-fila--persona" aria-current={c.id === actual ? 'page' : undefined} onClick={() => abrir(c.id)}>
+                  <AvatarCanal canal={c} estado={estado} tamano="chica" />
+                  <span className="chat-fila-nombre">{c.nombre}</span>
                 </button>
               </li>
             ))}

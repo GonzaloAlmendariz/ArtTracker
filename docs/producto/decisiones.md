@@ -243,6 +243,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Cargar otra vez el Excel conserva lo cambiado en ArtTracker y muestra cada cambio, con la opción de usar la del Excel | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un mensaje del chat que no sale se queda en su lugar como "No enviado", con "Reintentar" y "Borrar" | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | "Publicar cronograma" y "Exportar PDF" se retiran. Queda "Descargar PDF", una hoja por proyecto, para el equipo o para el cliente; la del cliente no lleva responsables, atrasos ni lo interno | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| El número del chat cuenta solo lo dirigido a quien lee: un directo, su nombre con @, una respuesta a lo suyo, un recordatorio sin confirmar o la pregunta de estado de un proyecto a su cargo. Lo demás sin leer lleva un punto, sin número, y va debajo | 23 dic 2026 | «Sí» a la propuesta CH2 |
+| Un mensaje propio se puede editar durante 15 minutos y queda "Editado". Los que ya crearon un pendiente, un recordatorio o un estado no se editan. En un mensaje de otro día, "mañana" u "hoy" llevan su fecha al lado | 23 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

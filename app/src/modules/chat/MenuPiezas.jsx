@@ -48,7 +48,7 @@ function Marca({ opcion, proyectos }) {
 function detalleDe(opcion) {
   if (opcion.comando) return opcion.detalle;
   if (opcion.clase === 'entregable') return String(opcion.detalle ?? '');
-  if (opcion.clase === 'proyecto') return opcion.detalle === 'Todo el proyecto' ? 'Nombrar el proyecto entero' : 'Proyecto';
+  if (opcion.clase === 'proyecto') return opcion.detalle === 'Todo el proyecto' ? 'Nombrar el proyecto entero' : null;
   return opcion.detalle ?? null;
 }
 
