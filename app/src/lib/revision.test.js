@@ -172,6 +172,7 @@ test('las fechas de la bandeja se dicen como en una frase', () => {
     ['hoy', 'mañana', 'ayer', 'el 5 oct', 'el 4 ene 2027']);
   assert.equal(cuandoEnFrase('', hoy), '');
   assert.match(cuandoConHora('2026-09-30T17:00:00.000Z', hoy), /^hoy, \d{2}:\d{2}/);
+  assert.match(cuandoConHora('2026-10-01T06:10:00.000Z', hoy), /^hoy, /, 'la madrugada sigue siendo hoy');
 });
 
 test('un producto que llegó fuera del formulario entra directo a la revisión del dueño', () => {
@@ -212,6 +213,9 @@ test('un entregable interno puede ser avance de uno formal, y el formal resume s
   let conVisto = marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d);
   conVisto = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-03T12:00:00.000Z' })(conVisto);
   assert.equal(resumenDeAvances(avancesDe(conVisto.proyectos[0], 'e-final'), '2026-10-05'), '1 avance, el último con visto bueno el 3 oct');
+  const deNoche = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-04T01:00:00.000Z' })(
+    marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d));
+  assert.equal(resumenDeAvances(avancesDe(deNoche.proyectos[0], 'e-final'), '2026-10-03'), '1 avance, el último con visto bueno hoy', 'a las 8 p. m. sigue siendo hoy');
   assert.equal(resumenDeAvances([], '2026-10-01'), null);
 });
 

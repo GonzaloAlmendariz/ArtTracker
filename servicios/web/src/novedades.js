@@ -97,10 +97,10 @@ export async function guardarNovedades(bucket, novedades, { ahora = Date.now() }
   for (const [para, nuevas] of porPara) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      const leidoHasta = nuevas.some((n) => n.tipo === 'plazo') ? (await leerEstado(bucket, `p:${para}`)).leidoHasta : null;
+      const leido = nuevas.some((n) => n.tipo === 'plazo') ? await leerEstado(bucket, `p:${para}`) : {};
       // eslint-disable-next-line no-await-in-loop
       await actualizarJson(bucket, claveBandeja(para), (previa) => ({
-        novedades: recortarBandeja(juntarPlazos(nuevas, previa?.novedades, { leidoHasta }), ahora),
+        novedades: recortarBandeja(juntarPlazos(nuevas, previa?.novedades, leido), ahora),
       }));
       guardadas += nuevas.length;
     } catch (e) {

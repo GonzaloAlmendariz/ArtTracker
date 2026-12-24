@@ -49,24 +49,21 @@ export const DS = '(lunes|martes|miercoles|jueves|viernes|sabado|domingo|lun|mar
 export const ds = (t) => DOW.findIndex((x) => x.startsWith(t.slice(0, 3))),
   mesN = (t) => MES.indexOf(t.slice(0, 3) === 'set' ? 'sep' : t.slice(0, 3));
 const PRE =
-  '((?:(?:para|hasta|al|a|del|de|desde|antes de|antes del|despues de|despues del|recien|por|ya)\\s+)*(?:el\\s+|la\\s+)?(?:dia\\s+)?)';
+  '((?:(?:para|hasta|al|a|del|de|desde|antes de(?! ayer)|antes del|despues de|despues del|recien|por|ya)\\s+)*(?:el\\s+|la\\s+)?(?:dia\\s+)?)';
 
 export function crearFechas({ hoy, esHabil }) {
   const { habil, sig, ant, mas } = crearCalendario(esHabil);
   const anio = dia(hoy).getUTCFullYear();
   const mesHoy = dia(hoy).getUTCMonth();
-  const enMes = (x, k, pas, lejos = 130) =>
-    [anio - 1, anio, anio + 1]
-      .map((a) => deFecha(a, k, x))
-      .reduce((a, b) => {
-        const q = (v) => Math.abs(v - hoy) + (v < hoy - 45 && !pas ? lejos : 0);
-        return q(b) < q(a) ? b : a;
-      });
-  // El último día de un mes: de este año, o del que viene si ya pasó hace meses.
-  const ultimo = (k) => {
-    const a = k < mesHoy - 5 ? anio + 1 : k > mesHoy + 6 ? anio - 1 : anio;
-    return deFecha(a, k + 1, 0);
-  };
+  // Sin año, la más cercana. Si no se cuenta algo hecho, se habla de lo que falta:
+  // "a fines de setiembre", dicho en enero, es el que viene.
+  const masCercana = (enAnio, pas = false, lejos = 250) =>
+    [anio - 1, anio, anio + 1].map(enAnio).reduce((a, b) => {
+      const q = (v) => Math.abs(v - hoy) + (v < hoy - 45 && !pas ? lejos : 0);
+      return q(b) < q(a) ? b : a;
+    });
+  const enMes = (x, k, pas, lejos) => masCercana((a) => deFecha(a, k, x), pas, lejos);
+  const ultimo = (k, pas) => masCercana((a) => deFecha(a, k + 1, 0), pas);
   const proximo15 = () => {
     const n = deFecha(anio, mesHoy, 15);
     return n >= hoy ? n : deFecha(anio, mesHoy + 1, 15);
@@ -99,41 +96,42 @@ export function crearFechas({ hoy, esHabil }) {
     ],
     [
       `${PRE}(?:los\\s+)?(?:fines|finales|fin)\\s+de\\s+(?:este\\s+)?(mes|ano|semana|${ME})`,
-      (m) =>
+      (m, c) =>
         m[2] === 'semana'
           ? { v: lunesDe(hoy) + 4 }
           : m[2] === 'mes' || m[2] === 'ano'
             ? { v: m[2] === 'ano' ? deFecha(anio, 11, 31) : deFecha(anio, mesHoy + 1, 0) }
-            : { v: ultimo(mesN(m[2])) },
+            : { v: ultimo(mesN(m[2]), c.pas) },
     ],
     [
       `${PRE}(?:mediados|mitad)\\s+de\\s+(mes|${ME})`,
-      (m) => ({ v: m[2] === 'mes' ? proximo15() : enMes(15, mesN(m[2])) }),
+      (m, c) => ({ v: m[2] === 'mes' ? proximo15() : enMes(15, mesN(m[2]), c.pas) }),
     ],
     [
       `${PRE}(?:inicios|principios|comienzos)\\s+de\\s+(mes|ano|${ME})`,
-      (m) => ({
+      (m, c) => ({
         v:
           m[2] === 'ano'
             ? deFecha(anio + 1, 0, 5)
             : m[2] === 'mes'
               ? deFecha(anio, mesHoy + 1, 5)
-              : enMes(5, mesN(m[2])),
+              : enMes(5, mesN(m[2]), c.pas),
         a:
           m[2] === 'ano'
             ? deFecha(anio + 1, 0, 1)
             : m[2] === 'mes'
               ? deFecha(anio, mesHoy + 1, 1)
-              : enMes(1, mesN(m[2])),
+              : enMes(1, mesN(m[2]), c.pas),
       }),
     ],
     [
       `${PRE}(primera|segunda|tercera|cuarta|ultima)\\s+semana\\s+de\\s+${ME}`,
-      (m) => {
+      (m, c) => {
         const k = mesN(m[3]);
-        let l = lunesDe(enMes(1, k));
-        if (dia(l).getUTCMonth() !== k) l += dow(enMes(1, k)) > 3 || dow(enMes(1, k)) === 0 ? 7 : 0;
-        l = m[2] === 'ultima' ? lunesDe(ultimo(k)) : l + 7 * ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(m[2]);
+        const primero = enMes(1, k, c.pas);
+        let l = lunesDe(primero);
+        if (dia(l).getUTCMonth() !== k) l += dow(primero) > 3 || dow(primero) === 0 ? 7 : 0;
+        l = m[2] === 'ultima' ? lunesDe(ultimo(k, c.pas)) : l + 7 * ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(m[2]);
         return { a: l, v: l + 4 };
       },
     ],
@@ -192,7 +190,7 @@ export function crearFechas({ hoy, esHabil }) {
       },
     ],
     [
-      `${PRE}(pasado manana|antes de ayer|anteayer|ayer|anoche|hoy(?: mismo| dia)?|manana(?: mismo)?)\\b`,
+      `${PRE}(pasado manana|esta (?:manana|tarde|noche)|antes de ayer|anteayer|ayer|anoche|hoy(?: mismo| dia)?|manana(?: mismo)?)\\b`,
       (m, c) =>
         /(?:por|en|de|a) la $/.test(c.z.slice(0, m.index) + m[1])
           ? null

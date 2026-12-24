@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cambioDeshacible } from './deshacer.js';
+import { cambioDeshacible, revertirCambio } from './deshacer.js';
 
 test('cambioDeshacible: quita lo creado, recupera lo modificado y respeta lo posterior', () => {
   const nota = { id: 'b-1', texto: 'antes' };
@@ -55,4 +55,36 @@ test('cambioDeshacible: lo eliminado vuelve aunque después haya llegado otra no
   const despues = cambio.aplicar(base);
   const otra = { ...despues, bitacora: [...despues.bitacora, { id: 'b-4' }] };
   assert.deepEqual(cambio.deshacer(otra).bitacora.map((n) => n.id), ['b-1', 'b-2', 'b-3', 'b-4']);
+});
+
+test('cambioDeshacible: deshace aunque los datos hayan vuelto del servidor en objetos nuevos', () => {
+  const base = {
+    proyectos: [{ id: 'p1', entregables: [{ id: 'e1', fecha: '2026-12-22' }, { id: 'e2', estado: 'pendiente' }] }],
+    macros: [{ id: 'm1', inicio: '2026-12-21', estado: 'pendiente' }], micros: [], bitacora: [],
+  };
+  const cambio = cambioDeshacible((d) => ({
+    ...d,
+    macros: [{ ...d.macros[0], inicio: '2026-12-28', historial: [{ campo: 'inicio' }] }],
+    proyectos: [{ ...d.proyectos[0], entregables: [{ id: 'e1', fecha: '2026-12-29' }, d.proyectos[0].entregables[1]] }],
+  }), { colecciones: ['macros', 'proyectos'] });
+  const delServidor = JSON.parse(JSON.stringify(cambio.aplicar(base)));
+  assert.deepEqual(cambio.deshacer(delServidor), base);
+  // Otra persona cambió algo distinto del mismo proyecto y de la misma actividad: se conserva.
+  delServidor.proyectos[0].entregables[1].estado = 'enviado';
+  delServidor.macros[0].estado = 'en_curso';
+  const vuelta = cambio.deshacer(delServidor);
+  assert.deepEqual(vuelta.proyectos[0].entregables, [{ id: 'e1', fecha: '2026-12-22' }, { id: 'e2', estado: 'enviado' }]);
+  assert.deepEqual(vuelta.macros, [{ id: 'm1', inicio: '2026-12-21', estado: 'en_curso' }]);
+  // Y si volvió a mover la misma fecha, manda la suya.
+  delServidor.macros[0].inicio = '2027-01-04';
+  assert.equal(cambio.deshacer(delServidor).macros[0].inicio, '2027-01-04');
+});
+
+test('deshacer una semana distinta no toca la que otra persona guardó después', () => {
+  const semana = (responsableId, horas) => ({ responsableId, semana: '2026-12-21', horas });
+  const antes = { disponibilidades: [semana('ana', 40)] };
+  const despues = { disponibilidades: [semana('ana', 20)] };
+  const actual = { disponibilidades: [semana('ana', 20), semana('luis', 10)] };
+  assert.deepEqual(revertirCambio(actual, antes, despues, ['disponibilidades']), { disponibilidades: [semana('ana', 40), semana('luis', 10)] });
+  assert.deepEqual(revertirCambio(actual, { disponibilidades: [] }, despues, ['disponibilidades']), { disponibilidades: [semana('luis', 10)] });
 });

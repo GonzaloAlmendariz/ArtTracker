@@ -8,7 +8,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
 import { IconAlerta, IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEditar, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHecha, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, primeroSinLeer, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, hoyDelChat, nombreDeAutor, primeroSinLeer, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { reconocer } from '../../lib/chat-reconocer.js';
 import { guardarBorrador, leerBorrador } from '../../lib/borrador.js';
@@ -515,7 +515,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           const dia = diaDeMensaje(primero.en);
           const nuevoDia = i === 0 || diaDeMensaje(grupos[i - 1].mensajes[0].en) !== dia;
           const marcaDia = [
-            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
+            nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoyDelChat())}</span></li>,
             sinLeer && primero.id === sinLeer && <li key="sin-leer" className="chat-sin-leer"><span>Sin leer</span></li>,
           ];
           if (grupo.aviso) {

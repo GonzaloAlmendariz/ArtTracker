@@ -41,6 +41,8 @@ const CONEC =
   /\s*(?:,\s*|\s)(?:pero|porque|aunque|asi que|por lo que|entonces|ya que|debido a que|mientras(?: que)?|ademas|por eso|sino)\s+|\s*,\s*(?:y\s+|e\s+|o\s+)?|\s+y\s+|\s+e\s+(?=i)|\s*[-–(]\s+|\s*:\s+/g;
 // Con estos verbos la fecha es de la actividad; "yo la reviso el 4" es otra cosa.
 const MUEVE_ACTIVIDAD = new Set([...GR.fin, ...GR.ini, ...GR.mas, ...GR.menos, ...GR.mov, ...GR.nec, 'hacer', 'armar', 'preparar', 'elaborar', 'realizar', 'redactar', 'tener', 'sacar', 'presentar', 'estar', 'enviar', 'mandar', 'llegar', 'poder', 'deber']);
+// "El informe de resultados" sí es el informe del plan.
+const DEL_INFORME = new Set(['resultados', 'analisis', 'cierre', 'cliente', 'estudio', 'proyecto', 'encuesta', 'hallazgos', 'investigacion', 'consultoria', 'evaluacion', 'manera', 'forma', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', ...'enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre'.split(' ')].map(raiz));
 const DUDA =
   /\bpuede ser (?:el|para|que|a)\b|\b(?:esta|estan) viendo\b.*\bsi\b|\bno es (?:nada )?(?:seguro|oficial)\b|\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi|mas o menos|aproximadamente|aprox)\b|\b(?:como|calculo) (?:para|por) el\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\bsi (?:todo|nada)\b|\btentativ[oa](?:mente)?\b|\b(?:esta(?:mos|n)?|estoy|seguimos)\s+(?:evaluando|pensando|considerando|analizando|conversando)\b|\b(?:queremos|quisieramos|quiere|quieren|quisiera|quisieran|nos\s+gustaria|le\s+gustaria)\s+(?:que|adelantar|atrasar|mover|pasar|correr|cambiar|postergar|terminar|cerrar|acabar|empezar)\b/;
 
@@ -148,7 +150,9 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
               q.w,
             ) &&
             !/(?:^|\s)(?:yo|ya|hoy|manana|lo|la|los|las|le|les|me|no)\s+$/.test(z.slice(0, q.i)) &&
-            !/^\s+(?:el|la|los|las|un|una|a|en|con|lo)\s/.test(z.slice(q.i + q.l))
+            !/^\s+(?:el|la|los|las|un|una|a|en|con|lo)\s/.test(z.slice(q.i + q.l)) &&
+            // "El campo termino ayer", sin tilde: con cuándo fue, es el verbo.
+            !(q.w === 'termino' && /^\s+(?:ayer|anoche|anteayer|antes\s+de\s+ayer|hoy|hace|esta\s+(?:manana|tarde|noche|semana))\b/.test(z.slice(q.i + q.l)))
           ),
       )
       .filter(
@@ -464,7 +468,13 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           const k = t.slice(0, a.i).match(/\b([a-zñ]{4,})\s+del?\s+(?:(?:el|la|los|las)\s+)?$/);
           return k && !formas(k[1]).length && !/^(?:fecha|final|cierre|inicio|plazo|entrega|termino|cargo|manos|responsable|antes|despues|dias?|semanas?)$/.test(k[1]);
         },
-        enElDia = ac.length && ac.every(parteDe) ? null : tareaSuelta ? (ac[0]?.t.a > hoy ? { t: { b: ac[0].t.a + 3 } } : null) : ac.at(-1) || (/\bhasta\b/.test(t) && suj[0]?.eq && s.t.filter((x) => x.r === suj[0].n && !x.hecho && !x.hito && x.a <= hoy + 3).map((x) => ({ t: x }))[0]) || ult,
+        // "El reporte de supervisión" no es el informe del plan: su día también es el próximo.
+        otroDe = (a) => {
+          if (!/^(?:informes?|reportes?)$/.test(t.slice(a.i, a.i + a.l))) return false;
+          const de = t.slice(a.i + a.l).match(/^\s+del?\s+(?:(?:el|la|los|las)\s+)?([a-zñ]{4,})/)?.[1];
+          return Boolean(de) && !DEL_INFORME.has(raiz(de)) && !pal(a.t.n).some((w) => raiz(w) === raiz(de)) && !gentes(p, t).some((g) => g.x.includes(de)) && !nor(p.n).includes(de);
+        },
+        enElDia = ac.length && ac.every((a) => parteDe(a) || otroDe(a)) ? null : tareaSuelta ? (ac[0]?.t.a > hoy ? { t: { b: ac[0].t.a + 3 } } : null) : ac.at(-1) || (/\bhasta\b/.test(t) && suj[0]?.eq && s.t.filter((x) => x.r === suj[0].n && !x.hecho && !x.hito && x.a <= hoy + 3).map((x) => ({ t: x }))[0]) || ult,
         // Lo que aún no empieza no se terminó el 15 pasado: "las terminamos el 15" es el que viene.
         porEmpezar = (ac.at(-1) || ult)?.t.a > hoy && !acento && vs.every((v) => GR.quieto.has(v.f[0].v) || !v.f.some((x) => x.t === 'a'));
       const fs0 = fechas(t, {

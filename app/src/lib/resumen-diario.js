@@ -4,6 +4,7 @@
 // cuándo y a quién (servicios/web/src/resumen-diario.js) y lo envía
 // (servicios/web/src/correo.js). Solo sale si hay algo pendiente.
 import { queTeToca } from './que-te-toca.js';
+import { esFeriado } from './horario-correo.js';
 import { jornadaDe, trabajaEl } from './jornada.js';
 import { leerEspacio } from './espacio.js';
 
@@ -67,13 +68,14 @@ const minutos = (hora) => {
   return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
 };
 
-// ¿Toca mandarle el resumen ahora? Solo en sus días de trabajo, desde la hora
-// en que empieza su jornada y hasta su fin, y una vez por día.
+// ¿Toca mandarle el resumen ahora? Solo en sus días de trabajo, si no
+// son feriado, desde la hora en que empieza su jornada y hasta su fin, y una
+// vez por día.
 // ahoraLocal: { dia: 'AAAA-MM-DD', hora: 'HH:MM' } en la zona del negocio.
 export function tocaResumen(data, personaId, { dia, hora }, { ultimoCorreo = null } = {}) {
   if (ultimoCorreo === dia) return false;
   const jornada = personaId ? jornadaDe(data, personaId) : leerEspacio(data).jornada;
-  if (!trabajaEl(jornada, dia)) return false;
+  if (!trabajaEl(jornada, dia) || esFeriado(data, dia)) return false;
   const ahora = minutos(hora);
   const inicio = minutos(jornada.inicio);
   const fin = minutos(jornada.fin);

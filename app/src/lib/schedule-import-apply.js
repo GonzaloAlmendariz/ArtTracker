@@ -7,6 +7,7 @@ import { padreDeMicro } from './schedule-import.js';
 import { macroAMicro } from './convertir-actividad.js';
 import { loQueTrae } from './schedule-import-conciliar.js';
 import { claveActividadCronograma } from './schedule-critical.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -416,7 +417,7 @@ export function aplicarImportacionCronograma(data, {
     id: uid('b'),
     proyectoId: projectId,
     tipo: 'decision',
-    fecha: appliedAt.slice(0, 10),
+    fecha: diaDelRegistro(appliedAt),
     autorId: authorFor(project),
     texto: `Se ${action} el cronograma desde "${plan.fileName}" (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.${feriadosSumados.agregados.length ? ` Se registraron ${feriadosSumados.agregados.length === 1 ? '1 feriado nacional' : `${feriadosSumados.agregados.length} feriados nacionales`} del periodo.` : ''}`,
     importSource: { importId },
@@ -431,7 +432,7 @@ export function aplicarImportacionCronograma(data, {
     // (decisión de Gonzalo, 12 dic): la bitácora es lo que escribe la persona.
     historialSistema: [...(data.historialSistema ?? []), logEntry],
     feriados: feriadosSumados.feriados,
-    fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, appliedAt.slice(0, 10)),
+    fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, diaDelRegistro(appliedAt)),
   };
   // Una fila que fue micro vuelve como macro: las dependencias que apuntaban a
   // la micro apuntan ahora a la macro (la conversión de abajo las devuelve si
@@ -495,7 +496,7 @@ export function revertirImportacionCronograma(data, {
   const historialSistema = [
     ...(data.historialSistema ?? []).filter((item) => item.importSource?.importId !== latest.id),
     {
-      id: uid('b'), proyectoId: projectId, tipo: 'decision', fecha: revertedAt.slice(0, 10),
+      id: uid('b'), proyectoId: projectId, tipo: 'decision', fecha: diaDelRegistro(revertedAt),
       autorId: authorFor(project),
       texto: `Se revirtió la importación de cronograma "${latest.fileName}" (${latest.sheet}).`,
       importSource: { importId: latest.id, reverted: true },

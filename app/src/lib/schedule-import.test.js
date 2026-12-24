@@ -451,3 +451,16 @@ test('L21: el nombre del Excel se une a la persona del equipo, y lo dudoso se pr
   const quien = (dicho) => personaDelExcel(dicho, equipo)?.id ?? null;
   assert.deepEqual(['Carla', 'CARLA PRUEBA', 'Ana', 'Bruno Dos', 'Bruno', 'Coordinación de campo', 'Carla Otra', ''].map(quien), ['c', 'c', 'a', 'b2', null, null, null, null]);
 });
+
+test('las fechas escritas como texto y las que traen hora se leen en su día', () => {
+  const libro = (inicio, fin) => analizarLibroCronograma({
+    fileName: 'Cronograma.xlsx', defaultYear: 2026,
+    sheets: [{ sheet: 'Plan', data: [
+      ['N°', 'ACTIVIDAD', 'RESPONSABLE', 'FECHA DE INICIO', 'FECHA DE ENTREGA'],
+      [1, 'Trabajo de campo', 'Pulso', inicio, fin],
+    ] }],
+  }).activities.map((a) => [a.start, a.end]);
+  assert.deepEqual(libro('15/12/2026', '8/1/27'), [['2026-12-15', '2027-01-08']]);
+  // 46371 es el 15 de diciembre de 2026; la parte decimal es la hora (6 p. m.).
+  assert.deepEqual(libro(46371.75, 46374.25), [['2026-12-15', '2026-12-18']]);
+});

@@ -4,7 +4,7 @@
 // cuándo y quién (Mi perfil). Se anota dentro del mutador para que Deshacer lo
 // retire junto con el cambio.
 import { resumenEspera } from './esperas.js';
-import { MOMENTOS } from './momento-dia.js';
+import { MOMENTOS, diaDelRegistro } from './momento-dia.js';
 import { conComillasRectas, partirMotivo } from './motivo-cambio.js';
 
 const CAMPOS = ['nombre', 'inicio', 'fin', 'fecha', 'dias', 'responsableIds', 'esfuerzo', 'estado', 'espera', 'momento'];
@@ -61,7 +61,7 @@ export function conCambioRegistrado(antes, despues, { autorId = null, cuando = n
   const ultimo = previo[previo.length - 1];
   const sumar = ultimo && soloFechas(ultimo) && soloFechas(entrada) && sinNota(ultimo) && !conOrigen
     && (ultimo.autorId ?? null) === entrada.autorId
-    && String(ultimo.cuando).slice(0, 10) === String(cuando).slice(0, 10);
+    && diaDelRegistro(ultimo.cuando) === diaDelRegistro(cuando);
   if (sumar) {
     const porCampo = new Map(ultimo.cambios.map((c) => [c.campo, { ...c }]));
     for (const cambio of cambios) {
@@ -102,7 +102,7 @@ export function agruparMovimientosSeguidos(historial = []) {
     // Un motivo en el último paso explica toda la serie; una reunión, no.
     const juntar = previo && soloFechas(previo) && soloFechas(entrada) && sinNota(previo) && !entrada.origen
       && (previo.autorId ?? null) === (entrada.autorId ?? null)
-      && String(previo.cuando).slice(0, 10) === String(entrada.cuando).slice(0, 10);
+      && diaDelRegistro(previo.cuando) === diaDelRegistro(entrada.cuando);
     if (!juntar) {
       grupos.push({ ...entrada, pasos: entrada.pasos ?? 1 });
       continue;

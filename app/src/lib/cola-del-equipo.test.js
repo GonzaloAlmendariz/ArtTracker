@@ -5,9 +5,17 @@ import { guardarCola, leerCola, puedenEsperar, sumarALaCola, vaciarCola } from '
 const paso = (pasoId, hecho) => ({ op: 'equipo.marcar_paso', args: { tipo: 'micro', id: 'm1', pasoId, hecho } });
 const ctx = { personaId: 'ana', ahora: '2026-12-23T15:00:00.000Z' };
 
-test('marcar y desmarcar el mismo paso deja solo lo último', () => {
+test('marcar y desmarcar el mismo paso no deja nada por enviar', () => {
   const cola = sumarALaCola(sumarALaCola([], [paso('p1', true), paso('p2', true)], ctx), [paso('p1', false)], ctx);
-  assert.deepEqual(cola.map((x) => [x.args.pasoId, x.args.hecho]), [['p2', true], ['p1', false]]);
+  assert.deepEqual(cola.map((x) => [x.args.pasoId, x.args.hecho]), [['p2', true]]);
+});
+
+test('avisar que terminó y arrepentirse sin conexión no deja nada por enviar', () => {
+  const pedido = (op) => [{ op, args: { tipo: 'micro', id: 'm1' } }];
+  const avisada = sumarALaCola(sumarALaCola([], [paso('p1', true)], ctx), pedido('equipo.avisar_terminada'), ctx);
+  const retirada = sumarALaCola(avisada, pedido('equipo.retirar_aviso'), ctx);
+  assert.deepEqual(retirada.map((x) => x.op), ['equipo.marcar_paso']);
+  assert.deepEqual(sumarALaCola(retirada, pedido('equipo.avisar_terminada'), ctx).map((x) => x.op), ['equipo.marcar_paso', 'equipo.avisar_terminada']);
 });
 
 test('un envío o un pedido de plazo no esperan sin conexión', () => {
