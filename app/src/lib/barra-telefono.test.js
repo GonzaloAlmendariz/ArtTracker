@@ -78,3 +78,12 @@ test('cambiar de proyecto: el abierto aparte y el que se acaba de dejar, primero
   assert.deepEqual(ids(cambiarDeProyecto({ proyectos, proyecto: proyectos[1], fijados: ['d'], recientes: ['a', 'c'] })), ['a', 'c', 'd']);
   assert.equal(cambiarDeProyecto({ proyectos }).abierto, null);
 });
+
+test('con más proyectos que lugares: dice cuántos faltan y los que tienen algo vencido entran siempre', () => {
+  const proyectos = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, nombre: `P${String(i).padStart(2, '0')}`, estado: 'ejecucion' }));
+  const recientes = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'];
+  const lista = proyectosDelPanel({ proyectos, recientes, conAtraso: new Set(['p11']) });
+  assert.deepEqual(lista.activos.map((p) => p.id), ['p0', 'p1', 'p2', 'p3', 'p4', 'p11']);
+  assert.equal(lista.masProyectos, 6);
+  assert.equal(proyectosDelPanel({ proyectos: proyectos.slice(0, 6) }).masProyectos, 0);
+});

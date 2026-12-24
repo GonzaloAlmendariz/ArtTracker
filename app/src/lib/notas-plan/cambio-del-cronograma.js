@@ -301,7 +301,7 @@ export function loQueSeMueveCon(data, datos, movidas) {
       const y = antes.get(x.id);
       const clave = claveActividadCronograma(kind, x.id);
       if (!y || y === x || suyas.has(clave) || mismasFechas(kind, comoEsta(kind, x), comoEsta(kind, y))) return [];
-      return [{ clave, kind, id: x.id, macroId: x.macroId ?? null, nombre: x.nombre, antes: tramoDe(kind, comoEsta(kind, y)), ahora: tramoDe(kind, comoEsta(kind, x)) }];
+      return [{ clave, kind, id: x.id, macroId: x.macroId ?? null, nombre: x.nombre, responsableId: responsablesDeActividad(x)[0] ?? null, antes: tramoDe(kind, comoEsta(kind, y)), ahora: tramoDe(kind, comoEsta(kind, x)) }];
     });
   });
 }

@@ -7,7 +7,7 @@
 //
 // En los datos completos se leen de `propuestas`; en la vista del equipo
 // llegan solo los de quien la abre, en `pedidosPlazo`.
-import { addDays, diffDays, entregableCerrado, esFinDeSemana, rangoMicro, responsablesDeActividad } from './domain.js';
+import { addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, rangoMicro, responsablesDeActividad } from './domain.js';
 import { sumarHabiles } from './rondas.js';
 import { cicloDe } from './revision.js';
 
@@ -28,7 +28,7 @@ export const enCorreccion = (entregable) => {
   const ciclo = cicloDe(entregable);
   return ciclo.fase === 'comentarios' && Boolean(ciclo.plazo);
 };
-export const fechaQueVence = (entregable) => (enCorreccion(entregable) ? cicloDe(entregable).plazo : entregable?.fecha ?? null);
+export const fechaQueVence = (entregable) => (enCorreccion(entregable) ? cicloDe(entregable).plazo : fechaDeEntrega(entregable));
 
 export function pedidosDePlazo(data) {
   const deLaVista = lista(data?.pedidosPlazo);
@@ -69,7 +69,7 @@ export function diasParaPedir(fecha, hoy, feriados) {
 // Qué más entrega la persona ese día, por su nombre.
 export function tambienEseDia(data, personaId, fecha, { proyectos, esSuyo, salvo }) {
   const suyos = lista(proyectos).flatMap((p) => lista(p.entregables)
-    .filter((e) => !entregableCerrado(e) && e.fecha === fecha && !salvo.includes(`entregable:${e.id}`) && esSuyo(e))
+    .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) === fecha && !salvo.includes(`entregable:${e.id}`) && esSuyo(e))
     .map((e) => ({ nombre: e.nombre, padre: e.microId ? `micro:${e.microId}` : e.macroId ? `macro:${e.macroId}` : null })));
   const ids = new Set(lista(proyectos).map((p) => p.id));
   const conProducto = new Set(suyos.map((s) => s.padre).filter(Boolean));

@@ -4,13 +4,15 @@ import { Button } from '@astryxdesign/core/Button';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from './CierreRapido.jsx';
+import RecorridoEntrega from './RecorridoEntrega.jsx';
 import { urgenciasDeHoy } from '../lib/hoy.js';
+import { unaPorEntrega } from '../lib/hoy-entregas.js';
 import { fmtCorto } from '../lib/domain.js';
 
 // Lo vencido o del día de un proyecto, para cerrarlo de un toque (dic 2026).
 export function pendientesParaPonerAlDia(data, proyectoId, hoy) {
-  const r = urgenciasDeHoy(data, hoy);
-  return [...r.grupos.atrasado, ...r.grupos.hoy].filter((i) => i.proyectoId === proyectoId && i.lote);
+  const grupos = unaPorEntrega(data, urgenciasDeHoy(data, hoy).grupos, hoy);
+  return [...grupos.atrasado, ...grupos.hoy].filter((i) => i.proyectoId === proyectoId && i.lote);
 }
 
 // «Poner al día» (dic 2026): desde el encabezado de cada proyecto, lo que ya
@@ -37,9 +39,9 @@ export default function PonerAlDia({ data, proyecto, hoy, onCerrar, restoreFocus
                 <span className="poner-al-dia-texto">
                   <strong>{item.titulo}</strong>
                   <small>
-                    {item.detalle}
-                    {item.fecha ? `, ${item.fecha === hoy ? 'hoy' : fmtCorto(item.fecha)}` : ''}
+                    {[item.detalle, item.fecha === hoy ? 'hoy' : item.fecha && fmtCorto(item.fecha)].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
                   </small>
+                  {item.pasos && <RecorridoEntrega pasos={item.pasos} personas={data.responsables} />}
                   {item.aviso && <MarcaEstado tono={item.tono ?? 'pendiente'}>{item.aviso}</MarcaEstado>}
                 </span>
                 <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />

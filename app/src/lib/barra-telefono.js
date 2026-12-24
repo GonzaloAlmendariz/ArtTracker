@@ -42,7 +42,8 @@ export function gruposFueraDeBarra(grupos = [], grupoActivoId = null) {
 
 // Proyectos del panel y de la C: los fijados y, después, los activos más
 // recientes, con un tope (el resto está en «Todos los proyectos»). El
-// abierto siempre está.
+// abierto siempre está, y los que tienen algo vencido (`conAtraso`) toman el
+// lugar de los menos recientes. `masProyectos`: cuántos activos quedaron fuera.
 export const TOPE_PROYECTOS = 6;
 export function proyectosDelPanel(objeto = {}) {
   const todos = objeto.proyectos ?? [];
@@ -52,7 +53,10 @@ export function proyectosDelPanel(objeto = {}) {
   const orden = (p) => { const i = recientes.indexOf(p.id); return i < 0 ? recientes.length : i; };
   const resto = todos.filter((p) => proyectoOperativo(p) && !idsFijados.includes(p.id) && !esFrente(p))
     .sort((a, b) => orden(a) - orden(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  let activos = resto.slice(0, Math.max(0, TOPE_PROYECTOS - fijados.length));
+  const lugares = Math.max(0, TOPE_PROYECTOS - fijados.length);
+  const conAtraso = resto.filter((p) => objeto.conAtraso?.has(p.id)).slice(0, lugares);
+  const recientesAlDia = resto.filter((p) => !conAtraso.includes(p)).slice(0, lugares - conAtraso.length);
+  let activos = resto.filter((p) => conAtraso.includes(p) || recientesAlDia.includes(p));
   const abierto = objeto.proyecto;
   if (abierto && !esFrente(abierto) && !idsFijados.includes(abierto.id) && !activos.some((p) => p.id === abierto.id)) {
     activos = [abierto, ...activos].slice(0, Math.max(1, TOPE_PROYECTOS - fijados.length));
@@ -61,7 +65,9 @@ export function proyectosDelPanel(objeto = {}) {
   // completos, por nombre, después de los proyectos con cliente.
   const frentes = todos.filter((p) => esFrente(p) && proyectoOperativo(p) && !idsFijados.includes(p.id))
     .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  return { fijados, activos, frentes };
+  const visibles = [...idsFijados, ...activos.map((p) => p.id)];
+  const masProyectos = resto.filter((p) => !visibles.includes(p.id)).length;
+  return { fijados, activos, frentes, masProyectos };
 }
 
 // Con un proyecto abierto, la lista se parte en dos (Gonzalo eligió la opción A
@@ -114,10 +120,10 @@ export function plazoDeProyecto(deadline, hoy) {
   if (!deadline || !hoy) return null;
   const dias = diasEntre(hoy, deadline);
   if (dias === null) return null;
-  if (dias < 0) return dias === -1 ? 'entrega vencida ayer' : `entrega vencida hace ${-dias} días`;
-  if (dias === 0) return 'entrega hoy';
-  if (dias === 1) return 'entrega mañana';
-  return `entrega en ${dias} días`;
+  if (dias < 0) return dias === -1 ? 'fecha final vencida ayer' : `fecha final vencida hace ${-dias} días`;
+  if (dias === 0) return 'fecha final hoy';
+  if (dias === 1) return 'fecha final mañana';
+  return `fecha final en ${dias} días`;
 }
 
 export function detalleDeProyecto(proyecto, hoy) {

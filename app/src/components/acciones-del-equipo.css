@@ -11,6 +11,7 @@
 .acciones-equipo-botones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .acciones-equipo-formulario { display: grid; gap: var(--space-2); min-width: 0; }
 .acciones-equipo-ayuda { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.4; }
+.acciones-equipo-pregunta { flex: 1 1 100%; margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 500; }
 .acciones-equipo-hecho,
 .acciones-equipo-aviso {
   margin: 0; padding: var(--space-1) var(--space-2);

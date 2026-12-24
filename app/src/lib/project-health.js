@@ -1,6 +1,6 @@
 import { moduloActivo } from './modulos.js';
 import {
-  addDays, diffDays, hoyISO, lunesDe, progresoProyecto, rangoMicro,
+  addDays, diffDays, entregableCerrado, fechaDeEntrega, fmtCorto, hoyISO, lunesDe, progresoProyecto, rangoMicro,
 } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { planRecuperacion } from './health-actions.js';
@@ -81,6 +81,28 @@ function presionProyecto(planCapacidad, proyectoId) {
   };
 }
 
+// Lo último que queda por hacer: el fin más lejano de lo que sigue abierto. Las
+// fases solo cuentan cuando son todo el plan.
+function finDelPlan(proyecto, actividades) {
+  const abiertas = [
+    ...actividades.filter((item) => item.estado !== 'hecha').map((item) => item.fin ?? (item.fecha ? rangoMicro(item).fin : null)),
+    ...(proyecto.entregables ?? []).filter((item) => !entregableCerrado(item)).map(fechaDeEntrega),
+    ...(actividades.length ? [] : (proyecto.etapas ?? []).map((fase) => fase.fin)),
+  ].filter(fechaValida).sort();
+  return abiertas.at(-1) ?? null;
+}
+
+// Una entrega vencida y la actividad que la produce son un solo atraso, y
+// también una micro vencida y su macro.
+function contarAtrasos(vencidas, entregablesVencidos, microPorId) {
+  const cubiertas = new Set();
+  for (const entregable of entregablesVencidos) {
+    cubiertas.add(entregable.microId).add(entregable.macroId).add(microPorId.get(entregable.microId)?.macroId);
+  }
+  for (const item of vencidas) if (item.macroId) cubiertas.add(item.macroId);
+  return entregablesVencidos.length + vencidas.filter((item) => !cubiertas.has(item.id)).length;
+}
+
 export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones = {}) {
   const proyecto = (data.proyectos ?? []).find((item) => item.id === proyectoId);
   if (!proyecto) throw new TypeError('El proyecto a evaluar no existe.');
@@ -96,8 +118,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   // En tu revisión no hay atraso del equipo (revision.js, plazoVigente).
   const entregablesVencidos = (proyecto.entregables ?? []).filter((item) => entregableVencido(item, hoy));
   // Lo opcional apagado (Ajustes › Módulos) no pesa en la salud: sin el
-  // módulo de riesgos no cuentan controles ni riesgos; sin el de equipo, la
-  // sobrecarga de las personas.
+  // módulo de riesgos no cuentan controles ni riesgos.
   const conRiesgos = moduloActivo(data.ajustes, 'riesgos');
   const controles = conRiesgos ? (proyecto.controles ?? []) : [];
   const bloqueos = controles.filter((item) => item.estado === 'bloqueado');
@@ -114,6 +135,8 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   const lineaBase = analizarLineaBaseCronograma({
     ...data, proyectos: data.proyectos ?? [], macros: data.macros ?? [], micros: data.micros ?? [],
   }, proyectoId);
+  // La sobrecarga es de una persona, no del proyecto: se informa aparte y no
+  // baja el estado de todos los proyectos en los que participa.
   const planCapacidad = opciones.planCapacidad ?? contextoCapacidad(data, hoy);
   const capacidad = moduloActivo(data.ajustes, 'equipo')
     ? presionProyecto(planCapacidad, proyectoId)
@@ -126,11 +149,12 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     accion: planRecuperacion('bloqueos').accion,
   });
 
-  const vencimientos = vencidas.length + entregablesVencidos.length;
+  const vencimientos = contarAtrasos(vencidas, entregablesVencidos,
+    new Map(actividades.filter((item) => item.fecha !== undefined).map((item) => [item.id, item])));
   const penalizacionVencimientos = Math.min(22, vencimientos * 6);
   const penalizacionBrecha = avance.brecha > 8 ? Math.min(22, (avance.brecha - 5) * 0.65) : 0;
   if (Math.max(penalizacionVencimientos, penalizacionBrecha) > 0) {
-    const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'compromiso vencido' : 'compromisos vencidos'}`;
+    const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'atraso' : 'atrasos'}`;
     agregarFactor(factores, {
       id: 'ejecucion', label: 'Va por detrás del plan',
       valor: avance.esperado === null ? `${vencimientos} vencidos` : `${avance.brecha} puntos bajo lo esperado`,
@@ -147,6 +171,18 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     penalizacion: diasPlazo != null && diasPlazo < 0 ? Math.min(30, 20 + Math.abs(diasPlazo) / 2) : 0,
     detalle: `${Math.abs(diasPlazo ?? 0)} ${Math.abs(diasPlazo ?? 0) === 1 ? 'día' : 'días'} fuera del cierre previsto.`,
     accion: planRecuperacion('plazo').accion,
+  });
+
+  // Un plan que termina después de la fecha final no va bien aunque hoy no haya
+  // nada atrasado. Pasada la fecha final, ya lo dice el factor de arriba.
+  const terminaElPlan = finDelPlan(proyecto, actividades);
+  const pasaLaFechaFinal = diasPlazo != null && diasPlazo >= 0 && terminaElPlan > proyecto.deadline;
+  agregarFactor(factores, {
+    id: 'plan-excede', valor: pasaLaFechaFinal ? diffDays(proyecto.deadline, terminaElPlan) : 0,
+    label: `El plan termina el ${pasaLaFechaFinal ? fmtCorto(terminaElPlan) : ''}, después de la fecha final`,
+    penalizacion: pasaLaFechaFinal ? 16 : 0,
+    detalle: pasaLaFechaFinal ? `El plan termina el ${fmtCorto(terminaElPlan)} y la fecha final es el ${fmtCorto(proyecto.deadline)}.` : '',
+    accion: planRecuperacion('plan-excede').accion,
   });
 
   agregarFactor(factores, {
@@ -169,13 +205,6 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2 + postergacionFinal * 0.8) : 0,
     detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'actividad atrasada' : 'actividades atrasadas'}. Atraso mayor: ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}.`,
     accion: planRecuperacion('linea-base').accion,
-  });
-
-  agregarFactor(factores, {
-    id: 'capacidad', label: 'Sobrecarga del equipo', valor: capacidad.maxExceso,
-    penalizacion: Math.min(12, capacidad.maxExceso * 2 + Math.max(0, capacidad.personas - 1)),
-    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'persona tiene' : 'personas tienen'} semanas con sobrecarga. Exceso mayor: ${capacidad.maxExceso} ${capacidad.maxExceso === 1 ? 'día' : 'días'}.`,
-    accion: planRecuperacion('capacidad').accion,
   });
 
   agregarFactor(factores, {
@@ -209,6 +238,8 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     estadoDescripcion: nivel.descripcion,
     factores, principal,
     accionSiguiente: principal?.accion ?? 'Mantener el plan y revisar semanalmente avance, riesgos y capacidad.',
+    // Sin fases, macros, micros ni entregables no hay con qué decir que va bien.
+    sinPlan: !actividades.length && !(proyecto.entregables ?? []).length && !(proyecto.etapas ?? []).length,
     avance, lineaBase, capacidad, cobertura,
     resumen: principal ? principal.detalle : 'Nada relevante que corregir por ahora.',
   };
