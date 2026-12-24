@@ -148,6 +148,9 @@
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button + button) > div:first-child {
     flex: 1 1 auto;
   }
+  /* Si solo trae la ×, va al lado del texto: bajaba sola a otra fila. */
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div:last-child > button:only-child) { flex-wrap: nowrap; }
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div:last-child > button:only-child) > div:first-child { flex: 1 1 0; }
   /* Astryx los pone a 72 px del borde (el ancho del riel, que en el teléfono
      no está) y a 16 px del fondo: tapaban la barra de abajo. Van sobre ella,
      a lo ancho con el mismo margen que el contenido. */

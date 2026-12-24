@@ -15,7 +15,7 @@
 .ins-proyecto + .ins-proyecto { border-top: 1px solid var(--border); }
 .ins .indicadores { padding: 0 var(--space-5) var(--space-4); gap: var(--space-3) var(--space-6); }
 .ins .lin-grupo h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+.ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .ins-acuerdos h5 { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; }
 /* Sin acuerdos todavía, "Por conversar" ya es el título de la columna. */
 @container page-frame (min-width: 1081px) { .ins-tabla[data-sin-acuerdos] .ins-acuerdos h5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

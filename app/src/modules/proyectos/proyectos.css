@@ -1299,6 +1299,10 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
   padding-block: var(--space-1);
 }
 .lista-edicion-insumo .lista-edicion-actions { flex-wrap: wrap; }
+/* Al editar, el nombre va a todo el ancho: entre el estado y el tacho quedaba en
+   una columna donde se leía la mitad. */
+.insumos-rows > li > .lista-edicion-insumo { grid-column: 1 / -1; grid-row: 1; }
+.insumos-rows > li:has(> .lista-edicion-insumo) > :last-child { grid-column: 3; justify-self: end; }
 .insumos-rows > li:has(.lista-edicion-insumo) {
   min-height: calc(var(--row-comfortable) + var(--space-5));
 }
@@ -1638,7 +1642,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregable-create-form {
   grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .82fr);
 }
-.entregable-create-form .insumos-create-copy { grid-column: 1 / -1; }
+/* El nombre va a lo ancho; debajo, la actividad y la fecha. Con los tres en una
+   fila, en el iPad se cortaban el nombre y "Sin actividad". */
+.entregable-create-form :is(.insumos-create-copy, .insumos-create-copy + *) { grid-column: 1 / -1; }
 .entregable-create-form .entregable-link-hint { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .entregable-create-form .insumos-create-actions { grid-column: 1 / -1; }
 .insumos-create-copy {
@@ -1824,12 +1830,6 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .insumos-flow-stage { padding-inline: var(--space-1); }
 }
 
-@container proyecto (min-width: 721px) and (max-width: 1000px) {
-  .entregable-create-form {
-    grid-template-columns: minmax(var(--column-label), .55fr) minmax(0, 1fr) minmax(var(--column-label), .7fr);
-  }
-  .entregable-create-form .insumos-create-copy { grid-column: 1; }
-}
 
 @container proyecto (max-width: 820px) {
   .insumos-workbench { min-height: auto; height: auto; max-height: none; grid-template-rows: auto auto; }
@@ -2444,4 +2444,4 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .acts-inspector-entrega .entrega-recibida { padding: 0; border: 0; background: transparent; }
 .acts-inspector-entrega .entrega-recibida > .subir-archivos-titulo { display: none; }
 .acts-inspector-entrega .subir-archivos-peso { display: none; }
-.acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 calc(var(--h-control) - var(--space-2)); }
+.acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }

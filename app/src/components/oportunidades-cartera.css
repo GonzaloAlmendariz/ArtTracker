@@ -106,7 +106,7 @@
 .radar-node-proyecto { bottom: 21%; left: 12%; border-color: var(--primary-border); color: var(--primary); }
 /* El pie va debajo de la tarjeta: dentro, el anillo exterior lo atravesaba. */
 .oportunidades-radar figcaption { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + var(--space-1)); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; text-align: center; }
-.oportunidad-form-nueva { padding: var(--space-3) var(--space-4) var(--space-4); }
+.oportunidad-form-nueva { padding: var(--space-3) var(--space-4) var(--space-5); }
 
 @media (max-width: 1100px) {
   .oportunidades-toolbar { grid-template-columns: 1fr auto; }

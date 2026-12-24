@@ -137,7 +137,7 @@ export default function GanttInspector({
       )}
 
       {/* A quién se espera, con las mismas palabras que en el Plan (G29). */}
-      {!esEtapa && detalle.espera && <section className="detalle-seccion">
+      {!esEtapa && detalle.espera && <section className="detalle-seccion espera-de-otro">
         <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />{rotuloDeEspera(detalle.espera)}</h3>
         <EsperaDeActividad actividad={detalle} onLlego={readOnly ? null : onLlegoRespuesta} />
       </section>}
