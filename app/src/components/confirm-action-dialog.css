@@ -26,3 +26,5 @@
 .confirm-action-opciones label > span { display: grid; min-width: 0; }
 .confirm-action-opciones b { color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .confirm-action-opciones small { color: var(--text-soft); font-size: var(--text-caption); }
+/* El encabezado ya deja su espacio. */
+.astryx-dialog-cuerpo.confirm-action { padding-top: 0; }

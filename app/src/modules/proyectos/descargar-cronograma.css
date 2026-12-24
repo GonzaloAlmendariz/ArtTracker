@@ -3,7 +3,8 @@
 .descargar-hojas { display: grid; gap: var(--space-3); width: 100%; max-height: max(240px, calc(100dvh - 26rem)); overflow: auto; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface-2); }
 /* La hoja es papel: blanca también en el tema oscuro. */
 .hoja-previa { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 18%); font-family: Helvetica, Arial, "Liberation Sans", sans-serif; }
-.descargar-pie { position: sticky; bottom: 0; background: var(--surface); display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+.descargar-pie button { min-height: var(--h-control-standard); }
+.descargar-pie { align-items: stretch; position: sticky; bottom: 0; background: var(--surface); display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
 /* En el teléfono la hoja se lee deslizando, no achicada. */
 @media (max-width: 600px) {
   .descargar-cronograma, .descargar-pie { padding-inline: var(--space-3); }

@@ -79,9 +79,10 @@ export function conciliarConElExcel(data, projectId, plan, elecciones = {}) {
     const queda = { nombre: app.nombre, inicio: app.inicio, fin: app.fin, responsableId: app.responsableId ?? null };
     for (const { campo, de, igual } of CAMPOS) {
       if (igual(propuesta, app)) continue;
-      // El Excel no dice quién, o esa persona no se reconoció: queda quien estaba.
-      if (campo === 'responsable' && !propuesta.responsableId) continue;
       const aMano = fila.aMano?.includes(campo);
+      // El Excel no dice quién, o esa persona no se reconoció: queda quien estaba,
+      // salvo que se haya elegido dejarla sin asignar.
+      if (campo === 'responsable' && !propuesta.responsableId && !aMano) continue;
       const cambioElExcel = !traia || !igual(trae, traia);
       if (!aMano && !cambioElExcel) { campos.push({ campo, app: de(app), excel: de(propuesta), elegido: 'app' }); continue; }
       const pregunta = !aMano && (!traia || !igual(app, traia)) && !(campo === 'nombre' && misma);
@@ -101,6 +102,8 @@ export function conciliarConElExcel(data, projectId, plan, elecciones = {}) {
     plan: { ...plan, activities: lista(plan?.activities).map((a) => resueltas.get(a.key) ?? a) },
     // Lo que cambió solo en ArtTracker se conserva sin preguntar.
     cambios: cambios.filter((c) => c.nueva || c.misma || c.campos.some((x) => x.pregunta || x.elegido === 'excel')),
-    conservadas: cambios.filter((c) => !c.nueva && c.campos.some((x) => !x.pregunta && x.elegido === 'app')).map((c) => ({ id: c.id, nombre: c.nombre })),
+    conservadas: cambios.filter((c) => !c.nueva && c.campos.some((x) => !x.pregunta && x.elegido === 'app')).map((c) => ({
+      id: c.id, nombre: c.nombre, campos: c.campos.filter((x) => !x.pregunta && x.elegido === 'app').map((x) => x.campo),
+    })),
   };
 }

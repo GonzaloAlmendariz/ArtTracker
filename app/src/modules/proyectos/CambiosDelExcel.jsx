@@ -2,6 +2,7 @@
 // ArtTracker y el Excel dicen cosas distintas se elige, y viene elegido lo de
 // ArtTracker (lib/schedule-import-conciliar.js).
 import { fmtCorto } from '../../lib/domain.js';
+import { IconActual } from '../../lib/icons.js';
 import './cambios-del-excel.css';
 
 const NUEVAS_A_LA_VISTA = 6;
@@ -12,7 +13,7 @@ function Eleccion({ etiqueta, valor, opciones, alElegir }) {
   return (
     <span className="cambios-excel-eleccion" role="radiogroup" aria-label={etiqueta}>
       {opciones.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} className={valor === o.id ? 'btn-cta' : 'btn-ghost'} onClick={() => alElegir(o.id)}>{o.texto}</button>
+        <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} className={valor === o.id ? 'btn-cta' : 'btn-ghost'} onClick={() => alElegir(o.id)}>{valor === o.id && <IconActual aria-hidden="true" />}{o.texto}</button>
       ))}
     </span>
   );
@@ -82,7 +83,7 @@ export default function CambiosDelExcel({ conciliacion, responsables, elecciones
         ))}
         {nuevas.length > NUEVAS_A_LA_VISTA && <li className="cambios-excel-mas">{nuevas.length - NUEVAS_A_LA_VISTA} nuevas más</li>}
       </ul>
-      {conservadas.length > 0 && <p>Se conserva lo cambiado en ArtTracker: {conservadas.slice(0, 6).map((c) => c.nombre).join(', ')}{conservadas.length > 6 ? ` y ${conservadas.length - 6} más` : ''}.</p>}
+      {conservadas.length > 0 && <p>Se conserva lo cambiado en ArtTracker: {conservadas.slice(0, 6).map((c) => `${c.nombre} (${c.campos.join(', ')})`).join(', ')}{conservadas.length > 6 ? ` y ${conservadas.length - 6} más` : ''}.</p>}
     </section>
   );
 }

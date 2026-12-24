@@ -27,7 +27,8 @@ export function crearPorEnviar({
   almacen = (() => { try { return globalThis.localStorage ?? null; } catch { return null; } })(),
   pestana = idDePestana(), ahora = () => new Date().toISOString(),
 } = {}) {
-  const propia = `${PREFIJO}${pestana}`;
+  let deQuien = PREFIJO;
+  const propia = () => `${deQuien}${pestana}`;
   let recogidas = new Map(); // clave de otra pestaña → el texto que se recogió
 
   const leer = (clave) => {
@@ -39,15 +40,17 @@ export function crearPorEnviar({
   };
 
   return {
+    // Quién entró: lo de cada persona va aparte y solo sale con su sesión.
+    usar(quien) { deQuien = quien ? `${PREFIJO}${quien}:` : PREFIJO; recogidas = new Map(); },
     guardar(cambios) {
       if (!cambios.length) { this.limpiar(); return; }
-      try { almacen?.setItem(propia, JSON.stringify({ guardado: ahora(), cambios })); } catch { /* sin espacio: queda en pantalla y se reintenta */ }
+      try { almacen?.setItem(propia(), JSON.stringify({ guardado: ahora(), cambios })); } catch { /* sin espacio: queda en pantalla y se reintenta */ }
     },
     // El servidor confirmó: se borra lo propio y lo que se recogió de otras
     // pestañas, salvo que esa pestaña haya anotado algo más desde entonces.
     limpiar() {
       try {
-        almacen?.removeItem(propia);
+        almacen?.removeItem(propia());
         for (const [clave, texto] of recogidas) if (almacen?.getItem(clave) === texto) almacen.removeItem(clave);
       } catch { /* nada */ }
       recogidas = new Map();
@@ -58,11 +61,14 @@ export function crearPorEnviar({
       if (!almacen || !datos) return datos;
       const claves = [];
       try {
-        for (let i = 0; i < almacen.length; i += 1) if (almacen.key(i)?.startsWith(PREFIJO)) claves.push(almacen.key(i));
+        for (let i = 0; i < almacen.length; i += 1) {
+          const clave = almacen.key(i);
+          if (clave?.startsWith(deQuien) && !clave.slice(deQuien.length).includes(':')) claves.push(clave);
+        }
       } catch { return datos; }
       const pendientes = claves.map((clave) => ({ clave, ...leer(clave) })).filter((x) => x.cambios)
         .sort((a, b) => String(a.guardado).localeCompare(String(b.guardado)));
-      for (const x of pendientes) if (x.clave !== propia) recogidas.set(x.clave, x.texto);
+      for (const x of pendientes) if (x.clave !== propia()) recogidas.set(x.clave, x.texto);
       return pendientes.reduce((actual, x) => aplicarCambios(actual, x.cambios).datos, datos);
     },
   };

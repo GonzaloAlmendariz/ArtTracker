@@ -704,9 +704,11 @@ function Reacciones({ reacciones, estado, onAlternar }) {
 function NoEnviado({ fallo, onReintentar, onBorrar }) {
   return (
     <div className="chat-no-enviado">
-      <span className="chat-no-enviado-estado" role="status"><IconAlerta size={13} aria-hidden="true" />No enviado</span>
-      <button type="button" onClick={onReintentar}>Reintentar</button>
-      <button type="button" onClick={onBorrar}>Borrar</button>
+      <div>
+        <span className="chat-no-enviado-estado" role="status"><IconAlerta size={13} aria-hidden="true" />No enviado</span>
+        <button type="button" onClick={onReintentar}>Reintentar</button>
+        <button type="button" onClick={onBorrar}>Borrar</button>
+      </div>
       {fallo.rechazo && fallo.error && <p>{fallo.error}</p>}
     </div>
   );

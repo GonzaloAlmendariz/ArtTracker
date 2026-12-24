@@ -78,6 +78,13 @@ import { CABECERA_VERSION, versionAlcanza } from '../../../app/src/lib/version-a
 import { VERSION_SERVIDA, versionMinima } from './version.js';
 import { redactarSnapshot } from '../../../app/src/lib/web-snapshot.js';
 
+// Distingue a quien entró sin decir su correo: la app guarda aparte lo que a
+// cada persona le falta enviar (app/src/lib/por-enviar.js).
+const CABECERA_QUIEN = 'x-arttracker-quien';
+async function marcaDe(correo) {
+  const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(correo ?? '').toLowerCase()));
+  return [...new Uint8Array(suma)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 const CABECERAS = {
   'cache-control': 'no-store',
   'x-content-type-options': 'nosniff',
@@ -387,7 +394,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive, ctx } =
         return new Response(null, { status: 304, headers: { ...CABECERAS, etag: leido.etag } });
       }
       return new Response(leido.texto, {
-        headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', etag: leido.etag },
+        headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', etag: leido.etag, [CABECERA_QUIEN]: await marcaDe(usuario.correo) },
       });
     }
     if (metodo === 'PUT') {

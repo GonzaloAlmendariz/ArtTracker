@@ -278,6 +278,7 @@ export function crearBackendNube({
       }
       if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
       etag = respuesta.headers.get('etag');
+      porEnviar.usar(respuesta.headers.get('x-arttracker-quien'));
       confirmado = await respuesta.json();
       confirmar(confirmado);
       return porEnviar.ponerEncima(confirmado);

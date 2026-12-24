@@ -47,6 +47,14 @@ test('la del cliente no lleva responsables, atrasos, micros ni lo interno, y usa
   ]);
 });
 
+test('una micro sin macro sale en la hoja del equipo', () => {
+  const sueltas = { ...datos, macros: [], micros: [{ ...datos.micros[0], macroId: null }] };
+  const p = { ...proyecto, entregables: [] };
+  assert.deepEqual(filasDeHoja(sueltas, p, { hoy: HOY }).map((f) => f.nombre), ['Piloto']);
+  assert.deepEqual(filasDeHoja(sueltas, p, { hoy: HOY, incluirHechas: false }), []);
+  assert.deepEqual(filasDeHoja(sueltas, p, { hoy: HOY, para: 'cliente' }), []);
+});
+
 test('un plan largo sigue en otra hoja, con su encabezado y sin salirse', () => {
   const macros = Array.from({ length: 70 }, (_, i) => ({ id: `x${i}`, proyectoId: 'p1', etapaId: 'e1', nombre: `Actividad ${i} con un nombre bastante largo que necesita dos renglones para leerse completo`, inicio: '2026-01-05', fin: '2027-11-30', estado: 'pendiente' }));
   const hojas = hojasDeCronograma({ ...datos, macros, micros: [] }, { ...proyecto, entregables: [] }, { hoy: HOY });
