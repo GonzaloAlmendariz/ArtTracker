@@ -2,7 +2,9 @@
    misma hoja que las notas (notas/notas.css). El tipo se dice con fondo, icono
    y palabra. */
 .lecciones { container: lecciones / inline-size; padding-bottom: var(--space-6); }
-.lec-etapa { grid-template-columns: calc(var(--space-9) * 2 + var(--space-8) + var(--space-3)) minmax(0, 1fr); }
+/* 10rem: "Preprocesamiento", la etapa más larga, se encimaba con el proyecto.
+   Con las dos clases gana a `.nt-dia`, que se carga después. */
+.nt-dia.lec-etapa { grid-template-columns: 10rem minmax(0, 1fr); }
 .lec { gap: var(--space-2); padding: var(--space-3) var(--space-5) var(--space-5); }
 .lec-proyecto { flex: 1; min-width: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.35; }
 .lec-marca { display: flex; align-items: center; gap: var(--space-3); flex: none; }
@@ -19,7 +21,7 @@
 .lec dt { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 .lec dd { margin: 2px 0 0; font-size: var(--text-body); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
 @container lecciones (max-width: 760px) {
-  .lec-etapa { grid-template-columns: minmax(0, 1fr); }
+  .nt-dia.lec-etapa { grid-template-columns: minmax(0, 1fr); }
   .lec-etapa .nt-fecha { position: static; padding: var(--space-3) var(--space-5) 0; }
 }
 @container lecciones (max-width: 560px) {

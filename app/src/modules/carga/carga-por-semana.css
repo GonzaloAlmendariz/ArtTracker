@@ -18,7 +18,7 @@
 @supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] :is(.cps-proyectos li, .cps-lleno > i) { --cps-tono: oklch(from var(--p-color) .62 c h); } }
 
 .cps-tabla { position: relative; min-height: 0; overflow: auto; overscroll-behavior-x: contain; padding-bottom: var(--space-2); }
-.cps-fila { display: grid; grid-template-columns: var(--cps-quien) repeat(var(--cps-n), minmax(5rem, 1fr)); min-width: calc(var(--cps-quien) + var(--cps-n) * 5rem); }
+.cps-fila { display: grid; grid-template-columns: var(--cps-quien) repeat(var(--cps-n), minmax(4.75rem, 1fr)); min-width: calc(var(--cps-quien) + var(--cps-n) * 4.75rem); }
 .cps-fila + .cps-fila { border-top: 1px solid var(--border); }
 .cps-fijo { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; min-width: 0; padding-inline: var(--space-4) var(--space-2); background: var(--surface); }
 .cps-equipo .cps-fijo { align-items: flex-end; padding-bottom: 1.6rem; font-size: var(--text-body); }

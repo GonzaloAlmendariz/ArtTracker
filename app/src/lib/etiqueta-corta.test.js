@@ -14,7 +14,7 @@ test('las etiquetas largas tienen forma corta y las demás no', () => {
 });
 
 test('cuatro pestañas se deslizan solo si un nombre no cabe en su cuarto', () => {
-  assert.equal(seDesliza(['Prioridades', 'Novedades', 'Por revisar', 'Cierre del día']), false);
+  assert.equal(seDesliza(['Resumen', 'Funciones', 'Plan', 'Insumos y entregables']), false);
   assert.equal(seDesliza(['Bitácora', 'Reporte del día', 'Reuniones', 'Datos de indicadores']), true);
   assert.equal(seDesliza(['Bitácora', 'Reporte del día', 'Reuniones']), false);
   assert.equal(seDesliza(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco']), true);

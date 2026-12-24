@@ -23,7 +23,9 @@
   height: auto;
   min-height: var(--size-element-md, var(--h-control));
 }
-.form-stack { display: grid; gap: var(--space-3); }
+/* minmax(0, 1fr): una opción larga en un selector ensanchaba el formulario y
+   dejaba los campos y los botones fuera de la ventana. */
+.form-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 /* Evento de un día: el día y sus horas en una sola fila, en lugar de Inicio y
    Fin. Ocupa el ancho entero de `.form-inline`; los responsables van debajo. */
 .form-horario {

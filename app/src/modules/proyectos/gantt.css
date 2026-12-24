@@ -2489,6 +2489,8 @@
   .app-shell .gantt-toolbar.gantt-barra .gantt-niveles { flex: 1 1 100%; }
   .app-shell .gantt-toolbar.gantt-barra:not(.con-filtro-proyecto) :is(.gantt-barra-filtros, .gantt-barra-derecha) { display: contents; }
   .app-shell .gantt-toolbar.gantt-barra:not(.con-filtro-proyecto) { column-gap: var(--space-1); }
+  /* "Semanas" quedaba pegado a la pastilla de "Días". */
+  .app-shell .gantt-barra .gantt-escala button { padding-inline: var(--space-2); }
   .app-shell .gantt-construir[aria-pressed="false"],
   .app-shell .gantt-filtros-texto,
   .app-shell .gantt-filtros-disparador > svg:last-child,
