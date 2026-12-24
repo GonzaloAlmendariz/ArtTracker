@@ -122,3 +122,14 @@ test('durante la reunión de estatus siguen las respuestas de esa reunión', () 
     assert.equal(estado.filas.find((f) => f.proyectoId === 'p1').equipo?.respuestas[0]?.estado, 'bien', `a las ${hora}`);
   }
 });
+
+test('primero los proyectos con trabajo esa semana; lo que espera a otro propone "Trabada" (M28)', () => {
+  const d = datos();
+  d.macros[0] = { ...d.macros[0], inicio: '2027-01-11', fin: '2027-01-20' };
+  d.macros[1].espera = { de: 'Cliente', que: 'la base', desde: '2026-12-15' };
+  const { proyectos } = preguntaParaPersona(d, 'r-ana', a('2026-12-17', '16:00'));
+  assert.deepEqual(proyectos.map((p) => [p.id, p.actividades]), [['p2', ['Informe']], ['p1', []]]);
+  assert.equal(proyectos[0].propuesta.estado, 'trabada');
+  assert.match(proyectos[0].propuesta.nota, /^Informe, en espera/);
+  assert.equal(proyectos[1].propuesta, null);
+});

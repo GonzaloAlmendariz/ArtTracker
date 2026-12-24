@@ -24,6 +24,7 @@ import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAut
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
 import { alternarCompromiso, casillasDe } from '../bitacora-format.js';
+import { tareaDelEquipo } from '../que-te-toca.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
@@ -1522,6 +1523,31 @@ const definiciones = [
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID, hecho: { type: 'boolean', default: true } }, ['tipo', 'id', 'pasoId']),
     construir: (a, d, ctx) => CATALOGO['actividad.marcar_paso'].construir(a, d, ctx),
     resumen: (a, d) => CATALOGO['actividad.marcar_paso'].resumen(a, d),
+  },
+  {
+    nombre: 'equipo.en_ello',
+    grupo: 'plan',
+    titulo: 'Empezar una actividad',
+    descripcion: '"Ando en ello": quien tiene a cargo la actividad dice que ya la empezó. Queda en curso, igual que el producto que se entrega con ella.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d, ctx) => {
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién la empezó', 'no_permitida');
+      const { producto = null } = tareaDelEquipo(d, personaId, `${a.tipo}:${a.id}`, ctx.hoy) ?? {};
+      if (pideConfirmarInicio(d, actividad(d, a.tipo, a.id))) falla('Primero coordinación confirma el inicio de este paso', 'conflicto');
+      return mut.marcarEnEllo({ kind: a.tipo, id: a.id, por: personaId, en: ctx.ahora, producto });
+    },
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" queda en curso`,
+  },
+  {
+    nombre: 'equipo.anotar_apoyo',
+    grupo: 'plan',
+    titulo: 'Anotar que se pidió apoyo',
+    descripcion: 'Deja en la actividad quién pidió apoyo y cuándo. El mensaje va por el chat; esto no cambia el plan.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d, ctx) => mut.anotarApoyo({ kind: a.tipo, id: a.id, por: yo(d, ctx) ?? falla('Falta saber quién lo pidió', 'no_permitida'), en: ctx.ahora }),
+    resumen: (a, d) => `Apoyo pedido en "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'equipo.avisar_terminada',

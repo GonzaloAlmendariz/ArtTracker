@@ -174,7 +174,11 @@ export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.
       en: new Date(ahora).toISOString(),
     });
     const fuera = novedadesQueSeRetiran(antes, despues);
-    if (fuera.length) await retirarNovedades(bucketDe(env), PARA_COORDINACION, fuera);
+    // Cada una sale de la bandeja donde está: la de quien la recibió o, sin
+    // `para`, la de coordinación.
+    const porBandeja = new Map();
+    for (const { para = [PARA_COORDINACION], ...n } of fuera) for (const quien of para) porBandeja.set(quien, [...(porBandeja.get(quien) ?? []), n]);
+    for (const [quien, suyas] of porBandeja) await retirarNovedades(bucketDe(env), quien, suyas);
     if (!novedades.length) return 0;
     return await guardarNovedades(bucketDe(env), novedades, { ahora });
   } catch (e) {

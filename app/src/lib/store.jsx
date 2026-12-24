@@ -20,7 +20,8 @@ import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './ca
 import { conservarSecretos, quitarSecretos } from './secretos.js';
 import { crearBackendNube } from './backend-nube.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
-import { fijarAutorSesion } from './mutators.js';
+import { autorDeSesion, fijarAutorSesion } from './mutators.js';
+import { guardarCola, leerCola, puedenEsperar, sumarALaCola, vaciarCola } from './cola-del-equipo.js';
 import { VERSION_APP } from './version-app.js';
 import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
@@ -554,19 +555,52 @@ export function StoreProvider({ children }) {
   // lista corta y adopta la vista que devuelve el servidor.
   // `personaId` solo lo usa la demo ?demo=equipo (sin servidor): ahí la
   // operación se aplica en el navegador con las mismas reglas del servidor.
+  // Lo marcado sin conexión: cuántos cambios esperan y los que no se pudieron
+  // guardar al volver (lib/cola-del-equipo.js).
+  const [porGuardar, setPorGuardar] = useState({ cuantos: 0, rechazados: [] });
+  const enviandoCola = useRef(false);
+  const aplicarAqui = async (actual, pedidos, personaId) => {
+    const { aplicarLote } = await import('./operaciones/index.js');
+    const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
+    return aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
+  };
+  const enviarCola = useCallback(async () => {
+    const personaId = autorDeSesion();
+    const cola = leerCola();
+    if (enviandoCola.current || !personaId || !cola.some((x) => x.personaId === personaId) || !backendRef.current?.equipo) return;
+    enviandoCola.current = true;
+    try {
+      const { rechazados, datos, quedan } = await vaciarCola(cola, personaId, (pedidos) => backendRef.current.equipo.operar(pedidos));
+      // Lo que se marcó mientras se enviaba sigue en la cola.
+      const enviados = new Set(cola.filter((x) => !quedan.includes(x)).map((x) => JSON.stringify(x)));
+      const ahora = leerCola().filter((x) => !enviados.has(JSON.stringify(x)));
+      guardarCola(ahora);
+      if (datos && !ahora.length) setData(migrarDatos(datos));
+      else if (rechazados.length) backendRef.current.refrescar?.().catch(() => {});
+      setPorGuardar((previo) => ({ cuantos: ahora.length, rechazados: rechazados.length ? rechazados : previo.rechazados }));
+    } finally { enviandoCola.current = false; }
+  }, []);
+  useEffect(() => {
+    if (!conServidor) return undefined;
+    setPorGuardar((previo) => ({ ...previo, cuantos: leerCola().length }));
+    const reloj = setInterval(enviarCola, REINTENTO_SERVIDOR_MS);
+    const primero = setTimeout(enviarCola, 3000);
+    window.addEventListener('online', enviarCola);
+    return () => { clearInterval(reloj); clearTimeout(primero); window.removeEventListener('online', enviarCola); };
+  }, [conServidor, enviarCola]);
+
   const accionDelEquipo = useCallback(async (operaciones, { personaId = null } = {}) => {
     const pedidos = [].concat(operaciones);
     if (DEMO_EQUIPO) {
-      const [{ aplicarLote }, { permisoDelEquipo }, { vistaEquipo }] = await Promise.all([
-        import('./operaciones/index.js'), import('./operaciones/equipo.js'), import('./operaciones/consultas.js'),
+      const [{ permisoDelEquipo }, { vistaEquipo }] = await Promise.all([
+        import('./operaciones/equipo.js'), import('./operaciones/consultas.js'),
       ]);
       const actual = demoEquipoCompleto ?? latestData.current;
       for (const pedido of pedidos) {
         const motivo = permisoDelEquipo(actual, personaId, pedido);
         if (motivo) return { ok: false, codigo: 'no_permitida', error: motivo };
       }
-      const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
-      const r = aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
+      const r = await aplicarAqui(actual, pedidos, personaId);
       if (!r.ok) return { ok: false, codigo: r.codigo, error: [].concat(r.errores ?? []).join(' ') || 'No se pudo.' };
       if (demoEquipoCompleto) demoEquipoCompleto = r.datos;
       // Igual que con servidor: la vista se migra antes de mostrarla (sin
@@ -576,10 +610,26 @@ export function StoreProvider({ children }) {
       setData(vista);
       return { ok: true, resultados: r.resultados, datos: vista };
     }
+    // Con algo en la cola, lo nuevo espera detrás: así llega en orden.
+    const quien = autorDeSesion() ?? personaId;
+    const espera = puedenEsperar(pedidos) && Boolean(quien);
+    if (espera && leerCola().some((x) => x.personaId === quien)) await enviarCola();
     const r = await backendRef.current?.equipo?.operar(pedidos);
+    if (espera && r?.codigo === 'red') {
+      const local = await aplicarAqui(latestData.current, pedidos, quien).catch(() => null);
+      if (!local?.ok) return r;
+      const cola = sumarALaCola(leerCola(), pedidos, { personaId: quien, ahora: new Date().toISOString() });
+      if (!guardarCola(cola)) return r;
+      latestData.current = local.datos;
+      setData(local.datos);
+      setPorGuardar((previo) => ({ ...previo, cuantos: cola.length }));
+      return { ok: true, enCola: true, datos: local.datos };
+    }
     if (r?.ok && r.datos) setData(migrarDatos(r.datos));
     return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
   }, []);
+
+  const olvidarRechazados = useCallback(() => setPorGuardar((previo) => ({ ...previo, rechazados: [] })), []);
 
   const vistaDelEquipo = esVistaDelEquipo(data);
 
@@ -634,13 +684,15 @@ export function StoreProvider({ children }) {
       // No en la app de escritorio: su puente al servidor solo lleva texto.
       subirArchivo: conServidor && backendRef.current?.subirArchivo && !window.arttracker ? subirArchivoEstable : (DEMO_EQUIPO ? subirArchivoDemo : null),
       leerRutinas,
+      porGuardar,
+      olvidarRechazados,
       // Correo a quien corrige una entrega devuelta o recibe el visto bueno: solo con servidor.
       correoDeDevolucion: conServidor && backendRef.current?.correoDeDevolucion ? correoDeDevolucion : null,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, correoDeDevolucion]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, porGuardar, olvidarRechazados, correoDeDevolucion]
   );
   return (
     <StoreCtx.Provider value={value}>

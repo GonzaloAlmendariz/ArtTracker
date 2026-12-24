@@ -54,6 +54,9 @@ import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './Coordina
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
 import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
 import Gantt from '../proyectos/Gantt.jsx';
+import MisFechas, { useVistaDeFechas, VISTAS_FECHAS } from './MisFechas.jsx';
+import { useEnTelefono } from '../../lib/use-en-telefono.js';
+import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import CarteraLectura from './CarteraLectura.jsx';
 import './puerto.css';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -203,6 +206,13 @@ export default function Puerto({
     },
   }[seccion];
 
+  // El equipo, en el teléfono, ve sus fechas por días (23 dic).
+  const enTelefono = useEnTelefono();
+  const personaEquipo = usePersonaDelEquipo(data);
+  const [vistaFechas, setVistaFechas] = useVistaDeFechas();
+  const conVistaDeFechas = esLineaTiempo && vistaDelEquipo && enTelefono && Boolean(personaEquipo);
+  const porDias = conVistaDeFechas && vistaFechas === 'dias';
+
   const filtrarProyecto = cambiarParametro ? (id) => cambiarParametro('proyecto', id === 'todos' ? null : id) : null;
 
   return (
@@ -210,7 +220,7 @@ export default function Puerto({
       <PageHeader
         eyebrow={seccion === 'hoy' ? fechaConDia(hoy) : antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
-        modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
+        modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : conVistaDeFechas ? <ViewSwitch label="Vista de Fechas" value={vistaFechas} onChange={setVistaFechas} options={VISTAS_FECHAS} /> : null}
         // Vistas por rol (16 dic, A4): las cifras de la cartera, una sola vez.
         meta={seccion === 'vista-general' && enfoqueGeneral !== 'resumen' ? <Cifras items={[
           stats.activos > 0 && { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
@@ -230,7 +240,8 @@ export default function Puerto({
         {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} sobrecargados={moduloActivo(data.ajustes, 'equipo') ? stats.sobrecargados : 0} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
-        {esLineaTiempo && (
+        {porDias && <MisFechas data={data} personaId={personaEquipo} navegar={navegar} />}
+        {esLineaTiempo && !porDias && (
           <Gantt
             data={data}
             proyecto={null}

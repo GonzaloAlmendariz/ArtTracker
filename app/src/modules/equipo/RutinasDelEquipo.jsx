@@ -65,6 +65,13 @@ function RespuestaProyecto({ proyecto, enviar }) {
   const [editando, setEditando] = useState(!guardada);
   const [estado, setEstado] = useState(guardada?.estado ?? null);
   const [nota, setNota] = useState(guardada?.nota ?? '');
+  // Propuesta por algo en espera: punteada hasta que la persona la toca.
+  const propuesta = !guardada && !estado ? proyecto.propuesta ?? null : null;
+  const elegir = (valor) => {
+    if (propuesta?.estado === valor && !nota) setNota(propuesta.nota);
+    setEstado(valor);
+    setError('');
+  };
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const pideNota = estado === 'trabada';
@@ -82,7 +89,10 @@ function RespuestaProyecto({ proyecto, enviar }) {
 
   return (
     <li className="rutina-proyecto">
-      <ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />
+      <span className="rutina-proyecto-nombre">
+        <ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />
+        {editando && proyecto.actividades?.length > 0 && <small>{enumerar(proyecto.actividades)}</small>}
+      </span>
       {!editando && guardada ? (
         <div className="rutina-respondida">
           {/* Marca y nota juntas a la izquierda; «Cambiar» al borde, no suelto bajo la nota. */}
@@ -99,13 +109,14 @@ function RespuestaProyecto({ proyecto, enviar }) {
           <div className="rutina-opciones" role="group" aria-label={`Respuesta sobre ${proyecto.nombre}`}>
             {RESPUESTAS_SEMANA.map((valor) => (
               <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={estado === valor}
-                onClick={() => { setEstado(valor); setError(''); }}>
+                data-propuesta={propuesta?.estado === valor || undefined} onClick={() => elegir(valor)}>
                 {/* El mismo icono que lleva la respuesta ya enviada (17 dic). */}
                 <IconoRespuesta estado={valor} />
                 {RESPUESTA_SEMANA_LABEL[valor]}
               </button>
             ))}
           </div>
+          {propuesta && <p className="rutina-porque">Propuesta: {propuesta.porque}</p>}
           {/* La línea y «Enviar» en una sola fila, como al responder en el
               chat; Intro envía (17 dic). */}
           {(estado || guardada) && (
@@ -133,9 +144,15 @@ function RespuestaProyecto({ proyecto, enviar }) {
   );
 }
 
+// «A, B y 2 más»: con qué actividades suyas de esta semana tiene que ver.
+const enumerar = (nombres) => (nombres.length <= 2 ? nombres.join(' y ') : `${nombres.slice(0, 2).join(', ')} y ${nombres.length - 2} más`);
+
 export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
   if (!pregunta?.abierta || !pregunta.proyectos?.length) return null;
-  const faltan = pregunta.proyectos.filter((p) => !p.respuesta).length;
+  const conTrabajo = pregunta.proyectos.filter((p) => p.actividades?.length || p.respuesta);
+  const sinTrabajo = pregunta.proyectos.filter((p) => !conTrabajo.includes(p));
+  // Solo hay que responder donde hubo trabajo; el resto queda a la mano.
+  const faltan = conTrabajo.filter((p) => !p.respuesta).length;
   const enviar = async (args) => {
     const r = await accion([{ op: 'equipo.responder_semana', args }], { personaId });
     if (r?.ok) await alResponder?.();
@@ -146,13 +163,17 @@ export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
       <div className="rutina-cabeza">
         <h2 id="rutina-pregunta" className="hoy-grupo-titulo">Pregunta de la semana</h2>
         <p className="rutina-frase">
-          {faltan ? '¿Cómo va tu parte?' : 'Respondiste todo. Puedes cambiar una respuesta hasta la reunión.'}
+          {faltan ? '¿Cómo va tu trabajo en cada proyecto?' : conTrabajo.length ? 'Respondiste todo. Puedes cambiar una respuesta hasta la reunión.' : 'Sin actividades esta semana.'}
           {faltan > 0 && <span> Antes de la reunión de estatus, {textoSalida(pregunta.cierra)}.</span>}
         </p>
       </div>
-      <ul className="rutina-lista">
-        {pregunta.proyectos.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}
-      </ul>
+      {conTrabajo.length > 0 && <ul className="rutina-lista">{conTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>}
+      {sinTrabajo.length > 0 && (
+        <details className="rutina-sin-trabajo">
+          <summary>Sin actividades esta semana <span className="tnum">{sinTrabajo.length} {sinTrabajo.length === 1 ? 'proyecto' : 'proyectos'}</span></summary>
+          <ul className="rutina-lista">{sinTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>
+        </details>
+      )}
     </section>
   );
 }
@@ -187,7 +208,9 @@ function ReporteDialog({ reporte, enviar, onClose }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const proyectos = reporte.proyectos;
-  const nombreProyecto = (id) => proyectos.find((p) => p.id === id) ?? null;
+  // Con el icono del proyecto, como en las demás pantallas.
+  const enLaApp = useStoreOpcional()?.data?.proyectos;
+  const nombreProyecto = (id) => lista(enLaApp).find((p) => p.id === id) ?? proyectos.find((p) => p.id === id) ?? null;
   // Las tareas por proyecto, en el orden de la hoja; lo sin proyecto al final.
   const grupos = useMemo(() => {
     const mapa = new Map();
@@ -200,6 +223,18 @@ function ReporteDialog({ reporte, enviar, onClose }) {
   }, [reporte.tareas]);
 
   const ponerTarea = (clave, cambio) => setForm((f) => ({ ...f, tareas: { ...f.tareas, [clave]: { ...(f.tareas[clave] ?? { nota: '' }), ...cambio } } }));
+  // Lo que la app propone por lo registrado hoy: se ve punteado y cuenta solo
+  // cuando la persona lo toca. Lo que no se confirma no se envía.
+  const propuestaDe = (t) => (form.tareas[t.clave] || !t.propuesta || !opcionesDe(t).includes(t.propuesta.avance) ? null : t.propuesta);
+  const porConfirmar = reporte.tareas.filter((t) => !t.igualA && propuestaDe(t));
+  const elegir = (t, valor) => {
+    const actual = form.tareas[t.clave];
+    const propuesta = propuestaDe(t);
+    ponerTarea(t.clave, {
+      avance: actual?.avance === valor ? null : valor,
+      ...(propuesta?.avance === valor && propuesta.nota ? { nota: propuesta.nota } : {}),
+    });
+  };
   const ponerExtra = (id, cambio) => setForm((f) => ({ ...f, extras: f.extras.map((x) => (x.id === id ? { ...x, ...cambio } : x)) }));
 
   const mandar = async () => {
@@ -224,6 +259,12 @@ function ReporteDialog({ reporte, enviar, onClose }) {
       <AppDialogHeader title={`Tu reporte del ${fmtCorto(reporte.fecha)}`} onClose={onClose} />
       <form className="astryx-dialog-cuerpo form-stack rutina-reporte" onSubmit={(e) => { e.preventDefault(); mandar(); }}>
         {grupos.length === 0 && <p className="rutina-ayuda">Hoy no tienes tareas en la lista. Cuenta lo que hiciste abajo.</p>}
+        {porConfirmar.length > 1 && (
+          <div className="rutina-confirmar">
+            <p>{porConfirmar.length} respuestas propuestas por lo registrado hoy</p>
+            <Button label="Confirmar todas" variant="secondary" size="sm" onClick={() => porConfirmar.forEach((t) => elegir(t, t.propuesta.avance))} />
+          </div>
+        )}
         {grupos.map(([proyectoId, tareas]) => (
           <fieldset key={proyectoId || 'sin'} className="rutina-grupo">
             <legend>{proyectoId ? <ProyectoIdentidad proyecto={nombreProyecto(proyectoId) ?? { nombre: 'Proyecto' }} mostrarCodigo={false} /> : 'Sin proyecto'}</legend>
@@ -231,23 +272,27 @@ function ReporteDialog({ reporte, enviar, onClose }) {
               {tareas.map((t) => {
                 const elegida = form.tareas[t.clave]?.avance ?? null;
                 const nota = NOTA[elegida];
+                const propuesta = propuestaDe(t);
                 return (
                   <li key={t.clave} className="rutina-tarea">
                     <span className="rutina-tarea-titulo">
                       <strong>{t.titulo}</strong>
                       <small>
-                        {[TIPO[t.tipo], t.fase?.nombre, t.plazo].filter(Boolean).join(', ')}
+                        {[TIPO[t.tipo], t.macro?.nombre ?? t.fase?.nombre, t.plazo && `${t.plazo.charAt(0).toLowerCase()}${t.plazo.slice(1)}`].filter(Boolean).join(', ')}
                         {t.anterior && <>, antes: {etiquetaAvance(t, t.anterior.avance)}</>}
                       </small>
                     </span>
                     <div className="rutina-opciones" role="group" aria-label={`Estado de ${t.titulo}`}>
                       {opcionesDe(t).map((valor) => (
                         <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={elegida === valor}
-                          onClick={() => ponerTarea(t.clave, { avance: elegida === valor ? null : valor })}>
+                          data-propuesta={propuesta?.avance === valor || undefined}
+                          aria-label={propuesta?.avance === valor ? `${etiquetaAvance(t, valor)}, propuesta. ${propuesta.porque}` : undefined}
+                          onClick={() => elegir(t, valor)}>
                           {etiquetaAvance(t, valor)}
                         </button>
                       ))}
                     </div>
+                    {propuesta && <p className="rutina-porque">Propuesta: {propuesta.porque}</p>}
                     {nota && (
                       // Un cuadro que crece con lo escrito: en una línea, la nota larga se cortaba al borde.
                       <TextArea label={nota.rotulo} placeholder={nota.ayuda} value={form.tareas[t.clave]?.nota ?? ''} maxLength={1000} rows={1}
@@ -279,7 +324,7 @@ function ReporteDialog({ reporte, enviar, onClose }) {
 
         {error && <p className="rutina-aviso" role="alert">{error}</p>}
         <div className="dialog-actions">
-          <span style={{ flex: 1 }} />
+          <span className="rutina-sin-confirmar">{porConfirmar.length > 0 && `${porConfirmar.length} sin confirmar`}</span>
           <Button label="Cancelar" variant="ghost" onClick={onClose} />
           <Button label={reporte.enviado ? 'Enviar de nuevo' : 'Enviar reporte'} variant="primary" isLoading={ocupado} isDisabled={ocupado} onClick={mandar} />
         </div>

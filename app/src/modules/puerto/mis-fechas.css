@@ -1,0 +1,24 @@
+/* Fechas por días en el teléfono (MisFechas.jsx): el día a la izquierda, lo que
+   empieza o termina a la derecha. */
+.page-frame-body.es-workbench:has(> .mis-fechas) { overflow-y: auto; overflow-x: clip; }
+.mis-fechas { padding: 0; }
+.mis-fechas-dia { display: grid; grid-template-columns: 4rem minmax(0, 1fr); }
+.mis-fechas > * + * { border-top: 1px solid var(--border); }
+.mis-fechas-dia > h2 { margin: 0; padding: var(--space-3) 0 var(--space-3) var(--space-4); font-size: var(--text-caption); font-weight: 500; }
+.mis-fechas-dia time { display: grid; color: var(--text-soft); line-height: 1.25; }
+.mis-fechas-dia time > b { color: var(--text); font-size: var(--text-title); font-weight: 600; }
+.mis-fechas-dia[data-hoy] time > span:first-child { color: var(--primary); font-weight: 600; }
+.mis-fechas-dia[data-atrasado] { grid-template-columns: minmax(0, 1fr); }
+.mis-fechas-dia[data-atrasado] > h2 { padding-bottom: 0; color: var(--warn-fg); font-weight: 600; }
+.mis-fechas-dia[data-atrasado] button { padding-left: var(--space-4); }
+.mis-fechas-dia > ul { margin: 0; padding: var(--space-1) 0; list-style: none; min-width: 0; }
+.mis-fechas-dia button { display: grid; gap: 1px; width: 100%; min-height: 44px; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mis-fechas-dia button:active { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.mis-fechas-dia button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.mis-fechas-dia strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.mis-fechas-dia button > span:not(.proyecto-identidad) { color: var(--text); font-size: var(--text-caption); }
+.mis-fechas-dia .proyecto-identidad { color: var(--text-soft); font-size: var(--text-caption); }
+.mis-fechas-dia .proyecto-identidad strong { font-size: inherit; }
+.mis-fechas-dia button > .mis-fechas-detalle:not(.proyecto-identidad) { color: var(--text-soft); }
+.mis-fechas-nada { padding: var(--space-3) var(--space-4) var(--space-3) var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
+.mis-fechas-sin { margin: 0; padding: var(--space-3) var(--space-4); color: var(--text-soft); font-size: var(--text-caption); }

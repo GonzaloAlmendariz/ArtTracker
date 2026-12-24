@@ -118,3 +118,17 @@ test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () =>
   ] }, a('16:30')).reporte;
   assert.deepEqual(editado.tareas.map((t) => [t.clave, t.avance, t.nota]), [['macro:m1', 'trabada', 'Falta la base'], [acuerdo.clave, 'trabada', 'Falta la base']]);
 });
+
+test('la hoja propone la respuesta solo con algo registrado ese día (M2)', () => {
+  const con = (cambio) => { const d = datos(); Object.assign(d.macros[0], cambio); return reporteParaPersona(d, 'r-uli', a('17:00')).tareas[0]?.propuesta ?? null; };
+  assert.equal(con({}), null, 'sin registro no se dice "sin avance"');
+  assert.deepEqual(con({ enEllo: { por: 'r-uli', en: a('10:20').toISOString() } }), { avance: 'avance', porque: 'Empezaste a las 10:20' });
+  assert.equal(con({ enEllo: { por: 'r-uli', en: a('10:20', '2026-09-28').toISOString() } }), null, 'lo de ayer no cuenta');
+  const paso = (id, en) => ({ id, texto: id, hecho: Boolean(en), ...(en ? { hechoEn: en } : {}) });
+  assert.deepEqual(con({ pasos: [paso('x', a('09:00').toISOString()), paso('y', null)] }), { avance: 'avance', porque: '1 de 2 pasos marcados hoy' });
+  // Todos los pasos marcados no la dan por completada: eso lo dice el aviso.
+  assert.equal(con({ pasos: [paso('x', a('09:00').toISOString())] }).avance, 'avance');
+  assert.deepEqual(con({ avisoListo: { por: 'r-uli', en: a('15:10').toISOString() } }), { avance: 'terminada', porque: 'Avisaste a las 15:10' });
+  const espera = con({ espera: { de: 'Cliente', que: 'confirmar la muestra', desde: HOY } });
+  assert.deepEqual([espera?.avance, espera?.porque], ['trabada', 'En espera de Cliente']);
+});

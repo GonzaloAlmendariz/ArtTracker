@@ -1,0 +1,42 @@
+/* La fila de Mi día, Mis proyectos y Tu parte (FilaMiDia.jsx). La lista mide su
+   propio ancho: en una tarjeta angosta se acomoda como en el teléfono. */
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia, ul.filas-mi-dia { display: block; container: filas-mi-dia / inline-size; list-style: none; margin: 0; padding: 0; }
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia > li, .filas-mi-dia > li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; border-top: 1px solid var(--border); }
+/* Ancho fijo: con «auto», Safari medía el alto del texto antes de reservar el
+   botón y la fila quedaba corta. Las filas sin botón guardan el mismo borde. */
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr) 12.5rem; }
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia > li > .hoy-fila, .filas-mi-dia > li > .hoy-fila { grid-column: 1; }
+.filas-mi-dia > li:not([data-boton]):only-child > .hoy-fila { grid-column: 1 / -1; }
+.fila-mi-dia-boton { justify-self: end; margin-right: var(--space-5); }
+.fila-mi-dia-plazo { display: grid; justify-items: end; gap: 2px; }
+.fila-mi-dia-cambio { color: var(--text); font-size: var(--text-caption); white-space: nowrap; }
+.fila-mi-dia-cambio > s { color: var(--text-soft); }
+.fila-mi-dia-abajo { grid-column: 1 / -1; margin: 0 var(--space-5) var(--space-3); }
+.fila-mi-dia-ayuda { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-small); background: var(--primary-soft); color: var(--text); font-size: var(--text-note); line-height: 1.4; }
+.fila-mi-dia-ayuda > button { flex: none; }
+.fila-mi-dia-ayuda svg { width: var(--icon-compact); height: var(--icon-compact); }
+
+/* Los pasos marcados: un tramo por paso, que se llena al marcarlo (23 dic). */
+.mi-dia-pasos { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.mi-dia-tramos { display: inline-flex; gap: 2px; }
+.mi-dia-tramos > i { width: 14px; height: 4px; border-radius: 2px; background: var(--border-strong, var(--border)); transition: background var(--dur-base) var(--ease-std); }
+.mi-dia-tramos > i[data-hecho] { background: var(--primary); }
+
+@container filas-mi-dia (max-width: 600px) {
+  .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr); }
+  .filas-mi-dia .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
+  .filas-mi-dia .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 2px 0; }
+  .filas-mi-dia .hoy-fila-plazo { grid-column: 2; justify-self: start; justify-items: start; }
+  .filas-mi-dia .fila-mi-dia-plazo:has(> .fila-mi-dia-cambio) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+  /* El botón va junto al estado, abajo a la derecha: al lado del nombre lo partía en tres. */
+  .filas-mi-dia > li[data-boton] { grid-template-rows: 1fr auto; }
+  .filas-mi-dia > li[data-boton] > .hoy-fila { grid-row: 1 / 3; grid-column: 1; }
+  .filas-mi-dia > li[data-boton] .hoy-fila-plazo { max-width: calc(100% - var(--fila-boton, 8rem)); min-height: var(--h-control); align-content: center; }
+  .filas-mi-dia > li[data-boton] .estado-texto { white-space: normal; }
+  .filas-mi-dia > li[data-boton="avisar"] { --fila-boton: 11.25rem; }
+  .filas-mi-dia > li[data-boton="en_ello"] { --fila-boton: 9rem; }
+  .filas-mi-dia > li > .fila-mi-dia-boton { grid-row: 2; grid-column: 1; margin: 0 var(--space-4) var(--space-2) 0; }
+  .filas-mi-dia > li > .fila-mi-dia-abajo { grid-row: 3; margin-inline: var(--space-4); }
+}
+@media (max-width: 767px) { .filas-mi-dia > li[data-boton] .fila-mi-dia-plazo { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .mi-dia-tramos > i { transition: none; } }

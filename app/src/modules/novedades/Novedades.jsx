@@ -20,7 +20,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
   IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadCorreo, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
-  IconActual, IconRecordatorio,
+  IconActual, IconEnCurso, IconRecordatorio,
 } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaTono } from '../../components/Piezas.jsx';
@@ -40,6 +40,7 @@ const ICONO = {
   recordatorio: IconRecordatorio,
   correo: IconNovedadCorreo,
   terminada: IconActual,
+  empezar: IconEnCurso,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };

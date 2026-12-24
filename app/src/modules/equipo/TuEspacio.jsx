@@ -6,10 +6,11 @@ import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import { miDia, personaDelEspacio } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import TareaDelEquipo from '../../components/TareaDelEquipo.jsx';
-import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
+import AvisoPorGuardar from '../../components/AvisoPorGuardar.jsx';
 import ListaMiDia from './ListaMiDia.jsx';
 import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.jsx';
 import { personaDemoRecordada, recordarPersonaDemo, usePersonaSesion } from '../../lib/use-persona-sesion.js';
+import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
@@ -45,6 +46,14 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona,
   // equipo, de la persona de la sesión (en la demo, la elegida).
   const conRutinas = equipo && Boolean(accionDelEquipo) && Boolean(persona);
   const [rutinas, recargarRutinas] = useRutinas(conRutinas ? personaId : null);
+  // Lo ya enviado o respondido baja al final y las tareas suben (23 dic). En pantalla
+  // ancha va al lado y no estorba. La pregunta sube el día de la reunión.
+  const ancha = useConsultaMedios('(min-width: 1200px)');
+  const reporteAlFinal = !ancha && Boolean(rutinas?.reporte?.enviado);
+  const preguntaAlFinal = !ancha && Boolean(rutinas?.pregunta?.proyectos?.length) && (rutinas.pregunta.cierra?.dia > hoy
+    || !rutinas.pregunta.proyectos.some((p) => p.actividades?.length && !p.respuesta));
+  const pregunta = conRutinas && <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />;
+  const reporte = conRutinas && <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />;
 
   const elegir = puedeElegir && (
     <Selector
@@ -71,7 +80,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona,
       {conRutinas && tarea && <TareaDelEquipo key={tarea} clave={tarea} personaId={personaId} navegar={navegar} onCerrar={() => onTarea?.(null)} />}
       <div className="page-frame-body es-workbench">
         <div className="tu-espacio hoy-lectura">
-          {equipo && <PrimeraEntrada />}
+          {equipo && <AvisoPorGuardar />}
           {!persona ? (
             <section className="panel tu-espacio-sin-persona">
               <p className="hoy-vacio">{puedeElegir ? 'Elige de quién es el espacio para ver lo que le toca.' : 'Tu cuenta todavía no está unida a una persona del equipo. Pídeselo a coordinación.'}</p>
@@ -81,11 +90,13 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona,
             <div className="lista-lectura mi-dia">
               {conRutinas && (
                 <div className="mi-dia-lado">
-                  <ReporteDelDia reporte={rutinas?.reporte} accion={accionDelEquipo} personaId={personaId} alEnviar={recargarRutinas} />
-                  <PreguntaSemanal pregunta={rutinas?.pregunta} accion={accionDelEquipo} personaId={personaId} alResponder={recargarRutinas} />
+                  {!reporteAlFinal && reporte}
+                  {!preguntaAlFinal && pregunta}
                 </div>
               )}
-              <ListaMiDia key={personaId} data={data} dia={dia} hoy={hoy} navegar={navegar} entregar={conRutinas} onTarea={conRutinas ? onTarea : null} />
+              <ListaMiDia key={personaId} data={data} dia={dia} hoy={hoy} personaId={conRutinas ? personaId : null} navegar={navegar} onTarea={conRutinas ? onTarea : null} />
+              {reporteAlFinal && reporte}
+              {preguntaAlFinal && pregunta}
             </div>
           )}
         </div>

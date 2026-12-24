@@ -28,6 +28,8 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.pedir_plazo',
   'equipo.retirar_pedido',
   'equipo.marcar_paso',
+  'equipo.en_ello',
+  'equipo.anotar_apoyo',
   'equipo.avisar_terminada',
   'equipo.retirar_aviso',
   'entregable.comentar',
@@ -35,7 +37,7 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.responder_semana',
   'equipo.enviar_reporte',
 ]);
-const SOBRE_SU_ACTIVIDAD = new Set(['equipo.marcar_paso', 'equipo.avisar_terminada', 'equipo.retirar_aviso']);
+const SOBRE_SU_ACTIVIDAD = new Set(['equipo.marcar_paso', 'equipo.en_ello', 'equipo.anotar_apoyo', 'equipo.avisar_terminada', 'equipo.retirar_aviso']);
 const SOBRE_LO_SUYO = new Set(['equipo.enviar_version', 'equipo.retirar_envio', 'equipo.marcar_atendida', 'equipo.pedir_plazo']);
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -67,6 +69,7 @@ export function permisoDelEquipo(datos, personaId, pedido) {
     const tarea = tareaDelEquipo(datos, personaId, `${args.tipo}:${args.id}`);
     if (!tarea) return 'Solo puedes hacerlo en una actividad que tienes a cargo.';
     if (!proyectoOperativo(tarea.proyecto)) return 'Ese proyecto está cerrado.';
+    if (op === 'equipo.en_ello' && !tarea.puedeEmpezar) return 'Esa actividad ya empezó o no depende de ti.';
     if (op === 'equipo.avisar_terminada' && !tarea.puedeAvisar) {
       if (tarea.producto) return `Se entrega con "${tarea.producto.nombre}".`;
       return tarea.hecha ? 'Esa actividad ya está cerrada.' : tarea.avisada ? 'Ya avisaste que la terminaste.' : `${tarea.motivo}.`;
