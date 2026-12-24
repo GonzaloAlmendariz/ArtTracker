@@ -28,7 +28,7 @@ export function avisarConDeshacer({ toast, deshacer, mensaje, nombre = nombreEn(
   let cerrar = null;
   let olvidar = null;
   const volver = () => { olvidar(); deshacer(); cerrar?.(); };
-  olvidar = recordarCambio({ deshacer: volver, nombre });
+  olvidar = recordarCambio({ deshacer: volver, nombre, grupo: alCerrar ? uniqueID : null });
   cerrar = toast({
     body: <CuerpoDeAviso Icon={IconHecha} mensaje={mensaje} />,
     uniqueID,

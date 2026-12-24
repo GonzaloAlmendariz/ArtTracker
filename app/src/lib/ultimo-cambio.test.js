@@ -50,3 +50,13 @@ test('el nombre de lo que cambió sale del aviso', () => {
   assert.equal(nombreEn('"Informe final" pasó a hecha'), 'Informe final');
   assert.equal(nombreEn('Decisión guardada'), null);
 });
+
+test('un segundo visto bueno suelta el correo del primero, que ya no se deshace', () => {
+  vaciar();
+  const hechos = [];
+  recordarCambio({ deshacer: () => hechos.push('otro') }, aqui);
+  recordarCambio({ deshacer: () => hechos.push('primero'), grupo: 'visto-bueno' }, aqui);
+  recordarCambio({ deshacer: () => hechos.push('segundo'), grupo: 'visto-bueno' }, aqui);
+  while (deshacerUltimo(aqui));
+  assert.deepEqual(hechos, ['segundo', 'otro']);
+});

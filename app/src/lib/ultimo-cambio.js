@@ -14,10 +14,11 @@ let pila = [];
 
 // `deshacer`: lo mismo que hace el botón del aviso. `nombre`: qué se cambió.
 // `callado`: no hace falta decir que se deshizo, porque se ve. Devuelve cómo
-// olvidarlo: ya se deshizo, o ya no se puede.
-export function recordarCambio({ deshacer, nombre = null, callado = false }, { ruta = rutaActual(), ahora = Date.now() } = {}) {
-  const cambio = { deshacer, nombre, callado, ruta, en: ahora };
-  pila = [...pila, cambio].slice(-TOPE);
+// olvidarlo: ya se deshizo, o ya no se puede. `grupo`: uno nuevo del mismo grupo
+// ocupa el aviso del anterior y suelta su correo, así que el anterior se olvida.
+export function recordarCambio({ deshacer, nombre = null, callado = false, grupo = null }, { ruta = rutaActual(), ahora = Date.now() } = {}) {
+  const cambio = { deshacer, nombre, callado, grupo, ruta, en: ahora };
+  pila = [...pila.filter((x) => !grupo || x.grupo !== grupo), cambio].slice(-TOPE);
   return () => { pila = pila.filter((x) => x !== cambio); };
 }
 
