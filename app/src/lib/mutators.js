@@ -1090,7 +1090,6 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
     ...(avanceValido(proyecto, avanceDe) ? { avanceDe } : {}),
-    ...(clase ? { clase } : {}),
     ...(typeof tipo === 'string' && tipo ? { tipo } : {}),
   });
   if (!limpio) return d;

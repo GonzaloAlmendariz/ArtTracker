@@ -137,3 +137,19 @@ test('cada quien recibe solo sus pedidos de plazo', () => {
   assert.deepEqual(vistaEquipo(d, { personaId: 'r1' }).pedidosPlazo.map((p) => p.autorId), ['r1']);
   assert.deepEqual(vistaEquipo(d).pedidosPlazo, []);
 });
+
+test('el equipo ve los archivos que fijó coordinación y lo que faltó en cada versión', () => {
+  const d = conGestion();
+  const proyecto = d.proyectos.find((p) => p.entregables?.length);
+  Object.assign(proyecto.entregables[0], {
+    incluye: ['Base', 'Manual de campo'],
+    rondas: [{ n: 1, enviadoEn: '2026-07-01T15:00:00Z', noVa: ['Manual de campo'], adjuntos: [{ id: 'a1', nombre: 'datos.xlsx', tipo: 'xlsx', bytes: 10, pieza: 'Base' }] }],
+  });
+  const e = vistaEquipo(d).proyectos.find((p) => p.id === proyecto.id).entregables[0];
+  assert.deepEqual(e.incluye, ['Base', 'Manual de campo']);
+  assert.deepEqual(e.rondas[0].noVa, ['Manual de campo']);
+  assert.equal(e.rondas[0].adjuntos[0].pieza, 'Base');
+  // Vacía dice que no se pregunta por ninguno: también tiene que llegar.
+  proyecto.entregables[0].incluye = [];
+  assert.deepEqual(vistaEquipo(d).proyectos.find((p) => p.id === proyecto.id).entregables[0].incluye, []);
+});

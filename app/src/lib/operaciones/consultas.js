@@ -281,12 +281,12 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
 // controles, oportunidades, lecciones, la bitácora (notas del dueño), el
 // calendario, el cierre del día, los reportes del equipo, los ajustes (salvo
 // los nombres públicos del espacio) y los secretos.
-export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'mensaje', 'llegoSinHora', 'pauta', 'cambios']);
+export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'mensaje', 'llegoSinHora', 'pauta', 'cambios', 'noVa']);
 // Del archivo de cada versión el equipo ve lo que necesita para su historial
 // y para abrirlo en el visor: id, nombre, fecha de cambio y enlace. Google
 // sigue decidiendo quién puede verlo. La carpeta (mapa de gestión) no sale.
 export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
-export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn']);
+export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn', 'pieza']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'observacionId', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'detalle', 'estado', 'atendidaEn', 'atendidaPor']);
@@ -375,7 +375,10 @@ export function vistaEquipo(d, { personaId = null } = {}) {
         const conversacion = Array.isArray(original?.conversacion) && original.conversacion.length
           ? { ...conRondas, conversacion: original.conversacion.map((m) => elegir(m, CAMPOS_MENSAJE_EQUIPO)) }
           : conRondas;
-        return marcaNoAplica(conversacion, original);
+        // Qué archivos incluye: quien envía ve lo mismo que fijó coordinación. Vacía
+        // también cuenta: sin ella, saldrían del nombre.
+        const conContenido = Array.isArray(original?.incluye) ? { ...conversacion, incluye: original.incluye } : conversacion;
+        return marcaNoAplica(conContenido, original);
       }),
     };
   });
