@@ -241,6 +241,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En Mi día el equipo ve qué está en espera y de quién, solo el nombre (antes se ocultaba). Lo que pide o avisa recibe respuesta en su fila: coordinación puede contestar "Todavía falta" y decir qué, si quiere. El motivo para pedir más plazo es opcional. Son las opciones recomendadas por Claude | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Si la reunión semanal cae en un día sin trabajo, la app propone el siguiente día hábil o saltar esa semana, y no la mueve sola | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | En Por revisar va primero lo que se entrega antes. Con observaciones sin verificar, el botón principal es devolver; el visto bueno sigue a un toque y dice cuántas faltan | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

@@ -19,7 +19,7 @@ const CORRE = '(?:(?:tambien|igual|todas?|todos?|solo)\\s+)*(?:(?:se\\s+)?(?:van
 const COSAS = '(?:\\s+(?:actividades|entregas?|entregables|fechas|tareas|cosas|etapas))?';
 const DEMAS = `(?:tod[oa]s?\\s+)?(?:l[oa]s?\\s+(?:de\\s?mas|otr[oa]s)${COSAS}|el\\s+resto(?:\\s+(?:del?\\s+(?:las?\\s+|los\\s+|el\\s+)?)?(?:plan|cronograma|actividades|entregas|entregables|fechas|tareas))?)|todo(?=\\s+se\\s)|todo\\s+el\\s+(?:plan|cronograma)|tod[oa]s\\s+l[oa]s\\s+(?:actividades|entregas|entregables|fechas|tareas)`;
 const SIGUE = '(?:todo\\s+)?lo\\s+(?:que\\s+(?:le\\s+)?(?:sigue|siga|viene|venia|depende)(?:\\s+(?:despues|detras|luego|de\\s+(?:eso|esto|ella|ello|ellas|ellos|ahi)))?|siguiente|dependiente)|l[oa]s\\s+(?:que\\s+(?:le\\s+|les\\s+)?(?:siguen|vienen|dependen)(?:\\s+(?:despues|detras|de\\s+(?:eso|esto|ella|ello|ellas|ellos|ahi)))?|siguientes|dependientes)|todas\\s+(?:sus|las)\\s+dependencias';
-const MENOS = '\\s*,?\\s*(?:menos|excepto|salvo|a\\s+excepcion\\s+de|con\\s+excepcion\\s+de|sin\\s+contar|quitando|pero\\s+no)\\s+';
+const MENOS = '(?<!\\s)\\s*,?\\s*(?:menos|excepto|salvo|a\\s+excepcion\\s+de|con\\s+excepcion\\s+de|sin\\s+contar|quitando|pero\\s+no)\\s+';
 const Y_LO_QUE_SIGUE = /\b(?:y|ni|o)\s+(?:todo\s+)?(?:lo\s+que\s+(?:le\s+)?(?:sigue|viene|depende)|lo\s+siguiente|l[oa]s\s+(?:que\s+(?:le\s+)?siguen|siguientes))[a-zñ ]*/;
 const DE_VARIAS = new RegExp(`\\b(?:(${DEMAS})|(${SIGUE}))\\s+${CORRE}(${CUANTO})`, 'g');
 const ATRAS = /\b(?:adelant|retroced)[a-z]*|\b(?:antes|menos)\s*$/;
@@ -32,10 +32,10 @@ const diasDe = (cuanto, lector) => lector.durs(cuanto)[0]?.k ?? null;
 const AUN = '(?:(?:aun|todavia|tampoco)\\s+)?';
 const NO_PUEDE = new RegExp(`\\b${AUN}no\\s+(?:(?:se|le|les|nos)\\s+)?(?:puede|pueden|podra|podran|podemos|podremos|puedo|podre)\\s+${AUN}(?:empezar|comenzar|iniciar|arrancar|hacer|avanzar|continuar|seguir|trabajar)(?:l[oa]s?)?(?:\\s+(?:a\\s+)?(?:avanzar|hacer|trabajar|empezar))?(?:\\s+(?:con|en))?\\b`, 'g');
 // Dónde termina lo que no se puede empezar.
-const HASTA_AHI = /\s*,?\s*(?:\by\s+)?\b(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|de\s+(?:modo|manera)\s+que|entonces|porque|ya\s+que|pues|debido\s+a|hasta|mientras|sin(?!\s+(?:tablas|codificar)\b)|por\s+falta\s+de|a\s+la\s+espera|en\s+espera|esperando|(?:estamos|quedamos|seguimos|sigue|queda|esta)\b|pero)\b/;
-const LUEGO = /\s*,?\s*(?:\by\s+)?\b(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|de\s+(?:modo|manera)\s+que|entonces)\s+/g;
+const HASTA_AHI = /(?<!\s)\s*,?\s*(?:\by\s+)?\b(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|de\s+(?:modo|manera)\s+que|entonces|porque|ya\s+que|pues|debido\s+a|hasta|mientras|sin(?!\s+(?:tablas|codificar)\b)|por\s+falta\s+de|a\s+la\s+espera|en\s+espera|esperando|(?:estamos|quedamos|seguimos|sigue|queda|esta)\b|pero)\b/;
+const LUEGO = /(?<!\s)\s*,?\s*(?:\by\s+)?\b(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|de\s+(?:modo|manera)\s+que|entonces)\s+/g;
 const PORQUE = /^\s*,?\s*(?:porque|ya\s+que|pues|debido\s+a(?:\s+que)?|hasta(?:\s+que)?|mientras|sin(?:\s+que)?|por\s+falta\s+de|(?:(?:estamos|quedamos|seguimos)\s+)?(?:a\s+la\s+espera\s+de|en\s+espera\s+de|esperando))\s+(?:que\s+)?/;
-const A_LA_ESPERA = /\s*,?\s*(?:(?:\by\s+)?(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|entonces)\s+|\by\s+)?(?:(?:estamos|quedamos|seguimos|toca|hay\s+que)\s+)?(?:a\s+la\s+espera|en\s+espera|esperar|esperando)(?:\s+(?:de\s+(?:forma|manera)\s+indefinida|indefinidamente|sin\s+fecha|por\s+ahora|de\s+(?:eso|ello|esto)))*(?=\s*(?:[,.;]|$))/;
+const A_LA_ESPERA = /(?<!\s)\s*,?\s*(?:(?:\by\s+)?(?:por\s+(?:lo\s+(?:que|cual|tanto)|eso)|asi\s+que|entonces)\s+|\by\s+)?(?:(?:estamos|quedamos|seguimos|toca|hay\s+que)\s+)?(?:a\s+la\s+espera|en\s+espera|esperar|esperando)(?:\s+(?:de\s+(?:forma|manera)\s+indefinida|indefinidamente|sin\s+fecha|por\s+ahora|de\s+(?:eso|ello|esto)))*(?=\s*(?:[,.;]|$))/;
 const CAMPO = /\b(?:el\s+)?(?:trabajo\s+de\s+campo|campo|recojo(?:\s+de\s+(?:datos|informacion))?|(?:las\s+)?encuestas)\b/;
 const ACABA = /^(?:termin|acab|cerr|cierr|complet|conclu|finaliz|culmin)/;
 const SE_ALARGA = /^(?:alarg|extiend|extend|atras|retras|demor|sigu?e|continu|falt|prolong|ampli)/;
