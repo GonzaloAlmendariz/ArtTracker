@@ -278,6 +278,8 @@ export default function EntregablesLane({
   };
   // Inspector (dic 2026): seleccionar muestra el detalle a la derecha, sin
   // desplegar la fila. Cambiar de estado y revisar se hace desde aquí.
+  // En la línea de cinco pasos solo cabe la forma corta.
+  const rotuloPaso = (paso) => (paso === 'aprobado' ? 'Visto bueno' : ESTADO_ENTREGABLE[paso].label);
   const seleccionado = proyecto.entregables.find((item) => item.id === seleccionadoId) ?? null;
   const hoyCierre = revision?.hoy ?? hoyISO();
   const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
@@ -321,7 +323,7 @@ export default function EntregablesLane({
           {nuevaFecha && (
             <p className="entregables-inspector-datos tnum" data-vencido={temporal.vencido || undefined}>
               <span>Nueva fecha: {fmtSegunAnio(nuevaFecha, fechaReferencia)}</span>
-              {temporal.texto && <span>{temporal.texto}</span>}
+              {temporal.texto && <span>{temporal.texto.charAt(0).toLowerCase() + temporal.texto.slice(1)}</span>}
             </p>
           )}
           <p className="entregables-inspector-quien">
@@ -347,7 +349,7 @@ export default function EntregablesLane({
                 {soloLectura || delEquipo ? (
                   <span className="entregable-paso" data-tono={paso} data-actual={esActual || undefined}
                     data-recorrido={indice < indiceActual || undefined} aria-current={esActual ? 'step' : undefined}>
-                    {ESTADO_ENTREGABLE[paso].label}
+                    {rotuloPaso(paso)}
                   </span>
                 ) : (
                 <button
@@ -363,7 +365,7 @@ export default function EntregablesLane({
                     : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}, requiere confirmación`}
                   onClick={() => onSolicitarCambioEstado(entregable, paso)}
                 >
-                  {ESTADO_ENTREGABLE[paso].label}
+                  {rotuloPaso(paso)}
                 </button>
                 )}
               </li>
@@ -841,7 +843,7 @@ export default function EntregablesLane({
                                   <span className="entregable-cuando">
                                     {fechaDeEntrega(entregable)
                                       ? <time className="tnum" dateTime={entregable.fecha}>{fmtSegunAnio(entregable.fecha, fechaReferencia)}</time>
-                                      : <span>Por definir</span>}
+                                      : <span className="entregable-por-definir">Por definir</span>}
                                     {claseDe(entregable) === 'cliente' && <small className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</small>}
                                     {/* Con cronograma oficial, lo interno se dice. */}
                                     {marcarInternos && !esOficial(entregable) && <small className="entregable-clase" data-clase="interna">Interno</small>}

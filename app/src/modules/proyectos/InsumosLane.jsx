@@ -63,6 +63,9 @@ export default function InsumosLane({
   const formularioCreacionRef = useFormularioVisible(creandoInsumo);
   const formularioEdicionRef = useFormularioVisible(Boolean(edicionInsumo));
 
+  // Quien solo lee no necesita una sección vacía.
+  if (soloLectura && !proyecto.insumos.length) return null;
+
   return (
     <section className="insumos-lane insumos-lane--inputs" aria-labelledby="insumos-title">
       <header className="insumos-lane-header">

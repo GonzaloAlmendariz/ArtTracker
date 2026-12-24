@@ -1271,6 +1271,8 @@
   align-items: end;
   padding-block: var(--space-1);
 }
+/* El nombre, entero: en un tercio de la fila se cortaba al editarlo. */
+.lista-edicion-entregable > :first-child,
 .lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }
 .lista-edicion-entregable .campo-motivo { grid-column: 1 / -1; }
 .lista-edicion-fecha,
@@ -1508,7 +1510,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   font-weight: 500;
   line-height: 1.3;
   text-align: center;
-  white-space: nowrap;
 }
 button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregable-paso::before {
@@ -2186,11 +2187,22 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--h-cta) * 2 + var(--space-2)); min-height: var(--h-control); }
 .entregables-inspector-acciones { position: absolute; inset-block-start: calc(var(--space-1) * -1); inset-inline-end: calc(var(--space-2) * -1); display: flex; }
 
+/* Lo próximo por revisar, al pie: para ir con un toque sin que el detalle salte solo. */
+.entregables-inspector-sigue {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  min-width: 0; min-height: var(--toque-minimo); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text); font: inherit; text-align: start; cursor: pointer;
+}
+.entregables-inspector-sigue > span { display: grid; min-width: 0; font-size: var(--text-note); overflow-wrap: anywhere; }
+.entregables-inspector-sigue small { color: var(--text-soft); font-size: var(--text-caption); }
+.entregables-inspector-sigue svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); }
+@media (hover: hover) and (pointer: fine) { .entregables-inspector-sigue:hover { background: var(--primary-soft); } }
+
 /* 22 dic: la fila en dos renglones. A la izquierda el nombre y de dónde sale;
    a la derecha la fecha con su marca y, debajo, en qué va. */
 .entregable-cuando { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); }
 .entregable-deadline > span { gap: 2px; }
-.entregable-deadline time { color: var(--text); font-size: var(--text-note); }
+.entregable-deadline :is(time, .entregable-por-definir) { color: var(--text); font-size: var(--text-note); }
 .entregable-responsables { margin-inline-start: auto; }
 /* La elegida se llena con el color del proyecto, de izquierda a derecha. */
 .entregables-rows > li.fila-tinte::before { --fila-tinte-borde: var(--space-1); }
@@ -2210,6 +2222,15 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 }
 @media (hover: hover) and (pointer: fine) {
   .entregables-rows > li:not(:hover, :focus-within) .lista-editar { opacity: 0; }
+}
+@container proyecto (width > 720px) {
+  /* El lápiz y la papelera ocupan el sitio de este texto. */
+  .entregables-rows > li:is(:hover, :focus-within) .entregable-sin-responsable { visibility: hidden; }
+}
+@media (pointer: coarse) {
+  .entregables-inspector-acciones > * { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
+  .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--toque-minimo) * 2); min-height: var(--toque-minimo); }
+  .insumo-llegada-editar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
 }
 /* Cabecera: título, «Nuevo entregable» y «Más» en una fila; el resumen debajo. */
 .insumos-lane-header:has(> .con-menu) {
