@@ -29,6 +29,12 @@ function inicioParaTerminar(fin, dias = 1) {
   return inicio;
 }
 
+// La revisión va el día hábil después del plazo, salvo que eso la pase del envío.
+function diaDeRevision(plazo, envio, feriados) {
+  const siguiente = moverDiasHabiles(plazo, 1, feriados);
+  return envio && siguiente > rangoMicro(envio).inicio ? plazo : siguiente;
+}
+
 // Las dos actividades que nacen al devolver, con sus fechas; null si el plan
 // del producto no tiene un paso de revisión. La revisión siguiente va el día
 // hábil después del plazo, salvo que eso la pase del envío: entonces, el mismo
@@ -42,8 +48,6 @@ export function vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia = hoyI
   const n = Math.max(1, (entregable.rondas ?? []).length);
   const propia = pasos.find((mi) => mi.id === entregable.microId);
   const antesDelEnvio = pasos.indexOf(propia) > pasos.indexOf(revision);
-  const tope = antesDelEnvio && plazo < rangoMicro(propia).inicio ? rangoMicro(propia).inicio : plazo;
-  const siguienteHabil = moverDiasHabiles(plazo, 1, feriadosSet(data));
   return {
     revision,
     pasos,
@@ -54,7 +58,7 @@ export function vueltaEnElPlan(data, proyectoId, entregableId, plazo, dia = hoyI
     },
     siguiente: {
       nombre: nombreRevision(revision, n + 1), responsableIds: responsablesDeActividad(revision),
-      fecha: !antesDelEnvio || siguienteHabil <= tope ? siguienteHabil : plazo, dias: 1,
+      fecha: diaDeRevision(plazo, antesDelEnvio ? propia : null, feriadosSet(data)), dias: 1,
     },
   };
 }
@@ -149,6 +153,28 @@ export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = h
   const movidas = intermediasMovidas(vuelta, alargue).map((mi) => textoDeAlargue({ ...mi, kind: 'micro' }));
   return [nuevas, ...movidas, textoDeAlargue(alargue), pasada].filter(Boolean).join('. ');
 }
+
+// Más plazo para corregir: cambia el plazo de la versión devuelta y, si está en
+// el plan, su subsanación y la revisión que sigue. La entrega no se mueve.
+export const moverCorreccion = ({ proyectoId, entregableId, fecha, motivo = '' }) => (d) => {
+  const entregable = d.proyectos.find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId);
+  const rondas = entregable?.rondas ?? [];
+  if (rondas.at(-1)?.resultado !== 'comentarios') return d;
+  const nota = { motivo: motivo || `Más plazo para la corrección: ${fmtCorto(fecha)}` };
+  const x = mut.updSub(proyectoId, 'entregables', entregableId, {
+    rondas: rondas.map((r, i) => (i === rondas.length - 1 ? { ...r, plazoCorreccion: fecha } : r)),
+  })(d);
+  const enPlan = (tipo, ronda) => d.micros.find((mi) => mi.vuelta?.entregableId === entregableId && mi.vuelta.tipo === tipo && mi.vuelta.ronda === ronda && mi.estado !== 'hecha');
+  const corrige = enPlan('subsanacion', rondas.length);
+  const revisa = enPlan('revision', rondas.length + 1);
+  const conCorreccion = corrige
+    ? mut.updMicro(corrige.id, fechasHasta(corrige.fecha < fecha ? corrige.fecha : fecha, fecha, MAX_DIAS_MICRO), nota)(x) : x;
+  if (!revisa) return conCorreccion;
+  const pasos = pasosDelProducto(d, proyectoId, entregable);
+  const envio = pasos.find((mi) => mi.id === entregable.microId);
+  const antesDelEnvio = pasos.indexOf(envio) > pasos.findIndex((mi) => mi.id === revisa.id);
+  return mut.updMicro(revisa.id, { fecha: diaDeRevision(fecha, antesDelEnvio ? envio : null, feriadosSet(d)) }, nota)(conCorreccion);
+};
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', mensaje = '', observaciones = null, plazo = null, fecha }) => (d) => {
   const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, mensaje, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);

@@ -149,3 +149,9 @@
 .rutina-sin-trabajo[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
 @media (max-width: 767px) { .rutina-sin-trabajo > summary { padding-inline: var(--space-4); } }
 @media (prefers-reduced-motion: reduce) { .rutina-sin-trabajo > summary::after { transition: none; } }
+.rutina-guardado { align-self: center; }
+/* En el teléfono, el aviso va en su propia fila y los botones entran enteros. */
+@media (max-width: 767px) {
+  .rutina-reporte .dialog-actions { flex-wrap: wrap; }
+  .rutina-reporte .dialog-actions > .rutina-guardado { flex-basis: 100%; }
+}

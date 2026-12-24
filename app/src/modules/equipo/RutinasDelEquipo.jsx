@@ -7,7 +7,7 @@
 //
 // Lectura y edición separadas: cada tarjeta dice en una línea dónde está la
 // rutina; responder o llenar el reporte es un botón explícito.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -19,8 +19,9 @@ import { useStoreOpcional } from '../../lib/store.jsx';
 import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida } from '../../lib/pregunta-semanal.js';
 import { etiquetaAvance, horaDeEnvio } from '../../lib/reporte-equipo.js';
 import { horaCorta } from '../../lib/jornada.js';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { fmtCorto } from '../../lib/domain.js';
-import { IconAgregar, IconAlerta, IconAyuda, IconHecha } from '../../lib/icons.js';
+import { IconAgregar, IconAlerta, IconAyuda, IconEditar, IconHecha } from '../../lib/icons.js';
 import './rutinas.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -203,8 +204,24 @@ function estadoInicial(reporte) {
   };
 }
 
-function ReporteDialog({ reporte, enviar, onClose }) {
-  const [form, setForm] = useState(() => estadoInicial(reporte));
+// Lo escrito queda en el equipo hasta enviarlo, cada día y cada persona aparte.
+const claveReporte = (personaId, fecha) => `arttracker:borrador-reporte-equipo:${personaId}:${fecha}`;
+
+// Una opción tocada y vuelta a tocar no es un cambio.
+const loEscrito = (form) => JSON.stringify([
+  Object.entries(form.tareas).filter(([, t]) => t.avance).map(([clave, t]) => [clave, t.avance, t.nota ?? '']).sort(),
+  form.extras.filter((x) => x.nota.trim()).map((x) => [x.proyectoId, x.nota]), form.general,
+]);
+
+function ReporteDialog({ reporte, enviar, clave, onClose }) {
+  const inicial = useMemo(() => estadoInicial(reporte), [reporte]);
+  const [form, setForm] = useState(() => leerBorrador(clave)?.form ?? inicial);
+  const cambiado = loEscrito(form) !== loEscrito(inicial);
+  const enviadoYa = useRef(false);
+  useEffect(() => {
+    if (enviadoYa.current) return;
+    if (cambiado) guardarBorrador(clave, { form }); else borrarBorrador(clave);
+  }, [clave, form, cambiado]);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const proyectos = reporte.proyectos;
@@ -251,11 +268,13 @@ function ReporteDialog({ reporte, enviar, onClose }) {
     const r = await enviar({ tareas, extras, general: form.general.trim() });
     setOcupado(false);
     if (!r?.ok) { setError(r?.error || 'No se pudo enviar. Vuelve a intentarlo.'); return; }
+    enviadoYa.current = true;
+    borrarBorrador(clave);
     onClose();
   };
 
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)" maxHeight="calc(100vh - var(--space-8))">
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" conserva width="var(--dialog-width-form)" maxHeight="calc(100vh - var(--space-8))">
       <AppDialogHeader title={`Tu reporte del ${fmtCorto(reporte.fecha)}`} onClose={onClose} />
       <form className="astryx-dialog-cuerpo form-stack rutina-reporte" onSubmit={(e) => { e.preventDefault(); mandar(); }}>
         {grupos.length === 0 && <p className="rutina-ayuda">Hoy no tienes tareas en la lista. Cuenta lo que hiciste abajo.</p>}
@@ -324,8 +343,10 @@ function ReporteDialog({ reporte, enviar, onClose }) {
 
         {error && <p className="rutina-aviso" role="alert">{error}</p>}
         <div className="dialog-actions">
+          {cambiado && !ocupado && <span className="rutina-frase rutina-guardado">Borrador guardado</span>}
           <span className="rutina-sin-confirmar">{porConfirmar.length > 0 && `${porConfirmar.length} sin confirmar`}</span>
-          <Button label="Cancelar" variant="ghost" onClick={onClose} />
+          {cambiado && <Button label="Descartar" variant="ghost" isDisabled={ocupado} onClick={() => { setForm(inicial); setError(''); }} />}
+          <Button label="Cerrar" variant="ghost" onClick={onClose} />
           <Button label={reporte.enviado ? 'Enviar de nuevo' : 'Enviar reporte'} variant="primary" isLoading={ocupado} isDisabled={ocupado} onClick={mandar} />
         </div>
       </form>
@@ -343,6 +364,8 @@ export function ReporteDelDia({ reporte, accion, personaId, alEnviar }) {
     return r;
   };
   const enviado = reporte.enviado;
+  const clave = claveReporte(personaId, reporte.fecha);
+  const aMedias = !abierto && Boolean(leerBorrador(clave));
   return (
     <section className="panel hoy-principal rutina" aria-labelledby="rutina-reporte">
       <div className="rutina-cabeza rutina-cabeza-fila">
@@ -351,16 +374,17 @@ export function ReporteDelDia({ reporte, accion, personaId, alEnviar }) {
           <p className="rutina-frase">
             {enviado
               ? <><span className="rutina-marca" data-estado="bien"><IconHecha aria-hidden="true" />Enviado a las {horaDeEnvio(enviado.enviadoEn)}</span></>
+              : aMedias ? <><span className="rutina-marca" data-estado="dudas"><IconEditar aria-hidden="true" />Sin enviar</span><span> Envíalo antes de las {horaCorta(reporte.horaLimite)}.</span></>
               : `${tareas ? `${tareas} ${tareas === 1 ? 'tarea' : 'tareas'} en tu lista. ` : ''}Envíalo antes de las ${horaCorta(reporte.horaLimite)}.`}
           </p>
         </span>
         {/* Mismo cuerpo que «Escribir el reporte del día» en Hoy (17 dic): el
             secundario de Astryx salía como píldora gris rellena. */}
         <button type="button" className={enviado ? 'btn-ghost' : 'btn-cta'} onClick={() => setAbierto(true)}>
-          {enviado ? 'Editar reporte' : 'Llenar reporte'}
+          {aMedias ? 'Seguir con el reporte' : enviado ? 'Editar reporte' : 'Llenar reporte'}
         </button>
       </div>
-      {abierto && <ReporteDialog reporte={reporte} enviar={enviar} onClose={() => setAbierto(false)} />}
+      {abierto && <ReporteDialog key={clave} reporte={reporte} clave={clave} enviar={enviar} onClose={() => setAbierto(false)} />}
     </section>
   );
 }

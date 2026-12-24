@@ -15,7 +15,7 @@ import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
 import { diaEnZona } from './operaciones/reloj.js';
 import { actividadEnCurso } from './en-curso.js';
 import { esperaActiva } from './esperas.js';
-import { pedidoALaVista } from './pedidos-de-plazo.js';
+import { fechaQueVence, pedidoALaVista } from './pedidos-de-plazo.js';
 import { pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { progresoPasos } from './pasos.js';
 import { cambioVigente, quienEspera } from './cadena-del-equipo.js';
@@ -482,7 +482,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     grupos[grupo].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: aviso?.dias === 0 ? aviso.corto : x.estado.texto, tono: x.estado.tono,
-      entregar: grupo !== 'despues', rutaEntregar: x.ruta, pedido: x.pedido, fechaActual: x.fecha, urgente: Boolean(aviso && aviso.dias <= 0),
+      entregar: grupo !== 'despues', rutaEntregar: x.ruta, pedido: x.pedido, fechaActual: x.entregable ? fechaQueVence(x.entregable) : x.fecha, urgente: Boolean(aviso && aviso.dias <= 0),
     });
   }
   // Una actividad que se llama igual que un producto del mismo proyecto (la

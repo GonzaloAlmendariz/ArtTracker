@@ -14,12 +14,12 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
 import { MAX_ADJUNTOS, normalizarAdjuntos } from '../adjuntos.js';
-import { devolverYAlargar } from '../ronda-con-plazo.js';
+import { devolverYAlargar, moverCorreccion } from '../ronda-con-plazo.js';
 import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
-import { operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
+import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
@@ -110,7 +110,7 @@ const yo = (d, ctx) => {
 const piezaDelPlazo = (d, a) => {
   if (a.entregableId) {
     const e = entregable(d, a.proyectoId, a.entregableId);
-    return { tipo: 'entregable', id: e.id, entregable: e, proyectoId: a.proyectoId, nombre: e.nombre, antes: e.fecha ?? null };
+    return { tipo: 'entregable', id: e.id, entregable: e, proyectoId: a.proyectoId, nombre: e.nombre, antes: fechaQueVence(e), correccion: enCorreccion(e) };
   }
   if (!a.tipo || !a.id) falla('Falta decir de qué producto o actividad', 'invalida');
   const act = actividad(d, a.tipo, a.id);
@@ -803,6 +803,23 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
+    nombre: 'entregable.mover_correccion',
+    grupo: 'entregables',
+    titulo: 'Mover el plazo de una corrección',
+    descripcion: 'Cambia hasta cuándo se corrige un producto devuelto con observaciones. La fecha de entrega no cambia.',
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID, fecha: DIA, motivo: MOTIVO,
+      ronda: { type: 'integer', minimum: 1, description: 'Número de la versión devuelta (opcional). Si ya hay otra, el cambio se rechaza.' },
+    }, ['proyectoId', 'entregableId', 'fecha']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!enCorreccion(e) || (a.ronda && a.ronda !== e.rondas.length)) falla('Esa corrección ya terminó', 'conflicto');
+      if (fechaQueVence(e) === a.fecha) falla('La corrección ya tiene esa fecha', 'conflicto');
+      return moverCorreccion({ proyectoId: a.proyectoId, entregableId: e.id, fecha: a.fecha, motivo: a.motivo?.trim() ?? '' });
+    },
+    resumen: (a, d) => `Corrección de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
+  },
+  {
     nombre: 'entregable.recibir',
     grupo: 'entregables',
     titulo: 'Recibir para revisión',
@@ -1297,11 +1314,11 @@ const definiciones = [
     nombre: 'actividad.eliminar',
     grupo: 'plan',
     titulo: 'Eliminar una actividad',
-    descripcion: 'Elimina una macro (con sus micros) o una micro. Solo desde la interfaz.',
+    descripcion: 'Elimina una macro o una micro. Con "conMicros", las micros de la macro se van con ella; sin él, quedan sin macro. Solo desde la interfaz.',
     publica: false,
     destructiva: true,
-    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
-    construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id) : mut.delMicro(a.id); },
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, conMicros: { type: 'boolean' } }, ['tipo', 'id']),
+    construir: (a, d) => { actividad(d, a.tipo, a.id); return a.tipo === 'macro' ? mut.delMacro(a.id, { conMicros: a.conMicros === true }) : mut.delMicro(a.id); },
     resumen: (a, d) => `Eliminar "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   // Única baja que un agente puede pedir: una macro sin avance, confirmada con
@@ -1518,10 +1535,10 @@ const definiciones = [
       const motivo = a.motivo?.trim() ?? '';
       return agregarPropuesta({
         id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
-        resumen: `${quien} pide mover "${pieza.nombre}" al ${a.fecha}${motivo ? `: ${motivo}` : ''}`,
+        resumen: `${quien} pide mover ${pieza.correccion ? 'la corrección de ' : ''}"${pieza.nombre}" al ${a.fecha}${motivo ? `: ${motivo}` : ''}`,
         proyectoId: pieza.proyectoId,
         operaciones: [operacionDelPedido({ ...pieza, fecha: a.fecha, motivo: motivo || `Más plazo para ${quien}`.slice(0, 200) })],
-        plazo: { tipo: pieza.tipo, id: pieza.id, proyectoId: pieza.proyectoId, fecha: a.fecha, antes: pieza.antes },
+        plazo: { tipo: pieza.tipo, id: pieza.id, proyectoId: pieza.proyectoId, fecha: a.fecha, antes: pieza.antes, ...(pieza.correccion ? { correccion: true } : {}) },
         evidencia: {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
         ...(autorId ? { autorId } : {}),
       });
