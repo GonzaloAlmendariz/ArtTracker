@@ -12,7 +12,7 @@ import './lineas-de-proyecto.css';
 const dia = (iso) => conDia(deIso(iso));
 
 const ICONO_DE_AVANCE = { terminada: IconHecha, trabada: IconEstadoEspera, reprogramada: IconSecCalendario };
-const TONO_DE_AVANCE = { terminada: 'listo', trabada: 'aviso' };
+const TONO_DE_AVANCE = { terminada: 'listo', trabada: 'aviso', reprogramada: 'aviso' };
 // Los cambios del plan que son un estado y no una fecha o una persona.
 const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
 
@@ -29,7 +29,7 @@ function rotulo(c) {
       tono: 'listo', estado: c.hecho ? 'Terminado' : null, detalle: !c.hecho && c.fecha ? [`Para el ${dia(c.fecha)}`] : null,
     };
     // Lo que avisó cada persona de sus tareas.
-    case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato };
+    case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato, detalle: c.a ? [`Pasa al ${dia(c.a)}`] : null };
     case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
     case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre };
     default: {
@@ -64,7 +64,7 @@ export function LineaDeCambio({ c, porId, accion = null }) {
   const detalle = [...(r.detalle ?? []), c.motivo].filter(Boolean);
   return (
     <li ref={fila} className={accion ? 'lin es-tocable' : 'lin'} data-que={c.que} data-hecho={c.hecho || undefined} data-tono={(r.estado && r.tono) || undefined}
-      data-escrita={accion?.escrita || undefined} data-tab={conTab || undefined}>
+      data-de={c.quienes?.join(' ') || undefined} data-escrita={accion?.escrita || undefined} data-tab={conTab || undefined}>
       <Icono aria-hidden="true" />
       <span className="lin-que">
         <span className="lin-nombre">{r.que}</span>{r.que && r.dato ? ' ' : ''}{r.dato && <span className="lin-dato">{r.dato}</span>}
@@ -89,7 +89,7 @@ function Agregar({ accion: { escrita, conTab, alTocar }, que }) {
 // `conHoy`: falso al mirar otro día, donde "Hoy" se confundiría con ese día.
 export function LineaConFecha({ e, porId, conHoy = true, children = null }) {
   return (
-    <li className="lin lin--fecha">
+    <li className="lin lin--fecha" data-de={e.quienes?.join(' ') || undefined}>
       <span className="lin-cuando tnum">
         {conHoy && e.fecha === hoyISO() ? 'Hoy' : dia(e.fecha)}
         {Boolean(e.corrida) && <em data-cambio={e.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(e.corrida)}</em>}

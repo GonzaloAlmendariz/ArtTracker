@@ -10,7 +10,7 @@ import { lineasDeHistorial } from './historial-actividad.js';
 // Lima es UTC-5: las 12:30 de Lima son las 17:30 UTC.
 const enLima = (fecha, hora) => new Date(`${fecha}T${hora}:00-05:00`);
 
-test('las tres marcas tienen su hora; el fin del día es la hora del Cierre del día', () => {
+test('las tres marcas tienen su hora; el fin del día es la hora del Reporte del día', () => {
   assert.equal(horaDeMomento('primera_hora'), '09:30');
   assert.equal(horaDeMomento('mediodia'), '12:00');
   assert.equal(horaDeMomento('fin_dia'), '17:30');

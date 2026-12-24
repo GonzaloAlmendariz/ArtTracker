@@ -1,6 +1,6 @@
 // Serie de entregas: un reporte que se entrega cada semana (o cada dos) dentro
 // de una macro. Cada entrega es una micro de un día con su entregable, y así
-// aparece en el Cierre del día y en el formulario del equipo solo su día. La
+// aparece en el Reporte del día y en el formulario del equipo solo su día. La
 // usan el importador (una fila con una marca por semana) y «Repetir cada
 // semana» en «Nueva micro».
 import { addDays } from './domain.js';

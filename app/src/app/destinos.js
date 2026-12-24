@@ -34,7 +34,6 @@ export const DESTINOS = Object.freeze([
     ['panorama:revisiones', 'Por revisar'],
     // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
     ['panorama:esperas', 'Esperas', { oculta: true }],
-    ['panorama:cierre-dia', 'Cierre del día'],
     ['panorama:estado-alertas', 'Alertas', { oculta: true }],
   ]),
   destino('proyectos', 'Proyectos', [

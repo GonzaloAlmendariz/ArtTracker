@@ -9,7 +9,7 @@ import {
   actualizarAjustesCarga, actualizarAjustesCierreDia, actualizarAsignacionesProyecto, actualizarPresupuestoProyecto,
   actualizarPropuestaEconomica, devolverConComentarios, exigirReporteCompleto, fijarLlegadaRonda, llegoLaRespuesta,
   marcarListoParaRevision, marcarObservacion, moverMacroAFase, moverMicroAMacro, recibirParaRevision,
-  registrarCierreDia, updEntrada, updMacro, updMicro, updProyecto, updResponsable, updSub,
+  updEntrada, updMacro, updMicro, updProyecto, updResponsable, updSub,
 } from './mutators.js';
 import { updLeccion } from './lecciones.js';
 import { normalizarRondas } from './revision.js';
@@ -228,7 +228,7 @@ test('devolver con comentarios y marcar una observación conserva lo desconocido
   conservaTodo(marcada);
 });
 
-test('editar nota, persona, lección, cierre del día y ajustes conserva lo desconocido', () => {
+test('editar nota, persona, lección y ajustes conserva lo desconocido', () => {
   const d = migrarDatos(datos());
   const nota = updEntrada('b-1', { texto: 'Se envió el marco corregido.' })(d);
   assert.equal(nota.bitacora[0].texto, 'Se envió el marco corregido.');
@@ -240,9 +240,6 @@ test('editar nota, persona, lección, cierre del día y ajustes conserva lo desc
   const leccion = updLeccion('lec-1', { titulo: 'Capacitar siempre antes' })(d);
   assert.equal(leccion.lecciones[0].titulo, 'Capacitar siempre antes');
   conservaTodo(leccion);
-  const cierre = registrarCierreDia({ fecha: '2026-07-07', responsableId: 'r-1', clave: 'macro:m-1', estado: 'no', motivo: 'Falta la base' })(d);
-  assert.equal(cierre.cierresDia.find((c) => c.responsableId === 'r-1').estado, 'no');
-  conservaTodo(cierre);
   const hora = actualizarAjustesCierreDia({ hora: '18:00' })(d);
   assert.equal(hora.ajustes.cierreDia.hora, '18:00');
   conservaTodo(hora);

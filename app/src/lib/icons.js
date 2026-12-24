@@ -111,7 +111,6 @@ export {
   LayoutDashboard as IconSecVistaGeneral,
   ChartGantt as IconSecLineaTiempo,
   Network as IconSecCoordinacion,
-  ClipboardCheck as IconSecCierreDia,
   FileSearch as IconSecRevisiones,
   ClipboardPaste as IconPegarReporte,
   Hourglass as IconSecEsperas,

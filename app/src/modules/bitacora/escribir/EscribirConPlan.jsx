@@ -49,7 +49,7 @@ import PlanVivo from './PlanVivo.jsx';
 import PorConfirmar from './PorConfirmar.jsx';
 import PuntosDeReunion from './PuntosDeReunion.jsx';
 import PasoYViene from './PasoYViene.jsx';
-import { DeQueProyecto, NotasDelEquipo, PASO_A_LA_VISTA, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
+import { DeQueProyecto, ProyectosDelDia, pasoALaVista, ReporteGuardado } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
 import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, irAFrase, lecturaDe, ponerLinea, reemplazar } from './lectura-en-editor.js';
 import { useLoGris, useNotaViva, vuelaALaHoja } from './useNotaViva.js';
@@ -75,8 +75,9 @@ const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduc
 // conversar; `alMirar(pid)`, `alGuardar` y `alTerminar`.
 // `escritura`: una ref donde deja { pendiente, guardarYTerminar }, para que el
 // botón "Terminar" de la reunión no deje fuera lo que se está escribiendo.
-// `reporte`: { fecha, titulo, filas, conNota, guardadas, alGuardar }, el día que
-// se cuenta y lo que pasó en cada proyecto (lib/reporte-del-dia.js).
+// `reporte`: { fecha, titulo, filas, conNota, guardadas, personas, enTexto,
+// alCorregir, alGuardar }, el día que se cuenta y lo que pasó en cada proyecto
+// (lib/reporte-del-dia.js).
 // `edicion`: { nota, data, movidas, revisar, alTerminar }, una nota guardada que
 // se corrige (CorregirNota.jsx). `data` llega sin lo que esa nota cambió.
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null }) {
@@ -344,6 +345,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   };
 
   // ── Lo que contó el equipo, de un toque ─────────────────────────────────
+  const [persona, setPersona] = useState(null); // { id, fecha }: solo lo que contó
+  const solo = persona?.fecha === reporte?.fecha ? persona?.id ?? null : null;
   const frasesPuestas = useRef(new Set());
   const lineas = useMemo(() => {
     const salida = new Map();
@@ -384,7 +387,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!puedeTab) return null;
     for (const [id, suyas] of pid ? [[pid, lineas.get(pid) ?? new Map()]] : lineas) {
       const todas = [...suyas].map(([c, linea]) => ({ c, linea, id }));
-      const aLaVista = pid || todas.length <= PASO_A_LA_VISTA + 1 ? todas : todas.slice(0, PASO_A_LA_VISTA);
+      const tope = pasoALaVista(todas.map((x) => x.c));
+      const aLaVista = !pid && solo ? todas.filter((x) => x.c.quienes?.includes(solo)) : pid || todas.length <= tope + 1 ? todas : todas.slice(0, tope);
       const falta = aLaVista.find((x) => !x.linea.escrita);
       if (falta) return falta;
     }
@@ -747,12 +751,11 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
             {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} />}
             {filaElegida
               ? <DetrasDeLaFecha key={filaElegida.id} data={data} fila={filaElegida} hoy={hoy} porId={porId} alCerrar={() => setElegida(null)} />
-              : reporte && !pid ? <ReporteGuardado notas={reporte.guardadas} proyectos={data.proyectos} />
+              : reporte && !pid ? <ReporteGuardado notas={reporte.guardadas} proyectos={data.proyectos} texto={reporte.enTexto} alCorregir={reporte.alCorregir} />
               : (!reporte || notas.length > 0) && <NotasDelProyecto key={pid} notas={notas} hoy={hoy} porId={porId} reunionId={reunion?.id ?? null} soloUna={decisionElegida?.notaId ?? null} alCerrar={() => setElegida(null)} />}
           </div>
           <div ref={planRef} className="np-derecha">
-            {reporte && !pid && <NotasDelEquipo notas={reporte.generales} porId={porId} />}
-            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} porId={porId} alAbrir={mirar} accionDe={accionDe} />}
+            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} notas={reporte.generales} personas={reporte.personas} solo={solo} alElegirPersona={(id) => setPersona({ id, fecha: reporte.fecha })} porId={porId} alAbrir={mirar} accionDe={accionDe} />}
             {semana && <PasoYViene key={`s${pid}`} semana={semana} porId={porId} accionDe={delDia ? (c) => accionDe(pid, c) : null} />}
             {plan && (
               <PlanVivo

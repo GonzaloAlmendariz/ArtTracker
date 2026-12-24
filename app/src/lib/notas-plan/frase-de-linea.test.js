@@ -23,6 +23,7 @@ const CASOS = [
   { avance: 'terminada', motivo: 'Todo bien', mueve: 'hecho' },
   { avance: 'reprogramada', motivo: 'Pasa al jueves; el local no estuvo disponible.', mueve: 'fin' },
   { avance: 'reprogramada', motivo: 'Pasa al 7 de enero', mueve: 'fin' },
+  { avance: 'reprogramada', a: '2026-12-28', motivo: 'El local no estuvo disponible', mueve: 'fin' },
   { avance: 'avance', motivo: 'Prueba con 10 casos' },
   { avance: 'nada' },
   { avance: 'trabada', motivo: 'Falta la base' },

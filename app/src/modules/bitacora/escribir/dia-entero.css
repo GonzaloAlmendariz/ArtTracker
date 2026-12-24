@@ -5,7 +5,8 @@
   border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-e1);
   overflow: clip; animation: np-sube var(--dur-panel) var(--ease-out);
 }
-.dia-titulos, .dia-proyecto {
+.dia-titulos[hidden] { display: none; }
+.dia-titulos:not([hidden]), .dia-proyecto {
   display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.05fr);
   gap: var(--space-3) var(--space-6); padding-inline: var(--space-5);
 }
@@ -26,10 +27,11 @@
 @media (hover: hover) { .dia-proyecto > h2 button:hover { background: color-mix(in srgb, var(--p-color) 7%, var(--surface)); } }
 
 @container dia (max-width: 760px) {
-  .dia-titulos { display: none; }
+  .dia-titulos:not([hidden]) { display: none; }
   .dia-proyecto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dia-proyecto > h2 { grid-column: 1 / -1; }
-  .dia .lin-grupo h3 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  /* El día ya está arriba: solo se rotula lo que viene. */
+  .dia .lin-grupo + .lin-grupo h3 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 @container dia (max-width: 520px) {
   .dia-proyecto { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
@@ -53,43 +55,86 @@
 @media (pointer: coarse) { .dia-de-cual button { min-height: var(--toque-minimo); } }
 
 /* ── Lo guardado ──────────────────────────────────────────────────────────── */
+.dia-guardado .np-notas-titulo .btn-ghost { margin-left: auto; }
+.dia-guardado h3 .icon-btn { margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto; }
 .dia-guardado h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 
 /* Una hoja para el día entero: más ancha y más alta que la de una nota. */
 .es-reporte.np-escribir { grid-template-columns: minmax(calc(var(--space-9) * 7), 36%) minmax(0, 1fr); }
-.es-reporte .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) * 3); }
+/* Empieza baja y crece con lo escrito: "Guardar" queda junto al texto. */
+.es-reporte :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: calc(var(--space-7) * 2); }
 .es-reporte .np-hoja:has(.np-falta, .np-preguntas, .dia-de-cual) :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: 0; }
-/* Mientras no haya nada guardado debajo, la hoja usa el alto de la página. */
-@container page-frame (min-width: 940.1px) {
-  .es-reporte .np-izquierda:not(:has(> .dia-guardado, > .np-notas)) > .np-hoja { min-height: 76cqh; }
-  .es-reporte .np-hoja > .np-lienzo { flex: 1 0 auto; }
-}
 /* Cada proyecto de la hoja se separa del anterior. */
 .es-reporte .editor-rico-superficie p:has(> .np-cap--cab:first-child):not(:first-child) { margin-top: var(--space-4) !important; }
 
 @container page-frame (max-width: 940px) {
   .es-reporte.np-escribir { grid-template-columns: minmax(0, 1fr); }
-  .es-reporte :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: calc(var(--row-tall) + var(--space-6)); }
   /* Aquí se viene a escribir: la hoja va primero. */
   .es-reporte .np-resumen { order: 2; }
   .es-reporte .dia { order: 2; }
 }
 
 /* Lo que cada persona dejó dicho de su día. */
-.dia-equipo.np-notas { order: 0; min-height: auto; padding-bottom: var(--space-2); }
-.dia-equipo-nota { display: flex; gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+.dia-equipo { padding: var(--space-3) var(--space-5) var(--space-2); border-bottom: 1px solid var(--border); }
+.dia-equipo h2 { margin: 0 0 var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.dia-equipo ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.dia-equipo-nota { display: flex; align-items: flex-start; gap: var(--space-2); padding-block: var(--space-1); }
 .dia-equipo-nota .avatar { flex: none; width: var(--space-6); height: var(--space-6); }
-.dia-equipo-nota p { min-width: 0; margin: 0; font-size: var(--text-body); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.dia-equipo-nota p { min-width: 0; margin: 0; font-size: var(--text-note); line-height: var(--space-6); white-space: pre-line; overflow-wrap: anywhere; }
 
-/* ── El día del reporte ───────────────────────────────────────────────────── */
-.dia-fecha { display: flex; align-items: center; gap: var(--space-1); }
-.dia-fecha > strong { min-width: calc(var(--space-9) * 2 + var(--space-4)); font-size: var(--text-body); font-weight: 600; text-align: center; white-space: nowrap; }
+/* ── Los días del reporte ─────────────────────────────────────────────────── */
+.dia-tira { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.dia-tira-dias {
+  position: relative; display: grid; flex: 1 1 auto; grid-template-columns: repeat(var(--dias), minmax(calc(var(--space-9) + var(--space-2)), 1fr)); min-width: 0;
+  padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface);
+}
+.dia-tira-marca {
+  position: absolute; inset-block: var(--space-1); left: var(--space-1); width: calc((100% - var(--space-1) * 2) / var(--dias)); border-radius: var(--radius-control);
+  background: var(--boton-tono); transform: translateX(calc(var(--elegido) * 100%)); transition: transform var(--dur-panel) var(--ease-out);
+}
+.dia-tira-dias button {
+  position: relative; display: grid; grid-template-rows: auto auto var(--space-4); justify-items: center; align-content: center; gap: 1px;
+  min-width: 0; padding: var(--space-1) 0; border-radius: var(--radius-control); font: inherit; line-height: 1.25; transition: background var(--dur-fast) var(--ease-std);
+}
+.dia-tira-dias small { color: var(--text-soft); font-size: var(--text-caption); }
+.dia-tira-dias strong { font-size: var(--text-body); font-weight: 600; }
+.dia-tira-dias svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--success-fg); }
+.dia-tira-dias em { padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); font-style: normal; font-weight: 600; }
+@media (hover: hover) { .dia-tira-dias button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--boton-tono) 50%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .dia-tira-marca { transition: none; } }
 /* En el panel aparte la hoja es la página. */
 .dia-flotante.page-frame { gap: var(--space-3); padding: var(--space-3) var(--space-3) 0; }
-.dia-flotante .dia-fecha { justify-content: center; }
+.dia-flotante .dia-tira { width: 100%; }
 .dia-flotante.page-frame > .page-frame-toolbar { min-height: 0; }
 @media (max-width: 767px) {
   .es-reporte .np-hoja { scroll-margin-top: calc(var(--space-9) * 2); }
-  .page-header:has(.dia-fecha) .page-header-end, .page-header:has(.dia-fecha) .dia-fecha { width: 100%; }
-  .dia-fecha { justify-content: space-between; }
+  .page-header:has(.dia-tira) .page-header-end, .page-header:has(.dia-tira) .dia-tira { width: 100%; }
+  .dia-tira-dias { grid-template-columns: repeat(var(--dias), minmax(0, 1fr)); }
 }
+
+/* ── Quién reportó ────────────────────────────────────────────────────────── */
+.dia-personas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+.dia-persona {
+  display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 0 var(--space-2); min-height: var(--h-control-standard);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border-radius: var(--radius-pill); font: inherit; font-size: var(--text-note); text-align: left;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.dia-persona .avatar { width: var(--space-6); height: var(--space-6); }
+.dia-persona-nombre { font-weight: 600; white-space: nowrap; }
+.dia-persona-envio { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); white-space: nowrap; }
+.dia-persona-envio svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--success-fg); }
+.dia-persona-envio[data-falta], .dia-persona-envio[data-falta] svg { color: var(--warn-fg); }
+.dia-persona[aria-pressed="true"] { background: var(--boton-tono); }
+@media (hover: hover) { .dia-persona:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--boton-tono) 50%, transparent); } }
+.dia-personas > .icon-btn { margin-left: auto; }
+.dia-vacia { margin: 0; padding: var(--space-4) var(--space-5); color: var(--text-soft); font-size: var(--text-note); }
+.dia [data-fuera]:not([data-plegando]) { display: none; }
+.dia[data-solo] .lin-grupo:not(:has(.lin:not([data-fuera]:not([data-plegando])))) > :is(h3, .lin-nada) { visibility: hidden; }
+@container dia (max-width: 520px) {
+  .dia-personas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dia-personas > .icon-btn { justify-self: end; }
+  .dia-persona { grid-template-columns: auto minmax(0, 1fr); }
+  .dia-persona .avatar { grid-row: 1 / 3; }
+  .dia-persona-envio { grid-column: 2; font-size: var(--text-caption); }
+}
+@media (pointer: coarse) { .dia-persona { min-height: var(--toque-minimo); } }

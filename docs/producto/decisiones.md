@@ -241,6 +241,10 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El texto en gris va de una palabra en una: Tab la pone y sigue con la siguiente | 23 dic 2026 | «Sí» a la propuesta |
 | Cuando una frase no se entiende, la app lo dice y ofrece respuestas para escoger. "Solo un comentario" la deja como está | 23 dic 2026 | «debe aclar que no se entedió bien de forma elegante y dar sugerencias para escoger» |
 | En el reporte del día, tocar lo que contó el equipo (o Tab) lo escribe bajo su proyecto y mueve el plan al guardar. Si se borra la frase, la línea vuelve | 23 dic 2026 | «Sí» a la propuesta |
+| Cierre del día deja de ser una sección: lo que seguía sirviendo vive en el Reporte del día, y su hora, el reporte del equipo y las tareas diarias se configuran en Ajustes. Lo registrado antes se conserva | 23 dic 2026 | «Unirlo al Reporte del día» |
+| El Reporte del día muestra los últimos cinco días de trabajo y quién reportó en cada uno. Tocar a una persona deja solo lo suyo. Lo guardado se corrige y se copia ahí mismo | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| En su reporte, el equipo elige la nueva fecha aparte del motivo, y puede repetir el motivo del reporte anterior. "En avance" no se ofrece en un evento: ocurre o no ocurre | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| Lo que sigue en espera tres días o más dice cuántos lleva | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

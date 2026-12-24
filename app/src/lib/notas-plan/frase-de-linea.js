@@ -40,6 +40,7 @@ export function fraseDeLinea(c, { nombreDe = () => null, cambia = () => true } =
       const cambio = MUEVE[c.avance] && c.clave && cambia(c.clave) ? { o: MUEVE[c.avance], t: c.clave } : null;
       if (c.avance === 'terminada') return { frase: termino, cambio };
       if (c.avance === 'reprogramada') {
+        if (c.a) return { frase: `${may(suyo)} pasa${n} al ${conDia(deIso(c.a))}${motivo ? `: ${min(motivo)}` : '.'}`, cambio };
         // "Pasa al jueves; el local no estuvo disponible."
         const pasa = /^(?:se )?(?:pasa|mueve|reprograma|posterga|traslada)/.test(nor(motivo));
         return { frase: `${may(suyo)} ${pasa ? min(motivo).replace(/^pasa(?=\s)/, `pasa${n}`).replace(/;\s*/, ': ') : `se reprograma${n}${motivo ? `: ${min(motivo)}` : '.'}`}`, cambio };

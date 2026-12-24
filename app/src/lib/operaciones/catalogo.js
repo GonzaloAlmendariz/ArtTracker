@@ -1549,7 +1549,7 @@ const definiciones = [
       proyectos: { type: 'array', maxItems: 60, items: ID, description: 'Proyectos en que trabajó hoy.' },
       tareas: {
         type: 'array', maxItems: 80, description: 'Estado de cada tarea de su hoja.',
-        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 } }, ['clave', 'avance']),
+        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 }, nuevaFecha: { ...DIA, description: 'Solo con reprogramada: el día al que pasa.' } }, ['clave', 'avance']),
       },
       extras: {
         type: 'array', maxItems: 40, description: 'Otro trabajo del día, por proyecto (o sin proyecto).',

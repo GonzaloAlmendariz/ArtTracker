@@ -3,18 +3,19 @@
 // publica la «hoja» de cada día en el servicio web (servicios/reporte-equipo/) y trae
 // los reportes enviados a `data.reportesDia`, una fila por día y persona.
 //
-// La hora límite es la misma del aviso del Cierre del día: a esa hora se
+// La hora límite es la misma del aviso del Reporte del día: a esa hora se
 // avisa quién envió su reporte y quién no. El reporte es lo que la persona
 // cuenta; «Va bien / No va bien» sigue siendo el juicio del dueño.
 import {
   ESTADO_ENTREGABLE_LABEL, RESPONSABILIDAD_LABEL, ROL_LABEL, addDays, entregableCerrado, entregablesDeMacro,
-  entregablesDeMicro, feriadosSet, fmtCorto, hoyISO, responsablesDeActividad,
+  diasLaborables, entregablesDeMicro, feriadosSet, fmtCorto, hoyISO, responsablesDeActividad,
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import { cicloDe, fechaRevision } from './revision.js';
 import { cuandoMomento, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { horaDicha } from './notas-plan/horas.js';
 import { leerEspacio } from './espacio.js';
 import { diaEnZona } from './operaciones/reloj.js';
 import { tareaDelEquipo } from './que-te-toca.js';
@@ -129,7 +130,7 @@ export function textoPlazoEquipo(tarea, hoy) {
 // Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin
 // nadie que reporte va en `quitar`, para que el servicio borre una hoja vieja.
 const proyectosDeHoja = (data) => [...proyectosEnMarcha(data).values()].map((proyecto) => ({
-  id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '',
+  id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '', icono: proyecto.icono ?? '',
 }));
 
 // Las personas de la hoja de un día, cada una con sus tareas y su contexto
@@ -236,6 +237,8 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
 
 // ── Reportes recibidos ──────────────────────────────────────────────────────
 const texto = (valor, max) => String(valor ?? '').trim().slice(0, max);
+// Un evento reprogramado lleva su fecha aparte del motivo.
+const fechaNueva = (t) => (t.avance === 'reprogramada' && ISO.test(t.nuevaFecha ?? '') ? { nuevaFecha: t.nuevaFecha } : {});
 function limpiarReporte(reporte) {
   if (!reporte || !ISO.test(reporte.fecha ?? '') || !reporte.responsableId || !reporte.enviadoEn) return null;
   if (!Number.isFinite(Date.parse(reporte.enviadoEn))) return null;
@@ -250,7 +253,7 @@ function limpiarReporte(reporte) {
     proyectos: lista(reporte.proyectos).filter((id) => typeof id === 'string'),
     tareas: lista(reporte.tareas)
       .filter((t) => t?.clave && AVANCES.includes(t.avance))
-      .map((t) => ({ clave: String(t.clave), titulo: texto(t.titulo, 400), tipo: texto(t.tipo, 20), proyectoId: t.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) })),
+      .map((t) => ({ clave: String(t.clave), titulo: texto(t.titulo, 400), tipo: texto(t.tipo, 20), proyectoId: t.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000), ...fechaNueva(t) })),
     entregables: lista(reporte.entregables)
       .filter((e) => e?.id && ESTADOS_ENTREGABLE_INFORMADOS.includes(e.estado))
       .map((e) => ({ id: String(e.id), nombre: texto(e.nombre, 200), tareaClave: String(e.tareaClave ?? ''), estado: e.estado })),
@@ -319,17 +322,17 @@ export function textoAvisoReportes({ enviaron, faltan }) {
   return `Recibidos: ${nombres(enviaron)}. Pendientes: ${nombres(faltan)}.`;
 }
 
-// Hora del envío en Lima, «17:12».
+// Hora del envío en Lima, "5:12 p. m.".
 export function horaDeEnvio(iso) {
   const ms = Date.parse(iso);
-  return Number.isFinite(ms) ? new Date(ms - 5 * 3600000).toISOString().slice(11, 16) : '';
+  return Number.isFinite(ms) ? horaDicha(new Date(ms - 5 * 3600000).toISOString().slice(11, 16)) : '';
 }
 
 // ── El reporte dentro de la app (versión 2, tanda 12) ──────────────────────
 // Con la app abierta al equipo, cada persona con correo llena su reporte en Tu
 // espacio, con el mismo inicio de sesión: sin enlace suelto. Lo que envía va
 // directo a `data.reportesDia`, igual que lo que trae el servicio externo, y
-// coordinación lo ve en el Cierre del día.
+// coordinación lo ve en el Reporte del día.
 export const reportaEnApp = (data, persona) => Boolean(leerEspacio(data).equipoAbierto && persona?.correo && persona.estado !== 'retirado');
 
 // Instante límite del día en Lima (UTC-5, sin horario de verano).
@@ -356,6 +359,8 @@ export function reporteParaPersona(data, personaId, ahora = new Date()) {
   return {
     fecha,
     horaLimite: hora,
+    // Los días hábiles que siguen, para reprogramar un evento de un toque.
+    proximosDias: diasLaborables(addDays(fecha, 1), addDays(fecha, 14), feriadosSet(data)).slice(0, 3),
     obligatorio,
     toca: Boolean(persona),
     tareas,
@@ -363,6 +368,10 @@ export function reporteParaPersona(data, personaId, ahora = new Date()) {
     enviado,
   };
 }
+
+// Qué le falta a una tarea del reporte. La fecha de lo reprogramado la pide el
+// formulario; un reporte de una versión anterior puede llegar sin ella.
+export const faltaEnReporte = (tarea) => `${tarea.avance === 'reprogramada' ? 'Falta el motivo' : 'Falta decir qué se espera'} en "${tarea.titulo}".`;
 
 // Arma el reporte que envía la persona desde la app, validado contra su hoja
 // del día. Devuelve { reporte } o { error }.
@@ -380,11 +389,11 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
     if (!tarea || tarea.igualA || vistas.has(tarea.clave) || !AVANCES.includes(t.avance)) return [];
     if (t.avance === 'reprogramada' && !tarea.evento) return [];
     vistas.add(tarea.clave);
-    return [{ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) }];
+    return [{ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000), ...(t.nuevaFecha > hoja.fecha ? fechaNueva(t) : {}) }];
   });
   // Un acuerdo de reunión que repite una tarea del plan (`igualA`) se
   // presenta una vez y recibe la misma respuesta, como en el formulario
-  // externo: el Cierre del día busca cada tarea por su propia clave.
+  // externo: el Reporte del día busca cada tarea por su propia clave.
   for (const tarea of hoja.tareas) {
     if (!tarea.igualA) continue;
     const original = tareas.find((t) => t.clave === tarea.igualA);
@@ -393,7 +402,7 @@ export function armarReporteEnApp(data, personaId, entrada = {}, ahora = new Dat
     tareas.push({ ...original, clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId ?? null });
   }
   const sinMotivo = tareas.find((t) => (t.avance === 'trabada' || t.avance === 'reprogramada') && !t.nota);
-  if (sinMotivo) return { error: `Falta decir qué se espera en "${sinMotivo.titulo}".` };
+  if (sinMotivo) return { error: faltaEnReporte(sinMotivo) };
   if (hoja.obligatorio) {
     const falta = hoja.tareas.find((t) => !vistas.has(t.clave) && !t.igualA);
     if (falta) return { error: `Falta el estado de "${falta.titulo}".` };

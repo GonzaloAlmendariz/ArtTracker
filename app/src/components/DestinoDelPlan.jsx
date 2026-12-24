@@ -1,6 +1,6 @@
 // Dónde va lo que nace de una nota: una micro dentro de una macro del proyecto
 // o una macro nueva en una fase. El mismo selector en «Revisar lo acordado» y
-// en «Pasar al plan» del Cierre del día (dueño, 1 oct: «pueden volverse una
+// en «Pasar al plan» del Reporte del día (dueño, 1 oct: «pueden volverse una
 // macro o una micro dentro de una macro»).
 import { useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';

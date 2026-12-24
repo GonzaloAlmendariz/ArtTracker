@@ -37,7 +37,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
-import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
+import { AJUSTES_CIERRE_DEFAULT, ajustesCierreDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { limpiarMensaje, observacionesEscritas } from './devolucion.js';
@@ -188,31 +188,6 @@ export const guardarCalendarioExterno = (url) => (d) => {
   return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
 };
 
-// Cierre del día: cómo va una tarea de una persona en una fecha. Un estado
-// vacío borra lo registrado; «No va bien» guarda el porqué. Se reemplaza lo
-// que hubiera ese mismo día: el cierre es una foto del día, no un hilo.
-const CAMPOS_CIERRE_DIA = Object.freeze(['id', 'fecha', 'responsableId', 'clave', 'estado', 'motivo', 'titulo', 'proyectoId', 'registradoEn']);
-export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo = '', titulo = '', proyectoId = null }) => (d) => {
-  if (!fecha || !responsableId || !clave) return d;
-  const resto = (d.cierresDia ?? []).filter((registro) => !(registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave));
-  if (!ESTADOS_CIERRE.includes(estado)) return { ...d, cierresDia: resto };
-  const previo = (d.cierresDia ?? []).find((registro) => registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave);
-  const registro = {
-    // El registro se reemplaza (es la foto del día), pero lo que esta versión
-    // no conoce del anterior pasa sin tocar.
-    ...camposDesconocidos(previo, CAMPOS_CIERRE_DIA),
-    id: previo?.id ?? uid('cierre'),
-    fecha, responsableId, clave, estado,
-    motivo: estado === 'no' ? String(motivo ?? '').trim() : '',
-    titulo: String(titulo ?? '').trim(),
-    proyectoId: proyectoId ?? null,
-    registradoEn: new Date().toISOString(),
-  };
-  return { ...d, cierresDia: normalizarCierresDia([...resto, registro]) };
-};
-
 // Tareas diarias fijas de una persona (lib/cierre-dia.js). Empiezan a
 // preguntarse desde `desde`; al quitarlas se retiran con `hasta` para que lo
 // registrado en días anteriores conserve su título y su historia.
@@ -243,7 +218,9 @@ export const updTareaFija = (id, patch) => (d) => ({
 // Quitar: si nunca se registró nada, desaparece; si ya tiene historia, se
 // retira desde `fecha` (deja de preguntarse ese mismo día).
 export const retirarTareaFija = (id, fecha) => (d) => {
-  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === `fija:${id}` && registro.fecha < fecha);
+  const clave = `fija:${id}`;
+  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === clave && registro.fecha < fecha)
+    || (d.reportesDia ?? []).some((r) => r.fecha < fecha && (r.tareas ?? []).some((t) => t.clave === clave));
   const sinHoy = (d.cierresDia ?? []).filter((registro) => !(registro.clave === `fija:${id}` && registro.fecha >= fecha));
   if (!conHistoria) {
     return { ...d, cierresDia: sinHoy, tareasFijas: (d.tareasFijas ?? []).filter((fija) => fija.id !== id) };
@@ -256,7 +233,7 @@ export const retirarTareaFija = (id, fecha) => (d) => {
   };
 };
 
-// Hora del aviso del cierre del día y si se avisa o no.
+// Hora del reporte del día y si se avisa o no.
 export const actualizarAjustesCierreDia = (parcial) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const cierreDia = { ...AJUSTES_CIERRE_DEFAULT, ...ajustesCierreDia(d), ...parcial };

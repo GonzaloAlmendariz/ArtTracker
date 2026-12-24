@@ -8,7 +8,7 @@
 // teléfono), una sección a la vista, filas con rótulo corto y su control, y las
 // listas como filas editables en vez de un párrafo «uno por línea». Lo largo
 // vive en un «?» o en un desplegable. Los datos guardados no cambian.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -24,14 +24,20 @@ import SelectorHora from './SelectorHora.jsx';
 import { verComoEquipo } from '../lib/como-equipo.js';
 import { PersonasEnPrueba, PuntosParaAbrir, useListaParaAbrir } from './ListaParaAbrir.jsx';
 import { pasosTipoDe } from '../lib/pasos.js';
-import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
+import { actualizarAjustesCierreDia, guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
+import { ajustesCierreDia, personasDelCierre } from '../lib/cierre-dia.js';
+import { ajustesReporteEquipo } from '../lib/reporte-equipo.js';
+import { hoyISO } from '../lib/domain.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
 import { PLANTILLA_REPORTE_CLIENTE } from '../lib/reporte-cliente.js';
 import {
-  IconCalendario, IconCatalogos, IconDescripcion, IconEquipo, IconSecFicha, IconSecRevisiones,
+  IconCalendario, IconCatalogos, IconDescripcion, IconEquipo, IconSecFicha, IconSecReporte, IconSecRevisiones,
 } from '../lib/icons.js';
 import './ajustes-espacio.css';
 import './jornada.css';
+
+const ReporteEquipoDialog = lazy(() => import('../modules/gestion/ReporteEquipoDialog.jsx'));
+const TareasFijasDialog = lazy(() => import('../modules/gestion/TareasFijasDialog.jsx'));
 
 // «Ver como equipo» recarga la página con ?como=equipo: solo en la app web
 // (la ventana de escritorio no navega, por seguridad).
@@ -337,6 +343,40 @@ function SeccionRitmo({ espacio, guardar }) {
   );
 }
 
+function SeccionReporte({ data, mutate }) {
+  const [abierto, setAbierto] = useState(null);
+  const { hora, aviso, recordar } = ajustesCierreDia(data);
+  const { activo } = ajustesReporteEquipo(data);
+  const personas = personasDelCierre(data);
+  return (
+    <>
+      <Grupo titulo="Hora y aviso">
+        <Fila titulo="Hora del reporte" ayuda={activo ? 'El equipo envía el suyo antes de esta hora.' : null}>
+          <SelectorHora etiqueta="Hora del reporte" valor={hora} onCambio={(v) => v && mutate(actualizarAjustesCierreDia({ hora: v }))} />
+        </Fila>
+        <Fila titulo="Aviso a esa hora" ayuda={activo ? 'Con los reportes recibidos y los que faltan.' : 'Si falta escribir el reporte.'} interruptor>
+          <Switch label="Aviso a la hora del reporte" isLabelHidden value={aviso && (activo || recordar)}
+            onChange={(v) => mutate(actualizarAjustesCierreDia({ aviso: v, recordar: v }))} />
+        </Fila>
+      </Grupo>
+      <Grupo titulo="Equipo">
+        <Fila titulo="Reporte del equipo" ayuda={activo ? 'Encendido.' : 'Apagado.'}>
+          <Button label="Configurar" variant="secondary" size="sm" onClick={() => setAbierto('equipo')} />
+        </Fila>
+        {personas.length > 0 && (
+          <Fila titulo="Tareas diarias" ayuda="Lo que cada persona repite todos los días.">
+            <Button label="Ver tareas" variant="secondary" size="sm" onClick={() => setAbierto('tareas')} />
+          </Fila>
+        )}
+      </Grupo>
+      <Suspense fallback={null}>
+        {abierto === 'equipo' && <ReporteEquipoDialog data={data} mutate={mutate} onClose={() => setAbierto(null)} />}
+        {abierto === 'tareas' && <TareasFijasDialog data={data} mutate={mutate} hoy={hoyISO()} personas={personas} onClose={() => setAbierto(null)} />}
+      </Suspense>
+    </>
+  );
+}
+
 function SeccionRevision({ data, espacio, guardar, mutate }) {
   const pautas = pautasDe(data);
   const { plantillaObservaciones } = espacio;
@@ -415,6 +455,8 @@ const SECCIONES = [
     resumen: () => 'Clientes, entregables, cierre' },
   { id: 'ritmo', titulo: 'Horario y semana', Icono: IconCalendario, Cuerpo: SeccionRitmo,
     resumen: (e) => textoJornada(e.jornada) },
+  { id: 'reporte', titulo: 'Reporte del día', Icono: IconSecReporte, Cuerpo: SeccionReporte,
+    resumen: () => 'Hora, equipo y tareas diarias' },
   { id: 'revision', titulo: 'Revisión', Icono: IconSecRevisiones, Cuerpo: SeccionRevision,
     resumen: () => 'Pautas y observaciones' },
   { id: 'plantillas', titulo: 'Plantillas', Icono: IconDescripcion, Cuerpo: SeccionPlantillas,

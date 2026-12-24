@@ -14,8 +14,8 @@
 // lista escrita en el código), y la demo nunca usa nombres del equipo real.
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
-import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, fmtLargo, hoyISO } from './domain.js';
-import { tareasDelCierre } from './cierre-dia.js';
+import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diasLaborables, diffDays, feriadosSet, fmtLargo, hoyISO } from './domain.js';
+import { diasHabilesPrevios, tareasDelCierre } from './cierre-dia.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
@@ -246,7 +246,7 @@ function conReporteDelEquipo(datos, hoy) {
       id: 'demo-producto-kamila', nombre: 'Cuestionario con preguntas filtro ajustadas', fecha: addDays(hoy, 1),
       estado: 'en_curso', microId: microKamila.clave.split(':')[1], responsableIds: [kamila.responsableId],
     }, {
-      // Lo que entrega la otra semana: el Cierre del día lo anuncia aparte.
+      // Lo que entrega la otra semana: el Reporte del día lo anuncia aparte.
       id: 'demo-proxima-kamila', nombre: 'Informe, primer avance (introducción y metodología)', fecha: addDays(hoy, 5),
       estado: 'pendiente', responsableIds: [kamila.responsableId],
     }] }
@@ -261,14 +261,27 @@ function conReporteDelEquipo(datos, hoy) {
   } : null;
   const eventoReprogramado = eventoHoy ? [{
     clave: `macro:${eventoHoy.id}`, titulo: eventoHoy.nombre, tipo: 'macro', proyectoId: eventoHoy.proyectoId,
-    avance: 'reprogramada', nota: 'Pasa al jueves; el local no estuvo disponible.',
+    avance: 'reprogramada', nota: 'El local no estuvo disponible.', nuevaFecha: diasLaborables(addDays(hoy, 1), addDays(hoy, 14), feriadosSet(datos))[1],
   }] : [];
+  // Los días anteriores: la espera de Carla sigue igual desde hace cuatro días, y
+  // a uno de ellos le falta el reporte.
+  const previos = diasHabilesPrevios(datos, hoy, 4);
+  const enOtroDia = (r, dia) => r && ({ ...r, fecha: dia, enviadoEn: r.enviadoEn.replace(hoy, dia), primeroEn: r.primeroEn.replace(hoy, dia) });
+  const deAntes = previos.flatMap((dia) => [
+    enOtroDia(reporte(kamila, '17:20', true, [[1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.']]), dia),
+    enOtroDia(reporte(renzo, '17:05', true, [[0, 'avance', 'Preparación de materiales para la capacitación.'], [1, 'avance', 'Definición de rutas del piloto.']]), dia),
+  ].filter(Boolean));
+  const notasDeAntes = previos.filter((_, i) => i !== 2).flatMap((dia, i) => datos.proyectos.slice(0, 2).map((p, j) => ({
+    id: `demo-reporte-${i}-${j}`, proyectoId: p.id, fecha: dia, tipo: 'reporte', autorId: null,
+    texto: j ? 'Se revisó el cuestionario con el equipo.' : 'El equipo preparó los materiales de la capacitación.',
+  })));
   return {
     ...datos,
+    bitacora: [...datos.bitacora, ...notasDeAntes],
     macros: eventoHoy ? [...datos.macros, eventoHoy] : datos.macros,
     proyectos: conProductoDeKamila(conCiclo(datos.proyectos)),
     ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
-    reportesDia: [
+    reportesDia: [...deAntes, ...[
       reporte(kamila, '17:12', true, [
         [0, 'avance', 'Ajuste de saltos de P12 a P18; prueba con 10 casos.'],
         [1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.'],
@@ -282,7 +295,7 @@ function conReporteDelEquipo(datos, hoy) {
     ].filter(Boolean).map((r) => (r.responsableId === renzo?.responsableId ? { ...r, tareas: [...r.tareas, ...eventoReprogramado] } : r))
       .map((r) => (r.responsableId === kamila?.responsableId && kamila.tareas[0]
       ? { ...r, entregables: [{ id: 'demo-entregable', nombre: 'Cuestionario final validado', tareaClave: kamila.tareas[0].clave, estado: 'en_revision' }] }
-      : r)),
+      : r))],
   };
 }
 

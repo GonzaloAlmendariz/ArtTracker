@@ -29,7 +29,7 @@ import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecRamas, IconSecBitacora, IconSecReporte,
@@ -106,7 +106,6 @@ const ICONO_SECCION = {
   'panorama:resumen-operativo': IconSecResumenOperativo,
   'panorama:estado-semanal': IconSecEstadoSemanal,
   'panorama:coordinacion': IconSecCoordinacion,
-  'panorama:cierre-dia': IconSecCierreDia,
   'panorama:revisiones': IconSecRevisiones,
   'panorama:esperas': IconSecEsperas,
   'panorama:estado-alertas': IconSecAlertas,
@@ -755,7 +754,7 @@ function Shell({ tema, onCambiarTema }) {
   useEffect(() => instalarTituloDeCortados(document), []);
 
   useEffect(() => window.arttracker?.onOpenCalendar?.((destino) => navigate({
-    'cierre-dia': '/panorama/cierre-dia', revisiones: '/panorama/revisiones',
+    'cierre-dia': '/gestion-area/reporte', revisiones: '/panorama/revisiones',
   }[destino] ?? '/calendario/calendario')), [navigate]);
 
   // Dirección de ruta para la firma de motion (forward x+12 · back x−12),
