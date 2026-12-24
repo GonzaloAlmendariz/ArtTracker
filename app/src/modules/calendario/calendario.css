@@ -889,11 +889,11 @@
 /* Cada columna con espacio para casilla, avatar y nombre y apellido: con
    --column-label sola, «Diana Rivas» se cortaba en «Diana …» en el iPad. */
 .cal-dialogo .cal-participants > div { max-height: none; grid-template-columns: repeat(auto-fill, minmax(calc(var(--column-label) + var(--space-9)), 1fr)); overflow: visible; }
-.cal-participants label { min-width: 0; height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-small); color: var(--text-soft); font-size: var(--text-caption); cursor: pointer; }
+.cal-participants label { min-width: 0; min-height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-2); border: 1px solid transparent; border-radius: var(--radius-small); color: var(--text-soft); font-size: var(--text-caption); cursor: pointer; }
 .cal-participants label:hover { background: var(--surface-paper); }
 .cal-participants label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
 .cal-participants input { accent-color: var(--primary); }
-.cal-participants label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-participants label > span:last-child { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 /* Piezas de dato en una línea (hora, tipo, proyecto), sin «·». */
 /* D24: cada pieza en bloque de línea: partida entre dos renglones, su caja
    abarcaba todo el ancho y se cruzaba con la siguiente (qa:choques en Agenda). */

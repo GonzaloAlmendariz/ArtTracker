@@ -13,7 +13,10 @@ body { overflow-wrap: break-word; }
   .cabeza-grupo > h2, .per-dato, .sem-nombre, .fic-quien p, .fic-proyectos,
   .cs-falta, .carril h4, .carril-nombre, .cps-proyectos, .carga-ajustes,
   .cal-agenda-copy, .cal-day-item, .arbol-nudo, .np-rapidas button, .np-plan-de,
-  .nt-nota, .proyecto-boton-texto, .acts-result-open) { overflow-wrap: anywhere; }
+  .nt-nota, .proyecto-boton-texto, .acts-result-open, .inspector-title,
+  .inspector-body dd, .fic-cifra-entrega, .revision-devolver-producto,
+  .fic-tomar, .np-leido, .carga-review-activity, .ramas-detalle h2,
+  .ramas-detalle dd, .ramas-detalle-macro) { overflow-wrap: anywhere; }
 
 /* ---------- Vidrio de la barra de abajo del teléfono ----------
    Vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y
