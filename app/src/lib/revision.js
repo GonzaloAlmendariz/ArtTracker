@@ -11,7 +11,7 @@
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
-  addDays, diffDays, entregableCerrado, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo,
+  addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
   proyectoFinalizado, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
@@ -60,7 +60,7 @@ export function moverDiasHabiles(iso, dias, feriados = null) {
 
 // Desde cuándo el dueño espera tenerlo para revisar.
 export const fechaRevision = (entregable, feriados = null) =>
-  moverDiasHabiles(entregable?.fecha, -anticipacionDe(entregable), feriados);
+  moverDiasHabiles(fechaDeEntrega(entregable), -anticipacionDe(entregable), feriados);
 
 // Ventanas de revisión de las entregas al cliente: desde que empieza la
 // revisión de coordinación hasta la entrega. El cronograma las dibuja bajo el
@@ -314,7 +314,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
   // y luego lo que llegó antes. Lo que no tiene fecha va al final, y sube al
   // cumplir tres días hábiles de espera.
   const turno = (i) => {
-    const fecha = i.entregable.porDefinir ? null : i.entregable.fecha;
+    const fecha = fechaDeEntrega(i.entregable);
     if (fecha) return fecha;
     const llego = i.enviadoEn ? diaDeTrabajo(i.enviadoEn) : null;
     return llego && moverDiasHabiles(llego, 3, feriados) <= hoy ? hoy : '9999';
@@ -324,7 +324,7 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
     || (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
   grupos.esperando.sort(porEnvio);
   grupos.revisando.sort(porEnvio);
-  grupos.por_enviar.sort((a, b) => String(a.entregable.fecha ?? '9999').localeCompare(String(b.entregable.fecha ?? '9999')));
+  grupos.por_enviar.sort((a, b) => (fechaDeEntrega(a.entregable) ?? '9999').localeCompare(fechaDeEntrega(b.entregable) ?? '9999'));
   const porPlazo = (a, b) => (a.ciclo.plazo ?? '').localeCompare(b.ciclo.plazo ?? '');
   grupos.vencidas.sort(porPlazo);
   grupos.corrigiendo.sort(porPlazo);
@@ -415,7 +415,8 @@ export function textoDeProducto(entregable, hoy, { delEquipo = false } = {}) {
   if (ciclo.fase === 'listo') return delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión';
   if (ciclo.fase === 'revision') return delEquipo ? 'En revisión de coordinación' : 'En tu revisión';
   if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
-  return entregable.fecha ? `Entrega ${diaEnFrase(entregable.fecha, hoy)}` : 'Sin fecha de entrega';
+  const fecha = fechaDeEntrega(entregable);
+  return fecha ? `Entrega ${diaEnFrase(fecha, hoy)}` : 'Fecha por definir';
 }
 
 // Un entregable del cronograma formal: va al cliente o vino del cronograma

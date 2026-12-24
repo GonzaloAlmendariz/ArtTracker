@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
 import { addDays } from './domain.js';
 import { aplicarLote } from './operaciones/index.js';
-import { frasesDe, grisDelCambio, razonesDe } from './notas-plan/ayudas-del-cambio.js';
+import { efectoDe, frasesDe, grisDelCambio, razonesDe } from './notas-plan/ayudas-del-cambio.js';
 import { comoDice, conLoMovido, docDe, leerCambio, loMovido, pedidoDe } from './notas-plan/cambio-del-cronograma.js';
 import { deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
@@ -238,4 +238,19 @@ test('en gris va la frase del cambio; el porqué, solo cuando ya se empezó', ()
   assert.equal(gris('El trabajo'), frases[0].texto.slice('El trabajo'.length));
   assert.equal(gris(frases[0].texto, { escrito: true }), '');
   assert.equal(gris(`${frases[0].texto} porque fal`, { escrito: true }), 'tan encuestas por completar');
+});
+
+test('mientras se arrastra ya se sabe qué más se mueve, igual que al guardar', () => {
+  const m = mover('macro', campo, { inicio: addDays(campo.inicio, 7), fin: addDays(campo.fin, 7) });
+  const t0 = performance.now();
+  const { datos, tambien } = efectoDe([m], { data, taller, hoy });
+  const ms = performance.now() - t0;
+  assert.ok(ms < 1500, `${ms} ms`);
+  assert.ok(tambien.length > 1);
+  const guardado = guardar(leer(frasesDe(m, { data, taller, hoy })[0].texto, m));
+  for (const x of tambien) {
+    const lista = x.kind === 'macro' ? 'macros' : 'micros';
+    const fechas = (d) => { const { inicio, fin, fecha, dias } = d[lista].find((y) => y.id === x.id); return { inicio, fin, fecha, dias }; };
+    assert.deepEqual(fechas(datos), fechas(guardado), x.nombre);
+  }
 });

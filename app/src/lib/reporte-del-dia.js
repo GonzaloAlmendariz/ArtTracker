@@ -27,7 +27,7 @@ function entregablesDelDia(proyecto, fecha) {
     if (!ronda) return [];
     if (delDia(ronda.cerradaEn, fecha)) {
       const aprobado = ronda.resultado === 'visto_bueno';
-      return [{ que: 'entregado', nombre: e.nombre, hecho: aprobado, dato: aprobado ? 'Aprobado' : 'Devuelto con comentarios' }];
+      return [{ que: 'entregado', nombre: e.nombre, hecho: aprobado, dato: aprobado ? 'Con visto bueno' : 'Devuelto con comentarios' }];
     }
     return [{ que: 'entregado', nombre: e.nombre, dato: `Versión ${ronda.n} recibida`, quienes: [ronda.enviadoPor].filter(Boolean) }];
   });

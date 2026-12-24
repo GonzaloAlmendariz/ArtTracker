@@ -57,7 +57,7 @@ test('el recorrido cuenta los hechos en orden sin repetir lo que dicen las ronda
   assert.deepEqual(hechos.map((h) => h.titulo), ['Renzo lo envió', 'Lo devolviste con 1 observación']);
   assert.deepEqual(hechos[0].puntualidad, { tarde: false, texto: 'A tiempo' });
   assert.equal(hechos[1].detalle, 'Nueva fecha: 3 oct');
-  assert.equal(ahora.titulo, 'En corrección');
+  assert.equal(ahora.titulo, 'En subsanación');
   assert.equal(ahora.detalle, 'Nueva fecha: 3 oct');
   // Marcado entregado: el último hecho, sin «ahora».
   d = recibirParaRevision({ ...ids, fecha: a('2026-10-03', '17:00') })(d);

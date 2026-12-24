@@ -6,8 +6,9 @@
   padding-bottom: var(--space-5);
 }
 @media (max-width: 1099px) { .cartera-lectura { grid-template-areas: "frase" "tabla" "fechas" "medidas"; } }
-/* iPad de 11 y mini acostados, con el panel abierto: las dos columnas no caben. */
-@media (pointer: coarse) and (min-width: 1100px) and (max-width: 1159px) {
+/* Con menos ancho la línea del plan se quedaba en 30 px (iPad acostado): la
+   columna de al lado baja y la línea conserva su tamaño. */
+@media (min-width: 1100px) and (max-width: 1359px) {
   .cartera-lectura.lista-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas" "medidas"; }
 }
 /* Vistas por rol (16 dic, A2): medidas del área, plegadas al pie. */
@@ -65,7 +66,23 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 .cartera-cierre small { font-weight: 400; }
 .cartera-pie { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
 .cartera-vacio { margin: 0; padding: var(--space-3) var(--space-5); font-size: var(--text-note); color: var(--text-soft); }
-.cartera-fechas { grid-area: fechas; padding: var(--space-3) 0 var(--space-2); }
+/* Lo de al lado: personas con sobrecarga y próximas entregas. */
+.cartera-lado { grid-area: fechas; display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+@media (min-width: 768px) and (max-width: 1359px) {
+  .cartera-lado { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+}
+.cartera-persona {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  width: 100%; padding: var(--space-2) var(--space-4);
+  border: 0; background: transparent; font: inherit; text-align: left; color: var(--text); cursor: pointer;
+}
+.cartera-persona[aria-pressed="true"] { background: var(--primary-soft); }
+@media (hover: hover) { .cartera-persona:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
+.cartera-persona:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.cartera-persona-proyectos { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
+.cartera-filtro { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); border-bottom: var(--border-width) solid var(--border); font-size: var(--text-note); font-weight: 600; }
+.cartera-filtro .btn-quiet { margin-left: auto; }
+.cartera-fechas { padding: var(--space-3) 0 var(--space-2); }
 .cartera-fechas-titulo { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 .cartera-fechas li { border-top: 1px solid var(--border); }
 .cartera-fecha {

@@ -2,7 +2,7 @@
 // Astryx bajo la identidad ArtTracker (D6); textos es-PE en input y pie propios.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
-import { ESTADO_PROYECTO_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
+import { ESTADO_PROYECTO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
@@ -177,9 +177,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
         })),
         ...(p.entregables ?? []).map((e) => ({
           id: `ent:${p.id}:${e.id}`,
-          label: `${e.nombre}, entregable de ${p.codigo}${e.fecha ? `, el ${fmtCorto(e.fecha)}` : ''}`,
+          label: `${e.nombre}, entregable de ${p.codigo}${fechaDeEntrega(e) ? `, el ${fmtCorto(e.fecha)}` : ''}`,
           auxiliaryData: {
-            tarjeta: { label: e.nombre, detalle: `Entregable de ${p.codigo}${e.fecha ? `, el ${fmtCorto(e.fecha)}` : ''}`, marca: 'proyecto', proyecto: p },
+            tarjeta: { label: e.nombre, detalle: `Entregable de ${p.codigo}${fechaDeEntrega(e) ? `, el ${fmtCorto(e.fecha)}` : ''}`, marca: 'proyecto', proyecto: p },
             group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable'],
           },
         })),
@@ -264,7 +264,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (tipo === 'macro' || tipo === 'micro') acciones.abrirResultado(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'nota') acciones.abrirResultado(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.abrirResultado(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
-    else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
+    else if (valor === 'nuevo-proyecto') acciones.nuevoProyecto();
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?reunion=nueva');
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');

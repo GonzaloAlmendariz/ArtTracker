@@ -8,7 +8,7 @@
 // - tramosDeRevision: los días en tus manos y en corrección, para dibujarlos
 //   en la fila del entregable del cronograma.
 // - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
-import { fmtCorto, fmtFechaHora, toISO } from './domain.js';
+import { fechaDeEntrega, fmtCorto, fmtFechaHora, toISO } from './domain.js';
 import { leerDevolucion } from './devolucion.js';
 import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
 import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-dia.js';
@@ -97,7 +97,7 @@ export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
         tipo: 'correccion', ronda: ronda.n, desde: cierre, hasta: hasta < cierre ? cierre : hasta, abierto: enCurso, vencido,
         titulo: vuelve
           ? `Corrección de la versión ${ronda.n} del ${fmtCorto(cierre)} al ${fmtCorto(vuelve)}`
-          : `En corrección desde el ${fmtCorto(cierre)}${plazo ? `, nueva fecha el ${fmtCorto(plazo)}` : ''}`,
+          : `En subsanación desde el ${fmtCorto(cierre)}${plazo ? `, nueva fecha el ${fmtCorto(plazo)}` : ''}`,
       });
       if (plazo) {
         marcas.push({
@@ -209,10 +209,10 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     ? (plazo.vencido ? plazo.texto : `Al cliente el ${fmtCorto(plazo.plazo.fecha)}`)
     : null;
   const ahora = {
-    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha de entrega: ${fmtCorto(entregable.fecha)}` : null },
+    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : fechaDeEntrega(entregable) ? `Fecha de entrega: ${fmtCorto(entregable.fecha)}` : null },
     listo: { titulo: voz.listo, detalle: enTusManos },
     revision: { titulo: voz.revision, detalle: enTusManos },
-    comentarios: { titulo: 'En corrección', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
+    comentarios: { titulo: 'En subsanación', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
     visto_bueno: { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
     entregado: null,
   }[ciclo.fase];

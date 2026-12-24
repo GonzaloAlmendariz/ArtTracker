@@ -7,7 +7,7 @@ import { esOficial } from '../cronograma-oficial.js';
 import { esFinDeSemana, feriadosSet, responsablesDeActividad } from '../domain.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
-import { cambiaDias, docDe, leerCambio, tramoDe } from './cambio-del-cronograma.js';
+import { cambiaDias, conLoMovido, docDe, leerCambio, tramoDe } from './cambio-del-cronograma.js';
 import { conArticulo } from './completar.js';
 import { deIso, enDias } from './dias.js';
 import { duracion } from './edicion.js';
@@ -120,6 +120,15 @@ function porquesDe(m, { data, taller }) {
   salida.push(...(suyo?.[tarde ? 'tarde' : 'antes'] ?? []).map((t) => `porque ${t}`));
   salida.push(...(tarde ? ['porque el cliente pidió más tiempo', 'porque hace falta más tiempo'] : ['porque lo anterior terminó antes', 'para tener más margen antes de la entrega']));
   return salida;
+}
+
+// El plan como quedaría con lo movido, con lo que se mueve detrás, sin que
+// todavía se haya escrito nada: { datos, tambien }.
+export function efectoDe(movidas, { data, taller, hoy, reunion = null }) {
+  const frases = movidas.map((m) => frasesDe(m, { data, taller, hoy, cuantas: 1 })[0]?.texto).filter(Boolean);
+  if (!frases.length) return { datos: conLoMovido(data, movidas), tambien: [] };
+  const { datos, tambien } = leerCambio({ data, taller, doc: docDe(frases.join('\n')), movidas, hoy, reunion });
+  return { datos: conLoMovido(datos, movidas), tambien };
 }
 
 // Los que, unidos a la frase, no cambian nada más. Cada uno: { texto, rotulo }.

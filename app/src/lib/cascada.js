@@ -8,7 +8,7 @@
 // hábiles, como en la dependencia del cronograma (fin a inicio). Si la
 // predecesora vence a primera hora o al mediodía, la sucesora puede empezar
 // ese mismo día.
-import { feriadosSet, hoyISO, rangoMicro } from './domain.js';
+import { addDays, esDiaHabil, feriadosSet, hoyISO, rangoMicro } from './domain.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import { esperaActiva } from './esperas.js';
 import { esOficial } from './cronograma-oficial.js';
@@ -63,7 +63,12 @@ export function fechasProbables(data, proyectoId, hoy = hoyISO()) {
     if (pred && !nodo.hecha) {
       const p = calcular(pred.clave);
       if (p && !pred.hecha) {
-        const puede = MISMO_DIA.has(pred.actividad.momento) ? primerHabil(p.fin, feriados) : sumarHabiles(p.fin, 1, feriados);
+        const desde = (fin) => (MISMO_DIA.has(pred.actividad.momento) ? primerHabil(fin, feriados) : sumarHabiles(fin, 1, feriados));
+        // Si el plan ya las tenía a la vez, se corre los mismos días que se
+        // atrasó la anterior, igual que al moverla; el choque se avisa aparte.
+        const aLaVez = nodo.inicio < desde(pred.fin);
+        const puede = !aLaVez ? desde(p.fin)
+          : p.fin > pred.fin ? sumarHabiles(nodo.inicio, habilesEntre(pred.fin, p.fin, feriados), feriados) : inicio;
         if (puede > inicio) { inicio = puede; motivo = pred.clave; }
       }
     }
@@ -98,6 +103,86 @@ function causaDe(probables, clave) {
     actual = actual.nodo.predecesoraClave ? probables.get(actual.nodo.predecesoraClave) : null;
   }
   return null;
+}
+
+// Lo que hay que pedir para que quede en esas fechas. Los días de una micro se
+// cuentan de lunes a viernes (rangoMicro): si en medio cambia un feriado, para
+// terminar ese día también cambia cuántos toma.
+function paraQuedar({ kind }, inicio, fin) {
+  if (kind !== 'micro') return { inicio, fin };
+  let dias = 1;
+  while (dias < 4 && rangoMicro({ fecha: inicio, dias }).fin < fin) dias += 1;
+  return { fecha: inicio, dias };
+}
+
+// Lo que ya no llega a su fecha: clave → { inicio, fin, motivo, antes, causa,
+// paso, firma }. `causa` es lo primero que hay que resolver; `antes`, la
+// actividad que espera, si espera a otra. `paso`: su lugar en la cadena.
+// `firma` identifica la causa: "Dejar la fecha" vale mientras no cambie.
+export function fechasQueNoLlegan(data, proyectoId, hoy = hoyISO()) {
+  const feriados = feriadosSet(data);
+  const probables = fechasProbables(data, proyectoId, hoy);
+  const salida = new Map();
+  for (const [clave, p] of probables) {
+    const { nodo } = p;
+    if (nodo.hecha || p.fin <= nodo.fin) continue;
+    const raiz = causaDe(probables, clave);
+    if (!raiz) continue;
+    const antes = p.motivo === nodo.predecesoraClave ? probables.get(p.motivo) ?? null : null;
+    // Dónde quedaría si se mueve: termina ese día y dura lo mismo.
+    let desde = p.inicio;
+    if (nodo.kind === 'micro') {
+      desde = p.fin;
+      for (let quedan = nodo.duracion; quedan > 0;) { desde = addDays(desde, -1); if (esDiaHabil(desde, feriados)) quedan -= 1; }
+    }
+    let paso = 0;
+    for (let x = p; x !== raiz && paso < probables.size; x = probables.get(x.nodo.predecesoraClave)) paso += 1;
+    salida.set(clave, {
+      inicio: p.inicio, fin: p.fin, motivo: antes ? 'predecesora' : p.motivo,
+      antes: antes && { clave: antes.nodo.clave, nombre: antes.nodo.nombre, fin: antes.fin },
+      causa: { clave: raiz.nodo.clave, nombre: raiz.nodo.nombre, motivo: raiz.motivo, fin: raiz.nodo.fin, espera: raiz.nodo.actividad.espera ?? null },
+      mover: paraQuedar(nodo, desde, p.fin),
+      paso, firma: `${raiz.nodo.clave}|${raiz.motivo}|${raiz.nodo.fin}|${nodo.fin}|${raiz.motivo === 'espera' ? raiz.nodo.actividad.espera.hasta ?? '' : ''}`,
+    });
+  }
+  return salida;
+}
+
+// Vínculos que chocan: la actividad empieza antes de que termine la que espera.
+// `puede`: las fechas que tendría si empezara después, con su misma duración.
+// Lo ya hecho, de un lado o del otro, no choca con nada.
+export function vinculosQueChocan(data, proyectoId) {
+  const feriados = feriadosSet(data);
+  const red = nodos(data, proyectoId, feriados);
+  const salida = new Map();
+  for (const nodo of red.values()) {
+    const antes = nodo.predecesoraClave && nodo.predecesoraClave !== nodo.clave ? red.get(nodo.predecesoraClave) : null;
+    if (!antes || nodo.hecha || antes.hecha) continue;
+    const mismoDia = MISMO_DIA.has(antes.actividad.momento);
+    if (mismoDia ? nodo.inicio >= antes.fin : nodo.inicio > antes.fin) continue;
+    const inicio = mismoDia ? primerHabil(antes.fin, feriados) : sumarHabiles(antes.fin, 1, feriados);
+    const fin = sumarHabiles(inicio, nodo.duracion, feriados);
+    salida.set(nodo.clave, {
+      clave: nodo.clave, kind: nodo.kind, id: nodo.id, nombre: nodo.nombre, inicio: nodo.inicio,
+      antes: { clave: antes.clave, nombre: antes.nombre, fin: antes.fin },
+      puede: { inicio, fin }, mover: paraQuedar(nodo, inicio, fin),
+      firma: `${antes.clave}|${antes.fin}|${nodo.inicio}`,
+    });
+  }
+  return salida;
+}
+
+// Avisos del cronograma que coordinación decidió dejar como están ("Dejar la
+// fecha", "Está bien así"). Vuelven si cambia lo que los causó.
+export const AVISOS_DEL_CRONOGRAMA = { fecha: fechasQueNoLlegan, vinculo: vinculosQueChocan };
+export function avisosDelCronograma(data, proyectoId, aviso, hoy = hoyISO()) {
+  const salida = new Map();
+  for (const [clave, x] of AVISOS_DEL_CRONOGRAMA[aviso](data, proyectoId, hoy)) {
+    const [kind, id] = clave.split(':');
+    const actividad = lista(kind === 'macro' ? data?.macros : data?.micros).find((item) => item.id === id);
+    if (actividad?.avisosDejados?.[aviso] !== x.firma) salida.set(clave, x);
+  }
+  return salida;
 }
 
 // Riesgos de cascada de un proyecto: cada fecha fija (oficial, evento o

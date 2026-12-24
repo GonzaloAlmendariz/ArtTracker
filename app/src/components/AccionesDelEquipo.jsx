@@ -19,7 +19,7 @@ import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
 import SubirArchivos from './SubirArchivos.jsx';
 import { useStoreOpcional } from '../lib/store.jsx';
-import { entregableCerrado, fmtLargo } from '../lib/domain.js';
+import { entregableCerrado, fechaDeEntrega, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
 import { pedidoALaVista } from '../lib/pedidos-de-plazo.js';
@@ -74,6 +74,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const setAbierto = useCallback((cual) => { setAbiertoAqui(cual); cambiarEnvio(claveEnvio, { abierto: cual === 'enviar' }); }, [claveEnvio]);
   const [ocupado, setOcupado] = useState(null);
   const [error, setError] = useState('');
+  // Sin archivos se pregunta antes: la entrega puede estar en Drive.
+  const [preguntaVacio, setPreguntaVacio] = useState(false);
   const [hecho, setHecho] = useState('');
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
   const [parametros, setParametros] = useSearchParams();
@@ -107,8 +109,9 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const aviso = avisoDeEntrega(entregable, hoy);
   // Antes de enviar una corrección se ve lo que falta (23 dic). No impide enviar.
   const porMarcar = lectura ? lectura.puntos.filter((p) => !p.resuelta && !p.atendida).length : 0;
+  const conArchivos = adjuntos.length > 0 || Boolean(archivo);
   const falta = porCorregir ? [
-    !adjuntos.length && !archivo && !subiendo && 'Sin archivos',
+    !conArchivos && !subiendo && 'Sin archivos',
     !nota.trim() && 'Sin descripción',
   ].filter(Boolean) : [];
   const pauta = pautaDeEntregable(data, entregable);
@@ -138,7 +141,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   }], adjuntos.length
     ? `Versión enviada con ${adjuntos.length === 1 ? '1 archivo' : `${adjuntos.length} archivos`}. Coordinación la verá en su bandeja.`
     : 'Versión enviada. Coordinación la verá en su bandeja.')
-    .then((ok) => { if (ok) { borrarEnvio(claveEnvio); } });
+    .then((ok) => { if (ok) { borrarEnvio(claveEnvio); setPreguntaVacio(false); } });
   const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
   const pedido = pedidoALaVista(data, personaId, 'entregable', entregable.id, hoy);
   const pedirPlazo = ({ fecha, motivo }) => correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, ...(motivo ? { motivo } : {}) } }],
@@ -166,7 +169,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         </p>
       )}
 
-      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={entregable.fecha} hoy={hoy} />}
+      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={fechaDeEntrega(entregable)} hoy={hoy} />}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -241,16 +244,25 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             </ul>
           )}
           <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
+          {preguntaVacio && !conArchivos && !subiendo ? (
+            <div className="acciones-equipo-botones" role="group" aria-label="Enviar sin archivos">
+              <p className="acciones-equipo-pregunta" role="alert">Esta versión no lleva archivos</p>
+              <Button label="Enviar sin archivos" variant="secondary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null} onClick={enviar} />
+              <Button label="Volver" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setPreguntaVacio(false)} />
+            </div>
+          ) : (
           <div className="acciones-equipo-botones">
-            <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
+            <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo}
+              onClick={() => (conArchivos || porCorregir ? enviar() : setPreguntaVacio(true))} />
             <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
           </div>
+          )}
         </div>
       )}
 
       {abierto === 'plazo' && (
         <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado === 'plazo'}
-          pieza={{ tipo: 'entregable', id: entregable.id, fecha: entregable.fecha ?? null }}
+          pieza={{ tipo: 'entregable', id: entregable.id, fecha: fechaDeEntrega(entregable) }}
           onEnviar={pedirPlazo} onCancelar={() => setAbierto(null)} />
       )}
 

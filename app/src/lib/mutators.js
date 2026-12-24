@@ -23,8 +23,8 @@ import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
 import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
-import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
-import { riesgosDeCascada } from './cascada.js';
+import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
+import { AVISOS_DEL_CRONOGRAMA, riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
@@ -1197,7 +1197,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
       ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
       // «Por definir» (Lo que entregamos) termina al darle fecha o actividad.
-      ...(actual.porDefinir && (limpio.macroId || limpio.microId || limpio.fecha !== actual.fecha) ? { porDefinir: undefined } : {}),
+      ...(actual.porDefinir && (limpio.macroId || limpio.microId || limpio.fecha !== actual.fecha || patch.porDefinir === false) ? { porDefinir: undefined } : {}),
     }
     : limpio;
   const siguiente = {
@@ -1401,7 +1401,42 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
   const abierta = e && rondaAbierta(e);
   if (!abierta) return d;
   const rondas = conRondas(e.rondas, { revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'visto_bueno', cerradaEn: fecha });
-  return avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d), proyectoId, entregableId, 'visto_bueno');
+  const siguiente = avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d), proyectoId, entregableId, 'visto_bueno');
+  // Los pasos del plan que movió, para dejarlos igual si se retira.
+  const antes = new Map((d.micros ?? []).map((mi) => [mi.id, mi.estado]));
+  const planVisto = (siguiente.micros ?? [])
+    .filter((mi) => antes.has(mi.id) && antes.get(mi.id) !== mi.estado)
+    .map((mi) => ({ id: mi.id, de: antes.get(mi.id), a: mi.estado }));
+  // Sin actividades detrás no hay nada que recordar; si las hay y ninguna se
+  // movió, la lista vacía lo dice.
+  if (!planVisto.length && !entregableDe(d, proyectoId, entregableId)?.microId) return siguiente;
+  return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(entregableDe(siguiente, proyectoId, entregableId).rondas, { planVisto }) })(siguiente);
+};
+
+// Los pasos del plan que vuelven a abrirse al retirar el visto bueno: los que
+// cerró y siguen cerrados. Sin ese registro (versiones de antes), el de la revisión.
+export function pasosQueReabre(d, proyectoId, entregable) {
+  const ultima = entregable?.rondas?.at(-1);
+  if (ultima?.resultado !== 'visto_bueno') return [];
+  const porId = new Map((d.micros ?? []).map((mi) => [mi.id, mi]));
+  if (Array.isArray(ultima.planVisto)) {
+    return ultima.planVisto.filter((p) => porId.get(p?.id)?.estado === p?.a).map((p) => ({ micro: porId.get(p.id), estado: p.de }));
+  }
+  const revision = ultimaRevisionHecha(pasosDelProducto(d, proyectoId, entregable), entregable);
+  return revision ? [{ micro: revision, estado: 'en_curso' }] : [];
+}
+
+// Retira el visto bueno: la misma versión vuelve a revisión, con sus archivos y
+// observaciones, sin abrir una nueva (23 dic).
+export const retirarVistoBueno = ({ proyectoId, entregableId, extra = {} }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const ultima = e?.rondas?.at(-1);
+  if (ultima?.resultado !== 'visto_bueno') return d;
+  const reabre = pasosQueReabre(d, proyectoId, e);
+  const { planVisto: _p, ...ronda } = ultima;
+  const rondas = [...e.rondas.slice(0, -1), { ...ronda, resultado: null, cerradaEn: null }];
+  const abierto = updSub(proyectoId, 'entregables', entregableId, { ...extra, rondas, estado: 'en_revision' })(d);
+  return reabre.reduce((x, { micro, estado }) => updMicro(micro.id, { estado })(x), abierto);
 };
 
 // Cambiar el estado de un producto desde el Plan o por la API sigue el mismo
@@ -1410,6 +1445,8 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
 export const pasarEntregableA = ({ proyectoId, entregableId, estado, fecha = new Date().toISOString(), extra = {} }) => (d) => {
   const abierta = rondaAbierta(entregableDe(d, proyectoId, entregableId));
   if (estado === 'en_revision' && !abierta) {
+    const retirado = retirarVistoBueno({ proyectoId, entregableId, extra })(d);
+    if (retirado !== d) return retirado;
     const recibido = recibirParaRevision({ proyectoId, entregableId, fecha })(d);
     if (recibido !== d) return recibido;
   }
@@ -1875,6 +1912,19 @@ export const moverCadenaAContinuacion = ({ proyectoId, clave, hoy = hoyISO() }) 
     else if (!macroTieneMicros(siguiente, paso.id)) siguiente = updMacro(paso.id, { inicio: paso.inicio, fin: paso.fin })(siguiente);
   }
   return siguiente;
+};
+
+// "Dejar la fecha" y "Está bien así": el aviso del cronograma no vuelve a salir
+// hasta que cambie su causa. No cambia fechas ni el historial. `dejar: false`
+// lo vuelve a mostrar.
+export const dejarAvisoDelCronograma = ({ kind, id, aviso, dejar = true, hoy = hoyISO() }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion].find((item) => item.id === id) : null;
+  if (!actual || !AVISOS_DEL_CRONOGRAMA[aviso] || !proyectoOperativo(d, actual.proyectoId)) return d;
+  const { [aviso]: previo, ...otros } = actual.avisosDejados ?? {};
+  const firma = dejar ? AVISOS_DEL_CRONOGRAMA[aviso](d, actual.proyectoId, hoy).get(`${kind}:${id}`)?.firma : null;
+  if (dejar ? !firma || firma === previo : !previo) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { avisosDejados: firma ? { ...otros, [aviso]: firma } : otros }) };
 };
 
 // «Llegó la respuesta»: la espera queda cerrada con su día de llegada (se
