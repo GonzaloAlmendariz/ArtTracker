@@ -79,7 +79,7 @@
 /* Al dedo la letra del campo crece: "En revisión" chocaba con su flecha. */
 @media (pointer: coarse) { .compuerta-campos { grid-template-columns: calc(var(--column-label) + var(--space-6)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); } }
 /* «Elegir fecha» en una línea: partido en dos no se leía como un campo. */
-:is(.compuerta-campos, .desempeno-grid) .sf-disparador { font-size: var(--text-caption); }
+:is(.compuerta-campos, .desempeno-grid) .sf-disparador { max-width: 100%; min-width: 0; gap: var(--space-1); font-size: var(--text-caption); }
 :is(.compuerta-campos, .desempeno-grid) .sf-disparador-texto b { white-space: nowrap; }
 /* Región angosta: estado y fecha comparten línea; el responsable (con su
    sugerencia) toma la línea completa en vez de estrujarse. */
