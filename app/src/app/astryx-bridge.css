@@ -37,6 +37,8 @@
      fuera de la pantalla (24 dic). */
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
 }
+/* El texto que acompaña cede ancho antes de que los botones se separen. */
+:where(.astryx-dialog-cuerpo .dialog-actions > :is(p, small, span:not(:empty))) { flex: 1 1 calc(16 * var(--space-2)); min-width: 0; }
 /* Las acciones del formulario siempre a la vista: se pegan al pie del
    cuerpo mientras el contenido se desplaza por detrás. */
 .astryx-dialog-cuerpo .dialog-actions,
@@ -46,6 +48,11 @@
   padding-block: var(--space-2) var(--space-5);
   background: var(--surface);
 }
+
+/* Una opción larga baja de renglón: en una sola línea se salía de la lista y la
+   marca de elegida quedaba encima del texto (24 dic). */
+[role="listbox"] [role="option"] :is(span, .astryx-selector-option) { min-width: 0; max-width: 100%; }
+[role="listbox"] .astryx-selector-option span { white-space: normal; overflow-wrap: anywhere; }
 
 /* Personas elegidas en un selector: un nombre largo baja de renglón dentro de
  * su ficha en vez de cortarse en el borde (24 dic). */

@@ -47,7 +47,17 @@
 /* Las columnas ceden al ancho del diálogo: un grupo de nombre largo empujaba el selector fuera. */
 .estructura-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-content: start; min-width: 0; }
 .estructura-panel-titulo { margin: 0; font-size: var(--text-section); }
-.estructura-pie { align-items: center; }
+.estructura-pie { align-items: center; padding-inline: var(--space-4); }
 .estructura-aviso { margin: 0 auto 0 0; display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
 .estructura-aviso.is-error { color: var(--warn-fg); font-weight: 600; }
 .estructura-lienzo .estructura-ayuda { position: sticky; top: 0; z-index: 1; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0; padding: var(--space-2); background: var(--surface-subtle); border-bottom: 1px solid var(--border); }
+
+/* Teléfono: el árbol arriba y la jefatura debajo, en una sola columna que se
+   desliza entera. Lado a lado, al árbol le quedaban 15 px (24 dic). */
+@media (max-width: 767px) {
+  .estructura-dialogo { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; height: auto; overflow-y: auto; }
+  .estructura-lienzo { max-height: none; overflow: visible; }
+  /* Aquí se elige a la persona y se cambia en el panel, sin arrastrar. */
+  .estructura-ayuda { display: none; }
+  .estructura-panel { scroll-margin-block: var(--space-4); }
+}
