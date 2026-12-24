@@ -127,6 +127,12 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   sql.exec('CREATE TABLE IF NOT EXISTS reacciones (mensaje TEXT NOT NULL, clave TEXT NOT NULL, emoji TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (mensaje, clave, emoji))');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
+  // Avisos con la app cerrada (avisos-telefono.js): los equipos que los reciben, la
+  // llave con que se firman y a quién le espera uno para la mañana.
+  sql.exec('CREATE TABLE IF NOT EXISTS equipos_avisos (direccion TEXT PRIMARY KEY, lector TEXT NOT NULL, usuario TEXT NOT NULL, origen TEXT NOT NULL, en INTEGER NOT NULL)');
+  sql.exec('CREATE TABLE IF NOT EXISTS llave_avisos (id INTEGER PRIMARY KEY CHECK (id = 1), valor TEXT NOT NULL)');
+  sql.exec('CREATE TABLE IF NOT EXISTS espera_avisos (lector TEXT PRIMARY KEY, salir INTEGER NOT NULL)');
+
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
   const filaDeEnvio = (autorClave, envio) => (envioValido(envio)
     ? sql.exec('SELECT * FROM mensajes WHERE autor_clave = ? AND envio = ?', autorClave, envio).toArray()[0] ?? null
@@ -235,6 +241,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('DELETE FROM lecturas');
       sql.exec('DELETE FROM directos');
       sql.exec('DELETE FROM envios');
+      sql.exec('DELETE FROM espera_avisos');
       sql.exec('DELETE FROM mensajes');
       return { ok: true, mensajes };
     },
@@ -380,6 +387,43 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       return { avatares: salida, mios };
     },
+    llaveAvisos({ nueva = null } = {}) {
+      if (nueva) sql.exec('INSERT OR IGNORE INTO llave_avisos (id, valor) VALUES (1, ?)', JSON.stringify(nueva));
+      const valor = sql.exec('SELECT valor FROM llave_avisos WHERE id = 1').toArray()[0]?.valor;
+      return { llave: valor ? JSON.parse(valor) : null };
+    },
+    // Un equipo recibe los avisos de quien lo usó al último. Máximo diez por persona.
+    guardarEquipo({ direccion, lector, usuario, origen }) {
+      sql.exec('INSERT OR REPLACE INTO equipos_avisos (direccion, lector, usuario, origen, en) VALUES (?, ?, ?, ?, ?)', direccion, lector, JSON.stringify(usuario), origen, ahora());
+      sql.exec('DELETE FROM equipos_avisos WHERE lector = ? AND direccion NOT IN (SELECT direccion FROM equipos_avisos WHERE lector = ? ORDER BY en DESC LIMIT 10)', lector, lector);
+      return { ok: true };
+    },
+    quitarEquipos({ direcciones = [] }) {
+      for (const d of direcciones) sql.exec('DELETE FROM equipos_avisos WHERE direccion = ?', d);
+      return { ok: true };
+    },
+    equiposDeAvisos() {
+      return { equipos: sql.exec('SELECT direccion, lector, usuario, origen FROM equipos_avisos').toArray().map((e) => ({ ...e, usuario: JSON.parse(e.usuario) })) };
+    },
+    // De `lectores` ([{ lector, personaId, aCargo }]), a quiénes va dirigido el mensaje.
+    paraQuienes({ id = '', lectores = [] }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { para: [] };
+      const citado = f.responde_a ? fila(f.responde_a)?.autor_clave ?? null : null;
+      const mensaje = comoMensaje(f);
+      return { para: lectores.filter((l) => l.lector !== f.autor_clave
+        && esParaMi(mensaje, { personaId: l.personaId, aCargo: l.aCargo, respondeAMio: citado === l.lector })).map((l) => l.lector) };
+    },
+    avisosEnEspera({ lectores = [], salir }) {
+      for (const lector of lectores) sql.exec('INSERT OR REPLACE INTO espera_avisos (lector, salir) VALUES (?, ?)', lector, salir);
+      return { ok: true };
+    },
+    // Se toman y se borran juntos: dos vueltas a la vez no avisan dos veces.
+    tomarEspera({ ahora: t }) {
+      const lectores = sql.exec('SELECT lector FROM espera_avisos WHERE salir <= ?', t).toArray().map((e) => e.lector);
+      sql.exec('DELETE FROM espera_avisos WHERE salir <= ?', t);
+      return { lectores };
+    },
     // Los directos en que está una persona.
     directos({ persona = null }) {
       const filas = sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
@@ -460,6 +504,7 @@ export class ChatArtTracker {
       : op === 'recordatoriosDelDia' ? this.nucleo.recordatoriosDelDia(args)
       : op === 'marcarRecordado' ? this.nucleo.marcarRecordado(args)
       : op === 'vaciar' ? this.nucleo.vaciar()
+      : ['llaveAvisos', 'guardarEquipo', 'quitarEquipos', 'equiposDeAvisos', 'paraQuienes', 'avisosEnEspera', 'tomarEspera'].includes(op) ? this.nucleo[op](args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
     if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion' || op === 'reaccionar' || op === 'confirmar' || op === 'editar') && r.mensaje && !r.repetido) {

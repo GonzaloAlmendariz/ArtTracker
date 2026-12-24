@@ -66,6 +66,40 @@ self.addEventListener('fetch', (evento) => {
   }
   evento.respondWith(caches.match(pedido).then((guardado) => guardado || fetch(pedido)));
 });
+
+// Avisos con la app cerrada (servicios/web/src/avisos-telefono.js). Llegan
+// vacíos: lo que dicen se pide al servidor con la sesión de este dispositivo.
+const ventanas = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+// Safari retira el permiso si un aviso llega y no se muestra; los demás dejan
+// callarlo con la app a la vista, que ya enseña el mensaje.
+const siempreSeMuestra = () => /Safari/.test(self.navigator.userAgent) && !/Chrome|Chromium/.test(self.navigator.userAgent);
+
+async function mostrarAviso() {
+  if (!siempreSeMuestra() && (await ventanas()).some((v) => v.focused)) return;
+  let aviso = { titulo: 'ArtTracker', cuerpo: 'Mensaje nuevo', ruta: '/equipo/chat', etiqueta: 'chat' };
+  try {
+    const r = await fetch('./api/chat/aviso', { credentials: 'same-origin', cache: 'no-store' });
+    // Sin sesión en este dispositivo, no vuelve a recibir avisos.
+    if (r.status === 401) await (await self.registration.pushManager.getSubscription())?.unsubscribe();
+    if (r.ok) aviso = (await r.json()).aviso || { ...aviso, cuerpo: 'Sin mensajes nuevos' };
+  } catch { /* sin conexión: el aviso general */ }
+  if (aviso.cuenta) await self.navigator.setAppBadge?.(aviso.cuenta).catch(() => {});
+  await self.registration.showNotification(aviso.titulo, {
+    body: aviso.cuerpo, tag: aviso.etiqueta, renotify: true, icon: './icono-192.png', lang: 'es', data: { ruta: aviso.ruta },
+  });
+}
+self.addEventListener('push', (evento) => evento.waitUntil(mostrarAviso()));
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const ruta = evento.notification.data?.ruta || '/equipo/chat';
+  evento.waitUntil(ventanas().then(async (abiertas) => {
+    const ventana = abiertas.find((v) => !v.url.includes('#/anotador/'));
+    if (!ventana) return self.clients.openWindow('./#' + ruta);
+    ventana.postMessage({ tipo: 'abrir-aviso', ruta });
+    return ventana.focus();
+  }));
+});
 `;
 }
 

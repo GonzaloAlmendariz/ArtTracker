@@ -515,6 +515,10 @@ export function crearBackendNube({
       recordar(canal, texto, { respondeA = null, marca = null, envio = null } = {}) {
         return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
+      // Avisos con la app cerrada, en este dispositivo (lib/avisos-telefono.js).
+      claveDeAvisos() { return this.pedir('/api/chat/avisos'); },
+      recibirAvisos(direccion) { return this.pedir('/api/chat/avisos', { metodo: 'POST', cuerpo: { direccion } }); },
+      dejarAvisos(direccion) { return this.pedir('/api/chat/avisos/quitar', { metodo: 'POST', cuerpo: { direccion } }); },
       confirmar(mensajeId) { return this.pedir('/api/chat/confirmar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
       // que la app). Devuelve la función para cerrar, o null si no se puede

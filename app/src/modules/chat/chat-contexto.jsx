@@ -1,11 +1,13 @@
 // Estado compartido del chat: la lista de canales, una sola conexión en vivo
 // para toda la app. La página del chat y el aviso del riel leen de aquí.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import {
   conPendientes, mensajeProvisional, mezclarMensajes,
 } from '../../lib/chat.js';
 import { crearCola } from '../../lib/chat-cola.js';
+import { ponerAlDiaAvisos, renovarAvisos } from '../../lib/avisos-telefono.js';
 import { totalParaMi } from '../../lib/chat-para-mi.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
@@ -41,7 +43,19 @@ export function ChatProvider({ children }) {
 
   useEffect(() => { void cargarEstado(); }, [cargarEstado]);
 
-  const { yo } = estado;
+  const { yo, canales } = estado;
+  // Avisos con la app cerrada: quedan a nombre de quien entró, el icono lleva
+  // la cuenta y tocar uno abre su conversación.
+  const quienEntro = yo ? yo.claveVisible ?? yo.personaId ?? yo.nombre : null;
+  useEffect(() => { if (chat && quienEntro) void renovarAvisos(chat); }, [chat, quienEntro]);
+  useEffect(() => { if (quienEntro) void ponerAlDiaAvisos(canales, totalParaMi(canales)); }, [quienEntro, canales]);
+  const navigate = useNavigate();
+  useEffect(() => {
+    const sw = globalThis.navigator?.serviceWorker;
+    const alTocar = (e) => { if (e.data?.tipo === 'abrir-aviso' && String(e.data.ruta).startsWith('/equipo/chat')) navigate(e.data.ruta); };
+    sw?.addEventListener?.('message', alTocar);
+    return () => sw?.removeEventListener?.('message', alTocar);
+  }, [navigate]);
   useEffect(() => { if (yo) cola.usar(yo.claveVisible ?? yo.personaId ?? yo.nombre); }, [cola, yo]);
   useEffect(() => {
     const alVolver = () => cola.reanudar();

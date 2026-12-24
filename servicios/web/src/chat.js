@@ -22,6 +22,7 @@
 //                                  coordinación y Gmail está conectado,
 //                                  gmail.js) y publica el mensaje
 //   POST /api/chat/confirmar       { mensajeId } «Confirmo» de un recordatorio
+//   …    /api/chat/avisos, /aviso  avisos con la app cerrada (avisos-telefono.js)
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
 //                                  proyecto y en el chat
@@ -54,6 +55,8 @@ import { guardarNovedades, marcarConfirmada } from './novedades.js';
 import { enviarOGuardar } from './correos-programados.js';
 import { POR_QUE_NO_SALIO } from './gmail.js';
 import { cuandoSale } from '../../../app/src/lib/horario-correo.js';
+import { avisoParaTelefono } from '../../../app/src/lib/chat-aviso-telefono.js';
+import { avisarDeMensaje, direccionValida, enviarAvisosEnEspera, llaveDeAvisos } from './avisos-telefono.js';
 
 const CABECERAS = {
   'cache-control': 'no-store',
@@ -160,6 +163,32 @@ async function canalesDe(datos, quien, chat) {
   }));
 }
 
+// Quién es hoy el dueño de un equipo con avisos; null si ya no entra al chat.
+const quienDelEquipo = (datos, equipo) => {
+  const quien = quienEnElChat(datos, equipo.usuario);
+  return quien.error || quien.clave !== equipo.lector ? null : quien;
+};
+const avisar = (chat, datos, mensaje, opciones) => avisarDeMensaje(chat, datos, mensaje, {
+  ...opciones,
+  verDe: (equipo, canal) => {
+    const quien = quienDelEquipo(datos, equipo);
+    return quien && puedeEnCanal(datos, quien, canal) ? { personaId: quien.personaId, aCargo: proyectosACargo(datos, quien) } : null;
+  },
+});
+
+// Los avisos que esperaron a las 7:00 a. m. (programado.js).
+export async function avisosDeLaManana(env, datos, { fetchImpl, ahora = Date.now() } = {}) {
+  if (!env.CHAT || !datos) return 0;
+  const chat = chatDO(env.CHAT);
+  return enviarAvisosEnEspera(chat, {
+    fetchImpl, ahora,
+    cuentaDe: async (equipo) => {
+      const quien = quienDelEquipo(datos, equipo);
+      return quien ? (await canalesDe(datos, quien, chat)).reduce((n, c) => n + (c.paraMi ?? 0), 0) : 0;
+    },
+  });
+}
+
 async function cuerpoJson(request) {
   try { return JSON.parse((await request.text()) || '{}'); } catch { return null; }
 }
@@ -202,7 +231,7 @@ export async function correoPendienteDeRecordatorio(env, p, datos) {
 }
 
 // Responde las rutas /api/chat/*; null si la ruta no es suya.
-export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) {
+export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } = {}) {
   if (ruta !== '/api/chat' && !ruta.startsWith('/api/chat/')) return null;
   if (!env.CHAT) return falla(503, 'chat_no_disponible', 'El chat todavía no está disponible en este servidor.');
   const metodo = request.method;
@@ -212,7 +241,17 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
   if (quien.error) return quien.error;
   const chat = chatDO(env.CHAT);
   const url = new URL(request.url);
+  // El aviso no demora la respuesta de quien escribe.
+  const avisarDe = async (mensaje) => {
+    const aviso = avisar(chat, datos, mensaje, { fetchImpl });
+    if (ctx?.waitUntil) ctx.waitUntil(aviso); else await aviso;
+  };
 
+  if (ruta === '/api/chat/avisos' && metodo === 'GET') return json({ ok: true, clave: (await llaveDeAvisos(chat)).publica });
+  if (ruta === '/api/chat/aviso' && metodo === 'GET') {
+    const nombres = new Map(activas(datos).map((r) => [r.id, r.nombre]));
+    return json({ ok: true, aviso: avisoParaTelefono(await canalesDe(datos, quien, chat), { personaId: quien.personaId, nombreDe: (id) => nombres.get(id) ?? null }) });
+  }
   if (ruta === '/api/chat' && metodo === 'GET') {
     const personas = activas(datos)
       .filter((r) => r.id !== quien.personaId)
@@ -256,6 +295,17 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
   const cuerpo = await cuerpoJson(request);
   if (!cuerpo) return falla(400, 'invalida', 'JSON no válido.');
 
+  if (ruta === '/api/chat/avisos' || ruta === '/api/chat/avisos/quitar') {
+    const direccion = direccionValida(cuerpo.direccion);
+    if (!direccion) return falla(400, 'invalida', 'Este navegador no puede recibir avisos.');
+    if (ruta === '/api/chat/avisos/quitar') await chat.pedir({ op: 'quitarEquipos', direcciones: [direccion] });
+    else {
+      // De la sesión, solo lo que dice quién es: con eso se revisa su acceso en cada aviso.
+      const { correo = null, editor = false, abierto = false, personaId = null } = usuario;
+      await chat.pedir({ op: 'guardarEquipo', direccion, lector: quien.clave, usuario: { correo, editor, abierto, personaId }, origen: url.origin });
+    }
+    return json({ ok: true });
+  }
   if (ruta === '/api/chat/mensajes') {
     const canal = String(cuerpo.canal ?? '');
     if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
@@ -272,6 +322,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
       return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
     }
+    if (!r.repetido) await avisarDe(r.mensaje);
     return json({ ok: true, mensaje: r.mensaje });
   }
   // Corregir un mensaje propio poco después de enviarlo (CH18).
@@ -353,6 +404,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
     await chat.pedir({ op: 'anotarEnvio', autorClave: quien.clave, envio, pieza });
     const publicado = await publicar(pieza);
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
+    if (!publicado.repetido) await avisarDe(publicado.mensaje);
     return json({ ok: true, mensaje: publicado.mensaje, ...(usuario?.editor ? { entradaId: id } : { propuestaId: id }) });
   }
   if (ruta === '/api/chat/recordar') {
@@ -388,6 +440,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       canalRuta: `/equipo/chat?canal=${encodeURIComponent(canal)}`, en,
     }).filter((n) => n.para !== quien.personaId);
     if (novedades.length && bucketDe(env)) await guardarNovedades(bucketDe(env), novedades);
+    await avisarDe(publicado.mensaje);
     const delCorreo = await recordarPorCorreo({ env, usuario, quien, datos, recordatorio, mensajeId: publicado.mensaje.id, texto, canal, origen: url.origin, fetchImpl });
     return json({ ok: true, mensaje: publicado.mensaje, ...delCorreo });
   }

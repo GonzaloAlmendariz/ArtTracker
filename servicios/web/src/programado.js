@@ -23,7 +23,7 @@ import { lecturaDeProyecto, modoDrive } from './drive.js';
 import { entornoDrive } from './drive-conexion.js';
 import { enviarPendientes } from './correos-programados.js';
 import { correoPendienteDeCoordinacion, correoPendienteDeEntrega } from './devoluciones.js';
-import { correoPendienteDeRecordatorio } from './chat.js';
+import { avisosDeLaManana, correoPendienteDeRecordatorio } from './chat.js';
 import { correoConfigurado, enviarCorreo } from './correo.js';
 import {
   bandejasDe, cambiarEstado, conLeidas, guardarNovedades, leerBandejas, leerEstado,
@@ -243,5 +243,6 @@ export async function tareaProgramada(env, opciones = {}) {
       },
     });
   } catch (e) { console.error('Correos pendientes:', e); }
+  try { resultado.avisos = await avisosDeLaManana(env, datos, opciones); } catch (e) { console.error('Avisos de la mañana:', e); }
   return resultado;
 }

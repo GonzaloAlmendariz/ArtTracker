@@ -1131,6 +1131,23 @@ button.chat-pieza:hover,
   font-weight: 500;
   cursor: pointer;
 }
+/* Los dos botones de la cabecera miden lo mismo de alto. */
+.chat-tus-botones { display: inline-flex; align-items: stretch; flex-wrap: wrap; gap: var(--space-2); }
+.chat-avisos-boton { padding-inline: var(--space-3); }
+.chat-avisos-corto { display: none; }
+.astryx-dialog-cuerpo.avisos-telefono { display: grid; gap: var(--space-4); padding-top: 0; }
+.avisos-telefono > .estado { justify-self: start; }
+.avisos-datos { display: grid; gap: var(--space-3); margin: 0; }
+.avisos-datos dt { color: var(--text-soft); font-size: var(--text-note); }
+.avisos-datos dd { margin: 0; }
+.avisos-pasos { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-card); background: var(--surface-2); }
+.avisos-pasos ol { display: grid; gap: var(--space-1); margin: 0; padding-left: 1.25rem; list-style: decimal; }
+@media (max-width: 767px) {
+  /* El título de la pantalla y los dos botones entran en un renglón. */
+  .chat-avisos-verbo { display: none; }
+  .chat-avisos-boton .chat-avisos-corto { display: inline; }
+  .avisos-telefono .dialog-actions > * { flex: 1 1 0; }
+}
 .chat-tu-avatar:hover { background: var(--surface-2); }
 /* Con avatar de píxeles (cuadro redondeado al 30 %), el botón sigue la misma
    curva: su radio es el del avatar más el margen, así las dos formas son

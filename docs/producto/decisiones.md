@@ -251,6 +251,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El número del chat cuenta solo lo dirigido a quien lee: un directo, su nombre con @, una respuesta a lo suyo, un recordatorio sin confirmar o la pregunta de estado de un proyecto a su cargo. Lo demás sin leer lleva un punto, sin número, y va debajo | 23 dic 2026 | «Sí» a la propuesta CH2 |
 | Un mensaje propio se puede editar durante 15 minutos y queda "Editado". Los que ya crearon un pendiente, un recordatorio o un estado no se editan. En un mensaje de otro día, "mañana" u "hoy" llevan su fecha al lado | 23 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 | Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Los mensajes para uno avisan en el teléfono o la computadora con la app cerrada, si se activa en ese dispositivo. Desde las 6:30 p. m. esperan a las 7:00 a. m. del siguiente día de trabajo, también lo urgente. Un directo avisa quién escribe, no qué dice | 24 dic 2026 | «Esperoa a las 7am, solo de las 6:30pm en alente» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
