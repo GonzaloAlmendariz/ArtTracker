@@ -22,8 +22,6 @@ import {
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
-import { periodosEnRango, textoDePeriodo } from '../../lib/periodos.js';
-import '../../components/periodos.css';
 import { entregableCerrado, internoTerminado } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
@@ -1096,17 +1094,6 @@ export default function Gantt({
     else franjas.push({ fecha: feriado.fecha, col: feriado.col, span: 1 });
     return franjas;
   }, []), [feriadosVisibles]);
-  // Periodos marcados en Fechas (18 dic): banda tenue con su nombre arriba.
-  const franjasPeriodo = useMemo(() => {
-    if (!modelo?.dias?.length) return [];
-    const primero = modelo.dias[0];
-    const ultimo = modelo.dias[modelo.dias.length - 1];
-    return periodosEnRango(data, primero, ultimo).map((p) => {
-      const desde = p.inicio < primero ? primero : p.inicio;
-      const hasta = p.fin > ultimo ? ultimo : p.fin;
-      return { ...p, col: modelo.col(desde), span: modelo.col(hasta) - modelo.col(desde) + 1 };
-    });
-  }, [modelo, data]);
   // Primer día a la vista al abrir (lo usa etiquetaAlIzquierda).
   const [inicioVisible, setInicioVisible] = useState(0);
   // Día marcado al tocarlo en la cabecera; se quita al tocarlo otra vez o con Escape.
@@ -2186,7 +2173,6 @@ export default function Gantt({
           <GanttDateHeader
             meses={meses}
             semanas={semanas}
-            periodos={franjasPeriodo}
             dias={dias}
             hoy={hoy}
             feriados={feriadosSetVisible}
@@ -2613,10 +2599,6 @@ export default function Gantt({
               <div className="gantt-label" />
               <div className="gantt-track" />
             </div>
-            {franjasPeriodo.map((franja) => (
-              <div key={franja.id} className={`gantt-periodo-col ${franja.inicio === franja.fin ? 'es-fecha' : ''}`.trim()} style={{ '--col': franja.col, '--span': franja.span }}
-                title={`${franja.nombre}, ${textoDePeriodo(franja, fmtCorto)}`} aria-hidden="true" />
-            ))}
             {franjasFeriado.map((franja) => (
               <div key={franja.fecha} className="gantt-feriado-col" style={{ '--col': franja.col, '--span': franja.span }} aria-hidden="true" />
             ))}

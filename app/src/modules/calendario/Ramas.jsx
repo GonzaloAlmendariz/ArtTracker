@@ -13,7 +13,6 @@ import { antetituloDe } from '../../app/destinos.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { Avatar, EmptyState, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import { IconCerrar, IconProyecto } from '../../lib/icons.js';
-import '../../components/periodos.css';
 import './ramas.css';
 import ArbolDelPlan from './ArbolDelPlan.jsx';
 import Bosque from './Bosque.jsx';
@@ -135,7 +134,7 @@ export default function Ramas() {
             description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
         ) : (
           <div className="ramas-marco es-bosque" style={{ '--ramas-color': colorPintado(proyectos.find((p) => p.id === elegido?.proyectoId)?.color ?? '#134E4A') }}>
-            <Bosque bosque={bosque} data={data} hoy={hoy} personas={personas} abiertoId={abiertoId} elegidoId={elegido?.id}
+            <Bosque bosque={bosque} hoy={hoy} personas={personas} abiertoId={abiertoId} elegidoId={elegido?.id}
               onAbrir={(id) => { setAbiertoId(id); setElegido(null); }} onElegir={seleccionar} onCerrarDetalle={() => setElegido(null)} />
             {detalle}
           </div>
@@ -145,7 +144,7 @@ export default function Ramas() {
           description="Cuando un proyecto tenga macros con fechas en su Cronograma, aquí crece su árbol." />
       ) : (
         <div className="ramas-marco es-arbol" style={{ '--ramas-color': color }}>
-          <ArbolDelPlan arbol={arbol} data={data} hoy={hoy} personas={personas} conMicros={nombresMicros} elegidoId={elegido?.id} onElegir={seleccionar} onCerrar={() => setElegido(null)} />
+          <ArbolDelPlan arbol={arbol} hoy={hoy} personas={personas} conMicros={nombresMicros} elegidoId={elegido?.id} onElegir={seleccionar} onCerrar={() => setElegido(null)} />
           {detalle}
         </div>
       )}
