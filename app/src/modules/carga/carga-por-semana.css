@@ -11,6 +11,7 @@
 }
 .cps > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
 .cps-acciones { display: flex; align-items: center; gap: var(--space-2); }
+.cps-acciones > .btn-quiet { flex: none; white-space: nowrap; }
 .cps-proyectos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--text-soft); font-size: var(--text-caption); }
 .cps-proyectos li { display: inline-flex; align-items: center; gap: 5px; }
 .cps-proyectos i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cps-tono); }

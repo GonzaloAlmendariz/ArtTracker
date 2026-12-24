@@ -76,6 +76,8 @@
 .compuerta-criterio { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
 .compuerta-criterio strong { color: var(--text-soft); }
 .compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); gap: var(--space-2); }
+/* Al dedo la letra del campo crece: "En revisión" chocaba con su flecha. */
+@media (pointer: coarse) { .compuerta-campos { grid-template-columns: calc(var(--column-label) + var(--space-6)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); } }
 /* «Elegir fecha» en una línea: partido en dos no se leía como un campo. */
 :is(.compuerta-campos, .desempeno-grid) .sf-disparador { font-size: var(--text-caption); }
 :is(.compuerta-campos, .desempeno-grid) .sf-disparador-texto b { white-space: nowrap; }
