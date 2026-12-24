@@ -99,8 +99,8 @@ test('las secciones inválidas vuelven al destino seguro de su módulo', () => {
   assert.equal(canonicalizeNavigationLocation('/proyectos/p-1/no-existe#panel'), '/proyectos/p-1/ficha#panel');
 });
 
-test('la arquitectura definitiva tiene exactamente cinco tabs y treinta y ocho secciones (el menú las agrupa en destinos.js)', () => {
+test('la arquitectura definitiva tiene exactamente cinco tabs y treinta y siete secciones (el menú las agrupa en destinos.js)', () => {
   assert.equal(NAVIGATION_MODULES.length, 5);
-  assert.equal(NAVIGATION_SECTIONS.length, 38);
+  assert.equal(NAVIGATION_SECTIONS.length, 37);
   assert.equal(NAVIGATION_SECTIONS.filter((entry) => entry.requiresProjectId).length, 9);
 });
