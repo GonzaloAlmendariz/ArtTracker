@@ -6,7 +6,7 @@
 // - Alcance desde la tira de proyectos; activos primero y cartera por fases.
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
 import { senalar } from '../../app/llegada.js';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
@@ -44,7 +44,7 @@ import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
   IconEditar, IconHistorial, IconHoy, IconImportar, IconMasAcciones,
-  IconDependenciaAtras, IconVentana,
+  IconDependenciaAtras, IconRiesgo, IconVentana,
 } from '../../lib/icons.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from './IconoPaso.jsx';
@@ -62,6 +62,10 @@ import GanttDeliverableRow from './GanttDeliverableRow.jsx';
 import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
+import { AvisosDeActividad, TramoProbable } from './GanttAvisos.jsx';
+import { avisosDelCronograma } from '../../lib/cascada.js';
+import { habilesEntre } from '../../lib/rondas.js';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { ignorarRestoDelToque } from '../../lib/toque.js';
 import { productoEsDe } from '../../lib/que-te-toca.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
@@ -79,7 +83,7 @@ import useConstructorCronograma, { claveDestino } from './useConstructorCronogra
 import GanttCreadorFila from './GanttCreadorFila.jsx';
 import GanttInicio from './GanttInicio.jsx';
 import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from '../../lib/constructor-cronograma.js';
-import { proyectoOperativo } from '../../lib/project-lifecycle.js';
+import { proyectoFinalizado, proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { avanceDeActividad, avanceParaBarra } from '../../lib/avance.js';
@@ -150,6 +154,18 @@ function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
   const derecha = (totalDias - pos.fin - 1) * diaW;
   const izquierda = (pos.ini - inicioVisible) * diaW;
   return derecha < necesita && izquierda > derecha;
+}
+
+const SIN_MOVER = new Map();
+
+// El rótulo de la barra que se arrastra no se corta en el borde derecho. Se
+// mide desde la columna y no desde la barra, que todavía va en camino.
+function dejarALaVista(rotulo, desde) {
+  const zona = rotulo?.closest('.gantt-scroll');
+  if (!zona) return;
+  const nombres = zona.querySelector('.gantt-label')?.offsetWidth ?? 0;
+  const sobra = nombres + desde - zona.scrollLeft + rotulo.offsetWidth + 8 - zona.clientWidth;
+  rotulo.style.translate = sobra > 0 ? `${-Math.ceil(sobra)}px 0` : 'none';
 }
 
 export default function Gantt({
@@ -273,6 +289,7 @@ export default function Gantt({
   // su rombo en el canvas, la macro productora y una guía vertical en la fecha.
   const [vinculo, setVinculo] = useState(null);
   const [conectores, setConectores] = useState([]);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [accionesAbiertas, setAccionesAbiertas] = useState(false);
   // Barra bajo el cursor: sus vínculos se resaltan y el resto se atenúa.
   const [barraEnFoco, setBarraEnFoco] = useState(null);
@@ -295,6 +312,19 @@ export default function Gantt({
     getDias: () => modeloRef.current?.dias, bodyRef: ganttBodyRef,
   });
   const construyendo = ctor.activo;
+  // Lo que se movería con la barra que se arrastra. Va un paso detrás para que
+  // la barra nunca espere a la cuenta.
+  const dragPensado = useDeferredValue(drag);
+  const porMoverse = useMemo(() => {
+    const x = dragPensado?.delta && !construyendo
+      && (dragPensado.tipo === 'macro' ? data.macros : dragPensado.tipo === 'micro' ? data.micros : []).find((item) => item.id === dragPensado.id);
+    if (!x || !drag) return SIN_MOVER;
+    const kind = dragPensado.tipo;
+    const fila = { ...x, kind, ...(kind === 'micro' ? rangoMicro(x) : {}) };
+    return cambio.ensayar({ kind, id: x.id, ahora: trasArrastre(fila, dragPensado.modo, dragPensado.delta) });
+  }, [dragPensado, Boolean(drag), data, construyendo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const feriadosPlan = useMemo(() => feriadosSet(data), [data]);
+  const moviendo = useMontadoAlSalir(Boolean(drag));
   const destinoCreador = ctor.borrador.destino;
   // Dónde va la fila creadora de micros (si la hay): memorizado para que
   // escribir no recalcule todo el cronograma.
@@ -357,6 +387,12 @@ export default function Gantt({
     item.id,
     analizarRutaCritica(item, macrosDe(data, item.id), microsDe(data, item.id)),
   ])), [data, proyectosVisibles]);
+  // A qué día llegaría lo que se atrasa y qué vínculos chocan. Lo ve quien
+  // puede cambiar el plan, y no mientras lo está armando o moviendo.
+  const avisa = !readOnly && !vistaDelEquipo && !construyendo && !cambio.hay;
+  const [probables, choques] = useMemo(() => ['fecha', 'vinculo'].map((aviso) => new Map(avisa
+    ? proyectosVisibles.filter((p) => !proyectoFinalizado(p)).flatMap((p) => [...avisosDelCronograma(data, p.id, aviso, hoy)])
+    : [])), [avisa, data, proyectosVisibles, hoy]);
 
   useEffect(() => {
     if (nivel === 'personalizado') return;
@@ -817,6 +853,33 @@ export default function Gantt({
   const redSeleccionada = detalleSeleccionado && detalleSeleccionado.kind !== 'etapa'
     ? rutaCriticaPorProyecto.get(detalleSeleccionado.proyectoId)
     : null;
+  // La actividad abierta, las que van antes y las que van después.
+  const claveDetalle = detalleSeleccionado && ['macro', 'micro'].includes(detalleSeleccionado.kind)
+    ? claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id) : null;
+  const cadena = useMemo(() => {
+    const nodos = claveDetalle && !construyendo ? redSeleccionada?.nodos : null;
+    if (!nodos?.has(claveDetalle)) return null;
+    const salida = new Set();
+    for (let x = nodos.get(claveDetalle); x && !salida.has(x.key); x = nodos.get(x.predecesoraClave)) salida.add(x.key);
+    const siguen = [claveDetalle];
+    const vistas = new Set(siguen);
+    while (siguen.length) {
+      const de = siguen.pop();
+      for (const x of nodos.values()) if (x.predecesoraClave === de && !vistas.has(x.key)) { vistas.add(x.key); siguen.push(x.key); }
+    }
+    for (const x of vistas) salida.add(x);
+    if (salida.size < 2) return null;
+    // Una macro se lee con sus micros, que se mueven con ella, y una micro, con
+    // su macro.
+    const enlazadas = new Set(salida);
+    for (const x of data.micros) {
+      const micro = claveActividadCronograma('micro', x.id);
+      const macro = claveActividadCronograma('macro', x.macroId);
+      if (enlazadas.has(macro)) salida.add(micro);
+      else if (enlazadas.has(micro)) salida.add(macro);
+    }
+    return salida;
+  }, [claveDetalle, construyendo, redSeleccionada, data.micros]);
   const criticidadSeleccionada = detalleSeleccionado && redSeleccionada
     ? redSeleccionada.items.get(claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id))
     : null;
@@ -1109,12 +1172,9 @@ export default function Gantt({
   // versiones anteriores cae en la de al lado).
   const escalaElegida = ESCALAS.reduce((mejor, escala) => (Math.abs(escala.zoom - zoom) < Math.abs(mejor.zoom - zoom) ? escala : mejor), ESCALAS[0]).zoom;
 
-  // Llegar desde el Plan con una actividad (U20): se quitan los filtros que
-  // podrían esconderla, se abre su detalle y su barra queda a la vista con foco.
-  useEffect(() => {
-    if (!actividadSolicitada) return;
-    const [kind, id] = actividadSolicitada.split(':');
-    onActividadAtendida?.();
+  // Se quitan los filtros que podrían esconder la actividad, se abre su detalle
+  // y su barra queda a la vista con foco.
+  const irAActividad = (kind, id) => {
     const actividad = kind === 'macro' ? data.macros.find((item) => item.id === id)
       : kind === 'micro' ? data.micros.find((item) => item.id === id) : null;
     if (!actividad) return;
@@ -1127,6 +1187,12 @@ export default function Gantt({
       const barra = barrasRef.current.get(claveActividadCronograma(kind, id))?.querySelector('.gantt-barra');
       if (barra) senalar(barra, { nombre: actividad.nombre });
     }));
+  };
+  // Llegar desde el Plan con una actividad (U20).
+  useEffect(() => {
+    if (!actividadSolicitada) return;
+    onActividadAtendida?.();
+    irAActividad(...actividadSolicitada.split(':'));
   }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- drag & drop / resize ----------
@@ -1375,8 +1441,8 @@ export default function Gantt({
     };
   };
 
-  // La barra sigue al puntero; su rótulo dice las fechas con que va a quedar al
-  // soltarla, que saltan los días que no se trabajan.
+  // La barra y su rótulo dicen las fechas con que va a quedar al soltarla, que
+  // saltan los días que no se trabajan.
   const comoQuedara = (fila) => {
     const ahora = trasArrastre(fila, drag.modo, drag.delta);
     return !construyendo || cambio.hay ? cambio.comoQueda({ kind: fila.kind, id: fila.id, ahora })
@@ -1392,12 +1458,14 @@ export default function Gantt({
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
       return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
     }
-    if (!drag || drag.id !== fila.id) return base;
-    const { modo, delta } = drag;
-    if (fila.kind === 'micro' && modo === 'der') return { ini: base.ini, fin: modelo.col(comoQuedara(fila).fin) };
-    if (modo === 'mover') return { ini: base.ini + delta, fin: base.fin + delta };
-    if (modo === 'izq') return { ini: Math.min(base.ini + delta, base.fin), fin: base.fin };
-    return { ini: base.ini, fin: Math.max(base.fin + delta, base.ini) };
+    const queda = drag?.id === fila.id ? comoQuedara(fila) : porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
+    return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? base : base;
+  };
+  // "3 días hábiles después" de donde estaba.
+  const cuantoSeMueve = (fila) => {
+    const queda = comoQuedara(fila);
+    const dias = drag.modo !== 'der' ? habilesEntre(fila.inicio, queda.inicio, feriadosPlan) : habilesEntre(fila.fin, queda.fin, feriadosPlan);
+    return dias ? `, ${contar(Math.abs(dias), 'día hábil', 'días hábiles')} ${dias > 0 ? 'después' : 'antes'}` : '';
   };
 
   const ventanaDuracion = ventanaBorrador.inicio && ventanaBorrador.fin
@@ -1662,7 +1730,6 @@ export default function Gantt({
   const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
-  const conflictosDependencia = redesCriticas.reduce((total, red) => total + red.conflictos, 0);
   const fechasCriticas = redesCriticas.reduce((total, red) => total
     + [...red.items.values()].filter((item) => item.critica).length, 0);
   const actividadesFueraDeFecha = proyectosAlcance.reduce((total, item) => total + [
@@ -1673,6 +1740,12 @@ export default function Gantt({
     soloFueraDeFecha: true,
     hoy,
   })).length, 0);
+  const clavesDeChoques = [...choques.keys()];
+  const lugarChoque = clavesDeChoques.indexOf(claveDetalle);
+  const siguienteChoque = lugarChoque >= 0 && clavesDeChoques.length > 1 ? {
+    lugar: lugarChoque + 1, total: clavesDeChoques.length,
+    ir: () => irAActividad(...clavesDeChoques[(lugarChoque + 1) % clavesDeChoques.length].split(':')),
+  } : null;
   const hoyFueraDeVentana = hoy < modelo.desdeReal || hoy > modelo.hastaReal;
 
   const filtroResponsable = (
@@ -1721,6 +1794,8 @@ export default function Gantt({
           <Popover
             placement="below"
             alignment="start"
+            isOpen={filtrosAbiertos}
+            onOpenChange={setFiltrosAbiertos}
             label="Filtros y capas del cronograma"
             closeButtonLabel="Cerrar filtros"
             content={(
@@ -1745,7 +1820,7 @@ export default function Gantt({
                   <Switch label="Actividades hechas" value={!ocultarHechas} onChange={(valor) => setOcultarHechas(!valor)} />
                   <Switch label={`Resaltar fechas críticas (${fechasCriticas})`}
                     description={dependencias
-                      ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'}${conflictosDependencia ? `, ${conflictosDependencia} por revisar` : ', plan consistente'}.`
+                      ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} entre actividades.`
                       : 'Las que no pueden retrasarse sin mover la fecha final. Las dependencias se definen al editar.'}
                     value={mostrarRutaCritica} onChange={(valor) => { if (valor !== mostrarRutaCritica) alternarRutaCritica(); }} />
                   {proyectosConLineaBase > 0 && (
@@ -1753,6 +1828,11 @@ export default function Gantt({
                       value={mostrarLineaBase} onChange={setMostrarLineaBase} />
                   )}
                 </section>
+                {choques.size > 0 && (
+                  <button type="button" className="btn-ghost gantt-por-revisar" onClick={() => { setFiltrosAbiertos(false); irAActividad(...[...choques.keys()][0].split(':')); }}>
+                    <IconRiesgo aria-hidden="true" />{contar(choques.size, 'vínculo por revisar', 'vínculos por revisar')}
+                  </button>
+                )}
                 {cantidadFiltros > 0 && (
                   <button type="button" className="btn-ghost gantt-filtros-limpiar" onClick={limpiarTodo}>Quitar filtros</button>
                 )}
@@ -1771,6 +1851,7 @@ export default function Gantt({
                   <span><i className="estado-pendiente" />Pendiente</span>
                   <span><i className="estado-hecha" />Hecha</span>
                   {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan aprobado</span>}
+                  {probables.size > 0 && <span><i className="fecha-probable" />Fecha probable</span>}
                   {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
                 </span>
                 <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
@@ -2000,7 +2081,7 @@ export default function Gantt({
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>
-          <div className={`gantt ${cambio.hay ? 'es-explicando' : ''}`.trim()} style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
+          <div className={`gantt ${cambio.hay ? 'es-explicando' : ''} ${moviendo ? 'es-moviendo' : ''} ${cadena ? 'con-cadena' : ''}`.trim()} style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
           <GanttDateHeader
             meses={meses}
             semanas={semanas}
@@ -2034,7 +2115,7 @@ export default function Gantt({
                 const resaltada = Boolean(barraEnFoco) && (conector.origen === barraEnFoco || conector.destino === barraEnFoco);
                 return <path key={conector.id} d={conector.d}
                   pathLength={conector.conflicto ? undefined : 1}
-                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${conector.conflicto && !conector.atras && !mostrarRutaCritica ? 'is-suave' : ''} ${conector.atras ? 'is-atras' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
+                  className={`${cadena?.has(conector.origen) && cadena.has(conector.destino) ? 'en-cadena' : ''} ${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${conector.conflicto && !conector.atras && !mostrarRutaCritica ? 'is-suave' : ''} ${conector.atras ? 'is-atras' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
                   markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || conector.atras || (conector.conflicto && mostrarRutaCritica) ? 'gantt-origen-critical' : 'gantt-origen'})`}
                   markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || conector.atras || (conector.conflicto && mostrarRutaCritica) ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
               })}
@@ -2232,9 +2313,13 @@ export default function Gantt({
               const fueraDeFecha = f.estado !== 'hecha' && f.fin < hoy;
               const baseItem = lineaBasePorActividad.get(claveCronograma(f.proyectoId, f.kind, f.id));
               // Mientras se explica un cambio, el contorno es el de donde estaba.
-              const estaba = cambio.estaban.get(claveActividadCronograma(f.kind, f.id));
+              const clave = claveActividadCronograma(f.kind, f.id);
+              const posible = enDrag ? null : porMoverse.get(clave);
+              const estaba = enDrag ? cambio.estaban.get(clave) ?? f : posible ?? cambio.estaban.get(clave);
               const previa = estaba ?? (mostrarLineaBase ? baseItem : null);
               const basePos = previa ? recortarAPeriodo(previa.inicio, previa.fin) : null;
+              const probable = !drag && pos ? probables.get(clave) ?? null : null;
+              const colProbable = probable ? recortarAPeriodo(probable.fin)?.ini ?? pos.fin : pos?.fin;
               const variacionBase = baseItem?.existeAhora && baseItem.variacionFin !== 0
                 ? `${baseItem.variacionFin > 0 ? '+' : '−'}${Math.abs(baseItem.variacionFin)} d`
                 : '';
@@ -2269,9 +2354,12 @@ export default function Gantt({
               const claveAtras = rutaCriticaPorProyecto.get(f.proyectoId)?.atras?.get(claveActividadCronograma(f.kind, f.id));
               const textoAtras = claveAtras ? `Espera a "${nombreDeClave(f.proyectoId, claveAtras)}", que termina después` : '';
 
+              const personaAlLado = etiquetaAlIzquierda(pos ?? { ini: 0, fin: colProbable }, modelo.dias.length, diaW, `    ${r?.corto ?? ''}`, inicioVisible);
+              const personaTrasTramo = Boolean(r) && colProbable > (pos?.fin ?? 0)
+                && (dias.length - 1 - colProbable) * diaW > 128 + (r.corto?.length ?? 0) * 7 + 40;
               return (
                 <div key={`${f.kind}-${f.id}`}
-                  className={`gantt-row is-${f.kind} ${f.marcas ? 'es-simple' : ''} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`}
+                  className={`gantt-row is-${f.kind} ${f.marcas ? 'es-simple' : ''} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''} ${cadena?.has(clave) ? 'en-cadena' : ''}`}
                   style={{ '--p-color': colorPintado(f.pColor) }}>
                   <div className="gantt-label">
                     {f.marcas?.length ? (
@@ -2305,10 +2393,10 @@ export default function Gantt({
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
                         title={`${estaba ? 'Antes' : 'Plan aprobado'}. Del ${fmtCorto(previa.inicio)} al ${fmtCorto(previa.fin)}`} />
                     )}
-                    {pos && <MarcaFuera ini={pos.ini} fin={pos.fin} inicio={f.inicio} hasta={f.fin} />}
+                    {pos && <MarcaFuera ini={pos.ini} fin={Math.max(pos.fin, colProbable)} inicio={f.inicio} hasta={f.fin} />}
                     {pos && (
                       <div
-                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
+                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${posible ? 'es-posible' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
                         style={{ '--col': pos.ini, '--span': span }}
                         data-gantt-actividad={claveActividadCronograma(f.kind, f.id)}
                         onPointerEnter={() => setBarraEnFoco(claveActividadCronograma(f.kind, f.id))}
@@ -2379,11 +2467,16 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {!etiquetaDentro && (
-                          <span className={`gantt-barra-texto-fuera ${etiquetaAlIzquierda(pos, modelo.dias.length, diaW, `    ${r?.corto ?? ''}`, inicioVisible) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
-                            {r && <PersonaGantt persona={r} />}
+                          <span className={`gantt-barra-texto-fuera ${personaAlLado || (colProbable > pos.fin && !personaTrasTramo) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
+                            {posible && <span className="gantt-fecha-nueva tnum">{enTramo(posible.ahora)}</span>}
+                            {r && !personaTrasTramo && <PersonaGantt persona={r} />}
                           </span>
                         )}
-                        {enDrag && <span className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}</span>}
+                        <TramoProbable aviso={probable} largo={colProbable - pos.fin} corto={(dias.length - 1 - colProbable) * diaW < 128}
+                          nombre={f.nombre} alAbrir={(trigger) => seleccionarFila(f, trigger)}>
+                          {personaTrasTramo && <span aria-hidden="true"><PersonaGantt persona={r} /></span>}
+                        </TramoProbable>
+                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW)} className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}{cuantoSeMueve(f)}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"
@@ -2502,6 +2595,18 @@ export default function Gantt({
           />
         ) : <GanttInspector
           readOnly={readOnly}
+          avisos={claveDetalle && (probables.has(claveDetalle) || choques.has(claveDetalle)) ? (
+            <AvisosDeActividad probable={probables.get(claveDetalle)} choque={choques.get(claveDetalle)}
+              alMover={(ahora) => proponer({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id, ahora })}
+              alDejar={(aviso) => aplicarConDeshacer({
+                toast, mutate, uniqueID: 'gantt-aviso',
+                cambio: mut.dejarAvisoDelCronograma({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id, aviso, hoy }),
+                mensaje: aviso === 'fecha' ? `"${detalleSeleccionado.nombre}" conserva su fecha` : 'Vínculo revisado',
+              })}
+              alCambiarVinculo={() => (detalleSeleccionado.kind === 'macro' ? editarMacro : editarMicro)(detalleSeleccionado)}
+              alQuitarVinculo={() => ctor.quitar(claveDetalle)}
+              siguiente={siguienteChoque} />
+          ) : null}
           conOrigen={Boolean(detalleSeleccionado && conCronogramaOficial.has(detalleSeleccionado.proyectoId))}
           bitacora={data.bitacora}
           feriados={feriadosSet(data)}

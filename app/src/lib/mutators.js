@@ -24,7 +24,7 @@ import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
 import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
-import { riesgosDeCascada } from './cascada.js';
+import { AVISOS_DEL_CRONOGRAMA, riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
@@ -1898,6 +1898,19 @@ export const moverCadenaAContinuacion = ({ proyectoId, clave, hoy = hoyISO() }) 
     else if (!macroTieneMicros(siguiente, paso.id)) siguiente = updMacro(paso.id, { inicio: paso.inicio, fin: paso.fin })(siguiente);
   }
   return siguiente;
+};
+
+// "Dejar la fecha" y "Está bien así": el aviso del cronograma no vuelve a salir
+// hasta que cambie su causa. No cambia fechas ni el historial. `dejar: false`
+// lo vuelve a mostrar.
+export const dejarAvisoDelCronograma = ({ kind, id, aviso, dejar = true, hoy = hoyISO() }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion].find((item) => item.id === id) : null;
+  if (!actual || !AVISOS_DEL_CRONOGRAMA[aviso] || !proyectoOperativo(d, actual.proyectoId)) return d;
+  const { [aviso]: previo, ...otros } = actual.avisosDejados ?? {};
+  const firma = dejar ? AVISOS_DEL_CRONOGRAMA[aviso](d, actual.proyectoId, hoy).get(`${kind}:${id}`)?.firma : null;
+  if (dejar ? !firma || firma === previo : !previo) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { avisosDejados: firma ? { ...otros, [aviso]: firma } : otros }) };
 };
 
 // «Llegó la respuesta»: la espera queda cerrada con su día de llegada (se

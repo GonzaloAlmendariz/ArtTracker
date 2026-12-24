@@ -11,7 +11,7 @@ import { Avatar } from '../../components/ui.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { IconEstadoPendiente, IconFijar, IconHecha, IconRiesgo, IconSecCalendario } from '../../lib/icons.js';
-import { frasesDe, grisDelCambio, razonesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
+import { efectoDe, frasesDe, grisDelCambio, razonesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
 import { comoDice, conLoMovido, docDe, leerCambio } from '../../lib/notas-plan/cambio-del-cronograma.js';
 import { corta, deIso } from '../../lib/notas-plan/dias.js';
 import { duracion, fechaComo } from '../../lib/notas-plan/edicion.js';
@@ -87,6 +87,7 @@ export default function ExplicarCambio(entradas) {
   const [texto, setTexto] = useState('');
   const [error, setError] = useState(null);
   const [avisa, setAvisa] = useState(0);
+  const [verTodas, setVerTodas] = useState(false);
   const raiz = useRef(null);
   const hoja = useRef(null);
   const pid = movidas[0].proyectoId;
@@ -146,12 +147,10 @@ export default function ExplicarCambio(entradas) {
   const { frases, razones } = ayudaPara(lectura);
 
   // El cronograma se dibuja con lo que se movió y lo que se mueve con ello.
-  const previo = useMemo(() => {
-    const primera = ayudas.map((x) => x.frases[0]?.texto).filter(Boolean);
-    return primera.length ? leerDoc(docDe(primera.join('\n')), []).datos : data;
+  const previo = useMemo(() => efectoDe(movidas, { data, taller, hoy, reunion }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ayudas]);
-  const dibujo = useMemo(() => conLoMovido(escrito ? lectura.datos : previo, movidas), [escrito, lectura, previo, movidas]);
+    [ayudas]);
+  const dibujo = useMemo(() => conLoMovido(escrito ? lectura.datos : previo.datos, movidas), [escrito, lectura, previo, movidas]);
   useLayoutEffect(() => { alVer(dibujo); }, [dibujo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Si lo que viene detrás se corre o no con el cambio.
@@ -306,12 +305,10 @@ export default function ExplicarCambio(entradas) {
   const otraCosa = filas.some((f) => f.partes.some((p) => p.dice));
   const rapidas = otraCosa ? [] : !texto.trim() || (!escrito && !lugar && !tecleando) ? (lugar ? [] : frases.slice(0, 2).map((f) => ({ texto: f.texto, rotulo: f.texto, nueva: true })))
     : escrito && !porque ? razones : [];
-  const enMacros = lectura.tambien.filter((x) => x.kind === 'macro');
-  const enMicros = lectura.tambien.filter((x) => x.kind === 'micro');
-  // Las micros de una macro que se corre van en una cifra; las que siguen a otra, por su nombre.
-  const deLaMacro = movidas.some((m) => m.kind === 'macro');
-  const conNombre = deLaMacro || enMicros.length > 3 ? enMacros : [...enMacros, ...enMicros];
-  const pasos = lectura.tambien.length - conNombre.length;
+  // Se ve desde que se suelta la barra; con la nota escrita, manda la nota.
+  const tambien = escrito ? lectura.tambien : previo.tambien;
+  const cuantas = enTelefono() ? 3 : 5;
+  const aLaVista = verTodas || tambien.length <= cuantas + 1 ? tambien : tambien.slice(0, cuantas);
   const mueve = movidas.some((m) => ['inicio', 'fin', 'fecha'].some((campo) => m.antes[campo] !== m.ahora[campo]));
 
   return createPortal(
@@ -370,15 +367,28 @@ export default function ExplicarCambio(entradas) {
             </div>
           )}
         </div>
-        {(lectura.tambien.length > 0 || deLoQueSigue.length > 0) && (
+        {(tambien.length > 0 || deLoQueSigue.length > 0) && (
           <div className="exp-sigue">
-            {lectura.tambien.length > 0 && (
+            {tambien.length > 0 && (
               <>
-                <h3>Otros cambios</h3>
+                <h3>También se mueven</h3>
                 <ul>
-                  {conNombre.map((x) => <li key={x.clave}><span>{x.nombre}</span><span className="tnum"><s>{corta(deIso(x.antes.fin))}</s><b>{corta(deIso(x.ahora.fin))}</b></span></li>)}
-                  {pasos > 0 && <li><span>{deLaMacro && !enMacros.length ? 'Sus micros' : 'Micros'}</span><b className="tnum">{pasos}</b></li>}
+                  {aLaVista.map((x) => {
+                    const quien = porId(x.responsableId);
+                    return (
+                      <li key={x.clave}>
+                        <span>{x.nombre}</span>
+                        <span className="tnum"><s>{corta(deIso(x.antes.fin))}</s><b>{corta(deIso(x.ahora.fin))}</b></span>
+                        {quien ? <Avatar resp={quien} title={quien.nombre} /> : <i aria-hidden="true" />}
+                      </li>
+                    );
+                  })}
                 </ul>
+                {tambien.length > cuantas + 1 && (
+                  <button type="button" className="btn-quiet exp-todas" aria-expanded={verTodas} onClick={() => setVerTodas(!verTodas)}>
+                    {verTodas ? 'Ver menos' : `Ver todas (${tambien.length})`}
+                  </button>
+                )}
               </>
             )}
             {deLoQueSigue.length > 0 && (

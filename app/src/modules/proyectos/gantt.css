@@ -2398,7 +2398,7 @@
 /* Fuera de los días a la vista (22 dic): la fila dice en el borde cuándo es y
    al tocarla el cronograma va hasta ahí. El sostén cubre la pista y no captura
    el puntero; el botón se pega al borde mientras se desliza. */
-.gantt-fuera { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; pointer-events: none; }
+.gantt-fuera { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; pointer-events: none; }
 .gantt-fuera-boton { display: none; }
 .gantt-fuera-boton[data-lado] {
   position: sticky; left: calc(var(--label-w) + var(--space-2)); right: var(--space-2);
