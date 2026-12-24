@@ -1,11 +1,10 @@
 // Lectura de un calendario externo en formato iCalendar (RFC 5545), para
 // mostrar la agenda de Google Calendar como capa de solo lectura (M8). Se lee
 // lo que hace falta para ubicar un evento en el calendario: título, fechas y
-// horas, eventos de todo el día, repeticiones semanales o diarias simples y
-// fechas excluidas. Lo demás (asistentes, alarmas, adjuntos) se ignora.
+// horas, eventos de todo el día, repeticiones y fechas excluidas. Lo demás (asistentes, alarmas, adjuntos) se ignora.
 //
 // Horas: Lima no tiene horario de verano (UTC−5 todo el año). Una hora en UTC
-// («Z») se pasa a Lima; una hora con TZID o flotante se toma como hora local.
+// («Z») o de otra zona (TZID) se pasa a Lima; una flotante se toma como de Lima.
 import { addDays } from './domain.js';
 
 const DESFASE_LIMA_MIN = -5 * 60;
@@ -40,13 +39,33 @@ function leerFechaHora(valor, params = {}) {
   if (!m) return null;
   const [, y, mo, d, h, mi, , z] = m;
   if (params.VALUE === 'DATE' || h === undefined) return { fecha: iso(y, mo, d), hora: null };
-  if (!z) return { fecha: iso(y, mo, d), hora: `${h}:${mi}` };
-  const utc = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi));
+  if (!z) {
+    const zona = params.TZID?.replace(/"/g, '');
+    return { fecha: iso(y, mo, d), hora: `${h}:${mi}`, ...(zona && zona !== 'America/Lima' ? { zona } : {}) };
+  }
+  return enLima(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi)));
+}
+function enLima(utc) {
   const lima = new Date(utc + DESFASE_LIMA_MIN * 60000);
   return {
     fecha: iso(lima.getUTCFullYear(), lima.getUTCMonth() + 1, lima.getUTCDate()),
     hora: `${String(lima.getUTCHours()).padStart(2, '0')}:${String(lima.getUTCMinutes()).padStart(2, '0')}`,
   };
+}
+// La hora de otra zona, vista desde Lima ese día (allá puede haber horario de
+// verano). Una zona que el navegador no conoce se deja como está.
+function aLima({ fecha, hora, zona }) {
+  if (!zona || !hora) return { fecha, hora };
+  try {
+    const comoUtc = Date.parse(`${fecha}T${hora}:00Z`);
+    const partes = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+      timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(comoUtc).map((x) => [x.type, x.value]));
+    const alla = Date.UTC(partes.year, partes.month - 1, partes.day, partes.hour, partes.minute);
+    return enLima(comoUtc - (alla - comoUtc));
+  } catch {
+    return { fecha, hora };
+  }
 }
 
 function leerRegla(valor) {
@@ -56,27 +75,55 @@ function leerRegla(valor) {
     intervalo: Math.max(1, Number(regla.INTERVAL) || 1),
     hasta: regla.UNTIL ? leerFechaHora(regla.UNTIL)?.fecha ?? null : null,
     cuenta: regla.COUNT ? Number(regla.COUNT) : null,
-    dias: regla.BYDAY ? regla.BYDAY.split(',').map((dia) => dia.slice(-2)) : null,
+    // «MO», o «2MO» y «-1FR» (el segundo lunes, el último viernes) en las mensuales.
+    dias: regla.BYDAY ? regla.BYDAY.split(',').map((dia) => ({ dia: dia.slice(-2), orden: Number(dia.slice(0, -2)) || 0 })) : null,
+    diasDelMes: regla.BYMONTHDAY ? regla.BYMONTHDAY.split(',').map(Number) : null,
   };
 }
 
-const diaSemana = (fecha) => DIAS_SEMANA[new Date(`${fecha}T12:00:00Z`).getUTCDay()];
-const diasEntre = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+const DIA_MS = 86400000;
+const aNumero = (fecha) => Date.parse(`${fecha}T00:00:00Z`) / DIA_MS;
+const deNumero = (n) => new Date(n * DIA_MS).toISOString().slice(0, 10);
+const resto = (n) => ((n % 7) + 7) % 7;
+const diaSemana = (n) => DIAS_SEMANA[resto(n + 4)]; // el día 0 fue jueves
+const lunesDe = (n) => n - resto(n + 3);
+const diasEntre = (a, b) => aNumero(b) - aNumero(a);
 
-// Fechas de inicio de cada repetición (DAILY y WEEKLY; lo demás, solo la primera).
-function repeticiones(inicio, regla, hasta) {
-  if (!regla || !['DAILY', 'WEEKLY'].includes(regla.frecuencia)) return [inicio];
-  const limite = regla.hasta && regla.hasta < hasta ? regla.hasta : hasta;
-  const dias = regla.frecuencia === 'WEEKLY' ? (regla.dias ?? [diaSemana(inicio)]) : null;
+// ¿Cae la serie en ese día? `n` e `inicio` son números de día.
+function crearRegla(inicio, { frecuencia, intervalo, dias, diasDelMes }) {
+  const partes = (n) => { const f = new Date(n * DIA_MS); return { a: f.getUTCFullYear(), m: f.getUTCMonth(), d: f.getUTCDate() }; };
+  const primero = partes(inicio);
+  const enElMes = (n, { a, m, d }) => {
+    const ultimo = new Date(Date.UTC(a, m + 1, 0)).getUTCDate();
+    if (diasDelMes) return diasDelMes.some((x) => (x < 0 ? ultimo + 1 + x : x) === d);
+    if (!dias) return d === primero.d;
+    return dias.some(({ dia, orden }) => dia === diaSemana(n) && (!orden
+      || (orden > 0 ? Math.ceil(d / 7) === orden : Math.ceil((ultimo - d + 1) / 7) === -orden)));
+  };
+  if (frecuencia === 'DAILY') return (n) => (n - inicio) % intervalo === 0;
+  if (frecuencia === 'WEEKLY') {
+    const suyos = dias?.map((x) => x.dia) ?? [diaSemana(inicio)];
+    return (n) => ((lunesDe(n) - lunesDe(inicio)) / 7) % intervalo === 0 && suyos.includes(diaSemana(n));
+  }
+  if (frecuencia === 'MONTHLY') return (n) => { const x = partes(n); return ((x.a - primero.a) * 12 + x.m - primero.m) % intervalo === 0 && enElMes(n, x); };
+  if (frecuencia === 'YEARLY') return (n) => { const x = partes(n); return (x.a - primero.a) % intervalo === 0 && x.m === primero.m && enElMes(n, x); };
+  return null;
+}
+
+// Fechas de inicio de cada repetición entre `desde` (número de día) y `hasta`. Las anteriores a
+// `desde` solo se recorren si la serie dice cuántas veces se repite.
+function repeticiones(inicio, regla, desde, hasta) {
+  const cae = regla && crearRegla(aNumero(inicio), regla);
+  if (!cae) return [inicio];
+  const limite = aNumero(regla.hasta && regla.hasta < hasta ? regla.hasta : hasta);
+  const primero = Math.max(aNumero(inicio), desde);
   const fechas = [];
-  for (let fecha = inicio, paso = 0; fecha <= limite && fechas.length < MAX_REPETICIONES; fecha = addDays(fecha, 1), paso += 1) {
-    if (regla.cuenta && fechas.length >= regla.cuenta) break;
-    if (regla.frecuencia === 'DAILY') {
-      if (paso % regla.intervalo === 0) fechas.push(fecha);
-    } else {
-      const semana = Math.floor(diasEntre(inicio, fecha) / 7);
-      if (semana % regla.intervalo === 0 && dias.includes(diaSemana(fecha))) fechas.push(fecha);
-    }
+  let veces = 0;
+  for (let n = regla.cuenta ? aNumero(inicio) : primero; n <= limite && fechas.length < MAX_REPETICIONES; n += 1) {
+    if (!cae(n)) continue;
+    veces += 1;
+    if (regla.cuenta && veces > regla.cuenta) break;
+    if (n >= primero) fechas.push(deNumero(n));
   }
   return fechas;
 }
@@ -86,14 +133,16 @@ function repeticiones(inicio, regla, hasta) {
 export function leerIcs(texto, { desde = '0000-01-01', hasta = '9999-12-31' } = {}) {
   const eventos = [];
   let actual = null;
+  let enAlarma = false; // un recordatorio trae su propio título
   for (const linea of desplegar(texto)) {
     if (linea === 'BEGIN:VEVENT') { actual = { excluidas: new Set() }; continue; }
     if (linea === 'END:VEVENT') {
-      if (actual?.inicio && actual.estado !== 'CANCELLED') eventos.push(actual);
+      if (actual?.inicio) eventos.push(actual);
       actual = null;
       continue;
     }
-    if (!actual) continue;
+    if (linea === 'BEGIN:VALARM' || linea === 'END:VALARM') { enAlarma = linea === 'BEGIN:VALARM'; continue; }
+    if (!actual || enAlarma) continue;
     const p = propiedad(linea);
     if (!p) continue;
     if (p.nombre === 'UID') actual.uid = p.valor.trim();
@@ -107,27 +156,29 @@ export function leerIcs(texto, { desde = '0000-01-01', hasta = '9999-12-31' } = 
     else if (p.nombre === 'RECURRENCE-ID') actual.reemplaza = leerFechaHora(p.valor, p.params)?.fecha ?? null;
   }
 
-  // Una ocurrencia editada (RECURRENCE-ID) reemplaza a la de la serie ese día.
+  // Una ocurrencia editada o cancelada (RECURRENCE-ID) reemplaza a la de la serie ese día.
   const reemplazos = new Set(eventos.filter((e) => e.reemplaza).map((e) => `${e.uid}|${e.reemplaza}`));
   const salida = [];
   for (const evento of eventos) {
+    if (evento.estado === 'CANCELLED') continue;
     const todoElDia = !evento.inicio.hora;
     // En todo el día, DTEND es exclusivo: el último día es el anterior.
     let duracion = 0;
     if (evento.fin) duracion = Math.max(0, diasEntre(evento.inicio.fecha, evento.fin.fecha) - (todoElDia ? 1 : 0));
-    const fechas = evento.reemplaza ? [evento.inicio.fecha] : repeticiones(evento.inicio.fecha, evento.regla, hasta);
+    const fechas = evento.reemplaza ? [evento.inicio.fecha] : repeticiones(evento.inicio.fecha, evento.regla, aNumero(desde) - duracion - 1, hasta);
     for (const fecha of fechas) {
       if (evento.excluidas.has(fecha)) continue;
       if (!evento.reemplaza && reemplazos.has(`${evento.uid}|${fecha}`)) continue;
-      const fechaFin = addDays(fecha, duracion);
-      if (fechaFin < desde || fecha > hasta) continue;
+      const inicio = aLima({ ...evento.inicio, fecha });
+      const fin = aLima({ fecha: addDays(fecha, duracion), hora: evento.fin?.hora ?? null, zona: evento.fin?.zona });
+      if (fin.fecha < desde || inicio.fecha > hasta) continue;
       salida.push({
         id: `externo-${evento.uid ?? evento.titulo}-${fecha}`,
         titulo: evento.titulo || 'Sin título',
-        fechaInicio: fecha,
-        fechaFin,
-        horaInicio: evento.inicio.hora,
-        horaFin: todoElDia ? null : (evento.fin?.hora ?? null),
+        fechaInicio: inicio.fecha,
+        fechaFin: fin.fecha,
+        horaInicio: inicio.hora,
+        horaFin: todoElDia ? null : fin.hora,
         todoElDia,
         ubicacion: evento.ubicacion ?? '',
       });

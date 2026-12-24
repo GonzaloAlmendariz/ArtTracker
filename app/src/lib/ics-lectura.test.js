@@ -105,3 +105,39 @@ test('guardarCalendarioExterno: guarda solo direcciones de Google y se puede qui
   assert.equal('calendarioExternoUrl' in guardarCalendarioExterno('https://evil.com/x.ics')(con).ajustes, false);
   assert.equal('calendarioExternoUrl' in guardarCalendarioExterno('')(con).ajustes, false);
 });
+
+const evento = (...lineas) => ['BEGIN:VEVENT', 'UID:x@ejemplo', 'SUMMARY:Comité', ...lineas, 'END:VEVENT'].join('\r\n');
+const fechas = (texto, desde, hasta) => leerIcs(texto, { desde, hasta }).map((e) => e.fechaInicio);
+
+test('leerIcs: una serie que empezó hace años sigue saliendo', () => {
+  assert.deepEqual(
+    fechas(evento('DTSTART;TZID=America/Lima:20230102T090000', 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'), '2026-12-21', '2026-12-23'),
+    ['2026-12-21', '2026-12-22', '2026-12-23'],
+  );
+  assert.deepEqual(fechas(evento('DTSTART;VALUE=DATE:19650310', 'RRULE:FREQ=YEARLY'), '2027-01-01', '2027-12-31'), ['2027-03-10']);
+  assert.deepEqual(fechas(evento('DTSTART;VALUE=DATE:20261201', 'RRULE:FREQ=DAILY;COUNT=5'), '2026-12-04', '2026-12-31'), ['2026-12-04', '2026-12-05']);
+});
+
+test('leerIcs: cada mes, y cada dos semanas en varios días', () => {
+  const cada = (regla, inicio = '20261215') => fechas(evento(`DTSTART;TZID=America/Lima:${inicio}T090000`, `RRULE:${regla}`), '2026-12-01', '2027-03-31');
+  assert.deepEqual(cada('FREQ=MONTHLY'), ['2026-12-15', '2027-01-15', '2027-02-15', '2027-03-15']);
+  assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=3TU'), ['2026-12-15', '2027-01-19', '2027-02-16', '2027-03-16']);
+  assert.deepEqual(cada('FREQ=MONTHLY;BYDAY=-1FR', '20261225'), ['2026-12-25', '2027-01-29', '2027-02-26', '2027-03-26']);
+  // Empieza un miércoles: el lunes siguiente cae en la semana que se salta.
+  assert.deepEqual(cada('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=4', '20261216'), ['2026-12-16', '2026-12-28', '2026-12-30', '2027-01-11']);
+});
+
+test('leerIcs: la hora de otro país se pasa a la de Lima, y el recordatorio no cambia el título', () => {
+  const [uno, dos] = leerIcs(evento(
+    'DTSTART;TZID=America/New_York:20270311T100000', 'DTEND;TZID=America/New_York:20270311T110000', 'RRULE:FREQ=WEEKLY;COUNT=2',
+    'BEGIN:VALARM', 'ACTION:EMAIL', 'SUMMARY:Alarm notification', 'TRIGGER:-PT10M', 'END:VALARM',
+  ));
+  assert.deepEqual([uno.titulo, uno.horaInicio, uno.horaFin], ['Comité', '10:00', '11:00']);
+  assert.equal(dos.horaInicio, '09:00', 'el 14 de marzo allá cambia la hora');
+});
+
+test('leerIcs: la fecha cancelada de una serie no sale', () => {
+  const serie = evento('DTSTART;TZID=America/Lima:20261207T090000', 'RRULE:FREQ=WEEKLY;COUNT=3');
+  const cancelada = evento('RECURRENCE-ID;TZID=America/Lima:20261214T090000', 'DTSTART;TZID=America/Lima:20261214T090000', 'STATUS:CANCELLED');
+  assert.deepEqual(fechas(`${serie}\r\n${cancelada}`), ['2026-12-07', '2026-12-21']);
+});
