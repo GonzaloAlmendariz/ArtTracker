@@ -22,7 +22,7 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import { entregableCerrado, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
-import { pedidoALaVista } from '../lib/pedidos-de-plazo.js';
+import { enCorreccion, fechaQueVence, pedidoALaVista } from '../lib/pedidos-de-plazo.js';
 import { avisoDeEntrega, productoEsDe } from '../lib/que-te-toca.js';
 import { rondaAbierta } from '../lib/revision.js';
 import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios, tieneBorrador } from '../lib/envios-en-curso.js';
@@ -177,7 +177,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         </p>
       )}
 
-      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={entregable.fecha} hoy={hoy} />}
+      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={fechaQueVence(entregable)} hoy={hoy} />}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -270,7 +270,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {abierto === 'plazo' && (
         <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado === 'plazo'}
-          pieza={{ tipo: 'entregable', id: entregable.id, fecha: entregable.fecha ?? null }}
+          pieza={{ tipo: 'entregable', id: entregable.id, fecha: fechaQueVence(entregable) }} etiqueta={enCorreccion(entregable) ? 'Nueva fecha de la corrección' : 'Nueva fecha'}
           onEnviar={pedirPlazo} onCancelar={() => setAbierto(null)} />
       )}
 

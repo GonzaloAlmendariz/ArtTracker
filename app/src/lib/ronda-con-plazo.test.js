@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from './ronda-con-plazo.js';
+import { rangoMicro } from './domain.js';
+import { alargaConLaRonda, devolverYAlargar, moverCorreccion, textoDeAlargue } from './ronda-con-plazo.js';
 import { empezarRevision, marcarListoParaRevision, reenviarCorregido } from './mutators.js';
+import { aplicar } from './operaciones/index.js';
 
 const base = () => ({
   responsables: [{ id: 'r-kam', nombre: 'Kamila', estado: 'activo' }],
@@ -68,4 +70,41 @@ test('una micro de dos días se corre para terminar el día pedido, sin caer en 
   d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Revisar etiquetas', plazo: '2026-10-12' })(d);
   assert.equal(d.micros[0].fecha, '2026-10-09');
   assert.equal(macro(d, 'm2').fin, '2026-10-12');
+});
+
+test('más plazo durante una corrección cambia la corrección y no la entrega', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-cliente' };
+  const ctx = { ahora: '2026-10-01T19:00:00.000Z', hoy: '2026-10-01', canal: 'interfaz' };
+  let d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-05', fecha: '2026-10-01T18:00:00.000Z' })(ronda(base(), 'e-cliente', 1));
+  const entrega = (x) => x.proyectos[0].entregables.find((e) => e.id === 'e-cliente');
+  const pedir = (x, fecha) => aplicar(x, { op: 'equipo.pedir_plazo', args: { ...ids, fecha } }, { ...ctx, autor: 'Kamila' });
+  // La misma fecha de la entrega se puede pedir como plazo de la corrección.
+  let r = pedir(d, '2026-10-09');
+  assert.ok(r.ok, JSON.stringify(r.errores));
+  assert.match(r.datos.propuestas.at(-1).resumen, /la corrección de "Informe final"/);
+  assert.equal(r.datos.propuestas.at(-1).plazo.antes, '2026-10-05');
+  r = aplicar(r.datos, { op: 'propuestas.aceptar', args: { id: r.datos.propuestas.at(-1).id } }, ctx);
+  assert.ok(r.ok, JSON.stringify(r.errores));
+  assert.equal(entrega(r.datos).rondas[0].plazoCorreccion, '2026-10-09');
+  assert.equal(entrega(r.datos).fecha, '2026-10-09');
+  assert.equal(macro(r.datos, 'm3').fin, '2026-10-09');
+  // Si ya envió la corrección, el pedido viejo no mueve nada.
+  r = pedir(d, '2026-10-13');
+  const tarde = reenviarCorregido({ ...ids, enviadoPor: 'r-kam', fecha: '2026-10-02T10:00:00.000Z' })(r.datos);
+  const no = aplicar(tarde, { op: 'propuestas.aceptar', args: { id: tarde.propuestas.at(-1).id } }, ctx);
+  assert.equal(no.ok, false);
+  assert.match([].concat(no.errores).join(), /ya terminó/);
+});
+
+test('la subsanación y la revisión siguiente del plan se mueven con la corrección', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-cliente' };
+  const d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-05', fecha: '2026-10-01T18:00:00.000Z' })(ronda(base(), 'e-cliente', 1));
+  const micro = (id, extra) => ({ id, proyectoId: 'p1', macroId: 'm3', nombre: id, dias: 1, estado: 'pendiente', ...extra });
+  const con = { ...d, micros: [...d.micros,
+    micro('corrige', { fecha: '2026-10-05', vuelta: { entregableId: 'e-cliente', ronda: 1, tipo: 'subsanacion' } }),
+    micro('revisa', { fecha: '2026-10-06', vuelta: { entregableId: 'e-cliente', ronda: 2, tipo: 'revision' } })] };
+  const r = moverCorreccion({ ...ids, fecha: '2026-10-07' })(con);
+  const de = (id) => r.micros.find((mi) => mi.id === id);
+  assert.equal(rangoMicro(de('corrige')).fin, '2026-10-07');
+  assert.equal(de('revisa').fecha, '2026-10-08');
 });

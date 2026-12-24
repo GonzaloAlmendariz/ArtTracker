@@ -150,6 +150,24 @@ export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = h
   return [nuevas, ...movidas, textoDeAlargue(alargue), pasada].filter(Boolean).join('. ');
 }
 
+// Más plazo para corregir: cambia el plazo de la versión devuelta y, si está en
+// el plan, su subsanación y la revisión que sigue. La entrega no se mueve.
+export const moverCorreccion = ({ proyectoId, entregableId, fecha, motivo = '' }) => (d) => {
+  const entregable = d.proyectos.find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId);
+  const rondas = entregable?.rondas ?? [];
+  if (rondas.at(-1)?.resultado !== 'comentarios') return d;
+  const nota = { motivo: motivo || `Más plazo para la corrección: ${fmtCorto(fecha)}` };
+  const x = mut.updSub(proyectoId, 'entregables', entregableId, {
+    rondas: rondas.map((r, i) => (i === rondas.length - 1 ? { ...r, plazoCorreccion: fecha } : r)),
+  })(d);
+  const enPlan = (tipo, ronda) => d.micros.find((mi) => mi.vuelta?.entregableId === entregableId && mi.vuelta.tipo === tipo && mi.vuelta.ronda === ronda && mi.estado !== 'hecha');
+  const corrige = enPlan('subsanacion', rondas.length);
+  const revisa = enPlan('revision', rondas.length + 1);
+  const conCorreccion = corrige
+    ? mut.updMicro(corrige.id, fechasHasta(corrige.fecha < fecha ? corrige.fecha : fecha, fecha, MAX_DIAS_MICRO), nota)(x) : x;
+  return revisa ? mut.updMicro(revisa.id, { fecha: moverDiasHabiles(fecha, 1, feriadosSet(d)) }, nota)(conCorreccion) : conCorreccion;
+};
+
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', mensaje = '', observaciones = null, plazo = null, fecha }) => (d) => {
   const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, mensaje, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);
   if (devuelto === d) return d;
