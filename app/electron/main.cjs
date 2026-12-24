@@ -103,12 +103,12 @@ async function descargarRespaldo(_evt, datos) {
 }
 
 // Aviso de la hora límite: el cuerpo lo arma la interfaz después de traer los
-// reportes; al tocarlo se abre el Cierre del día.
+// reportes; al tocarlo se abre el Reporte del día.
 function avisoDelReporte(_evt, aviso) {
   const title = typeof aviso?.title === 'string' ? aviso.title.trim().slice(0, 120) : '';
   const body = typeof aviso?.body === 'string' ? aviso.body.trim().slice(0, 280) : '';
   if (!title) return false;
-  // Un producto listo abre la bandeja de revisión; el resto, el Cierre del día.
+  // Un producto listo abre la bandeja de revisión; el resto, el Reporte del día.
   mostrarAviso({ id: aviso?.destino === 'revisiones' ? 'revisiones:aviso' : 'cierre-dia:reporte', title, body });
   return true;
 }

@@ -1,10 +1,9 @@
-// Cierre del día: al terminar la jornada, el dueño pregunta a cada persona
-// cómo va con lo que tiene entre manos —aunque venza en varios días— y deja
-// constancia. Las tareas salen del plan (macros y micros en curso) y de la
-// bitácora (compromisos abiertos con @persona); el registro es lo único que
-// esta capa guarda, en `data.cierresDia`, una fila por día, persona y tarea.
+// Las tareas de cada persona en un día: lo del plan (macros y micros en curso),
+// las tareas diarias y los compromisos abiertos con @persona de la bitácora. De
+// aquí salen el reporte del equipo y sus días de trabajo.
 //
-// Lectura y registro puros: no tocan el cronograma ni las notas.
+// Cierre del día pasó al Reporte del día (dueño, 23 dic): "Va bien" y "No va
+// bien" ya no se preguntan. Lo que se guardó en `data.cierresDia` se conserva.
 import {
   addDays, diasLaborables, esEvento, esFinDeSemana, feriadosSet, horarioEventoTexto, hoyISO, macroTieneMicros,
   rangoMicro, responsablesDeActividad, responsablesMedibles,
@@ -17,10 +16,6 @@ import { miPerfil } from './enfoque.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-export const ESTADOS_CIERRE = Object.freeze(['bien', 'no']);
-export const ESTADO_CIERRE_LABEL = Object.freeze({ bien: 'Va bien', no: 'No va bien' });
 
 // Una tarea vencida hace más de dos semanas sin marcarse en curso ya no se
 // pregunta a diario: pertenece a Alertas, no al cierre.
@@ -76,6 +71,8 @@ export const tareasFijasDe = (data, responsableId) => lista(data?.tareasFijas)
   .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
 
 // `sabado`: ids de quienes también trabajan los sábados.
+// `recordar`: avisar a esa hora que falta escribir el Reporte del día. Quien tenía
+// encendido Cierre del día lo conserva; con el reporte del equipo, basta `aviso`.
 export const AJUSTES_CIERRE_DEFAULT = Object.freeze({ hora: '17:30', aviso: true, sabado: [] });
 export function ajustesCierreDia(data) {
   const origen = data?.ajustes?.cierreDia ?? {};
@@ -83,7 +80,8 @@ export function ajustesCierreDia(data) {
   const sabado = [...new Set(lista(origen.sabado).filter((id) => typeof id === 'string' && id))];
   // Lo que esta versión no conoce pasa sin tocar: los mutadores guardan esta
   // lectura de vuelta en ajustes.cierreDia (lib/campos-desconocidos.js).
-  return conservarDesconocidos(origen, ['hora', 'aviso', 'sabado'], { hora, aviso: origen.aviso !== false, sabado });
+  const recordar = typeof origen.recordar === 'boolean' ? origen.recordar : data?.ajustes?.modulos?.['cierre-dia'] === true;
+  return conservarDesconocidos(origen, ['hora', 'aviso', 'sabado', 'recordar'], { hora, aviso: origen.aviso !== false, sabado, recordar });
 }
 
 // Día de cierre: de lunes a viernes, y el sábado si alguien trabaja ese día;
@@ -228,70 +226,4 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
       || (a.fin ?? '9999-12-31').localeCompare(b.fin ?? '9999-12-31')
       || a.titulo.localeCompare(b.titulo, 'es')),
   }));
-}
-
-const claveRegistro = (fecha, responsableId, clave) => `${fecha}|${responsableId}|${clave}`;
-
-// Índice de lo registrado: «fecha|persona|tarea» → registro.
-export function indiceDeCierres(data) {
-  return new Map(lista(data?.cierresDia).map((registro) => [
-    claveRegistro(registro.fecha, registro.responsableId, registro.clave), registro,
-  ]));
-}
-
-export const registroDe = (indice, fecha, responsableId, clave) =>
-  indice.get(claveRegistro(fecha, responsableId, clave)) ?? null;
-
-// Resumen del día: cuántas tareas hay y cuántas ya se revisaron.
-export function resumenDelCierre(data, hoy = hoyISO(), personas = tareasDelCierre(data, hoy)) {
-  const indice = indiceDeCierres(data);
-  let total = 0;
-  let revisadas = 0;
-  let conProblema = 0;
-  let personasPendientes = 0;
-  for (const { responsableId, tareas } of personas) {
-    let faltan = 0;
-    for (const tarea of tareas) {
-      total += 1;
-      const registro = registroDe(indice, hoy, responsableId, tarea.clave);
-      if (registro) {
-        revisadas += 1;
-        if (registro.estado === 'no') conProblema += 1;
-      } else faltan += 1;
-    }
-    if (faltan) personasPendientes += 1;
-  }
-  return { total, revisadas, faltan: total - revisadas, conProblema, personasPendientes };
-}
-
-// Los últimos días hábiles de una tarea para una persona: estado o null.
-export function historialDeTarea(data, responsableId, clave, hoy = hoyISO(), dias = 5, indice = indiceDeCierres(data)) {
-  return diasHabilesPrevios(data, hoy, dias).map((fecha) => ({
-    fecha,
-    registro: registroDe(indice, fecha, responsableId, clave),
-  }));
-}
-
-// El último registro anterior a hoy: lo que se dijo la vez pasada.
-export function ultimoRegistroPrevio(data, responsableId, clave, hoy = hoyISO()) {
-  return lista(data?.cierresDia)
-    .filter((registro) => registro.responsableId === responsableId && registro.clave === clave && registro.fecha < hoy)
-    .sort((a, b) => b.fecha.localeCompare(a.fecha))[0] ?? null;
-}
-
-export function normalizarCierresDia(valor) {
-  const vistos = new Set();
-  const salida = [];
-  for (const registro of lista(valor)) {
-    if (!registro || !ISO.test(registro.fecha ?? '') || !registro.responsableId || !registro.clave) continue;
-    if (!ESTADOS_CIERRE.includes(registro.estado)) continue;
-    const llave = claveRegistro(registro.fecha, registro.responsableId, registro.clave);
-    if (vistos.has(llave)) continue;
-    vistos.add(llave);
-    salida.push({
-      ...registro,
-      motivo: registro.estado === 'no' ? String(registro.motivo ?? '').trim().slice(0, 500) : '',
-    });
-  }
-  return salida;
 }

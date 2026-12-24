@@ -37,7 +37,6 @@ import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/grafico
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
-import CierreDia from './CierreDia.jsx';
 import RevisionProductos from './RevisionProductos.jsx';
 import EsperasDeOtros from './EsperasDeOtros.jsx';
 import Hoy from './Hoy.jsx';
@@ -56,7 +55,6 @@ const SECCIONES_CARTERA = new Set([
   'linea-tiempo',
   'vista-general',
   'coordinacion',
-  'cierre-dia',
   'revisiones',
   'esperas',
   'estado-alertas',
@@ -77,7 +75,6 @@ const TITULO_SECCION = {
   'linea-tiempo': 'Cronograma',
   'vista-general': 'Todos los proyectos',
   coordinacion: 'Coordinación',
-  'cierre-dia': 'Cierre del día',
   revisiones: 'Por revisar',
   esperas: 'Esperas',
   'estado-alertas': 'Alertas',
@@ -232,9 +229,6 @@ export default function Puerto({
             abrirProyecto={abrirProyecto}
             navegar={navegar}
           />
-        )}
-        {seccion === 'cierre-dia' && (
-          <CierreDia data={data} mutate={mutate} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
         )}
         {seccion === 'hoy' && <Hoy data={data} hoy={hoy} navegar={navegar} />}
         {seccion === 'revisiones' && (

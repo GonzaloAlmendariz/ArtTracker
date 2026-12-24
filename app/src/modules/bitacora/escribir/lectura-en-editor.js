@@ -8,6 +8,7 @@ import { Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { aPosicion, aTexto, fijasDe, leerDocumento } from '../../../lib/notas-plan/documento.js';
 import { loQueSeVe, oracionCerrada } from '../../../lib/notas-plan/mientras-se-escribe.js';
+import { anclasDeLinea } from '../../../lib/notas-plan/frase-de-linea.js';
 import { corregirPalabra, leerNota, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { fechaAlLado } from '../../../lib/notas-plan/edicion.js';
@@ -48,7 +49,7 @@ function palabraEnCurso(texto, c) {
 }
 
 const TONO_DE_TIPO = {
-  espera: 'aviso', enespera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', llego: 'bien', sinriesgo: 'bien',
+  espera: 'aviso', enespera: 'aviso', sigue: 'aviso', quiza: 'aviso', abierta: 'aviso', riesgo: 'mal', hecho: 'bien', hechop: 'bien', cierra: 'bien', llego: 'bien', sinriesgo: 'bien',
 };
 const SIN_ICONO = new Set(['mover', 'fin', 'ini', 'resp']);
 
@@ -111,13 +112,20 @@ function decorar(doc, estado, puente) {
     if (!soloCierra) decos.push(Decoration.inline(de, de + 1, { class: 'np-asterisco' }));
     if (!abierto) decos.push(Decoration.inline(a - 1, a, { class: 'np-asterisco' }));
   }
+  // Lo que se acaba de poner con Tab pasa del gris al color de lo escrito.
+  const { puesta } = puente;
+  // Una cápsula ya entra con su propio movimiento, y partirla la dibuja dos veces.
+  const enCapsula = puesta && nota.capsulas.some((c) => c.i < puesta.i + puesta.l && puesta.i < c.i + c.l && !(c.i >= puesta.i && c.i + c.l <= puesta.i + puesta.l));
+  if (puesta && !enCapsula && ahora - puesta.en < DURA_EL_NACER && nota.texto.length >= puesta.i + puesta.l) {
+    decos.push(Decoration.inline(aPosicion(documento, puesta.i), aPosicion(documento, puesta.i + puesta.l, true), { class: 'np-puesta' }));
+  }
   return DecorationSet.create(doc, decos);
 }
 const claveDe = (texto, c) => `${c.k}|${texto.slice(c.i, c.i + c.l)}`;
 
 function leer(doc, previo, { puente, tecleando, anclas, jala, escribiendo = null, asentada = true, documento = null, sinDibujar = null }) {
   const leido = documento ?? leerDocumento(doc.toJSON());
-  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido), aparte: puente.aparte });
+  const nota = leerNota(puente.taller, leido.texto, { base: puente.base, tecleando, anclas, temas: puente.temas, fijas: fijasDe(leido), aparte: puente.aparte, aclarar: puente.aclarar });
   const vista = loQueSeVe(nota, previo?.vista, { cursor: escribiendo, asentada });
   const ahora = Date.now();
   const nacidas = new Map();
@@ -158,7 +166,10 @@ export function agregarAlFinal(view, frase, { encabezado = null, jala = null } =
 }
 
 // ── El reporte del día: una hoja con un título por proyecto ─────────────────
-const enSuFin = (tr, pos) => tr.setSelection(TextSelection.near(tr.doc.resolve(pos), -1)).setMeta(CLAVE_LECTURA, { quieto: true }).scrollIntoView();
+const enSuFin = (tr, pos, sinMover = false) => {
+  tr.setSelection(TextSelection.near(tr.doc.resolve(pos), -1)).setMeta(CLAVE_LECTURA, { quieto: true });
+  return sinMover ? tr : tr.scrollIntoView();
+};
 // El bloque del documento donde cae una letra del texto: [dónde empieza, bloque].
 function bloqueDe(view, i) {
   const { documento } = CLAVE_LECTURA.getState(view.state);
@@ -169,8 +180,9 @@ function bloqueDe(view, i) {
 }
 
 // Deja una frase (o el cursor, sin ella) al final de lo escrito de un proyecto;
-// si todavía no tiene su parte, la abre con su título.
-export function escribirEnSuParte(view, { pid, titulo, frase = '' }) {
+// si todavía no tiene su parte, la abre con su título. `sinMover`: la página se
+// queda donde está, para seguir tocando líneas.
+export function escribirEnSuParte(view, { pid, titulo, frase = '', sinMover = false }) {
   const { state } = view;
   const { nota } = CLAVE_LECTURA.getState(state);
   const { paragraph } = state.schema.nodes;
@@ -184,7 +196,7 @@ export function escribirEnSuParte(view, { pid, titulo, frase = '' }) {
     const libre = sigue?.type === paragraph && !sigue.content.size;
     if (!frase && !suya.cab) { view.dispatch(enSuFin(state.tr, fin - 1)); return; }
     const tr = state.tr.replaceWith(fin, libre ? fin + sigue.nodeSize : fin, parrafo(frase));
-    view.dispatch(enSuFin(tr, fin + 1 + frase.length));
+    view.dispatch(enSuFin(tr, fin + 1 + frase.length, sinMover));
     return;
   }
   // Un título al que no se le escribió nada deja su lugar al nuevo.
@@ -192,7 +204,32 @@ export function escribirEnSuParte(view, { pid, titulo, frase = '' }) {
   const ultima = nota.partes.findLast((p) => p.cab || p.t.trim());
   const desde = !escrito ? 0 : ultima?.cab ? bloqueDe(view, ultima.i)[0] : (([a, b]) => a + b.nodeSize)(bloqueDe(view, escrito.length));
   const tr = state.tr.replaceWith(desde, state.doc.content.size, [parrafo(titulo), parrafo(frase)]);
-  view.dispatch(enSuFin(tr, tr.doc.content.size - 1));
+  view.dispatch(enSuFin(tr, tr.doc.content.size - 1, sinMover));
+}
+
+// Lo que contó el equipo entra a la hoja de un toque: su frase, bajo su proyecto y
+// con la actividad ya dicha. Es un solo paso para ⌘Z.
+export function ponerLinea(view, puente, { pid, titulo, frase, cambio, espera }) {
+  view.dispatch(closeHistory(view.state.tr));
+  escribirEnSuParte(view, { pid, titulo, frase, sinMover: true });
+  const hasta = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
+  const desde = hasta - frase.length;
+  puente.puesta = { i: desde, l: frase.length, en: Date.now() };
+  for (let n = 0; n < 3; n += 1) {
+    const { nota, anclas } = CLAVE_LECTURA.getState(view.state);
+    const nuevas = anclasDeLinea(nota, { desde, hasta, cambio, espera });
+    if (!nuevas.length) break;
+    conAnclas(view, [...anclas, ...nuevas]);
+  }
+  return { i: desde, l: frase.length };
+}
+// El cursor al final de una frase que ya está en la hoja.
+export function irAFrase(view, frase) {
+  const { documento } = CLAVE_LECTURA.getState(view.state);
+  const i = documento.texto.lastIndexOf(frase);
+  if (i < 0) return;
+  view.dispatch(enSuFin(view.state.tr, aPosicion(documento, i + frase.length, true)));
+  view.focus();
 }
 
 // Pone el título del proyecto encima de lo que no decía de cuál era. Un
@@ -231,10 +268,13 @@ export function aceptarLoQueSigue(view, puente, { palabra = false } = {}) {
   if (!puente?.sugerida || !view.state.selection.empty) return false;
   let t = palabra ? puente.sugerida.match(/^\s*\S+/)[0] : puente.sugerida;
   const { documento } = CLAVE_LECTURA.getState(view.state);
-  const hasta = documento.texto.slice(0, aTexto(documento, view.state.selection.from)) + t;
+  const desde = aTexto(documento, view.state.selection.from);
+  const hasta = documento.texto.slice(0, desde) + t;
   // Si después viene algo más que ofrecer, el espacio ya queda puesto.
-  puente.espacioPuesto = !/\s$/.test(t) && Boolean(puente.sigue(`${hasta} `));
+  puente.espacioPuesto = !/\s$/.test(t) && Boolean(puente.sigue(`${hasta} `, true));
   if (puente.espacioPuesto) t += ' ';
+  puente.trasTab = documento.texto.slice(0, desde) + t;
+  puente.puesta = { i: desde, l: t.length, en: Date.now() };
   view.dispatch(closeHistory(view.state.tr.insertText(t)).setMeta(CLAVE_LECTURA, { quieto: true, sigue: true }).scrollIntoView());
   return true;
 }
@@ -270,6 +310,8 @@ export const LecturaDeNota = Extension.create({
         const { state, view } = this.editor;
         const { asentada, documento } = CLAVE_LECTURA.getState(state);
         if (!asentada) { asentar(view); return true; }
+        // Lo que contó el equipo: la línea que lleva "Tab".
+        if (puente()?.ponerLinea?.()) return true;
         // Sin nada que poner, el primer Tab se queda en la nota: si saliera, lo que se
         // sigue tecleando caería en Guardar. El segundo seguido sí sale.
         if (!documento.texto.trim() || this.editor.isActive('listItem') || this.editor.isActive('taskItem')) return false;
@@ -409,6 +451,7 @@ export const CorregirAlTerminar = Extension.create({
           const conEspacio = /^[ \u00a0]$/.test(view.state.doc.textBetween(Math.max(0, desde - 1), desde));
           const trasPieza = conEspacio && view.state.doc.resolve(desde - 1).nodeBefore?.type.name === 'referencia';
           if (trasPieza && texto === ' ') return true;
+          if (p.espacioPuesto && conEspacio && texto === ' ') { p.espacioPuesto = false; return true; }
           if ((p.espacioPuesto || trasPieza) && conEspacio && /[,.;:]/.test(texto)) {
             p.espacioPuesto = false;
             view.dispatch(view.state.tr.insertText(texto, desde - 1, desde));

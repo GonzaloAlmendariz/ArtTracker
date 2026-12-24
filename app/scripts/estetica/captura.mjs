@@ -110,17 +110,10 @@ const ESCENARIOS = {
     });
     return { raiz: sel, zona: pagina.locator(sel) };
   },
-  // U8: Panorama › Cierre del día.
+  // U8: Notas › Reporte del día.
   async cierre(pagina) {
-    await pagina.evaluate(() => { location.hash = '#/panorama/cierre-dia'; });
+    await pagina.evaluate(() => { location.hash = '#/gestion-area/reporte'; });
     await pagina.waitForTimeout(1500);
-    return { raiz: 'main', zona: pagina.locator('main') };
-  },
-  async cierreNoVaBien(pagina) {
-    await ESCENARIOS.cierre(pagina);
-    await pagina.getByRole('button', { name: 'No va bien', exact: true }).first().click();
-    await pagina.keyboard.type('Faltan dos encuestadores por confirmar');
-    await pagina.waitForTimeout(400);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   // Todos los proyectos, y con reunión de estatus y un proyecto abierto.
@@ -242,8 +235,8 @@ const ESCENARIOS = {
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   async cierreReporte(pagina) {
-    await pagina.goto(`${BASE}/?demo=reporte#/panorama/cierre-dia`);
-    await pagina.locator('.cierre-contado').first().waitFor({ timeout: 8000 });
+    await pagina.goto(`${BASE}/?demo=reporte#/gestion-area/reporte`);
+    await pagina.locator('.dia-persona').first().waitFor({ timeout: 8000 });
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   // Cualquier sección: RUTA='/panorama/esperas' o '/proyectos/:p/ficha' (:p = SAT-2026).

@@ -88,6 +88,8 @@ export function seLlaman(plan, texto, c) {
   return (primeras.length ? primeras : iguales).sort((a, b) => b.b - a.b);
 }
 
+export const mueveLejos = (plan, op, dif) => op.o === 'fin' && Math.abs(dif(plan.t.find((t) => t.id === op.t).b, op.v)) > SALTO;
+
 // "Pasa al 20 de enero, no, al 22": un día suelto es del mes que se venía diciendo.
 export function diaDicho(texto, c, otro) {
   const solo = texto.slice(c.i, c.i + c.l).match(/^\D*(\d{1,2})\D*$/);
@@ -190,6 +192,8 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     if (significativas(razon < 0 ? llana : llana.slice(0, razon)).some((w) => !propias.has(raizDe(w)))) duda = true;
   }
   if (!duda) return null;
+  // Sin nombrarla, la que se movería más de dos semanas es la menos probable.
+  if (!nombrada && op.o === 'fin') opciones.sort((a, b) => mueveLejos(plan, a, dif) - mueveLejos(plan, b, dif));
   return { opciones: opciones.filter((o, i) => i === 0 || cambia(o) || cumple).slice(0, MAXIMO), ...(nombrada || !x.v ? {} : { sinNombre: true, de: personas, cumple }) };
 }
 

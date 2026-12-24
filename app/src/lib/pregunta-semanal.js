@@ -196,10 +196,21 @@ export function respuestasParaReunion(data, reunion, ahora = new Date()) {
     porProyecto.set(p.id, {
       respuestas: respuestas.sort((a, b) => RESPUESTAS_SEMANA.indexOf(b.estado) - RESPUESTAS_SEMANA.indexOf(a.estado)),
       faltan: preguntados.filter((persona) => !respondieron.has(persona.id)).map((persona) => persona.nombre),
+      faltanIds: preguntados.filter((persona) => !respondieron.has(persona.id)).map((persona) => persona.id),
     });
   }
   return { semana: objetivo.semana, sale: objetivo.sale, salio, porProyecto };
 }
+
+// Cuántas semanas seguidas lleva una persona con dudas o trabada en un proyecto,
+// contando la de esa respuesta. No dice que sea por lo mismo.
+export function semanasConAviso(data, { semana, proyectoId, personaId }) {
+  let n = 0;
+  for (let lunes = semana; ['dudas', 'trabada'].includes(respuestaDe(data, lunes, proyectoId, personaId)?.estado); lunes = addDays(lunes, -7)) n += 1;
+  return n;
+}
+const ORDINALES = ['', 'Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima'];
+export const textoSemanasSeguidas = (n) => (n < 2 ? null : ORDINALES[n] ? `${ORDINALES[n]} semana` : `${n} semanas seguidas`);
 
 export function textoRespuesta(r) {
   return `${r.nombre}: ${RESPUESTA_SEMANA_LABEL[r.estado]}${r.nota ? `. ${r.nota}` : ''}`;

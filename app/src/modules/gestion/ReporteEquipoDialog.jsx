@@ -1,6 +1,6 @@
 // Reporte del equipo: conectar el servicio web, encender el pedido diario y
 // entregar a cada persona su enlace. Cada quien llena su reporte desde el
-// celular o la computadora; ArtTracker lo trae al Cierre del día.
+// celular o la computadora; ArtTracker lo trae al Reporte del día.
 import { useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -14,12 +14,9 @@ import {
   conectarServicio, olvidarServicio, refrescarConexion, useEstadoReporte,
 } from '../../lib/reporte-equipo-sync.js';
 import { IconActualizar, IconCopiar } from '../../lib/icons.js';
+import { horaDicha } from '../../lib/notas-plan/horas.js';
 import * as mut from '../../lib/mutators.js';
-
-const horaBonita = (hhmm) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'p. m.' : 'a. m.'}`;
-};
+import './reporte-equipo.css';
 
 function Conexion() {
   const conexion = useEstadoReporte();
@@ -65,7 +62,7 @@ function Conexion() {
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={clave}
           placeholder="Pega aquí la clave del servicio" onChange={(event) => setClave(event.target.value)} />
       </label>
-      <small>La clave es la línea CLAVE_DUENO del archivo servicios/reporte-equipo/.dev.vars. Se pide una sola vez y queda guardada en el llavero de tu Mac.</small>
+      <small>Es la clave que se creó al instalar el servicio. Se pide una sola vez y queda guardada en el llavero de la Mac.</small>
       {estado.error && <small className="field-error" role="alert">{estado.error}</small>}
       <button type="submit" className="btn-ghost" disabled={!url.trim() || !clave.trim() || estado.enviando}>
         {estado.enviando ? 'Conectando…' : 'Conectar'}
@@ -94,9 +91,9 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
   };
   const mensajeGrupo = (enlace) => `Reporte diario del equipo: ${enlace}\n\n`
     + `Cada integrante abre el enlace desde su computadora, selecciona su nombre, registra el estado de sus tareas y confirma el envío. `
-    + `Plazo: ${horaBonita(hora)} de cada día laborable.`;
+    + `Plazo: ${horaDicha(hora)} de cada día laborable.`;
   const mensajePara = (persona, enlace) => `Buenos días, ${persona.nombre.split(' ')[0]}. A partir de hoy, el reporte diario se registra en el siguiente enlace personal: ${enlace}\n\n`
-    + `El plazo de envío es a las ${horaBonita(hora)} de cada día laborable. En el formulario se marcan los proyectos trabajados y el estado de cada tarea. `
+    + `El plazo de envío es a las ${horaDicha(hora)} de cada día laborable. En el formulario se marcan los proyectos trabajados y el estado de cada tarea. `
     + 'Se recomienda abrirlo desde la computadora. El enlace es personal y no debe compartirse.';
 
   return (
@@ -104,9 +101,8 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
       <AppDialogHeader title="Reporte del equipo" onClose={onClose} />
       <div className="astryx-dialog-cuerpo form-stack reporte-equipo">
         <p className="reporte-nota">
-          Cada integrante registra el estado de sus tareas, proyecto por proyecto, y confirma el envío. Con la app abierta al
-          equipo, quien tiene correo lo llena en su espacio, con su propia cuenta. El enlace es para quien aún no tiene acceso.
-          El plazo de envío es a las <strong>{horaBonita(hora)}</strong>. A esa hora llega el aviso con los reportes recibidos y pendientes.
+          Cada persona cuenta cómo va cada tarea y envía su reporte. Quien entra a la app con su correo lo llena en su espacio.
+          El enlace es para quien aún no tiene acceso.
         </p>
 
         <section className="reporte-bloque" aria-label="Servicio web">

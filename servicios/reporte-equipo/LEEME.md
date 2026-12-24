@@ -3,7 +3,7 @@
 Es una página web pequeña. Cada persona del equipo abre su propio enlace desde
 el celular o la computadora, marca los proyectos en los que trabajó y cuenta
 cómo le fue en cada tarea. ArtTracker publica las tareas del día y trae los
-reportes a **Panorama › Cierre del día**.
+reportes a **Gestión del área › Reporte del día**.
 
 Vive en Cloudflare, con una cuenta gratuita. Funciona aunque tu Mac esté
 apagada: el equipo puede enviar su reporte en cualquier momento.
@@ -54,14 +54,14 @@ Necesitas Node.js, que ya usas para ArtTracker. En la Terminal:
    Al terminar muestra una dirección como
    `https://arttracker-reporte.tu-cuenta.workers.dev`.
 
-6. En ArtTracker, abre **Panorama › Cierre del día › Reporte del equipo**,
+6. En ArtTracker, abre **Gestión del área › Reporte del día › Reporte del equipo**,
    pega la dirección y la clave, y toca **Conectar**. Enciende **Pedir el
    reporte diario al equipo**, marca quién trabaja los sábados y envía a cada
    persona su mensaje con **Copiar mensaje**.
 
 ## El aviso de la hora límite
 
-A la hora del aviso del Cierre del día (5:40 p. m. al estrenarlo), ArtTracker
+A la hora del aviso del Reporte del día (5:40 p. m. al estrenarlo), ArtTracker
 trae los reportes y te avisa en la Mac quién envió y quién no. Solo funciona
 con ArtTracker abierto.
 

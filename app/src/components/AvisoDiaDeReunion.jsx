@@ -5,8 +5,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
-import { conReunionMovida } from '../lib/dia-de-reunion.js';
-import { actualizarEspacio } from '../lib/espacio.js';
+import { cambiarReunion, reunionEnSuDia } from '../lib/reunion-semanal.js';
 import { IconCalendario } from '../lib/icons.js';
 import './aviso-dia-de-reunion.css';
 
@@ -16,9 +15,9 @@ export default function AvisoDiaDeReunion({ reunion }) {
   if (!reunion?.sinTrabajo) return null;
   const { motivo, propuesta } = reunion.sinTrabajo;
   const elegir = (fecha, mensaje) => aplicarConDeshacer({
-    toast, mutate, mensaje, uniqueID: 'dia-de-reunion',
-    siCambioDespues: (d) => { const { [reunion.original]: _elegida, ...resto } = conReunionMovida(d, reunion.original, null); return actualizarEspacio({ reunionesMovidas: resto })(d); },
-    cambio: (d) => actualizarEspacio({ reunionesMovidas: conReunionMovida(d, reunion.original, fecha) })(d),
+    toast, mutate, mensaje, uniqueID: 'dia-de-reunion', colecciones: ['eventos', 'ajustes'],
+    siCambioDespues: reunionEnSuDia(reunion.original),
+    cambio: cambiarReunion({ original: reunion.original, fecha }),
   });
   return (
     <div className="aviso-reunion" role="group" aria-label="Día de la reunión">

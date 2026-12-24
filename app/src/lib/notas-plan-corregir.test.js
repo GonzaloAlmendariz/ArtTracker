@@ -8,7 +8,7 @@ import { deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { crearTaller, leerNota } from './notas-plan/nota.js';
-import { cambiosAlCorregir, datosAntesDeNota, lecturasAlCorregir } from './notas-plan/corregir.js';
+import { cambiosAlCorregir, datosAntesDeNota, lecturasAlCorregir, planAlEliminar } from './notas-plan/corregir.js';
 
 const HOY = '2026-12-23';
 const DEMO = demoDataset({ conReunion: true, hoy: HOY });
@@ -109,6 +109,53 @@ test('un pendiente que cambia de día se mueve, no se repite', () => {
   const si = aplica(con, c);
   assert.equal(si.micros.length, con.micros.length);
   assert.equal(si.micros.find((m) => m.id === creado.id)?.fecha, '2027-01-06');
+});
+
+test('quitar una frase no borra una tarea que ya se terminó', () => {
+  const con = guarda(DEMO, 'Bruno envía el avance del informe para el 4 de enero');
+  const { id } = con.bitacora.at(-1).plan.find((x) => x.que === 'pendiente');
+  assert.deepEqual(filas(corrige(con, 'Sin novedades')).map((f) => f[1]), ['Quitarlo del plan']);
+  const r = aplicarLote(con, [{ op: 'actividad.cambiar_estado', args: { tipo: 'micro', id, estado: 'hecha' } }], CTX);
+  const hecha = r.ok ? r.datos : { ...con, micros: con.micros.map((m) => (m.id === id ? { ...m, estado: 'hecha' } : m)) };
+  const c = corrige(hecha, 'Sin novedades');
+  assert.ok(c.filas[0].cambioDespues);
+  const queda = aplica(hecha, c);
+  assert.equal(queda.micros.find((m) => m.id === id)?.estado, 'hecha');
+  assert.ok(queda.bitacora.at(-1).plan.some((x) => x.id === id), 'la nota sigue unida a ella');
+});
+
+test('quitar la frase de una espera ofrece dejar de esperar; si ya llegó, queda', () => {
+  const con = guarda(DEMO, 'Esperamos la lista de colegios de la oficina para el 5 de enero');
+  const { id } = con.bitacora.at(-1).plan.find((x) => x.que === 'espera');
+  const suyo = (d) => d.proyectos.find((p) => p.id === pid).insumos.find((i) => i.id === id);
+  const c = corrige(con, 'Sin novedades');
+  assert.deepEqual(filas(c).map((f) => f.slice(1)), [['Dejar de esperarlo', 'Seguir esperándolo', null]]);
+  assert.equal(suyo(aplica(con, c, { [c.filas[0].clave]: true })), undefined);
+  const sigue = aplica(con, c, { [c.filas[0].clave]: false });
+  assert.ok(suyo(sigue) && sigue.bitacora.at(-1).plan.some((x) => x.id === id));
+  const llego = aplicarLote(con, [{ op: 'insumo.recibir', args: { proyectoId: pid, insumoId: id, fecha: HOY } }], CTX).datos;
+  assert.equal(suyo(aplica(llego, corrige(llego, 'Sin novedades'))).estado, 'recibido');
+});
+
+test('al eliminar una nota, sus cambios en el plan pueden volver atrás', () => {
+  const con = guarda(DEMO, 'El trabajo de campo termina el 27 de enero. Bruno envía el avance del informe para el 4 de enero. Esperamos la lista de colegios de la oficina para el 5 de enero');
+  const nota = con.bitacora.at(-1);
+  const plan = planAlEliminar(con, nota);
+  assert.ok(plan.sePuede);
+  assert.deepEqual(plan.quedan, []);
+  assert.ok(plan.cambios.length >= 3, JSON.stringify(plan.cambios));
+  const vuelta = plan.deshacer(con);
+  const fechas = (d) => [...d.macros.map((m) => [m.id, m.inicio, m.fin]), ...d.micros.map((m) => [m.id, m.fecha, m.dias])];
+  assert.deepEqual(fechas(vuelta), fechas(DEMO));
+  assert.deepEqual(vuelta.proyectos.map((p) => p.insumos?.length ?? 0), DEMO.proyectos.map((p) => p.insumos?.length ?? 0));
+});
+
+test('al eliminar una nota, lo que otra cambió después se conserva', () => {
+  const una = guarda(DEMO, 'El trabajo de campo termina el 27 de enero');
+  const dos = guarda(una, 'El trabajo de campo termina el 3 de febrero');
+  const plan = planAlEliminar(dos, dos.bitacora.at(-2));
+  assert.ok(plan.quedan.some((c) => c.nombre === 'Trabajo de campo'));
+  assert.equal(campo(plan.deshacer(dos)).fin, '2027-02-03');
 });
 
 test('un pendiente que alguien movió después no se vuelve a mover al corregir la nota', () => {

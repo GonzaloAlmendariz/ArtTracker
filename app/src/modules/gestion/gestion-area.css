@@ -515,6 +515,8 @@
   align-items: end;
   gap: var(--space-3);
 }
+.agendar-vinculo { align-items: start; }
+@media (max-width: 767px) { .agendar-vinculo { grid-template-columns: minmax(0, 1fr); } }
 .agendar-meta .input { width: 100%; min-width: 0; }
 /* La agenda es el centro del formulario: va en su propia bandeja, con los
    puntos numerados como quedarán en la nota. */
