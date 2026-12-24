@@ -207,6 +207,15 @@ export function useConversacion(canal, { visible = true } = {}) {
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
+  // Quien mandó un recordatorio vuelve a avisar a quien no confirmó.
+  const reavisar = async (mensajeId) => {
+    const r = await chat.reavisar(mensajeId);
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.original, r.mensaje]) } : previo));
+    void ctx.cargarEstado();
+    return true;
+  };
   const guardarObservacion = async (mensajeId) => {
     const r = await chat.observacion(canal, mensajeId);
     if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
@@ -254,12 +263,13 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (r.ok) setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(r.mensajes, previo.lista), hayMas: r.hayMas }));
   };
 
-  // Trae lo anterior hasta dar con un mensaje (el de una cita o el que es para uno).
+  // Trae lo anterior hasta dar con un mensaje (el de una cita, el que es para uno
+  // o el que se buscó). El tope alcanza todo lo que mira el buscador.
   const traerHasta = async (id, antes) => {
     let [primero] = mensajes.lista;
     let traidos = [];
     let { hayMas } = mensajes;
-    for (let i = 0; i < 10 && hayMas && primero && !traidos.some((m) => m.id === id); i += 1) {
+    for (let i = 0; i < 50 && hayMas && primero && !traidos.some((m) => m.id === id); i += 1) {
       const r = await chat.mensajes(canal, { antes: primero.en, limite: POR_VUELTA });
       if (!r.ok || !r.mensajes.length) break;
       traidos = [...r.mensajes, ...traidos];
@@ -285,6 +295,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     reintentar: (id) => ctx.cola.reintentar(id),
     descartar: (id) => ctx.cola.borrar(id),
     mirando, marcarLeido, traerHasta,
-    enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
+    enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reavisar, enviando, aviso, avisoBien, setAviso,
   };
 }

@@ -103,6 +103,8 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
   const ponerRef = useRef(null);
   const plan = usePlan();
   const [nombrado, setNombrado] = useState(null);
+  // El mensaje que se eligió al buscar: la conversación se abre en él.
+  const [hallado, setHallado] = useState(null);
   useAltoVisible(convRef, Boolean(canalUrl) && !esAncha());
 
   const hoy = hoyISO();
@@ -156,7 +158,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
     <div className="page-frame chat-frame">
       <PageHeader eyebrow="Chat" title="Chat del equipo" action={<span className="chat-tus-botones"><AvisosTelefono /><EditorAvatar /></span>} />
       <div className="chat-pagina" data-con-canal={canalUrl ? '' : undefined}>
-        <ListaCanales actual={canalId} onAbrir={(id) => onCanal?.(id)} />
+        <ListaCanales actual={canalId} onAbrir={(id, mensajeId) => { setHallado(mensajeId ? { canal: id, id: mensajeId } : null); onCanal?.(id); }} />
         {actual && (
           <section ref={convRef} className="chat-pagina-conv" aria-label={actual.nombre}>
             <header className="chat-pagina-cabeza">
@@ -177,7 +179,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
               </span>
             </header>
             <div className="chat-pagina-cuerpo" data-con-plan={abierto ? '' : undefined}>
-              <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} alNombrar={setNombrado} ponerRef={ponerRef} />
+              <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} alNombrar={setNombrado} ponerRef={ponerRef} hallado={hallado?.canal === actual.id ? hallado : null} />
               {conPlan && planMontado && (
                 <PanelPlan clave={actual.id} sale={!abierto} quieto={planQuieto} grupos={grupos} pendientes={pendientes} nombradas={nombradas} hoy={hoy} conProyecto={!proyectoId} conCara={!personaId} onNombrar={nombrar} onCerrar={() => plan.poner(false)} />
               )}

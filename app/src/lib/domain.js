@@ -798,6 +798,8 @@ const formatoDiaZona = new Intl.DateTimeFormat('en-CA', {
 // Con un instante, el día del calendario en que cayó.
 const MADRUGADA_MS = 6 * 3600000;
 export const hoyISO = (ahora) => formatoDiaZona.format(ahora ?? new Date(Date.now() - MADRUGADA_MS));
+// El día de trabajo en que cayó un instante: comparable con hoyISO().
+export const diaDeTrabajo = (instante) => formatoDiaZona.format(new Date(new Date(instante).getTime() - MADRUGADA_MS));
 export const addDays = (iso, n) => {
   const d = parseISO(iso);
   d.setDate(d.getDate() + n);
