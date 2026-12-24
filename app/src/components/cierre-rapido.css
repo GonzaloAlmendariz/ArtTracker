@@ -11,6 +11,8 @@
   padding: var(--space-2) var(--space-3) var(--space-3);
   background: var(--surface-subtle);
 }
+.hoy-rapido-fecha > :is(.btn-cta, .btn-ghost) { height: var(--size-control-compact); min-height: 0; }
+.hoy-rapido-fecha[data-modo="falta"] > :first-child { flex: 1 1 16rem; min-width: 0; }
 .hoy-rapido-error { margin: 0; padding: 0 var(--space-3) var(--space-2); }
 /* iPad y PC: «Hecho», «Entregado» y «Revisar» miden lo mismo, así fechas y
    avatares caen en la misma columna en todos los grupos (21 dic). «Revisar»

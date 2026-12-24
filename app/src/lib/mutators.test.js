@@ -721,10 +721,10 @@ test('un plan de recuperación enlaza bitácora, responsable y agenda en una tra
   })(inicial);
 
   assert.equal(actualizado.bitacora.length, 1);
-  assert.equal(actualizado.bitacora[0].seguimientoFecha, '2026-07-28');
+  assert.equal(actualizado.bitacora[0].seguimientoFecha, '2026-07-31');
   assert.equal(actualizado.bitacora[0].seguimientoResponsableId, 'r-1');
   assert.equal(actualizado.eventos.length, 1);
-  assert.equal(actualizado.eventos[0].fecha, '2026-07-28');
+  assert.equal(actualizado.eventos[0].fecha, '2026-07-31');
   assert.equal(actualizado.eventos[0].recordatorioMinutos, 60);
   assert.equal(actualizado.eventos[0].origenSalud.bitacoraId, actualizado.bitacora[0].id);
 });
@@ -1057,8 +1057,9 @@ test('marcarFeriado agrega, actualiza el nombre y ordena por fecha; quitarFeriad
 
   assert.strictEqual(marcarFeriado({ fecha: '' })(dos), dos, 'ignora fecha vacía');
 
-  const quitado = quitarFeriado('2026-07-28')(renombrado);
-  assert.equal(esFeriado(quitado, '2026-07-28'), false, 'quitarFeriado elimina la fecha');
+  const quitado = quitarFeriado('2026-07-06')(renombrado);
+  assert.equal(esFeriado(quitado, '2026-07-06'), false, 'quitarFeriado elimina la fecha');
+  assert.equal(esFeriado(quitarFeriado('2026-07-28')(quitado), '2026-07-28'), true, 'un feriado nacional sigue siéndolo');
   assert.equal(quitado.feriados.length, 1);
 });
 

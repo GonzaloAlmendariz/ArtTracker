@@ -23,6 +23,7 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
   IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconVideollamada,
 } from '../../lib/icons.js';
+import AvisoDiaDeReunion from '../../components/AvisoDiaDeReunion.jsx';
 import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
 import { insumoDeReunion } from '../../lib/insumo-reunion.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
@@ -187,6 +188,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
+        <AvisoDiaDeReunion reunion={insumo.toca} />
         <Insumo data={data} mutate={mutate} insumo={insumo} hoy={hoy} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
         <div className="reu-otras">
           {agendadas.length > 0 && (

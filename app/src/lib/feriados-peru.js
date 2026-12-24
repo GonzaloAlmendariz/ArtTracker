@@ -5,18 +5,18 @@
 // `desde`: primer año en que rige el feriado por ley.
 const FIJOS = [
   { mes: 1, dia: 1, nombre: 'Año Nuevo' },
-  { mes: 5, dia: 1, nombre: 'Día del Trabajo' },
-  { mes: 6, dia: 7, nombre: 'Batalla de Arica y Día de la Bandera', desde: 2023 },
-  { mes: 6, dia: 29, nombre: 'San Pedro y San Pablo' },
-  { mes: 7, dia: 23, nombre: 'Día de la Fuerza Aérea del Perú', desde: 2024 },
+  { mes: 5, dia: 1, nombre: 'Día del Trabajo', corto: 'Trabajo' },
+  { mes: 6, dia: 7, nombre: 'Batalla de Arica y Día de la Bandera', corto: 'Bandera', desde: 2023 },
+  { mes: 6, dia: 29, nombre: 'San Pedro y San Pablo', corto: 'San Pedro' },
+  { mes: 7, dia: 23, nombre: 'Día de la Fuerza Aérea del Perú', corto: 'Fuerza Aérea', desde: 2024 },
   { mes: 7, dia: 28, nombre: 'Fiestas Patrias' },
   { mes: 7, dia: 29, nombre: 'Fiestas Patrias' },
-  { mes: 8, dia: 6, nombre: 'Batalla de Junín', desde: 2024 },
-  { mes: 8, dia: 30, nombre: 'Santa Rosa de Lima' },
-  { mes: 10, dia: 8, nombre: 'Combate de Angamos' },
-  { mes: 11, dia: 1, nombre: 'Día de Todos los Santos' },
-  { mes: 12, dia: 8, nombre: 'Inmaculada Concepción' },
-  { mes: 12, dia: 9, nombre: 'Batalla de Ayacucho', desde: 2022 },
+  { mes: 8, dia: 6, nombre: 'Batalla de Junín', corto: 'Junín', desde: 2024 },
+  { mes: 8, dia: 30, nombre: 'Santa Rosa de Lima', corto: 'Santa Rosa' },
+  { mes: 10, dia: 8, nombre: 'Combate de Angamos', corto: 'Angamos' },
+  { mes: 11, dia: 1, nombre: 'Día de Todos los Santos', corto: 'Los Santos' },
+  { mes: 12, dia: 8, nombre: 'Inmaculada Concepción', corto: 'Inmaculada' },
+  { mes: 12, dia: 9, nombre: 'Batalla de Ayacucho', corto: 'Ayacucho', desde: 2022 },
   { mes: 12, dia: 25, nombre: 'Navidad' },
 ];
 
@@ -41,6 +41,10 @@ function pascua(year) {
   const day = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(Date.UTC(year, month - 1, day));
 }
+
+const CORTOS = new Map(FIJOS.filter((f) => f.corto).map((f) => [f.nombre, f.corto]));
+// Para un espacio angosto, como la tira de días: "Angamos".
+export const nombreCortoFeriado = (nombre) => CORTOS.get(nombre) ?? nombre;
 
 function antesDePascua(year, dias) {
   const fecha = pascua(year);

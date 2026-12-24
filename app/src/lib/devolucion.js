@@ -27,6 +27,9 @@ export function alMarcarEnLaDevolucion(devolucion, punto, ronda) {
 
 const VINETA = /^\s*(?:[-*•–]|\d+[.)])\s+/;
 const SALUDO = /^[¡¿]?\s*(hola|buen[oa]s?\s+(d[ií]as|tardes|noches)|buenas\b|estimad[oa]|querid[oa]|qu[eé] tal|(muy )?buen trabajo|gracias por|(est[oa]s|aqu[ií]|ah[ií]) (son|van|est[aá]n) mis (comentarios|observaciones)|te (dejo|paso|comparto|mando|env[ií]o) (mis|los|las|unos|algunos|algunas) (comentarios|observaciones))/i;
+// «Carla, gracias por el avance»: el nombre va antes del saludo.
+const CON_NOMBRE = /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+,\s+/;
+const esSaludo = (texto) => SALUDO.test(texto) || SALUDO.test(texto.replace(CON_NOMBRE, ''));
 const DESPEDIDA = /^[¡¿]?\s*((muchos |un )?saludos?\b|(muchas |mil )?gracias\b|(un )?abrazos?\b|atentamente|quedo (atent|pendiente|a la espera)|cualquier (duda|cosa|consulta)|si (tienes|tuvieras|hay|hubiera) (alguna |cualquier )?(duda|consulta|pregunta)|me avisas|cuando termines|ser[ií]a bueno tenerl[oa]s? (hoy|mañana|el |para |antes |a m[aá]s tardar))/i;
 
 // La primera oración es el enunciado; lo que sigue, su detalle. Un salto de
@@ -57,13 +60,14 @@ function enPuntos(valor) {
 
 // Un mensaje escrito de corrido → { mensaje, observaciones: [{ texto, detalle }] }.
 // El saludo del inicio y la despedida del final van al mensaje. Las viñetas que
-// siguen a un párrafo son su detalle; sin párrafo, cada una es una observación.
+// siguen a un párrafo o a un número son su detalle; sin él, cada una es una
+// observación.
 export function repartirDevolucion(valor) {
   const lineas = String(valor ?? '').split(/\r\n?|\n/).filter((l) => l.trim())
-    .map((l) => ({ texto: l.replace(VINETA, '').trim(), vineta: VINETA.test(l), sangria: /^\s*/.exec(l)[0].length }))
+    .map((l) => ({ texto: l.replace(VINETA, '').trim(), vineta: VINETA.test(l), numerada: /^\s*\d+[.)]/.test(l), sangria: /^\s*/.exec(l)[0].length }))
     .filter((l) => l.texto);
   let desde = 0;
-  while (desde < lineas.length && !lineas[desde].vineta && SALUDO.test(lineas[desde].texto)) desde += 1;
+  while (desde < lineas.length && !lineas[desde].vineta && esSaludo(lineas[desde].texto)) desde += 1;
   // La despedida empieza en la primera línea que lo parece, entre los últimos
   // párrafos: lo que sigue (la firma) también es despedida.
   let hasta = lineas.length;
@@ -73,7 +77,7 @@ export function repartirDevolucion(valor) {
   const puntos = [];
   let padre = null;
   for (const linea of lineas.slice(desde, hasta)) {
-    if (linea.vineta && padre && (!padre.vineta || linea.sangria > padre.sangria)) padre.hijas.push(`- ${linea.texto}`);
+    if (linea.vineta && padre && (!padre.vineta || linea.sangria > padre.sangria || (padre.numerada && !linea.numerada))) padre.hijas.push(`- ${linea.texto}`);
     else { padre = { ...linea, hijas: [] }; puntos.push(padre); }
   }
   return {

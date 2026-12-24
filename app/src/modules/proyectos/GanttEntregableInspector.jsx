@@ -11,7 +11,7 @@ import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
-  ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
+  ESTADO_ENTREGABLE_LABEL, entregableCerrado, feriadosSet, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
 import {
   avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
@@ -33,7 +33,8 @@ export default function GanttEntregableInspector({
   entregable, proyecto, macros = [], micros = [], responsables = [], bitacora = [], hoy, readOnly = false, conOrigen = false,
   onCerrar, onVerEnLista, onEditar,
 }) {
-  const delEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
+  const store = useStoreOpcional();
+  const delEquipo = Boolean(store?.vistaDelEquipo);
   if (!entregable || !proyecto) return null;
   const micro = entregable.microId ? micros.find((item) => item.id === entregable.microId) ?? null : null;
   const macro = micro
@@ -42,7 +43,7 @@ export default function GanttEntregableInspector({
   const etapa = macro?.etapaId ? (proyecto.etapas ?? []).find((item) => item.id === macro.etapaId) ?? null : null;
   const vencido = lecturaPlazo(entregable, hoy).vencido;
   const ciclo = cicloDe(entregable);
-  const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
+  const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable, feriadosSet(store?.data)) : null;
   const nombreDe = (id) => responsables.find((persona) => persona.id === id)?.nombre ?? null;
   const aCargo = responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean);
   const encargado = entregable.encargadoEntregaId ? nombreDe(entregable.encargadoEntregaId) : null;

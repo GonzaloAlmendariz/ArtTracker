@@ -155,6 +155,12 @@ function pasosDe(valor) {
 
 const idsDe = (valor) => [...new Set(lista(valor).map((id) => texto(id, 80)).filter(Boolean))].slice(0, 20);
 
+// La reunión semanal que cayó en un día sin trabajo: su fecha → la nueva, o
+// null si esa semana se saltó (lib/dia-de-reunion.js).
+const DIA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const reunionesMovidasDe = (v) => Object.fromEntries(Object.entries(objeto(v))
+  .filter(([original, fecha]) => DIA_ISO.test(original) && (fecha === null || DIA_ISO.test(fecha))));
+
 export function leerEspacio(data) {
   const guardado = objeto(objeto(data?.ajustes).espacio);
   return {
@@ -167,6 +173,7 @@ export function leerEspacio(data) {
     personasPrueba: idsDe(guardado.personasPrueba),
     jornada: jornadaNormalizada(guardado.jornada),
     estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
+    reunionesMovidas: reunionesMovidasDe(guardado.reunionesMovidas),
     preguntaSemanal: preguntaSemanalDe(guardado.preguntaSemanal),
     reporteCliente: reporteClienteDe(guardado.reporteCliente),
     plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
@@ -187,6 +194,7 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
   if ('personasPrueba' in c) siguiente.personasPrueba = idsDe(c.personasPrueba);
   if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
+  if ('reunionesMovidas' in c) siguiente.reunionesMovidas = reunionesMovidasDe(c.reunionesMovidas);
   if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
   if ('preguntaSemanal' in c) siguiente.preguntaSemanal = preguntaSemanalDe(c.preguntaSemanal);
   if ('reporteCliente' in c) siguiente.reporteCliente = reporteClienteDe(c.reporteCliente);

@@ -125,6 +125,14 @@ export function EntregaRecibida({ ronda, producto = '', quien = null, plana = fa
 // Cómo se llama el zip de una versión: el producto y, desde la segunda, su número.
 export const nombreDeEntrega = (producto, n) => [producto || 'Entrega', n > 1 ? `versión ${n}` : null].filter(Boolean).join(', ');
 
+// Un nombre largo se parte en sus guiones bajos, no a mitad de palabra.
+const NOMBRE_LARGO = 28;
+const NombreDeArchivo = ({ nombre }) => (
+  <span className="subir-archivos-nombre" data-largo={String(nombre).length > NOMBRE_LARGO || undefined}>
+    {String(nombre).split('_').flatMap((parte, i) => (i ? ['_', <wbr key={i} />, parte] : [parte]))}
+  </span>
+);
+
 // Los archivos de una versión, para leerlos y descargarlos uno a uno o, si
 // son varios, todos en un zip llamado `zip`.
 export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, compacta = false }) {
@@ -140,7 +148,7 @@ export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, comp
         {items.map((a) => (
           <li key={a.id} className="subir-archivos-fila">
             <Etiqueta nombre={a.nombre} />
-            <span className="subir-archivos-nombre">{a.nombre}</span>
+            <NombreDeArchivo nombre={a.nombre} />
             {a.bytes ? <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span> : <span />}
             {escritorio ? (
               <button type="button" className="subir-archivos-descargar" aria-label={`Descargar ${a.nombre}`}

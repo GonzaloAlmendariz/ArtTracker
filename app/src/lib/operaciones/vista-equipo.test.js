@@ -129,3 +129,11 @@ test('la carpeta de Drive del proyecto llega al equipo para adjuntar archivos (t
   d.proyectos[0].driveUrl = 'https://drive.google.com/drive/folders/CARPETA_123';
   assert.equal(vistaEquipo(d).proyectos[0].driveUrl, 'https://drive.google.com/drive/folders/CARPETA_123');
 });
+
+test('cada quien recibe solo sus pedidos de plazo', () => {
+  const d = conGestion();
+  const pedido = (id, autorId) => ({ id, autorId, estado: 'pendiente', creadaEn: '2026-07-22T15:00:00.000Z', plazo: { tipo: 'entregable', id: d.proyectos[0].entregables[0].id, fecha: '2026-07-28', antes: '2026-07-24' }, operaciones: [] });
+  d.propuestas = [pedido('a', 'r1'), pedido('b', 'r2')];
+  assert.deepEqual(vistaEquipo(d, { personaId: 'r1' }).pedidosPlazo.map((p) => p.autorId), ['r1']);
+  assert.deepEqual(vistaEquipo(d).pedidosPlazo, []);
+});

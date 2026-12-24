@@ -105,8 +105,8 @@ test('las respuestas llegan juntas al Estado semanal, con quién falta', () => {
   const estado = estadoSemanal(d, { ahora: a('2026-12-18', '09:00'), hoy: '2026-12-18', horaActual: '09:00' });
   const alfa = estado.filas.find((f) => f.proyectoId === 'p1');
   assert.equal(alfa.equipo.respuestas[0].estado, 'trabada');
-  assert.match(estadoSemanalEnTexto(estado), /> Ana: Trabada\. Espera la base/);
-  assert.match(estadoSemanalEnTexto(estado), /> Sin responder: Beto/);
+  assert.match(estadoSemanalEnTexto(estado), / {2}Ana: Trabada\. Espera la base/);
+  assert.match(estadoSemanalEnTexto(estado), / {2}Sin responder: Beto/);
 
   // El martes, la pregunta de esa reunión aún no sale: se dice cuándo.
   const martes = estadoSemanal(d, { hoy: '2026-12-15', horaActual: '12:00' });

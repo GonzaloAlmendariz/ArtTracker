@@ -257,7 +257,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
           ? actividadResponsableIds[0] : actividadResponsableIds.length ? null : responsableId,
         fecha: fechaMasAntigua,
         prioridad: actividadesVencidas.length >= 3 ? 'critica' : 'alta', dias: diffDays(hoy, fechaMasAntigua),
-        titulo: `${actividadesVencidas.length} ${actividadesVencidas.length === 1 ? 'macro o micro fuera de fecha' : 'macros o micros fuera de fecha'}`,
+        titulo: `${actividadesVencidas.length} ${actividadesVencidas.length === 1 ? 'actividad atrasada' : 'actividades atrasadas'}`,
         detalle: `${proyecto.nombre} tiene actividades pendientes con la fecha vencida.`,
         // Cuáles son, de la más atrasada a la menos: quien lee la alerta no
         // tiene que ir a buscarlas.

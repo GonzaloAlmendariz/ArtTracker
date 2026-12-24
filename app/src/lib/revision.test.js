@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
+  bandejaRevision, proximasPorDia, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
   diaEnFrase, entregableVencido, lecturaPlazo, plazoVigente, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances, observacionesAVerificar,
 } from './revision.js';
 import {
@@ -304,4 +304,24 @@ test('lo que va al cliente se mide contra su fecha aunque esté en tu revisión'
   const enCurso = { ...entregable(base()), estado: 'en_curso' };
   assert.equal(entregableVencido(enCurso, '2026-10-01'), true);
   assert.equal(entregableVencido({ ...enCurso, estado: 'en_revision' }, '2026-10-01'), false);
+});
+
+test('por revisar va primero lo que se entrega antes; el mismo día, lo del cliente', () => {
+  const pieza = (id, fecha, extra = {}) => ({ id, nombre: id, fecha, estado: 'en_revision', rondas: [{ n: 1, enviadoEn: extra.en ?? '2026-12-22T15:00:00.000Z' }], ...extra });
+  const d = { macros: [], micros: [], responsables: [], proyectos: [{ id: 'p', nombre: 'P', estado: 'activo', etapas: [], entregables: [
+    pieza('enero', '2027-01-15', { en: '2026-12-21T15:00:00.000Z' }),
+    pieza('sin fecha', null, { en: '2026-12-22T15:00:00.000Z' }),
+    pieza('interno', '2026-12-23'),
+    pieza('cliente', '2026-12-23', { clase: 'cliente', en: '2026-12-23T15:00:00.000Z' }),
+    pieza('olvidado', null, { en: '2026-12-14T15:00:00.000Z' }),
+  ] }] };
+  assert.deepEqual(bandejaRevision(d, '2026-12-23').esperando.map((i) => i.entregable.id), ['cliente', 'olvidado', 'interno', 'enero', 'sin fecha']);
+});
+
+test('las próximas revisiones: lo que no llegó aparte y el resto por día', () => {
+  const e = (id, fecha, fechaRevision) => ({ fechaRevision, entregable: { id, fecha, estado: 'en_curso', rondas: [] } });
+  const grupos = proximasPorDia([e('tarde', '2026-12-17', '2026-12-16'), e('ya', '2026-12-28', '2026-12-21'), e('hoy', '2026-12-24', '2026-12-23'), e('lunes', '2026-12-29', '2026-12-28')], '2026-12-23');
+  assert.deepEqual(grupos.map((g) => [g.id, g.items.map((i) => i.entregable.id)]), [
+    ['no_llego', ['tarde']], ['2026-12-23', ['ya', 'hoy']], ['2026-12-28', ['lunes']],
+  ]);
 });

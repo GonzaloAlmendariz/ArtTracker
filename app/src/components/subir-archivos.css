@@ -38,7 +38,7 @@
   font-size: var(--text-micro); font-weight: 700; letter-spacing: .02em; text-align: center;
 }
 .subir-archivos-icono { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
-.subir-archivos-nombre { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; padding: var(--space-1) 0; }
+.subir-archivos-nombre { min-width: 0; overflow-wrap: break-word; line-height: 1.35; padding: var(--space-1) 0; }
 .subir-archivos-peso { color: var(--text-soft); font-size: var(--text-micro); white-space: nowrap; }
 .subir-archivos-quitar,
 .subir-archivos-descargar {
