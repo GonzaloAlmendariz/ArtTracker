@@ -43,6 +43,10 @@
 @container cs (max-width: 860px) {
   .cs-cabeza, .cs-persona { grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: var(--space-4); }
 }
+@container cs (min-width: 640.1px) and (max-width: 860px) {
+  .cs-al-dia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-al-dia > button:first-child { grid-column: 1 / -1; }
+}
 /* Angosto: la persona arriba y su semana debajo, a todo el ancho. */
 @container cs (max-width: 640px) {
   .cs-cabeza { position: static; grid-template-columns: minmax(0, 1fr); }
