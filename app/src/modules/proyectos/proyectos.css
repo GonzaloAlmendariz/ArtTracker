@@ -957,7 +957,7 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 .acts-result-open > span:not(.acts-result-estado),
 .acts-inspector-results button > span { min-width: 0; display: grid; gap: 1px; }
 .acts-result-open strong,
-.acts-inspector-results strong { font-size: var(--text-micro); overflow-wrap: break-word; }
+.acts-inspector-results strong { font-size: var(--text-micro); overflow-wrap: anywhere; }
 .acts-result-open small,
 .acts-inspector-results small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Acción discreta en la fila de una actividad sin entregables. */

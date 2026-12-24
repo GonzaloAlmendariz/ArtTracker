@@ -59,10 +59,10 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 /* Lo que se abre baja desde su fila. */
 .cartera-tabla .resumen-detalle { padding: 0 var(--space-4) var(--space-4); }
 @media (prefers-reduced-motion: reduce) { .cartera-abrir svg { transition: none; } }
-.cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
+.cartera-proyecto { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 .cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-weight: 600; }
 /* Al filtrar, cada cambio va en su renglón: cinco seguidos eran un párrafo (24 dic). */
-.cartera-principal { display: grid; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); text-wrap: pretty; }
+.cartera-principal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); text-wrap: pretty; }
 .cartera-etapa { font-size: var(--text-note); }
 .cartera-etapa small, .cartera-cierre small { display: block; font-size: var(--text-caption); color: var(--text-soft); }
 .cartera-etapa small[data-atrasado] { color: var(--warn-fg); }
@@ -151,6 +151,9 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 }
 .cartera-frente:hover { background: var(--surface-deep); }
 .cartera-frente small { color: var(--text-soft); font-size: var(--text-note); }
+/* El nombre baja de renglón en vez de terminar en puntos. */
+.cartera-frente .proyecto-identidad-texto { grid-template-columns: minmax(0, 1fr); }
+.cartera-frente .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 /* Plegable: una flecha a la derecha dice que se abre (gira al abrir). */
 .cartera-medidas > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }
 .cartera-medidas > summary::-webkit-details-marker { display: none; }

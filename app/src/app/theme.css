@@ -4,6 +4,17 @@
  * Patrones maestros del baseline macOS-like; los hues vienen de tokens.css.
  */
 
+/* Un enlace o un nombre de archivo pegado como título no tiene espacios: se
+   corta al llegar al borde en vez de salirse. Se hereda, y no cambia el ancho
+   de ninguna columna. */
+body { overflow-wrap: break-word; }
+/* En estas filas, además, la palabra ensanchaba la tarjeta entera. */
+:where(.hoy-agenda-texto, .hoy-fila-texto, .cartera-fecha-texto, .atencion-card-main,
+  .cabeza-grupo > h2, .per-dato, .sem-nombre, .fic-quien p, .fic-proyectos,
+  .cs-falta, .carril h4, .carril-nombre, .cps-proyectos, .carga-ajustes,
+  .cal-agenda-copy, .cal-day-item, .arbol-nudo, .np-rapidas button, .np-plan-de,
+  .nt-nota, .proyecto-boton-texto, .acts-result-open) { overflow-wrap: anywhere; }
+
 /* ---------- Vidrio de la barra de abajo del teléfono ----------
    Vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y
    después «como Apple Music»; el riel de iPad y PC lleva el suyo más abajo).
