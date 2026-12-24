@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -20,6 +20,7 @@ import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEn
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
+import { MAX_DIAS_AUSENCIA, problemaDeAusencia, semanasDeAusencia, textoAusencia } from '../ausencias.js';
 import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
@@ -1616,8 +1617,8 @@ const definiciones = [
   {
     nombre: 'equipo.retirar_pedido',
     grupo: 'propuestas',
-    titulo: 'Retirar un pedido de más plazo',
-    descripcion: 'Quien pidió más plazo retira su pedido mientras nadie lo haya respondido. La fecha queda como estaba.',
+    titulo: 'Retirar un pedido',
+    descripcion: 'Quien pidió más plazo o avisó una ausencia lo retira mientras nadie lo haya respondido. Todo queda como estaba.',
     publica: false,
     esquema: objeto({ pedidoId: ID }, ['pedidoId']),
     construir: (a, d, ctx) => {
@@ -1625,7 +1626,46 @@ const definiciones = [
       if (p.estado !== 'pendiente') falla('Ese pedido ya tiene respuesta', 'conflicto');
       return resolverPropuesta(p.id, { estado: 'descartada', retirada: true, resueltaEn: ctx.ahora });
     },
-    resumen: () => 'Retirar el pedido de más plazo',
+    resumen: () => 'Retirar el pedido',
+  },
+  {
+    nombre: 'equipo.avisar_ausencia',
+    grupo: 'propuestas',
+    titulo: 'Avisar una ausencia',
+    descripcion: 'La persona avisa qué días no estará. Llega a la bandeja de coordinación; su horario cambia cuando se confirma. El motivo solo lo lee coordinación.',
+    publica: false,
+    esquema: objeto({ desde: DIA, hasta: DIA, motivo: { type: 'string', maxLength: 120, description: 'Por qué (opcional).' } }, ['desde', 'hasta']),
+    construir: (a, d, ctx) => {
+      const autorId = yo(d, ctx) ?? falla('Falta saber quién avisa', 'no_permitida');
+      const problema = problemaDeAusencia(d, autorId, a, ctx.hoy);
+      if (problema) falla(problema, 'invalida');
+      const motivo = a.motivo?.trim() ?? '';
+      const quien = d.responsables.find((p) => p.id === autorId).nombre;
+      return agregarPropuesta({
+        id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
+        resumen: `${quien} no estará ${a.desde === a.hasta ? `el ${a.desde}` : `del ${a.desde} al ${a.hasta}`}${motivo ? `: ${motivo}` : ''}`,
+        operaciones: [{ op: 'persona.registrar_ausencia', args: { responsableId: autorId, desde: a.desde, hasta: a.hasta, ...(motivo ? { motivo } : {}) } }],
+        ausencia: { desde: a.desde, hasta: a.hasta },
+        evidencia: {}, estado: 'pendiente', autor: quien, canal: ctx.canal, autorId,
+      });
+    },
+    resumen: (a) => `Avisar una ausencia: ${textoAusencia(a)}`,
+  },
+  {
+    nombre: 'persona.registrar_ausencia',
+    grupo: 'equipo',
+    titulo: 'Registrar una ausencia',
+    descripcion: 'Marca en Horarios los días que una persona no trabaja. El resto de su semana queda igual.',
+    publica: false,
+    esquema: objeto({ responsableId: ID, desde: DIA, hasta: DIA, motivo: { type: 'string', maxLength: 120 } }, ['responsableId', 'desde', 'hasta']),
+    construir: (a, d) => {
+      const persona = (d.responsables ?? []).find((p) => p.id === a.responsableId && p.estado !== 'retirado') ?? falla('Esa persona no está en el equipo', 'no_encontrado');
+      if (a.hasta < a.desde || diffDays(a.desde, a.hasta) >= MAX_DIAS_AUSENCIA) falla('Las fechas de la ausencia no son válidas', 'invalida');
+      const semanas = semanasDeAusencia(d, { ...a, responsableId: persona.id });
+      if (!semanas.length) falla('Horarios ya dice que no trabaja esos días', 'sin_efecto');
+      return (x) => semanasDeAusencia(x, { ...a, responsableId: persona.id }).reduce((previo, r) => mut.setDisponibilidadSemanal(r)(previo), x);
+    },
+    resumen: (a, d) => `${(d.responsables ?? []).find((p) => p.id === a.responsableId)?.nombre ?? 'La persona'} no trabaja: ${textoAusencia(a)}`,
   },
   // Mi día (23 dic): la persona marca sus pasos y avisa que terminó. Cerrar la
   // actividad es de coordinación.

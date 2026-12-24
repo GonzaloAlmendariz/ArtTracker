@@ -406,7 +406,7 @@ export const CATALOGOS_DEFAULT = {
 };
 
 import { migrarIcono } from './iconos-proyecto.js';
-import { normalizarDisponibilidadesSemanales } from './availability.js';
+import { diasSinVenir, normalizarDisponibilidadesSemanales } from './availability.js';
 import { migrarHistorialCierreProyecto } from './project-closure.js';
 import {
   normalizarEstadoProyecto,
@@ -1330,8 +1330,8 @@ export function derivarEventosCalendario(data) {
 
 // ---- carga: días-persona por semana y responsable ----
 // Devuelve Map<lunesISO, Map<responsableId, {dias, detalle: [{proyectoId, dias}]}>>
-export function matrizCarga(data, semanas) {
-  return matrizDesdeAportes(semanas, aportesCarga(data, semanas));
+export function matrizCarga(data, semanas, { desde = null } = {}) {
+  return matrizDesdeAportes(semanas, aportesCarga(data, semanas, { desde }));
 }
 
 // En espera de alguien de fuera (lib/esperas.js): no ocupa a quien la lleva. La
@@ -1359,12 +1359,17 @@ export function diasPorTerminar(actividad, feriados = null) {
 // La respuesta vale hasta que se cumple el plazo: después se vuelve a preguntar.
 export const porTerminarVigente = (actividad, hoy, feriados = null) => (diasPorTerminar(actividad, feriados).at(-1)?.[0] ?? '') >= hoy;
 
+// Desde el martes, de la semana en curso cuenta lo que queda (24 dic 2026):
+// los días que ya pasaron no se pueden usar. El lunes y el fin de semana se
+// mide entera, y entonces es null.
+export const desdeCuandoCuenta = (hoy) => (hoy > lunesDe(hoy) && !esFinDeSemana(hoy) ? hoy : null);
+
 // Lo caro de la carga (fechas, días laborables, esfuerzo) separado de la suma:
 // un aporte por actividad, en el orden de las colecciones, con sus
 // [semana, responsableId, proyectoId, peso] en orden de día y de responsable.
 // Simular un cambio en una sola actividad solo recalcula su aporte y vuelve a
 // sumar en el mismo orden (el resultado es idéntico al cálculo completo).
-export function aportesCarga(data, semanas) {
+export function aportesCarga(data, semanas, { desde = null } = {}) {
   const enRango = new Set(semanas);
   // Un feriado no suma carga: nadie avanza ese día aunque la actividad lo cruce.
   const feriados = feriadosSet(data);
@@ -1376,21 +1381,32 @@ export function aportesCarga(data, semanas) {
   // Cada día-persona pesa según el esfuerzo que ESA persona declara en la
   // actividad (mapa `esfuerzoPorResponsable`, con fallback al escalar legacy) y
   // cada responsable asignado carga la actividad completa (regla multi-persona).
+  // Un día que la persona no viene tampoco suma, si la actividad tiene otro día
+  // en que la puede hacer. Si cae entera en días que no viene, sí: no cabe.
+  const sinVenir = new Map();
+  const noViene = (respId, dia) => {
+    const clave = `${respId}|${lunesDe(dia)}`;
+    if (!sinVenir.has(clave)) sinVenir.set(clave, diasSinVenir(data, respId, dia));
+    return sinVenir.get(clave).has(dia);
+  };
   const aporte = (actividad, inicio, fin) => {
     const filas = [];
     if (actividad.estado === 'hecha' || enEsperaDeOtro(actividad) || proyectoActivo.get(actividad.proyectoId) === false) return filas;
     const asignados = responsablesDeActividad(actividad);
     if (!asignados.length) return filas;
-    for (const d of diasLaborables(inicio, fin, feriados)) {
+    const laborables = diasLaborables(inicio, fin, feriados);
+    const conDias = new Set(asignados.filter((respId) => laborables.some((d) => !noViene(respId, d))));
+    for (const d of laborables) {
       const semana = lunesDe(d);
-      if (!enRango.has(semana)) continue;
+      if (!enRango.has(semana) || (desde && d < desde)) continue;
       for (const respId of asignados) {
+        if (conDias.has(respId) && noViene(respId, d)) continue;
         filas.push([semana, respId, actividad.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(actividad, respId)), d]);
       }
     }
     for (const [d, peso] of diasPorTerminar(actividad, feriados)) {
       const semana = lunesDe(d);
-      if (d <= fin || !enRango.has(semana)) continue;
+      if (d <= fin || !enRango.has(semana) || (desde && d < desde)) continue;
       for (const respId of asignados) filas.push([semana, respId, actividad.proyectoId, peso, d]);
     }
     return filas;

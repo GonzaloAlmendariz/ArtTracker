@@ -4,6 +4,7 @@
 import { Fragment, useRef } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { Avatar } from '../../components/ui.jsx';
+import { diasSinVenir } from '../../lib/availability.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { addDays, contar, diasLaborables, feriadosSet, fmtCorto, lunesDe } from '../../lib/domain.js';
@@ -18,11 +19,12 @@ const COLUMNAS = SEMANAS * 5;
 const pct = (n) => `${(n / COLUMNAS) * 100}%`;
 
 // Los días que no se trabajan dentro de la ventana, para sombrearlos.
-export const feriadosDeSemanas = (data, hoy) => {
+// Con `personaId`, también los que esa persona no viene.
+export const feriadosDeSemanas = (data, hoy, personaId = null) => {
   const feriados = feriadosSet(data);
   const inicio = lunesDe(hoy);
   return Array.from({ length: COLUMNAS }, (_, col) => ({ col, dia: addDays(inicio, Math.floor(col / 5) * 7 + (col % 5)) }))
-    .filter(({ dia }) => diasLaborables(dia, dia, feriados).length === 0);
+    .filter(({ dia }) => diasLaborables(dia, dia, feriados).length === 0 || (personaId && diasSinVenir(data, personaId, dia).has(dia)));
 };
 
 const detalleDe = ({ actividades, entregas }, hoy) => [

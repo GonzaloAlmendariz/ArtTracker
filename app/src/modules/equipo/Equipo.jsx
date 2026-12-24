@@ -13,7 +13,7 @@ import { Avatar, Cifras, PageHeader } from '../../components/ui.jsx';
 import { partesDe } from '../../lib/carga-semanas.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
-  correoEnUso, correoValido, feriadosSet, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
+  desdeCuandoCuenta, correoEnUso, correoValido, feriadosSet, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { conEseNombre } from '../../lib/ficha-persona.js';
@@ -122,10 +122,12 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     const hoy = hoyISO();
     const semana = lunesDe(hoy);
     const feriados = feriadosSet(data);
-    const dias = matrizCarga(datosOperativos, [semana]).get(semana);
+    const desde = desdeCuandoCuenta(hoy);
+    const dias = matrizCarga(datosOperativos, [semana], { desde }).get(semana);
     return new Map(responsablesMedibles(datosOperativos).map((persona) => [persona.id, {
       dias: dias?.get(persona.id)?.dias ?? 0,
-      capacidad: capacidadDisponibleDias(data, persona.id, semana),
+      capacidad: capacidadDisponibleDias(data, persona.id, semana, { desde, feriados }),
+      queda: Boolean(desde),
       partes: partesDe(dias?.get(persona.id)?.porProyecto, data.proyectos).sort((a, b) => b.dias - a.dias),
       sinTerminar: sinTerminarDe(actividadesAbiertasDe(datosOperativos, persona.id), hoy, feriados).total,
       ausencia: ausenciasDe(data, persona.id, { hoy, semanas: 1 })[0] ?? null,

@@ -1,0 +1,15 @@
+/* Mi día › Ausencias. */
+.ausencias { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); min-width: 0; }
+.ausencias-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ausencias-cabeza > h2 { margin: 0; padding: 0; }
+.ausencias > ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ausencias > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); min-width: 0; }
+.ausencias > ul > li > span:first-child { display: grid; min-width: 0; }
+.ausencias strong { font-size: var(--text-body); font-weight: 600; }
+.ausencias strong::first-letter { text-transform: uppercase; }
+.ausencias small { color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.ausencias p { margin: 0; }
+.ausencias-form { display: grid; gap: var(--space-3); min-width: 0; }
+.ausencias-fechas, .ausencias-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.ausencias-fechas > *, .ausencias-botones > * { width: 100%; min-width: 0; }
+.ausencias-botones > * { justify-content: center; }

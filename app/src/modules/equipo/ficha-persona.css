@@ -45,6 +45,8 @@
 .fic-principal, .fic-lado { display: grid; gap: var(--space-4); min-width: 0; }
 .fic-bloque { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-5) var(--space-5); }
 .fic-bloque > h2, .fic-titulo { margin: 0; font-size: var(--text-body); font-weight: 600; }
+.fic-bloque > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.fic-bloque > header > h2 { margin: 0; font-size: var(--text-body); font-weight: 600; }
 .fic-nada { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
 .fic .hoy-lectura { padding: 0; }
 .fic-titulo { padding: 0 var(--space-5) var(--space-4); }

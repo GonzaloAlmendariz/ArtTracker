@@ -66,7 +66,7 @@
 .disp-lectura > p > strong { font-size: var(--text-body); font-weight: 600; }
 .disp-editor {
   min-width: 0;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end;
+  display: grid; grid-template-columns: minmax(0, .92fr) repeat(2, minmax(0, 1.04fr)); align-items: start;
   gap: var(--space-3) var(--space-4);
 }
 .disp-campo { min-width: 0; display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; }
@@ -76,6 +76,12 @@
 .disp-campo .disp-horas-caja .input { width: 5.5rem; font-weight: 600; }
 .disp-horas-caja output { color: var(--text); font-size: var(--text-note); white-space: nowrap; }
 .disp-horas-caja output[data-mal] { color: var(--danger-fg); }
+.disp-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
+.app-shell .app-main .disp-dias > button { min-width: 0; min-height: var(--h-control); padding: 0; justify-content: center; border: 1px solid var(--border); border-radius: var(--radius-control); background: transparent; color: var(--text-soft); font: inherit; font-size: var(--text-note); text-align: center; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-std); }
+.app-shell .app-main .disp-dias > button[aria-pressed="true"] { border-color: transparent; background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.app-shell .app-main .disp-dias > button:disabled { border-style: dashed; cursor: default; opacity: .6; }
+.disp-dias > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (pointer: coarse) { .app-shell .app-main .disp-dias > button { min-height: var(--h-cta); } }
 .disp-rapidas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .disp-rapidas button, .disp-acciones > button { justify-content: center; }
 .disp-acciones { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }

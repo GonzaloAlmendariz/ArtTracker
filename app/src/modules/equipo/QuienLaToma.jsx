@@ -10,7 +10,7 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { AntesAhora } from '../../components/Piezas.jsx';
 import { Avatar, IconButton } from '../../components/ui.jsx';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
-import { fmtCorto } from '../../lib/domain.js';
+import { desdeCuandoCuenta, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { IconAlerta, IconCerrar, IconSiguiente } from '../../lib/icons.js';
 import { pasarA, quienLaToma } from '../../lib/quien-la-toma.js';
 import { rutaActividad } from '../../lib/que-te-toca.js';
@@ -52,10 +52,10 @@ export default function QuienLaToma({ data, persona, semana, mutate, alPrever, o
 
   const confirmar = () => {
     if (!candidato || sale) return;
-    const capacidad = fmtDias(capacidadDisponibleDias(data, persona.id, semana));
+    const capacidad = fmtDias(capacidadDisponibleDias(data, persona.id, semana, { desde: desdeCuandoCuenta(hoyISO()) }));
     aplicarConDeshacer({
       toast, mutate,
-      cambio: pasarA(actividad, persona.id, candidato.persona.id, `Carga: ${persona.nombre} tenía ${fmtDias(actividad.tiene)} de ${capacidad} días la semana del ${fmtCorto(semana)}`),
+      cambio: pasarA(actividad, persona.id, candidato.persona.id, `Carga: ${persona.nombre} tenía ${fmtDias(actividad.tiene)} días de trabajo y ${capacidad} disponibles la semana del ${fmtCorto(semana)}`),
       mensaje: `"${actividad.nombre}" pasó a ${candidato.persona.nombre}`,
       uniqueID: 'quien-la-toma',
     });

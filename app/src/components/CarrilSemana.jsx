@@ -3,7 +3,7 @@
 // las suyas. Con `onEstado` cada bloque lleva su círculo para marcar avance.
 import { useIrA } from '../app/ir-a.jsx';
 import { colorPintado } from '../lib/colorProyecto.js';
-import { addDays, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSemana, fmtLargo } from '../lib/domain.js';
+import { addDays, desdeCuandoCuenta, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSemana, fmtLargo, lunesDe } from '../lib/domain.js';
 import { textoEspera } from '../lib/esperas.js';
 import { IconAlerta, IconEnCurso, IconEstadoEspera, IconHecha, IconPendiente } from '../lib/icons.js';
 import { SIGUIENTE_ESTADO } from '../lib/mutators.js';
@@ -20,16 +20,22 @@ export function DiasSemana({ dias, className = '' }) {
   return (
     <div className={`carril-dias ${className}`.trim()}>
       {dias.map((d) => (
-        <span key={d.dia} data-hoy={d.esHoy ? '' : undefined} data-nivel={d.nivel}>
+        <span key={d.dia} data-hoy={d.esHoy ? '' : undefined} data-paso={d.paso ? '' : undefined} data-nivel={d.nivel}>
           <small>{fmtDiaSemana(d.dia)} <b className="tnum">{Number(d.dia.slice(8))}</b></small>
-          {(d.feriado || d.cuenta) && <em className="tnum">{d.feriado ? 'Feriado' : d.cuenta}</em>}
+          {(d.feriado || d.ausente || d.cuenta) && <em className="tnum">{d.feriado ? 'Feriado' : d.ausente ? 'No trabaja' : d.cuenta}</em>}
         </span>
       ))}
     </div>
   );
 }
 
-function Actividad({ c, persona, saliendo, onEstado }) {
+// Qué parte del bloque cae en días que ya pasaron: se pinta más clara.
+const parteIda = ({ desde, hasta }, dias) => {
+  const idos = dias.filter((d, i) => d.paso && i >= desde && i <= hasta).length;
+  return idos ? `${(idos / (hasta - desde + 1)) * 100}%` : undefined;
+};
+
+function Actividad({ c, persona, dias, saliendo, onEstado }) {
   const irA = useIrA();
   const { a, kind, proyecto } = c;
   const Icono = ESTADO_ICON[a.estado] ?? IconPendiente;
@@ -53,7 +59,7 @@ function Actividad({ c, persona, saliendo, onEstado }) {
   return (
     <li className={`carril-act ${saliendo ? 'is-saliendo' : ''}`} data-estado={a.estado} data-lado={c.lado} data-vencida={c.vencida ? '' : undefined} data-espera={c.enEspera ? '' : undefined}>
       <span className="carril-bloque" data-viene={c.viene ? '' : undefined} data-sigue={c.sigue ? '' : undefined}
-        style={{ gridColumn: `${c.desde + 1} / ${c.hasta + 2}` }}>
+        style={{ gridColumn: `${c.desde + 1} / ${c.hasta + 2}`, '--ido': c.vencida ? undefined : parteIda(c, dias) }}>
         {onEstado && (
           <button type="button" className={`estado-btn estado-btn--${a.estado}`}
             title={`${ESTADO_LABEL[a.estado]}. Clic para pasar a ${ESTADO_LABEL[siguiente]}`}
@@ -90,14 +96,14 @@ export default function CarrilSemana({ grupos, persona, dias, onEstado, saliendo
   return (
     <div className="carril" data-marca={onEstado ? '' : undefined}>
       <div className="carril-fondo" aria-hidden="true">
-        {DIAS.map((i) => <i key={i} data-hoy={dias[i]?.esHoy ? '' : undefined} data-feriado={dias[i]?.feriado ? '' : undefined} />)}
+        {DIAS.map((i) => <i key={i} data-hoy={dias[i]?.esHoy ? '' : undefined} data-feriado={dias[i]?.feriado || dias[i]?.ausente ? '' : undefined} />)}
       </div>
       {grupos.map(({ proyecto, carriles, entregas = [] }) => (
         <section key={proyecto.id} style={{ '--p-color': colorPintado(proyecto.color) }} aria-label={proyecto.nombre}>
           <h4><IconoProyecto proyecto={proyecto} size="micro" /> <span>{proyecto.nombre}</span></h4>
           <ul>
             {carriles.map((c) => (
-              <Actividad key={`${c.kind}-${c.a.id}`} c={c} persona={persona} onEstado={onEstado} saliendo={saliendo?.(c)} />
+              <Actividad key={`${c.kind}-${c.a.id}`} c={c} persona={persona} dias={dias} onEstado={onEstado} saliendo={saliendo?.(c)} />
             ))}
             {entregas.map((e) => <Entrega key={e.id} e={e} proyecto={proyecto} />)}
           </ul>
@@ -109,5 +115,7 @@ export default function CarrilSemana({ grupos, persona, dias, onEstado, saliendo
 
 export const diasDe = (lunes, hoy, feriados) => DIAS.map((i) => {
   const dia = addDays(lunes, i);
-  return { dia, esHoy: dia === hoy, feriado: feriados.has(dia) };
+  return { dia, esHoy: dia === hoy, feriado: feriados.has(dia), paso: Boolean(desdeCuandoCuenta(hoy)) && lunes === lunesDe(hoy) && dia < hoy };
 });
+// Los días que esa persona no viene se sombrean como un feriado.
+export const conAusencias = (dias, ausentes) => (ausentes.size ? dias.map((d) => (ausentes.has(d.dia) ? { ...d, ausente: true } : d)) : dias);

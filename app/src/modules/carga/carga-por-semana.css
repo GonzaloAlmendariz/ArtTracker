@@ -66,6 +66,7 @@
 
 /* Angosto: el nombre va sobre su fila y las semanas usan todo el ancho. */
 @container cps (max-width: 560px) {
+  .cps-semana .cps-estado { padding-inline: 4px; line-height: 1.25; text-wrap: balance; white-space: normal; }
   .cps > header { grid-template-columns: minmax(0, 1fr); }
   .cps-acciones { display: grid; grid-auto-flow: row; }
   .cps-acciones > .btn-quiet { justify-self: start; }

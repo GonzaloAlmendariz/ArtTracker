@@ -13,6 +13,7 @@ import { proyectoFinalizado } from '../project-lifecycle.js';
 import { CAMPOS_RONDA, redactarSnapshot } from '../web-snapshot.js';
 import { quitarSecretos } from '../secretos.js';
 import { espacioPublico } from '../espacio.js';
+import { ausenciasAvisadas } from '../ausencias.js';
 import { pedidosDePlazo } from '../pedidos-de-plazo.js';
 import { fechaCambiada } from '../cadena-del-equipo.js';
 
@@ -387,6 +388,7 @@ export function vistaEquipo(d, { personaId = null } = {}) {
     ...resto,
     vista: 'equipo',
     pedidosPlazo: personaId ? pedidosDePlazo(d).filter((p) => personaId === 'todas' || p.autorId === personaId) : [],
+    ausencias: personaId ? ausenciasAvisadas(d).filter((a) => personaId === 'todas' || a.autorId === personaId) : [],
     proyectos,
     macros: conMarcas(base.macros, d?.macros),
     micros: conMarcas(base.micros, d?.micros),

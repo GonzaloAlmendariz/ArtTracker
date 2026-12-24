@@ -9,6 +9,7 @@
 //   - comentar: en cualquier producto de un proyecto en marcha;
 //   - pedir más plazo: en lo suyo, producto o actividad; llega a la bandeja de
 //     coordinación (C5) y se puede retirar mientras no tenga respuesta;
+//   - avisar qué días no estará (24 dic): llega a coordinación, que lo confirma;
 //   - marcar los pasos de una actividad y avisar que la terminó (o retirar el
 //     aviso): solo en las suyas (23 dic). La cierra coordinación. Lo que lleva
 //     un producto no se avisa así: se entrega y pasa por revisión;
@@ -27,6 +28,7 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.marcar_atendida',
   'equipo.pedir_plazo',
   'equipo.retirar_pedido',
+  'equipo.avisar_ausencia',
   'equipo.marcar_paso',
   'equipo.en_ello',
   'equipo.anotar_apoyo',
@@ -60,7 +62,7 @@ export function permisoDelEquipo(datos, personaId, pedido) {
   if (!OPERACIONES_EQUIPO.includes(op)) return `"${op}" no está entre lo que el equipo puede hacer.`;
   if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
   const args = pedido.args ?? {};
-  if (op === 'equipo.enviar_reporte') return null;
+  if (op === 'equipo.enviar_reporte' || op === 'equipo.avisar_ausencia') return null;
   if (op === 'equipo.retirar_pedido') {
     const suyo = lista(datos?.propuestas).some((p) => p.id === args.pedidoId && p.autorId === personaId);
     return suyo ? null : 'Solo retiras un pedido tuyo.';
