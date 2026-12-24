@@ -48,6 +48,15 @@ export default function GanttCreadorFila({
     scroll.scrollBy({ left: barra.left - izquierdaVisible - (caja.width - etiqueta) / 4, behavior: reducido ? 'auto' : 'smooth' });
   }, [pos?.ini, pos?.fin, activo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // La mención que no se reconoció se resuelve junto a la barra.
+  const elegirPersona = activo && previa?.mencionSinPersona && destino.tipo !== 'fase' && (
+    <select ref={personaRef} className="gantt-creador-persona" value="" aria-label={`"${previa.mencionSinPersona}" no está en el equipo. Elegir persona`}
+      onChange={(e) => { onElegirPersona(e.target.value); inputRef.current?.focus(); }}>
+      <option value="" disabled>Elegir persona</option>
+      {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+    </select>
+  );
+
   const alTeclear = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -79,17 +88,10 @@ export default function GanttCreadorFila({
           onBlur={() => { setConFoco(false); onEscribiendo?.(false); }}
           onChange={(e) => { if (!activo) onActivar(); onEscribir(e.target.value); }}
           onKeyDown={alTeclear} />
-        {activo && previa?.mencionSinPersona && destino.tipo !== 'fase' && (
-          <select ref={personaRef} className="gantt-creador-persona" value="" aria-label={`"${previa.mencionSinPersona}" no está en el equipo. Elegir persona`}
-            onChange={(e) => { onElegirPersona(e.target.value); inputRef.current?.focus(); }}>
-            <option value="" disabled>Elegir persona</option>
-            {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-          </select>
-        )}
       </div>
       <div className="gantt-track es-dibujable" onPointerDown={(e) => onIniciarDibujo(e, destino)}>
         {pos && (
-          <div ref={fantasmaRef} className={`gantt-pieza is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`} style={{ '--col': pos.ini, '--span': span }} aria-hidden="true">
+          <div ref={fantasmaRef} className={`gantt-pieza is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`} style={{ '--col': pos.ini, '--span': span }} aria-hidden={elegirPersona ? undefined : true}>
             <div className={`gantt-barra is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`}>
               {previa.responsable && destino.tipo !== 'fase' && <span className="gantt-avatar">{previa.responsable.iniciales}</span>}
             </div>
@@ -97,13 +99,13 @@ export default function GanttCreadorFila({
               <strong className={previa.nombre ? '' : 'is-vacio'}>{previa.nombre || 'Escribe el nombre'}</strong>
               <span className="tnum">{fmtCorto(previa.fechas.inicio)} al {fmtCorto(previa.fechas.fin)}</span>
               <span className="tnum">{previa.habiles} {previa.habiles === 1 ? 'día hábil' : 'días hábiles'}</span>
-              {previa.aviso && <em>{previa.aviso}</em>}
+              {elegirPersona || (previa.aviso && <em>{previa.aviso}</em>)}
             </span>
           </div>
         )}
         {fueraDeVista && (
           <span className="gantt-fantasma-fuera" aria-live="polite">
-            Irá del {fmtCorto(previa.fechas.inicio)} al {fmtCorto(previa.fechas.fin)}, fuera de las fechas visibles
+            Irá del {fmtCorto(previa.fechas.inicio)} al {fmtCorto(previa.fechas.fin)}, fuera de las fechas visibles {elegirPersona}
           </span>
         )}
       </div>

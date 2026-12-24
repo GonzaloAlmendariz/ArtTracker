@@ -21,7 +21,7 @@ export default function TarjetaPersona({ data, persona, yoId, conChat }) {
         <section className="panel tarjeta-persona" aria-label={persona.nombre}>
           <div className="tarjeta-persona-quien">
             <Avatar resp={persona} title="" />
-            <span><strong>{persona.nombre}</strong>{cargoDe(persona) && <small>{cargoDe(persona)}</small>}</span>
+            <span>{cargoDe(persona)}</span>
             {canal && (
               <button type="button" className="btn-cta" onClick={() => irA(`/equipo/chat?canal=${encodeURIComponent(canal)}`)}>
                 <IconChat aria-hidden="true" /> Escribir

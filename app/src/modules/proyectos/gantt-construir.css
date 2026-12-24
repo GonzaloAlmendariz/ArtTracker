@@ -251,6 +251,6 @@
 .gantt-inicio-resumen.is-tarde { color: var(--warn-fg); }
 .gantt-inicio-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 
-/* La mención que no se reconoció se resuelve en la misma fila. */
-.gantt-creador-persona { flex: none; max-width: 45%; height: calc(100% - var(--space-2)); border: 1px solid var(--warn-fg); border-radius: var(--radius-compact); background: var(--warn-bg); color: var(--warn-fg); font: inherit; font-size: var(--text-caption); }
+/* La mención que no se reconoció se resuelve junto a la barra. */
+.gantt-creador-persona { min-height: var(--space-6); padding: 0 var(--space-1); pointer-events: auto; border: 1px solid var(--warn-fg); border-radius: var(--radius-compact); background: var(--warn-bg); color: var(--warn-fg); font: inherit; font-size: var(--text-caption); }
 .gantt-construir-guia .gantt-sin-agregar { flex-wrap: wrap; gap: var(--space-2); }

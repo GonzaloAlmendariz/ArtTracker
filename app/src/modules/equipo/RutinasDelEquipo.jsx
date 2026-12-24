@@ -298,7 +298,7 @@ function ReporteDialog({ reporte, enviar, clave, onClose }) {
 
         {error && <p className="rutina-aviso" role="alert">{error}</p>}
         <div className="dialog-actions">
-          {cambiado && !ocupado && <span className="rutina-frase">Borrador guardado</span>}
+          {cambiado && !ocupado && <span className="rutina-frase rutina-guardado">Borrador guardado</span>}
           <span style={{ flex: 1 }} />
           {cambiado && <Button label="Descartar" variant="ghost" isDisabled={ocupado} onClick={() => { setForm(inicial); setError(''); }} />}
           <Button label="Cerrar" variant="ghost" onClick={onClose} />

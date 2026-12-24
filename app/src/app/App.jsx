@@ -354,7 +354,7 @@ function PersonaParaElEquipo({ data, personaId }) {
   const chat = useChat();
   const persona = personaId && personaId !== yoId ? data.responsables.find((r) => r.id === personaId && r.estado !== 'retirado') : null;
   if (!persona) return <Navigate to="/equipo/tu-espacio" replace />;
-  return <TarjetaPersona data={data} persona={persona} yoId={yoId} conChat={Boolean(chat?.activo)} />;
+  return <TarjetaPersona data={data} persona={persona} yoId={yoId} conChat={Boolean(chat)} />;
 }
 function EquipoRoute() {
   const { seccion } = useParams();
