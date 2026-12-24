@@ -7,7 +7,6 @@ import { Button } from '@astryxdesign/core/Button';
 import { IconActual, IconRecordatorio } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { horaDeMensaje } from '../../lib/chat.js';
-import { cuandoCorto } from '../../lib/chat-panel.js';
 import { itemsDe, paraCuando } from '../../lib/chat-recordar.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import Avatar from './Avatar.jsx';
@@ -28,6 +27,8 @@ const primerNombre = (nombre) => String(nombre ?? '').split(/\s+/)[0];
 
 // Completa: el mensaje ya no repite las entregas en el texto.
 const lista = new Intl.ListFormat('es', { type: 'conjunction' });
+// «Vence mañana», «Venció el 22 dic».
+const vence = (fecha, hoy) => paraCuando(fecha, hoy).replace(/^para/, fecha < hoy ? 'Venció' : 'Vence');
 const todas = (nombres) => lista.format(nombres);
 
 export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar }) {
@@ -41,13 +42,12 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
     const mios = itemsDe(recordatorio, yo);
     const nombres = todas(mios.map((i) => i.nombre).filter(Boolean));
     const fecha = mios.map((i) => i.fecha).filter(Boolean).sort()[0];
-    const cuando = fecha ? paraCuando(fecha, hoy) : '';
-    const que = [nombres, cuando].filter(Boolean).join(', ');
     return (
       <div className="chat-recordatorio-mio" data-confirmado={confirmaron[yo] ? '' : undefined}>
         <span className="chat-recordatorio-que">
           <strong>Te toca</strong>
-          {que && <span>{que.charAt(0).toUpperCase() + que.slice(1)}</span>}
+          {nombres && <span>{nombres}</span>}
+          {fecha && <span className="tnum">{vence(fecha, hoy)}</span>}
         </span>
         {confirmaron[yo]
           ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={confirmaron[yo]}>{horaDeMensaje(confirmaron[yo])}</time></span>
@@ -77,7 +77,8 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
               <Avatar nombre={nombreDe(id, estado)} clave={claveDeAvatar({ autorId: id })} tamano="chica" />
               <span className="chat-recordatorio-quien">
                 <strong>{primerNombre(nombreDe(id, estado))}</strong>
-                {(nombres || fecha) && <span>{[nombres, fecha ? cuandoCorto(fecha, hoy) : null].filter(Boolean).join(', ')}</span>}
+                {nombres && <span>{nombres}</span>}
+                {fecha && <span className="tnum">{vence(fecha, hoy)}</span>}
               </span>
               {confirmaron[id]
                 ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time><span className="sr-only">Confirmó</span></span>

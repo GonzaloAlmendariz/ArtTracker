@@ -216,15 +216,14 @@ export function ponerPieza(texto, enCurso, opcion) {
 }
 
 // Dónde está cada pieza elegida dentro de lo escrito: donde se puso (o la
-// vez más cercana a ese lugar, si lo de antes cambió de largo); si se eligieron dos con el mismo nombre (se borró una y
-// se eligió otra), vale la última; las más largas se buscan primero para que
+// vez más cercana a ese lugar, si lo de antes cambió de largo). Dos con el
+// mismo nombre van cada una en la suya; si el nombre está una sola vez (se
+// borró una y se eligió otra), vale la última. Las más largas se buscan primero para que
 // «@Ana María» no quede partida por «@Ana». Lo usan el envío y las cápsulas
 // que se dibujan en el cuadro mientras se escribe.
 export function rangosDePiezas(texto, piezas = []) {
   const escrito = String(texto ?? '');
-  const ultimas = new Map();
-  for (const p of lista(piezas)) if (p?.visible) ultimas.set(p.visible, p);
-  const ordenadas = [...ultimas.values()].sort((a, b) => b.visible.length - a.visible.length);
+  const ordenadas = lista(piezas).filter((p) => p?.visible).reverse().sort((a, b) => b.visible.length - a.visible.length);
   const rangos = [];
   for (const p of ordenadas) {
     const libres = [];

@@ -12,6 +12,7 @@ import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import * as mut from '../../lib/mutators.js';
 import { loEscrito } from '../../lib/chat-recordar.js';
+import { conDiasDichos } from '../../lib/chat-dias-dichos.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { hoyISO } from '../../lib/domain.js';
 import Avatar from './Avatar.jsx';
@@ -25,10 +26,10 @@ export default function TextoMensaje({ texto, canal, mensaje, respuestas, onResp
   const { data } = useStore();
   // Un recordatorio solo con personas, entregas y fecha ya lo dice todo en sus
   // filas (RecordatorioMensaje): del texto queda lo escrito a mano.
-  if (mensaje?.recordatorio) { const saludo = loEscrito(texto); return saludo ? <TextoConPiezas texto={saludo} data={data} /> : null; }
+  if (mensaje?.recordatorio) { const saludo = loEscrito(texto); return saludo ? <TextoConPiezas texto={saludo} data={data} en={mensaje.en} /> : null; }
   if (esTarea(texto)) return <TarjetaTarea texto={texto} canal={canal} />;
   if (esEstado(texto)) return <TarjetaEstado texto={texto} canal={canal} mensaje={mensaje} respuestas={respuestas ?? []} onResponder={onResponderEstado} />;
-  return <TextoConPiezas texto={texto} data={data} />;
+  return <TextoConPiezas texto={texto} data={data} en={mensaje?.aviso ? null : mensaje?.en} />;
 }
 
 // Un «/tarea»: la tarjeta con el pendiente y su estado al día. Coordinación
@@ -142,7 +143,14 @@ function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
   );
 }
 
-function TextoConPiezas({ texto, data }) {
+// Lo escrito a mano; leído otro día, «mañana» lleva su fecha al lado.
+function Suelto({ texto, en }) {
+  return conDiasDichos(texto, en, hoyISO()).map((t, i) => (t.fecha
+    ? <span key={i} className="chat-dia-dicho tnum">{` ${t.fecha}`}</span>
+    : <TextoConEmojis key={i} texto={t.texto} />));
+}
+
+function TextoConPiezas({ texto, data, en = null }) {
   const irA = useIrA();
   const partes = useMemo(() => partesDeMensaje(texto), [texto]);
   const drives = partes.filter((p) => p.tipo === 'drive');
@@ -176,7 +184,7 @@ function TextoConPiezas({ texto, data }) {
     <>
       <p>
         {visibles.map((p, i) => {
-          if (p.tipo === 'texto') return <span key={i}><TextoConEmojis texto={p.texto} /></span>;
+          if (p.tipo === 'texto') return <span key={i}><Suelto texto={p.texto} en={en} /></span>;
           if (p.tipo === 'enlace') return <a key={i} href={p.url} target="_blank" rel="noreferrer noopener">{p.url}</a>;
           if (p.tipo === 'drive') return null; // va como tarjeta debajo
           if (p.clase === 'archivo') return null; // va en la lista de archivos debajo

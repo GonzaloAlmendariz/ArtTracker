@@ -12,7 +12,7 @@ export const MAXIMO_PESTANAS = 5;
 
 // Pestañas de la barra de abajo a partir de los grupos del riel (los mismos
 // objetos que arma App: id, titulo, corto, path, conAviso).
-export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null, noLeidosChat = 0) {
+export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null, paraMiChat = 0) {
   return grupos
     .filter((g) => g && g.path)
     .slice(0, MAXIMO_PESTANAS)
@@ -21,7 +21,7 @@ export function pestanasDeBarra(grupos = [], grupoActivoId = null, aviso = null,
       titulo: g.corto ?? g.titulo,
       to: g.path,
       activo: g.id === grupoActivoId,
-      aviso: avisoDeGrupo(g, { urgentes: aviso, noLeidosChat }),
+      aviso: avisoDeGrupo(g, { urgentes: aviso, paraMiChat }),
     }));
 }
 
