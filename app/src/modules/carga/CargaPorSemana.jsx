@@ -2,7 +2,7 @@
 // columnas. La caja clara es lo que cabe esa semana y se llena con el color de
 // cada proyecto; lo que pasa del borde, sobra. Tocar una celda la lleva al
 // detalle de esa persona.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
@@ -10,6 +10,7 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 import { fmtCorto } from '../../lib/domain.js';
 import { vaciasAlFinal } from '../../lib/carga-semanas.js';
 import { enDias, fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
+import '../../components/lineas-de-proyecto.css';
 import './carga-por-semana.css';
 
 const estadoDe = ({ dias, deMas, libres, capacidad, sinTerminar, queda }) => (deMas > 0 ? `${fmtDias(deMas)} de más`
@@ -29,7 +30,7 @@ function SemanaEquipo({ c, i, queda, alto, elegida, enfocable, angosta, onElegir
       title={[`${fmtDias(c.total)} ${enDias(c.capacidad, queda)}`, ...detalleDe(c.partes)].join('\n')}
       aria-label={`Todo el equipo, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.total)} ${enDias(c.capacidad, queda)}, ${estado}`}>
       <span className="cps-grafico" aria-hidden="true">
-        {c.total > 0 && <span className="cps-total tnum" style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>{queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></span>}
+        {c.total > 0 && <span className="cps-total tnum" data-largo={c.capacidad >= 100 ? '' : undefined} style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>{queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></span>}
         <span className="cps-capacidad" style={{ height: alto(c.capacidad) }} />
         <span className="cps-lleno" style={{ height: alto(c.total), '--cps-i': i }}>
           {c.partes.map((p) => <i key={p.proyecto.id} style={{ '--p-color': colorPintado(p.proyecto.color), flexGrow: p.dias }} />)}
@@ -44,8 +45,14 @@ function SemanaEquipo({ c, i, queda, alto, elegida, enfocable, angosta, onElegir
   );
 }
 
+// Con muchos proyectos la lista llenaba la pantalla del teléfono antes del
+// gráfico: se ven los primeros y el resto se pide.
+const A_LA_VISTA = 6;
+
 export default function CargaPorSemana({ queda = false, columnas, proyectos, tope, filas, orden = '', seleccion, onElegir, onElegirSemana, acciones }) {
   const alto = (dias) => `${(dias / tope) * 100}%`;
+  const [todos, setTodos] = useState(false);
+  const plegable = proyectos.length > A_LA_VISTA + 2;
   // La semana elegida queda a la vista cuando no entran todas.
   const tabla = useRef(null);
   useEffect(() => {
@@ -74,14 +81,15 @@ export default function CargaPorSemana({ queda = false, columnas, proyectos, top
     (tabla.current.querySelector(`[data-fila="${fila}"][data-columna="${columna}"]`) ?? tabla.current.querySelector(`[data-fila="${fila}"]`))?.focus();
   };
   const angostas = columnas.length - vaciasAlFinal(columnas);
-  const anchos = `repeat(${angostas}, minmax(4.75rem, 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, 3.25rem)` : ''}`;
+  const anchos = `repeat(${angostas}, minmax(var(--cps-ancha), 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, minmax(var(--cps-angosta), 3.25rem))` : ''}`;
   return (
     <section className="cps" aria-labelledby="carga-semana-titulo">
       <header>
         <h2 id="carga-semana-titulo" className="section-title">Carga por semana</h2>
         <div className="cps-acciones">{acciones}</div>
         <ul className="cps-proyectos">
-          {proyectos.map((p) => <li key={p.id} style={{ '--p-color': colorPintado(p.color) }}><i aria-hidden="true" /><IconoProyecto proyecto={p} size="micro" />{p.nombre}</li>)}
+          {(plegable && !todos ? proyectos.slice(0, A_LA_VISTA) : proyectos).map((p) => <li key={p.id} style={{ '--p-color': colorPintado(p.color) }}><i aria-hidden="true" /><IconoProyecto proyecto={p} size="micro" />{p.nombre}</li>)}
+          {plegable && <li><button type="button" className="lin-accion" aria-expanded={todos} onClick={() => setTodos(!todos)}>{todos ? 'Ver menos' : `Ver ${proyectos.length - A_LA_VISTA} proyectos más`}</button></li>}
         </ul>
       </header>
       <div className="cps-tabla" ref={tabla} onKeyDown={flechas} style={{ '--cps-n': columnas.length, '--cps-anchos': anchos }}>

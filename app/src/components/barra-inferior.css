@@ -1098,3 +1098,82 @@
 @media (pointer: coarse) and (min-width: 1101px) and (max-width: 1400px) {
   .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 5); }
 }
+
+/* iPhone con la letra agrandada desde Safari ("aA", 125 %): quedan unos 312 px. */
+@media (max-width: 359px) {
+  .barra-inferior .barra-inferior-item, .barra-inferior .barra-inferior-item * { font-size: 11px; letter-spacing: -.03em; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino:not(.es-muchas),
+  .app-shell .filtro-enfoque-alcance .seg-switch { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: auto; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino:not(.es-muchas) > .pestanas-destino-item { padding-inline: 3px; font-size: 11px; letter-spacing: -.03em; }
+  .app-shell .view-region-head .view-region-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+  .app-shell .view-region-head-meta { white-space: normal; }
+  .app-shell .oportunidades-context { flex: 1 1 100%; }
+  .app-shell .oportunidades-toolbar { display: flex; flex-wrap: wrap; }
+  .app-shell .cabeza-grupo { flex-wrap: wrap; }
+  .app-shell .cabeza-grupo > h2 { flex: 1 1 100%; }
+  .app-shell .acts-barra .indicadores-rotulo { white-space: normal; }
+  .app-shell .cs-falta-opciones > button { padding-inline: 0; font-size: var(--text-caption); }
+  .app-shell .lec > header > .lec-proyecto { flex: 1 1 calc(100% - var(--space-9)); }
+  .app-shell .carga-equipo-semana { overflow-wrap: normal; font-size: 11px; letter-spacing: -.05em; }
+  .app-shell .view-region-head-meta .cifras { gap: var(--space-1); }
+  .app-shell .view-region-head-meta .cifra + .cifra { padding-inline: 6px 0; }
+  .app-shell .tira-dias:has(> .tira-dia:nth-of-type(6)) .tira-dia-nombre { width: min-content; white-space: normal; }
+  .acts-detail .inspector-actions:has(> .acts-detalle-rapida) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acts-detail .inspector-actions:has(> .acts-detalle-rapida) > button { width: 100%; justify-content: center; padding-inline: var(--space-2); white-space: normal; }
+  .acts-detail .inspector-actions:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
+  .oportunidad-form-nueva.oportunidad-form-nueva, .oportunidad-inspector-grid.oportunidad-inspector-grid { grid-template-columns: minmax(0, 1fr); }
+  /* El "+" y quién lo lleva, uno sobre otro: al lado dejaban 90 px al nombre. */
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) > :is(.acts-colapso, .activity-completion-trigger, .activity-completion, .acts-fila-info) { grid-row: 1 / 3; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) > .acts-fila-info { grid-column: 3; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) > .acts-mini { grid-area: 1 / 4; align-self: end; }
+  .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) > .acts-quien { grid-area: 2 / 4; justify-self: center; align-self: start; }
+  .fic-hero .fic-quien { gap: var(--space-3); }
+  .fic-hero .fic-quien > .avatar { width: var(--h-cta); height: var(--h-cta); font-size: var(--text-title); }
+  .fic-hero:has(.fic-acciones) .fic-quien h2 { padding-right: var(--space-8); font-size: 18px; }
+  .app-shell .carga-lateral .seg-switch button { padding-inline: 0; font-size: 11px; letter-spacing: -.02em; }
+  .app-shell .disp-fila { column-gap: var(--space-2); padding-inline: var(--space-2); }
+  .app-shell .disp-fila .quien-es { gap: var(--space-2); }
+  .app-shell .reuniones-frame .page-header-end :is(.btn-cta, .astryx-button) { padding-inline: var(--space-2); font-size: var(--text-caption); }
+  .app-dropdown-menu .astryx-dropdown-menu-item span { white-space: normal; }
+  .app-shell .ficha-datos > div:not(.es-edicion) { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); }
+  .app-shell .ficha-datos > div:not(.es-edicion) > dt { grid-column: 1; }
+  .app-shell .ficha-datos > div:not(.es-edicion) > dd { grid-area: 2 / 1; }
+  .app-shell .ficha-datos > div:not(.es-edicion) > :nth-child(3) { grid-area: 1 / 2 / 3; }
+  .app-shell .insumos-rows > li:has(> .insumo-cuerpo) { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-shell .insumos-rows > li > .insumo-cuerpo { grid-area: 2 / 1 / 3 / -1; }
+  .app-shell .insumos-rows > li:has(> .insumo-cuerpo) > :first-child { justify-self: start; }
+  .app-shell .ins-nuevo { flex-wrap: wrap; justify-content: flex-end; }
+  .app-shell .ins-nuevo > input { flex: 1 0 100%; }
+  .app-shell :is(.ficha-propuesta-area, .conversacion-escribir textarea) { min-height: calc(var(--space-9) * 2); }
+  .app-shell .entrega-recibida .subir-archivos-peso { display: none; }
+  .app-shell .entrega-recibida .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }
+  .app-shell .parrafo, .observaciones-hoja .texto-observacion-enunciado.texto-observacion-enunciado { text-align: start; }
+  .app-shell .filas-mi-dia > li[data-boton] { grid-template-rows: auto auto; }
+  .app-shell .filas-mi-dia > li[data-boton] > .hoy-fila { grid-row: 1; padding-block-end: 0; }
+  .app-shell .filas-mi-dia > li[data-boton] .hoy-fila-plazo { max-width: none; }
+  .app-shell .ramas-detalle dl { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .ramas-detalle dl > div { gap: 0; }
+  .app-shell .cal-view-switch button { gap: 2px; padding-inline: var(--space-1); }
+  .app-shell .cal-toolbar .view-bar-filters button { padding-inline: var(--space-2); }
+  .app-shell .cal-tira-cab { gap: var(--space-1); }
+  .app-shell .cal-tira-mes strong { font-size: var(--text-note); white-space: nowrap; }
+  .app-shell .cal-tira-cab .btn-ghost { padding-inline: var(--space-2); }
+  .app-shell .gantt-toolbar.gantt-barra .gantt-escala button { padding-inline: 2px; }
+  .app-shell .gantt-toolbar.gantt-barra .gantt-hoy { min-width: 0; padding-inline: var(--space-1); }
+  .ajustes-fila-cuerpo > .ajustes-fila-texto { flex-basis: 8.5rem; }
+  .ajustes-fila { gap: var(--space-2); padding-inline: var(--space-3); }
+  .lista-abrir-cabeza { grid-template-columns: var(--icon-standard) minmax(0, 1fr); gap: 0 var(--space-2); }
+  .lista-abrir-cabeza > .lista-abrir-estado { grid-column: 2; }
+  .espacio-estado { padding: var(--space-3); gap: var(--space-2); }
+  .espacio-estado.espacio-estado { grid-template-columns: minmax(0, 1fr) auto; }
+  .espacio-estado > .espacio-estado-icono.espacio-estado-icono { display: none; }
+  .ajustes-fila:has(> .ajustes-fila-cuerpo .seg-switch, > .seg-switch) { flex-wrap: wrap; }
+  .ajustes-fila .seg-switch.seg-switch { flex: 1 0 100%; }
+  .app-shell .fun-persona { gap: var(--space-1); padding-inline: 2px var(--space-1); font-size: var(--text-caption); letter-spacing: -.01em; }
+  .app-shell .fun-persona > :is(.avatar, .fun-herramienta) { width: var(--space-6); height: var(--space-6); font-size: 10px; }
+  .app-shell .fun-equipo:not([data-muchas]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-shell .nt-nota:not([data-sigue]) > header { flex-wrap: wrap; row-gap: 0; }
+  .app-shell .nt-nota:not([data-sigue]) > header > h3 { flex: 1 0 calc(100% - var(--icon-large) - var(--space-2)); }
+  .app-shell .nt-nota:not([data-sigue]) > header > h3 + * { margin-left: auto; }
+}

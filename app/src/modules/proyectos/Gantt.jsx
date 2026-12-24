@@ -1903,14 +1903,14 @@ export default function Gantt({
                     <Switch label="Solo proyectos aprobados" description="Con orden de servicio o contrato."
                       value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
                   )}
-                  <Switch label={`Solo vencidas (${actividadesFueraDeFecha})`}
+                  <Switch label={actividadesFueraDeFecha ? `Solo vencidas (${actividadesFueraDeFecha})` : 'Solo vencidas'}
                     description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
                     value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
                 </section>
                 <section aria-label="Contenido visible">
                   <span className="gantt-opciones-titulo">Ver</span>
                   <Switch label="Actividades hechas" value={!ocultarHechas} onChange={(valor) => setOcultarHechas(!valor)} />
-                  <Switch label={`Resaltar fechas críticas (${fechasCriticas})`}
+                  <Switch label={fechasCriticas ? `Resaltar fechas críticas (${fechasCriticas})` : 'Resaltar fechas críticas'}
                     description={dependencias
                       ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} entre actividades.`
                       : 'Las que no pueden retrasarse sin mover la fecha final. Las dependencias se definen al editar.'}
@@ -2017,7 +2017,7 @@ export default function Gantt({
             isOpen={editandoVentana}
             onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}
             placement="below"
-            alignment="end"
+            alignment="center"
             label="Fechas visibles del cronograma"
             closeButtonLabel="Cerrar ajuste de fechas"
             content={(
@@ -2329,8 +2329,8 @@ export default function Gantt({
                 // Conteos lado a lado, sin «·»: cada uno en su pieza.
                 const conteoFase = (f.macrosCount != null
                   ? [
-                    `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}`,
-                    `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
+                    f.macrosCount > 0 ? `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}` : null,
+                    f.microsCount > 0 ? `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}` : null,
                     (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}` : null,
                   ]
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
@@ -2370,7 +2370,7 @@ export default function Gantt({
                             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); seleccionarFila(f, event.currentTarget); }
                           }} title={`${f.nombre}. ${fmtCorto(rangoBanda.inicio)} al ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? '. rango real de la fase' : ''}. ${f.avance ?? 0}%. clic para ver detalle`}>
                           <i style={{ '--avance': `${f.avance ?? 0}%` }} />
-                          {ejecutiva && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance ?? 0}%</span>}
+                          {ejecutiva && f.avance > 0 && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance}%</span>}
                         </div>
                       </div>}
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {

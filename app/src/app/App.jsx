@@ -207,7 +207,7 @@ function ModuloApagado({ modulo, onEncender }) {
         <span className="micro-label">Módulo apagado</span>
         <h1 className="modulo-apagado-titulo">{modulo.titulo}</h1>
         <p className="modulo-apagado-texto">{modulo.descripcion} Está apagado en Ajustes. Los datos se conservan.</p>
-        <button type="button" className="btn-cta" onClick={onEncender}>Encender {modulo.titulo.toLowerCase()}</button>
+        <button type="button" className="btn-cta" aria-label={`Encender ${modulo.titulo.toLowerCase()}`} onClick={onEncender}>Encender</button>
       </div>
     </div>
   );

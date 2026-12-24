@@ -64,7 +64,7 @@
   .fun-region { max-height: none; }
   .fun-equipo { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: var(--space-2) 0; padding: var(--space-3) var(--space-2); }
   .fun-tarjeta { display: grid; justify-items: center; align-content: start; gap: var(--space-1); padding: var(--space-2) 0; text-align: center; }
-  .fun-tarjeta strong { font-size: var(--text-note); }
+  .fun-tarjeta strong { font-size: var(--text-note); overflow-wrap: anywhere; hyphens: auto; }
   /* Con cinco por fila, la cifra y la palabra van en dos renglones: en uno se
      pegaban a los del vecino. Con más gente van cuatro por fila, en uno. */
   .fun-tarjeta small { font-size: var(--text-micro); line-height: 1.25; }

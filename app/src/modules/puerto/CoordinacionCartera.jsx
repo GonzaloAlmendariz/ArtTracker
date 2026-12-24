@@ -270,10 +270,10 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         </div>
         <dl className="coordinacion-metricas">
           <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
-          <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
-          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 días</dt><dd className="tnum">{horizonte.en7}</dd></div>
-          <div data-tono={horizonte.vencidos.length ? 'danger' : undefined} title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
-          <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
+          {enCursoTotal > 0 && <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>}
+          {horizonte.en7 > 0 && <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 días</dt><dd className="tnum">{horizonte.en7}</dd></div>}
+          {horizonte.vencidos.length > 0 && <div data-tono="danger" title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>}
+          {revision.enRevision.length > 0 && <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>}
         </dl>
         <div className="coordinacion-corte">
           <IconCalendario aria-hidden="true" />
@@ -298,7 +298,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                 <header>
                   <Avatar resp={persona} />
                   <strong>{persona.nombre}</strong>
-                  <b className="tnum">{actividades.length}</b>
+                  {actividades.length > 0 && <b className="tnum">{actividades.length}</b>}
                 </header>
                 {actividades.length > 0 ? (
                   <ul>

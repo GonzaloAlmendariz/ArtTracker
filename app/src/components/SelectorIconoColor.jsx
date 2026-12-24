@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';
 import { colorPintado } from '../lib/colorProyecto.js';
-import { cargarCatalogoIconos, TOTAL_ICONOS, buscarIconos, nombreDeIcono } from '../lib/iconos-proyecto.js';
+import { cargarCatalogoIconos, buscarIconos, nombreDeIcono } from '../lib/iconos-proyecto.js';
 import './personalizar.css';
 
 export default function SelectorIconoColor({ icono, color, onCambiar }) {
@@ -53,7 +53,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
         <TextInput
           label="Buscar icono"
           isLabelHidden
-          placeholder={`Busca entre ${TOTAL_ICONOS.toLocaleString('es-PE')} iconos, por ejemplo: teléfono, escuela o mapa`}
+          placeholder="Ejemplo: teléfono, escuela"
           value={query}
           onChange={setQuery}
         />

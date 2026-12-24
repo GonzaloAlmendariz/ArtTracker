@@ -127,10 +127,12 @@
   margin-right: var(--space-1); vertical-align: -2.5px; background: currentColor;
   -webkit-mask: var(--np-icono) center / contain no-repeat; mask: var(--np-icono) center / contain no-repeat;
 }
-/* Un nombre, una fecha o unos días no se parten, ni un verbo corto de su icono; una
+/* Una fecha o unos días no se parten, ni un verbo corto de su icono; una
    actividad larga sí. */
-.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur, .np-cap--hor, .np-cap--ver.es-corta) { white-space: nowrap; }
+.np-cap:is(.np-cap--fec, .np-cap--dur, .np-cap--hor, .np-cap--ver.es-corta) { white-space: nowrap; }
 .np-cap.np-cap--per { background: var(--surface-deep); color: var(--text); }
+/* El nombre va entero en un renglón y, si no cabe en el teléfono, baja: ensanchaba la nota y la cortaba (24 dic). */
+.np-cap.np-cap--per { display: inline-block; max-width: 100%; white-space: normal; line-height: 1.35; }
 .np-cap.np-cap--per.con-cara::before {
   width: var(--space-5); height: var(--space-5); border-radius: 50%; vertical-align: -5px;
   -webkit-mask: none; mask: none; background: var(--np-icono) center / cover no-repeat var(--surface-mist);
@@ -218,7 +220,7 @@
 
 /* Lo que se pregunta antes de mover el plan. La marcada es la que confirma Tab. */
 .np-hoja:has(.np-preguntas) .np-lienzo, .np-hoja:has(.np-preguntas) .np-lienzo .editor-rico .editor-rico-superficie { min-height: 0; }
-.np-preguntas { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.np-preguntas { container: preguntas / inline-size; display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .np-pregunta { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-1); border: 1.5px dashed color-mix(in srgb, var(--np-color) 38%, var(--border)); border-radius: var(--radius-panel); animation: np-sube var(--dur-panel) var(--ease-out) backwards; }
 .np-pregunta-de { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-3); }
 .np-pregunta-de p { flex: 1; min-width: 0; margin: 0; color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
@@ -249,6 +251,14 @@
 .np-pregunta[data-una] .np-pregunta-dato { grid-area: 2 / 2; }
 .np-pregunta[data-una] .avatar { grid-area: 2 / 3; }
 .np-pregunta[data-una] kbd { grid-area: 2 / 4; }
+/* Un nombre largo en una hoja angosta: el dato va debajo, o quedaba una palabra por renglón. */
+@container preguntas (max-width: 26rem) {
+  .np-pregunta > button[data-larga] { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .np-pregunta > button[data-larga] > .np-pregunta-que { grid-column: 2 / -1; }
+  .np-pregunta > button[data-larga] > .np-pregunta-dato { grid-area: 2 / 2; }
+  .np-pregunta > button[data-larga] > .avatar { grid-area: 2 / 3; }
+  .np-pregunta > button[data-larga] > kbd { grid-area: 2 / 4; }
+}
 .np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
 .np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
 @media (hover: hover) {
@@ -492,7 +502,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 
 /* ── Una columna: la nota, el plan y las notas anteriores ─────────────────── */
 @container page-frame (max-width: 940px) {
-  .np-escribir { grid-template-columns: minmax(0, 1fr); gap: var(--view-gap); }
+  /* Las filas miden lo suyo: el alto que sobra dejaba un hueco entre la nota y el plan. */
+  .np-escribir { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--view-gap); }
   .np-izquierda, .np-derecha { display: contents; }
   .np-resumen { order: 0; }
   .np-hoja { order: 1; }

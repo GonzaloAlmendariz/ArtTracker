@@ -31,7 +31,7 @@ function Campo({ refCampo, className = '', value, terminar = null, onKeyDown, on
   const gris = terminar && alFinal ? terminar(value) : '';
   const aceptar = () => resto.onChange({ target: { value: `${value}${gris}` } });
   return (
-    <span className={`observaciones-texto ${className}`} data-texto={`${value}${gris}`}>
+    <span className={`observaciones-texto ${className}`} data-texto={`${value}${gris}` || resto.placeholder}>
       <textarea ref={refCampo} rows={1} value={value} {...resto}
         onFocus={(evento) => { mirar(evento); onFocus?.(evento); }}
         onSelect={mirar} onKeyUp={mirar} onBlur={() => setAlFinal(false)}

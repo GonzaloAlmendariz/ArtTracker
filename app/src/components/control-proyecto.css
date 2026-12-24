@@ -76,8 +76,10 @@
 .compuerta-criterio { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
 .compuerta-criterio strong { color: var(--text-soft); }
 .compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); gap: var(--space-2); }
+/* Al dedo la letra del campo crece: "En revisión" chocaba con su flecha. */
+@media (pointer: coarse) { .compuerta-campos { grid-template-columns: calc(var(--column-label) + var(--space-6)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); } }
 /* «Elegir fecha» en una línea: partido en dos no se leía como un campo. */
-:is(.compuerta-campos, .desempeno-grid) .sf-disparador { font-size: var(--text-caption); }
+:is(.compuerta-campos, .desempeno-grid) .sf-disparador { max-width: 100%; min-width: 0; gap: var(--space-1); font-size: var(--text-caption); }
 :is(.compuerta-campos, .desempeno-grid) .sf-disparador-texto b { white-space: nowrap; }
 /* Región angosta: estado y fecha comparten línea; el responsable (con su
    sugerencia) toma la línea completa en vez de estrujarse. */
@@ -87,16 +89,15 @@
   /* El estado iba a la derecha del título y le dejaba 120 px: «Alcance,
      objetivos…» bajaba en cuatro renglones. Va debajo, alineado a la izquierda. */
   .compuerta-cuerpo > header { flex-direction: column; gap: var(--space-1); }
-  .compuerta-estado { justify-items: start; grid-auto-flow: column; align-items: baseline; gap: var(--space-2); }
+  header > .compuerta-estado { justify-items: start; grid-auto-flow: column; align-items: baseline; gap: var(--space-2); }
 }
 .compuerta-campos > label,
 .compuerta-responsable > label { align-content: start; }
 .compuerta-responsable { min-width: 0; display: grid; align-content: start; gap: var(--space-1); }
 .compuerta-responsable-sugerido {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: left;
   justify-self: start;
   max-width: 100%;
   padding: 0;
@@ -189,7 +190,7 @@
 .historial-lista li > i { width: var(--indicator-dot); height: var(--indicator-dot); margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--primary); box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft); }
 .historial-lista li > span { min-width: 0; display: grid; }
 .historial-lista strong { font-size: var(--text-kpi-label); }
-.historial-lista small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.historial-lista small { overflow-wrap: anywhere; color: var(--text-faint); font-size: var(--text-micro); }
 .control-proveniencia { display: flex; align-items: flex-start; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .control-proveniencia svg { width: var(--space-3); height: var(--space-3); flex: none; }
 
@@ -197,8 +198,12 @@
    igualadas; el rail se reparte en dos columnas mientras el ancho lo permite. */
 @container proyecto (max-width: 1160px) {
   .control-cuerpo {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* En una portátil cada recuadro medía 225 px y mostraba un control a medias:
+       con un alto mínimo legible, se desplaza el conjunto (24 dic). */
+    grid-template-rows: minmax(calc(var(--space-9) * 9), 1.25fr) minmax(calc(var(--space-9) * 7), 1fr);
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
   .control-rail {
     grid-column: 1 / -1;

@@ -36,6 +36,9 @@
 /* Globo: sin relleno propio; el panel ocupa todo el ancho, pie incluido. */
 .sf-popover.sf-popover { padding: 0; overflow: auto; border-radius: var(--radius-card); max-width: calc(100vw - var(--space-6)); max-height: calc(100vh - var(--space-6)); }
 
+/* Que no toque el borde de la pantalla cuando abre a la derecha. */
+@media (min-width: 768px) { [popover]:has(> div > .sf-popover) { margin-inline-end: var(--space-2); } }
+
 .sf-panel {
   --sf-color: var(--p-color, var(--primary));
   --sf-fase-relleno: color-mix(in srgb, var(--sf-color) 38%, var(--surface));

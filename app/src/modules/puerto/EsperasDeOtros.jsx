@@ -133,7 +133,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
           { valor: esperando.length, etiqueta: 'Esperando respuesta' },
           { valor: personas, etiqueta: 'Personas de fuera' },
           { valor: llegaron.length, etiqueta: 'Llegaron en la semana' },
-        ]} />
+        ].filter((x) => x.valor > 0)} />
       </div>}
 
       {vacio ? (

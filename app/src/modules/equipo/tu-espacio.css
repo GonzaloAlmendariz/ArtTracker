@@ -21,6 +21,8 @@
 .trabajo-equipo-proyecto .hoy-grupo-cabeza { padding-top: var(--space-1); }
 .trabajo-equipo-proyecto li[data-tuyo] { background: var(--primary-soft); }
 .trabajo-equipo-personas { color: var(--text-soft); }
+/* Con un nombre largo elegido, el selector no pasa el borde de la pantalla. */
+:is(.trabajo-equipo-frame, .tu-espacio-frame) .page-header-end > .astryx-field { min-width: 0; max-width: 100%; }
 @media (max-width: 767px) {
   .tu-espacio-elegir { max-width: none; }
 }

@@ -89,6 +89,9 @@ button.capsula:active { transform: scale(var(--press-control)); }
 /* 5. Antes y ahora: lo que decía, tachado, y lo que dice. */
 .antes-ahora { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); min-width: 0; color: var(--text-soft); font-size: var(--text-note); font-variant-numeric: tabular-nums; }
 .antes-ahora > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--pz-color); }
+/* Con un nombre largo, el icono se quedaba solo en el primer renglón. */
+.antes-ahora:has(> svg) { position: relative; padding-inline-start: calc(var(--icon-compact) + var(--space-1)); }
+.antes-ahora > svg { position: absolute; left: 0; top: calc((1lh - var(--icon-compact)) / 2); }
 .antes-ahora s { text-decoration-thickness: 1px; }
 .antes-ahora b { color: var(--text); font-weight: 600; }
 

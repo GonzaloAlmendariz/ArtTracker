@@ -47,11 +47,12 @@
 .atencion-card-hit:focus-visible { outline: 2px solid var(--primary); outline-offset: calc(-1 * var(--active-rail-w)); }
 .atencion-card-icon { width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border-radius: var(--radius-small); background: color-mix(in srgb, var(--atencion-color) 8%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 76%, var(--text)); }
 .atencion-card-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
-.atencion-card-main { min-width: 0; display: grid; gap: 2px; }
+.atencion-card-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .atencion-card-meta { display: flex; align-items: center; gap: var(--space-1); }
 /* Rótulo y plazo no se parten: cede el nombre del proyecto (elipsis). */
 .atencion-origen, .atencion-card-meta time { flex: none; white-space: nowrap; }
 .atencion-card-meta .atencion-proyecto { min-width: 0; }
+.atencion-card-meta .atencion-proyecto .proyecto-identidad-texto { grid-template-columns: minmax(0, 1fr); }
 /* D15: el nombre del proyecto envuelve en vez de cortarse con «…». */
 .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .atencion-origen, .atencion-codigo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
@@ -122,6 +123,13 @@
 .atencion-piezas,
 .atencion-card-main small.atencion-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); overflow: visible; -webkit-line-clamp: unset; }
 
+/* iPad y teléfono: el proyecto en su propio renglón. Al lado del tipo se partía
+   en columnas de dos palabras. */
+@media (max-width: 1279px) {
+  .atencion-card-meta { flex-wrap: wrap; row-gap: 2px; }
+  .atencion-card-meta .atencion-proyecto { order: 1; flex: 1 1 100%; }
+}
+
 /* Teléfono (revisión estética 16 dic, punto 1): la columna de responsables
    guardaba su ancho de escritorio y el nombre del proyecto quedaba en 8 px,
    una letra por renglón. La columna cede a su contenido y los datos de la
@@ -130,8 +138,7 @@
   .atencion-card { grid-template-columns: minmax(0, 1fr) auto; }
   .atencion-card > aside { min-width: 0; }
   .atencion-card-meta { flex-wrap: wrap; row-gap: 2px; }
-  .atencion-card-meta .atencion-proyecto { flex: 1 1 8rem; }
-  .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow-wrap: normal; }
+  .atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow-wrap: break-word; }
   .atencion-card-meta time { margin-left: 0; }
   /* La persona queda en su avatar (el nombre completo en el globo). */
   /* Igual con varias personas: «2 responsables» ocupaba un tercio de la fila
@@ -147,6 +154,7 @@
     margin-top: calc(var(--space-2) * -1);
     padding: 0 var(--space-2) var(--space-2) calc(var(--space-3) + var(--space-7) + 2px + var(--space-2));
   }
+  .atencion-card > aside .icon-btn { flex: none; min-width: var(--toque-minimo); }
   .atencion-card > aside:not(:has(.icon-btn, button)) { justify-content: flex-start; }
 }
 

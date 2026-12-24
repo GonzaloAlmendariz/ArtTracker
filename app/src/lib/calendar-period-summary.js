@@ -52,6 +52,30 @@ function enOrdenDeHora(segmentos) {
   }
 }
 
+// El tramo más largo de una barra que cabe en los carriles a la vista, contando
+// días hábiles; a igual largo, el de más días y luego el que empieza antes. Un
+// solo día de una barra más larga no se muestra: no se lee ni el nombre.
+function tramoVisible(segmento, maxSemana, libre) {
+  const habiles = (desde, hasta) => Math.max(0, Math.min(hasta, 5) - desde + 1);
+  const propios = habiles(segmento.columnaInicio, segmento.columnaFin);
+  const soloFinDeSemana = propios === 0;
+  const minimo = Math.min(2, propios) || 1;
+  let mejor = null;
+  for (let carril = 0; carril < maxSemana; carril += 1) {
+    for (let desde = segmento.columnaInicio; desde <= segmento.columnaFin; desde += 1) {
+      let hasta = desde - 1;
+      while (hasta < segmento.columnaFin && libre(carril, hasta + 1, hasta + 1)) hasta += 1;
+      if (hasta < desde) continue;
+      const dias = hasta - desde + 1;
+      const valor = soloFinDeSemana ? dias : habiles(desde, hasta);
+      if (valor < minimo) continue;
+      const ventaja = mejor ? (valor - mejor.valor || dias - mejor.dias || mejor.desde - desde) : 1;
+      if (ventaja > 0) mejor = { carril, desde, hasta, valor, dias };
+    }
+  }
+  return mejor;
+}
+
 /**
  * Reasigna los carriles geométricos ya calculados para que el contenido más
  * accionable ocupe primero la superficie visible, sin alterar sus fechas ni
@@ -131,32 +155,31 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       if (segmento.continuaDespues && cabe) vistoAntes.add(segmento.evento.id);
       else vistoAntes.delete(segmento.evento.id);
 
-      // Una barra de varios días que no cabe desde su inicio se muestra desde
-      // el primer día en que sí cabe, con ‹ (antes quedaba oculta entera y los
-      // días siguientes decían «+3 más» sobre una celda vacía).
-      let desde = segmento.columnaInicio;
-      let carrilVisible = carril;
-      if (carril >= maxSemana && segmento.columnaFin > segmento.columnaInicio) {
-        for (let columna = segmento.columnaInicio + 1; columna <= segmento.columnaFin && carrilVisible >= maxSemana; columna += 1) {
-          for (let intento = 0; intento < maxSemana; intento += 1) {
-            if (libre(intento, columna, segmento.columnaFin)) { carrilVisible = intento; desde = columna; break; }
-          }
-        }
-        if (carrilVisible < maxSemana) {
-          ocupado[carrilVisible] ??= [];
-          for (let columna = desde; columna <= segmento.columnaFin; columna += 1) ocupado[carrilVisible][columna] = true;
-        }
+      // Una barra de varios días que no cabe entera se muestra en su tramo más
+      // largo de días hábiles, con ‹ y › donde sigue (antes quedaba oculta y los
+      // días decían «+3 más» sobre una celda vacía). Un pedazo de un día, o solo en
+      // sábado y domingo, no se muestra: eran barras de dos letras.
+      const tramo = carril >= maxSemana && segmento.columnaFin > segmento.columnaInicio
+        ? tramoVisible(segmento, maxSemana, libre) : null;
+      if (tramo) {
+        ocupado[tramo.carril] ??= [];
+        for (let columna = tramo.desde; columna <= tramo.hasta; columna += 1) ocupado[tramo.carril][columna] = true;
       }
 
       if (cabe) segmentos.push({ ...segmento, carril, alto });
       // De dos renglones solo entra uno: se ve en uno.
       else if (alto > 1 && carril < maxSemana) segmentos.push({ ...segmento, carril, alto: 1 });
-      else if (carrilVisible < maxSemana) {
+      else if (tramo) {
+        const { desde, hasta } = tramo;
         segmentos.push({
-          ...segmento, carril: carrilVisible, alto: 1, columnaInicio: desde, dias: segmento.columnaFin - desde + 1,
-          inicio: dias[semana * 7 + desde - 1] ?? segmento.inicio, continuaAntes: true, recortado: true,
+          ...segmento, carril: tramo.carril, alto: 1, columnaInicio: desde, columnaFin: hasta, dias: hasta - desde + 1,
+          inicio: dias[semana * 7 + desde - 1] ?? segmento.inicio, fin: dias[semana * 7 + hasta - 1] ?? segmento.fin,
+          continuaAntes: segmento.continuaAntes || desde > segmento.columnaInicio,
+          continuaDespues: segmento.continuaDespues || hasta < segmento.columnaFin,
+          recortado: true,
         });
-        for (let columna = segmento.columnaInicio; columna < desde; columna += 1) {
+        for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) {
+          if (columna >= desde && columna <= hasta) continue;
           const fecha = dias[semana * 7 + columna - 1];
           if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);
         }

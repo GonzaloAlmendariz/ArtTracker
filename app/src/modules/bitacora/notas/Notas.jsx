@@ -22,7 +22,7 @@ import '../escribir/escribir.css';
 import './notas.css';
 
 const DIAS_POR_VEZ = 12;
-const UNA_COLUMNA = 820;
+const UNA_COLUMNA = 880;
 
 // En una columna lo pendiente va antes que las notas, y corto.
 function useUnaColumna(ref) {

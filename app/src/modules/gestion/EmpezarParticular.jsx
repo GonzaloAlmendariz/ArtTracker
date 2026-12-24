@@ -25,7 +25,7 @@ export default function EmpezarParticular({ data, alEmpezar, alPegar, onCerrar, 
         <div className="agendar-meta">
           <div className="field">
             <label htmlFor="particular-titulo-nuevo">Título de la reunión</label>
-            <input id="particular-titulo-nuevo" className="input" value={titulo} maxLength={160} autoFocus placeholder="Por ejemplo: Muestra con el cliente" onChange={(e) => setTitulo(e.target.value)} />
+            <input id="particular-titulo-nuevo" className="input" value={titulo} maxLength={160} autoFocus placeholder="Muestra con el cliente" onChange={(e) => setTitulo(e.target.value)} />
           </div>
           <AppDateField label="Fecha" value={fecha} onChange={(valor) => setFecha(valor || hoy)} />
         </div>

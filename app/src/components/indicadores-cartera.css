@@ -153,10 +153,12 @@
   .indicadores-preparacion { min-width: 0; }
 }
 
-/* Ventana baja (portátil de 720 px): la tabla es lo principal. Cada familia
+/* Ventana baja (portátil de 720 px, iPad acostado): la tabla es lo principal. Cada familia
    pierde su anillo, que repetía la barra y el % con datos, y la leyenda va
    en una línea; la nota de desgloses se compacta. */
-@media (max-height: 800px) {
+@media (max-height: 800px), (min-width: 768px) and (max-height: 859px) {
+  /* En el iPad acostado se leía un indicador y medio de 26 (24 dic). */
+  .indicadores-page { grid-template-rows: auto minmax(calc(var(--space-9) * 9), 1fr); }
   .indicador-familia .anillo-distribucion { display: none; }
   .indicador-familia-reparto { grid-template-columns: minmax(0, 1fr); }
   .indicador-familia-leyenda { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); }
@@ -168,6 +170,10 @@
    fila; el buscador se salía de la tarjeta y el botón quedaba fuera. */
 .indicadores-matriz .view-region-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: var(--space-2); }
 .indicadores-matriz .indicadores-buscar { flex: 1 1 10rem; max-width: 16rem; }
+@media (pointer: coarse) {
+  .indicadores-matriz .indicadores-buscar { height: var(--toque-minimo); }
+  .indicadores-vista { min-height: var(--toque-minimo); }
+}
 
 /* Teléfono: tres tarjetas por fila dejaban 110 px a cada una y los textos se
    montaban («Registrar oportunidades» sobre «Completar en el cierre»). Van
@@ -176,5 +182,6 @@
   .indicadores-familias { grid-template-columns: minmax(0, 1fr); }
   /* «Indicador» y «Valor» se montaban: sin el número, el nombre tiene sitio. */
   .indicador-col-id { display: none; }
-  .indicador-col-cobertura { width: 5.5rem; }
+  .indicador-col-valor { width: 6rem; }
+  .indicador-col-cobertura { width: 5.25rem; }
 }

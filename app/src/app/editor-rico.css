@@ -65,6 +65,7 @@
 /* --- Lienzo -------------------------------------------------------------- */
 
 .editor-rico-lienzo { display: grid; min-width: 0; overflow: auto; }
+.editor-rico .editor-rico-superficie { overflow-wrap: anywhere; }
 .editor-rico-superficie {
   align-content: start;
   min-height: calc(var(--row-tall) * 3);

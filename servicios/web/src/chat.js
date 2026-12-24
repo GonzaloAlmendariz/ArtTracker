@@ -4,6 +4,8 @@
 //                                  mensaje, quién eres y con quién puedes
 //                                  abrir un directo
 //   GET  /api/chat/mensajes        ?canal=…&antes=… mensajes de un canal
+//   GET  /api/chat/buscar          ?texto=… mensajes que dicen eso, en los
+//                                  canales que ves
 //   POST /api/chat/mensajes        { canal, texto, respondeA?, urgente?, marca? } escribe
 //   POST /api/chat/leido           { canal, hasta?, vistos? } marca leído hasta ese mensaje
 //   POST /api/chat/borrar          { id } borra un mensaje propio
@@ -22,6 +24,8 @@
 //                                  coordinación y Gmail está conectado,
 //                                  gmail.js) y publica el mensaje
 //   POST /api/chat/confirmar       { mensajeId } «Confirmo» de un recordatorio
+//   POST /api/chat/reavisar        { mensajeId } quien mandó un recordatorio vuelve a
+//                                  avisar a quien no confirmó (sin correo)
 //   …    /api/chat/avisos, /aviso  avisos con la app cerrada (avisos-telefono.js)
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
@@ -43,7 +47,9 @@ import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../ap
 import { avatarValido, claveDeAvatar, DUENO_COORDINACION } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, aCargoDe, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
-import { hoyISO } from '../../../app/src/lib/domain.js';
+import { piezaComoTexto } from '../../../app/src/lib/chat-piezas.js';
+import { feriadosSet, hoyISO } from '../../../app/src/lib/domain.js';
+import { faltanConfirmar, hastaElSiguienteHabil } from '../../../app/src/lib/chat-para-mi.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
 import { MINUTOS_PARA_EDITAR } from '../../../app/src/lib/chat-editar.js';
@@ -141,15 +147,21 @@ const nombreDeCanal = (datos, quien, canal) => {
 
 const proyectosACargo = (datos, quien) => proyectosDelChat(datos).filter((p) => aCargoDe(p).includes(quien.personaId)).map((p) => p.id);
 
-async function canalesDe(datos, quien, chat) {
+// Los canales que puede leer. Un directo es solo de sus miembros.
+async function idsQueVe(datos, quien, chat) {
   const { canales: directos } = await chat.pedir({ op: 'directos', persona: quien.personaId });
-  const ids = [
+  return [
     'general',
     ...proyectosDelChat(datos).map((p) => `p:${p.id}`),
     ...directos.filter((canal) => puedeEnCanal(datos, quien, canal)),
   ];
+}
+
+async function canalesDe(datos, quien, chat) {
+  const ids = await idsQueVe(datos, quien, chat);
+  const dia = hoyISO();
   const { canales: resumen } = await chat.pedir({
-    op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia: hoyISO(), entregas: entregasDelPlan(datos),
+    op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia, hasta: hastaElSiguienteHabil(dia, feriadosSet(datos)), entregas: entregasDelPlan(datos),
     aCargo: proyectosACargo(datos, quien),
   });
   return ids.map((id) => ({
@@ -292,6 +304,11 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
     const canal = url.searchParams.get('canal') ?? '';
     if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes verlo.');
     const r = await chat.pedir({ op: 'listar', canal, antes: url.searchParams.get('antes') || null, limite: Number(url.searchParams.get('limite')) || 50 });
+    return json({ ok: true, ...r });
+  }
+
+  if (ruta === '/api/chat/buscar' && metodo === 'GET') {
+    const r = await chat.pedir({ op: 'buscar', canales: await idsQueVe(datos, quien, chat), consulta: url.searchParams.get('texto') ?? '' });
     return json({ ok: true, ...r });
   }
 
@@ -459,6 +476,30 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
     const en = r.mensaje.recordatorio?.confirmaron?.[quien.personaId] ?? new Date().toISOString();
     if (bucketDe(env)) await marcarConfirmada(bucketDe(env), quien.personaId, mensaje.id, en);
     return json({ ok: true, mensaje: r.mensaje });
+  }
+  if (ruta === '/api/chat/reavisar') {
+    const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
+    if (!mensaje?.recordatorio || mensaje.borradoEn || !puedeEnCanal(datos, quien, mensaje.canal)) return falla(404, 'no_encontrado', 'Ese recordatorio ya no existe.');
+    const dia = hoyISO();
+    const recordatorio = recordatorioAlDia(mensaje, entregasDelPlan(datos));
+    const nombres = new Map(activas(datos).map((r) => [r.id, r.nombre]));
+    const faltan = faltanConfirmar({ ...mensaje, recordatorio }, { dia, hasta: hastaElSiguienteHabil(dia, feriadosSet(datos)) }).filter((id) => nombres.has(id));
+    if (!faltan.length) return falla(400, 'invalida', 'No falta que nadie confirme.');
+    const r = await chat.pedir({
+      op: 'reavisar', id: mensaje.id, dia,
+      texto: `Falta confirmar: ${faltan.map((id) => piezaComoTexto('persona', id, nombres.get(id))).join(' ')}`,
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (r.error === 'ajeno') return falla(403, 'no_permitida', 'Solo quien envió el recordatorio puede volver a avisar.');
+    if (r.error === 'ya') return falla(400, 'invalida', 'Hoy ya se volvió a avisar.');
+    if (r.error) return falla(400, r.error, 'No se pudo volver a avisar.');
+    const novedades = novedadesDeRecordatorio({
+      recordatorio: { ...recordatorio, para: faltan, items: recordatorio.items.filter((i) => !i.enviada) }, mensaje, autor: quien.nombre, datos,
+      canalRuta: `/equipo/chat?canal=${encodeURIComponent(mensaje.canal)}`, en: r.mensaje.en,
+    }).map((n) => ({ ...n, id: `${n.id}-otra-${dia}` }));
+    if (bucketDe(env)) await guardarNovedades(bucketDe(env), novedades);
+    await avisarDe(r.mensaje);
+    return json({ ok: true, mensaje: r.mensaje, original: r.original });
   }
   if (ruta === '/api/chat/estado') {
     const canal = String(cuerpo.canal ?? '');

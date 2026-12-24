@@ -33,7 +33,7 @@ function Fila({ icono, nombre, detalle, candidatos, libres, corto, sugerida, rec
         ? <span className="ret-paso"><IconHecha aria-hidden="true" /><Avatar resp={recibio} title="" />{recibio.nombre}{onDeshacer && <Button label="Deshacer" aria-label={`Deshacer ${nombre}`} variant="ghost" size="sm" onClick={onDeshacer} />}</span>
         : (
           <span className="ret-elegir">
-            <Selector label={`Quién recibe ${nombre}`} isLabelHidden size="sm" options={candidatos.map((p) => ({ value: p.id, label: conCarga(corto(p), libres.get(p.id)) }))} value={elegida} onChange={setElegida} />
+            <Selector label={`Quién recibe ${nombre}`} isLabelHidden size="sm" placeholder="Elige a una persona" options={candidatos.map((p) => ({ value: p.id, label: conCarga(corto(p), libres.get(p.id)) }))} value={elegida} onChange={setElegida} />
             <Button label="Pasar" aria-label={`Pasar ${nombre}`} variant="secondary" size="sm" isDisabled={!elegida} onClick={() => onPasar(elegida)} />
           </span>
         )}

@@ -17,7 +17,7 @@ export default function AvisoBorrador({ borrador, onDescartar, alPasarAHoy = nul
   return (
     <p className="aviso-borrador" role="status">
       <IconHistorial aria-hidden="true" />
-      <span>{deOtroDia ? `Borrador del ${conDia(deIso(dia))}` : `Se recuperó lo que estabas escribiendo${hora ? ` (${hora})` : ''}.`}</span>
+      <span>{deOtroDia ? `Borrador del ${conDia(deIso(dia))}` : `Se recuperó lo que estabas escribiendo${hora ? ` (${hora.replace(/\s/g, '\u00a0')})` : ''}.`}</span>
       {deOtroDia && alPasarAHoy && <Button label="Pasar a hoy" variant="ghost" size="sm" onClick={alPasarAHoy} />}
       {onDescartar && <Button label={deOtroDia ? 'Descartar' : 'Descartar borrador'} variant="ghost" size="sm" onClick={onDescartar} />}
     </p>

@@ -538,7 +538,7 @@ export default function EntregablesLane({
         <div>
           {/* Solo hace falta distinguirlos cuando también hay insumos. */}
           {proyecto.insumos?.length > 0 && <span className="micro-label">Del equipo</span>}
-          <h2 id="entregables-title">{vistaDelEquipo ? 'Productos' : 'Entregables'} {proyecto.entregables.length > 0 && <span className="tnum">{proyecto.entregables.length}</span>}</h2>
+          <h2 id="entregables-title">{vistaDelEquipo ? 'Productos' : 'Entregables'}{proyecto.entregables.length > 0 && <> <span className="tnum">{proyecto.entregables.length}</span></>}</h2>
         </div>
         {proyecto.entregables.length > 0 && (
           <HStack

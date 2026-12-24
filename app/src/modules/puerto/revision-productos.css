@@ -156,8 +156,10 @@
 .revision-estado[data-tono="danger"] { background: var(--danger-bg); color: var(--danger-fg); }
 .revision-estado[data-tono="success"] { background: var(--success-bg); color: var(--success-fg); }
 
-/* Etapas: una marca por paso unida por una línea; la actual, rellena. */
-.revision-etapas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+/* Etapas: una marca por paso unida por una línea; la actual, rellena. Una entrega
+   devuelta dos veces tiene ocho: las que no caben pasan a otra fila. En una sola
+   se encimaban los nombres (24 dic). */
+.revision-etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); row-gap: var(--space-3); margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 .revision-etapas > li { position: relative; display: grid; justify-items: start; align-content: start; gap: var(--space-1); min-width: 0; padding-right: var(--space-2); }
 /* La línea sale de cada marca hacia la siguiente. Lo recorrido es una capa que
    se estira sobre ella. */

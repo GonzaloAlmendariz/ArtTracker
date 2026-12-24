@@ -11,13 +11,15 @@
 }
 .cps > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); }
 .cps-acciones { display: flex; align-items: center; gap: var(--space-2); }
+.cps-acciones > .btn-quiet { flex: none; white-space: nowrap; }
 .cps-proyectos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--text-soft); font-size: var(--text-caption); }
 .cps-proyectos li { display: inline-flex; align-items: center; gap: 5px; }
 .cps-proyectos i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cps-tono); }
 .cps-proyectos li, .cps-lleno > i { --cps-tono: color-mix(in srgb, var(--p-color) 72%, var(--surface)); }
 @supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] :is(.cps-proyectos li, .cps-lleno > i) { --cps-tono: oklch(from var(--p-color) .62 c h); } }
 
-.cps-tabla { position: relative; min-height: 0; overflow: auto; overscroll-behavior-x: contain; padding: 0 var(--space-2) var(--space-2) 0; }
+/* Las 12 semanas entran en la Mac; en el teléfono las columnas son más anchas y se deslizan. */
+.cps-tabla { --cps-ancha: 3.9rem; --cps-angosta: 2.6rem; position: relative; min-height: 0; overflow: auto; overscroll-behavior-x: contain; padding: 0 var(--space-2) var(--space-2) 0; }
 .cps-fila { display: grid; grid-template-columns: var(--cps-quien) var(--cps-anchos); min-width: max(100%, min-content); }
 .cps-fila + .cps-fila { border-top: 1px solid var(--border); }
 .cps-fijo { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; min-width: 0; padding-inline: var(--space-4) var(--space-2); background: var(--surface); }
@@ -65,12 +67,23 @@
 @media (prefers-reduced-motion: reduce) { .cps-lleno { animation: none; transition: none; } }
 
 /* Angosto: el nombre va sobre su fila y las semanas usan todo el ancho. */
+/* iPad vertical: ocho semanas con trabajo entran sin deslizar. Con un equipo
+   grande, "150 de 125" pisaba a la semana vecina: queda el total, y debajo ya
+   dice cuánto sobra o cuánto queda libre. */
+@container cps (max-width: 760px) {
+  .cps-tabla { --cps-quien: 10.5rem; }
+  /* Avatar y letra menores: así un apellido largo entra sin partirse. */
+  .cps-fijo > .quien-es { gap: var(--space-2); }
+  .cps-fijo > .quien-es > .avatar { width: 1.75rem; height: 1.75rem; font-size: var(--text-caption); }
+  .cps-fijo .quien-es-texto > strong { font-size: var(--text-note); }
+  .cps-total[data-largo] small { display: none; }
+}
 @container cps (max-width: 560px) {
   .cps-semana .cps-estado { padding-inline: 4px; line-height: 1.25; text-wrap: balance; white-space: normal; }
   .cps > header { grid-template-columns: minmax(0, 1fr); }
   .cps-acciones { display: grid; grid-auto-flow: row; }
   .cps-acciones > .btn-quiet { justify-self: start; margin-inline-start: calc(-1 * var(--space-2)); }
-  .cps-tabla { padding-inline: var(--space-2) var(--space-3); }
+  .cps-tabla { --cps-ancha: 4.75rem; --cps-angosta: 3.25rem; padding-inline: var(--space-2) var(--space-3); }
   .cps-fila { grid-template-columns: var(--cps-anchos); min-width: max(100%, min-content); }
   .cps-fijo { grid-column: 1 / -1; width: max-content; max-width: min(100%, calc(100cqi - var(--space-4))); padding: var(--space-2) var(--space-2) 0; }
   .cps-equipo .cps-fijo { display: none; }

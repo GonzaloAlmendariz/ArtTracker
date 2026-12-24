@@ -35,14 +35,15 @@
 .hoy-fila-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .hoy-fila-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-fila-linea .proyecto-identidad { font-size: var(--text-caption); }
+.hoy-lectura .hoy-fila-linea .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 /* El detalle se parte dentro de su propia columna: al bajar entero a la línea
    siguiente empezaba con un «·» suelto (iPad, dic 2026). */
 @media (min-width: 768px) {
   /* Al centro y no por línea de base: la del proyecto era la del ícono y el
      detalle quedaba 3 px más abajo (21 dic). */
   .hoy-fila-linea { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
-  /* El proyecto no se encoge salvo pasado el 75 % (nombre muy largo: se elide y su globo lo muestra entero). */
-  .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 75%; }
+  /* El proyecto no se encoge: si no cabe con el detalle, el detalle baja a otro renglón. */
+  .hoy-fila-linea > .proyecto-identidad { flex: none; min-width: 0; max-width: 100%; }
   .hoy-fila-linea > span:last-child { min-width: 0; }
 }
 .hoy-fila-fecha { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
@@ -141,7 +142,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
    nombre corto: «GA» se leía como otra persona. */
 .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-quien) auto; }
 .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-quien) auto; }
-.hoy-fila { --hoy-quien: 6.5rem; }
+.hoy-fila { --hoy-quien: 7.25rem; }
 .hoy-fila-quien { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
 /* Hoy en iPad y PC: quién, cuándo y qué hacer caen en la misma columna en
    toda la vista, no solo dentro de cada grupo (22 dic). */
@@ -157,6 +158,18 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 @media (min-width: 768px) and (max-width: 1399px) {
   .hoy { --hoy-cuando: 6.75rem; --hoy-acciones: 9.25rem; --hoy-boton: 6.25rem; }
   .hoy .hoy-fila { --hoy-quien: 6.75rem; column-gap: var(--space-2); }
+  .hoy .hoy-marca { padding-right: var(--space-2); }
+}
+/* iPad vertical: con persona y fecha en dos columnas, al nombre le quedaban
+   145 px. Van una sobre otra y el nombre recupera ese ancho. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hoy .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-cuando); row-gap: var(--space-1); }
+  .hoy .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-cuando); }
+  .hoy .hoy-fila:has(> .hoy-fila-quien) > :not(.hoy-fila-quien, .hoy-fila-plazo) { grid-row: 1 / span 2; }
+  .hoy .hoy-fila > .hoy-fila-quien { grid-column: -2; grid-row: 1; align-self: end; }
+  .hoy .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: -2; grid-row: 2; align-self: start; justify-self: start; text-align: start; }
+  .hoy .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-row: 1 / span 2; align-self: center; }
+  .hoy .hoy-fila:not(:has(> .hoy-fila-plazo)) > .hoy-fila-quien { grid-row: 1 / span 2; align-self: center; }
 }
 .hoy-fila-quien > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {
@@ -256,7 +269,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy-persona { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 4px; }
   .hoy-persona:not([aria-pressed="true"]) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hoy-persona[aria-pressed="true"] { padding-inline-end: var(--space-3); }
-  .hoy-agenda-lineas strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .hoy-agenda-lineas strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
   /* El botón va en la última línea, junto al atraso: se le reserva su alto. */
   .hoy .hoy-li-rapido > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 2 / -1; align-self: center; margin-block: 24px 12px; max-width: calc(100% - 11.5rem); }
   .hoy .hoy-li-rapido.hoy-li-marcable > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; }

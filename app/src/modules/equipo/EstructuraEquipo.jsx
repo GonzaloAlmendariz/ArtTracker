@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Avatar } from '../../components/ui.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -21,6 +21,14 @@ const TIPO = 'application/x-arttracker-estructura';
 export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
   const [aviso, setAviso] = useState(null);
   const [seleccionId, setSeleccionId] = useState(null);
+  // En el teléfono el panel queda debajo del árbol: al elegir a alguien se
+  // acerca. Al lado del árbol ya está a la vista y no se mueve nada.
+  const panel = useRef(null);
+  useEffect(() => {
+    if (!seleccionId) return;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+  }, [seleccionId]);
   const [sobre, setSobre] = useState(null);
   const arbol = useMemo(() => arbolEquipo(data), [data]);
   const grupos = data.gruposEquipo ?? [];
@@ -154,7 +162,7 @@ export default function EstructuraEquipo({ data, mutate, activos, onCerrar }) {
           </ul>
         </div>
       </section>
-      <aside className="estructura-panel" aria-label={seleccion ? `Ubicación de ${seleccion.nombre}` : 'Jefatura de cada grupo'}>
+      <aside ref={panel} className="estructura-panel" aria-label={seleccion ? `Ubicación de ${seleccion.nombre}` : 'Jefatura de cada grupo'}>
         <span className="micro-label">{seleccion ? 'Ubicación' : 'Grupos'}</span>
         <h3 className="estructura-panel-titulo">{seleccion ? seleccion.nombre : 'Jefatura de cada grupo'}</h3>
         {seleccion ? (

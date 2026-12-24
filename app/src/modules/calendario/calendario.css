@@ -178,7 +178,8 @@
 
 @container page-frame (max-width: 1100px) {
   .cal-workspace {
-    --cal-month-min: calc(var(--column-inspector-wide) + var(--column-context-wide) + var(--space-8));
+    /* Sin mínimo: en un iPad mini el domingo quedaba cortado. */
+    --cal-month-min: 0px;
     grid-template-columns: minmax(0, 1fr) var(--column-context-wide);
   }
 }
@@ -661,7 +662,7 @@
 .cal-inspector.is-empty .inspector-body, .cal-inspector.is-day .inspector-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .cal-inspector.is-empty .inspector-title, .cal-inspector.is-day .inspector-title { margin-top: 2px; font-size: var(--text-section); line-height: 1.2; letter-spacing: -.025em; }
 .cal-inspector.is-day .cal-day-sub { margin-top: calc(-1 * var(--space-2)); color: var(--text-faint); font-size: var(--text-micro); }
-.cal-inspector .inspector-actions { margin-top: auto; display: grid; justify-content: stretch; gap: var(--space-2); }
+.cal-inspector .inspector-actions { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-2); }
 /* Detalle de día: lista de compromisos que crece y hace scroll interno. */
 .cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; grid-auto-rows: max-content; border-top: 1px solid var(--border); } /* Sin caja propia dentro del panel (loop de estética 2, U22): filas bajo un filete. /* D10: en oscuro era un bloque blanco bajo texto blanco. Cada fila crece con su texto: con alto fijo de la lista, un nombre largo se derramaba sobre la siguiente (U21 del loop de ingreso). */
 .cal-day-item { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-relaxed); display: grid; grid-template-columns: var(--icon-compact) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
@@ -800,7 +801,7 @@
 /* En el detalle hay espacio para el nombre entero del proyecto: envuelve en vez
    de cortarse con «…» (el corte queda para filas densas). */
 .cal-detail-list .proyecto-identidad { align-items: flex-start; }
-.cal-detail-list .proyecto-identidad-texto strong { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.cal-detail-list .proyecto-identidad-texto :is(strong, small) { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .cal-people { gap: var(--space-1); }
 .cal-people-detalle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .cal-persona { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); font-weight: 500; }
@@ -888,11 +889,11 @@
 /* Cada columna con espacio para casilla, avatar y nombre y apellido: con
    --column-label sola, «Diana Rivas» se cortaba en «Diana …» en el iPad. */
 .cal-dialogo .cal-participants > div { max-height: none; grid-template-columns: repeat(auto-fill, minmax(calc(var(--column-label) + var(--space-9)), 1fr)); overflow: visible; }
-.cal-participants label { min-width: 0; height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-small); color: var(--text-soft); font-size: var(--text-caption); cursor: pointer; }
+.cal-participants label { min-width: 0; min-height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-2); border: 1px solid transparent; border-radius: var(--radius-small); color: var(--text-soft); font-size: var(--text-caption); cursor: pointer; }
 .cal-participants label:hover { background: var(--surface-paper); }
 .cal-participants label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
 .cal-participants input { accent-color: var(--primary); }
-.cal-participants label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-participants label > span:last-child { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 /* Piezas de dato en una línea (hora, tipo, proyecto), sin «·». */
 /* D24: cada pieza en bloque de línea: partida entre dos renglones, su caja
    abarcaba todo el ancho y se cruzaba con la siguiente (qa:choques en Agenda). */
@@ -1092,6 +1093,7 @@
 @media (min-width: 768px) and (max-width: 1099px) {
   .app-shell .cal-toolbar { flex-wrap: wrap; row-gap: var(--space-2); }
   .app-shell .cal-toolbar .view-bar-filters { flex: 1 1 auto; flex-wrap: nowrap; }
+  .app-shell .cal-toolbar .view-bar-filters > .view-filter { flex: 0 1 auto; }
   .app-shell .cal-toolbar .view-bar-spacer { display: none; }
   .app-shell .cal-toolbar .view-bar-end { flex: 1 1 100%; justify-content: space-between; }
 }
@@ -1239,8 +1241,8 @@
   position: absolute; z-index: 1; top: var(--space-1); left: var(--space-2);
   /* Deja sitio solo al número del día. */
   max-width: calc(100% - 2.25rem);
-  display: flex; align-items: center; height: var(--h-chip);
-  overflow: hidden; white-space: nowrap;
+  height: var(--h-chip); line-height: var(--h-chip);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
 }
 .cal-week-allday-cell.has-periodo, .cal-week-hour-col.has-periodo { background-color: var(--periodo-tinte); }
@@ -1249,7 +1251,7 @@
 /* Periodos y feriados de la semana: una banda sobre los días que cubren. */
 .cal-week-marca {
   grid-row: auto; min-width: 0; margin: 0 2px 2px; padding: 0 var(--space-2);
-  overflow: hidden; white-space: nowrap;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   border-radius: var(--radius-compact); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg);
   font-size: var(--text-micro); font-weight: 600; line-height: var(--h-badge);
 }
@@ -1268,6 +1270,7 @@
 .cal-periodo-tag-copy > span { min-width: 0; display: grid; }
 .cal-periodo-tag-copy strong { color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; overflow-wrap: anywhere; }
 .cal-periodo-tag-copy small { color: var(--text-faint); font-size: var(--text-micro); }
+.cal-periodo-control, .cal-periodo-form { grid-template-columns: minmax(0, 1fr); }
 .cal-periodo-form { display: grid; gap: var(--space-2); }
 .cal-periodo-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); }
 .cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
@@ -1315,8 +1318,8 @@
 /* Nota opcional del evento, la macro o la micro. */
 .cal-nota { display: grid; gap: var(--space-1); justify-items: start; }
 .cal-nota > p { margin: 0; font-size: inherit; line-height: inherit; }
-.cal-nota-editor { display: grid; gap: var(--space-2); }
-.cal-nota-editor textarea { width: 100%; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
+.cal-nota-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.cal-nota-editor textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
 .cal-nota-agregar {
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 0; border: 0; background: none;
@@ -1460,6 +1463,8 @@ html.cal-arrastrando, html.cal-arrastrando * { cursor: grabbing !important; user
 .cal-week-segment[data-days="1"][data-continues-after] .cal-event > span:not(.sr-only) { flex-basis: calc(100% - 3rem); }
 /* iPad: la macro queda en el detalle y la persona baja a su propia línea. */
 @container cal-semana (max-width: 900px) {
+  /* En iPad vertical dos días miden 200 px: con el nombre de la persona al lado, el de la actividad bajaba letra a letra. */
+  .cal-week-segment[data-days="2"] :is(.cal-event-quien-nombre, .cal-event-macro) { display: none; }
   .cal-week-segment[data-days="1"] .cal-event-macro { display: none; }
   .cal-week-segment[data-days="1"] .cal-event > span:not(.sr-only) { flex-basis: 100%; }
 }
