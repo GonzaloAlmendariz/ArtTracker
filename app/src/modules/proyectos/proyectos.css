@@ -954,6 +954,13 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 .acts-hueco-esfuerzo { flex: none; display: inline-flex; visibility: hidden; }
 /* En el teléfono la fila se parte en dos renglones: los huecos no hacen falta. */
 @media (max-width: 767px) { .acts-vincular-hueco, .acts-hueco-esfuerzo { display: none; } }
+/* Teléfono: las fechas de la fase van bajo su nombre, que al lado de ellas y
+   del botón quedaba en una columna de dos palabras. */
+@media (max-width: 767px) {
+  .acts-etapa-head { flex-wrap: wrap; row-gap: 0; }
+  .acts-etapa-head > .acts-etapa-title { flex: 1 1 8rem; }
+  .acts-etapa-head > .acts-etapa-rango { order: 1; flex: 1 0 100%; padding-inline-start: calc(var(--toque-minimo) - var(--space-4)); }
+}
 .acts-vincular-mini {
   flex: none;
   width: var(--size-control-compact); height: var(--size-control-compact);

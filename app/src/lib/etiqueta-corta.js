@@ -25,3 +25,11 @@ export function etiquetaCorta(texto) {
 // Hasta cuatro partes caben a lo ancho con su nombre; con más, la tira se
 // desliza de lado y cada parte mide lo que su nombre.
 export const MAXIMO_SEGMENTOS = 4;
+
+// Cuatro partes iguales dejan unas 12 letras a cada una: con «Datos de
+// indicadores» al lado de otras tres se leía «tos de indicador».
+const LETRAS_POR_CUARTO = 12;
+export function seDesliza(etiquetas) {
+  if (etiquetas.length !== MAXIMO_SEGMENTOS) return etiquetas.length > MAXIMO_SEGMENTOS;
+  return etiquetas.some((texto) => (etiquetaCorta(texto) ?? texto ?? '').length > LETRAS_POR_CUARTO);
+}

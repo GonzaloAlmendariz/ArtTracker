@@ -588,7 +588,7 @@
 }
 .gantt-deliverable-icon svg { width: var(--icon-compact); height: var(--icon-compact); }
 .gantt-row.is-entregado .gantt-deliverable-icon { border-color: color-mix(in srgb, var(--success) 34%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
-.gantt-deliverable-label { min-width: 0; flex: 1; display: grid; gap: 1px; }
+.gantt-deliverable-label { min-width: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .gantt-deliverable-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; text-wrap: pretty; }
 .gantt-deliverable-label small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
@@ -860,6 +860,7 @@
 
 .gantt-project-range {
   position: absolute;
+  z-index: 1; /* sobre la columna del feriado, que la partía en dos */
   top: 50%;
   left: calc(var(--col) * var(--day-w) + var(--active-rail-w));
   width: calc(var(--span) * var(--day-w) - var(--indicator-dot));
@@ -1829,6 +1830,8 @@
    (el margen de cada dato corría «6 entregables» hacia la derecha). */
 .gantt-label-proyecto small { display: flex; flex-wrap: wrap; column-gap: var(--space-2); }
 .gantt-label-proyecto small .gantt-dato + .gantt-dato { margin-left: 0; }
+/* Un código largo se partía sobre las barras: baja de renglón en su columna. */
+:is(.gantt-label-proyecto, .gantt-deliverable-label) small .gantt-dato { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* Nombres enteros en la columna de la izquierda (F17): cortados con «…» no se
    distinguían «Capacitación de encuestadores» de «Capacitación de …». Pasan a

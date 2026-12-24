@@ -470,7 +470,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
               <ViewRegion
                 key={responsableId}
                 className="cierre-persona"
-                title={<span className="cierre-persona-titulo"><Avatar resp={persona} />{persona.nombre}</span>}
+                title={<span className="cierre-persona-titulo"><Avatar resp={persona} /><span className="cierre-persona-nombre" title={persona.nombre}>{persona.nombre}</span></span>}
                 label={`Cierre de ${persona.nombre}`}
                 meta={(
                   <span className="cierre-persona-meta">

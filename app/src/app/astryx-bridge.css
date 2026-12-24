@@ -144,6 +144,10 @@
   [data-toast-id] [role="status"] > [data-astryx-media] > div > div:has(> button + button) {
     margin-left: auto;
   }
+  /* Un texto corto comparte la fila con su acción: tapa la mitad. */
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button + button) > div:first-child {
+    flex: 1 1 auto;
+  }
   /* Astryx los pone a 72 px del borde (el ancho del riel, que en el teléfono
      no está) y a 16 px del fondo: tapaban la barra de abajo. Van sobre ella,
      a lo ancho con el mismo margen que el contenido. */

@@ -11,6 +11,9 @@ export function corrimientoDeTira({ items, activa, anchoVisible, actual = 0 }) {
   if (total <= anchoVisible) return 0;
   if (item.inicio >= actual && derecha <= actual + anchoVisible) return actual;
   const maximo = total - anchoVisible;
+  // En la última, la tira llega a su final: a medias, el borde que se
+  // desvanece le borraba las letras.
+  if (derecha >= total) return maximo;
   const deseado = Math.max(0, derecha - anchoVisible + item.ancho / 2);
   // Comienzos de pestaña que dejan la activa entera a la vista y que la tira
   // puede alcanzar (al final no se corre más allá de su último borde).
