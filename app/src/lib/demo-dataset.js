@@ -316,6 +316,22 @@ function conRespuestasSemana(datos, hoy) {
   return { ...datos, respuestasSemana: respuestas };
 }
 
+// Con el reporte encendido, lo que se anotó hoy en una reunión.
+function conReunionDeHoy(datos, hoy) {
+  const proyectoId = datos.proyectos.find((p) => p.codigo === 'SAT-2026')?.id;
+  const campo = datos.macros.find((m) => m.proyectoId === proyectoId && m.nombre === 'Trabajo de campo');
+  const nota = {
+    id: 'b-demo-reunion-hoy', tipo: 'reunion', reunionId: 'reunion-demo-hoy', proyectoId, fecha: hoy, autorId: datos.ajustes?.miResponsableId ?? null,
+    texto: 'Bruno coordina el local del piloto. Carla prepara la lista de reemplazos. El trabajo de campo está en riesgo por falta de encuestadores.',
+    plan: [
+      { que: 'pendiente', nombre: 'Coordinar el local del piloto', de: 'Bruno' },
+      { que: 'pendiente', nombre: 'Preparar la lista de reemplazos', de: 'Carla' },
+      { que: 'riesgo', id: campo?.id, kind: 'macro', nombre: 'Trabajo de campo', frase: 'Falta de encuestadores' },
+    ],
+  };
+  return { ...datos, bitacora: [...datos.bitacora, nota] };
+}
+
 // `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
@@ -337,7 +353,7 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
   const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
   const conPeriodos = conPeriodosMarcados(conCompromiso, hoy);
-  const datos = conRespuestasSemana(conReporte ? conReporteDelEquipo(conPeriodos, hoy) : conPeriodos, hoy);
+  const datos = conRespuestasSemana(conReporte ? conReunionDeHoy(conReporteDelEquipo(conPeriodos, hoy), hoy) : conPeriodos, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;

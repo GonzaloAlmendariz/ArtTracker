@@ -403,6 +403,7 @@ function GestionAreaRoute() {
     reunion={sp.get('reunion')}
     fecha={sp.get('fecha')}
     titulo={sp.get('titulo')}
+    agendar={sp.get('agendar')}
     proyectos={sp.get('proyectos')}
     abrirProyecto={C.abrirProyecto}
     navegar={C.navegar}
@@ -530,6 +531,7 @@ function Shell({ tema, onCambiarTema }) {
       .catch(() => {});
   }, []);
   const navigate = useNavigate();
+  const irA = useIrA();
   const location = useLocation();
   const toast = useToast();
   // Otra persona guardó antes lo mismo: se dice qué quedó.
@@ -888,7 +890,6 @@ function Shell({ tema, onCambiarTema }) {
       />}
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
-      <VolverA />
       <main className="app-main" id="contenido" tabIndex={-1}>
         {!soloCronograma && <BarraSuperior
           proyectos={objetoProyectos}
@@ -903,6 +904,7 @@ function Shell({ tema, onCambiarTema }) {
           grupoActivoId={grupoActual?.id ?? null}
           iconosGrupo={ICONO_GRUPO}
         />}
+        <VolverA />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
@@ -992,6 +994,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             recientes={recientes}
+            proyectoAbierto={proyectoContextoId}
             iconos={ICONOS_PALETA}
             acciones={{
               irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
@@ -1007,6 +1010,8 @@ function Shell({ tema, onCambiarTema }) {
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
               navegar: navigate,
+              // Un resultado guarda de dónde se vino: "Volver a".
+              abrirResultado: (ruta) => irA(ruta),
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirAtajos: () => setAtajosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),

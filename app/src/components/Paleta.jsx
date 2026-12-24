@@ -1,8 +1,8 @@
 // Paleta de comandos (⌘K / Ctrl+K): saltar a módulos, proyectos y acciones.
 // Astryx bajo la identidad ArtTracker (D6); textos es-PE en input y pie propios.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
-import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
+import { ESTADO_PROYECTO_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
@@ -61,7 +61,7 @@ const paraElEquipo = (id) => {
   return !['mod', 'nota', 'opp'].includes(tipo);
 };
 
-export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [], iconos = {} }) {
+export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [], iconos = {}, proyectoAbierto = null }) {
   const enTelefono = useEnTelefono();
   // En el teléfono el buscador ocupa la parte visible sobre el teclado: así
   // la lista no queda detrás del teclado (dueño, 13 dic 2026).
@@ -85,6 +85,16 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     };
   }, [enTelefono, abierta]);
   const consulta = useRef('');
+  // "Reunión con Bruno el lunes a las 10", "Supervisión termina el 15": se carga
+  // con el buscador ya abierto, para que abrirlo no espere al lector de notas.
+  const delEquipo = esPublicoEquipo(data.ajustes);
+  const [frases, setFrases] = useState(null);
+  useEffect(() => {
+    if (!abierta || delEquipo) return undefined;
+    let vigente = true;
+    import('../lib/frases-del-buscador.js').then(({ crearFrases }) => { if (vigente) setFrases(() => crearFrases(data, { hoy: hoyISO(), primero: proyectoAbierto })); }, () => {});
+    return () => { vigente = false; };
+  }, [abierta, delEquipo, data, proyectoAbierto]);
   const source = useMemo(() => {
     const fijados = new Set(data.ajustes?.proyectosFijados ?? []);
     // Recientes (ola 3, dic 2026): los últimos proyectos abiertos encabezan la
@@ -227,21 +237,33 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       // Los módulos repiten sus secciones: solo salen al buscar.
       inicio: visibles.filter((item) => AL_ABRIR.has(item.auxiliaryData.group) && !item.id.startsWith('mod:')),
       alBuscar: (q) => { consulta.current = q; },
+      frases: frases && ((q) => frases(q).map((x) => ({
+        id: x.clase === 'reunion' ? `frase:reunion:${x.texto}` : `frase:${x.proyecto.id}:${x.texto}`,
+        label: `${x.titulo}, ${x.detalle}`,
+        auxiliaryData: {
+          tarjeta: { label: x.titulo, detalle: x.detalle, ...(x.clase === 'reunion' ? { Icon: IconSecReuniones, accion: true } : { marca: 'proyecto', proyecto: x.proyecto }) },
+          group: x.clase === 'reunion' ? 'Agendar reunión' : 'Escribir en una nota',
+        },
+      }))),
     });
-  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, iconos, enTelefono]);
+  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, iconos, enTelefono, frases]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
     const [tipo, valor, detalle] = id.split(':');
-    if (tipo === 'mod') acciones.irAModulo(valor);
+    // Lo escrito puede llevar dos puntos ("a las 10:30").
+    const frase = id.split(':').slice(2).join(':');
+    if (tipo === 'frase' && valor === 'reunion') acciones.abrirResultado(`/gestion-area/reuniones?agendar=${encodeURIComponent(frase)}`);
+    else if (tipo === 'frase') acciones.abrirResultado(`/gestion-area/bitacora?modo=escribir&proyecto=${encodeURIComponent(valor)}&frase=${encodeURIComponent(frase)}`);
+    else if (tipo === 'mod') acciones.irAModulo(valor);
     else if (tipo === 'nav') acciones.abrirSeccion(valor, detalle);
-    else if (tipo === 'proy') acciones.abrirProyecto(valor);
+    else if (tipo === 'proy') acciones.abrirResultado(`/proyectos/${encodeURIComponent(valor)}/ficha`);
     else if (tipo === 'opp') acciones.abrirPuerto('oportunidades', valor);
     // Una persona abre su ficha.
-    else if (tipo === 'per') acciones.navegar(rutaPersona(valor));
-    else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
-    else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
-    else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
+    else if (tipo === 'per') acciones.abrirResultado(rutaPersona(valor));
+    else if (tipo === 'macro' || tipo === 'micro') acciones.abrirResultado(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
+    else if (tipo === 'nota') acciones.abrirResultado(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
+    else if (tipo === 'ent') acciones.abrirResultado(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?reunion=nueva');
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');

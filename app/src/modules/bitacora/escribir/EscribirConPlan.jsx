@@ -103,9 +103,11 @@ function viajaASuProyecto(hoja, pestana, proyecto) {
 // `reporte`: { fecha, titulo, filas, conNota, guardadas, personas, enTexto,
 // alCorregir, alGuardar }, el día que se cuenta y lo que pasó en cada proyecto
 // (lib/reporte-del-dia.js).
+// `frase`: lo que llega escrito desde el buscador; entra al final de la hoja, en
+// `proyectoInicial`.
 // `edicion`: { nota, data, movidas, revisar, alTerminar }, una nota guardada que
 // se corrige (CorregirNota.jsx). `data` llega sin lo que esa nota cambió.
-export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null }) {
+export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null, frase: fraseInicial = null, alPonerFrase = null }) {
   const toast = useToast();
   const { sinEnvio } = useStoreOpcional() ?? {};
   const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
@@ -345,6 +347,17 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     const ultimo = actual.texto.trim() ? actual.partes.at(-1)?.pid ?? base : pid;
     agregarAlFinal(view, frase, { encabezado: ultimo === pid ? null : `${obra.base.c}:` });
   };
+  useEffect(() => {
+    if (!fraseInicial || !editor || editor.isDestroyed) return;
+    const { texto: escrito, partes } = lecturaDe(editor).nota;
+    const suyo = existe(proyectoInicial) ? proyectoInicial : base;
+    const ultimo = escrito.trim() ? partes.at(-1)?.pid ?? base : suyo;
+    if (!escrito.trim()) { puente.base = suyo; setBase(suyo); }
+    agregarAlFinal(editor.view, `${fraseInicial.charAt(0).toUpperCase()}${fraseInicial.slice(1).replace(/[.\s]+$/, '')}.`, { encabezado: ultimo === suyo ? null : `${taller.de(suyo).base.c}:` });
+    alPonerFrase?.();
+    enfocar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fraseInicial, editor]);
   const correrBarra = (fila, dia) => {
     const actividad = obra.base.t.find((t) => t.id === fila.id);
     // Correr la barra a mano contesta lo que se preguntaba de ella.

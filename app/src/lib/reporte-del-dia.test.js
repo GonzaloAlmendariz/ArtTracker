@@ -130,3 +130,22 @@ test('lo que el equipo pasó a otro día no se anuncia con la fecha anterior', (
   assert.ok(pasadas.length);
   assert.deepEqual(filas.flatMap((f) => f.viene.map((v) => v.id)).filter((id) => pasadas.includes(id)), []);
 });
+
+test('lo anotado en la reunión del día va en una línea y no se vuelve a crear', () => {
+  const pid = proyecto('SAT-2026').id;
+  const texto = 'Carla envía la base el 5 de enero. Bruno llama a la imprenta. El trabajo de campo está en riesgo.';
+  const doc = textoADocumento(texto);
+  const documento = leerDocumento(doc);
+  const r = pedidosDeNota({ data, taller, doc, documento, nota: leerNota(taller, texto, { base: pid }), hoy: deIso(HOY), reunion: { id: 'reu-1' } });
+  assert.equal(r.error, undefined);
+  const lote = aplicarLote(data, r.pedidos, { canal: 'interfaz' });
+  const datos = { ...lote.datos, bitacora: lote.datos.bitacora.map((n) => (data.bitacora.some((x) => x.id === n.id) ? n : { ...n, tipo: 'reunion' })).filter((n) => n.id !== 'b-demo-reunion-hoy') };
+  const linea = pasoEnElDia(datos, proyecto('SAT-2026'), HOY).filter((c) => c.que === 'reunion');
+  assert.deepEqual(linea.map((c) => [c.dato, c.items.length]), [['2 encargos, 1 problema', 3]]);
+  assert.deepEqual(linea[0].quienes.map((id) => data.responsables.find((x) => x.id === id).nombre).sort(), ['Bruno', 'Carla']);
+  assert.deepEqual(pasoEnElDia(datos, proyecto('DIG-2026'), HOY).filter((c) => c.que === 'reunion'), []);
+  const otra = (t) => leerNota(crearTaller(datos, { hoy: deIso(HOY) }), t, { base: pid }).lecturas.map((x) => x.op);
+  assert.deepEqual(otra('Carla envía la base el 5 de enero.').map((x) => x.o), ['cambia'], 'es el mismo encargo');
+  assert.deepEqual(otra('Bruno llama a la imprenta.'), [{ o: 'sobre', igual: true, anotado: 'Llamar a la imprenta' }]);
+  assert.equal(otra('Carla llama a la imprenta.')[0].o, 'pend');
+});

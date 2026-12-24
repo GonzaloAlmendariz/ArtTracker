@@ -28,7 +28,7 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { corrige, may, min, nor } from './palabras.js';
 import { aIso, deFecha, deIso, dia } from './dias.js';
 import { VB } from './verbos.js';
-import { preguntarSiYaSeDijo } from './ya-se-dijo.js';
+import { preguntarSiYaSeDijo, siYaEstaAnotado } from './ya-se-dijo.js';
 
 const VACIO = [];
 
@@ -270,7 +270,7 @@ function leer(taller, texto, { base, tecleando = null, anclas: dichas = VACIO, t
     const arma = (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length });
     const visible = texto.slice(0, g.i) + sinHoras;
     const delPlan = conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, revisiones, capsulas: deAqui, arma })
-      .map((x) => preguntarSiYaSeDijo(x, { plan, texto, anclas, taller })).map(conHora);
+      .map((x) => siYaEstaAnotado(preguntarSiYaSeDijo(x, { plan, texto, anclas, taller }), { plan })).map(conHora);
     const leidas = conLoDeOtro(conTodoElProyecto(delPlan, visible, { g, taller, plan, capsulas: deAqui, anclas, arma }), visible, { g, taller, anclas, arma });
     const deLaFrase = (x) => ({ ...x, pid: g.pid, clave: `${gi}_f${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?]$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
     const enFrases = { ini: g.i, fin: g.i + g.t.length, anclas };

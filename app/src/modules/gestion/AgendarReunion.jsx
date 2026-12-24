@@ -4,7 +4,7 @@
 // punto de agenda es una sección de la nota en vivo.
 //
 // Con `evento`, edita la reunión ya agendada (la agenda se ajusta hasta que se
-// registra).
+// registra). `propuesta`: los datos que ya se saben de una nueva.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
@@ -39,23 +39,23 @@ const valorDeVinculo = (vinculo, opciones) => {
     && opcion.entradaId === vinculo.entradaId && opcion.indice === vinculo.indice)?.value ?? null;
 };
 
-export default function AgendarReunion({ data, mutate, evento = null, onCerrar, restoreFocusRef = null }) {
+export default function AgendarReunion({ data, mutate, evento = null, propuesta = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const personas = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   const previa = evento?.reunionParticular ?? null;
-  const [titulo, setTitulo] = useState(evento?.titulo ?? '');
-  const [contraparte, setContraparte] = useState(previa?.contraparte ?? '');
-  const [fecha, setFecha] = useState(evento?.fecha ?? hoyISO());
-  const [horaInicio, setHoraInicio] = useState(evento?.horaInicio ?? '10:00');
-  const [horaFin, setHoraFin] = useState(evento?.horaFin ?? '11:00');
+  const [titulo, setTitulo] = useState((evento ?? propuesta)?.titulo ?? '');
+  const [contraparte, setContraparte] = useState((previa ?? propuesta)?.contraparte ?? '');
+  const [fecha, setFecha] = useState((evento ?? propuesta)?.fecha ?? hoyISO());
+  const [horaInicio, setHoraInicio] = useState((evento ?? propuesta)?.horaInicio ?? '10:00');
+  const [horaFin, setHoraFin] = useState((evento ?? propuesta)?.horaFin ?? '11:00');
   // De qué proyectos se habla; el primero es el del entregable o compromiso.
-  const [proyectoIds, setProyectoIds] = useState(() => (evento ? proyectosDeAgendada(evento) : proyectos.length === 1 ? [proyectos[0].id] : []));
+  const [proyectoIds, setProyectoIds] = useState(() => (evento ? proyectosDeAgendada(evento) : propuesta?.proyectoId ? [propuesta.proyectoId] : proyectos.length === 1 ? [proyectos[0].id] : []));
   const proyectoId = proyectoIds[0] ?? null;
   const opcionesVinculo = useMemo(() => vinculosDeProyecto(data, proyectoId), [data, proyectoId]);
   const [vinculoValor, setVinculoValor] = useState(() => valorDeVinculo(previa?.vinculo, vinculosDeProyecto(data, evento?.proyectoId)));
   const [enlace, setEnlace] = useState(evento?.enlace ?? '');
-  const [responsableIds, setResponsableIds] = useState(evento?.responsableIds ?? []);
+  const [responsableIds, setResponsableIds] = useState((evento ?? propuesta)?.responsableIds ?? []);
   const [puntos, setPuntos] = useState(() => (previa?.agenda?.length ? previa.agenda.map((punto) => ({ ...punto })) : [nuevoPunto()]));
   const refsPuntos = useRef(new Map());
   // Invitación por Google Calendar (y Meet): ver InvitacionGoogle.jsx.

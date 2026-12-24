@@ -5,7 +5,7 @@
 //
 // La reunión no es una entrada de bitácora: lo que queda en cada proyecto son
 // sus notas, y aquí se lee la sesión completa.
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -36,6 +36,8 @@ import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import { rutaRevisarReunion } from '../../lib/modos-bitacora.js';
 import ReunionParticular from './ReunionParticular.jsx';
 import EmpezarParticular from './EmpezarParticular.jsx';
+import { reunionDicha } from '../../lib/frases-del-buscador.js';
+import { crearTaller } from '../../lib/notas-plan/nota.js';
 import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, eventoDeSesion, idDeSesion, proyectosDeAgendada, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
 import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
@@ -172,8 +174,9 @@ function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopi
   );
 }
 
+// `agendar`: la reunión como se escribió en el buscador (?agendar=).
 // `reunion`: 'nueva' o la reunión que se retoma (?reunion=); abre el recorrido.
-export default function Reuniones({ navegar, reunion = null, proyectoId = null, fecha = null, titulo = null, proyectos = null, cambiarParametro }) {
+export default function Reuniones({ navegar, reunion = null, proyectoId = null, fecha = null, titulo = null, proyectos = null, agendar = null, cambiarParametro }) {
   const { data, mutate, guardarAhora, novedades } = useStore();
   const toast = useToast();
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
@@ -190,6 +193,15 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const [particular, setParticular] = useState(false);
   // Reuniones agendadas: `true` agenda una nueva; un evento la edita.
   const [agendando, setAgendando] = useState(null);
+  // Con lo que se escribió en el buscador, la reunión llega con sus datos.
+  const [dicha, setDicha] = useState(null);
+  useEffect(() => {
+    if (!agendar) return;
+    setDicha(reunionDicha(agendar, { data, taller: crearTaller(data, { hoy: deIso(hoyISO()) }) }));
+    setAgendando(true);
+    cambiarParametro?.('agendar', null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agendar]);
   const [pegando, setPegando] = useState(false);
   const proyectosEnRuta = useMemo(() => (proyectos ? proyectos.split(',').filter(Boolean) : []), [proyectos]);
   const hoy = hoyISO();
@@ -369,8 +381,9 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
           data={data}
           mutate={mutate}
           evento={agendando === true ? null : agendando}
+          propuesta={agendando === true ? dicha : null}
           restoreFocusRef={otrasRef}
-          onCerrar={() => setAgendando(null)}
+          onCerrar={() => { setAgendando(null); setDicha(null); }}
         />
       )}
       {particular === 'empezar' && (

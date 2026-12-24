@@ -5,7 +5,7 @@
 import { textoPlano } from './bitacora-format.js';
 import { diasHabilesPrevios } from './cierre-dia.js';
 import { addDays, diasLaborables, feriadosSet } from './domain.js';
-import { insumoDeReunion, vieneHasta } from './insumo-reunion.js';
+import { acuerdosDeSesion, insumoDeReunion, vieneHasta } from './insumo-reunion.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { diaLocal } from './notas-plan/detras.js';
 import { aIso, crearCalendario } from './notas-plan/dias.js';
@@ -13,6 +13,7 @@ import { esAparte } from './notas-plan/lector.js';
 import { nor } from './notas-plan/palabras.js';
 import { cambiosDelPlan, decisionesDeNota, planEntonces, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { AVANCE_LABEL } from './reporte-equipo.js';
+import { nombreCorto, responsablesActivos } from './team-management.js';
 import { proyectoParecido } from './transcripcion.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -79,12 +80,34 @@ function juntar(items) {
   return salida;
 }
 
+// Lo que se anotó ese día en una reunión y no se ve en el plan: los encargos, lo
+// que se espera y los problemas, en una línea que se abre.
+const DE_LA_REUNION = [
+  [['encargo', 'pendiente'], 'encargo', 'encargos'],
+  [['espera', 'en_espera'], 'en espera', 'en espera'],
+  [['riesgo'], 'problema', 'problemas'],
+];
+function reunionDelDia(data, proyectoId, fecha) {
+  const notas = lista(data.bitacora).filter((n) => n.tipo === 'reunion' && n.fecha === fecha);
+  const equipo = responsablesActivos(data);
+  // La nota guarda el nombre corto de quien quedó a cargo.
+  const conCara = (c) => (c.quienes || c.que !== 'pendiente' ? c : { ...c, quienes: equipo.filter((r) => String(c.de ?? '').split(', ').includes(nombreCorto(r, equipo))).map((r) => r.id) });
+  const acuerdos = notas.length ? acuerdosDeSesion({ notas }, proyectoId).map(conCara) : [];
+  const grupos = DE_LA_REUNION.map(([que, uno, varios]) => ({ uno, varios, items: acuerdos.filter((c) => que.includes(c.que)) })).filter((g) => g.items.length);
+  if (!grupos.length) return [];
+  const items = grupos.flatMap((g) => g.items);
+  return [{
+    que: 'reunion', nombre: 'Reunión', items, quienes: [...new Set(items.flatMap((c) => c.quienes ?? []))],
+    dato: grupos.map((g) => `${g.items.length} ${g.items.length === 1 ? g.uno : g.varios}`).join(', '),
+  }];
+}
+
 // Primero lo que cambia algo: lo que espera, lo que pasó a otro día, lo
 // terminado, lo devuelto y lo recibido. Lo que sigue en avance va después.
-const ORDEN = ['trabada', 'reprogramada', 'terminada', 'devuelto', 'recibido', 'decision', 'avance', 'extra', 'nada'];
+const ORDEN = ['trabada', 'reprogramada', 'terminada', 'devuelto', 'recibido', 'decision', 'reunion', 'avance', 'extra', 'nada'];
 function claseDe(c) {
   if (c.que === 'fecha') return 'reprogramada';
-  if (c.que === 'decision') return 'decision';
+  if (c.que === 'decision' || c.que === 'reunion') return c.que;
   if (c.que === 'reportado') return c.avance;
   if (c.que === 'entregado' && !c.hecho) return /^Versión/.test(c.dato ?? '') ? 'recibido' : 'devuelto';
   return c.que === 'llego' ? 'recibido' : 'terminada';
@@ -101,13 +124,13 @@ export function pasoEnElDia(data, proyecto, fecha) {
   const llegaron = lista(proyecto.insumos).filter((i) => i.estado === 'recibido' && delDia(i.llegoEn, fecha)).map((i) => ({ que: 'llego', nombre: i.nombre }));
   const decisiones = lista(data.bitacora).filter((n) => n.proyectoId === proyecto.id && n.fecha === fecha && n.tipo !== 'reporte')
     .flatMap(decisionesDeNota).map((texto) => ({ que: 'decision', texto }));
-  return sinMotivoRepetido(juntar([
+  return [...sinMotivoRepetido(juntar([
     ...entregablesDelDia(proyecto, fecha),
     ...delPlan.filter((c) => c.que === 'hecha'), ...llegaron,
     ...delPlan.filter((c) => c.que === 'fecha'),
     ...reportadoDelDia(data, fecha, proyecto.id),
     ...decisiones,
-  ])).sort((a, b) => lugarDe(a) - lugarDe(b));
+  ])), ...reunionDelDia(data, proyecto.id, fecha)].sort((a, b) => lugarDe(a) - lugarDe(b));
 }
 
 // Las notas del reporte de un día, en el orden en que van los proyectos.

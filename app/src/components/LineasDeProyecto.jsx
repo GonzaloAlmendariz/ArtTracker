@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
-import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconResponder, IconSecCalendario, IconSecEntregables, IconSecEtapa, IconSeleccionar } from '../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconResponder, IconSecCalendario, IconSecEntregables, IconSecEtapa, IconSecReuniones, IconSeleccionar } from '../lib/icons.js';
 import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../modules/bitacora/escribir/rotulos.jsx';
 import Plegable from './Plegable.jsx';
 import { Avatar, IconButton } from './ui.jsx';
@@ -31,6 +31,7 @@ function rotulo(c) {
     };
     // Lo que avisó cada persona de sus tareas.
     case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato, detalle: c.a ? [`Pasa al ${dia(c.a)}`] : null };
+    case 'reunion': return { Icono: IconSecReuniones, que: c.nombre };
     case 'juntas': return { Icono: IconSecCalendario, que: c.nombre };
     case 'etapa': return { Icono: IconSecEtapa, que: 'Etapa', dato: <b>{c.texto}</b> };
     case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
@@ -48,15 +49,16 @@ const Caras = ({ quienes, porId }) => {
   return suyas.length > 0 && <span className="lin-quienes">{suyas.map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>;
 };
 
-// Varias que se movieron los mismos días (`juntarRepetidos`): al tocarla salen
-// una por una.
+// Varias en una línea: las que se movieron los mismos días (`juntarRepetidos`) o
+// lo anotado en la reunión de ese día. Al tocarla salen una por una.
 export function LineaJunta({ c, porId }) {
   const [abierta, setAbierta] = useState(false);
+  const { Icono } = rotulo(c);
   return (
-    <li className="lin-junta">
-      <button type="button" className="lin" data-que="fecha" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
-        <IconSecCalendario aria-hidden="true" />
-        <span className="lin-que">{c.nombre} <em data-cambio={c.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(c.corrida)}</em></span>
+    <li className="lin-junta" data-de={c.quienes?.join(' ') || undefined}>
+      <button type="button" className="lin" data-que={c.corrida ? 'fecha' : c.que} aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+        <Icono aria-hidden="true" />
+        <span className="lin-que">{c.nombre} {c.corrida ? <em data-cambio={c.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(c.corrida)}</em> : <span className="lin-dato tnum">{c.dato}</span>}</span>
         <IconDesplegar className="lin-flecha" aria-hidden="true" />
       </button>
       <Plegable abierto={abierta}><ul>{c.items.map((x, i) => <LineaDeCambio key={i} c={x} porId={porId} />)}</ul></Plegable>
@@ -79,7 +81,7 @@ export function LineaDeCambio({ c, porId, accion = null }) {
   }, [conTab]);
   const r = rotulo(c);
   if (!r) return null;
-  if (c.que === 'juntas') return <LineaJunta c={c} porId={porId} />;
+  if (c.que === 'juntas' || c.que === 'reunion') return <LineaJunta c={c} porId={porId} />;
   const { Icono } = r;
   const detalle = [...(r.detalle ?? []), c.motivo].filter(Boolean);
   return (
