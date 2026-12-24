@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechasProbables, riesgosDeCascada } from './cascada.js';
+import { avisosDelCronograma, fechasProbables, fechasQueNoLlegan, riesgosDeCascada, vinculosQueChocan } from './cascada.js';
+import { addDays, migrarDatos, rangoMicro } from './domain.js';
+import { loMovido } from './notas-plan/cambio-del-cronograma.js';
+import { aplicar } from './operaciones/index.js';
 import { moverCadenaAContinuacion } from './mutators.js';
 import { calcularAtenciones } from './attention.js';
 
@@ -62,4 +65,69 @@ test('"Mover a continuación" corre lo interno y no toca lo oficial', () => {
   const impresion = movido.macros.find((m) => m.id === 'm-impresion');
   assert.deepEqual([impresion.inicio, impresion.fin], ['2026-10-06', '2026-10-07']);
   assert.equal(movido.macros.find((m) => m.id === 'm-capacitacion').inicio, '2026-10-07');
+});
+
+test('la fecha probable dice a quién se espera y qué lo causa', () => {
+  const no = fechasQueNoLlegan(base(), 'p-sa', '2026-10-02');
+  assert.deepEqual([...no.keys()].sort(), ['macro:m-capacitacion', 'macro:m-impresion', 'micro:mi-aprobacion']);
+  const impresion = no.get('macro:m-impresion');
+  assert.equal(impresion.fin, '2026-10-07');
+  assert.equal(impresion.antes.nombre, 'Aprobación del equipo investigador');
+  assert.equal(impresion.antes.fin, '2026-10-05');
+  assert.equal(no.get('micro:mi-aprobacion').motivo, 'espera');
+  assert.deepEqual([no.get('micro:mi-aprobacion').paso, impresion.paso, no.get('macro:m-capacitacion').paso], [0, 1, 2]);
+  assert.equal(fechasQueNoLlegan(base(null), 'p-sa', '2026-10-02').size, 0);
+});
+
+test('"Dejar la fecha" oculta el aviso hasta que cambie la causa, sin tocar el plan', () => {
+  const antes = migrarDatos(base());
+  const pedido = (dejar) => ({ op: 'actividad.dejar_aviso', args: { tipo: 'macro', id: 'm-impresion', aviso: 'fecha', ...(dejar === undefined ? {} : { dejar }) } });
+  const ctx = { canal: 'interfaz', hoy: '2026-10-02', ahora: '2026-10-02T15:00:00.000Z' };
+  const r = aplicar(antes, pedido(), ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  const datos = migrarDatos(JSON.parse(JSON.stringify(r.datos)));
+  const ver = (d, hoy = '2026-10-02') => [...avisosDelCronograma(d, 'p-sa', 'fecha', hoy).keys()].sort();
+  assert.deepEqual(ver(datos), ['macro:m-capacitacion', 'micro:mi-aprobacion']);
+  assert.deepEqual(ver(datos, '2026-10-05'), ['macro:m-capacitacion', 'micro:mi-aprobacion'], 'pasa un día y sigue dejada');
+  assert.equal(datos.macros.find((m) => m.id === 'm-impresion').fin, '2026-10-06');
+  const otra = { ...datos, micros: datos.micros.map((m) => ({ ...m, espera: null, fecha: '2026-09-30' })) };
+  assert.ok(ver(otra, '2026-10-06').includes('macro:m-impresion'), 'otra causa, otro aviso');
+  assert.ok(ver(aplicar(datos, pedido(false), ctx).datos).includes('macro:m-impresion'));
+});
+
+test('un vínculo choca si empieza antes de que termine lo que espera, y "Está bien así" lo saca', () => {
+  const data = migrarDatos(base(null));
+  data.macros = data.macros.map((m) => (m.id === 'm-impresion' ? { ...m, predecesoraClave: 'macro:m-edicion' } : m));
+  const [choca] = vinculosQueChocan(data, 'p-sa').values();
+  assert.equal(choca.clave, 'macro:m-impresion');
+  assert.equal(choca.antes.fin, '2026-10-05');
+  assert.deepEqual(choca.puede, { inicio: '2026-10-06', fin: '2026-10-07' });
+  const r = aplicar(data, { op: 'actividad.dejar_aviso', args: { tipo: 'macro', id: 'm-impresion', aviso: 'vinculo' } }, { canal: 'interfaz', hoy: '2026-10-02', ahora: '2026-10-02T15:00:00.000Z' });
+  assert.equal(avisosDelCronograma(r.datos, 'p-sa', 'vinculo').size, 0);
+  const hecha = { ...data, macros: data.macros.map((m) => (m.id === 'm-edicion' ? { ...m, estado: 'hecha' } : m)) };
+  assert.equal(vinculosQueChocan(hecha, 'p-sa').size, 0);
+});
+
+test('dos actividades que el plan tenía a la vez se corren los mismos días, no una detrás de la otra', () => {
+  const data = migrarDatos(base(null));
+  data.macros = data.macros.map((m) => (m.id === 'm-impresion' ? { ...m, predecesoraClave: 'macro:m-edicion' } : m));
+  const de = (hoy) => fechasProbables(data, 'p-sa', hoy).get('macro:m-impresion').inicio;
+  const plan = data.macros.find((m) => m.id === 'm-impresion').inicio;
+  assert.equal(de('2026-10-02'), plan, 'sin atraso no se mueve');
+  // La edición terminaba el lunes 5 y sigue abierta el martes 6: un día hábil.
+  assert.equal(de('2026-10-06'), addDays(plan, 1));
+});
+
+test('mover una micro a su fecha probable la deja terminando ese día, con un feriado de por medio', () => {
+  const data = migrarDatos(base(null));
+  data.micros = data.micros.map((m) => ({ ...m, fecha: '2026-10-07', dias: 3 }));
+  const x = fechasQueNoLlegan(data, 'p-sa', '2026-10-12').get('micro:mi-aprobacion');
+  assert.equal(x.fin, '2026-10-12');
+  const { ahora } = loMovido(data, { kind: 'micro', id: 'mi-aprobacion', ahora: x.mover }, { esHabil: () => true });
+  assert.equal(rangoMicro(ahora).fin, x.fin);
+});
+
+test('cambiar el plazo de la respuesta vuelve a mostrar una fecha que se dejó', () => {
+  const firma = (hasta) => fechasQueNoLlegan(base({ de: 'Equipo', que: 'Aprobación', desde: '2026-10-02', hasta }), 'p-sa', '2026-10-02').get('macro:m-impresion').firma;
+  assert.notEqual(firma('2026-10-05'), firma('2026-10-12'));
 });

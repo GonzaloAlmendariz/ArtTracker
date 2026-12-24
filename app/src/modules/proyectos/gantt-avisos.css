@@ -1,0 +1,77 @@
+/* Fecha probable y vínculos por revisar (GanttAvisos.jsx). */
+.gantt-probable {
+  position: absolute; left: 100%; top: 0; bottom: 0;
+  display: flex; align-items: center; gap: var(--space-1);
+  pointer-events: none;
+}
+.gantt-probable > i {
+  flex: none; box-sizing: border-box;
+  width: calc(var(--largo) * var(--day-w)); height: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--warn-fg) 78%, transparent);
+  transform-origin: left center;
+  animation: gantt-probable-crece var(--dur-panel) var(--ease-out) calc(var(--paso) * var(--dur-stagger)) backwards;
+}
+/* El botón alto es para el dedo; lo que se ve es la fecha. */
+.gantt-probable > button {
+  flex: none; display: flex; align-items: center; pointer-events: auto;
+  /* Si el tramo sigue fuera de la vista, la fecha espera en el borde. */
+  position: sticky; right: var(--space-2);
+  padding: 0; border: 0; background: none; box-shadow: none; font: inherit; cursor: pointer;
+  animation: gantt-probable-llega var(--dur-base) var(--ease-out) calc(var(--paso) * var(--dur-stagger) + var(--dur-base)) backwards;
+}
+.gantt-probable > button > span {
+  padding: 1px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--warn-bg); color: var(--warn-fg);
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+/* Junto al borde del cronograma, la fecha va sobre el tramo. */
+.gantt-probable.es-corto > button { transform: translateX(calc(-100% - var(--space-2))); }
+@media (max-width: 767px) { .gantt-probable > button em { display: none; } }
+.gantt-probable > button em { margin-inline-end: var(--space-1); font-style: normal; font-weight: 500; }
+.gantt-probable .gantt-persona { margin-inline-start: var(--space-1); }
+.gantt-probable[data-se-va] > i { transform: scaleX(0); transition: transform var(--dur-panel) var(--ease-out); }
+.gantt-probable[data-se-va] > :not(i) { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+@keyframes gantt-probable-crece { from { transform: scaleX(0); } }
+@keyframes gantt-probable-llega { from { opacity: 0; } }
+@media (hover: hover) { .gantt-probable > button:hover > span { background: color-mix(in srgb, var(--warn) 24%, var(--warn-bg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .gantt-probable > i, .gantt-probable > button { animation: none; }
+}
+
+.gantt-aviso { display: grid; gap: var(--space-2); margin: var(--space-3) var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--text); font-size: var(--text-note); }
+.gantt-aviso > header { display: flex; align-items: center; gap: var(--space-2); color: var(--warn-fg); font-weight: 600; }
+.gantt-aviso > header > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); }
+.gantt-aviso > header > strong { margin-inline-start: auto; font-size: var(--text-body); }
+.gantt-aviso > p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.gantt-aviso > dl { display: grid; gap: var(--space-1); margin: 0; }
+.gantt-aviso > dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.gantt-aviso > dl dt { min-width: 0; overflow-wrap: anywhere; }
+.gantt-aviso > dl dd { flex: none; margin: 0; font-weight: 600; }
+.gantt-aviso > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gantt-aviso .btn-ghost { background: var(--surface); }
+@media (hover: hover) { .gantt-aviso .btn-ghost:hover { background: var(--surface-mist); } }
+.gantt-aviso-siguiente { display: flex; justify-content: space-between; gap: var(--space-3); width: 100%; }
+
+.gantt-legend i.fecha-probable { width: var(--space-5); height: 0; border-radius: 0; border-top: 2px dashed var(--warn-fg); }
+
+/* La cadena de la actividad abierta queda con su color; lo demás se atenúa.
+   Se atenúa el contenido y no la columna fija: en Safari no se pintaba. */
+:where(.gantt-row :is(.gantt-label, .gantt-track) > *) { transition: opacity var(--dur-base) var(--ease-std); }
+.gantt.con-cadena .gantt-row:not(.en-cadena, .is-etapa, .is-proyecto) .gantt-track > * { opacity: .34; }
+.gantt.con-cadena .gantt-row:not(.en-cadena, .is-etapa, .is-proyecto) .gantt-label > * { opacity: .55; }
+/* La línea de una flecha se veía entre fila y fila, por debajo de los nombres. */
+.gantt.con-cadena .gantt-label { box-shadow: 0 1px 0 var(--border); }
+.gantt.con-cadena .gantt-dependencies > path:not(.en-cadena, .gantt-dependencia-toque) { opacity: .2; }
+.gantt.con-cadena .gantt-dependencies > path.en-cadena { stroke: var(--primary); stroke-width: 1.5; opacity: 1; }
+
+/* Mientras se arrastra, la barra se detiene en los días que se trabajan y lo
+   que depende de ella la acompaña, punteado, hasta donde quedaría. */
+.gantt.es-moviendo .gantt-pieza { transition: left var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-std); }
+.gantt.es-moviendo .gantt-pieza.is-en-drag { transition-duration: var(--dur-fast); }
+.gantt-pieza.es-posible .gantt-barra { outline: 1.5px dashed var(--p-color, var(--primary)); outline-offset: 1px; opacity: .72; }
+.gantt-fecha-nueva { margin-inline-end: var(--space-2); color: var(--text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .gantt.es-moviendo .gantt-pieza { transition: none; }
+  :where(.gantt-row :is(.gantt-label, .gantt-track) > *) { transition: none; }
+}

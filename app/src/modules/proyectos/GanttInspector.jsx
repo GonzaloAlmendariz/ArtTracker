@@ -20,7 +20,7 @@ export default function GanttInspector({
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
-  onAjustarFechas = null, ajustandoFechas = false,
+  onAjustarFechas = null, ajustandoFechas = false, avisos = null,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
@@ -78,6 +78,7 @@ export default function GanttInspector({
       </>}
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
+      {avisos}
 
       {/* Con edición, el estado vive en su fila «Estado» con la acción al
           lado; la pastilla suelta de arriba solo queda en solo lectura. */}
