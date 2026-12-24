@@ -429,6 +429,11 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     void marcarLeido(ahora);
   };
   useLayoutEffect(revisarVistos, [porVer.join(), ultimaClave, mirando, volvio]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Si ese aviso no llegó al servidor, se repite con la siguiente consulta.
+  useEffect(() => {
+    const sinConfirmar = (suyo?.porVer ?? []).filter((id) => vistos.current.has(id));
+    if (sinConfirmar.length) void marcarLeido(sinConfirmar);
+  }, [suyo, mirando]); // eslint-disable-line react-hooks/exhaustive-deps
   // Al desplazarse, solo cuenta lo que quedó a la vista al detenerse.
   const quieto = useRef(null);
   const revisar = useRef(revisarVistos);

@@ -140,8 +140,8 @@ export function useConversacion(canal, { visible = true } = {}) {
   // `vistos`: los mensajes para uno que estuvieron a la vista.
   const marcarLeido = async (vistos = []) => {
     if (!chat || !mirando || !ultimo) return;
-    await chat.leido(canal, { hasta: ultimo.en, vistos });
-    void ctx?.cargarEstado();
+    const r = await chat.leido(canal, { hasta: ultimo.en, vistos });
+    if (r.ok) void ctx?.cargarEstado();
   };
   useEffect(() => { void marcarLeido(); }, [chat, canal, mirando, ultimo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

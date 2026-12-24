@@ -109,3 +109,20 @@ test('la subsanación y la revisión siguiente del plan se mueven con la correcc
   // El 8 de octubre es feriado.
   assert.equal(de('revisa').fecha, '2026-10-09');
 });
+
+test('más plazo hasta el día del envío deja la revisión ese mismo día, no después', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-cliente' };
+  const d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-05', fecha: '2026-10-01T18:00:00.000Z' })(ronda(base(), 'e-cliente', 1));
+  const micro = (id, fecha, extra) => ({ id, proyectoId: 'p1', macroId: 'm3', nombre: id, dias: 1, estado: 'pendiente', fecha, ...extra });
+  const con = {
+    ...d,
+    proyectos: d.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => (e.id === 'e-cliente' ? { ...e, macroId: null, microId: 'envio' } : e)) })),
+    micros: [...d.micros,
+      micro('corrige', '2026-10-05', { vuelta: { entregableId: 'e-cliente', ronda: 1, tipo: 'subsanacion' } }),
+      micro('revisa', '2026-10-06', { predecesoraClave: 'micro:corrige', vuelta: { entregableId: 'e-cliente', ronda: 2, tipo: 'revision' } }),
+      micro('envio', '2026-10-09', { predecesoraClave: 'micro:revisa' })],
+  };
+  const r = moverCorreccion({ ...ids, fecha: '2026-10-09' })(con);
+  const de = (id) => r.micros.find((mi) => mi.id === id);
+  assert.deepEqual(['corrige', 'revisa', 'envio'].map((id) => rangoMicro(de(id)).fin), ['2026-10-09', '2026-10-09', '2026-10-09']);
+});
