@@ -129,7 +129,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             ariaLabel={sinProyectos ? 'Sin proyectos activos' : `Salud de los proyectos: ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
           />
           <div className="salud-cartera-distribucion" aria-label="Distribución de salud por proyecto">
-            {ESTADOS.map((estado) => (
+            {ESTADOS.filter((estado) => cartera.conteo[estado.id] > 0).map((estado) => (
               <span key={estado.id} data-estado={estado.id}>
                 <i aria-hidden="true" />
                 <small>{estado.label}</small>

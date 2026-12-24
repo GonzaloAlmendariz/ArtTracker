@@ -19,8 +19,8 @@
 /* El anillo es AnilloAvance (graficos.jsx), tamaño «marca»: cifra arriba y
    escala debajo; en una línea, «68/100» montaba sobre el trazo. */
 .salud-cartera-score { flex: none; }
-.salud-cartera-distribucion { display: grid; grid-template-columns: repeat(2, minmax(calc(var(--grid-module) + var(--space-1) + 2px), 1fr)); gap: var(--space-1) var(--space-3); }
-.salud-cartera-distribucion > span { display: grid; grid-template-columns: calc(var(--space-2) - 1px) 1fr auto; align-items: center; gap: var(--space-1); }
+.salud-cartera-distribucion { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.salud-cartera-distribucion > span { display: grid; grid-template-columns: calc(var(--space-2) - 1px) auto auto; align-items: center; gap: var(--space-1); }
 .salud-cartera-distribucion i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--primary); }
 .salud-cartera-distribucion span[data-estado="vigilado"] i { background: var(--warn); }
 .salud-cartera-distribucion span[data-estado="comprometido"] i,
