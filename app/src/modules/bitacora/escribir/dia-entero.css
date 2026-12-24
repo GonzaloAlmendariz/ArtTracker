@@ -84,6 +84,9 @@
 /* ── El día del reporte ───────────────────────────────────────────────────── */
 .dia-fecha { display: flex; align-items: center; gap: var(--space-1); }
 .dia-fecha > strong { min-width: calc(var(--space-9) * 2 + var(--space-4)); font-size: var(--text-body); font-weight: 600; text-align: center; white-space: nowrap; }
+.dia-sin-guardar { display: inline-flex; gap: var(--space-1); }
+.dia-sin-guardar > button { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; background: var(--warn-bg); color: var(--warn-fg); }
+.dia-sin-guardar svg { width: var(--icon-compact); height: var(--icon-compact); }
 /* En el panel aparte la hoja es la página. */
 .dia-flotante.page-frame { gap: var(--space-3); padding: var(--space-3) var(--space-3) 0; }
 .dia-flotante .dia-fecha { justify-content: center; }
@@ -91,5 +94,6 @@
 @media (max-width: 767px) {
   .es-reporte .np-hoja { scroll-margin-top: calc(var(--space-9) * 2); }
   .page-header:has(.dia-fecha) .page-header-end, .page-header:has(.dia-fecha) .dia-fecha { width: 100%; }
-  .dia-fecha { justify-content: space-between; }
+  .dia-fecha { flex-wrap: wrap; justify-content: space-between; }
+  .dia-sin-guardar { flex-basis: 100%; justify-content: center; }
 }

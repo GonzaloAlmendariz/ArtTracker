@@ -5,7 +5,7 @@
 //                                  abrir un directo
 //   GET  /api/chat/mensajes        ?canal=…&antes=… mensajes de un canal
 //   POST /api/chat/mensajes        { canal, texto, respondeA?, urgente?, marca? } escribe
-//   POST /api/chat/leido           { canal } marca leído hasta ahora
+//   POST /api/chat/leido           { canal, hasta?, vistos? } marca leído hasta ese mensaje
 //   POST /api/chat/borrar          { id } borra un mensaje propio
 //   GET  /api/chat/vivo            WebSocket: llegan los mensajes al instante
 //   POST /api/chat/tarea           { canal, texto } «/tarea …»: deja el
@@ -136,6 +136,8 @@ const nombreDeCanal = (datos, quien, canal) => {
   return otros.map((id) => nombres.get(id) ?? 'Alguien').join(', ');
 };
 
+const proyectosACargo = (datos, quien) => proyectosDelChat(datos).filter((p) => aCargoDe(p).includes(quien.personaId)).map((p) => p.id);
+
 async function canalesDe(datos, quien, chat) {
   const { canales: directos } = await chat.pedir({ op: 'directos', persona: quien.personaId });
   const ids = [
@@ -145,7 +147,7 @@ async function canalesDe(datos, quien, chat) {
   ];
   const { canales: resumen } = await chat.pedir({
     op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia: hoyISO(),
-    aCargo: proyectosDelChat(datos).filter((p) => aCargoDe(p).includes(quien.personaId)).map((p) => p.id),
+    aCargo: proyectosACargo(datos, quien),
   });
   return ids.map((id) => ({
     id,
@@ -154,6 +156,8 @@ async function canalesDe(datos, quien, chat) {
     ...(esCanalProyecto(id) ? { proyectoId: id.slice(2) } : {}),
     ...(miembrosDeDirecto(id) ? { miembros: miembrosDeDirecto(id) } : {}),
     noLeidos: resumen[id]?.noLeidos ?? 0,
+    ...(resumen[id]?.leidoHasta ? { leidoHasta: resumen[id].leidoHasta } : {}),
+    ...(resumen[id]?.porVer ? { porVer: resumen[id].porVer } : {}),
     ...(resumen[id]?.urgentes ? { urgentes: resumen[id].urgentes } : {}),
     ...(resumen[id]?.paraMi ? { paraMi: resumen[id].paraMi, mio: resumen[id].mio } : {}),
     ...(resumen[id]?.ultimo ? { ultimo: resumen[id].ultimo } : {}),
@@ -494,7 +498,11 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
   if (ruta === '/api/chat/leido') {
     const canal = String(cuerpo.canal ?? '');
     if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal.');
-    await chat.pedir({ op: 'leido', lector: quien.clave, canal });
+    const r = await chat.pedir({
+      op: 'leido', lector: quien.clave, canal, personaId: quien.personaId, aCargo: proyectosACargo(datos, quien),
+      hasta: typeof cuerpo.hasta === 'string' ? cuerpo.hasta : null, vistos: Array.isArray(cuerpo.vistos) ? cuerpo.vistos : null,
+    });
+    if (r.error) return falla(400, 'invalida', 'No se pudo marcar como leído.');
     return json({ ok: true });
   }
   if (ruta === '/api/chat/borrar') {

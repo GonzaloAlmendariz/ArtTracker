@@ -9,6 +9,7 @@ import { crearCola } from '../../lib/chat-cola.js';
 import { totalParaMi } from '../../lib/chat-para-mi.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
+import { useVentanaVisible } from '../../lib/use-ventana-visible.js';
 import { alternarReaccion } from '../../lib/chat-reacciones.js';
 
 const CADA_MS = 5000;
@@ -91,7 +92,9 @@ export function ChatProvider({ children }) {
 export const useChat = () => useContext(ChatContexto);
 
 // Una conversación: sus mensajes, enviar, borrar y traer los anteriores.
-// `visible` dice si la persona la está mirando (solo entonces se da por leída).
+// `visible` dice si la conversación está abierta. Se da por leída solo con la
+// ventana a la vista (`mirando`) y después de traer lo que llegó mientras no lo estaba.
+const POR_VUELTA = 200;
 export function useConversacion(canal, { visible = true } = {}) {
   const ctx = useChat();
   const chat = ctx?.chat;
@@ -100,9 +103,12 @@ export function useConversacion(canal, { visible = true } = {}) {
   const [aviso, setAviso] = useState(null);
   const [avisoBien, setAvisoBien] = useState(false);
 
+  // La primera vez trae todo lo que no se leyó, para mostrar dónde empieza.
+  const sinLeer = useRef(0);
+  sinLeer.current = ctx?.estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0;
   const cargar = useCallback(async () => {
     if (!chat || !canal) return;
-    const r = await chat.mensajes(canal);
+    const r = await chat.mensajes(canal, sinLeer.current > 40 ? { limite: Math.min(sinLeer.current + 10, POR_VUELTA) } : {});
     if (!r.ok) return;
     ctx?.cola.yaLlegaron(r.mensajes);
     setMensajes((previo) => ({
@@ -120,11 +126,24 @@ export function useConversacion(canal, { visible = true } = {}) {
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [evento.mensaje]) } : previo));
   }), [ctx?.escuchar, canal, cargar]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ultimoId = mensajes.canal === canal ? mensajes.lista.at(-1)?.id ?? null : null;
+  const ventana = useVentanaVisible();
+  const [alDia, setAlDia] = useState(true);
   useEffect(() => {
-    if (!chat || !canal || !visible || mensajes.canal !== canal) return;
-    void chat.leido(canal).then(() => ctx?.cargarEstado());
-  }, [chat, canal, visible, ultimoId, mensajes.canal]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!ventana) { setAlDia(false); return undefined; }
+    if (alDia) return undefined;
+    let vigente = true;
+    void cargar().finally(() => { if (vigente) setAlDia(true); });
+    return () => { vigente = false; };
+  }, [ventana, cargar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ultimo = mensajes.canal === canal ? mensajes.lista.at(-1) ?? null : null;
+  const mirando = Boolean(visible && ventana && alDia && mensajes.canal === canal);
+  // `vistos`: los mensajes para uno que estuvieron a la vista.
+  const marcarLeido = async (vistos = []) => {
+    if (!chat || !mirando || !ultimo) return;
+    const r = await chat.leido(canal, { hasta: ultimo.en, vistos });
+    if (r.ok) void ctx?.cargarEstado();
+  };
+  useEffect(() => { void marcarLeido(); }, [chat, canal, mirando, ultimo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Un mensaje común aparece al instante y pasa a la cola, que lo envía; si no
   // sale, se queda en su lugar con «No enviado». Las «/tarea» y los
@@ -220,6 +239,23 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (r.ok) setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(r.mensajes, previo.lista), hayMas: r.hayMas }));
   };
 
+  // Trae lo anterior hasta dar con un mensaje (el de una cita o el que es para uno).
+  const traerHasta = async (id, antes) => {
+    let [primero] = mensajes.lista;
+    let traidos = [];
+    let { hayMas } = mensajes;
+    for (let i = 0; i < 10 && hayMas && primero && !traidos.some((m) => m.id === id); i += 1) {
+      const r = await chat.mensajes(canal, { antes: primero.en, limite: POR_VUELTA });
+      if (!r.ok || !r.mensajes.length) break;
+      traidos = [...r.mensajes, ...traidos];
+      [primero] = r.mensajes;
+      hayMas = r.hayMas;
+    }
+    if (!traidos.length) return;
+    antes?.();
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(traidos, previo.lista), hayMas } : previo));
+  };
+
   const { lista: delServidor } = mensajes;
   const porEnviar = ctx?.porEnviar;
   const lista = useMemo(
@@ -233,6 +269,7 @@ export function useConversacion(canal, { visible = true } = {}) {
     hayMas: mensajes.canal === canal && mensajes.hayMas,
     reintentar: (id) => ctx.cola.reintentar(id),
     descartar: (id) => ctx.cola.borrar(id),
+    mirando, marcarLeido, traerHasta,
     enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
   };
 }

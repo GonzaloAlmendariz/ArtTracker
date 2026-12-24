@@ -539,3 +539,37 @@ test('editar: solo el propio, por 15 minutos, y queda dicho', async () => {
   assert.equal((await editar('ana@ejemplo.org', '/tarea x')).status, 400);
   assert.equal((await (await editar('ana@ejemplo.org', 'Hola a todos')).json()).mensaje.texto, 'Hola a todos');
 });
+
+test('lo dirigido a uno sigue contando hasta que se ve, aunque la conversación se haya abierto', () => {
+  let t = Date.parse('2026-12-23T15:00:00Z');
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  const di = (texto, canal = 'p:x') => chat.publicar({ canal, autor: { clave: 'p:a', id: 'a' }, texto }).mensaje;
+  const h = { lector: 'p:h', personaId: 'h' };
+  const ver = (canal = 'p:x') => chat.resumen({ ...h, canales: [canal], dia: '2026-12-23' }).canales[canal];
+  di('Hola');
+  chat.leido({ ...h, canal: 'p:x', vistos: [] });
+  const hasta = ver().leidoHasta;
+  assert.equal(hasta, undefined, 'sin nada por leer no hace falta');
+  const mio = di('@[Hugo](persona:h), ¿lo revisas?');
+  const otro = di('Ya está la base');
+  assert.ok(ver().leidoHasta < mio.en);
+  assert.deepEqual(ver().porVer, [mio.id]);
+  chat.leido({ ...h, canal: 'p:x', hasta: otro.en, vistos: [] });
+  assert.deepEqual([ver().noLeidos, ver().paraMi, ver().porVer], [0, 1, [mio.id]]);
+  // Lo que llega después de lo mostrado queda sin leer.
+  const tarde = di('@[Hugo](persona:h), otra cosa');
+  chat.leido({ ...h, canal: 'p:x', hasta: otro.en, vistos: [mio.id] });
+  assert.deepEqual([ver().noLeidos, ver().porVer], [1, [tarde.id]]);
+  chat.leido({ ...h, canal: 'p:x', hasta: tarde.en, vistos: [tarde.id] });
+  assert.deepEqual([ver().noLeidos, ver().paraMi, ver().porVer], [0, undefined, undefined]);
+  // Un directo se lee entero, y una app que no dice qué vio da todo por visto.
+  di('¿Tienes un minuto?', 'd:a+h');
+  chat.leido({ ...h, canal: 'd:a+h', vistos: [] });
+  assert.equal(ver('d:a+h').paraMi, undefined);
+  di('@[Hugo](persona:h), una más');
+  chat.leido({ ...h, canal: 'p:x', vistos: [] });
+  assert.equal(ver().paraMi, 1);
+  chat.leido({ ...h, canal: 'p:x' });
+  assert.equal(ver().paraMi, undefined);
+});

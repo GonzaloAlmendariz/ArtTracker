@@ -41,28 +41,28 @@ export function useCorreoDeDevolucion() {
   };
 }
 
-// El visto bueno se da con un toque y se puede deshacer: su correo sale cuando
-// el aviso con «Deshacer» se cierra (el mouse encima lo detiene), cuando otro
-// visto bueno lo reemplaza o si la página se cierra antes.
-let enEspera = null;
+// El visto bueno y la devolución se pueden deshacer: su correo sale cuando el
+// aviso con "Deshacer" se cierra (el mouse encima lo detiene), cuando otro aviso
+// de lo mismo lo reemplaza o si la página se cierra antes.
+const enEspera = { visto_bueno: null, devolucion: null };
 
-export function useCorreoDeVistoBueno() {
+export function useCorreoAlCerrar(tipo) {
   const avisar = useCorreoDeDevolucion();
   const enviar = useStoreOpcional()?.correoDeDevolucion ?? null;
   // { salir, cancelar }: al cerrarse el aviso y al deshacer. Solo cuenta el primero.
   return function preparar(ids) {
     if (!enviar) return { salir() {}, cancelar() {} };
-    enEspera?.salir();
-    const pedido = { ...ids, tipo: 'visto_bueno' };
+    enEspera[tipo]?.salir();
+    const pedido = tipo === 'visto_bueno' ? { ...ids, tipo } : ids;
     const una = (hacer) => () => {
-      if (enEspera !== este) return;
-      enEspera = null;
+      if (enEspera[tipo] !== este) return;
+      enEspera[tipo] = null;
       window.removeEventListener('pagehide', alIrse);
       hacer();
     };
     const este = { salir: una(() => avisar(pedido)), cancelar: una(() => {}) };
     const alIrse = una(() => enviar(pedido, { yaMismo: true }));
-    enEspera = este;
+    enEspera[tipo] = este;
     window.addEventListener('pagehide', alIrse);
     return este;
   };
