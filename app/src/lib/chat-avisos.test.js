@@ -20,6 +20,24 @@ test('una nota nueva de la bitácora se avisa con su autor y un enlace a la nota
   assert.equal(rutaDeNota(pieza.valor), '/gestion-area/bitacora?modo=diario&proyecto=p1&entrada=b1');
 });
 
+test('lo escrito en la reunión o en el reporte no sale en el canal: solo las fechas y los encargos que cambian', () => {
+  for (const tipo of ['reunion', 'reporte']) {
+    const nota = { id: 'b1', proyectoId: 'p1', tipo, texto: 'El cliente está molesto con el retraso del campo.', autorId: 'r1' };
+    const con = (plan) => avisosDelCambio(base(), { ...base(), bitacora: [{ ...nota, plan }] }, { autor: { nombre: 'Ana' } });
+    assert.deepEqual(con([]), []);
+    assert.deepEqual(con([{ que: 'riesgo', nombre: 'Campo', frase: 'molesto' }, { que: 'decision', texto: 'Cambiar de proveedor' }]), []);
+    const plan = [
+      { que: 'fecha', kind: 'macro', id: 'm1', nombre: 'Trabajo de campo', de: '2027-01-20', a: '2027-01-25', frase: 'El cliente está molesto' },
+      { que: 'fecha', kind: 'macro', id: 'm2', nombre: 'Informe', de: '2027-02-01', a: '2027-02-04', arrastre: true },
+      { que: 'pendiente', id: 'x', nombre: 'Revisar las tablas', de: 'Rosa', a: '2026-12-28' },
+    ];
+    assert.deepEqual(con(plan), [{ canal: 'p:p1', texto: 'Ulises actualizó el plan:\nTrabajo de campo: pasó del 20 al 25 de enero\nRevisar las tablas: a cargo de Rosa, hasta el 28 dic' }]);
+    // Corregir el texto después no repite el aviso.
+    const guardada = { ...base(), bitacora: [{ ...nota, plan }] };
+    assert.deepEqual(avisosDelCambio(guardada, { ...base(), bitacora: [{ ...nota, plan, texto: 'Otro texto' }] }), []);
+  }
+});
+
 test('etapa, producto nuevo y plazo movido se avisan; sin cambios, nada', () => {
   assert.deepEqual(avisosDelCambio(base(), base()), []);
   const despues = base();

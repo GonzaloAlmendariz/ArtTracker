@@ -183,3 +183,60 @@ test('resumen y objetivo para el registro de actividad', () => {
   assert.deepEqual(objetivoDeCambios(cambios), { tipo: 'proyectos', id: 'p1' });
   assert.equal(objetivoDeCambios([{ op: 'poner', ruta: ['ajustes', 'x'], valor: 1 }]), null);
 });
+
+// Dos personas guardan casi a la vez sobre la misma versión de un entregable
+// (dueño, 23 dic: "si dos guardan a la vez" se perdía el archivo enviado).
+const conVersiones = (rondas) => ({ proyectos: [{ id: 'p1', entregables: [{ id: 'e1', estado: 'en_curso', ...(rondas ? { rondas } : {}) }] }] });
+const versiones = (d) => d.proyectos[0].entregables[0].rondas;
+const v1 = { n: 1, enviadoEn: '2026-12-21T20:00:00.000Z', resultado: 'comentarios', observaciones: [{ id: 'o1', estado: 'pendiente' }, { id: 'o2', estado: 'pendiente' }] };
+const enviada = { n: 2, enviadoEn: '2026-12-23T15:00:00.000Z', enviadoPor: 'carla', cambios: 'ok', adjuntos: [{ id: 'a1', nombre: 'v2.pdf' }] };
+const recibida = { n: 2, enviadoEn: '2026-12-23T15:00:30.000Z', enviadoPor: null, revisionDesde: '2026-12-23T15:00:30.000Z' };
+const guardarLosDos = (base, primero, segundo) => aplicarCambios(ida(base, primero).datos, calcularCambios(base, segundo));
+
+test('una versión enviada conserva su archivo si otra persona la registra a la vez', () => {
+  for (const [previas, n] of [[[v1], 2], [null, 1]]) {
+    const base = conVersiones(previas);
+    const con = (v) => conVersiones([...(previas ?? []), { ...v, n }]);
+    for (const [uno, otro] of [[enviada, recibida], [recibida, enviada]]) {
+      const r = guardarLosDos(base, con(uno), con(otro));
+      const ultima = versiones(r.datos).at(-1);
+      assert.equal(versiones(r.datos).length, n);
+      assert.deepEqual(ultima.adjuntos, enviada.adjuntos);
+      assert.equal(ultima.enviadoPor, 'carla');
+      assert.equal(ultima.revisionDesde, recibida.revisionDesde);
+      assert.equal(r.choques[0].que, 'version');
+      assert.deepEqual(r.descartados, []);
+    }
+  }
+});
+
+test('dos observaciones marcadas a la vez quedan las dos', () => {
+  const base = conVersiones([v1]);
+  const marcar = (id) => conVersiones([{ ...v1, observaciones: v1.observaciones.map((o) => (o.id === id ? { ...o, estado: 'resuelta' } : o)) }]);
+  const r = guardarLosDos(base, marcar('o1'), marcar('o2'));
+  assert.deepEqual(versiones(r.datos)[0].observaciones.map((o) => o.estado), ['resuelta', 'resuelta']);
+  assert.deepEqual(r.choques, []);
+});
+
+test('enviar una versión mientras se corrige la anterior conserva las dos cosas', () => {
+  const base = conVersiones([v1]);
+  const r = guardarLosDos(base, conVersiones([v1, enviada]), conVersiones([{ ...v1, plazoCorreccion: '2026-12-28' }]));
+  assert.deepEqual(versiones(r.datos), [{ ...v1, plazoCorreccion: '2026-12-28' }, enviada]);
+});
+
+test('dos respuestas distintas a la misma versión se informan', () => {
+  const base = conVersiones([v1, enviada]);
+  const responder = (resultado) => conVersiones([v1, { ...enviada, resultado }]);
+  const r = guardarLosDos(base, responder('comentarios'), responder('aprobado'));
+  assert.equal(versiones(r.datos)[1].resultado, 'aprobado');
+  assert.deepEqual(r.choques.map((c) => [c.que, c.habia]), [['resultado', 'comentarios']]);
+});
+
+test('los cambios de una versión son válidos para el servidor y la ida y vuelta es exacta', () => {
+  for (const [a, b] of [[null, [v1]], [[v1], [v1, enviada]], [[v1, enviada], [v1]], [[v1], null], [[], [v1]], [[v1, enviada], []]]) {
+    const cambios = calcularCambios(conVersiones(a), conVersiones(b));
+    assert.equal(validarCambios(cambios), null);
+    assert.deepEqual(aplicarCambios(conVersiones(a), cambios).datos, conVersiones(b));
+  }
+  assert.match(validarCambios([{ op: 'quitar', ruta: ['rondas', { n: -1 }] }]), /ruta/);
+});

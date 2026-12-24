@@ -1,0 +1,21 @@
+.cambios-excel { display: grid; margin-top: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper); }
+.cambios-excel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--row-comfortable); padding: var(--space-2) var(--space-4); }
+.cambios-excel > header strong { color: var(--text); font-size: var(--text-note); }
+.cambios-excel > p { margin: 0; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); color: var(--text-soft); font-size: var(--text-caption); }
+.cambios-excel ul { margin: 0; padding: 0; list-style: none; }
+.cambios-excel li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.cambios-excel-que { display: grid; min-width: 0; }
+.cambios-excel-que b { overflow-wrap: anywhere; color: var(--text); font-size: var(--text-note); font-weight: 600; }
+.cambios-excel-que small { color: var(--text-soft); font-size: var(--text-caption); }
+.cambios-excel-dato { display: grid; justify-items: end; gap: var(--space-2); min-width: 0; color: var(--text); font-size: var(--text-note); text-align: right; }
+.cambios-excel-dato s { color: var(--text-faint); }
+.cambios-excel-linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
+.cambios-excel-eleccion { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
+.cambios-excel-eleccion button { max-width: 100%; height: auto; min-height: var(--h-control-standard); white-space: normal; text-align: center; }
+.cambios-excel-duda { padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); }
+.cambios-excel li.cambios-excel-mas { color: var(--text-soft); font-size: var(--text-caption); }
+@media (max-width: 700px) {
+  .cambios-excel li { grid-template-columns: minmax(0, 1fr); }
+  .cambios-excel-dato { justify-items: start; text-align: left; }
+  .cambios-excel-linea, .cambios-excel-eleccion { justify-content: flex-start; }
+}
