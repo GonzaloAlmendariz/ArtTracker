@@ -2267,6 +2267,13 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .entregables-rows > li:not(:hover, :focus-within) .lista-editar { opacity: 0; }
 }
+/* En una portátil, el lápiz se asomaba encima de "En subsanación, hasta el 24 dic": el texto
+   largo parte antes de llegar a los botones. */
+@media (hover: hover) and (pointer: fine) {
+  @container proyecto (720px < width <= 1080px) {
+    .entregable-deadline small.entregable-ciclo-texto { max-width: 9rem; white-space: normal; }
+  }
+}
 @container proyecto (width > 720px) {
   /* El lápiz y la papelera ocupan el sitio de este texto. */
   .entregables-rows > li:is(:hover, :focus-within) .entregable-sin-responsable { visibility: hidden; }
@@ -2433,6 +2440,11 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
+  }
+  /* Con "Volver a…" arriba, la cabecera crece: el panel pasaba el alto de la vista y su
+     título quedaba tapado al llegar desde otra pantalla. */
+  .app-main:has(.volver-a) .insumos-workbench:has(> .insumos-command--linea) .entregables-inspector {
+    max-height: calc(100dvh - 9.75rem);
   }
 }
 /* Resumen › Equipo y funciones: quiénes son, con avatar y nombre (18 dic). */

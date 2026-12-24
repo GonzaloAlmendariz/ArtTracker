@@ -136,6 +136,7 @@
 @media (max-width: 767px) {
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> button, > div > button) {
     flex-wrap: wrap;
+    align-items: center;
     row-gap: var(--space-1);
   }
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button) > div:first-child {
