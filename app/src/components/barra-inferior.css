@@ -1098,3 +1098,23 @@
 @media (pointer: coarse) and (min-width: 1101px) and (max-width: 1400px) {
   .app-shell .gantt-scroll { --label-w: calc(var(--space-9) * 5); }
 }
+
+/* iPhone con la letra agrandada desde Safari ("aA", 125 %): quedan unos 312 px. */
+@media (max-width: 359px) {
+  .barra-inferior .barra-inferior-item, .barra-inferior .barra-inferior-item * { font-size: 11px; letter-spacing: -.03em; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino:not(.es-muchas),
+  .app-shell .filtro-enfoque-alcance .seg-switch { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: auto; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino:not(.es-muchas) > .pestanas-destino-item { padding-inline: 3px; font-size: 11px; letter-spacing: -.03em; }
+  .app-shell .view-region-head .view-region-actions { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+  .app-shell .view-region-head-meta { white-space: normal; }
+  .app-shell .oportunidades-context { flex: 1 1 100%; }
+  .app-shell .oportunidades-toolbar { display: flex; flex-wrap: wrap; }
+  .app-shell .cabeza-grupo { flex-wrap: wrap; }
+  .app-shell .cabeza-grupo > h2 { flex: 1 1 100%; }
+  .app-shell .acts-barra .indicadores-rotulo { white-space: normal; }
+  .app-shell .cs-falta-opciones > button { padding-inline: 0; font-size: var(--text-caption); }
+  .app-shell .lec > header > .lec-proyecto { flex: 1 1 calc(100% - var(--space-9)); }
+  .app-shell .carga-equipo-semana { overflow-wrap: normal; font-size: 11px; letter-spacing: -.05em; }
+  .app-shell .view-region-head-meta .cifras { gap: var(--space-1); }
+  .app-shell .view-region-head-meta .cifra + .cifra { padding-inline: 6px 0; }
+}
