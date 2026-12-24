@@ -53,6 +53,10 @@ const ESCENARIOS = [
       await pagina.waitForTimeout(1200);
       yield '/gestion-area/bitacora · nota con cambios en el plan';
       await hoja.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
+      // Si ese viernes es feriado, la nota pregunta la fecha antes de guardar.
+      const sinConfirmar = hoja.getByRole('button', { name: 'Guardar sin confirmar' });
+      await pagina.waitForTimeout(400);
+      if (await sinConfirmar.isVisible()) await sinConfirmar.click({ timeout: 5000 });
       await pagina.waitForTimeout(1200);
       await pagina.locator('.np-fila--macro', { hasText: 'Trabajo de campo' }).locator('.np-fila-toque').click({ position: { x: 120, y: 12 }, timeout: 5000 });
       await pagina.waitForTimeout(900);
