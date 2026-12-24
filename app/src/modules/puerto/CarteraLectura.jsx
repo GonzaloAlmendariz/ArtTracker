@@ -108,7 +108,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
   const referenciaTexto = `${resumen.referencia.origen === 'reunion' ? 'desde la reunión del' : 'desde el'} ${fmtCorto(resumen.referencia.desde)}`;
   return (
     <div className="cartera-lectura lista-lectura" data-sin-lado={conLado ? undefined : ''}>
-      <header className="cartera-frase">
+      {resumen.proyectos.length > 0 && <header className="cartera-frase">
         <Indicadores label="Estado de los proyectos" items={resumen.indicadores.estado.map(conFiltro('estado'))} />
         {resumen.indicadores.movimientos.length > 0 && (
           <div className="cartera-movimientos">
@@ -118,7 +118,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
             <Indicadores label="Movimientos" items={resumen.indicadores.movimientos.map(conFiltro('movimiento'))} />
           </div>
         )}
-      </header>
+      </header>}
       <section ref={tablaRef} className={`panel cartera-tabla${ventana ? '' : ' cartera-tabla--sin-linea'}`} aria-label="Proyectos a tu cargo">
         <Reacomodo pliegue={abierto} clave={`${agrupar}|${claveFiltro}|${grupos.map((g) => g.proyectos.map((p) => p.proyectoId).join()).join('|')}`}
           raiz=".cartera-tabla" piezas=".cartera-grupo, .cartera-item, .cartera-frentes, .resumen-detalle" />

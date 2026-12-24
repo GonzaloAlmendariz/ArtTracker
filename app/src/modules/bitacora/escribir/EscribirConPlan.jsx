@@ -25,7 +25,7 @@ import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
 import { conAlgoEscrito, conEncabezados, encabezadoDe, loSuelto } from '../../../lib/reporte-del-dia.js';
 import { extrasEnTexto, registrarExtras } from '../../../lib/registro-reporte.js';
-import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona, IconSeparador } from '../../../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconProyecto, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona, IconSeparador } from '../../../lib/icons.js';
 import { aIso, conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { alCorrerBarra } from '../../../lib/notas-plan/edicion.js';
 import { cambiosAlCorregir, lecturasAlCorregir } from '../../../lib/notas-plan/corregir.js';
@@ -672,8 +672,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   if (!taller.proyectos.length) {
     return (
       <>
-        <ViewToolbar as="section" className="page-frame-toolbar bitacora-filtros" label="Vista de la bitácora" modes={modos} />
-        <div className="page-frame-body es-workbench"><EmptyState title="Todavía no hay proyectos" description="Crea uno en Proyectos para escribir su primera nota" /></div>
+        {modos && <ViewToolbar as="section" className="page-frame-toolbar bitacora-filtros" label="Vista de la bitácora" modes={modos} />}
+        <div className="page-frame-body es-workbench"><EmptyState Icon={IconProyecto} title="Todavía no hay proyectos" description="Crea uno en Proyectos para escribir su primera nota" /></div>
       </>
     );
   }

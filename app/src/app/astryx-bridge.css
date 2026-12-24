@@ -98,6 +98,10 @@
   color: var(--on-primary);
 }
 
+/* El mensaje de una pantalla vacía va junto: estirado a todo el alto, el título
+ * quedaba arriba y su explicación 200 px más abajo (24 dic). */
+.page-frame-body > .empty-state { align-content: center; }
+
 /* Estado vacío: `.empty-state svg` (theme.css, congelado) agranda y atenúa
  * la ilustración, pero también alcanzaba a los íconos de sus botones
  * (flecha de 44px en «Importar cronograma Excel», «+» gigante). Los botones

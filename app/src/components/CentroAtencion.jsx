@@ -310,11 +310,11 @@ export default function CentroAtencion({
             <>
               <span className="filter-chips" role="group" aria-label="Filtrar por prioridad" ref={medirBarra}>
                 <button type="button" className="filter-chip" aria-pressed={prioridad === 'todas'}
-                  onClick={() => setPrioridad('todas')}>Todas <b className="tnum">{items.length}</b></button>
+                  onClick={() => setPrioridad('todas')}>Todas{items.length > 0 && <> <b className="tnum">{items.length}</b></>}</button>
                 {PRIORIDAD_ATENCION.map((p) => (
                   <button type="button" key={p} data-prioridad={p} className="filter-chip" aria-pressed={prioridad === p}
                     onClick={() => setPrioridad(prioridad === p ? 'todas' : p)}>
-                    {PRIORIDAD_ATENCION_LABEL[p]} <b className="tnum">{conteo[p]}</b>
+                    {PRIORIDAD_ATENCION_LABEL[p]}{conteo[p] > 0 && <> <b className="tnum">{conteo[p]}</b></>}
                   </button>
                 ))}
               </span>
@@ -352,7 +352,7 @@ export default function CentroAtencion({
           <ViewRegion
             eyebrow="Por prioridad"
             title="Alertas"
-            meta={`${filtrados.length} de ${todas.length}, ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'}, ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
+            meta={todas.length > 0 && `${filtrados.length} de ${todas.length}, ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'}, ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
             flush
             center={filtrados.length === 0 && revisar.length === 0}
             bodyClassName="atencion-cola"
