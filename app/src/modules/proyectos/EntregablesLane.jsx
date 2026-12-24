@@ -13,16 +13,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
-import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import HistorialEntregable from '../../components/HistorialEntregable.jsx';
 import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
 import HistorialVersiones from '../../components/HistorialVersiones.jsx';
-import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
-import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
-import AccionesDelEquipo, { rondaPorCorregir, usePersonaDelEquipo } from '../../components/AccionesDelEquipo.jsx';
-import { productoEsDe } from '../../lib/que-te-toca.js';
-import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
+import AccionesDelEquipo, { usePersonaDelEquipo } from '../../components/AccionesDelEquipo.jsx';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
@@ -53,7 +49,7 @@ import { entregablesPorPlan } from '../../lib/entregables-plan.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, observacionesAVerificar, resumenDeAvances,
+  CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances,
 } from '../../lib/revision.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import DatosEntregable from './DatosEntregable.jsx';
@@ -503,24 +499,16 @@ export default function EntregablesLane({
           />
           {/* Lo que ya pasó se abre cuando hace falta (dueño, 21 dic: «no se
               vuelva algo demasiado complejo»). */}
-          <details className="entregable-mas">
-            <summary>Historial y tiempos</summary>
-            <div>
-              <CaminoEntregable camino={caminoDeEntregable(datosCamino, entregable, fechaReferencia)} nombre={entregable.nombre} className="entregable-camino" />
-              <RecorridoEntregable
-                entregable={entregable}
-                hoy={fechaReferencia}
-                nombreDe={(id) => personaDe(id)?.nombre ?? null}
-                delEquipo={delEquipo}
-                yo={yo}
-                // Las observaciones que se ven arriba (panel de revisión o, para
-                // quien tiene el producto, la lista por corregir) no se repiten.
-                ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null
-                  : delEquipo && yo && productoEsDe(revision?.data ?? store?.data, entregable, yo) ? rondaPorCorregir(entregable)?.n ?? null : null}
-              />
-              <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
-            </div>
-          </details>
+          <HistorialEntregable
+            key={`historial-${proyecto.id}:${entregable.id}`}
+            datos={datosCamino}
+            proyecto={proyecto}
+            entregable={entregable}
+            hoy={fechaReferencia}
+            nombreDe={(id) => personaDe(id)?.nombre ?? null}
+            delEquipo={delEquipo}
+            yo={yo}
+          />
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
         </div>
       {siguePorRevisar && (
