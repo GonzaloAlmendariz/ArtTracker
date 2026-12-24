@@ -32,7 +32,7 @@
     transition-duration: 0s;
   }
   /* Filas y tarjetas que se tocan enteras: se hunden menos (más grandes). */
-  .app-shell :is(.hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active:not(:disabled) {
+  .app-shell :is(.hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active:not(:disabled) {
     transform: scale(var(--press-fila));
     background-color: var(--tinta-presion);
     transition-duration: 0s;
@@ -77,7 +77,7 @@
 }
 
 @media (hover: none) and (prefers-reduced-motion: reduce), (pointer: coarse) and (prefers-reduced-motion: reduce) {
-  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn, .hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .resumen-proyecto-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active {
+  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .seg-switch button, .filter-chip, button.chip, .astryx-button, .sf-disparador, .estado-btn, .cal-more, .acts-vincular-mini, .equipo-perfil-btn, .ficha-identidad-btn, .hoy-fila, .cal-agenda-row, .atencion-card-hit, .cierre-opcion, .novedad, .cartera-fila, .coord-flujo-fila, .semanal-fila-cabeza, .matriz-tarjeta-cabeza, .equipo-tarea-proy, .entregable-name, .revision-fila-titulo, .cierre-tarea-titulo, .acts-fila-info, .cal-day-item, .cal-tira-dia):active {
     transform: none;
   }
 }
@@ -131,10 +131,10 @@
  *  - Más ancho: segmentos y botones de un solo icono o nombre corto, que van
  *    pegados a otro y cuya zona invisible taparía al vecino. */
 @media (pointer: coarse) {
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura) {
+  .app-shell :is(.estado-btn, .resumen-ir, .pasar-al-plan, .indicador-familia-captura) {
     position: relative;
   }
-  .app-shell :is(.estado-btn, .resumen-periodo-paso, .resumen-ir, .pasar-al-plan, .indicador-familia-captura)::after {
+  .app-shell :is(.estado-btn, .resumen-ir, .pasar-al-plan, .indicador-familia-captura)::after {
     content: "";
     position: absolute;
     left: 50%; top: 50%;
@@ -142,27 +142,13 @@
     height: max(100%, var(--toque-minimo));
     translate: -50% -50%;
   }
-  /* «Subir» y «Bajar» del orden propio van uno sobre otro con 4 px entre
-     ambos: su zona crece hacia la izquierda (al lado está la cabeza del
-     proyecto), y a lo alto solo hasta la mitad del hueco, para que ninguno
-     tape al otro. */
-  .app-shell .resumen-orden button { position: relative; }
-  .app-shell .resumen-orden button::after {
-    content: "";
-    position: absolute;
-    left: 50%; top: 50%;
-    left: auto; right: 0;
-    width: var(--toque-minimo);
-    height: calc(100% + var(--space-1));
-    translate: 0 -50%;
-  }
   /* Botones pegados a otro control (barra del editor, cerrar junto a
      «Volver a…», «Añadir recurso» junto a su campo): una zona invisible
      tapaba al vecino. Crecen de verdad. */
   /* Listas sin selectores compuestos: :is() toma la especificidad del más
      específico y un «x button» aquí le ganaba a la regla del teléfono. */
   .app-shell :is(.editor-rico-btn, .editor-rico-herramienta, .volver-a-cerrar) { min-width: var(--h-cta); min-height: var(--h-cta); }
-  .app-shell :is(.study-phase-step-action, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--h-cta); }
+  .app-shell :is(.study-phase-step-action, .salud-tendencia button) { min-height: var(--h-cta); }
   .app-shell .seg-switch button { min-width: var(--h-cta); }
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--h-cta); }
@@ -180,7 +166,7 @@
   [data-toast-id] button { min-height: var(--toque-minimo); min-width: var(--toque-minimo); }
   .app-shell .volver-a-ir { min-height: var(--toque-minimo); }
   .app-shell .volver-a-cerrar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
-  .app-shell :is(.study-phase-step-action, .salud-tendencia button, .resumen-orden-selector .select) { min-height: var(--toque-minimo); }
+  .app-shell :is(.study-phase-step-action, .salud-tendencia button) { min-height: var(--toque-minimo); }
   /* La barra del cronograma en el teléfono deja min-width: 0 a sus hijos. */
   .app-shell .btn-quiet,
   .app-shell .gantt-barra-derecha > :is(.gantt-acciones-disparador, .gantt-hoy, .gantt-construir) { min-width: var(--toque-minimo); }

@@ -147,6 +147,8 @@ entregable `entregado` sin `conformidad` está «entregado, esperando
 conformidad» (en `GET /conformidad`, en `resumen_hoy` y en el resumen de la
 mañana).
 
+- `entregable.marcar_al_cliente` `{ proyectoId, entregableIds }` dice, una vez por
+  proyecto, cuáles van al cliente. Los demás que siguen abiertos quedan internos.
 - `entregable.registrar_conformidad` `{ proyectoId, entregableId, fecha?, nota? }`
   guarda `conformidad: { en, nota? }`. Solo vale si el entregable ya está
   entregado; la fecha por omisión es hoy en Lima.

@@ -432,3 +432,22 @@ test('L5 ordenar: si la macro sugerida pasa a ser micro, su micro sugerida vuelv
   assert.equal(padreDeMicro(fijas, fijas.find((f) => f.key === 'C')), null);
   assert.equal(padreDeMicro(fijas, fijas.find((f) => f.key === 'A'))?.key, 'B');
 });
+
+test('L38: el número de la fila dice qué va dentro de qué, aunque dure 3 o 4 días', async () => {
+  const { sugerirMicros, padreDeMicro } = await import('./schedule-import.js');
+  const fila = (wbs, start, end) => ({ key: wbs, wbs, name: `Fila ${wbs}`, start, end });
+  const filas = sugerirMicros([
+    fila('1', '2027-01-04', '2027-01-20'), fila('1.1', '2027-01-04', '2027-01-07'), fila('1.2', '2027-01-08', '2027-01-20'),
+    fila('2', '2027-01-21', '2027-01-21'), fila('2.1', '2027-01-21', '2027-01-21'),
+  ]);
+  const dentro = (i) => padreDeMicro(filas, filas[i])?.key ?? null;
+  // La de nueve días queda como macro: una micro toma hasta cuatro.
+  assert.deepEqual([0, 1, 2, 3, 4].map(dentro), [null, '1', null, null, '2']);
+});
+
+test('L21: el nombre del Excel se une a la persona del equipo, y lo dudoso se pregunta', async () => {
+  const { personaDelExcel } = await import('./schedule-import.js');
+  const equipo = [{ id: 'c', nombre: 'Carla Prueba' }, { id: 'a', nombre: 'Ana' }, { id: 'b1', nombre: 'Bruno Uno' }, { id: 'b2', nombre: 'Bruno Dos' }];
+  const quien = (dicho) => personaDelExcel(dicho, equipo)?.id ?? null;
+  assert.deepEqual(['Carla', 'CARLA PRUEBA', 'Ana', 'Bruno Dos', 'Bruno', 'Coordinación de campo', 'Carla Otra', ''].map(quien), ['c', 'c', 'a', 'b2', null, null, null, null]);
+});

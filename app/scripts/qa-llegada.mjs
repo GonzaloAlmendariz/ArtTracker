@@ -20,7 +20,7 @@ const BASE = leerOpcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '
 const ORIGENES = [
   { ruta: '/panorama/estado-alertas?modo=urgencia', enlaces: '.app-main button[aria-label^="Abrir "]:not([aria-label^="Abrir Encuesta"]):visible' },
   { ruta: '/panorama/estado-alertas?modo=urgencia&alcance=yo', enlaces: '.atencion-revisar-fila button.atencion-card-hit' },
-  { ruta: '/panorama/resumen-operativo', antes: 'Abrir todos', enlaces: '.resumen-ir, .resumen-abrir' },
+  { ruta: '/panorama/vista-general', enlaces: '.cartera-item .cartera-fila' },
 ];
 
 const navegador = await abrirNavegador();
@@ -37,14 +37,9 @@ const ir = async (ruta) => {
 
 for (const origen of ORIGENES) {
   await ir(origen.ruta);
-  if (origen.antes) await pagina.getByRole('button', { name: origen.antes, exact: true }).first().click({ timeout: 3000 }).catch(() => {});
   const total = await pagina.locator(origen.enlaces).count();
   for (let i = 0; i < total; i += 1) {
     await ir(origen.ruta);
-    if (origen.antes) {
-      await pagina.getByRole('button', { name: origen.antes, exact: true }).first().click({ timeout: 3000 }).catch(() => {});
-      await pagina.waitForTimeout(300);
-    }
     const enlace = pagina.locator(origen.enlaces).nth(i);
     const nombre = ((await enlace.getAttribute('aria-label')) || (await enlace.innerText())).trim().replace(/\s+/g, ' ').slice(0, 60);
     const antes = await pagina.evaluate(() => location.hash);
@@ -112,8 +107,8 @@ for (const origen of ORIGENES) {
 
 // Cambio voluntario: tras un salto, ir a otra sección por cuenta propia no
 // deja la píldora.
-await ir('/panorama/resumen-operativo');
-const salto = pagina.locator('.resumen-abrir').first();
+await ir('/panorama/vista-general');
+const salto = pagina.locator('.cartera-item .cartera-fila').first();
 if (await salto.count()) {
   await salto.click();
   await pagina.waitForTimeout(900);

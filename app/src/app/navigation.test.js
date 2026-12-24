@@ -12,7 +12,7 @@ import {
 } from './navigation.js';
 
 const EXPECTED_SECTION_IDS = {
-  panorama: ['hoy', 'vista-general', 'linea-tiempo', 'resumen-operativo', 'estado-semanal', 'coordinacion', 'revisiones', 'esperas', 'estado-alertas', 'indicadores'],
+  panorama: ['hoy', 'vista-general', 'linea-tiempo', 'estado-semanal', 'coordinacion', 'revisiones', 'esperas', 'estado-alertas', 'indicadores'],
   proyectos: ['ficha', 'fase-estudio', 'roles', 'plan-trabajo', 'cronograma', 'insumos-entregables', 'presupuesto', 'control-riesgos', 'cierre'],
   equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'tu-espacio', 'trabajo', 'prueba', 'chat', 'novedades', 'proyeccion-carga'],
   calendario: ['calendario', 'ramas', 'cruces-agenda'],
@@ -66,6 +66,7 @@ test('las rutas antiguas se canonicalizan sin perder parámetros de búsqueda', 
   const cases = [
     ['/puerto/resumen?periodo=30', '/panorama/vista-general?periodo=30'],
     ['/puerto/atencion?vista=salud', '/panorama/estado-alertas?vista=salud&modo=urgencia'],
+    ['/panorama/resumen-operativo', '/panorama/vista-general'],
     ['/puerto/pipeline', '/panorama/vista-general?enfoque=etapas'],
     ['/puerto/indicadores?proyecto=p-1', '/panorama/indicadores?proyecto=p-1'],
     ['/proyectos/p-1/datos-alcance?origen=alerta', '/proyectos/p-1/ficha?origen=alerta'],

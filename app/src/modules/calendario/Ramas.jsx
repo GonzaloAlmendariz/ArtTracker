@@ -132,7 +132,7 @@ function Personas({ ids, nombres, personas, conNombre = true }) {
 
 const estadoDe = (pieza) => (pieza.kind === 'entregable' ? 'es-entrega'
   : pieza.estado === 'hecha' ? 'es-hecha' : pieza.atrasada ? 'es-atrasada' : pieza.estado === 'en_curso' ? 'es-en-curso' : 'es-pendiente');
-const ESTADO_CORTO = { 'es-hecha': 'Hecha', 'es-atrasada': 'Atrasada', 'es-en-curso': 'En curso' };
+const ESTADO_CORTO = { 'es-hecha': 'Hecha', 'es-atrasada': 'Vencida', 'es-en-curso': 'En curso' };
 
 // «8 al 13 ene» si es el mismo mes; «30 dic al 6 ene» si no.
 const rangoCorto = (a, b) => {
@@ -564,14 +564,14 @@ export default function Ramas() {
               {elegido.kind !== 'dia' && <dl>
                 <div><dt>Fechas</dt><dd>{elegido.inicio === elegido.fin ? fmtLargo(elegido.inicio) : `del ${fmtLargo(elegido.inicio)} al ${fmtLargo(elegido.fin)}`}</dd></div>
                 {elegido.quienes?.length > 0 && (
-                  <div><dt>Responsables</dt><dd className="ramas-detalle-quien">
+                  <div><dt>{elegido.quienes.length === 1 ? 'Responsable' : 'Responsables'}</dt><dd className="ramas-detalle-quien">
                     {(elegido.quienesIds ?? []).map((id) => personas.get(id)).filter(Boolean).map((r) => (
                       <span key={r.id} className="ramas-detalle-persona"><Avatar resp={r} title={r.nombre} dibujo /><span>{r.nombre}</span></span>
                     ))}
                     {!elegido.quienesIds?.length && <span>{elegido.quienes.join(' y ')}</span>}
                   </dd></div>
                 )}
-                {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Atrasada' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
+                {elegido.kind !== 'entregable' && <div><dt>Estado</dt><dd>{elegido.atrasada ? 'Vencida' : ESTADO_LABEL[elegido.estado] ?? 'Pendiente'}</dd></div>}
                 {elegido.entrega && <div><dt>Entrega</dt><dd>{elegido.entrega.nombre}, {fmtLargo(elegido.entrega.fecha)}</dd></div>}
                 {elegido.nota && <div><dt>Nota</dt><dd className="ramas-nota">{elegido.nota}</dd></div>}
               </dl>}
@@ -584,7 +584,7 @@ export default function Ramas() {
                         <button type="button" onClick={(event) => { event.stopPropagation(); setElegido({ ...h, macroNombre: elegido.nombre, proyectoId: elegido.proyectoId }); }}>
                           <time dateTime={h.inicio}>{rango(h.inicio, h.fin)}</time>
                           <span className="ramas-detalle-micro-nombre">{h.kind === 'entregable' ? h.titulo : h.nombre}</span>
-                          <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha', h.atrasada && 'atrasada'].filter(Boolean).join(', ')}</small>
+                          <small>{[h.quienes?.join(' y '), (h.entrega || h.kind === 'entregable') && 'entrega', h.estado === 'hecha' && 'hecha', h.atrasada && 'vencida'].filter(Boolean).join(', ')}</small>
                         </button>
                       </li>
                     ))}

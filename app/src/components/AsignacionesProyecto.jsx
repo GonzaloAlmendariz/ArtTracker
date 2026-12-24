@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO } from '../lib/domain.js';
 import { DETALLE_FUNCION, funcionesDeProyecto } from '../lib/funciones-equipo.js';
+import { funcionesNecesarias } from '../lib/funciones-plan.js';
 import { IconAgregar, IconEditar, IconHerramienta } from '../lib/icons.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
 import { useStoreOpcional } from '../lib/store.jsx';
@@ -19,7 +20,8 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
   const [editando, setEditando] = useState(null);
   const celdas = funcionesDeProyecto(data, proyecto.id);
   const puestas = RESPONSABILIDADES_PROYECTO.filter((id) => celdas[id].length);
-  const faltan = RESPONSABILIDADES_PROYECTO.filter((id) => !celdas[id].length);
+  // Solo se reclaman las que pide su plan; las demás se agregan al editar.
+  const faltan = funcionesNecesarias(data, proyecto).filter((id) => !celdas[id].length);
   return (
     <section className="panel ficha-panel fun-proyecto" aria-label="Funciones del proyecto" style={{ '--p-color': colorPintado(proyecto.color) }}>
       {puestas.length > 0 && (
@@ -45,7 +47,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
           <div>{faltan.map((id) => <Hueco key={id} Icon={IconAgregar} aria-label={`Asignar ${RESPONSABILIDAD_LABEL[id]}`} onClick={() => setEditando(id)}>{RESPONSABILIDAD_LABEL[id]}</Hueco>)}</div>
         </div>
       )}
-      {!lectura && puestas.length > 0 && (
+      {!lectura && (
         <button type="button" className="btn-ghost fun-editar" onClick={() => setEditando('todas')}><IconEditar aria-hidden="true" /> Editar funciones</button>
       )}
       {finalizado && <p className="fun-nota">Proyecto finalizado. Para cambiar sus funciones hay que reabrirlo desde Cierre.</p>}

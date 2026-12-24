@@ -3,6 +3,7 @@ import {
   responsablesDeActividad, SOBRECARGA_DIAS,
 } from './domain.js';
 import { horasADias, horasEnSemana } from './availability.js';
+import { claveActividadCronograma } from './schedule-critical.js';
 import { responsablesActivos } from './team-management.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
@@ -29,6 +30,16 @@ export function capacidadEfectivaPorSemana(data, responsables, semanas) {
     const efectiva = tieneOverride ? override : derivada;
     return [semana, { derivada, efectiva, tieneOverride, tolerancia, umbral: efectiva + tolerancia }];
   }));
+}
+
+// Cuánto pesa cada día de alguien en esa semana, con las mismas reglas que la
+// cifra de la semana: Map(día → días de trabajo).
+export function cargaPorDia(data, responsableId, semana) {
+  const porDia = new Map();
+  for (const { filas } of aportesCarga(data, [semana])) {
+    for (const [, persona, , peso, dia] of filas) if (persona === responsableId) porDia.set(dia, (porDia.get(dia) ?? 0) + peso);
+  }
+  return porDia;
 }
 
 export function nivelEsfuerzoActividad(diasEquivalentes) {
@@ -169,26 +180,29 @@ function prepararSimulacion(data, semanas) {
 // rearmaba la matriz entera por simulación y el plan crecía de forma cuadrática.
 // La base no cambia entre sobrecargas y una tarea larga cae en varias: cada
 // simulación (tarea + cambio) se calcula una sola vez por plan.
-function matrizConCambio(data, semanas, base, tarea, cambiada, cambio) {
+function matrizConCambio(data, semanas, base, tarea, cambiadas, cambio) {
   const memo = `${tarea.kind}:${tarea.id}:${cambio}`;
-  if (!base.simulaciones.has(memo)) base.simulaciones.set(memo, calcularMatrizConCambio(data, semanas, base, tarea, cambiada));
+  if (!base.simulaciones.has(memo)) base.simulaciones.set(memo, calcularMatrizConCambio(data, semanas, base, cambiadas));
   return base.simulaciones.get(memo);
 }
 
-function calcularMatrizConCambio(data, semanas, base, tarea, cambiada) {
-  const key = tarea.kind === 'macro' ? 'macros' : 'micros';
-  const [nuevo] = aportesCarga({ ...data, macros: [], micros: [], [key]: [cambiada] }, semanas);
-  const k = base.indice.get(`${tarea.kind}:${tarea.id}`);
+// `cambiadas`: la actividad y, si es una macro que se mueve, sus micros.
+function calcularMatrizConCambio(data, semanas, base, cambiadas) {
+  const de = (kind) => cambiadas.filter((x) => x.kind === kind).map((x) => x.actividad);
   const nuevas = new Map();
-  nuevo.filas.forEach(([semana, responsableId, proyectoId, peso], j) => {
-    const clave = `${semana}|${responsableId}`;
-    if (!nuevas.has(clave)) nuevas.set(clave, []);
-    nuevas.get(clave).push({ i: k, j, proyectoId, peso });
-  });
-  const celdasTocadas = new Set([
-    ...base.aportes[k].filas.map(([semana, responsableId]) => `${semana}|${responsableId}`),
-    ...nuevas.keys(),
-  ]);
+  const fuera = new Set();
+  const celdasTocadas = new Set();
+  for (const { kind, id, filas } of aportesCarga({ ...data, macros: de('macro'), micros: de('micro') }, semanas)) {
+    const k = base.indice.get(`${kind}:${id}`);
+    fuera.add(k);
+    base.aportes[k].filas.forEach(([semana, responsableId]) => celdasTocadas.add(`${semana}|${responsableId}`));
+    filas.forEach(([semana, responsableId, proyectoId, peso], j) => {
+      const clave = `${semana}|${responsableId}`;
+      if (!nuevas.has(clave)) nuevas.set(clave, []);
+      nuevas.get(clave).push({ i: k, j, proyectoId, peso });
+      celdasTocadas.add(clave);
+    });
+  }
   const tocadas = new Set([...celdasTocadas].map((clave) => clave.slice(0, clave.indexOf('|'))));
   const matriz = new Map(base.matriz);
   for (const semana of tocadas) {
@@ -202,17 +216,10 @@ function calcularMatrizConCambio(data, semanas, base, tarea, cambiada) {
         filas.push({ responsableId, celda: base.matriz.get(semana).get(responsableId), primera: previas[0] });
         continue;
       }
-      // Los aportes de la celda ya van en orden (i, j): se quita la actividad
-      // cambiada y se intercalan sus aportes nuevos en su lugar.
-      const agregadas = nuevas.get(clave) ?? [];
-      const entradas = [];
-      let puesto = false;
-      for (const entrada of previas) {
-        if (entrada.i === k) continue;
-        if (!puesto && entrada.i > k) { entradas.push(...agregadas); puesto = true; }
-        entradas.push(entrada);
-      }
-      if (!puesto) entradas.push(...agregadas);
+      // Los aportes de la celda van en orden (i, j): se quitan los de lo que
+      // cambió y se ponen los nuevos en su lugar.
+      const entradas = [...previas.filter((entrada) => !fuera.has(entrada.i)), ...(nuevas.get(clave) ?? [])]
+        .sort((a, b) => a.i - b.i || a.j - b.j);
       if (!entradas.length) continue;
       const celda = { dias: 0, porProyecto: new Map() };
       for (const { proyectoId, peso } of entradas) {
@@ -248,6 +255,51 @@ function tareasMovibles(data, responsableId, semana) {
   });
 }
 
+// Lo pactado con el cliente (vino de su cronograma, se marcó como oficial o es
+// una entrega suya) y los eventos no se proponen mover.
+function fechaPactada(proyecto, tarea) {
+  if (tarea.evento === true || tarea.oficial === true) return true;
+  if ((proyecto.entregables ?? []).some((e) => e.clase === 'cliente' && e[`${tarea.kind}Id`] === tarea.id)) return true;
+  return tarea.oficial !== false && Boolean(tarea.importSource?.importId);
+}
+
+// Todo lo que se mueve si se corre esta actividad: ella y, si es una macro, sus
+// micros. null si correrla rompe algo: una fecha pactada, una micro fuera de su
+// macro, un avance ya empezado o lo que viene después.
+function grupoMovible(data, proyecto, tarea, desplazamientoDias) {
+  const micros = tarea.kind === 'macro'
+    ? data.micros.filter((m) => m.macroId === tarea.id).map((m) => ({ ...m, kind: 'micro' })) : [];
+  if ([tarea, ...micros].some((x) => fechaPactada(proyecto, x)) || micros.some((m) => m.estado !== 'pendiente')) return null;
+  const claves = new Set();
+  for (const x of [tarea, ...micros]) {
+    const { inicio, fin } = rangoTarea(x);
+    const nuevo = { inicio: addDays(inicio, desplazamientoDias), fin: addDays(fin, desplazamientoDias) };
+    if (nuevo.fin > proyecto.deadline) return null;
+    if (x === tarea && tarea.kind === 'micro') {
+      const macro = data.macros.find((m) => m.id === tarea.macroId);
+      if (macro && (nuevo.inicio < macro.inicio || nuevo.fin > macro.fin)) return null;
+    }
+    claves.add(claveActividadCronograma(x.kind, x.id));
+  }
+  const finDe = new Map([tarea, ...micros].map((x) => [claveActividadCronograma(x.kind, x.id), addDays(rangoTarea(x).fin, desplazamientoDias)]));
+  const choca = [...data.macros.map((m) => ({ ...m, kind: 'macro' })), ...data.micros.map((m) => ({ ...m, kind: 'micro' }))]
+    .some((x) => x.estado !== 'hecha' && finDe.has(x.predecesoraClave) && !claves.has(claveActividadCronograma(x.kind, x.id))
+      && rangoTarea(x).inicio <= finDe.get(x.predecesoraClave));
+  return choca ? null : [tarea, ...micros];
+}
+
+// Aliviar una semana cargando otra no alivia: ninguna celda queda más pasada
+// de lo que estaba.
+function cargaOtraSemana(antes, despues, capacidad) {
+  for (const [semana, personas] of despues) {
+    if (personas === antes.get(semana)) continue;
+    for (const [responsableId, { dias }] of personas) {
+      if (dias > capacidad(responsableId, semana) && dias > (antes.get(semana)?.get(responsableId)?.dias ?? 0)) return true;
+    }
+  }
+  return false;
+}
+
 function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
   const proyectoPorId = new Map(data.proyectos.map((proyecto) => [proyecto.id, proyecto]));
   const semanasSet = new Set(semanas);
@@ -264,13 +316,16 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         fin: addDays(original.fin, desplazamientoDias),
       };
       if (propuesta.fin > proyecto.deadline || !semanasSet.has(lunesDe(propuesta.inicio))) break;
-      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, tareaMovida(tarea, desplazamientoDias), `mover:${desplazamientoDias}`);
+      const grupo = grupoMovible(data, proyecto, tarea, desplazamientoDias);
+      if (!grupo) continue;
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea,
+        grupo.map((x) => ({ kind: x.kind, actividad: tareaMovida(x, desplazamientoDias) })), `mover:${desplazamientoDias}`);
       const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
-        || resumenSimulado.celdasSobrecargadas > resumen.celdasSobrecargadas
         || cargaPersonaDespues >= sobrecarga.dias
+        || cargaOtraSemana(base.matriz, matrizSimulada, base.capacidad)
       ) continue;
       candidatas.push({
         id: `capacidad:${tarea.kind}:${tarea.id}:${desplazamientoDias}`,
@@ -286,6 +341,8 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         original,
         propuesta,
         desplazamientoDias,
+        // Sus micros abiertas, que se corren los mismos días.
+        tambien: grupo.slice(1).map((x) => ({ id: x.id, nombre: x.nombre, fecha: x.fecha })),
         lineaBaseAfectada: !!proyecto.cronogramaBaseline,
         excesoPersonaAntes: sobrecarga.exceso,
         excesoPersonaDespues: excesoCelda(data, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
@@ -320,7 +377,8 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
       && equipoIds.has(responsable.id)
     );
     for (const responsableDestino of alternativas) {
-      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, tareaReasignada(tarea, responsableDestino.id), `reasignar:${responsableDestino.id}`);
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea,
+        [{ kind: tarea.kind, actividad: tareaReasignada(tarea, responsableDestino.id) }], `reasignar:${responsableDestino.id}`);
       const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({

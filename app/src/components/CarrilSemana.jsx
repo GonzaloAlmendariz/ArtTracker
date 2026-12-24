@@ -4,7 +4,8 @@
 import { useIrA } from '../app/ir-a.jsx';
 import { colorPintado } from '../lib/colorProyecto.js';
 import { addDays, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSemana, fmtLargo } from '../lib/domain.js';
-import { IconAlerta, IconEnCurso, IconHecha, IconPendiente } from '../lib/icons.js';
+import { textoEspera } from '../lib/esperas.js';
+import { IconAlerta, IconEnCurso, IconEstadoEspera, IconHecha, IconPendiente } from '../lib/icons.js';
 import { SIGUIENTE_ESTADO } from '../lib/mutators.js';
 import { rutaActividad } from '../lib/que-te-toca.js';
 import IconoProyecto from './IconoProyecto.jsx';
@@ -34,7 +35,7 @@ function Actividad({ c, persona, saliendo, onEstado }) {
   const Icono = ESTADO_ICON[a.estado] ?? IconPendiente;
   const siguiente = SIGUIENTE_ESTADO[a.estado];
   const esfuerzo = esfuerzoDeActividadPersona(a, persona.id);
-  const nota = c.vencida ? `Debía terminar el ${fmtCorto(c.fin)}` : c.sigue ? `Hasta el ${fmtCorto(c.fin)}` : null;
+  const nota = c.enEspera ? textoEspera(a.espera) : c.vencida ? `Debía terminar el ${fmtCorto(c.fin)}` : c.sigue ? `Hasta el ${fmtCorto(c.fin)}` : null;
   const nombre = (
     <button type="button" className="carril-nombre" onClick={() => irA(rutaActividad(proyecto.id, kind, a.id))}
       title={`Abrir en el plan de ${proyecto.nombre}`}
@@ -42,15 +43,15 @@ function Actividad({ c, persona, saliendo, onEstado }) {
       <span>{a.nombre}</span>
       {(nota || esfuerzo !== 5) && (
         <small className="tnum">
-          {c.vencida && <IconAlerta aria-hidden="true" />}{nota}
+          {c.enEspera ? <IconEstadoEspera aria-hidden="true" /> : c.vencida && <IconAlerta aria-hidden="true" />}{nota}
           {/* 5 de 10 es lo normal: solo se dice cuando es otro. */}
-          {esfuerzo !== 5 && <EsfuerzoNivel esfuerzo={esfuerzo} />}
+          {esfuerzo !== 5 && !c.enEspera && <EsfuerzoNivel esfuerzo={esfuerzo} />}
         </small>
       )}
     </button>
   );
   return (
-    <li className={`carril-act ${saliendo ? 'is-saliendo' : ''}`} data-estado={a.estado} data-lado={c.lado} data-vencida={c.vencida ? '' : undefined}>
+    <li className={`carril-act ${saliendo ? 'is-saliendo' : ''}`} data-estado={a.estado} data-lado={c.lado} data-vencida={c.vencida ? '' : undefined} data-espera={c.enEspera ? '' : undefined}>
       <span className="carril-bloque" data-viene={c.viene ? '' : undefined} data-sigue={c.sigue ? '' : undefined}
         style={{ gridColumn: `${c.desde + 1} / ${c.hasta + 2}` }}>
         {onEstado && (

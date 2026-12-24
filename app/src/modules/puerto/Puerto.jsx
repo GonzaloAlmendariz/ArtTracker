@@ -4,17 +4,13 @@
 // renombrarlos). Los IDs de sección antiguos siguen resolviéndose vía aliases.
 import { useCallback, useMemo, useState } from 'react';
 import { useIrA } from '../../app/ir-a.jsx';
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import {
   fechaDeEntrega, hoyISO, lunesDe, matrizCarga,
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
-  ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
 import { entregableCerrado } from '../../lib/domain.js';
 import { actividadEnCurso } from '../../lib/en-curso.js';
-import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
@@ -24,11 +20,10 @@ import { moduloActivo } from '../../lib/modulos.js';
 import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline, Cifras,
+  Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
   EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch,
 } from '../../components/ui.jsx';
-import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
-import { IconAbrir, IconMas } from '../../lib/icons.js';
+import { IconAbrir } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { antetituloDe } from '../../app/destinos.js';
 
@@ -40,15 +35,12 @@ const fechaConDia = (iso) => {
 };
 import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
-import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
 import RevisionProductos from './RevisionProductos.jsx';
 import EsperasDeOtros from './EsperasDeOtros.jsx';
 import Hoy from './Hoy.jsx';
-import ResumenOperativo from './ResumenOperativo.jsx';
 import EstadoSemanal from './EstadoSemanal.jsx';
-import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
 import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
@@ -62,7 +54,6 @@ const SECCIONES_CARTERA = new Set([
   'hoy',
   'linea-tiempo',
   'vista-general',
-  'resumen-operativo',
   'coordinacion',
   'revisiones',
   'esperas',
@@ -83,7 +74,6 @@ const TITULO_SECCION = {
   hoy: 'Hoy',
   'linea-tiempo': 'Cronograma',
   'vista-general': 'Todos los proyectos',
-  'resumen-operativo': 'Cómo van',
   coordinacion: 'Coordinación',
   revisiones: 'Por revisar',
   esperas: 'Esperas',
@@ -145,7 +135,6 @@ export default function Puerto({
   const lecturaEstado = leerModo('modo', panoramaModo, 'urgencia', ['urgencia', 'proyecto']);
   const enfoqueGeneral = leerModo('enfoque', panoramaEnfoque, 'resumen', ['resumen', 'etapas']);
   const panelIndicadores = leerModo('panel', panoramaPanel, 'indicadores', ['indicadores', 'oportunidades']);
-  const ordenResumen = leerModo('modo', panoramaModo, 'atencion', ORDENES_RESUMEN.map((item) => item.id));
   const hoy = hoyISO();
   // Línea de tiempo y Vista general son subtabs hermanos de Panorama; la Línea
   // de tiempo es el aterrizaje por defecto de la app (redirect raíz de App.jsx).
@@ -181,10 +170,10 @@ export default function Puerto({
     : null;
   const barraDeVista = {
     'vista-general': {
-      label: 'Opciones de Todos los proyectos',
+      label: 'Agrupar los proyectos',
       value: enfoqueGeneral,
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
-      options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
+      options: [{ id: 'resumen', label: 'Por atención' }, { id: 'etapas', label: 'Por etapa' }],
     },
     'estado-alertas': {
       label: 'Organizar estado y alertas',
@@ -208,14 +197,6 @@ export default function Puerto({
         eyebrow={seccion === 'hoy' ? fechaConDia(hoy) : antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
-        // Vistas por rol (16 dic, A4): las cifras de la cartera, una sola vez.
-        meta={seccion === 'vista-general' && enfoqueGeneral !== 'resumen' ? <Cifras items={[
-          stats.activos > 0 && { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
-          moduloActivo(data.ajustes, 'equipo') && stats.sobrecargados > 0 && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
-          stats.proximo
-            ? { etiqueta: 'próximo hito', valor: fmtCorto(stats.proximo.deadline), etiquetaPrimero: true }
-            : stats.activos > 0 && { etiqueta: 'sin hitos próximos' },
-        ]} /> : null}
         action={(esLineaTiempo || seccion === 'estado-alertas') && proyectoFiltrado ? (
           <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}
             title={`Ir al cronograma de ${proyectoFiltrado.nombre}`}>
@@ -224,9 +205,7 @@ export default function Puerto({
         ) : null}
       />
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
-        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
-        {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
+        {seccion === 'vista-general' && <CarteraLectura agrupar={enfoqueGeneral === 'etapas' ? 'etapa' : 'atencion'} data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {esLineaTiempo && (
           <Gantt
             data={data}
@@ -536,164 +515,5 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
       )}
       <QuietAction onClick={() => navegar?.('/equipo/carga-actual')}>Abrir carga del equipo</QuietAction>
     </ViewRegion>
-  );
-}
-
-/* ---------- Proyectos por etapa: kanban del estudio (drag & drop) ---------- */
-function compararUrgencia(a, b, hoy) {
-  const prioridad = (proyecto) => {
-    if (!proyecto.deadline) return [3, '9999-12-31'];
-    const dias = diffDays(hoy, proyecto.deadline);
-    if (dias < 0) return [0, proyecto.deadline];
-    if (dias <= 14) return [1, proyecto.deadline];
-    return [2, proyecto.deadline];
-  };
-  const [grupoA, fechaA] = prioridad(a);
-  const [grupoB, fechaB] = prioridad(b);
-  return grupoA - grupoB
-    || fechaA.localeCompare(fechaB)
-    || a.nombre.localeCompare(b.nombre, 'es');
-}
-
-function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
-  const [colDestino, setColDestino] = useState(null);
-  const hoy = hoyISO();
-  const vivos = proyectosConCliente(proyectosOperativos(data.proyectos));
-  const ordenar = (items) => [...items].sort((a, b) => compararUrgencia(a, b, hoy));
-  const sinClasificar = ordenar(vivos.filter((p) => !p.etapaEstudio));
-  const columnas = [
-    ...(sinClasificar.length ? [{ id: null, titulo: 'Sin clasificar', items: sinClasificar }] : []),
-    ...ETAPAS_ESTUDIO.map((paso) => ({
-      id: paso,
-      titulo: ETAPA_ESTUDIO_LABEL[paso],
-      items: ordenar(vivos.filter((p) => p.etapaEstudio === paso)),
-    })),
-  ];
-  const toast = useToast();
-  // Arrastrar o elegir en el menú deja aviso con Deshacer, como el Plan (U17).
-  const moverProyecto = (id, etapa) => {
-    const proyecto = data.proyectos.find((item) => item.id === id);
-    if (proyecto && proyecto.etapaEstudio !== etapa) {
-      // L3: el estado sigue a la etapa, igual que en la ficha.
-      const { cambio, mensaje } = cambioDeEtapa(proyecto, etapa, hoy);
-      aplicarConDeshacer({
-        toast, mutate, cambio, mensaje,
-        uniqueID: 'etapa-estudio',
-        colecciones: ['proyectos'],
-      });
-    }
-  };
-  const soltarEn = (e, etapa) => {
-    e.preventDefault();
-    setColDestino(null);
-    const id = e.dataTransfer.getData('text/plain');
-    moverProyecto(id, etapa);
-  };
-
-  return (
-    <div className="pipeline-workbench">
-      <header className="puerto-section-dock pipeline-toolbar">
-        <div>
-          <span className="micro-label">Proyectos por etapa</span>
-          <strong>{vivos.length} {vivos.length === 1 ? 'proyecto activo' : 'proyectos activos'}</strong>
-        </div>
-        <p><strong>Etapas del estudio</strong><span>{readOnly ? 'Solo lectura. Abre un proyecto para cambiar su etapa.' : 'Ordenadas por urgencia, arrastra o usa el menú para mover'}</span></p>
-      </header>
-      <KanbanBoard className="pipeline" label="Proyectos por etapa">
-      {columnas.map((col) => (
-        <KanbanLane
-          key={col.id ?? 'sin-clasificar'}
-          id={col.id ?? 'sin-clasificar'}
-          title={col.titulo}
-          count={col.items.length}
-          itemLabel={['proyecto', 'proyectos']}
-          className="pipeline-col"
-          isDropTarget={colDestino === (col.id ?? 'sin')}
-          onDragOver={readOnly ? undefined : (e) => { e.preventDefault(); setColDestino(col.id ?? 'sin'); }}
-          onDragLeave={readOnly ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setColDestino(null); }}
-          onDrop={readOnly ? undefined : (e) => soltarEn(e, col.id)}
-          empty={(
-            <p className="pipeline-vacia">
-              <span className="pipeline-vacia-icon" aria-hidden="true">↳</span>
-              <span>
-                <strong>{readOnly ? 'Sin proyectos' : 'Etapa disponible'}</strong>
-                <small>{readOnly ? 'Ningún proyecto está en esta etapa' : 'Arrastra un estudio aquí para cambiar su etapa'}</small>
-              </span>
-            </p>
-          )}
-        >
-            {col.items.map((p) => {
-              const coordinadores = [...new Set((p.asignaciones ?? [])
-                .filter((item) => item.responsabilidad === 'coordina')
-                .map((item) => item.responsableId))]
-                .map((id) => data.responsables.find((responsable) => responsable.id === id))
-                .filter(Boolean);
-              const coordinacion = coordinadores.length
-                ? `${coordinadores[0].nombre}${coordinadores.length > 1 ? ` +${coordinadores.length - 1}` : ''}`
-                : 'Sin coordinación';
-              const pct = progresoProyecto(data, p.id);
-              return (
-              <KanbanCard
-                key={p.id}
-                className="pipeline-card"
-                data-estado={p.estado}
-                style={{ '--p-color': colorPintado(p.color) }}
-                draggable={!readOnly}
-                ariaLabel={readOnly ? `${p.nombre}: abrir etapa del estudio` : `${p.nombre}: arrastra a otra etapa`}
-                onDragStart={(e) => {
-                  if (readOnly) return;
-                  e.dataTransfer.setData('text/plain', p.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragEnd={() => setColDestino(null)}
-              >
-                <button className="pipeline-card-main" onClick={() => abrirProyecto(p.id, 'fase-estudio')}
-                  title={readOnly ? `Abrir la etapa de ${p.nombre}` : `Abrir ${p.nombre}. Arrastra la tarjeta para cambiar de etapa`}>
-                  <span className="pipeline-card-titulo">
-                    <IconoProyecto proyecto={p} size="estandar" />
-                    <strong>{p.nombre}</strong>
-                  </span>
-                  <div className="pipeline-card-context">
-                    <span className="tnum pipeline-card-meta" title={`${p.codigo}, ${p.cliente || '—'}`}>{p.codigo}, {p.cliente || '—'}</span>
-                    <div className="pipeline-card-status">
-                      <ChipEstadoProyecto proyecto={p} data={data} siempre />
-                      <ChipDeadline proyecto={p} />
-                    </div>
-                  </div>
-                  <div className="pipeline-card-operational">
-                    <span className="pipeline-card-coordination" data-empty={coordinadores.length ? undefined : ''} title={coordinadores.map((item) => item.nombre).join(', ') || 'Proyecto sin coordinación asignada'}>
-                      <small>Coordina</small><strong>{coordinacion}</strong>
-                    </span>
-                    <div className="proyecto-card-progress" aria-label={`Avance ${pct}%`}>
-                      <Progress pct={pct} />
-                      <span className="tnum">{pct}%</span>
-                    </div>
-                  </div>
-                </button>
-                {!readOnly && <DropdownMenu
-                  placement="below"
-                  className="app-dropdown-menu is-below"
-                  button={{
-                    label: `Mover ${p.nombre} a otra etapa`,
-                    icon: <IconMas aria-hidden="true" />,
-                    variant: 'ghost',
-                    size: 'sm',
-                    className: 'pipeline-card-menu',
-                    isIconOnly: true,
-                  }}
-                  hasChevron={false}
-                  menuWidth="var(--popover-menu-width)"
-                  items={ETAPAS_ESTUDIO.map((paso) => ({
-                    label: ETAPA_ESTUDIO_LABEL[paso],
-                    isDisabled: p.etapaEstudio === paso,
-                    onClick: () => moverProyecto(p.id, paso),
-                  }))}
-                />}
-              </KanbanCard>
-            );})}
-        </KanbanLane>
-      ))}
-      </KanbanBoard>
-    </div>
   );
 }

@@ -49,11 +49,13 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
     legacyPaths: ['/', '/hoy', '/inicio'],
   }),
   section('vista-general', 'Todos los proyectos', '/panorama/vista-general', {
-    aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
+    aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera', 'Cómo van', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Estado de mis proyectos'],
     legacyPaths: [
       '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
       '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
       '/cartera/proyectos-por-etapa',
+      // Cómo van se retiró (dueño, 23 dic): sus enlaces llegan a la lista única.
+      '/panorama/resumen-operativo', '/panorama/resumen-reuniones',
     ],
   }),
   section('linea-tiempo', 'Cronograma', '/panorama/linea-tiempo', {
@@ -61,10 +63,6 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
     legacyPaths: [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],
-  }),
-  section('resumen-operativo', 'Cómo van', '/panorama/resumen-operativo', {
-    aliases: ['Resumen operativo', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
-    legacyPaths: ['/panorama/resumen-reuniones'],
   }),
   section('estado-semanal', 'Estado semanal', '/panorama/estado-semanal', {
     aliases: ['Estado de la semana', 'Reunión de estatus', 'Estatus semanal', 'Cómo va cada estudio'],

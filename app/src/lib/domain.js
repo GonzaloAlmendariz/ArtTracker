@@ -1307,6 +1307,31 @@ export function matrizCarga(data, semanas) {
   return matrizDesdeAportes(semanas, aportesCarga(data, semanas));
 }
 
+// En espera de alguien de fuera (lib/esperas.js): no ocupa a quien la lleva. La
+// que sigue abierta "hasta completar las cuotas" sí es trabajo.
+export const enEsperaDeOtro = (actividad) => Boolean(
+  actividad?.espera && !actividad.espera.llegoEn && actividad.espera.abierta !== true
+  && actividad.estado !== 'hecha' && (actividad.espera.de || actividad.espera.que),
+);
+
+// Lo que falta de una actividad vencida, dicho por quien la sigue:
+// `porTerminar: { dias, desde }`. Ocupa los días hábiles desde que se dijo; el
+// último puede ir a medias. Sin respuesta no se inventa ninguno.
+export const DIAS_POR_TERMINAR = Object.freeze([0.5, 1, 2, 5]);
+export function diasPorTerminar(actividad, feriados = null) {
+  const { dias, desde } = actividad?.porTerminar ?? {};
+  if (!(dias > 0) || !desde) return [];
+  const salida = [];
+  for (let quedan = Math.min(dias, 10), d = desde, i = 0; quedan > 0 && i < 60; d = addDays(d, 1), i += 1) {
+    if (esFinDeSemana(d) || feriados?.has(d)) continue;
+    salida.push([d, Math.min(1, quedan)]);
+    quedan -= 1;
+  }
+  return salida;
+}
+// La respuesta vale hasta que se cumple el plazo: después se vuelve a preguntar.
+export const porTerminarVigente = (actividad, hoy, feriados = null) => (diasPorTerminar(actividad, feriados).at(-1)?.[0] ?? '') >= hoy;
+
 // Lo caro de la carga (fechas, días laborables, esfuerzo) separado de la suma:
 // un aporte por actividad, en el orden de las colecciones, con sus
 // [semana, responsableId, proyectoId, peso] en orden de día y de responsable.
@@ -1326,15 +1351,20 @@ export function aportesCarga(data, semanas) {
   // cada responsable asignado carga la actividad completa (regla multi-persona).
   const aporte = (actividad, inicio, fin) => {
     const filas = [];
-    if (actividad.estado === 'hecha' || proyectoActivo.get(actividad.proyectoId) === false) return filas;
+    if (actividad.estado === 'hecha' || enEsperaDeOtro(actividad) || proyectoActivo.get(actividad.proyectoId) === false) return filas;
     const asignados = responsablesDeActividad(actividad);
     if (!asignados.length) return filas;
     for (const d of diasLaborables(inicio, fin, feriados)) {
       const semana = lunesDe(d);
       if (!enRango.has(semana)) continue;
       for (const respId of asignados) {
-        filas.push([semana, respId, actividad.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(actividad, respId))]);
+        filas.push([semana, respId, actividad.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(actividad, respId)), d]);
       }
+    }
+    for (const [d, peso] of diasPorTerminar(actividad, feriados)) {
+      const semana = lunesDe(d);
+      if (d <= fin || !enRango.has(semana)) continue;
+      for (const respId of asignados) filas.push([semana, respId, actividad.proyectoId, peso, d]);
     }
     return filas;
   };

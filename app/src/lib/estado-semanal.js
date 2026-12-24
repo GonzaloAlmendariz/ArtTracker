@@ -2,7 +2,7 @@
 // salud, lo que se entrega, lo que cambió en la semana y lo trabado, armada para el día y la
 // hora de la reunión de estatus que se configuran en Ajustes del espacio (los
 // de partida: lunes a las 10:00). Se arma sola con lo que ya se registra: la
-// salud y lo que pasó vienen de «Cómo van» (resumen-operativo.js) y lo
+// salud y lo que pasó vienen de resumen-operativo.js y lo
 // trabado, de las esperas (esperas.js). Solo lee.
 import { addDays, fmtCorto, hoyISO, ZONA_HORARIA } from './domain.js';
 import { proximaReunionDe, reunionAnteriorDe } from './dia-de-reunion.js';

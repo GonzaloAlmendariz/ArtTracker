@@ -36,6 +36,7 @@
   white-space: nowrap; font-variant-numeric: tabular-nums;
   animation: pieza-brota var(--dur-pop) var(--ease-arrive);
 }
+.cambio svg { flex: none; width: 13px; height: 13px; margin-inline-end: 4px; }
 .cambio[data-tono="warn"] { background: var(--warn-bg); color: var(--warn-fg); }
 .cambio[data-tono="danger"] { background: var(--danger-bg); color: var(--danger-fg); }
 .cambio[data-tono="ok"] { background: var(--success-bg); color: var(--success-fg); }

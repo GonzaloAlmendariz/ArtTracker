@@ -31,7 +31,7 @@ import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecRamas, IconSecBitacora, IconSecReporte,
@@ -93,7 +93,7 @@ const cargarCatalogos = () => import('../components/Catalogos.jsx');
 const cargarPaleta = () => import('../components/Paleta.jsx');
 const cargarRespaldos = () => import('../components/Respaldos.jsx');
 const Catalogos = lazy(cargarCatalogos);
-const DialogoNuevoProyecto = lazy(() => import('../components/DialogoNuevoProyecto.jsx'));
+const NuevoProyecto = lazy(() => import('../modules/proyectos/NuevoProyecto.jsx'));
 const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
@@ -113,7 +113,6 @@ const ICONO_SECCION = {
   'panorama:hoy': IconDestinoHoy,
   'panorama:vista-general': IconSecVistaGeneral,
   'panorama:linea-tiempo': IconSecLineaTiempo,
-  'panorama:resumen-operativo': IconSecResumenOperativo,
   'panorama:estado-semanal': IconSecEstadoSemanal,
   'panorama:coordinacion': IconSecCoordinacion,
   'panorama:revisiones': IconSecRevisiones,
@@ -261,11 +260,14 @@ function useAbrirContextual() {
 // recargar), pero siempre tienen un control visible en la barra.
 function useParametroDeVista() {
   const [, setSp] = useSearchParams();
+  // Una clave y su valor, o varias juntas: { persona, semana }.
   return useCallback((clave, valor) => {
     setSp((actual) => {
       const siguiente = new URLSearchParams(actual);
-      if (valor == null || valor === '') siguiente.delete(clave);
-      else siguiente.set(clave, valor);
+      for (const [k, v] of Object.entries(typeof clave === 'string' ? { [clave]: valor } : clave)) {
+        if (v == null || v === '') siguiente.delete(k);
+        else siguiente.set(k, v);
+      }
       return siguiente;
     }, { replace: true });
   }, [setSp]);
@@ -384,6 +386,8 @@ function EquipoRoute() {
       <Carga
         modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
         onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
+        parametros={{ persona: sp.get('persona'), semana: sp.get('semana'), semanas: sp.get('semanas') }}
+        onParametros={cambiarParametro}
       />
     );
   }
@@ -1031,7 +1035,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><AjustesEspacio data={data} mutate={mutate} onCerrar={() => setEspacioAbierto(false)} /></Suspense>
       )}
       {nuevoAbierto && (
-        <Suspense fallback={null}><DialogoNuevoProyecto data={data} onCrear={crearProyecto} onCerrar={() => setNuevoAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><NuevoProyecto data={data} onCrear={crearProyecto} onCerrar={() => setNuevoAbierto(false)} /></Suspense>
       )}
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>

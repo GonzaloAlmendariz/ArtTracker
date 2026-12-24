@@ -12,6 +12,8 @@ button.quien-es { cursor: pointer; }
 .medidor-dias-cifra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); }
 .medidor-dias strong { color: var(--text); font-size: var(--text-body); font-weight: 600; }
 .medidor-dias em { margin-left: auto; color: var(--danger-fg); font-style: normal; font-weight: 600; }
+.medidor-dias em:only-child { margin-left: 0; }
+.medidor-dias strong.medidor-dias-vencido { color: var(--warn-fg); }
 .medidor-dias[data-sobre] strong { color: var(--danger-fg); }
 
 /* La franja junta el nombre del grupo, cuántos son y su menú. */

@@ -141,7 +141,7 @@ export function fechasQueNoLlegan(data, proyectoId, hoy = hoyISO()) {
       inicio: p.inicio, fin: p.fin, motivo: antes ? 'predecesora' : p.motivo,
       antes: antes && { clave: antes.nodo.clave, nombre: antes.nodo.nombre, fin: antes.fin },
       causa: { clave: raiz.nodo.clave, nombre: raiz.nodo.nombre, motivo: raiz.motivo, fin: raiz.nodo.fin, espera: raiz.nodo.actividad.espera ?? null },
-      mover: paraQuedar(nodo, desde, p.fin),
+      mover: paraQuedar(nodo, desde, p.fin), oficial: nodo.oficial,
       paso, firma: `${raiz.nodo.clave}|${raiz.motivo}|${raiz.nodo.fin}|${nodo.fin}|${raiz.motivo === 'espera' ? raiz.nodo.actividad.espera.hasta ?? '' : ''}`,
     });
   }

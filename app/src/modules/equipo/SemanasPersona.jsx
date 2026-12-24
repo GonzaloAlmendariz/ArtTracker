@@ -6,6 +6,7 @@ import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { addDays, contar, diasLaborables, feriadosSet, fmtCorto, lunesDe } from '../../lib/domain.js';
 import { columnaDe } from '../../lib/equipo-semanas.js';
+import { IconAlerta } from '../../lib/icons.js';
 import { rutaActividad, rutaProducto } from '../../lib/que-te-toca.js';
 import './semanas-persona.css';
 
@@ -29,7 +30,24 @@ const detalleDe = ({ actividades, entregas }, hoy) => [
 // El rombo que marca una entrega, junto a su rótulo: ahí se aprende qué es.
 export const Rombo = ({ proyecto }) => <i className="sem-entrega sem-entrega--rotulo" style={{ '--sem-tono': colorPintado(proyecto.color) }} aria-hidden="true" />;
 
-function Renglon({ fila, hoy, navegar, sombras }) {
+// Sin nada en las cuatro semanas: lo vencido y las vacaciones se dicen antes
+// que "Libre", que es cuando alguien le daría más trabajo.
+function SinTrabajo({ linea, hoy }) {
+  const [primera] = linea.vencidas;
+  const ausente = linea.ausencias.map((a) => `${a.motivo} del ${fmtCorto(a.desde)} al ${fmtCorto(a.hasta)}`).join(', ');
+  return (
+    <span className="sem-libre">
+      {primera && (
+        <span className="sem-vencida"><IconAlerta aria-hidden="true" /><span>{primera.nombre}, debía terminar el {fmtCorto(primera.fecha)}{linea.vencidas.length > 1 && ` y ${linea.vencidas.length - 1} más`}</span></span>
+      )}
+      {!primera && !linea.ausencias.length && 'Libre estas cuatro semanas'}
+      {ausente && linea.ausencias[0].desde > hoy && ausente}
+      {linea.despues > 0 && <span>{contar(linea.despues, 'actividad', 'actividades')} más adelante</span>}
+    </span>
+  );
+}
+
+function Renglon({ fila, hoy, navegar, sombras, ausencias }) {
   const { proyecto, tramos, entregas, actividades } = fila;
   const detalle = detalleDe(fila, hoy);
   // Lo que hace ahora en ese proyecto; si aún no empieza, lo primero.
@@ -54,6 +72,7 @@ function Renglon({ fila, hoy, navegar, sombras }) {
           <i key={t.desde} className="sem-barra" data-viene={t.viene ? '' : undefined} data-sigue={t.sigue ? '' : undefined}
             style={{ left: pct(t.desde), width: pct(t.hasta - t.desde + 1) }} />
         ))}
+        {ausencias.map((a) => <i key={a.desde} className="sem-ausencia" title={a.motivo} style={{ left: pct(a.columna), width: pct(a.columnas) }} />)}
         <i className="sem-hoy" style={{ left: pct(columnaDe(hoy, lunesDe(hoy), 'fin') + 0.5) }} />
         {entregas.map((e) => <i key={e.id} className="sem-entrega" style={{ left: pct(e.columna + 0.5) }} />)}
       </span>
@@ -68,7 +87,7 @@ export default function SemanasPersona({ linea, sombras, hoy, navegar = null, to
   const filas = linea.filas.slice(0, tope);
   const resto = linea.filas.length - filas.length;
   if (!filas.length) {
-    return <span className="sem-libre">{linea.despues > 0 ? `Libre estas cuatro semanas, ${contar(linea.despues, 'actividad', 'actividades')} más adelante` : 'Libre estas cuatro semanas'}</span>;
+    return <SinTrabajo linea={linea} hoy={hoy} />;
   }
   return (
     <span className="sem" data-grande={navegar ? '' : undefined}>
@@ -80,7 +99,7 @@ export default function SemanasPersona({ linea, sombras, hoy, navegar = null, to
         ))}
       </span>
       <span className="sem-filas">
-        {filas.map((f) => <Renglon key={f.proyecto.id} fila={f} hoy={hoy} navegar={navegar} sombras={sombras} />)}
+        {filas.map((f) => <Renglon key={f.proyecto.id} fila={f} hoy={hoy} navegar={navegar} sombras={sombras} ausencias={linea.ausencias} />)}
       </span>
       {resto > 0 && <span className="sem-resto">y {contar(resto, 'proyecto', 'proyectos')} más</span>}
     </span>

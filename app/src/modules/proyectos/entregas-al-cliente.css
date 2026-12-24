@@ -1,0 +1,22 @@
+/* Entregas que van al cliente, en el Resumen (EntregasAlCliente.jsx). */
+.entrega-aviso {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  margin: 0 var(--space-4) var(--space-3); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control); background: var(--surface-subtle);
+}
+.entrega-aviso[data-riesgo] { background: var(--warn-bg); color: var(--warn-fg); }
+.entrega-aviso > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.entrega-aviso > p { flex: 1 1 calc(20 * var(--space-2)); display: grid; gap: 2px; min-width: 0; margin: 0; line-height: 1.35; }
+.entrega-aviso strong { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.entrega-aviso p > span { color: var(--text-soft); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.entrega-aviso p > .entrega-aviso-fecha { color: var(--text); font-size: var(--text-note); }
+.entrega-aviso-fecha s { color: var(--text-soft); }
+.entrega-aviso-fecha b { font-weight: 600; }
+.entrega-aviso-acciones { display: flex; align-items: stretch; gap: var(--space-2); margin-left: auto; }
+.entrega-marcar ul { list-style: none; margin: 0; padding: 0; }
+.entrega-marcar label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-standard); padding: var(--space-1) var(--space-2); cursor: pointer; font-size: var(--text-note); }
+.entrega-marcar label > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.entrega-marcar label > .tnum { flex: none; color: var(--text-soft); }
+.entrega-marcar input { flex: none; width: var(--icon-standard); height: var(--icon-standard); accent-color: var(--primary); }
+.entrega-marcar footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-3); background: var(--surface); }
+@media (max-width: 767px) { .entrega-marcar footer > button { flex: 1; justify-content: center; } }
