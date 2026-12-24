@@ -41,9 +41,11 @@ import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
 import { avatarValido, claveDeAvatar, DUENO_COORDINACION } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
-import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
+import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, aCargoDe, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
+import { hoyISO } from '../../../app/src/lib/domain.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { avisosDelCambio } from '../../../app/src/lib/chat-avisos.js';
+import { MINUTOS_PARA_EDITAR } from '../../../app/src/lib/chat-editar.js';
 import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
@@ -141,7 +143,10 @@ async function canalesDe(datos, quien, chat) {
     ...proyectosDelChat(datos).map((p) => `p:${p.id}`),
     ...directos.filter((canal) => puedeEnCanal(datos, quien, canal)),
   ];
-  const { canales: resumen } = await chat.pedir({ op: 'resumen', lector: quien.clave, canales: ids });
+  const { canales: resumen } = await chat.pedir({
+    op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia: hoyISO(),
+    aCargo: proyectosDelChat(datos).filter((p) => aCargoDe(p).includes(quien.personaId)).map((p) => p.id),
+  });
   return ids.map((id) => ({
     id,
     tipo: id === 'general' ? 'general' : esCanalProyecto(id) ? 'proyecto' : 'directo',
@@ -150,6 +155,7 @@ async function canalesDe(datos, quien, chat) {
     ...(miembrosDeDirecto(id) ? { miembros: miembrosDeDirecto(id) } : {}),
     noLeidos: resumen[id]?.noLeidos ?? 0,
     ...(resumen[id]?.urgentes ? { urgentes: resumen[id].urgentes } : {}),
+    ...(resumen[id]?.paraMi ? { paraMi: resumen[id].paraMi, mio: resumen[id].mio } : {}),
     ...(resumen[id]?.ultimo ? { ultimo: resumen[id].ultimo } : {}),
   }));
 }
@@ -265,6 +271,22 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
     if (r.error) {
       const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
       return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
+    }
+    return json({ ok: true, mensaje: r.mensaje });
+  }
+  // Corregir un mensaje propio poco después de enviarlo (CH18).
+  if (ruta === '/api/chat/editar') {
+    const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.id ?? '') });
+    if (!mensaje || mensaje.borradoEn || !puedeEnCanal(datos, quien, mensaje.canal)) return falla(404, 'no_encontrado', 'Ese mensaje ya no existe.');
+    const texto = String(cuerpo.texto ?? '');
+    if (traePiezaReservada(texto) || esTarea(texto) || esRecordar(texto) || esEstado(texto)) return falla(400, 'invalida', 'Un pendiente, un recordatorio o un estado se envía como mensaje nuevo.');
+    const r = await chat.pedir({ op: 'editar', id: mensaje.id, autorClave: quien.clave, texto });
+    if (r.error) {
+      const mensajes = {
+        vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, ajeno: 'Solo quien lo escribió puede editarlo.',
+        tarde: `Un mensaje se edita hasta ${MINUTOS_PARA_EDITAR} minutos después de enviarlo.`,
+      };
+      return falla(r.error === 'ajeno' ? 403 : 400, r.error, mensajes[r.error] ?? 'Ese mensaje no se puede editar.');
     }
     return json({ ok: true, mensaje: r.mensaje });
   }

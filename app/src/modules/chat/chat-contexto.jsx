@@ -3,9 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  conPendientes, mensajeProvisional, mezclarMensajes, totalNoLeidos,
+  conPendientes, mensajeProvisional, mezclarMensajes,
 } from '../../lib/chat.js';
 import { crearCola } from '../../lib/chat-cola.js';
+import { totalParaMi } from '../../lib/chat-para-mi.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
 import { alternarReaccion } from '../../lib/chat-reacciones.js';
@@ -81,7 +82,7 @@ export function ChatProvider({ children }) {
       if (r.ok) await cargarEstado();
       return r;
     },
-    noLeidos: totalNoLeidos(estado.canales),
+    paraMi: totalParaMi(estado.canales),
   }), [chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
@@ -197,6 +198,14 @@ export function useConversacion(canal, { visible = true } = {}) {
     setMensajes((p) => (p.canal === canal ? { ...p, lista: mezclarMensajes(p.lista, [r.mensaje]) } : p));
     return true;
   };
+  const editar = async (id, texto) => {
+    const r = await chat.editar(id, texto);
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) }));
+    void ctx?.cargarEstado();
+    return true;
+  };
   const borrar = async (id) => {
     const r = await chat.borrar(id);
     if (!r.ok) { setAvisoBien(false); setAviso(r.error); return; }
@@ -224,6 +233,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     hayMas: mensajes.canal === canal && mensajes.hayMas,
     reintentar: (id) => ctx.cola.reintentar(id),
     descartar: (id) => ctx.cola.borrar(id),
-    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
+    enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
   };
 }

@@ -6,13 +6,16 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlerta, IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
+import { IconAlerta, IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEditar, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHecha, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, primeroSinLeer, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { reconocer } from '../../lib/chat-reconocer.js';
 import { guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { useStore } from '../../lib/store.jsx';
+import { paraEditar, sePuedeEditar } from '../../lib/chat-editar.js';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
+import { encoger, prepararViaje } from './viaje.js';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
 import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
@@ -40,7 +43,7 @@ const SIGNOS = [
   ['@', 'Persona', 'Nombrar a una persona (@)'],
   ['#', 'Proyecto', 'Nombrar un proyecto o entregable (#)'],
   ['$', 'Fecha', 'Poner una fecha ($)'],
-  ['/', 'Pendiente', 'Dejar un pendiente, un recordatorio o un estado (/)'],
+  ['/', 'Más', 'Dejar un pendiente, un recordatorio o un estado (/)'],
 ];
 
 const COMANDOS = [
@@ -63,7 +66,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // Cuántos había sin leer al abrir, antes de darlos por leídos.
   const [alAbrir, setAlAbrir] = useState(null);
   if (alAbrir === null && !estado.cargando) setAlAbrir(estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0);
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -82,6 +85,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const [dentroDe, setDentroDe] = useState(null);
   const [respondiendo, setRespondiendo] = useState(null);
   const [marca, setMarca] = useState(null);
+  // Un mensaje propio que se corrige: { m, antes }, con lo que había en el cuadro.
+  const [editando, setEditando] = useState(null);
   const [menuDe, setMenuDe] = useState(null);
   // «/recordar» abre su editor sobre el cuadro (null: cerrado).
   const [recordar, setRecordar] = useState(null);
@@ -103,28 +108,56 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     setRecordar(guardado?.recordar && Array.isArray(guardado.recordar.filas) ? guardado.recordar : null);
     setCursor(String(guardado?.texto ?? '').length);
     setRespondiendo(null);
+    setEditando(null);
     setMarca(null);
   }, [canal, quien]);
   useEffect(() => {
     // La primera vuelta tras cambiar de conversación (o de persona) todavía
     // trae el texto anterior: no se guarda con la clave nueva.
     if (cargando.current === `${quien}:${canal}`) { cargando.current = null; return; }
+    // Lo que se corrige no es un borrador: el que había sigue guardado.
+    if (editando) return;
     if (canal) guardarBorrador(claveBorradorChat(canal, quien), { texto, piezas, ...(recordar ? { recordar } : {}) }, { campos: ['texto', 'recordar'] });
-  }, [canal, quien, texto, piezas, recordar]);
+  }, [canal, quien, texto, piezas, recordar, editando]);
   const listaRef = useRef(null);
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
-  const responderA = (m) => {
-    setRespondiendo(m);
-    requestAnimationFrame(() => (campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea'))?.focus());
-  };
-  // Tocar una cita lleva al mensaje original y lo señala un momento.
-  const irAMensaje = (id) => {
-    const el = listaRef.current?.querySelector(`[data-mensaje-id="${CSS.escape(id)}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const enfocar = () => requestAnimationFrame(() => (campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea'))?.focus());
+  const senalar = (el) => {
     el.setAttribute('data-senalado', '');
     setTimeout(() => el.removeAttribute('data-senalado'), 1600);
+  };
+  const globoDe = (id) => listaRef.current?.querySelector(`[data-mensaje-id="${CSS.escape(id)}"]`);
+  const responderA = (m) => {
+    dejarDeEditar();
+    setRespondiendo(m);
+    const el = globoDe(m.id);
+    if (el) senalar(el);
+    enfocar();
+  };
+  // Editar: el mensaje vuelve al cuadro con sus cápsulas. Lo que se estaba
+  // escribiendo regresa al guardar o al dejar de editar.
+  const editarMensaje = (m) => {
+    const antes = editando?.antes ?? { texto, piezas, respondiendo, marca, recordar };
+    const r = paraEditar(m.texto);
+    setEditando({ m, antes });
+    setTexto(r.texto); setPiezas(r.piezas); setCursor(r.texto.length);
+    setRespondiendo(null); setMarca(null); setRecordar(null); setMenuCerrado(true);
+    llevarCursor(r.texto.length);
+  };
+  function dejarDeEditar() {
+    if (!editando) return;
+    const { antes } = editando;
+    setEditando(null);
+    setTexto(antes.texto); setPiezas(antes.piezas); setCursor(antes.texto.length);
+    setRespondiendo(antes.respondiendo); setMarca(antes.marca); setRecordar(antes.recordar);
+  }
+  // Tocar una cita lleva al mensaje original y lo señala un momento.
+  const irAMensaje = (id) => {
+    const el = globoDe(id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    senalar(el);
   };
 
   // Menú de «@», «#» y «$» mientras se escribe.
@@ -148,7 +181,20 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   })), [menuAbierto, comando, texto, cursor, estado.personas, estado.yo?.personaId, data?.proyectos, piezas, hoy, proyectoId]);
   const claveLeida = leida ? `${leida.desde}:${leida.opcion.valor}` : null;
   const ofrecida = claveLeida && claveLeida !== dejada ? leida : null;
-  const aceptarLeida = () => { if (ofrecida) ponerEn(ofrecida, ofrecida.opcion); };
+  // Al aceptarla, la sugerencia viaja hasta la palabra que reemplaza.
+  const viaje = useRef(null);
+  const botonOfrecida = () => listaRef.current?.closest('.chat-conv')?.querySelector('button.chat-ofrecida');
+  const aceptarLeida = () => {
+    if (!ofrecida) return;
+    viaje.current = { en: ofrecida.desde, llegar: prepararViaje(botonOfrecida()) };
+    ponerEn(ofrecida, ofrecida.opcion);
+  };
+  useLayoutEffect(() => {
+    const v = viaje.current;
+    if (!v) return;
+    viaje.current = null;
+    v.llegar(listaRef.current?.closest('.chat-conv')?.querySelector(`.chat-campo-capsula[data-desde="${v.en}"]`));
+  }, [piezas]);
   // Lo que nombra el mensaje, para el panel del plan.
   const nombrado = useMemo(() => {
     const c = contextoDePiezas(texto, piezas);
@@ -361,6 +407,11 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const demasiadoLargo = largo > MAX_TEXTO_CHAT;
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
+    if (editando) {
+      // Si no se pudo, lo corregido sigue en el cuadro con el motivo debajo.
+      if (await editar(editando.m.id, textoConPiezas(texto, piezas))) dejarDeEditar();
+      return;
+    }
     if (recordar) { await mandarRecordatorio(); return; }
     const opciones = { ...(respondiendo ? { respondeA: respondiendo.id } : {}), ...(marca ? { marca, ...(marca === 'urgente' ? { urgente: true } : {}) } : {}) };
     // El cuadro se vacía en cuanto el mensaje sube a la conversación; si el
@@ -443,7 +494,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     onConfirmar={() => confirmar(m.id)}
                     onResponder={() => responderA(m)}
                     onObservacion={observacionPosible(m, { canal }).error ? null : () => guardarObservacion(m.id)}
-                    onBorrar={() => borrar(m.id)}
+                    onEditar={propio && !sePuedeEditar(m).error ? () => editarMensaje(m) : null}
+                    onBorrar={() => { if (editando?.m.id === m.id) dejarDeEditar(); void borrar(m.id); }}
                   />
                   {m.fallo && <NoEnviado fallo={m.fallo} onReintentar={() => reintentar(m.id)} onBorrar={() => descartar(m.id)} />}
                   </Fragment>
@@ -461,13 +513,14 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         </button>
       )}
       <div className="chat-escribir" data-marca={marca ?? undefined} data-recordando={recordar ? '' : undefined}>
-        {respondiendo && (
-          <div className="chat-respondiendo">
-            <IconResponder size={14} aria-hidden="true" />
-            <p><strong>Respondes a {nombreDeAutor(respondiendo, estado)}</strong><span>{textoLegible(respondiendo.texto)}</span></p>
-            <button type="button" className="chat-accion" aria-label="No responder" onClick={() => setRespondiendo(null)}><IconCerrar size={14} aria-hidden="true" /></button>
-          </div>
-        )}
+        <SobreElCuadro
+          mensaje={editando?.m ?? respondiendo}
+          Icono={editando ? IconEditar : IconResponder}
+          titulo={editando ? 'Editar mensaje' : respondiendo ? `Respondes a ${nombreDeAutor(respondiendo, estado)}` : ''}
+          cita={!editando && respondiendo ? textoLegible(respondiendo.texto) : null}
+          quitar={editando ? 'Dejar de editar' : 'No responder'}
+          onQuitar={editando ? dejarDeEditar : () => setRespondiendo(null)}
+        />
         {menuAbierto && (
           <MenuPiezas
             disparador={comando ? '/' : enCurso.disparador}
@@ -494,7 +547,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             feriados={feriadosSet(data)}
           />
         )}
-        <EspejoEmojis texto={texto} piezas={piezas}>
+        <EspejoEmojis texto={texto} piezas={piezas} ofrecida={ofrecida}>
         <TextArea
           label="Mensaje"
           isLabelHidden
@@ -530,7 +583,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
               if (evento.key === 'Escape') { evento.preventDefault(); setMenuCerrado(true); return; }
             }
             if (ofrecida && evento.key === 'Tab' && !evento.shiftKey) { evento.preventDefault(); aceptarLeida(); return; }
-            if (ofrecida && evento.key === 'Escape') { evento.preventDefault(); setDejada(claveLeida); return; }
+            if (ofrecida && evento.key === 'Escape') { evento.preventDefault(); encoger(botonOfrecida()); setDejada(claveLeida); return; }
+            if (evento.key === 'Escape' && editando) { evento.preventDefault(); dejarDeEditar(); return; }
             if (evento.key === 'Escape' && respondiendo) { evento.preventDefault(); setRespondiendo(null); return; }
             // Una cápsula se borra entera, como en el editor de notas.
             if ((evento.key === 'Backspace' || evento.key === 'Delete') && !evento.altKey && !evento.metaKey && !evento.ctrlKey) {
@@ -556,18 +610,35 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           <SelectorEmoji etiqueta="Poner un emoji" onElegir={ponerEmoji} quedaAbierto className="chat-accion chat-poner-emoji" alignment="start">
             <IconEmoji size={16} aria-hidden="true" />
           </SelectorEmoji>
-          <MarcaMensaje marca={marca} onMarca={setMarca} />
+          {!editando && <MarcaMensaje marca={marca} onMarca={setMarca} />}
           <span className="chat-caja-separa" aria-hidden="true" />
           {ofrecida && <Ofrecida opcion={ofrecida.opcion} key={claveLeida} estado={estado} proyectos={data?.proyectos} onPoner={aceptarLeida} />}
-          {!ofrecida && SIGNOS.map(([signo, nombre, ayuda]) => (
+          {!ofrecida && SIGNOS.filter(([signo]) => !editando || signo !== '/').map(([signo, nombre, ayuda]) => (
             <button key={signo} type="button" className="chat-signo" title={ayuda} aria-label={ayuda} onMouseDown={(e) => e.preventDefault()} onClick={() => ponerSigno(signo)}>
               <kbd aria-hidden="true">{signo}</kbd><span aria-hidden="true">{nombre}</span>
             </button>
           ))}
-          <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : recordar ? 'Enviar recordatorio' : 'Enviar'} Icon={IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
+          <IconButton className="chat-enviar" label={enviando ? 'Enviando…' : editando ? 'Guardar cambios' : recordar ? 'Enviar recordatorio' : 'Enviar'} Icon={editando ? IconHecha : IconEnviar} onClick={mandar} disabled={!largo || demasiadoLargo || enviando} />
         </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Sobre el cuadro: el mensaje que se responde o se edita. Sube desde el cuadro y,
+// al quitarlo, baja por donde entró.
+function SobreElCuadro({ mensaje, Icono, titulo, cita = null, quitar, onQuitar }) {
+  const montado = useMontadoAlSalir(Boolean(mensaje), 200);
+  const ultimo = useRef(null);
+  if (mensaje) ultimo.current = { mensaje, Icono, titulo, cita };
+  if (!montado || !ultimo.current) return null;
+  const u = ultimo.current;
+  return (
+    <div className="chat-respondiendo" key={u.mensaje.id} data-sale={mensaje ? undefined : ''} inert={mensaje ? undefined : true}>
+      <u.Icono size={14} aria-hidden="true" />
+      <p><strong>{u.titulo}</strong>{u.cita && <span>{u.cita}</span>}</p>
+      <button type="button" className="chat-accion" aria-label={quitar} onClick={onQuitar}><IconCerrar size={14} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -645,7 +716,7 @@ function NoEnviado({ fallo, onReintentar, onBorrar }) {
 
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
-function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onResponder, onObservacion, onBorrar }) {
+function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onResponder, onObservacion, onEditar, onBorrar }) {
   const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn && !m.provisional);
   const copiar = m.texto && globalThis.navigator?.clipboard
     ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
@@ -674,6 +745,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
         </button>
       )}
       {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas} onResponderEstado={onResponderEstado} />}
+      {m.editadoEn && <span className="chat-editado">Editado</span>}
       {!m.borradoEn && m.recordatorio && <RecordatorioMensaje recordatorio={m.recordatorio} estado={estado} onConfirmar={onConfirmar} />}
       {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
       {!m.borradoEn && m.reacciones?.length > 0 && (
@@ -688,6 +760,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
           </SelectorEmoji>
           <button type="button" onClick={onResponder} aria-label="Responder" title="Responder"><IconResponder size={15} aria-hidden="true" /></button>
           {onObservacion && <button type="button" onClick={onObservacion} aria-label="Guardar como observación del proyecto" title="Guardar como observación"><IconObservacion size={15} aria-hidden="true" /></button>}
+          {onEditar && <button type="button" onClick={onEditar} aria-label="Editar" title="Editar"><IconEditar size={15} aria-hidden="true" /></button>}
           {copiar && <button type="button" onClick={copiar} aria-label="Copiar texto" title="Copiar texto"><IconCopiar size={15} aria-hidden="true" /></button>}
           {propio && <button type="button" data-peligro="" onClick={onBorrar} aria-label="Borrar" title="Borrar"><IconEliminar size={15} aria-hidden="true" /></button>}
         </span>
@@ -701,6 +774,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
           onReaccionar={onReaccionar}
           onResponder={onResponder}
           onObservacion={onObservacion}
+          onEditar={onEditar}
           onCopiar={copiar}
           onBorrar={onBorrar}
         />

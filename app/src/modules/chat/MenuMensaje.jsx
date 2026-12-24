@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
-import { IconCopiar, IconEliminar, IconMasAcciones, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
+import { IconCopiar, IconEditar, IconEliminar, IconMasAcciones, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { REACCIONES_RAPIDAS } from '../../lib/chat-reacciones.js';
 import { PanelEmojis } from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
@@ -66,7 +66,7 @@ export function usePresionLarga(alPresionar, activo = true) {
   };
 }
 
-export default function MenuMensaje({ abierto, onAbierto, propio, marcadas = [], onReaccionar, onResponder, onObservacion, onCopiar, onBorrar }) {
+export default function MenuMensaje({ abierto, onAbierto, propio, marcadas = [], onReaccionar, onResponder, onObservacion, onEditar, onCopiar, onBorrar }) {
   const [vista, setVista] = useState('menu');
   const montado = useMontadoAlSalir(abierto);
   // La vista vuelve al menú cuando el globo ya terminó de irse, no mientras sale.
@@ -88,6 +88,7 @@ export default function MenuMensaje({ abierto, onAbierto, propio, marcadas = [],
         </div>
         <ul className="chat-menu-msj-lista">
           <li><button type="button" onClick={hacer(onResponder)}><IconResponder size={16} aria-hidden="true" />Responder</button></li>
+          {onEditar && <li><button type="button" onClick={hacer(onEditar)}><IconEditar size={16} aria-hidden="true" />Editar</button></li>}
           {onObservacion && <li><button type="button" onClick={hacer(onObservacion)}><IconObservacion size={16} aria-hidden="true" />Guardar como observación</button></li>}
           {onCopiar && <li><button type="button" onClick={hacer(onCopiar)}><IconCopiar size={16} aria-hidden="true" />Copiar texto</button></li>}
           {propio && <li><button type="button" data-peligro="" onClick={hacer(onBorrar)}><IconEliminar size={16} aria-hidden="true" />Borrar</button></li>}
