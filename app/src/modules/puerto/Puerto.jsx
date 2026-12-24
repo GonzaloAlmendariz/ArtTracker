@@ -7,7 +7,7 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { useStore } from '../../lib/store.jsx';
 import {
   fechaDeEntrega, hoyISO, lunesDe, matrizCarga,
-  progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
+  progresoProyecto, macrosDe, fmtCorto, desdeCuandoCuenta, diffDays, rangoMicro,
 } from '../../lib/domain.js';
 import { entregableCerrado } from '../../lib/domain.js';
 import { actividadEnCurso } from '../../lib/en-curso.js';
@@ -158,9 +158,10 @@ export default function Puerto({
       .flatMap((p) => p.entregables)
       .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
     const semana = lunesDe(hoy);
-    const carga = matrizCarga(data, [semana]).get(semana);
+    const desde = desdeCuandoCuenta(hoy);
+    const carga = matrizCarga(data, [semana], { desde }).get(semana);
     const sobrecargados = [...(carga?.entries() ?? [])]
-      .filter(([responsableId, c]) => c.dias > capacidadDisponibleDias(data, responsableId, semana)).length;
+      .filter(([responsableId, c]) => c.dias > capacidadDisponibleDias(data, responsableId, semana, { desde })).length;
     const proximo = activos
       .filter((p) => p.deadline >= hoy)
       .sort((a, b) => (a.deadline < b.deadline ? -1 : 1))[0];

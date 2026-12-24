@@ -53,6 +53,11 @@
    reporte va arriba. */
 .mi-dia-lado { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .mi-dia-lado:empty { display: none; }
+/* Sin columna al lado, las ausencias van después de lo que toca hoy. */
+@media (max-width: 1199px) {
+  .mi-dia-lado:has(> .ausencias) { display: contents; }
+  .mi-dia > .mi-dia-lado > .ausencias { order: 1; }
+}
 @media (min-width: 1200px) {
   .lista-lectura.mi-dia:has(> .mi-dia-lado:not(:empty)) {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);

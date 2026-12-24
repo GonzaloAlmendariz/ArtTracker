@@ -76,7 +76,7 @@ export function BandejaPropuestas({ data, navegar }) {
                 </small>
                 {ev.extracto && <q className="bandeja-extracto">{ev.extracto}</q>}
               </div>
-              {p.operaciones.length > 0 && (
+              {p.operaciones.length > 0 && !p.ausencia && (
                 <ul className="bandeja-operaciones" aria-label="Cambios propuestos">
                   {p.operaciones.map((op, i) => (
                     <li key={i}>
@@ -99,7 +99,7 @@ export function BandejaPropuestas({ data, navegar }) {
                   ) : (
                     <button type="button" className="btn-cta" disabled={!elegidas.length}
                       title={elegidas.length ? undefined : 'Marca al menos un cambio'} onClick={() => aceptar(p)}>
-                      {elegidas.length === p.operaciones.length ? 'Aceptar' : `Aceptar ${elegidas.length} de ${p.operaciones.length}`}
+                      {elegidas.length === p.operaciones.length ? (p.ausencia ? 'Confirmar' : 'Aceptar') : `Aceptar ${elegidas.length} de ${p.operaciones.length}`}
                     </button>
                   )}
                 </div>

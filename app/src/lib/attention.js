@@ -1,5 +1,5 @@
 import { filtrarAlertasPorModulos } from './modulos.js';
-import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
+import { addDays, desdeCuandoCuenta, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { evaluarGobernanzaCartera } from './responsibility-governance.js';
@@ -400,7 +400,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
 
   const semana = lunesDe(hoy);
   const semanasCapacidad = Array.from({ length: 4 }, (_, indice) => addDays(semana, indice * 7));
-  const planCapacidad = planDado ?? analizarPlanCapacidad({ ...data, proyectos }, semanasCapacidad);
+  const planCapacidad = planDado ?? analizarPlanCapacidad({ ...data, proyectos }, semanasCapacidad, { desde: desdeCuandoCuenta(hoy) });
   for (const carga of planCapacidad.sobrecargas.filter((item) => item.semana === semana)) {
     const responsableId = carga.responsableId;
     const responsable = responsables.find((r) => r.id === responsableId);

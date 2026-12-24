@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cargaPorDia, analizarPlanCapacidad } from './capacity-planning.js';
 import { carrilesDeSemana } from './carriles-semana.js';
 import { diasPorTerminar, matrizCarga, porTerminarVigente } from './domain.js';
-import { actividadesAbiertasDe, ausenciasDe, resumenCarga, semanasDePersona, sinTerminarDe } from './equipo-semanas.js';
+import { actividadesAbiertasDe, ausenciasDe, resumenCarga, semanasDePersona, sinAtrasosRepetidos, sinTerminarDe } from './equipo-semanas.js';
 import { aplicarReprogramacionCarga, decirCuantoFalta, retirarResponsable } from './mutators.js';
 
 const hoy = '2026-09-02'; // miércoles; la semana empieza el 31 de agosto, sin feriados nacionales cerca
@@ -28,6 +28,17 @@ test('lo vencido no deja a nadie "con espacio", y solo suma lo que se dijo que f
   assert.equal(sinTerminarDe(actividadesAbiertasDe(dicho, 'u'), '2026-09-03').porPreguntar.length, 0);
   assert.equal(sinTerminarDe(actividadesAbiertasDe(dicho, 'u'), '2026-09-04').porPreguntar.length, 1, 'pasó el plazo: se vuelve a preguntar');
   assert.equal(decirCuantoFalta({ kind: 'macro', id: 'm', dias: 99, hoy })(d), d);
+});
+
+test('un paso vencido y su actividad son un solo atraso, en Personas y en Carga', () => {
+  const paso = { ...macro('paso'), macroId: 'm', fecha: '2026-08-19', dias: 2 };
+  const d = con({ macros: [macro('m', '2026-08-17', '2026-08-21'), macro('otra', '2026-08-17', '2026-08-20')], micros: [paso] });
+  const abiertas = actividadesAbiertasDe(d, 'u');
+  assert.equal(sinTerminarDe(abiertas, hoy).total, 2);
+  assert.equal(resumenCarga([], abiertas, hoy).vencidas, 2);
+  assert.deepEqual(semanasDePersona(d, 'u', { hoy }).vencidas.map((x) => x.nombre), ['otra', 'paso']);
+  assert.deepEqual(sinAtrasosRepetidos(abiertas, hoy).map((x) => x.a.id), ['otra', 'paso']);
+  assert.deepEqual(sinTerminarDe(abiertas, hoy).porPreguntar.map((x) => x.a.id), ['otra', 'paso']);
 });
 
 test('lo que falta se salta fines de semana y feriados, y no suma dos veces si la fecha se corre', () => {

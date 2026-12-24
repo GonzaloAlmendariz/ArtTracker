@@ -13,10 +13,20 @@ test('suma por proyecto, lo que sobra, lo libre y quién va pasado', () => {
     capacidad: new Map(['s1', 's2', 's3'].map((s) => [s, { efectiva: 10, umbral: 11 }])),
     capacidadDe: () => 5,
   });
-  assert.deepEqual(r.columnas.map((c) => [c.total, c.deMas, c.libres]), [[12, 2, 0], [3, 0, 7], [0, 0, 10]]);
+  assert.deepEqual(r.columnas.map((c) => [c.total, c.deMas, c.conEspacio]), [[12, 2, 1], [3, 0, 2], [0, 0, 2]]);
   assert.deepEqual(r.columnas[0].pasados.map((p) => p.id), ['a']);
   assert.deepEqual(r.columnas[0].partes.map((p) => [p.proyecto.id, p.dias]), [['p2', 10], ['p1', 2]], 'el que más ocupa, primero');
   assert.equal(r.tope, 12);
+});
+
+test('una semana llena en total no es completa si alguien tiene espacio', () => {
+  const datos = {
+    semanas: ['s1'], responsables: [{ id: 'a' }, { id: 'b' }], proyectos: [{ id: 'p1' }], capacidadDe: () => 5,
+    matriz: new Map([['s1', new Map([['a', celda({ p1: 8 })], ['b', celda({ p1: 2 })]])]]), capacidad: new Map([['s1', { efectiva: 10, umbral: 11 }]]),
+  };
+  const [c] = semanasDeCarga(datos).columnas;
+  assert.deepEqual([c.total, c.deMas, c.conEspacio], [10, 0, 1]);
+  assert.equal(semanasDeCarga({ ...datos, sinTerminarDe: (id) => (id === 'b' ? 1 : 0) }).columnas[0].conEspacio, 0, 'con algo vencido no se cuenta con espacio');
 });
 
 test('una fila por persona, y se abre en quien tiene más de más', () => {

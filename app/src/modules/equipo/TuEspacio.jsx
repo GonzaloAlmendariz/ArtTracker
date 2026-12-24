@@ -12,6 +12,7 @@ import { PreguntaSemanal, ReporteDelDia, useRutinas } from './RutinasDelEquipo.j
 import { personaDemoRecordada, recordarPersonaDemo, usePersonaSesion } from '../../lib/use-persona-sesion.js';
 import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import '../puerto/hoy.css';
+import AvisarAusencia from './AvisarAusencia.jsx';
 import './tu-espacio.css';
 
 export { usePersonaSesion };
@@ -92,6 +93,7 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona,
                 <div className="mi-dia-lado">
                   {!reporteAlFinal && reporte}
                   {!preguntaAlFinal && pregunta}
+                  <AvisarAusencia data={data} personaId={personaId} accion={accionDelEquipo} hoy={hoy} />
                 </div>
               )}
               <ListaMiDia key={personaId} data={data} dia={dia} hoy={hoy} personaId={conRutinas ? personaId : null} navegar={navegar} onTarea={conRutinas ? onTarea : null} />

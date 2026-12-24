@@ -391,6 +391,17 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
    proyecto y la sección queda como rótulo debajo. */
 .page-header--objeto .page-header-objeto { color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.25; }
 .page-header--objeto .page-header-copy h1 { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
+/* Un nombre de proyecto largo empujaba «Poner al día» fuera de la pantalla y
+   se cortaba en el borde: baja de renglón y las acciones conservan su sitio. */
+@media (min-width: 768px) {
+  .page-header--objeto { grid-template-columns: minmax(min(100%, 24rem), 1fr) auto; }
+  .page-header--objeto .page-header-objeto { overflow: visible; white-space: normal; text-wrap: pretty; }
+  /* En iPad las cifras van debajo de los botones: sin tope, la derecha pedía el
+     ancho de las dos cosas en fila y el nombre bajaba de renglón con lugar libre. */
+  @container page-frame (max-width: 1000px) {
+    .page-header--objeto { grid-template-columns: minmax(min(100%, 24rem), 1fr) fit-content(21rem); }
+  }
+}
 /* Código del proyecto como etiqueta propia, sin «·» entre código y nombre. */
 .page-header-codigo {
   margin-right: var(--space-1); padding: 0 var(--space-1);
@@ -579,7 +590,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 }
 
 /* ---------- Inputs ---------- */
-.field { display: grid; gap: var(--space-1); min-width: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 .field > label,
 /* Los campos de Astryx (TextInput, Selector…) traían su rótulo en 15 px
    normal: junto a los de la app, un diálogo mostraba dos estilos (V18).

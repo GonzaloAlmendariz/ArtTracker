@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { estaDentroDe } from '../app/destinos.js';
 import { navigationPath } from '../app/navigation.js';
 import { corrimientoDeTira } from '../lib/tira-pestanas.js';
-import { etiquetaCorta, MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
+import { etiquetaCorta, seDesliza } from '../lib/etiqueta-corta.js';
 import { salirDePestanas, viajar } from '../lib/pestana-viajera.js';
 import './pestanas-destino.css';
 
@@ -51,7 +51,7 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
     const marcar = () => {
       const sobra = tira.scrollWidth - tira.clientWidth;
       tira.dataset.masIzquierda = String(sobra > 1 && tira.scrollLeft > 1);
-      tira.dataset.masDerecha = String(sobra > 1 && tira.scrollLeft < sobra - 1);
+      tira.dataset.masDerecha = String(sobra > 1 && tira.scrollLeft < sobra - 3);
     };
     marcar();
     tira.addEventListener('scroll', marcar, { passive: true });
@@ -65,7 +65,7 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
   // propia: en el Gantt salían marcadas "Lista" y "Gantt".
   const rutaDe = (p) => navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
   const conPestanaPropia = pestanas.some((p) => rutaDe(p) === pathname);
-  const muchas = pestanas.length > MAXIMO_SEGMENTOS;
+  const muchas = seDesliza(pestanas.map((p) => p.etiqueta));
   return (
     <nav
       ref={ref}

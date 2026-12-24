@@ -9,7 +9,18 @@ const COLECCIONES = ['bitacora', 'macros', 'micros'];
 // la bandeja de propuestas, el calendario, el equipo, el historial aparte y
 // las lecciones (una propuesta aceptada puede traer cualquiera de ellas).
 // Deshacer tras otro cambio revierte también eso.
-export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones', 'periodos'];
+export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones', 'periodos', 'disponibilidades'];
+// Una semana distinta de Horarios no lleva id: es de una persona y su lunes.
+// Mientras se compara, esa pareja hace de id; al terminar se quita.
+const DE_PASO = 'de-paso:';
+const conClave = (lista) => (lista.some((x) => x && x.id === undefined && x.semana)
+  ? lista.map((x) => (x && x.id === undefined && x.semana ? { ...x, id: `${DE_PASO}${x.responsableId}:${x.semana}` } : x)) : lista);
+const sinClave = (lista) => (lista.some((x) => String(x?.id ?? '').startsWith(DE_PASO))
+  ? lista.map((x) => {
+    if (!String(x?.id ?? '').startsWith(DE_PASO)) return x;
+    const { id: _, ...resto } = x;
+    return resto;
+  }) : lista);
 
 // Lo que hay en una ruta de cambios.js, o undefined si ya no existe.
 const valorEn = (nodo, ruta) => ruta.reduce((x, paso) => {
@@ -23,12 +34,14 @@ const valorEn = (nodo, ruta) => ruta.reduce((x, paso) => {
 // puede haber cambiado algo que no es lo que se deshace.
 export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES) {
   if (!actual || !antes || !despues) return actual;
-  const de = (d) => Object.fromEntries(colecciones.map((c) => [c, d[c] ?? []]));
+  const de = (d) => Object.fromEntries(colecciones.map((c) => [c, conClave(d[c] ?? [])]));
+  const vigente = { ...actual, ...Object.fromEntries(colecciones.filter((c) => actual[c]).map((c) => [c, conClave(actual[c])])) };
   const [previo, hecho] = [de(antes), de(despues)];
   const sigue = ({ op, ruta }) => (op === 'poner' || (op === 'quitar' && typeof ruta.at(-1) === 'string')
-    ? iguales(valorEn(actual, ruta), valorEn(hecho, ruta))
-    : op !== 'insertar' || valorEn(actual, ruta) === undefined);
-  return aplicarCambios(actual, calcularCambios(hecho, previo).filter(sigue)).datos;
+    ? iguales(valorEn(vigente, ruta), valorEn(hecho, ruta))
+    : op !== 'insertar' || valorEn(vigente, ruta) === undefined);
+  const { datos } = aplicarCambios(vigente, calcularCambios(hecho, previo).filter(sigue));
+  return { ...datos, ...Object.fromEntries(colecciones.filter((c) => datos[c]).map((c) => [c, sinClave(datos[c])])) };
 }
 
 // `aplicar` se memoriza por estado de entrada: React puede llamarlo dos veces

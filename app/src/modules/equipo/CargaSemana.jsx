@@ -5,23 +5,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useIrA } from '../../app/ir-a.jsx';
 import { senalar } from '../../app/llegada.js';
-import CarrilSemana, { diasDe, DiasSemana } from '../../components/CarrilSemana.jsx';
+import CarrilSemana, { conAusencias, diasDe, DiasSemana } from '../../components/CarrilSemana.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { Cambio } from '../../components/Piezas.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { ViewRegion } from '../../components/ui.jsx';
+import { diasSinVenir, textoDias } from '../../lib/availability.js';
 import { partesDe, porCarga } from '../../lib/carga-semanas.js';
 import { carrilesDeSemana, conEntregas } from '../../lib/carriles-semana.js';
 import {
-  addDays, feriadosSet, fmtCorto, hoyISO, lunesDe, matrizCarga, rangoMicro, responsablesDeActividad
+  addDays, desdeCuandoCuenta, feriadosSet, fmtCorto, hoyISO, lunesDe, matrizCarga, rangoMicro, responsablesDeActividad
 } from '../../lib/domain.js';
-import { actividadesAbiertasDe, esDeEstaSemana, sinTerminarDe } from '../../lib/equipo-semanas.js';
-import { IconAlerta, IconDesplegar, IconOrdenar } from '../../lib/icons.js';
+import { actividadesAbiertasDe, esDeEstaSemana, sinAtrasosRepetidos, sinTerminarDe } from '../../lib/equipo-semanas.js';
+import { IconAlerta, IconAusencia, IconDesplegar, IconOrdenar } from '../../lib/icons.js';
 import { macrosLargasSinEsfuerzo } from '../../lib/macros-largas.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectosEnMarcha, rutaActividad } from '../../lib/que-te-toca.js';
-import { asignados, CabezaGrupo, fmtDias, QuienEs, regresa } from './piezas-equipo.jsx';
+import { asignados, CabezaGrupo, enDias, fmtDias, QuienEs, regresa } from './piezas-equipo.jsx';
 import { duracionCss } from '../../lib/duracion-css.js';
 import './carga-semana.css';
 
@@ -37,7 +38,7 @@ function hechasDe(data, personaId) {
 }
 
 // Cuánto de la semana está ocupado: la cifra, lo que sobra o queda, y el dibujo.
-function Ocupado({ carga, partes }) {
+function Ocupado({ carga, partes, noViene }) {
   const libre = redondo(carga.capacidad - carga.dias);
   if (carga.ausencia) {
     return (
@@ -50,10 +51,11 @@ function Ocupado({ carga, partes }) {
   }
   return (
     <div className="cs-ocupado tnum">
-      <span>{carga.dias > 0 && <><strong>{fmtDias(redondo(carga.dias))}</strong> de {fmtDias(carga.capacidad)} días</>}</span>
+      <span>{carga.dias > 0 && <>{carga.queda && (carga.dias === 1 ? 'Queda ' : 'Quedan ')}<strong>{fmtDias(redondo(carga.dias))}</strong> {enDias(carga.capacidad, carga.queda)}</>}</span>
       {libre < 0 ? <Cambio tono="danger">{`${fmtDias(-libre)} de más`}</Cambio>
         : carga.sinTerminar > 0 ? <Cambio tono="warn" Icon={IconAlerta}>{`${carga.sinTerminar} sin terminar`}</Cambio>
-        : libre > 0 ? <Cambio tono="ok">{`${fmtDias(libre)} ${carga.dias > 0 ? '' : libre === 1 ? 'día ' : 'días '}${libre === 1 ? 'libre' : 'libres'}`.replace('  ', ' ')}</Cambio> : <Cambio>Completa</Cambio>}
+        : libre > 0 ? <Cambio tono="ok">{`${fmtDias(libre)} ${carga.dias > 0 ? '' : libre === 1 ? 'día ' : 'días '}${libre === 1 ? 'libre' : 'libres'}`.replace('  ', ' ')}</Cambio> : <Cambio>{carga.capacidad > 0 ? 'Completa' : carga.queda ? 'Semana terminada' : 'No trabaja'}</Cambio>}
+      {noViene.length > 0 && <span className="cs-noviene"><IconAusencia aria-hidden="true" />No trabaja {textoDias(noViene)}</span>}
       <MedidorCarga partes={partes} dias={carga.dias} capacidad={carga.capacidad} />
     </div>
   );
@@ -112,7 +114,7 @@ function Persona({ data, persona, carga, partes, dias, hoy, verHechas, feriados,
     }
     mutate(x.kind === 'macro' ? mut.updMacro(x.a.id, { estado }) : mut.updMicro(x.a.id, { estado }));
   };
-  const abiertas = actividadesAbiertasDe(data, persona.id);
+  const abiertas = sinAtrasosRepetidos(actividadesAbiertasDe(data, persona.id), hoy);
   const hechas = hechasDe(data, persona.id)
     .filter((x) => recien.has(x.a.id) || (verHechas && x.fin >= lunes && x.inicio <= addDays(lunes, 6)));
   const grupos = conEntregas(carrilesDeSemana([...abiertas.filter((x) => esDeEstaSemana(x, hoy)), ...hechas], { lunes, hoy }), data, persona.id, lunes);
@@ -125,7 +127,7 @@ function Persona({ data, persona, carga, partes, dias, hoy, verHechas, feriados,
     <article className="cs-persona" data-pieza={persona.id} ref={ref} tabIndex={-1} data-destacable={`persona:${persona.id}`} aria-label={persona.nombre}>
       <header>
         <QuienEs persona={persona} />
-        {carga && <Ocupado carga={carga} partes={partes} />}
+        {carga && <Ocupado carga={carga} partes={partes} noViene={dias.filter((d) => d.ausente && !d.feriado).map((d) => d.dia)} />}
         {porPreguntar && <CuantoFalta key={porPreguntar.a.id} x={porPreguntar} onResponder={(x, cuantos) => mutate(mut.decirCuantoFalta({ kind: x.kind, id: x.a.id, dias: cuantos, hoy }))} />}
         {larga && <CuantoAlDia key={larga.id} macro={larga} persona={persona} mutate={mutate} />}
       </header>
@@ -172,7 +174,7 @@ export default function CargaSemana({ data, secciones, cargas, mutate }) {
   const enOrden = (personas) => (ordenado ? porCarga(personas, (p) => (cargas.get(p.id) ? cargas.get(p.id).dias - cargas.get(p.id).capacidad : -99)) : personas);
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const dias = useMemo(() => diasDe(lunes, hoy, feriados), [feriados, lunes, hoy]);
-  const matriz = useMemo(() => matrizCarga(data, [lunes]).get(lunes), [data, lunes]);
+  const matriz = useMemo(() => matrizCarga(data, [lunes], { desde: desdeCuandoCuenta(hoy) }).get(lunes), [data, hoy, lunes]);
   return (
     <ViewRegion className="cs-region" flush label="Carga de esta semana">
       <div className="cs-cabeza">
@@ -189,14 +191,14 @@ export default function CargaSemana({ data, secciones, cargas, mutate }) {
           {secciones.length > 1 && <div className="cs-grupo"><CabezaGrupo nombre={s.nombre} /></div>}
           {enOrden(s.personas).map((p) => (
             <Persona key={p.id} data={data} persona={p} carga={cargas.get(p.id)} partes={partesDe(matriz?.get(p.id)?.porProyecto, data.proyectos)}
-              dias={dias} hoy={hoy} verHechas={verHechas} feriados={feriados} mutate={mutate} />
+              dias={conAusencias(dias, diasSinVenir(data, p.id, lunes))} hoy={hoy} verHechas={verHechas} feriados={feriados} mutate={mutate} />
           ))}
         </section>
       ))}
       </div>
       <details className="cs-como" onToggle={(e) => setVerComo(e.currentTarget.open)}>
         <summary>Método de cálculo</summary>
-        {verComo && <p>Cada actividad suma sus días de trabajo de la semana según su esfuerzo: 5 de 10 cuenta como un día por día. Si se cruzan varias, los días se suman. Lo que espera a otra persona no suma. De lo vencido suma lo que se indicó que falta. Solo se mide el Equipo cuantitativo.</p>}
+        {verComo && <p>Cada actividad suma sus días de trabajo de la semana según su esfuerzo: 5 de 10 cuenta como un día por día. Desde el martes se cuentan solo los días que quedan. Si se cruzan varias, los días se suman. Lo que espera a otra persona no suma. De lo vencido suma lo que se indicó que falta. Solo se mide el Equipo cuantitativo.</p>}
       </details>
     </ViewRegion>
   );

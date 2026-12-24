@@ -27,6 +27,11 @@ test('cerca del final la tira no se pasa de su último borde', () => {
   assert.equal(corrimientoDeTira({ items: reales, activa: 2, anchoVisible: 298 }), 145);
 });
 
+test('la última pestaña queda entera, con la tira en su final', () => {
+  const notas = [{ inicio: 0, ancho: 80 }, { inicio: 80, ancho: 116 }, { inicio: 196, ancho: 86 }, { inicio: 282, ancho: 150 }];
+  assert.equal(corrimientoDeTira({ items: notas, activa: 3, anchoVisible: 346 }), 86);
+});
+
 test('si ningún borde sirve, la tira llega a su final', () => {
   assert.equal(corrimientoDeTira({ items: [{ inicio: 0, ancho: 200 }, { inicio: 200, ancho: 300 }], activa: 1, anchoVisible: 320 }), 180);
 });

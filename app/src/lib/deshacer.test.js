@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cambioDeshacible } from './deshacer.js';
+import { cambioDeshacible, revertirCambio } from './deshacer.js';
 
 test('cambioDeshacible: quita lo creado, recupera lo modificado y respeta lo posterior', () => {
   const nota = { id: 'b-1', texto: 'antes' };
@@ -78,4 +78,13 @@ test('cambioDeshacible: deshace aunque los datos hayan vuelto del servidor en ob
   // Y si volvió a mover la misma fecha, manda la suya.
   delServidor.macros[0].inicio = '2027-01-04';
   assert.equal(cambio.deshacer(delServidor).macros[0].inicio, '2027-01-04');
+});
+
+test('deshacer una semana distinta no toca la que otra persona guardó después', () => {
+  const semana = (responsableId, horas) => ({ responsableId, semana: '2026-12-21', horas });
+  const antes = { disponibilidades: [semana('ana', 40)] };
+  const despues = { disponibilidades: [semana('ana', 20)] };
+  const actual = { disponibilidades: [semana('ana', 20), semana('luis', 10)] };
+  assert.deepEqual(revertirCambio(actual, antes, despues, ['disponibilidades']), { disponibilidades: [semana('ana', 40), semana('luis', 10)] });
+  assert.deepEqual(revertirCambio(actual, { disponibilidades: [] }, despues, ['disponibilidades']), { disponibilidades: [semana('luis', 10)] });
 });

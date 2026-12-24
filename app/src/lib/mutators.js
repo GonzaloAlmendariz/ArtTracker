@@ -12,7 +12,7 @@ import { fechaRevisionPlan, planRecuperacion } from './health-actions.js';
 import {
   inicialesUnicas, referenciasOperativasResponsable, responsablesActivos,
 } from './team-management.js';
-import { HORAS_SEMANA_POR_DEFECTO, horasHabituales, normalizarDisponibilidadSemanal } from './availability.js';
+import { HORAS_SEMANA_POR_DEFECTO, diasLibresDe, horasHabituales, normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
@@ -2574,15 +2574,17 @@ export const reactivarResponsable = (id) => (d) => {
 export const delResponsable = (id) => retirarResponsable(id, new Date().toISOString());
 
 // Las horas de siempre de una persona; las 40 no se anotan.
-export const setHorasHabituales = (responsableId, horas) => (d) => {
+// `diasLibres`: los días que nunca trabaja, de 1 (lunes) a 5.
+export const setHorasHabituales = (responsableId, horas, diasLibres = null) => (d) => {
   if (!responsablesActivos(d).some((persona) => persona.id === responsableId)) return d;
   const valor = horasHabituales([{ id: responsableId, horasSemana: horas }], responsableId);
   return {
     ...d,
     responsables: d.responsables.map((item) => {
       if (item.id !== responsableId) return item;
-      const { horasSemana: _anterior, ...resto } = item;
-      return valor === HORAS_SEMANA_POR_DEFECTO ? resto : { ...resto, horasSemana: valor };
+      const { horasSemana: _anterior, diasLibres: previos, ...resto } = item;
+      const libres = valor > 0 ? diasLibresDe([{ id: responsableId, diasLibres: diasLibres ?? previos }], responsableId) : [];
+      return { ...resto, ...(valor === HORAS_SEMANA_POR_DEFECTO ? {} : { horasSemana: valor }), ...(libres.length ? { diasLibres: libres } : {}) };
     }),
   };
 };

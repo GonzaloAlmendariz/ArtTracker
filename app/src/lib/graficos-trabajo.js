@@ -9,7 +9,7 @@
 // - cargaDelEquipo: solo para coordinación, los días de trabajo que tiene cada
 //   persona en las próximas semanas contra su capacidad (lib/capacity-planning.js).
 import {
-  addDays, aportesCarga, diffDays, lunesDe, matrizDesdeAportes, rangoMicro, responsablesDeActividad,
+  addDays, aportesCarga, desdeCuandoCuenta, diffDays, lunesDe, matrizDesdeAportes, rangoMicro, responsablesDeActividad,
   responsablesDeEntregable, responsablesMedibles,
 } from './domain.js';
 import { normalizarRondas } from './revision.js';
@@ -197,11 +197,12 @@ export function personasDeLaCarga(data) {
 export function cargaDelEquipo(data, hoy, { semanas = 6 } = {}) {
   if (!ISO.test(hoy ?? '')) return null;
   const lunes = Array.from({ length: semanas }, (_, i) => addDays(lunesDe(hoy), i * 7));
-  const matriz = matrizDesdeAportes(lunes, aportesCarga(data, lunes));
+  const desde = desdeCuandoCuenta(hoy);
+  const matriz = matrizDesdeAportes(lunes, aportesCarga(data, lunes, { desde }));
   const personas = personasDeLaCarga(data).map((p) => {
     const celdas = lunes.map((l) => {
       const dias = Math.round((matriz.get(l)?.get(p.id)?.dias ?? 0) * 10) / 10;
-      const capacidad = capacidadDisponibleDias(data, p.id, l);
+      const capacidad = capacidadDisponibleDias(data, p.id, l, { desde });
       const uso = capacidad > 0 ? dias / capacidad : (dias > 0 ? Infinity : 0);
       return { lunes: l, dias, capacidad, uso, sobre: dias > capacidad };
     });

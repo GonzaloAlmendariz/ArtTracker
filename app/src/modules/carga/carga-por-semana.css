@@ -1,7 +1,7 @@
 /* Carga por semana: el equipo y cada persona sobre las mismas columnas. La
    caja clara es lo que cabe; lo que la pasa, sobra. */
 .cps {
-  --cps-quien: 10rem;
+  --cps-quien: 12rem;
   min-width: 0; min-height: 0;
   display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start;
   border: 1px solid var(--contenedor-borde); border-radius: var(--radius-panel);
@@ -13,7 +13,7 @@
 .cps-acciones { display: flex; align-items: center; gap: var(--space-2); }
 .cps-proyectos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--text-soft); font-size: var(--text-caption); }
 .cps-proyectos li { display: inline-flex; align-items: center; gap: 5px; }
-.cps-proyectos i { width: 8px; height: 8px; border-radius: 2px; background: var(--cps-tono); }
+.cps-proyectos i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cps-tono); }
 .cps-proyectos li, .cps-lleno > i { --cps-tono: color-mix(in srgb, var(--p-color) 72%, var(--surface)); }
 @supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] :is(.cps-proyectos li, .cps-lleno > i) { --cps-tono: oklch(from var(--p-color) .62 c h); } }
 
@@ -66,12 +66,13 @@
 
 /* Angosto: el nombre va sobre su fila y las semanas usan todo el ancho. */
 @container cps (max-width: 560px) {
+  .cps-semana .cps-estado { padding-inline: 4px; line-height: 1.25; text-wrap: balance; white-space: normal; }
   .cps > header { grid-template-columns: minmax(0, 1fr); }
   .cps-acciones { display: grid; grid-auto-flow: row; }
-  .cps-acciones > .btn-quiet { justify-self: start; }
-  .cps-tabla { padding-inline: var(--space-2); }
+  .cps-acciones > .btn-quiet { justify-self: start; margin-inline-start: calc(-1 * var(--space-2)); }
+  .cps-tabla { padding-inline: var(--space-2) var(--space-3); }
   .cps-fila { grid-template-columns: var(--cps-anchos); min-width: max(100%, min-content); }
-  .cps-fijo { grid-column: 1 / -1; width: max-content; padding: var(--space-2) var(--space-2) 0; }
+  .cps-fijo { grid-column: 1 / -1; width: max-content; max-width: min(100%, calc(100cqi - var(--space-4))); padding: var(--space-2) var(--space-2) 0; }
   .cps-equipo .cps-fijo { display: none; }
   .app-shell .app-main button.cps-celda { height: 3rem; margin-bottom: var(--space-2); }
 }

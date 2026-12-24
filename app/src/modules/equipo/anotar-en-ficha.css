@@ -1,0 +1,37 @@
+/* La frase que se escribe en la ficha de una persona (AnotarEnFicha.jsx). Se
+   abre y se cierra creciendo, y las barras de abajo quedan a la vista. */
+.anf { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 200ms var(--ease-asienta), opacity 160ms var(--ease-std); }
+.anf > * { min-width: 0; min-height: 0; overflow: hidden; }
+.anf[data-sale] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+@starting-style { .anf { grid-template-rows: 0fr; opacity: 0; } }
+.anf-hoja {
+  --np-color: var(--p-color);
+  display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
+  transition: border-color var(--dur-base) var(--ease-std);
+}
+@supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] .anf-hoja { --np-color: oklch(from var(--p-color) 0.73 c h); } }
+.anf-hoja:focus-within { border-color: color-mix(in srgb, var(--np-color) 52%, var(--border)); }
+.anf-hoja :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: var(--space-6); }
+.anf-hoja :is(.np-lienzo .editor-rico-superficie, .np-lo-que-sigue) { font-size: var(--text-body); line-height: var(--space-6); }
+.anf-hoja .np-lienzo:has(.np-lo-que-sigue) .is-editor-empty::before { content: none; }
+.anf-hoja :is(.np-preguntas, .np-aviso) { margin-top: 0; }
+.anf-cual { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.anf-cual > span { color: var(--text-soft); font-size: var(--text-note); }
+.app-shell .app-main .anf-cual > button {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard); height: auto; padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer;
+}
+.app-shell .app-main .anf-cual > button[aria-checked="true"] { border-color: var(--p-color); background: color-mix(in srgb, var(--p-color) 10%, var(--surface)); font-weight: 600; }
+.anf-queda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
+.anf-proyecto { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-note); }
+.anf-pie { --bar-control-h: var(--h-control-standard); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.anf-pie .btn-cta { transition: opacity var(--dur-base) var(--ease-std), background var(--dur-fast) var(--ease-std); }
+.anf-pie .btn-cta[aria-disabled="true"] { opacity: .5; }
+@media (max-width: 767px) {
+  .anf-cual > span { flex-basis: 100%; }
+  .app-shell .app-main .anf-cual > button { flex: 1 1 100%; min-height: var(--toque-minimo); }
+  .anf-pie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anf-pie > button { justify-content: center; min-height: var(--toque-minimo); }
+}
+@media (prefers-reduced-motion: reduce) { .anf { transition: none; } }

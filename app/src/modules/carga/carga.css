@@ -19,6 +19,7 @@
 .carga-detalle-dias { color: var(--text-soft); font-size: var(--text-note); }
 .carga-detalle-dias strong { color: var(--text); font-size: var(--text-title); font-weight: 600; letter-spacing: -.01em; }
 .carga-detalle > header > .carga-detalle-motivo { grid-column: 1 / -1; justify-self: start; padding: 2px var(--space-2); border-radius: var(--radius-compact); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); font-weight: 500; }
+.carga-detalle > header > .carga-detalle-entera { grid-column: 1 / -1; }
 .carga-detalle-semana { min-width: 0; }
 .carga-detalle-vacio { margin: 0; padding: var(--space-6) 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; text-align: center; }
 .carga-detalle > footer { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); color: var(--text-soft); font-size: var(--text-note); }
