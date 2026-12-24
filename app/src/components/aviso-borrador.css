@@ -2,4 +2,5 @@
 .aviso-borrador svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
 .aviso-borrador > span { flex: 1 1 calc(var(--space-9) * 2); min-width: 0; padding-block: var(--space-1); }
 /* En el teléfono, los botones van debajo del texto. */
-@media (max-width: 767px) { .aviso-borrador > span { flex-basis: calc(100% - var(--space-7)); } }
+/* En el teléfono, el texto en una fila y los botones juntos en la siguiente. */
+@media (max-width: 767px) { .aviso-borrador > span { flex-basis: calc(100% - var(--space-9)); } .aviso-borrador { justify-content: flex-end; } }
