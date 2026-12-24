@@ -2,7 +2,7 @@ import { filtrarAlertasPorModulos } from './modulos.js';
 import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
-import { construirMatrizResponsabilidades, evaluarGobernanzaCartera } from './responsibility-governance.js';
+import { evaluarGobernanzaCartera } from './responsibility-governance.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosVencidos } from './compromisos.js';
 import { esperaActiva, esperaVencida, loQueEsperoDeOtros } from './esperas.js';
@@ -445,7 +445,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         responsableIds: coordinacion?.sugerido?.responsableId
           ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
         prioridad: 'media', titulo: `Funciones sin asignar: ${proyecto?.nombre ?? 'Proyecto'}`,
-        detalle: 'Falta asignar quién coordina, quién ejecuta y quién informa en este proyecto.',
+        detalle: 'Falta asignar quién coordina y quién ejecuta en este proyecto.',
       });
     } else if (!coordinacion?.cubierta) {
       agregar({
@@ -459,15 +459,6 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         detalle: 'Falta asignar a la persona responsable de las decisiones, los plazos y la comunicación.',
       });
     }
-  }
-  const matriz = construirMatrizResponsabilidades(data);
-  for (const fila of matriz.filas.filter((persona) => persona.estado === 'concentrada')) {
-    agregar({
-      id: `gobernanza:concentracion:${fila.responsableId}`, tipo: 'gobernanza', origen: 'Responsabilidades',
-      responsableId: fila.responsableId, prioridad: 'alta',
-      titulo: `Coordina varios proyectos: ${fila.nombre}`,
-      detalle: `Coordina ${fila.coordinaciones} de sus ${fila.proyectos} proyectos y tiene ${fila.funciones} funciones a la vez.`,
-    });
   }
 
   // Los módulos opcionales apagados (Ajustes › Módulos) no alertan.

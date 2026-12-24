@@ -13,10 +13,10 @@ import { Cifras, PageHeader } from '../../components/ui.jsx';
 import { partesDe } from '../../lib/carga-semanas.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
-  contar, correoEnUso, correoValido, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
+  contar, correoEnUso, correoValido, feriadosSet, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
-import { actividadesAbiertasDe, resumenCarga } from '../../lib/equipo-semanas.js';
+import { actividadesAbiertasDe, ausenciasDe, resumenCarga, sinTerminarDe } from '../../lib/equipo-semanas.js';
 import { tableroFunciones } from '../../lib/funciones-equipo.js';
 import { IconActual, IconAgregar, IconChat, IconEditar, IconEliminar, IconOrganigrama, IconPendiente } from '../../lib/icons.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
@@ -71,6 +71,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
       const tiene = [
         operativas.proyectos && contar(operativas.proyectos, 'proyecto', 'proyectos'),
         operativas.actividades && contar(operativas.actividades, 'actividad', 'actividades'),
+        operativas.entregas && contar(operativas.entregas, 'entrega', 'entregas'),
         operativas.agenda && contar(operativas.agenda, 'evento de agenda', 'eventos de agenda'),
         operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
         operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
@@ -121,12 +122,16 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
 
   // La semana en curso de quien se mide: la usan Personas y Esta semana.
   const cargas = useMemo(() => {
-    const semana = lunesDe(hoyISO());
+    const hoy = hoyISO();
+    const semana = lunesDe(hoy);
+    const feriados = feriadosSet(data);
     const dias = matrizCarga(datosOperativos, [semana]).get(semana);
     return new Map(responsablesMedibles(datosOperativos).map((persona) => [persona.id, {
       dias: dias?.get(persona.id)?.dias ?? 0,
       capacidad: capacidadDisponibleDias(data, persona.id, semana),
       partes: partesDe(dias?.get(persona.id)?.porProyecto, data.proyectos).sort((a, b) => b.dias - a.dias),
+      sinTerminar: sinTerminarDe(actividadesAbiertasDe(datosOperativos, persona.id), hoy, feriados).total,
+      ausencia: ausenciasDe(data, persona.id, { hoy, semanas: 1 })[0] ?? null,
     }]));
   }, [datosOperativos, data]);
   const semanal = useMemo(() => resumenCarga(

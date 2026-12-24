@@ -16,6 +16,7 @@ import { useStore } from '../../lib/store.jsx';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
 import Avatar, { AvatarCanal, claveDeCanal } from './Avatar.jsx';
+import AvisosTelefono from './AvisosTelefono.jsx';
 import EditorAvatar from './EditorAvatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import PanelPlan from './PanelPlan.jsx';
@@ -153,7 +154,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
 
   return (
     <div className="page-frame chat-frame">
-      <PageHeader eyebrow="Chat" title="Chat del equipo" action={<EditorAvatar />} />
+      <PageHeader eyebrow="Chat" title="Chat del equipo" action={<span className="chat-tus-botones"><AvisosTelefono /><EditorAvatar /></span>} />
       <div className="chat-pagina" data-con-canal={canalUrl ? '' : undefined}>
         <ListaCanales actual={canalId} onAbrir={(id) => onCanal?.(id)} />
         {actual && (

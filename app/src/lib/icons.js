@@ -143,6 +143,8 @@ export {
   MessageCircle as IconChat,
   // Versión 2, tanda 10: la bandeja de novedades.
   Bell as IconNovedades,
+  Bell as IconAvisosActivos,
+  BellOff as IconAvisosApagados,
   // Un icono por tipo de novedad (modules/novedades/Novedades.jsx).
   UserPlus as IconNovedadAsignado,
   MessageSquareWarning as IconNovedadObservaciones,

@@ -9,9 +9,9 @@ const estiloDe = (proyecto) => (proyecto?.color ? { '--p-color': colorPintado(pr
 
 // "+3 días", "2 días antes": cuánto se movió algo. Brota al aparecer y cada
 // vez que cambia.
-export function Cambio({ children, tono }) {
+export function Cambio({ children, tono, Icon }) {
   if (children == null || children === '' || children === false) return null;
-  return <em className="cambio" data-tono={tono} key={String(children)}>{children}</em>;
+  return <em className="cambio" data-tono={tono} key={String(children)}>{Icon && <Icon aria-hidden="true" />}{children}</em>;
 }
 
 // Los días que se corrió una fecha: tarde en ámbar, antes en verde, 0 nada.

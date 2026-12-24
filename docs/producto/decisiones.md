@@ -269,6 +269,11 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El entregable con comentarios se dice "En subsanación" y el aprobado, "Con visto bueno", en todas las vistas | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Mover o editar una macro o una micro en el Plan pide el motivo y muestra lo que se mueve con ella, igual que el Cronograma | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Una actividad vencida se dice "Vencida" en todas las vistas. Si una micro nueva termina antes o después que su macro, se propone dejar la entrega en la fecha de la macro | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Los mensajes para uno avisan en el teléfono o la computadora con la app cerrada, si se activa en ese dispositivo. Desde las 6:30 p. m. esperan a las 7:00 a. m. del siguiente día de trabajo, también lo urgente. Un directo avisa quién escribe, no qué dice | 24 dic 2026 | «Esperoa a las 7am, solo de las 6:30pm en alente» |
+| Corregir una nota corrige también el plan. Si se quita la frase que movió una fecha, se pregunta en el momento qué pasa con esa fecha | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| La carga de una persona cuenta lo vencido que sigue sin terminar, descuenta sus vacaciones y no suma lo que está en espera de alguien más | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Revisar y enviar es siempre de quien coordina, si en la misma actividad está el paso que se revisa. Al dejar alguien una función se pregunta a quién pasan sus pendientes | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Un proyecto necesita Coordina y Ejecuta; las demás funciones, solo si su plan tiene ese trabajo. Coordinar varios proyectos no es una alerta | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

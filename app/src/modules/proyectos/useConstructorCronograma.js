@@ -84,8 +84,9 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const entrada = interpretarEntrada(texto, personas);
     let fechas = null;
     let responsable = entrada.responsable;
-    // Sin @nombre, quien tiene en el proyecto la función que dice el nombre.
-    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(datos, suyo.id, entrada.nombre)?.persona ?? null;
+    // Sin @nombre, quien tiene en el proyecto la función que dice el nombre; un
+    // paso, la persona de su actividad o, si es revisar o enviar, quien coordina.
+    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(datos, suyo.id, entrada.nombre, { macroId: destino.macroId ?? null })?.persona ?? null;
     let alarga = null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
