@@ -349,7 +349,7 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
   if (kind !== 'macro' && kind !== 'micro') return null;
   const actividad = lista(data?.[`${kind}s`]).find((a) => a.id === id);
   if (!actividad) return null;
-  const esHoy = (instante) => Boolean(instante) && !Number.isNaN(Date.parse(instante)) && diaEnZona(new Date(instante)) === fecha;
+  const esHoy = (instante) => Boolean(instante) && diaDeTrabajo(instante) === fecha;
   if (actividad.avisoListo?.por === personaId && esHoy(actividad.avisoListo.en)) {
     return { avance: 'terminada', porque: `Avisaste a las ${horaDeEnvio(actividad.avisoListo.en)}` };
   }
