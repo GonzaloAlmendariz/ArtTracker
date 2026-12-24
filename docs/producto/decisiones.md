@@ -349,6 +349,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El nombre propone el tipo y de qué es avance. Nada se asigna sin un toque | 23 dic 2026 | Ídem |
 | Un proyecto sin entregables propone los envíos que ya están en su plan | 23 dic 2026 | Ídem |
 | Un insumo se escribe en una frase, que se separa en qué, de quién y para cuándo | 23 dic 2026 | Ídem |
+| El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

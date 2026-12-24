@@ -1,12 +1,12 @@
 // Recorrido de un entregable: lo que pasó, en orden, y dónde está ahora
 // (dueño, 3 oct 2026: el detalle «está demasiado simple»). Reúne en una sola
 // línea de tiempo las rondas de revisión, los cambios de fecha y los cambios
-// de estado que antes iban en tres listas. Se usa en el detalle de la lista
-// de entregables y, compacto, en el detalle del cronograma.
-import TextoObservacion from './TextoObservacion.jsx';
+// de estado que antes iban en tres listas. Va dentro de su ventana
+// (HistorialEntregable.jsx).
+import ObservacionesRonda from './ObservacionesRonda.jsx';
 import { recorridoDeEntregable } from '../lib/recorrido-entregable.js';
 import {
-  IconAprobado, IconCalendario, IconCita, IconEntregable, IconHecha, IconHistorial, IconMostrar, IconPendiente,
+  IconAprobado, IconCalendario, IconCita, IconEntregable, IconHecha, IconHistorial, IconMostrar,
 } from '../lib/icons.js';
 import './recorrido-entregable.css';
 
@@ -20,48 +20,37 @@ const ICONO = {
   estado: IconHistorial,
 };
 
-export default function RecorridoEntregable({
-  entregable, hoy, nombreDe, compacto = false, ocultarObservacionesDe = null, className = '', delEquipo = false, yo = null,
-}) {
+export default function RecorridoEntregable({ entregable, hoy, nombreDe, delEquipo = false, yo = null, acciones = null }) {
   const { hechos, ahora } = recorridoDeEntregable(entregable, { hoy, nombreDe, delEquipo, yo });
   return (
-    <section className={`recorrido ${compacto ? 'is-compacto' : ''} ${className}`.trim()} aria-label={`Historial de ${entregable.nombre}`}>
-      <h4 className="micro-label">Historial</h4>
+    <section className="recorrido" aria-label={`Historial de ${entregable.nombre}`}>
+      <header className="recorrido-encabezado">
+        <h4 className="micro-label">Historial</h4>
+        {acciones}
+      </header>
       <ol className="recorrido-lista">
         {hechos.map((hecho) => {
           const Icono = ICONO[hecho.tipo] ?? IconHistorial;
-          const observaciones = hecho.observaciones && hecho.ronda !== ocultarObservacionesDe ? hecho.observaciones : null;
           return (
             <li key={hecho.id} className="recorrido-paso" data-tipo={hecho.tipo}>
               <span className="recorrido-nodo" aria-hidden="true"><Icono /></span>
               <div className="recorrido-cuerpo">
-                <p className="recorrido-titulo">
-                  <strong>{hecho.titulo}</strong>
-                  {hecho.tipo === 'envio' && <span className="recorrido-chip">Versión {hecho.ronda}</span>}
-                  {hecho.puntualidad && (
-                    <span className="recorrido-chip" data-tono={hecho.puntualidad.tarde ? 'tarde' : 'ok'}>{hecho.puntualidad.texto}</span>
-                  )}
-                </p>
+                {/* La fecha comparte solo este renglón: lo que sigue usa todo el ancho. */}
+                <div className="recorrido-renglon">
+                  <p className="recorrido-titulo">
+                    <strong>{hecho.titulo}</strong>
+                    {hecho.tipo === 'envio' && <span className="recorrido-chip">Versión {hecho.ronda}</span>}
+                    {hecho.puntualidad && (
+                      <span className="recorrido-chip" data-tono={hecho.puntualidad.tarde ? 'tarde' : 'ok'}>{hecho.puntualidad.texto}</span>
+                    )}
+                  </p>
+                  <time className="recorrido-cuando tnum" dateTime={hecho.cuando}>{hecho.cuandoTexto}</time>
+                </div>
                 {hecho.detalle && <p className="recorrido-detalle">{hecho.detalle}</p>}
                 {hecho.enlace && <p className="recorrido-detalle"><a href={hecho.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>}
-                {hecho.comentarios && (observaciones || !hecho.observaciones) && <p className="recorrido-comentario">{hecho.comentarios}</p>}
-                {observaciones && (
-                  <ul className="recorrido-observaciones" aria-label={`Observaciones a la versión ${hecho.ronda}`}>
-                    {observaciones.map((observacion) => {
-                      const resuelta = observacion.estado === 'resuelta';
-                      const Marca = resuelta ? IconHecha : IconPendiente;
-                      return (
-                        <li key={observacion.id} data-estado={observacion.estado}>
-                          <Marca aria-hidden="true" />
-                          <TextoObservacion observacion={observacion} />
-                          <small>{resuelta ? 'Resuelta' : 'Pendiente'}</small>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
+                {hecho.comentarios && <p className="recorrido-comentario">{hecho.comentarios}</p>}
+                {hecho.devolucion && <ObservacionesRonda observaciones={hecho.devolucion} nombreDe={nombreDe} />}
               </div>
-              <time className="recorrido-cuando tnum" dateTime={hecho.cuando}>{hecho.cuandoTexto}</time>
             </li>
           );
         })}

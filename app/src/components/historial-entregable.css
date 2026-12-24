@@ -1,0 +1,4 @@
+/* Ventana de historial y tiempos (HistorialEntregable.jsx). */
+.historial-entregable-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-5); padding-top: var(--space-2); }
+/* Lo que sigue más abajo se corta en el filo de la ventana y no antes, sobre una franja vacía. */
+.astryx-dialog-cuerpo.historial-entregable-cuerpo { margin-bottom: calc(-1 * var(--space-4)); padding-bottom: calc(var(--space-5) + var(--space-4)); }
