@@ -105,6 +105,16 @@ function causaDe(probables, clave) {
   return null;
 }
 
+// Lo que hay que pedir para que quede en esas fechas. Los días de una micro se
+// cuentan de lunes a viernes (rangoMicro): si en medio cambia un feriado, para
+// terminar ese día también cambia cuántos toma.
+function paraQuedar({ kind }, inicio, fin) {
+  if (kind !== 'micro') return { inicio, fin };
+  let dias = 1;
+  while (dias < 4 && rangoMicro({ fecha: inicio, dias }).fin < fin) dias += 1;
+  return { fecha: inicio, dias };
+}
+
 // Lo que ya no llega a su fecha: clave → { inicio, fin, motivo, antes, causa,
 // paso, firma }. `causa` es lo primero que hay que resolver; `antes`, la
 // actividad que espera, si espera a otra. `paso`: su lugar en la cadena.
@@ -131,8 +141,8 @@ export function fechasQueNoLlegan(data, proyectoId, hoy = hoyISO()) {
       inicio: p.inicio, fin: p.fin, motivo: antes ? 'predecesora' : p.motivo,
       antes: antes && { clave: antes.nodo.clave, nombre: antes.nodo.nombre, fin: antes.fin },
       causa: { clave: raiz.nodo.clave, nombre: raiz.nodo.nombre, motivo: raiz.motivo, fin: raiz.nodo.fin, espera: raiz.nodo.actividad.espera ?? null },
-      mover: nodo.kind === 'micro' ? { fecha: desde } : { inicio: desde, fin: p.fin },
-      paso, firma: `${raiz.nodo.clave}|${raiz.motivo}|${raiz.nodo.fin}|${nodo.fin}`,
+      mover: paraQuedar(nodo, desde, p.fin),
+      paso, firma: `${raiz.nodo.clave}|${raiz.motivo}|${raiz.nodo.fin}|${nodo.fin}|${raiz.motivo === 'espera' ? raiz.nodo.actividad.espera.hasta ?? '' : ''}`,
     });
   }
   return salida;
@@ -151,10 +161,11 @@ export function vinculosQueChocan(data, proyectoId) {
     const mismoDia = MISMO_DIA.has(antes.actividad.momento);
     if (mismoDia ? nodo.inicio >= antes.fin : nodo.inicio > antes.fin) continue;
     const inicio = mismoDia ? primerHabil(antes.fin, feriados) : sumarHabiles(antes.fin, 1, feriados);
+    const fin = sumarHabiles(inicio, nodo.duracion, feriados);
     salida.set(nodo.clave, {
       clave: nodo.clave, kind: nodo.kind, id: nodo.id, nombre: nodo.nombre, inicio: nodo.inicio,
       antes: { clave: antes.clave, nombre: antes.nombre, fin: antes.fin },
-      puede: { inicio, fin: sumarHabiles(inicio, nodo.duracion, feriados) },
+      puede: { inicio, fin }, mover: paraQuedar(nodo, inicio, fin),
       firma: `${antes.clave}|${antes.fin}|${nodo.inicio}`,
     });
   }

@@ -45,7 +45,7 @@ export function AvisosDeActividad({ probable, choque, alMover, alDejar, alCambia
             <div><dt>{choque.nombre}</dt><dd className="tnum">Empieza el {fmtCorto(choque.inicio)}</dd></div>
           </dl>
           <div>
-            <button type="button" className="btn-ghost" onClick={() => alMover(choque.kind === 'micro' ? { fecha: choque.puede.inicio } : choque.puede)}>{choque.kind === 'micro' ? 'Mover al' : 'Empezar el'} {fmtCorto(choque.puede.inicio)}</button>
+            <button type="button" className="btn-ghost" onClick={() => alMover(choque.mover)}>{choque.kind === 'micro' ? 'Mover al' : 'Empezar el'} {fmtCorto(choque.puede.inicio)}</button>
             <button type="button" className="btn-ghost" onClick={() => alDejar('vinculo')}>Está bien así</button>
             <button type="button" className="btn-quiet" onClick={alCambiarVinculo}>Cambiar de quién depende</button>
             <button type="button" className="btn-quiet" onClick={alQuitarVinculo}>Quitar la dependencia</button>

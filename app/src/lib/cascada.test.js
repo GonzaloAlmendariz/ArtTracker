@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { avisosDelCronograma, fechasProbables, fechasQueNoLlegan, riesgosDeCascada, vinculosQueChocan } from './cascada.js';
-import { addDays, migrarDatos } from './domain.js';
+import { addDays, migrarDatos, rangoMicro } from './domain.js';
+import { loMovido } from './notas-plan/cambio-del-cronograma.js';
 import { aplicar } from './operaciones/index.js';
 import { moverCadenaAContinuacion } from './mutators.js';
 import { calcularAtenciones } from './attention.js';
@@ -115,4 +116,18 @@ test('dos actividades que el plan tenía a la vez se corren los mismos días, no
   assert.equal(de('2026-10-02'), plan, 'sin atraso no se mueve');
   // La edición terminaba el lunes 5 y sigue abierta el martes 6: un día hábil.
   assert.equal(de('2026-10-06'), addDays(plan, 1));
+});
+
+test('mover una micro a su fecha probable la deja terminando ese día, con un feriado de por medio', () => {
+  const data = migrarDatos(base(null));
+  data.micros = data.micros.map((m) => ({ ...m, fecha: '2026-10-07', dias: 3 }));
+  const x = fechasQueNoLlegan(data, 'p-sa', '2026-10-12').get('micro:mi-aprobacion');
+  assert.equal(x.fin, '2026-10-12');
+  const { ahora } = loMovido(data, { kind: 'micro', id: 'mi-aprobacion', ahora: x.mover }, { esHabil: () => true });
+  assert.equal(rangoMicro(ahora).fin, x.fin);
+});
+
+test('cambiar el plazo de la respuesta vuelve a mostrar una fecha que se dejó', () => {
+  const firma = (hasta) => fechasQueNoLlegan(base({ de: 'Equipo', que: 'Aprobación', desde: '2026-10-02', hasta }), 'p-sa', '2026-10-02').get('macro:m-impresion').firma;
+  assert.notEqual(firma('2026-10-05'), firma('2026-10-12'));
 });
