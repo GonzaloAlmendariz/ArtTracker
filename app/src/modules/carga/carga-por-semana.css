@@ -72,6 +72,10 @@
    dice cuánto sobra o cuánto queda libre. */
 @container cps (max-width: 760px) {
   .cps-tabla { --cps-quien: 10.5rem; }
+  /* Avatar y letra menores: así un apellido largo entra sin partirse. */
+  .cps-fijo > .quien-es { gap: var(--space-2); }
+  .cps-fijo > .quien-es > .avatar { width: 1.75rem; height: 1.75rem; font-size: var(--text-caption); }
+  .cps-fijo .quien-es-texto > strong { font-size: var(--text-note); }
   .cps-total[data-largo] small { display: none; }
 }
 @container cps (max-width: 560px) {
