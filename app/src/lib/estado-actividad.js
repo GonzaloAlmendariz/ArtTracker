@@ -1,7 +1,7 @@
 // Cómo está una macro o una micro, dicho igual en el Plan, el Cronograma y el
 // Calendario. Lo que espera a alguien de fuera no está vencido: no puede avanzar.
 import { ESTADO_LABEL } from './domain.js';
-import { esperaActiva, esperaVencida, textoEspera } from './esperas.js';
+import { deQuien, esperaActiva, esperaVencida, textoEspera } from './esperas.js';
 
 // `fin`: su último día. `hoy`: el día de trabajo (hasta las 6:00 a. m. sigue
 // siendo el anterior).
@@ -13,7 +13,7 @@ export function estadoDeActividad(actividad, { fin, hoy }) {
     const { espera } = actividad;
     const tarde = esperaVencida(espera, hoy);
     const quien = String(espera.de ?? '').split(' (')[0];
-    return { clave: tarde ? 'sin-respuesta' : 'espera', tono: 'espera', texto: tarde ? `Sin respuesta${quien ? ` de ${quien}` : ''}` : textoEspera(espera) };
+    return { clave: tarde ? 'sin-respuesta' : 'espera', tono: 'espera', texto: tarde ? `Sin respuesta${quien ? ` ${deQuien({ de: quien })}` : ''}` : textoEspera(espera) };
   }
   if (estaVencida(actividad, fin, hoy)) return { clave: 'vencida', tono: 'vencido', texto: 'Vencida' };
   return {

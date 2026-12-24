@@ -39,7 +39,7 @@ import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { normalizarCorreo } from '../../../app/src/lib/identidad.js';
 import { diaEnZona, ZONA_NEGOCIO } from '../../../app/src/lib/operaciones/reloj.js';
 import { chatDO } from './chat-do.js';
-import { HORA_RECORDATORIO, itemsDe, listaDeNombres, textoDelDia } from '../../../app/src/lib/chat-recordar.js';
+import { entregasDelPlan, HORA_RECORDATORIO, itemsDe, listaDeNombres, recordatorioAlDia, textoDelDia } from '../../../app/src/lib/chat-recordar.js';
 import { preguntaVigente, proyectosDePregunta, textoSalida } from '../../../app/src/lib/pregunta-semanal.js';
 
 export const CLAVE_TURNOS_DRIVE = 'novedades/drive-turnos.json';
@@ -185,14 +185,18 @@ export async function avisarPreguntaSemanal(env, datos, { ahora = Date.now() } =
 }
 
 // Los «/recordar» que vencen hoy: un aviso en su canal, como respuesta al
-// mensaje, y una novedad para quien todavía no confirmó.
+// mensaje, y una novedad para quien todavía no confirmó. La fecha y lo enviado se
+// miran en el plan de ahora, no en el del día en que se escribió.
 export async function recordarDelDia(env, datos, { ahora = Date.now() } = {}) {
   if (!env.CHAT || !datos) return { recordados: 0 };
   const instante = new Date(ahora);
   if (horaEnZona(instante) < HORA_RECORDATORIO) return { recordados: 0 };
   const dia = diaEnZona(instante);
   const chat = chatDO(env.CHAT);
-  const { mensajes = [] } = await chat.pedir({ op: 'recordatoriosDelDia', dia });
+  const { mensajes: guardados = [] } = await chat.pedir({ op: 'recordatoriosDelDia', dia });
+  const plan = entregasDelPlan(datos);
+  const mensajes = guardados.map((m) => ({ ...m, recordatorio: recordatorioAlDia(m, plan) }))
+    .filter((m) => m.recordatorio.items.some((i) => i.fecha === dia && !i.enviada));
   const nombres = new Map(lista(datos.responsables).map((r) => [r.id, r.nombre]));
   const en = instante.toISOString();
   let recordados = 0;
@@ -208,7 +212,7 @@ export async function recordarDelDia(env, datos, { ahora = Date.now() } = {}) {
     }
     const novedades = [];
     for (const personaId of m.recordatorio.para) {
-      const deHoy = itemsDe(m.recordatorio, personaId).filter((i) => i.fecha === dia);
+      const deHoy = itemsDe(m.recordatorio, personaId).filter((i) => i.fecha === dia && !i.enviada);
       if (!deHoy.length || m.recordatorio.confirmaron?.[personaId]) continue;
       novedades.push({
         id: `recordar-${m.id}-${personaId}-${dia}`, en, para: personaId, tipo: 'recordatorio',

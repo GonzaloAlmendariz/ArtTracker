@@ -113,3 +113,11 @@ test('las respuestas que llegaron en la semana dicen cuánto se esperó y si fue
   assert.equal(item.aTiempo, false);
   assert.deepEqual(respuestasRecientes(data, '2026-10-20'), []);
 });
+
+test('el plazo que vence con la micro se mueve con ella; uno distinto se queda', () => {
+  const con = (hasta) => updMicro('mi-1', { espera: { de: 'Cliente', que: 'Comentarios', desde: '2026-09-28', hasta } })(base());
+  const mover = (d) => updMicro('mi-1', { fecha: '2026-10-06' })(d).micros[0].espera.hasta;
+  assert.equal(mover(con('2026-10-01')), '2026-10-06');
+  assert.equal(mover(con('2026-10-05')), '2026-10-05');
+  assert.equal(textoEspera({ de: 'Cliente', que: 'Comentarios' }), 'En espera del cliente');
+});

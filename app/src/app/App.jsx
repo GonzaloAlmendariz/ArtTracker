@@ -67,6 +67,7 @@ import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.j
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
 import TituloDeRuta from '../components/TituloDeRuta.jsx';
 import RescateDeFoco from '../components/RescateDeFoco.jsx';
+import AvisoReunion from '../components/AvisoReunion.jsx';
 import AvisosEnEspanol from '../components/AvisosEnEspanol.jsx';
 import { IconSecEstadoSemanal } from '../lib/icons.js';
 
@@ -884,12 +885,10 @@ function Shell({ tema, onCambiarTema }) {
     const frente = campos.naturaleza === NATURALEZA_FRENTE;
     let cerrar = null;
     cerrar = toast({
-      body: frente
-        ? 'Frente creado. El siguiente paso es crear su primera iniciativa.'
-        : 'Proyecto creado. El siguiente paso es definir sus fases.',
+      body: frente ? 'Frente creado' : 'Proyecto creado',
       uniqueID: 'proyecto-creado',
       autoHideDuration: DURACION_AVISO,
-      endContent: <Button label={frente ? 'Ir al plan' : 'Definir fases'} variant="ghost" onClick={() => { cerrar?.(); navigate(`/proyectos/${idCreado}/plan-trabajo`); }} />,
+      endContent: <Button label="Armar el plan" variant="ghost" onClick={() => { cerrar?.(); navigate(`/proyectos/${idCreado}/plan-trabajo`); }} />,
     });
   };
 
@@ -930,6 +929,7 @@ function Shell({ tema, onCambiarTema }) {
       </button>
       <RescateDeFoco />
       <AvisosEnEspanol />
+      <AvisoReunion />
       <TituloDeRuta proyecto={destinoActual?.deProyecto ? proyectoContexto?.nombre ?? null : null} />
       {!soloCronograma && <AppSidebar
         modulos={gruposRiel}

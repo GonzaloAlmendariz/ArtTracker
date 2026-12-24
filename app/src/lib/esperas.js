@@ -49,11 +49,14 @@ export const esperaActiva = (actividad) => Boolean(
 // Una actividad sin fecha firme de cierre: «Sigue hasta completar las cuotas».
 export const actividadAbierta = (actividad) => esperaActiva(actividad) && actividad.espera.abierta === true;
 
+// "de Lucía", "del cliente".
+export const deQuien = ({ de }) => (/^(?:el )?cliente$/i.test(de) ? 'del cliente' : `de ${de}`);
+
 // «En espera de Fanny (CCSS)», o «En espera» si solo se dijo qué.
 export function textoEspera(espera) {
   if (!espera) return '';
   if (espera.abierta) return `Sigue hasta ${espera.que}`;
-  return espera.de ? `En espera de ${espera.de}` : 'En espera';
+  return espera.de ? `En espera ${deQuien(espera)}` : 'En espera';
 }
 
 // Para el historial de la actividad: una línea que se pueda comparar.

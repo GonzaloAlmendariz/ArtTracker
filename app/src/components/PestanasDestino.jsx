@@ -61,6 +61,10 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
   if (!destino || pestanas.length < 2) return null;
   // En el teléfono las pestañas son un control segmentado de partes iguales
   // (dueño, 13 dic); con más de cuatro, la tira se desliza de lado.
+  // Una vista de dentro marca a la que la contiene solo si no tiene pestaña
+  // propia: en el Gantt salían marcadas "Lista" y "Gantt".
+  const rutaDe = (p) => navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
+  const conPestanaPropia = pestanas.some((p) => rutaDe(p) === pathname);
   const muchas = pestanas.length > MAXIMO_SEGMENTOS;
   return (
     <nav
@@ -70,10 +74,10 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
       aria-label={`Vistas de ${destino.titulo}`}
     >
       {pestanas.map((p) => {
-        const to = navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
+        const to = rutaDe(p);
         if (!to) return null;
         return (
-          <NavLink key={p.clave} to={to} end className={({ isActive }) => `pestanas-destino-item ${isActive || p.activa || estaDentroDe(p.sectionId, pathname) ? 'active' : ''}`.trim()} title={etiquetaCorta(p.etiqueta) ? p.etiqueta : undefined}>
+          <NavLink key={p.clave} to={to} end className={({ isActive }) => `pestanas-destino-item ${isActive || p.activa || (!conPestanaPropia && estaDentroDe(p.sectionId, pathname)) ? 'active' : ''}`.trim()} title={etiquetaCorta(p.etiqueta) ? p.etiqueta : undefined}>
             <EtiquetaPestana texto={p.etiqueta} />
           </NavLink>
         );

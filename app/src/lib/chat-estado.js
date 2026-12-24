@@ -25,6 +25,21 @@ export function proyectoDePregunta(texto, { canal = null } = {}) {
   return proyecto ?? entregable ?? (typeof canal === 'string' && canal.startsWith('p:') ? canal.slice(2) : null);
 }
 
+// La pregunta tal como se escribió, sin el comando ni el proyecto que solo dice
+// de cuál se habla. Con una entrega sola, se pregunta por ella. Sin nada
+// escrito, null.
+export function preguntaEscrita(texto) {
+  const partes = partesDeMensaje(String(texto ?? '').replace(COMANDO_ESTADO, ''))
+    .filter((p) => p.tipo !== 'texto' || p.texto.trim());
+  const esProyecto = (p) => p?.tipo === 'pieza' && p.clase === 'proyecto';
+  if (esProyecto(partes[0])) partes.shift();
+  if (esProyecto(partes.at(-1))) partes.pop();
+  const [sola] = partes;
+  if (partes.length === 1 && sola.tipo === 'pieza' && sola.clase === 'entregable') return `¿Cómo va ${sola.texto}?`;
+  const escrita = partes.map((p) => p.texto ?? p.url ?? '').join('').replace(/\s+/g, ' ').replace(/^[\s,:.]+|[\s,:]+$/g, '');
+  return /[\p{L}\p{N}]/u.test(escrita) ? escrita.replace(/\p{L}/u, (l) => l.toUpperCase()) : null;
+}
+
 // Quién puede responder: quienes tienen a cargo el proyecto; coordinación
 // también, por si responde en su nombre.
 export const aCargoDe = (proyecto) => lista(proyecto?.responsableIds).filter((id) => typeof id === 'string');

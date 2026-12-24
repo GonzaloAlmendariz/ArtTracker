@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fechasDeEvento } from './domain.js';
+import { omitirFechaDeEvento, pasarFechaDeEvento, updEvento } from './mutators.js';
 import { reunionQueToca } from './insumo-reunion.js';
 import { cambiarReunion, reunionEnSuDia, reunionSinNotas } from './reunion-semanal.js';
 import { camposEventoEstatus } from './reunion-estatus.js';
@@ -48,4 +49,14 @@ test('la reunión del lunes que no se anotó se pregunta hasta el miércoles', (
   assert.equal(reunionSinNotas(cambiarReunion({ original: LUNES, fecha: null })(d), '2026-12-29'), null, 'no hubo');
   assert.equal(reunionSinNotas({ ...d, feriados: [{ fecha: LUNES }] }, '2026-12-29'), null, 'fue feriado');
   assert.equal(reunionSinNotas(conSerie, '2026-12-29'), null, 'todavía no se usan las reuniones');
+});
+
+test('la semana que se pasó a otro día sigue con la serie si esta se corre, y se puede eliminar en su día nuevo', () => {
+  const serie = { id: 'e1', titulo: 'Reunión', proyectoId: null, fecha: '2026-12-07', horaInicio: '10:00', horaFin: '11:00', recurrencia: 'semanal', recurrenciaHasta: '2026-12-28', excepciones: { '2026-12-14': '2026-12-15' } };
+  const de = (d) => d.eventos.map((e) => fechasDeEvento(e));
+  const data = { ...base, eventos: [serie] };
+  assert.deepEqual(de(data), [['2026-12-07', '2026-12-15', '2026-12-21', '2026-12-28']]);
+  assert.deepEqual(de(updEvento('e1', { fecha: '2026-12-08', recurrenciaHasta: '2026-12-29' })(data)), [['2026-12-08', '2026-12-16', '2026-12-22', '2026-12-29']]);
+  assert.deepEqual(de(omitirFechaDeEvento('e1', '2026-12-15')(data)), [['2026-12-07', '2026-12-21', '2026-12-28']]);
+  assert.deepEqual(de(pasarFechaDeEvento('e1', '2026-12-21', { fecha: '2026-12-22' })(data)).flat().sort(), ['2026-12-07', '2026-12-15', '2026-12-22', '2026-12-28']);
 });

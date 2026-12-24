@@ -209,6 +209,8 @@
 .gantt-toggle svg { width: var(--icon-micro); height: var(--icon-micro); transition: transform var(--dur-fast) var(--ease-out); }
 .gantt-toggle.is-closed svg { transform: rotate(-90deg); }
 .gantt-wbs { width: var(--gantt-toolbar-control); flex: none; color: var(--text-faint); font-size: var(--text-micro); text-align: right; }
+/* El número sirve para ordenar: solo se ve al construir. */
+.gantt:not(.es-construir) .gantt-wbs { display: none; }
 .gantt-indent { width: var(--space-5); flex: none; position: relative; align-self: stretch; }
 .gantt-indent::before { content: ""; position: absolute; left: var(--space-2); top: 0; bottom: 0; border-left: 1px solid var(--border); }
 .gantt-status { width: var(--indicator-dot); height: var(--indicator-dot); flex: none; border-radius: var(--radius-pill); background: var(--border-strong); }
@@ -387,6 +389,10 @@
 }
 .gantt-fill .gantt-label { align-items: flex-start; }
 .gantt-row { border-bottom: 1px solid var(--border); }
+/* Al llegar con las flechas, la barra no queda bajo los nombres, los días ni la cinta. */
+.gantt-row :is(.gantt-barra, .gantt-deliverable-node, .gantt-label-text) {
+  scroll-margin: calc(var(--space-6) * 5) var(--space-6) calc(var(--space-6) * 3) calc(var(--label-w) + var(--space-6));
+}
 .gantt-body .gantt-row:last-child { border-bottom: none; }
 .gantt-row.is-proyecto { height: var(--gantt-row-project); }
 .gantt-row.is-proyecto .gantt-label {
@@ -720,6 +726,12 @@
 }
 .gantt-pieza { z-index: 1; }
 .gantt-pieza.is-en-drag { z-index: 6; }
+
+/* El cruce, en su propia línea: junto a las fechas no cabía en el teléfono. */
+.gantt-drag-hint > b { position: absolute; right: 0; bottom: calc(100% + 2px); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; box-shadow: var(--shadow-popover); }
+/* Al arrastrar una micro: un día en que quien la tiene ya está con otra. */
+.gantt-dia-ocupado { position: absolute; top: 0; bottom: 0; left: calc(var(--col) * var(--day-w)); width: var(--day-w); background: var(--warn-bg); pointer-events: none; animation: gantt-ocupado var(--dur-base) var(--ease-out); }
+@keyframes gantt-ocupado { from { opacity: 0; } }
 
 /* Línea base: contorno fantasma detrás de la programación vigente. Permite
    leer el desplazamiento sin duplicar la barra ni competir con su estado. */
@@ -2451,6 +2463,9 @@
 }
 .gantt-body.is-asentando .gantt-dependencies { opacity: 0; }
 .gantt-dependencies { transition: opacity var(--dur-base) var(--ease-std); }
+/* Mientras las filas se recogen, las flechas esperan a que lleguen a su sitio. */
+.gantt-body[data-plegando] > .gantt-dependencies { opacity: 0; transition: none; }
+.gantt-body[data-plegando] > .gantt-row { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .gantt-dependencies { transition: none; }
 }

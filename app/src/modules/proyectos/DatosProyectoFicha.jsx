@@ -1,190 +1,214 @@
-// «Datos del proyecto» en la ficha: se leen como ficha y se editan solo tras
-// «Editar datos». La edición trabaja sobre un borrador y guarda todo junto;
-// «Cancelar» lo descarta. Antes cada campo guardaba al teclear.
-import { useEffect, useState } from 'react';
+// Los datos del proyecto, uno por fila. Cada uno se corrige en su sitio con su
+// lápiz y se guarda por separado, con "Deshacer". Lo que nunca se llenó no
+// ocupa una fila: está en "Agregar dato" (dueño, 23 dic 2026).
+import { useEffect, useRef, useState } from 'react';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { useToast } from '@astryxdesign/core/Toast';
 import { fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import * as mut from '../../lib/mutators.js';
-import { ViewRegion } from '../../components/ui.jsx';
-import { IconEditar } from '../../lib/icons.js';
+import { IconButton, ViewRegion } from '../../components/ui.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { IconAgregar, IconEditar } from '../../lib/icons.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { AprobacionFinalProyecto, textoAprobacionProyecto } from '../../components/PasosYAprobacion.jsx';
 import { normalizarConfigAprobacion } from '../../lib/aprobacion-final.js';
 import { nombreTipoCliente, opcionesTipoCliente } from '../../lib/espacio.js';
 import { esFrente, NATURALEZA_FRENTE } from '../../lib/frentes.js';
 
-const CAMPOS = [
-  'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin', 'tipoCronograma',
-  'fechaAprobacion', 'aprobacionReferencia', 'driveUrl', 'cronogramaUrl', 'gestionProyecto', 'naturaleza',
-];
+const esDocumentoDeGoogle = (url) => /docs\.google\.com\/(spreadsheets|document|presentation)\//.test(url);
 
-const borradorDe = (proyecto) => ({
-  nombre: proyecto.nombre ?? '',
-  codigo: proyecto.codigo ?? '',
-  cliente: proyecto.cliente ?? '',
-  tipoProyecto: proyecto.tipoProyecto ?? 'externo',
-  categoriaId: proyecto.categoriaId ?? '',
-  deadline: proyecto.deadline ?? '',
-  confianzaFin: proyecto.confianzaFin ?? 'estimada',
-  tipoCronograma: proyecto.tipoCronograma === 'flexible' ? 'flexible' : 'estricto',
-  fechaAprobacion: proyecto.fechaAprobacion ?? '',
-  aprobacionReferencia: proyecto.aprobacionReferencia ?? '',
-  driveUrl: proyecto.driveUrl ?? '',
-  cronogramaUrl: proyecto.cronogramaUrl ?? '',
-  gestionProyecto: proyecto.gestionProyecto ?? '',
-  naturaleza: esFrente(proyecto) ? NATURALEZA_FRENTE : null,
-  // Aprobación final (tanda 4): quién la da; se guarda aparte, con su regla.
-  aprobacionFinal: normalizarConfigAprobacion(proyecto.aprobacionFinal),
-});
+const texto = (campo, atributos = {}) => ({ borrador, cambiar, id, error }) => (
+  <input id={id} className="input" value={borrador[campo] ?? ''} aria-invalid={Boolean(error) || undefined} {...atributos}
+    onChange={(e) => cambiar({ [campo]: e.target.value })} />
+);
+const fecha = (campo, etiqueta, permiteVaciar = false) => ({ borrador, cambiar, id }) => (
+  <SelectorFecha id={id} etiqueta={etiqueta} permiteVaciar={permiteVaciar} valor={borrador[campo] || null} onCambio={(v) => cambiar({ [campo]: v ?? '' })} />
+);
 
-function Dato({ etiqueta, children, ancho = false, doble = false }) {
-  const vacio = children == null || children === '';
+// Cada dato: qué campos guarda, cómo se lee y con qué se edita. `leer` devuelve
+// null si nunca se llenó.
+function datosDe(data, proyecto) {
+  const frente = esFrente(proyecto);
+  const tipo = proyecto.tipoCronograma === 'flexible' ? 'flexible' : 'estricto';
+  return [
+    { id: 'nombre', etiqueta: 'Nombre', campos: ['nombre'], leer: proyecto.nombre, Campo: texto('nombre') },
+    { id: 'codigo', etiqueta: 'Código', campos: ['codigo'], leer: proyecto.codigo, Campo: texto('codigo') },
+    {
+      id: 'clase', etiqueta: 'Clase', campos: ['naturaleza', 'deadline'], leer: frente ? 'Frente interno' : 'Proyecto con cliente',
+      Campo: ({ borrador, cambiar, id }) => (
+        <>
+          {/* Un frente no tiene fecha final; un proyecto con cliente la necesita. */}
+          <select id={id} className="select" value={borrador.naturaleza ?? ''} onChange={(e) => cambiar({ naturaleza: e.target.value || null, deadline: e.target.value ? '' : proyecto.deadline ?? '' })}>
+            <option value="">Proyecto con cliente</option><option value={NATURALEZA_FRENTE}>Frente interno</option>
+          </select>
+          {!borrador.naturaleza && !proyecto.deadline && <SelectorFecha etiqueta="Fecha final" valor={borrador.deadline || null} onCambio={(v) => cambiar({ deadline: v ?? '' })} />}
+        </>
+      ),
+    },
+    !frente && { id: 'cliente', etiqueta: 'Cliente', campos: ['cliente'], leer: proyecto.cliente, Campo: texto('cliente') },
+    !frente && {
+      id: 'tipo', etiqueta: 'Tipo de cliente', campos: ['tipoProyecto'], inicial: { tipoProyecto: 'externo' },
+      leer: proyecto.tipoProyecto && proyecto.tipoProyecto !== 'externo' ? nombreTipoCliente(data, proyecto.tipoProyecto) : null,
+      Campo: ({ borrador, cambiar, id }) => (
+        <select id={id} className="select" value={borrador.tipoProyecto} onChange={(e) => cambiar({ tipoProyecto: e.target.value })}>
+          {opcionesTipoCliente(data, borrador.tipoProyecto).map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+        </select>
+      ),
+    },
+    {
+      id: 'categoria', etiqueta: 'Categoría', campos: ['categoriaId'], leer: data.catalogos.categorias.find((c) => c.id === proyecto.categoriaId)?.nombre,
+      Campo: ({ borrador, cambiar, id }) => (
+        <select id={id} className="select" value={borrador.categoriaId ?? ''} onChange={(e) => cambiar({ categoriaId: e.target.value })}>
+          <option value="">Sin categoría</option>{data.catalogos.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </select>
+      ),
+    },
+    !frente && {
+      id: 'deadline', etiqueta: 'Fecha final', campos: ['deadline', 'confianzaFin'], inicial: { confianzaFin: 'estimada' },
+      leer: proyecto.deadline ? `${fmtCorto(proyecto.deadline)}, ${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'}` : null,
+      Campo: ({ borrador, cambiar, id }) => (
+        <>
+          <SelectorFecha id={id} etiqueta="Fecha final" valor={borrador.deadline || null} onCambio={(v) => cambiar({ deadline: v ?? '' })} />
+          <select className="select" aria-label="Estado de la fecha final" value={borrador.confianzaFin} onChange={(e) => cambiar({ confianzaFin: e.target.value })}>
+            <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
+          </select>
+        </>
+      ),
+    },
+    {
+      id: 'tipo-cronograma', etiqueta: 'Cronograma', campos: ['tipoCronograma'], inicial: { tipoCronograma: 'estricto' }, leer: TIPO_CRONOGRAMA_LABEL[tipo],
+      Campo: ({ borrador, cambiar, id }) => (
+        <>
+          <select id={id} className="select" value={borrador.tipoCronograma} aria-describedby={`${id}-ayuda`} onChange={(e) => cambiar({ tipoCronograma: e.target.value })}>
+            <option value="estricto">{TIPO_CRONOGRAMA_LABEL.estricto}</option><option value="flexible">{TIPO_CRONOGRAMA_LABEL.flexible}</option>
+          </select>
+          <small id={`${id}-ayuda`} className="panel-hint">{TIPO_CRONOGRAMA_DETALLE[borrador.tipoCronograma]}</small>
+        </>
+      ),
+    },
+    !frente && {
+      id: 'aprobacion', etiqueta: 'Aprobado el', campos: ['fechaAprobacion', 'aprobacionReferencia'],
+      leer: [proyecto.fechaAprobacion && fmtCorto(proyecto.fechaAprobacion), proyecto.aprobacionReferencia].filter(Boolean).join(', ') || null,
+      Campo: (props) => (
+        <>
+          {fecha('fechaAprobacion', 'Aprobado el', true)(props)}
+          {texto('aprobacionReferencia', { maxLength: 80, placeholder: 'Documento, por ejemplo: OS 045-2026', 'aria-label': 'Documento de aprobación' })({ ...props, id: `${props.id}-documento` })}
+        </>
+      ),
+    },
+    {
+      id: 'drive', etiqueta: 'Carpeta en Drive', campos: ['driveUrl', 'cronogramaUrl'], leer: proyecto.driveUrl,
+      Campo: ({ borrador, cambiar, id }) => (
+        <>
+          <input id={id} className="input" type="url" placeholder="https://drive.google.com/…" value={borrador.driveUrl ?? ''} onChange={(e) => cambiar({ driveUrl: e.target.value })} />
+          {esDocumentoDeGoogle(borrador.driveUrl ?? '') && !borrador.cronogramaUrl && (
+            <span className="ficha-dato-sugerencia"><small>Es un documento, no una carpeta.</small>
+              <button type="button" className="btn-ghost" onClick={() => cambiar({ cronogramaUrl: borrador.driveUrl, driveUrl: proyecto.driveUrl ?? '' })}>Usar como cronograma</button></span>
+          )}
+          {borrador.cronogramaUrl !== (proyecto.cronogramaUrl ?? '') && <small className="panel-hint">Se guarda como cronograma externo.</small>}
+        </>
+      ),
+    },
+    { id: 'crono', etiqueta: 'Cronograma externo', campos: ['cronogramaUrl'], leer: proyecto.cronogramaUrl, Campo: texto('cronogramaUrl', { type: 'url', placeholder: 'https://drive.google.com/…' }) },
+    !frente && { id: 'gestion', etiqueta: 'Modalidad de contrato', campos: ['gestionProyecto'], leer: proyecto.gestionProyecto, Campo: texto('gestionProyecto', { placeholder: 'Por ejemplo: orden de servicio o convenio' }) },
+    {
+      id: 'aprobacion-final', etiqueta: 'Aprobación final', campos: ['aprobacionFinal'], leer: textoAprobacionProyecto(data, proyecto),
+      Campo: ({ borrador, cambiar }) => (
+        <AprobacionFinalProyecto valor={borrador.aprobacionFinal} personas={(data.responsables ?? []).filter((r) => r.estado !== 'retirado')} onCambio={(v) => cambiar({ aprobacionFinal: v })} />
+      ),
+    },
+  ].filter(Boolean);
+}
+
+const borradorDe = (dato, proyecto) => Object.fromEntries(dato.campos.map((campo) => [campo,
+  campo === 'aprobacionFinal' ? normalizarConfigAprobacion(proyecto.aprobacionFinal)
+    : campo === 'naturaleza' ? (esFrente(proyecto) ? NATURALEZA_FRENTE : null)
+      : proyecto[campo] ?? dato.inicial?.[campo] ?? '']));
+
+function EditorDeDato({ data, proyecto, dato, mutate, onCerrar }) {
+  const toast = useToast();
+  const [original] = useState(() => borradorDe(dato, proyecto));
+  const [borrador, setBorrador] = useState(original);
+  const formRef = useRef(null);
+  useEffect(() => {
+    const campo = formRef.current?.querySelector('input, select, button');
+    campo?.focus({ preventScroll: true });
+    formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
+  const cambios = Object.fromEntries(Object.entries(borrador)
+    .filter(([campo, valor]) => campo !== 'aprobacionFinal' && valor !== original[campo])
+    .map(([campo, valor]) => [campo, campo === 'categoriaId' ? valor || null : valor]));
+  const aprobacion = normalizarConfigAprobacion(borrador.aprobacionFinal);
+  const cambiaAprobacion = dato.id === 'aprobacion-final' && JSON.stringify(aprobacion) !== JSON.stringify(original.aprobacionFinal);
+  const errores = validarIdentidadProyecto(data, { ...proyecto, ...cambios }).errores;
+  const error = errores[dato.id]
+    ?? ('deadline' in borrador && !borrador.deadline && !(dato.id === 'clase' ? borrador.naturaleza : esFrente(proyecto)) ? 'El proyecto necesita una fecha final.' : null)
+    // Quien aprueba sin cuenta necesita un nombre.
+    ?? (borrador.aprobacionFinal && !aprobacion ? 'Falta el nombre de quien aprueba.' : null);
+  const hayCambios = Object.keys(cambios).length > 0 || cambiaAprobacion;
+  const guardar = () => {
+    if (!hayCambios || error) return;
+    aplicarConDeshacer({
+      toast, mutate, colecciones: ['proyectos'], uniqueID: 'dato-del-proyecto', mensaje: `${dato.etiqueta}: guardado`,
+      cambio: cambiaAprobacion ? mut.fijarAprobacionFinalProyecto(proyecto.id, aprobacion) : mut.actualizarFichaProyecto(proyecto.id, cambios),
+    });
+    onCerrar();
+  };
+  const id = `f-${dato.id}`;
   return (
-    <div className={`ficha-dato ${ancho ? 'ficha-grid-ancho' : ''} ${doble ? 'ficha-grid-doble' : ''}`.trim()}>
-      <dt>{etiqueta}</dt>
-      <dd data-vacio={vacio || undefined}>{vacio ? 'Sin registrar' : children}</dd>
-    </div>
+    <form ref={formRef} className="ficha-dato-editor" aria-label={`Editar ${dato.etiqueta}`}
+      onSubmit={(e) => { e.preventDefault(); guardar(); }}
+      onKeyDown={(e) => { if (e.key === 'Escape' && !hayCambios) { e.stopPropagation(); onCerrar(); } }}>
+      <label htmlFor={id}>{dato.etiqueta}</label>
+      <div className="ficha-dato-campo">
+        {dato.Campo({ borrador, cambiar: (parte) => setBorrador((b) => ({ ...b, ...parte })), id, error })}
+        {error && <small className="field-error" role="alert">{error}</small>}
+      </div>
+      <span className="ficha-dato-acciones">
+        <button type="button" className="btn-ghost" onClick={onCerrar}>Cancelar</button>
+        <button type="submit" className="btn-cta" disabled={!hayCambios || Boolean(error)}>Guardar</button>
+      </span>
+    </form>
   );
 }
 
-// `edicion` la controla la ficha: «Fechas clave» puede abrirla con el foco en
-// un campo (por ejemplo, «Aprobado el»).
-export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, onNavegar, edicion, setEdicion }) {
-  const [borrador, setBorrador] = useState(() => borradorDe(proyecto));
-  const [verTodo, setVerTodo] = useState(false);
-  const abierta = Boolean(edicion) && !esLectura;
-
-  useEffect(() => {
-    if (!abierta) return;
-    setBorrador(borradorDe(proyecto));
-    const campo = edicion?.foco ?? 'f-nombre';
-    requestAnimationFrame(() => {
-      const nodo = document.getElementById(campo);
-      nodo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      nodo?.focus({ preventScroll: true });
-    });
-    // Se reinicia al abrir, no con cada cambio del proyecto.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierta, edicion?.foco, proyecto.id]);
-
-  const validacion = validarIdentidadProyecto(data, { ...proyecto, nombre: borrador.nombre, codigo: borrador.codigo });
-  const original = borradorDe(proyecto);
-  const cambios = Object.fromEntries(CAMPOS
-    .filter((campo) => borrador[campo] !== original[campo])
-    .map((campo) => [campo, campo === 'categoriaId' ? (borrador[campo] || null) : borrador[campo]]));
-  const aprobacionNueva = borrador.aprobacionFinal ? normalizarConfigAprobacion(borrador.aprobacionFinal) : null;
-  const cambiaAprobacion = JSON.stringify(aprobacionNueva) !== JSON.stringify(original.aprobacionFinal);
-  const hayCambios = Object.keys(cambios).length > 0 || cambiaAprobacion;
-  // Quien aprueba sin cuenta necesita un nombre.
-  const aprobacionValida = !borrador.aprobacionFinal || Boolean(aprobacionNueva);
-  // Un frente interno no tiene fecha final; un proyecto con cliente sí.
-  const frenteBorrador = borrador.naturaleza === NATURALEZA_FRENTE;
-  const frente = esFrente(proyecto);
-  const valido = validacion.valido && (frenteBorrador || Boolean(borrador.deadline)) && aprobacionValida;
-  const cerrar = () => setEdicion(null);
-  const guardar = () => {
-    if (!hayCambios || !valido) return;
-    const ficha = Object.keys(cambios).length ? mut.actualizarFichaProyecto(proyecto.id, cambios) : (d) => d;
-    const aprobacion = cambiaAprobacion ? mut.fijarAprobacionFinalProyecto(proyecto.id, aprobacionNueva) : (d) => d;
-    const todo = (d) => aprobacion(ficha(d));
-    if (todo(data) === data) return;
-    mutate(todo);
-    cerrar();
-  };
-  const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
-  const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
-  // Plegada por defecto: código, cliente y fecha final ya se leen arriba.
-  const plegada = !abierta && !verTodo;
-
+// `edicion` la controla la ficha: { foco } abre ese dato ("f-aprobacion").
+export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, edicion, setEdicion }) {
+  const [verDatos, setVerDatos] = useState(false);
+  const datos = datosDe(data, proyecto);
+  const abierto = esLectura ? null : datos.find((d) => `f-${d.id}` === edicion?.foco) ?? null;
+  const visible = (d) => Boolean(d.leer) || d === abierto;
+  const faltan = datos.filter((d) => !d.leer && d !== abierto);
+  const abierta = verDatos || Boolean(abierto);
+  const cerrar = () => { setVerDatos(true); setEdicion(null); };
   return (
     <ViewRegion
-      title={frente ? 'Datos del frente' : 'Datos del proyecto'}
-      className="ficha-region-datos"
-      actions={!abierta && (
+      title={esFrente(proyecto) ? 'Datos del frente' : 'Datos del proyecto'}
+      className={`ficha-region-datos ${abierta ? '' : 'ficha-solo-titulo'}`.trim()}
+      actions={(
         <>
-          <button type="button" className="btn-quiet" aria-expanded={!plegada} onClick={() => setVerTodo((valor) => !valor)}>
-            {plegada ? 'Ver todos los datos' : 'Ver menos'}
-          </button>
-          {!esLectura && (
-            <button type="button" className="btn-ghost" onClick={() => setEdicion({ foco: null })}>
-              <IconEditar aria-hidden="true" />Editar datos
-            </button>
+          {!esLectura && abierta && faltan.length > 0 && (
+            <DropdownMenu button={{ label: 'Agregar dato', icon: <IconAgregar aria-hidden="true" />, variant: 'ghost', size: 'sm' }}
+              menuWidth="var(--popover-menu-width)" items={faltan.map((d) => ({ label: d.etiqueta, onClick: () => setEdicion({ foco: `f-${d.id}` }) }))} />
           )}
+          <button type="button" className="btn-ghost" aria-expanded={abierta} onClick={() => { setVerDatos(!abierta); setEdicion(null); }}>
+            {abierta ? 'Ocultar' : 'Ver datos'}
+          </button>
         </>
       )}
     >
-      {plegada ? null : !abierta ? (
-        <dl className="ficha-grid ficha-datos-lectura">
-          <Dato etiqueta="Nombre" doble>{proyecto.nombre}</Dato>
-          <Dato etiqueta="Código">{proyecto.codigo}</Dato>
-          {frente ? <Dato etiqueta="Clase">Frente interno</Dato> : <>
-            <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
-            <Dato etiqueta="Tipo de cliente">{nombreTipoCliente(data, proyecto.tipoProyecto ?? 'externo')}</Dato>
-          </>}
-          <Dato etiqueta="Categoría">{categoria?.nombre ?? null}</Dato>
-          {!frente && (
-            <Dato etiqueta="Fecha final">
-              {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
-            </Dato>
-          )}
-          <Dato etiqueta="Cronograma">
-            {TIPO_CRONOGRAMA_LABEL[proyecto.tipoCronograma === 'flexible' ? 'flexible' : 'estricto']}
-          </Dato>
-          {!frente && <>
-            <Dato etiqueta="Aprobado el">
-              {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? `, ${proyecto.aprobacionReferencia}` : ''}` : null}
-            </Dato>
-            <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
-          </>}
-          <Dato etiqueta="Aprobación final">{textoAprobacionProyecto(data, proyecto) ?? 'No la lleva'}</Dato>
-          {/* Drive y el cronograma externo ya están arriba, en la franja del
-              proyecto, como botones que los abren: aquí solo se editan. */}
+      {abierta && (
+        <dl className="ficha-datos">
+          {datos.filter(visible).map((d) => (d === abierto ? (
+            <div key={d.id} className="es-edicion"><EditorDeDato key={d.id} data={data} proyecto={proyecto} dato={d} mutate={mutate} onCerrar={cerrar} /></div>
+          ) : (
+            <div key={d.id}>
+              <dt>{d.etiqueta}</dt><dd>{d.leer}</dd>
+              {!esLectura && <IconButton Icon={IconEditar} label={`Editar ${d.etiqueta.toLocaleLowerCase('es')}`} onClick={() => setEdicion({ foco: `f-${d.id}` })} />}
+            </div>
+          )))}
         </dl>
-      ) : (
-        <form className="ficha-grid" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
-          <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={borrador.nombre} aria-invalid={!!validacion.errores.nombre} onChange={set('nombre')} />{validacion.errores.nombre && <small className="field-error" role="alert">{validacion.errores.nombre}</small>}</div>
-          <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={borrador.codigo} aria-invalid={!!validacion.errores.codigo} onChange={set('codigo')} />{validacion.errores.codigo && <small className="field-error" role="alert">{validacion.errores.codigo}</small>}</div>
-          <div className="field"><label htmlFor="f-clase">Clase</label><select id="f-clase" className="select" value={borrador.naturaleza ?? ''} onChange={(event) => {
-            // Pasar a frente quita la fecha final (un frente no la tiene);
-            // volver antes de guardar la recupera.
-            const naturaleza = event.target.value || null;
-            setBorrador((actual) => ({ ...actual, naturaleza, deadline: naturaleza ? '' : (actual.deadline || original.deadline) }));
-          }}>
-            <option value="">Proyecto con cliente</option><option value={NATURALEZA_FRENTE}>Frente interno</option>
-          </select></div>
-          {!frenteBorrador && <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" value={borrador.cliente} onChange={set('cliente')} /></div>}
-          {!frenteBorrador && <div className="field"><label htmlFor="f-tipo">Tipo de cliente</label><select id="f-tipo" className="select" value={borrador.tipoProyecto} onChange={set('tipoProyecto')}>{opcionesTipoCliente(data, borrador.tipoProyecto).map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>)}</select></div>}
-          <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" value={borrador.categoriaId} onChange={set('categoriaId')}>
-            <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-          </select></div>
-          {!frenteBorrador && <>
-          <div className="field"><label htmlFor="f-deadline">Fecha final</label><SelectorFecha id="f-deadline" etiqueta="Fecha final" valor={borrador.deadline || null} invalido={!borrador.deadline} onCambio={(v) => setBorrador((actual) => ({ ...actual, deadline: v ?? '' }))} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
-          <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>
-            <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
-          </select></div>
-          </>}
-          <div className="field ficha-grid-doble"><label htmlFor="f-tipo-cronograma">Cronograma</label><select id="f-tipo-cronograma" className="select" value={borrador.tipoCronograma} aria-describedby="f-tipo-cronograma-ayuda" onChange={set('tipoCronograma')}>
-            <option value="estricto">{TIPO_CRONOGRAMA_LABEL.estricto}</option><option value="flexible">{TIPO_CRONOGRAMA_LABEL.flexible}</option>
-          </select><small id="f-tipo-cronograma-ayuda" className="panel-hint">{TIPO_CRONOGRAMA_DETALLE[borrador.tipoCronograma]}</small></div>
-          {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
-              foco de seguimiento; el documento es opcional (OS, contrato). */}
-          {!frenteBorrador && <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><SelectorFecha id="f-aprobacion" etiqueta="Aprobado el" permiteVaciar valor={borrador.fechaAprobacion || null} onCambio={(v) => setBorrador((actual) => ({ ...actual, fechaAprobacion: v ?? '' }))} /></div>}
-          {!frenteBorrador && <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" maxLength={80} placeholder="Por ejemplo: OS 045-2026" value={borrador.aprobacionReferencia} onChange={set('aprobacionReferencia')} /></div>}
-          <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" placeholder="https://drive.google.com/…" value={borrador.driveUrl} onChange={set('driveUrl')} /></div>
-          <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" placeholder="https://drive.google.com/…" value={borrador.cronogramaUrl} onChange={set('cronogramaUrl')} /></div>
-          {!frenteBorrador && <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" placeholder="Por ejemplo: orden de servicio o convenio" value={borrador.gestionProyecto} onChange={set('gestionProyecto')} /></div>}
-          <div className="field ficha-grid-ancho">
-            <AprobacionFinalProyecto
-              valor={borrador.aprobacionFinal}
-              personas={(data.responsables ?? []).filter((persona) => persona.estado !== 'retirado')}
-              onCambio={(valor) => setBorrador((actual) => ({ ...actual, aprobacionFinal: valor }))}
-            />
-          </div>
-          <div className="ficha-identidad-actions ficha-grid-ancho">
-            <button type="button" className="btn-ghost" onClick={cerrar}>Cancelar</button>
-            <button type="submit" className="btn-cta" disabled={!hayCambios || !valido}>Guardar cambios</button>
-          </div>
-        </form>
       )}
     </ViewRegion>
   );

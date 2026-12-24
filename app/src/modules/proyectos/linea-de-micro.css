@@ -19,6 +19,10 @@
 .micro-linea-rotulo b { color: var(--text); font-weight: 600; }
 .micro-linea-quien { display: inline-flex; align-items: center; gap: var(--space-1); }
 .micro-linea-quien .input { field-sizing: content; height: var(--h-control); font-size: var(--text-note); }
+.micro-linea-espera { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding-inline: var(--space-2); border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text); font-size: var(--text-caption); font-weight: 600; }
+.micro-linea-espera svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-soft); }
+@media (hover: hover) { .micro-linea-espera:hover { background: var(--surface-deep); } }
+@media (pointer: coarse) { .micro-linea-espera { min-height: var(--toque-minimo); } }
 .micro-linea-acciones { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .micro-linea kbd { margin-inline-start: var(--space-2); font: inherit; font-size: var(--text-micro); opacity: .75; }
 @media (hover: none) { .micro-linea kbd { display: none; } }

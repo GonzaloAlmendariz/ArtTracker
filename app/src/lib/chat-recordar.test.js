@@ -105,3 +105,31 @@ test('el correo con fechas distintas las dice una por una; sin nada suyo, lo esc
   assert.match(s.texto, /Ulises mandar <b>las<\/b> horas/);
   assert.ok(s.html.includes('&lt;b&gt;las'));
 });
+
+import { entregasDelPlan, recordatorioAlDia, todoEnviado } from './chat-recordar.js';
+import { esperaConfirmacion } from './chat-para-mi.js';
+
+const conPlan = (cambios) => entregasDelPlan({ proyectos: [{ id: 'p1', entregables: datos.proyectos[0].entregables.map((e) => ({ ...e, ...cambios[e.id] })) }] });
+
+test('lo ya enviado no se recuerda ni pide confirmar', () => {
+  const texto = '@[Ulises](persona:u) @[Forms](entregable:p1/e1) y @[Gabriel](persona:g) @[Base limpia](entregable:p1/e2)';
+  const recordatorio = leerRecordatorio(`/recordar ${texto}`, { datos });
+  const r = recordatorioAlDia({ recordatorio, texto }, conPlan({ e1: { estado: 'entregado' } }));
+  assert.ok(todoEnviado(r, 'u'));
+  assert.ok(!todoEnviado(r, 'g'));
+  assert.equal(textoDelDia(r, '2026-12-22'), null);
+  assert.equal(esperaConfirmacion(recordatorio, 'u', '2026-12-20'), true);
+  assert.equal(esperaConfirmacion(r, 'u', '2026-12-20'), false);
+  assert.equal(esperaConfirmacion(r, 'g', '2026-12-20'), true);
+});
+
+test('la fecha del plan se mueve con el plan; la escrita se respeta y se dicen las dos', () => {
+  const plan = conPlan({ e1: { fecha: '2026-12-28' } });
+  const pieza = '@[Ulises](persona:u) @[Forms](entregable:p1/e1)';
+  const delPlan = { texto: pieza, recordatorio: leerRecordatorio(`/recordar ${pieza}`, { datos }) };
+  assert.deepEqual(recordatorioAlDia(delPlan, plan).items.map((i) => [i.fecha, i.enPlan]), [['2026-12-28', undefined]]);
+  const texto = `Para @[21 dic](fecha:2026-12-21): ${pieza}`;
+  const escrita = { texto, recordatorio: leerRecordatorio(`/recordar ${texto}`, { datos }) };
+  assert.deepEqual(recordatorioAlDia(escrita, plan).items.map((i) => [i.fecha, i.enPlan]), [['2026-12-21', '2026-12-28']]);
+  assert.deepEqual(recordatorioAlDia(delPlan, {}).items, delPlan.recordatorio.items, 'si la entrega ya no está, queda como se envió');
+});
