@@ -54,8 +54,10 @@
   /* Hoja inferior por encima de la barra de navegación; si es larga, se desliza. */
   .ramas-detalle {
     top: auto; bottom: calc(var(--toque-minimo) + var(--space-6) + env(safe-area-inset-bottom)); left: var(--space-3); width: auto;
-    max-height: min(70%, 32rem); overflow-y: auto; overscroll-behavior: contain;
+    max-height: min(80%, 32rem); overflow-y: auto; overscroll-behavior: contain;
   }
   .ramas-detalle-micros ol { max-height: none; overflow: visible; }
 }
 .ramas-marco.es-bosque .ramas-detalle { z-index: 5; }
+/* Con muchas micros la tarjeta se desliza: el botón se queda abajo, entero. */
+.ramas-detalle > .btn-cta { position: sticky; bottom: 0; box-shadow: 0 0 0 var(--space-4) var(--surface-paper); }

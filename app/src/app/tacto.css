@@ -194,7 +194,9 @@
    arriba a la izquierda en todas las vistas. Vuelve al recibir el foco. */
 .saltar-contenido:not(:focus-visible) { box-shadow: none; }
 .saltar-contenido:focus-visible { transform: none; }
-.app-main:focus { outline: none !important; }
+/* En su capa: fuera de ella pierde contra el anillo de theme.css, que también es !important,
+   y al pasar de "Escribir" a "Notas" salía una línea vertical de arriba abajo. */
+@layer arttracker { main.app-main:focus { outline: none !important; } }
 
 /* En el teléfono, los campos de un formulario miden lo mismo que sus botones
    (44 px). En «Nueva fase» el nombre medía 26 px y las fechas 32, y el alta de
