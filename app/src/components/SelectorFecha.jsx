@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
-import { hoyISO } from '../lib/domain.js';
+import { hoyISO, nombresDeFeriados } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { avisoDiaNoLaborable } from '../lib/jornada.js';
 import {
@@ -299,7 +299,7 @@ export default function SelectorFecha({
   const botonRef = useRef(null);
   const hoy = hoyISO();
   const feriadosDatos = store?.data?.feriados;
-  const nombresFeriados = useMemo(() => new Map((feriadosDatos ?? []).map((f) => [f.fecha, f.nombre])), [feriadosDatos]);
+  const nombresFeriados = useMemo(() => nombresDeFeriados({ feriados: feriadosDatos }), [feriadosDatos]);
   const feriados = useMemo(() => new Set(nombresFeriados.keys()), [nombresFeriados]);
   const limite = useMemo(() => (min || max ? { inicio: min || null, fin: max || null } : null), [min, max]);
   const modoRango = Array.isArray(rango);

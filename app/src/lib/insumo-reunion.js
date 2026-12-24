@@ -5,13 +5,13 @@
 import { textoPlano } from './bitacora-format.js';
 import { compromisosDeEntrada } from './compromisos.js';
 import { addDays, entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
-import { leerEspacio } from './espacio.js';
 import { actividadAbierta, loQueEsperoDeOtros, textoEspera } from './esperas.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
-import { aIso, conDia, crearCalendario, deIso, dow, enDias } from './notas-plan/dias.js';
+import { aIso, conDia, crearCalendario, deIso, enDias } from './notas-plan/dias.js';
 import { cambiosDesdeReunion, decisionesDeNota, planEntonces, reunionEnCurso, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { respuestasParaReunion } from './pregunta-semanal.js';
-import { equipoDeLaReunion, eventoEstatusSemanal, temasDeNotas } from './reunion-estatus.js';
+import { proximaReunionDe } from './dia-de-reunion.js';
+import { equipoDeLaReunion, temasDeNotas } from './reunion-estatus.js';
 import { sesionesDeEstatus } from './reuniones.js';
 import { cicloDe } from './revision.js';
 import { claveActividadCronograma } from './schedule-critical.js';
@@ -20,15 +20,8 @@ const lista = (v) => (Array.isArray(v) ? v : []);
 const SEMANA = 7;
 
 // La reunión que toca: la de hoy si hoy es el día, o la próxima. El día sale de
-// la serie del calendario y, si no hay, de Ajustes.
-export function reunionQueToca(data, hoy) {
-  const serie = eventoEstatusSemanal(data);
-  const config = leerEspacio(data).estadoSemanal;
-  const dia = serie?.fecha ? dow(deIso(serie.fecha)) : config.dia;
-  const hora = serie ? serie.horaInicio || null : config.hora;
-  const falta = (dia - dow(deIso(hoy)) + SEMANA) % SEMANA;
-  return { fecha: addDays(hoy, falta), hora };
-}
+// la serie del calendario y, si no hay, de Ajustes (lib/dia-de-reunion.js).
+export const reunionQueToca = (data, hoy) => proximaReunionDe(data, hoy);
 
 // ── Lo que se entrega ────────────────────────────────────────────────────────
 // Los entregables abiertos por fecha. Un proyecto sin entregables cuenta sus
@@ -231,6 +224,7 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
     };
   });
   return {
+    toca,
     fecha, hora, deHoy, ultima, desde: base.fecha, hasta,
     preside: equipo?.preside ?? null,
     proyectos: filas,

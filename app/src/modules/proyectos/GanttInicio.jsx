@@ -11,21 +11,21 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 
 const EN_BLANCO = 'blanco';
 
-export default function GanttInicio({ proyecto, hoy, onCrear, onImportar }) {
+export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImportar }) {
   const [opcion, setOpcion] = useState('encuesta');
-  const [inicio, setInicio] = useState(() => siguienteHabil(hoy));
+  const [inicio, setInicio] = useState(() => siguienteHabil(hoy, feriados));
   const [nombreFase, setNombreFase] = useState('');
   const [encajar, setEncajar] = useState(true);
   const deadline = proyecto.deadline ?? null;
 
   const plan = useMemo(() => {
-    if (opcion !== EN_BLANCO) return planDePlantilla(opcion, inicio, { hasta: encajar ? deadline : null });
-    const desde = siguienteHabil(inicio);
-    const fin = finHabil(desde, DIAS_FASE_SUGERIDOS);
+    if (opcion !== EN_BLANCO) return planDePlantilla(opcion, inicio, { hasta: encajar ? deadline : null, feriados });
+    const desde = siguienteHabil(inicio, feriados);
+    const fin = finHabil(desde, DIAS_FASE_SUGERIDOS, feriados);
     return { fases: [{ nombre: nombreFase.trim() || 'Primera fase', inicio: desde, fin, macros: [] }], inicio: desde, fin, macros: 0, entregables: 0 };
-  }, [opcion, inicio, nombreFase, encajar, deadline]);
+  }, [opcion, inicio, nombreFase, encajar, deadline, feriados]);
   // La opción de encajar solo aparece si la plantilla completa no cabe.
-  const noCabe = opcion !== EN_BLANCO && deadline && (planDePlantilla(opcion, inicio)?.fin ?? '') > deadline;
+  const noCabe = opcion !== EN_BLANCO && deadline && (planDePlantilla(opcion, inicio, { feriados })?.fin ?? '') > deadline;
   const limite = plan && deadline && deadline > plan.fin ? deadline : plan?.fin;
   const total = plan ? Math.max(1, diffDays(plan.inicio, limite) + 1) : 1;
   const holgura = plan && deadline ? diffDays(plan.fin, deadline) : null;

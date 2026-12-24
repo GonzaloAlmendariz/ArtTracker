@@ -7,6 +7,8 @@
   padding: 0 var(--space-5) var(--space-3);
 }
 .hoy-cabeza .btn-ghost { flex: none; }
+/* Si la tira y el botón no caben juntos, el botón baja; antes la tapaba. */
+@media (min-width: 768px) and (max-width: 1399px) { .hoy-cabeza { flex-wrap: wrap; } }
 .hoy-grupo + .hoy-grupo { margin-top: var(--space-2); }
 .hoy-grupo-titulo {
   display: flex; align-items: center; gap: var(--space-2);
@@ -176,10 +178,10 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy-li-rapido > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: 2; }
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 1 / -1; }
-  /* «Entregado» es más ancho que «Hecho» y tapaba el atraso: ahí el atraso
-     va en su renglón, encima de quién y del botón. */
-  .hoy-li-rapido.hoy-li-marcable[data-lote="entregable"] > .hoy-fila:has(> .hoy-fila-quien:not(:empty)) > .estado.hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; max-width: 100%; margin-block-start: var(--space-1); }
-  .hoy-li-rapido.hoy-li-marcable[data-lote="entregable"] > .hoy-fila:has(> .estado.hoy-fila-plazo) > .hoy-fila-quien { grid-row: 3; }
+  /* «Hecho» y «Entregado» tapaban el atraso (23 dic): el atraso va en su
+     renglón, encima de quién y del botón. */
+  .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien:not(:empty)) > .estado.hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; max-width: 100%; margin-block-start: var(--space-1); }
+  .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .estado.hoy-fila-plazo) > .hoy-fila-quien { grid-row: 3; }
   /* Sin acciones (solo lectura) también van uno al lado del otro. */
   .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 3; }
   .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }
@@ -226,4 +228,16 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 @media (max-width: 767px) {
   .app-shell .hoy > .hoy-agenda[data-con-agenda] > .btn-quiet { margin-inline: var(--space-1) 0; padding-inline: var(--space-2) 0; }
   .hoy > .hoy-agenda[data-con-agenda] .hoy-agenda-fila { grid-template-columns: 3.5rem minmax(0, 1fr); }
+}
+
+/* Safari no volvía a medir el alto de una fila que toma sus columnas de la
+   lista (subgrid) y los textos se encimaban en iPad horizontal (23 dic): cada
+   fila mide lo suyo y sus columnas tienen ancho fijo. */
+@media (min-width: 768px) {
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul { display: block; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li { display: flex; flex-wrap: wrap; align-items: center; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > .hoy-fila { flex: 1 1 0; width: auto; min-width: 0; margin-right: 0; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li:not(:has(> .hoy-rapido)) > .hoy-fila { margin-right: var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > .hoy-rapido { flex: 0 0 var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { flex: 1 0 100%; }
 }

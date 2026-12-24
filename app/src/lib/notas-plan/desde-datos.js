@@ -2,7 +2,6 @@
 // la vista de escribir: actividades con fechas en días, lo que se espera de
 // alguien de fuera y los pendientes.
 import { feriadosSet, rangoMicro, responsablesDeActividad } from '../domain.js';
-import { feriadosPeru } from '../feriados-peru.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { actividadAbierta, esperaActiva } from '../esperas.js';
 import { esOficial } from '../cronograma-oficial.js';
@@ -21,17 +20,8 @@ const DIAS_DE_LO_HECHO = 45;
 // Días en que se trabaja: sin fines de semana, sin los feriados del equipo y
 // sin los nacionales, aunque nadie los haya cargado en Ajustes.
 export function calendarioDe(data) {
-  const propios = feriadosSet(data);
-  const porAnio = new Map();
-  const nacionales = (anio) => {
-    if (!porAnio.has(anio)) porAnio.set(anio, new Set(feriadosPeru(anio).map((f) => f.fecha)));
-    return porAnio.get(anio);
-  };
-  return (n) => {
-    if (dow(n) % 6 === 0) return false;
-    const iso = aIso(n);
-    return !propios.has(iso) && !nacionales(Number(iso.slice(0, 4))).has(iso);
-  };
+  const feriados = feriadosSet(data);
+  return (n) => dow(n) % 6 !== 0 && !feriados.has(aIso(n));
 }
 
 // Las personas del equipo como se escriben: "Rosa", "Rosa Vega" y, si hay dos

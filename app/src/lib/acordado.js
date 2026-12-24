@@ -1,6 +1,6 @@
 // «Revisar lo acordado»: las propuestas de toda la reunión, listas para
 // mostrarse, y lo que se crea en el plan con las que el dueño marque.
-import { addDays, rangoMicro } from './domain.js';
+import { addDays, feriadosSet, rangoMicro } from './domain.js';
 import * as mut from './mutators.js';
 import { nombreComparable, propuestasDeAcuerdos } from './reuniones.js';
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
@@ -94,7 +94,7 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
         const destino = enCurso ?? (data.macros ?? []).find((item) => item.id === propuesta.macroId);
         // Sin fecha dicha, el mismo día que propondría «+ Micro» en esa macro.
         const dia = propuesta.fin
-          ?? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === destino?.id), hoy)
+          ?? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === destino?.id), hoy, feriadosSet(data))
           ?? hoy;
         return [{
           ...base,

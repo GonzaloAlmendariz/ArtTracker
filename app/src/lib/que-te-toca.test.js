@@ -121,10 +121,10 @@ test('lo marcado en curso entra en tu cronograma aunque empiece después de dos 
   assert.ok(informe?.enCurso);
 });
 
-test('la vista del equipo conserva "ya no aplica" y "espera a otro" sin sus motivos', () => {
+test('la vista del equipo conserva "ya no aplica" sin su motivo, y de quién se espera sin decir qué', () => {
   const d = datos();
   d.proyectos[0].entregables[2].noAplica = { en: '2026-07-19T10:00:00Z', motivo: 'MOTIVO-PRIVADO' };
-  d.macros[1].espera = { de: 'Cliente-Privado', que: 'la base', desde: '2026-07-15', hasta: '2026-07-19' };
+  d.macros[1].espera = { de: 'Cliente-Privado', que: 'QUE-PRIVADO', desde: '2026-07-15', hasta: '2026-07-19' };
   const completo = queTeToca(d, { personaId: 'ana', hoy: HOY });
   const vista = migrarDatos(vistaEquipo(d));
   const equipo = queTeToca(vista, { personaId: 'ana', hoy: HOY });
@@ -132,7 +132,13 @@ test('la vista del equipo conserva "ya no aplica" y "espera a otro" sin sus moti
   assert.equal(equipo.grupos.atraso.length, 0);
   assert.deepEqual(espacioDe(vista, 'ana', HOY).productos.map((x) => x.id), espacioDe(d, 'ana', HOY).productos.map((x) => x.id));
   const texto = JSON.stringify(vista);
-  assert.doesNotMatch(texto, /MOTIVO-PRIVADO|Cliente-Privado/);
+  assert.doesNotMatch(texto, /MOTIVO-PRIVADO|QUE-PRIVADO/);
+  // M1 (23 dic): el equipo ve de quién se espera, solo el nombre.
+  assert.equal(vista.macros[1].espera.de, 'Cliente-Privado');
+  const { grupos } = miDia(vista, 'ana', HOY);
+  assert.deepEqual(grupos.espera.map((x) => [x.nombre, x.texto, x.tono]), [['Limpieza', 'Desde el 15 jul', 'espera']]);
+  assert.equal(grupos.atrasado.some((x) => x.nombre === 'Limpieza'), false);
+  assert.equal(espacioDe(vista, 'ana', HOY).cronograma.find((x) => x.nombre === 'Limpieza').atraso, false);
 });
 
 test('en la vista del equipo nadie abre el espacio de otra persona (dueño, 15 dic)', () => {
@@ -207,4 +213,14 @@ test('Mi día dice de qué macro es cada paso y no repite la macro que los conti
   assert.deepEqual(todo(base).map((x) => [x.nombre, x.detalle]), [['Borrador', 'Base limpia']]);
   // Sin pasos abiertos de la persona, la macro sí se ve.
   assert.deepEqual(todo({ ...base, micros: [] }).map((x) => x.nombre), ['Base limpia']);
+});
+
+test('lo que sigue abierto hasta completar algo se queda en curso, también con su fecha pasada', () => {
+  const d = datos();
+  d.macros[1].espera = { que: 'completar las cuotas', desde: '2026-07-15', abierta: true };
+  for (const data of [d, migrarDatos(vistaEquipo(d))]) {
+    const { grupos } = miDia(data, 'ana', HOY);
+    assert.deepEqual(grupos.curso.filter((x) => x.nombre === 'Limpieza').map((x) => [x.texto, x.tono]), [['Hasta completar las cuotas', 'curso']]);
+    assert.equal(grupos.espera.length, 0);
+  }
 });

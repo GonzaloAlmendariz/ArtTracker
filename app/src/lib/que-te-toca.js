@@ -8,19 +8,25 @@
 // «debía terminar» en vez de «venció»; y el tono de atención es el ámbar, sin
 // rojo.
 import {
-  addDays, entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
+  addDays, entregableCerrado, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
 import { diaEnZona } from './operaciones/reloj.js';
 import { actividadEnCurso } from './en-curso.js';
 import { esperaActiva } from './esperas.js';
+import { pedidoALaVista } from './pedidos-de-plazo.js';
 import { pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { progresoPasos } from './pasos.js';
 
-// Espera a otro: en los datos completos, con de quién o qué; en la vista del
-// equipo llega solo la marca `esperando` (operaciones/consultas.js).
-const esperaAOtro = (a) => esperaActiva(a) || Boolean(a?.espera?.esperando && !a.espera.llegoEn && a.estado !== 'hecha');
+// Sin atraso posible: espera a alguien o sigue abierta hasta que se cumpla
+// algo («hasta completar las cuotas»). En la vista del equipo llega la marca
+// `esperando` (operaciones/consultas.js).
+const enPausaDePlazo = (a) => esperaActiva(a) || Boolean(a?.espera?.esperando && !a.espera.llegoEn && a.estado !== 'hecha');
+const sigueAbierta = (a) => enPausaDePlazo(a) && a.espera.abierta === true;
+const esperaAOtro = (a) => enPausaDePlazo(a) && !sigueAbierta(a);
+const textoAbierta = (a) => (a.espera.que ? `Hasta ${a.espera.que}` : 'En curso');
+const textoDeEspera = (a, hoy) => (a.espera.desde ? `Desde ${diaEnFrase(a.espera.desde, hoy)}` : 'En espera');
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,6 +39,7 @@ export const rutaActividad = (proyectoId, kind, id) =>
 export const rutaPersona = (id) => `/equipo/integrantes?persona=${encodeURIComponent(id)}`;
 
 const contarDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+const unir = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 // Proyectos en marcha: ni cerrados ni en pausa.
@@ -130,7 +137,7 @@ export const actividadAvisada = (actividad) => Boolean(actividad?.avisoListo?.po
 // Lo que alguien del equipo puede hacer con una actividad suya: entregar su
 // producto, avisar que la terminó o nada más verla (con el motivo). null si no
 // existe o no es suya.
-export function tareaDelEquipo(data, personaId, clave) {
+export function tareaDelEquipo(data, personaId, clave, hoy = hoyISO()) {
   const [kind, id] = String(clave ?? '').split(/:(.*)/s);
   const actividad = kind === 'macro' || kind === 'micro' ? lista(data?.[`${kind}s`]).find((a) => a.id === id) : null;
   if (!actividad || !personaId || !responsablesDeActividad(actividad).includes(personaId)) return null;
@@ -138,18 +145,33 @@ export function tareaDelEquipo(data, personaId, clave) {
   if (!proyecto) return null;
   const { inicio, fin } = kind === 'micro' ? rangoMicro(actividad) : actividad;
   const macro = kind === 'micro' ? lista(data?.macros).find((m) => m.id === actividad.macroId) ?? null : null;
-  const base = { kind, id, actividad, proyecto, macro, inicio, fin, hecha: actividad.estado === 'hecha', producto: null, avisada: actividadAvisada(actividad), puedeAvisar: false, puedeRetirar: false, motivo: null };
+  const pedido = pedidoALaVista(data, personaId, kind, id, hoy);
+  // «Todavía falta» de coordinación, mientras siga sin cerrarse.
+  const devuelta = actividad.estado === 'hecha' ? null : actividad.devuelta ?? null;
+  const base = { kind, id, actividad, proyecto, macro, inicio, fin, pedido, devuelta, puedePedirPlazo: false, hecha: actividad.estado === 'hecha', producto: null, avisada: actividadAvisada(actividad), puedeAvisar: false, puedeRetirar: false, motivo: null };
+  base.puedePedirPlazo = !base.hecha && !base.avisada && !esperaAOtro(actividad) && !sigueAbierta(actividad)
+    && ISO.test(fin ?? '') && pedido?.estado !== 'pendiente';
   const { entrega } = enlacesConProductos(data, personaId, [proyecto]);
   const suyo = entrega.get(clave)?.entregable ?? null;
   if (base.hecha) return base;
   if (base.avisada) return { ...base, puedeRetirar: actividad.avisoListo.por === personaId };
   if (suyo) return { ...base, producto: suyo };
-  if (esperaAOtro(actividad)) return { ...base, motivo: 'En espera de otra persona' };
+  if (esperaAOtro(actividad)) return { ...base, motivo: actividad.espera.de ? `Depende de ${actividad.espera.de}` : 'Depende de otra persona' };
   // Lo que lleva un producto se cierra al entregarlo o al darle visto bueno.
   const conProducto = kind === 'micro'
     ? lista(proyecto.entregables).find((e) => e.microId === id && !entregableCerrado(e))
     : lista(proyecto.entregables).find((e) => !entregableCerrado(e) && (e.macroId === id || lista(data?.micros).some((mi) => mi.id === e.microId && mi.macroId === id)));
-  if (conProducto) return { ...base, motivo: `Se cierra al entregar "${conProducto.nombre}"` };
+  if (conProducto) {
+    // Si lo entrega la misma persona, se hace desde aquí; si no, se dice quién.
+    const { fase } = cicloDe(conProducto);
+    const nombre = `"${conProducto.nombre}"`;
+    if (fase === 'listo' || fase === 'revision') return { ...base, motivo: `Se cierra cuando termine la revisión de ${nombre}` };
+    if (fase === 'visto_bueno') return { ...base, motivo: `Se cierra al enviar ${nombre} al cliente` };
+    const paraCuando = conProducto.fecha ? `, para ${diaEnFrase(conProducto.fecha, hoy)}` : '';
+    if (productoEsDe(data, conProducto, personaId)) return { ...base, producto: conProducto, motivo: `Se cierra al entregar ${nombre}${paraCuando}` };
+    const quienes = responsablesDeEntregable(conProducto).map((r) => nombreDe(data, r)).filter(Boolean);
+    return { ...base, motivo: quienes.length ? `Se cierra cuando ${unir(quienes)} ${quienes.length === 1 ? 'entregue' : 'entreguen'} ${nombre}${paraCuando}` : `Se cierra al entregar ${nombre}${paraCuando}` };
+  }
   if (kind === 'macro' && lista(data?.micros).some((mi) => mi.macroId === id && mi.estado !== 'hecha' && !mi.noAplica)) {
     return { ...base, motivo: 'Se cierra cuando terminen sus actividades' };
   }
@@ -160,6 +182,8 @@ export function tareaDelEquipo(data, personaId, clave) {
 export function estadoDeTarea({ actividad, inicio, fin, hecha }, hoy) {
   if (hecha) return { texto: 'terminada', tono: 'hecho' };
   if (actividadAvisada(actividad)) return { texto: 'en revisión', tono: 'revision' };
+  if (sigueAbierta(actividad)) return { texto: textoAbierta(actividad), tono: 'curso' };
+  if (esperaAOtro(actividad)) return { texto: actividad.espera.desde ? `en espera desde ${diaEnFrase(actividad.espera.desde, hoy)}` : 'en espera', tono: 'espera' };
   if (!ISO.test(fin ?? '')) return { texto: 'sin fecha', tono: 'pendiente' };
   if (fin < hoy) return { texto: `debía terminar ${diaEnFrase(fin, hoy)}`, tono: 'por-vencer' };
   if (actividadEnCurso(actividad, hoy, { inicio: inicio ?? fin, fin })) return { texto: fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`, tono: 'curso' };
@@ -261,7 +285,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
   for (const { kind, a, fin } of actividadesDe(data)) {
     if (!enMarcha.has(a.proyectoId) || a.estado === 'hecha' || a.noAplica || !ISO.test(fin ?? '') || fin >= hoy) continue;
     if (!personaId || !responsablesDeActividad(a).includes(personaId)) continue;
-    if (esperaAOtro(a)) continue; // espera a otro: no es atraso suyo
+    if (enPausaDePlazo(a)) continue; // no es atraso suyo
     grupos.atraso.push({
       clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
       texto: `"${a.nombre}"`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
@@ -301,7 +325,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
       if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
       // Con visto bueno, el envío al cliente es de coordinación (dueño, 21 dic).
       if (cicloDe(e).fase === 'visto_bueno') continue;
-      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e });
+      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e, pedido: pedidoALaVista(data, personaId, 'entregable', e.id, hoy) });
     }
   }
   // Primero lo atrasado, luego lo que vuelve con observaciones, luego por fecha.
@@ -321,7 +345,12 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
     .map(({ kind, a, inicio, fin }) => {
       // L4 (lib/en-curso.js): lo marcado en curso y lo abierto cuyo rango incluye hoy.
       const enCurso = actividadEnCurso(a, hoy, { inicio: inicio ?? fin, fin });
-      const texto = fin < hoy ? `debía terminar ${diaEnFrase(fin, hoy)}`
+      const espera = esperaAOtro(a);
+      const abierta = sigueAbierta(a);
+      const atraso = fin < hoy && !espera && !abierta;
+      const texto = espera ? textoDeEspera(a, hoy)
+        : abierta ? textoAbierta(a)
+        : atraso ? `debía terminar ${diaEnFrase(fin, hoy)}`
         : enCurso ? (fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`)
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
       return {
@@ -329,12 +358,13 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
         // De qué es: «Borrador» o «Entrega final» se repiten en cada macro.
         macroId: kind === 'micro' ? a.macroId ?? null : null,
         detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
-        enCurso, atraso: fin < hoy, espera: esperaAOtro(a), texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
-        pasos: progresoPasos(a),
+        enCurso: enCurso || abierta, atraso, espera, abierta, texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
+        pasos: progresoPasos(a), desdeEspera: a.espera?.desde ?? null, devuelta: a.devuelta ?? null,
+        pedido: pedidoALaVista(data, personaId, kind, a.id, hoy),
         entrega: entrega.get(`${kind}:${a.id}`)?.entregable ?? null,
       };
     })
-    .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
+    .sort((x, y) => Number(x.espera) - Number(y.espera) || Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
   // Una macro cuyos pasos ya están en la lista repetía el mismo trabajo.
   const conPasos = new Set(abiertasSuyas.map((a) => a.macroId).filter(Boolean));
   const cronograma = abiertasSuyas.filter((a) => a.kind !== 'macro' || !conPasos.has(a.id));
@@ -406,12 +436,13 @@ export const GRUPOS_MI_DIA = Object.freeze([
   { id: 'curso', titulo: 'En curso' },
   { id: 'semana', titulo: 'Próximos días' },
   { id: 'despues', titulo: 'Más adelante' },
+  { id: 'espera', titulo: 'En espera' },
 ]);
 
 // «Hoy» es lo que vence o empieza hoy y lo devuelto para corregir; lo que
 // sigue en curso y termina después va aparte, para que «para hoy» no mienta.
 export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
-  const grupos = { atrasado: [], hoy: [], curso: [], semana: [], despues: [] };
+  const grupos = { atrasado: [], hoy: [], curso: [], semana: [], despues: [], espera: [] };
   if (!personaId) return { grupos, total: 0, avisadas: [] };
   const finSemana = addDays(hoy, 6);
   const espacio = espacioDe(data, personaId, hoy, { dias });
@@ -435,7 +466,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     grupos[grupo].push({
       clave: `producto:${x.id}`, tipo: 'producto', nombre: x.nombre, proyectoId: x.proyectoId, ruta: x.ruta,
       orden: fecha ?? hoy, texto: aviso?.dias === 0 ? aviso.corto : x.estado.texto, tono: x.estado.tono,
-      entregar: grupo !== 'despues', rutaEntregar: x.ruta, urgente: Boolean(aviso && aviso.dias <= 0),
+      entregar: grupo !== 'despues', rutaEntregar: x.ruta, pedido: x.pedido, fechaActual: x.fecha, urgente: Boolean(aviso && aviso.dias <= 0),
     });
   }
   // Una actividad que se llama igual que un producto del mismo proyecto (la
@@ -444,8 +475,11 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
   const porNombre = new Map(Object.values(grupos).flat().map((x) => [claveNombre(x), x]));
   const desdeSuTarea = new Set();
   for (const a of espacio.cronograma) {
-    // Lo que espera a otra persona no está en sus manos ni es atraso suyo.
-    if (a.espera) continue;
+    const base = { clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta, texto: a.texto, tarea: a.clave, pasos: a.pasos, devuelta: a.devuelta, pedido: a.pedido, fechaActual: a.fin };
+    // Lo que espera a otra persona no es atraso suyo: va aparte, con la fecha
+    // desde la que espera. Lo abierto hasta completar algo sigue en curso.
+    if (a.espera) { grupos.espera.push({ ...base, orden: a.desdeEspera ?? '9999', tono: 'espera', entregar: false }); continue; }
+    if (a.abierta) { grupos.curso.push({ ...base, orden: '9999', tono: 'curso', entregar: false }); continue; }
     const mismo = porNombre.get(claveNombre(a));
     if (mismo) {
       // La fila que queda conserva los pasos por marcar; lo devuelto abre
@@ -461,10 +495,9 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     const entregar = Boolean(a.entrega) && grupo !== 'despues' && (a.atraso || a.enCurso || grupo === 'semana');
     if (entregar) desdeSuTarea.add(`producto:${a.entrega.id}`);
     grupos[grupo].push({
-      clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta,
-      orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin), texto: a.texto,
+      ...base,
+      orden: a.atraso || a.enCurso ? a.fin : (a.inicio ?? a.fin),
       tono: a.atraso ? 'por-vencer' : a.enCurso ? 'curso' : 'pendiente',
-      tarea: a.clave, pasos: a.pasos,
       entregar,
       rutaEntregar: a.entrega ? rutaProducto(a.proyectoId, a.entrega.id) : null,
       urgente: Boolean(a.entrega) && a.fin <= hoy,

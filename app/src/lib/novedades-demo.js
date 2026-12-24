@@ -3,6 +3,7 @@
 // y proyectos ficticios.
 const MIN = 60_000;
 let leidoHasta = null;
+const leidas = new Set();
 let correoDiario = true;
 
 function ejemplos(ahora = Date.now()) {
@@ -18,12 +19,16 @@ function ejemplos(ahora = Date.now()) {
   ];
 }
 
-const conLeidas = (lista) => lista.map((n) => ({ ...n, leida: Boolean(leidoHasta && n.en <= leidoHasta) }));
+const conLeidas = (lista) => lista.map((n) => ({ ...n, leida: Boolean(leidas.has(n.id) || (leidoHasta && n.en <= leidoHasta)) }));
 
 export const novedadesDeDemo = {
   async estado() {
     const novedades = conLeidas(ejemplos());
     return { ok: true, novedades, noLeidas: novedades.filter((n) => !n.leida).length, preferencias: { correoDiario }, correo: { configurado: false } };
+  },
+  async marcarLeidas(ids) {
+    for (const id of ids) leidas.add(id);
+    return { ok: true, leidas: [...leidas], noLeidas: conLeidas(ejemplos()).filter((n) => !n.leida).length };
   },
   async marcarLeido(hasta = null) {
     const tope = new Date().toISOString();

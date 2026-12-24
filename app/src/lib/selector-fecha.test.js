@@ -74,7 +74,7 @@ test('fichas del pie: fecha con avisos, macro, fase y lo que había antes', () =
   });
   assert.deepEqual(fichas.map((f) => f.etiqueta), ['Fecha', 'Macro', 'Fase', 'Antes']);
   assert.equal(fichas[0].valor, 'Jueves 8 de octubre');
-  assert.deepEqual(fichas[0].pastillas.map((p) => p.texto), ['Feriado', 'Ya hay una micro']);
+  assert.deepEqual(fichas[0].pastillas.map((p) => p.texto), ['Feriado: Combate de Angamos', 'Ya hay una micro']);
   assert.equal(fichas[3].valor, 'lun 5 oct');
   const sinCambio = fichasDeFecha({ pendiente: '2026-10-05', valor: '2026-10-05', hoy: HOY });
   assert.deepEqual(sinCambio.map((f) => f.etiqueta), ['Fecha']);

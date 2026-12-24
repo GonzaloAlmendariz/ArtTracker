@@ -11,6 +11,9 @@
   border-top: 1px solid var(--border);
 }
 .semanal-tabla[data-trabado] .semanal-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr); }
+.semanal-tabla[data-anterior] .semanal-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+/* Las cifras y los botones, en la misma fila que el título. */
+@media (min-width: 768px) { .semanal > .view-region-head > .view-region-head-copy { flex: 1 1 auto; } }
 .semanal-titulos { padding: 0 0 var(--space-2); border-top: 0; color: var(--text-soft); font-size: var(--text-caption); }
 .semanal-fila-cabeza {
   all: unset;

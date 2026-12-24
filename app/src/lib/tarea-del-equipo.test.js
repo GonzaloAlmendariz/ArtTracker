@@ -5,7 +5,8 @@ import { permisoDelEquipo } from './operaciones/equipo.js';
 import { vistaEquipo } from './operaciones/consultas.js';
 import { aplicar } from './operaciones/index.js';
 import { pedidosRapidos, urgenciasDeHoy } from './hoy.js';
-import { novedadesDelCambio } from './novedades.js';
+import { novedadesDelCambio, novedadesQueSeRetiran } from './novedades.js';
+import { diasParaPedir, tambienEseDia } from './pedidos-de-plazo.js';
 
 const HOY = '2026-12-23';
 const micro = (id, nombre, quien, mas = {}) => ({ id, nombre, proyectoId: 'p1', macroId: 'm1', fecha: HOY, dias: 1, estado: 'pendiente', responsableIds: [quien], ...mas });
@@ -36,7 +37,13 @@ test('la tarea dice si se entrega, se avisa o solo se mira', () => {
   assert.equal(tareaDelEquipo(d, 'ana', 'micro:borrador').puedeAvisar, false);
   assert.equal(tareaDelEquipo(d, 'ana', 'micro:avance').puedeAvisar, true);
   assert.equal(tareaDelEquipo(d, 'ana', 'macro:m2').motivo, 'Se cierra cuando terminen sus actividades');
-  assert.equal(tareaDelEquipo(d, 'ana', 'macro:m1').motivo, 'Se cierra al entregar "Matriz"');
+  // La macro que se cierra al entregar un producto propio trae su botón y su fecha (M26).
+  const macro = tareaDelEquipo(d, 'ana', 'macro:m1', HOY);
+  assert.equal(macro.motivo, 'Se cierra al entregar "Matriz", para el 30 dic');
+  assert.equal(macro.producto.id, 'e1');
+  const deBeto = datos({ producto: { responsableIds: ['beto'], microId: undefined, macroId: 'm1' }, macro: { responsableIds: ['coord'] } });
+  deBeto.macros[0].responsableIds = ['beto', 'ana'];
+  assert.equal(tareaDelEquipo(deBeto, 'ana', 'macro:m1', HOY).producto?.id, 'e1', 'es de quien tiene la actividad');
   assert.equal(tareaDelEquipo(d, 'ana', 'micro:revision'), null);
   assert.equal(tareaDelEquipo(d, 'ana', 'micro:nada'), null);
   assert.equal(estadoDeTarea(tareaDelEquipo(d, 'ana', 'micro:borrador'), HOY).texto, 'termina hoy');
@@ -94,6 +101,16 @@ test('avisar que terminó no cierra: sale de sus pendientes y coordinación la c
   // «Todavía falta» se la devuelve.
   const [devolver] = pedidosRapidos(fila, 'devolver');
   assert.equal(aplicar(d, devolver, { canal: 'interfaz' }).datos.micros.find((mi) => mi.id === 'avance').avisoListo, undefined);
+  // …con lo que falta, que la persona lee en su fila (M23).
+  const [conTexto] = pedidosRapidos(fila, 'devolver', null, { falta: ' Falta el anexo ' });
+  const dev = aplicar(d, conTexto, { canal: 'interfaz', ahora: '2026-12-23T16:00:00.000Z' }).datos;
+  const suya = filas(vistaEquipo(dev)).find((x) => x.nombre === 'Libro de códigos');
+  assert.deepEqual(suya.devuelta, { por: 'coord', texto: 'Falta el anexo', en: '2026-12-23T16:00:00.000Z' });
+  assert.deepEqual(novedadesDelCambio(d, dev, { autor: { personaId: 'coord', rol: 'coordinacion' } }).map((n) => [n.para, n.texto, n.detalle]), [['ana', 'Todavía falta en "Libro de códigos"', 'Falta el anexo']]);
+  assert.deepEqual(novedadesQueSeRetiran(d, dev), [], 'el aviso sí ocurrió');
+  // Si ella retira su aviso, la novedad de coordinación sale.
+  const retirado = aplicar(d, { op: 'equipo.retirar_aviso', args: { tipo: 'micro', id: 'avance' } }, { canal: 'sesion', autorId: 'ana' }).datos;
+  assert.deepEqual(novedadesQueSeRetiran(d, retirado), [{ tipo: 'terminada', objetivo: { tipo: 'micro', id: 'avance' } }]);
   // Cerrada por coordinación, ya no le queda nada.
   assert.deepEqual(miDia(datos({ micros: { avance: { ...aviso, estado: 'hecha' } } }), 'ana', HOY).avisadas, []);
 });
@@ -117,4 +134,44 @@ test('avisar que terminó llega una vez a coordinación; cerrarla no avisa', () 
   assert.deepEqual(novedadesDelCambio(antes, avisada, deAna).map((n) => [n.para, n.tipo, n.texto]), [['coordinacion', 'terminada', 'Ana terminó "Libro de códigos"']]);
   const cerrada = datos({ micros: { avance: { ...aviso, estado: 'hecha' } } });
   assert.deepEqual(novedadesDelCambio(avisada, cerrada, { ...deAna, autor: { personaId: null, nombre: null, rol: 'coordinacion' } }), []);
+});
+
+test('pedir más plazo desde la tarea: un pedido a la vez, y la persona ve la respuesta (M24)', () => {
+  const ctx = { canal: 'sesion', autorId: 'ana', autor: 'Ana', ahora: '2026-12-23T15:00:00.000Z', hoy: HOY };
+  const pedir = (d, fecha) => aplicar(d, { op: 'equipo.pedir_plazo', args: { tipo: 'micro', id: 'avance', fecha } }, ctx);
+  const d0 = datos();
+  assert.equal(permiso(d0, 'ana', 'equipo.pedir_plazo', 'avance'), null);
+  assert.match(permiso(d0, 'beto', 'equipo.pedir_plazo', 'avance'), /tienes a cargo/);
+  const r = pedir(d0, '2026-12-28');
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const d = r.datos;
+  assert.equal(pedir(d, '2026-12-28').ok, false, 'no se envía dos veces');
+  assert.match(permiso(d, 'ana', 'equipo.pedir_plazo', 'avance'), /ya está enviado/);
+  const pedidoId = d.propuestas[0].id;
+  // Cada persona recibe solo los suyos.
+  assert.equal(vistaEquipo(d, { personaId: 'beto' }).pedidosPlazo.length, 0);
+  const vista = vistaEquipo(d, { personaId: 'ana' });
+  assert.equal(tareaDelEquipo(vista, 'ana', 'micro:avance', HOY).pedido.estado, 'pendiente');
+  assert.equal(filas(vista).find((x) => x.nombre === 'Libro de códigos').pedido.fecha, '2026-12-28');
+  // No aceptado: lo ve en la fila y en Novedades.
+  const no = aplicar(d, { op: 'propuestas.descartar', args: { id: pedidoId, motivo: 'Lo espera el cliente' } }, { canal: 'interfaz', ahora: '2026-12-23T18:00:00.000Z' }).datos;
+  const pedido = tareaDelEquipo(vistaEquipo(no, { personaId: 'ana' }), 'ana', 'micro:avance', HOY).pedido;
+  assert.deepEqual([pedido.estado, pedido.respuesta], ['descartada', 'Lo espera el cliente']);
+  assert.deepEqual(novedadesDelCambio(d, no, { autor: { rol: 'coordinacion' } }).map((n) => [n.para, n.texto, n.detalle]), [['ana', '"Libro de códigos" conserva su fecha', 'Lo espera el cliente']]);
+  // Aceptado: la fecha cambia y no queda pedido a la vista.
+  const si = aplicar(d, { op: 'propuestas.aceptar', args: { id: pedidoId } }, { canal: 'interfaz', ahora: '2026-12-23T18:00:00.000Z' });
+  assert.equal(si.ok, true, JSON.stringify(si));
+  assert.equal(si.datos.micros.find((m) => m.id === 'avance').fecha, '2026-12-28');
+  assert.equal(tareaDelEquipo(si.datos, 'ana', 'micro:avance', HOY).pedido, null);
+  // Retirado: se puede volver a pedir y sale de Novedades de coordinación.
+  assert.match(permisoDelEquipo(d, 'beto', { op: 'equipo.retirar_pedido', args: { pedidoId } }), /pedido tuyo/);
+  const fuera = aplicar(d, { op: 'equipo.retirar_pedido', args: { pedidoId } }, ctx).datos;
+  assert.equal(tareaDelEquipo(fuera, 'ana', 'micro:avance', HOY).puedePedirPlazo, true);
+  assert.deepEqual(novedadesQueSeRetiran(d, fuera), [{ tipo: 'propuesta', objetivo: { tipo: 'propuesta', id: pedidoId } }]);
+});
+
+test('los días para pedir saltan feriados, y se dice qué más se entrega ese día', () => {
+  assert.deepEqual(diasParaPedir(HOY, HOY, new Set(['2026-12-25'])), ['2026-12-24', '2026-12-28', '2026-12-29']);
+  const d = datos();
+  assert.deepEqual(tambienEseDia(d, 'ana', '2026-12-30', { proyectos: d.proyectos, esSuyo: () => true, salvo: ['micro:avance'] }), ['Matriz']);
 });

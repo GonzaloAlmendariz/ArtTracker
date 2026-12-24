@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useStore } from '../lib/store.jsx';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from './AppDateField.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
-import { addDays, fmtCorto } from '../lib/domain.js';
+import { addDays, feriadosSet, fmtCorto, primerDiaHabil } from '../lib/domain.js';
 import { salirYAplicar } from '../lib/salida.js';
 import { IconActual, IconDeshacer, IconMas, IconMoverFecha, IconNoAplica, IconOtroDia } from '../lib/icons.js';
 import './cierre-rapido.css';
@@ -20,15 +21,15 @@ import './cierre-rapido.css';
 export function useCierreRapido({ data, hoy }) {
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
-  const [enFila, setEnFila] = useState(null); // { clave, modo: 'otro_dia' | 'mover', fecha }
+  const [enFila, setEnFila] = useState(null); // { clave, modo: 'otro_dia' | 'mover' | 'falta', fecha, falta }
   const [errorFila, setErrorFila] = useState(null);
 
   // `desde`: el botón tocado; su fila sale animada y el foco pasa a la vecina.
-  const cerrar = (item, { accion = 'hecha', fecha = null, dia = null, desde = null } = {}) => {
+  const cerrar = (item, { accion = 'hecha', fecha = null, dia = null, falta = '', desde = null } = {}) => {
     // La conformidad del cliente (dic 2026) se anota con su día; lo demás
     // cierra la fila y, si fue otro día, se fecha después.
     const esConformidad = item.tipo === 'conformidad';
-    const pedidos = esConformidad ? pedidoConformidad(item, dia) : pedidosRapidos(item, accion, fecha);
+    const pedidos = esConformidad ? pedidoConformidad(item, dia) : pedidosRapidos(item, accion, fecha, { falta });
     if (!pedidos.length) return;
     const ctx = { canal: 'interfaz' };
     const prueba = aplicarLote(data, pedidos, ctx);
@@ -61,7 +62,10 @@ export function useCierreRapido({ data, hoy }) {
     }), { parecido: '.hoy-rapido-boton', boton: accion === 'hecha' && desde?.matches?.('.hoy-rapido-boton') ? desde : null });
   };
 
-  return { cerrar, enFila, setEnFila, errorFila, soloLectura };
+  // En una semana, en un día que se trabaje.
+  const enUnaSemana = primerDiaHabil(addDays(hoy, 7), feriadosSet(data));
+
+  return { cerrar, enUnaSemana, enFila, setEnFila, errorFila, soloLectura };
 }
 
 export function AccionesRapidas({ item, ctl, hoy }) {
@@ -95,8 +99,8 @@ export function AccionesRapidas({ item, ctl, hoy }) {
         button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
         items={[
           ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día', icon: <IconOtroDia aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
-          ...(item.avisada ? [{ label: 'Todavía falta', icon: <IconDeshacer aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'devolver' }) }] : []),
-          { label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
+          ...(item.avisada ? [{ label: 'Todavía falta', icon: <IconDeshacer aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'falta', falta: '' }) }] : []),
+          { label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: ctl.enUnaSemana }) },
           ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', icon: <IconNoAplica aria-hidden="true" />, onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
         ]}
       />
@@ -108,7 +112,17 @@ export function FechaRapida({ item, ctl, hoy }) {
   const { enFila, setEnFila, errorFila } = ctl;
   return (
     <>
-      {enFila?.clave === item.clave && (
+      {/* «Todavía falta» (M23): qué falta, que la persona lee en su fila. Se
+          puede dejar vacío. */}
+      {enFila?.clave === item.clave && enFila.modo === 'falta' && (
+        <form className="hoy-rapido-fecha" data-modo="falta" aria-label={`Todavía falta en ${item.titulo}`}
+          onSubmit={(e) => { e.preventDefault(); ctl.cerrar(item, { accion: 'devolver', falta: enFila.falta }); }}>
+          <TextInput label="Qué falta (opcional)" value={enFila.falta} maxLength={300} hasAutoFocus onChange={(falta) => setEnFila({ ...enFila, falta })} />
+          <button type="submit" className="btn-cta">Devolver</button>
+          <button type="button" className="btn-ghost" onClick={() => setEnFila(null)}>Cancelar</button>
+        </form>
+      )}
+      {enFila?.clave === item.clave && enFila.modo !== 'falta' && (
         <div className="hoy-rapido-fecha" role="group" aria-label={enFila.modo === 'mover' ? `Mover ${item.titulo}` : `Fecha de entrega de ${item.titulo}`}>
           <AppDateField
             label={enFila.modo === 'mover' ? 'Nueva fecha' : item.tipo === 'conformidad' ? 'La recibí el' : 'Se entregó el'}

@@ -9,8 +9,8 @@ test('fechaParaNuevaMicro: sin micros, empieza con la macro', () => {
 });
 
 test('fechaParaNuevaMicro: después de la última micro, en día hábil', () => {
-  // 21 jul (martes), 2 días → termina el 22; la siguiente es el 23.
-  assert.equal(fechaParaNuevaMicro(macro, [{ fecha: '2026-07-20', dias: 1 }, { fecha: '2026-07-21', dias: 2 }]), '2026-07-23');
+  // 21 jul (martes), 2 días → termina el 22; el 23 es feriado y sigue el 24.
+  assert.equal(fechaParaNuevaMicro(macro, [{ fecha: '2026-07-20', dias: 1 }, { fecha: '2026-07-21', dias: 2 }]), '2026-07-24');
   // Última termina el viernes 24 → la siguiente es el lunes 27.
   assert.equal(fechaParaNuevaMicro(macro, [{ fecha: '2026-07-24', dias: 1 }]), '2026-07-27');
 });

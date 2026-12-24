@@ -24,7 +24,7 @@ import {
 } from './mutators.js';
 import { fechasDeSerie } from './serie-entregas.js';
 import { preguntadosEn, semanaParaReunion } from './pregunta-semanal.js';
-import { proximaReunion } from './estado-semanal.js';
+import { proximaReunionDe } from './dia-de-reunion.js';
 import { leerEspacio } from './espacio.js';
 import { proyectosEnMarcha as proyectosEnCurso } from './que-te-toca.js';
 
@@ -290,7 +290,7 @@ function conReporteDelEquipo(datos, hoy) {
 // estatus, para que el Estado semanal muestre cómo dice el equipo que va.
 // Cada proyecto deja al menos a una persona sin responder.
 function conRespuestasSemana(datos, hoy) {
-  const reunion = proximaReunion(leerEspacio(datos).estadoSemanal, hoy, '00:00');
+  const reunion = proximaReunionDe(datos, hoy);
   const objetivo = semanaParaReunion(datos, reunion);
   if (!objetivo) return datos;
   const guion = [['bien', ''], ['dudas', 'Falta confirmar la muestra con el cliente'], ['trabada', 'Esperamos la base del cliente desde el lunes']];
