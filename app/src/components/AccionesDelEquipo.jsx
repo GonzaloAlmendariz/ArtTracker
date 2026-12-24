@@ -244,7 +244,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             </ul>
           )}
           <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
-          {preguntaVacio && !conArchivos ? (
+          {preguntaVacio && !conArchivos && !subiendo ? (
             <div className="acciones-equipo-botones" role="group" aria-label="Enviar sin archivos">
               <p className="acciones-equipo-pregunta" role="alert">Esta versión no lleva archivos</p>
               <Button label="Enviar sin archivos" variant="secondary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null} onClick={enviar} />

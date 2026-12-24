@@ -22,7 +22,7 @@ import { macroSinNadaPendiente } from './cierre-de-macro.js';
 import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
-import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
+import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
 import { riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
@@ -1429,7 +1429,9 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
   const planVisto = (siguiente.micros ?? [])
     .filter((mi) => antes.has(mi.id) && antes.get(mi.id) !== mi.estado)
     .map((mi) => ({ id: mi.id, de: antes.get(mi.id), a: mi.estado }));
-  if (!planVisto.length) return siguiente;
+  // Sin actividades detrás no hay nada que recordar; si las hay y ninguna se
+  // movió, la lista vacía lo dice.
+  if (!planVisto.length && !entregableDe(d, proyectoId, entregableId)?.microId) return siguiente;
   return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(entregableDe(siguiente, proyectoId, entregableId).rondas, { planVisto }) })(siguiente);
 };
 
@@ -1442,8 +1444,8 @@ export function pasosQueReabre(d, proyectoId, entregable) {
   if (Array.isArray(ultima.planVisto)) {
     return ultima.planVisto.filter((p) => porId.get(p?.id)?.estado === p?.a).map((p) => ({ micro: porId.get(p.id), estado: p.de }));
   }
-  const revision = pasoDeRevision(pasosDelProducto(d, proyectoId, entregable), entregable);
-  return revision?.estado === 'hecha' ? [{ micro: revision, estado: 'en_curso' }] : [];
+  const revision = ultimaRevisionHecha(pasosDelProducto(d, proyectoId, entregable), entregable);
+  return revision ? [{ micro: revision, estado: 'en_curso' }] : [];
 }
 
 // Retira el visto bueno: la misma versión vuelve a revisión, con sus archivos y

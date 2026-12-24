@@ -94,6 +94,15 @@ export function pasoDeRevision(pasos, entregable) {
   return pasos.find((mi) => abierta(mi) && mi.id !== entregable.microId && !esDe(mi, quienes)) ?? null;
 }
 
+// La última revisión que se cerró, para un visto bueno que no guardó qué pasos
+// movió (los de antes del 24 dic). Un paso sin nadie a cargo cuenta solo si se
+// llama revisión: podría ser del equipo.
+export function ultimaRevisionHecha(pasos, entregable) {
+  const quienes = elaboranProducto(entregable, pasos);
+  return pasos.findLast((mi) => !abierta(mi) && mi.id !== entregable.microId && !esDe(mi, quienes)
+    && (responsablesDeActividad(mi).length > 0 || /^revis/i.test(String(mi.nombre ?? '').trim()))) ?? null;
+}
+
 // «Revisión 2 de la base codificada» → «de la base codificada».
 const temaDe = (nombre) => /^revisi[oó]n(?:\s+\d+)?\s+(del?\s.+)$/i.exec(String(nombre ?? '').trim())?.[1] ?? '';
 const conTema = (nombre, tema) => (tema ? `${nombre} ${tema}` : nombre);

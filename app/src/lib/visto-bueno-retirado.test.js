@@ -40,6 +40,18 @@ test('retirar el visto bueno devuelve la misma versión a revisión y el plan a 
   assert.equal(deEntregable(mut.darVistoBueno(ids)(vuelta)).estado, 'aprobado');
 });
 
+test('un visto bueno sin registro de los pasos reabre la última revisión hecha', () => {
+  const antes = base();
+  antes.proyectos[0].entregables[0].microId = 'enviar';
+  antes.micros.push({ id: 'enviar', proyectoId: 'p1', macroId: 'm1', nombre: 'Enviar informe', fecha: '2026-12-30', dias: 1, estado: 'pendiente' });
+  const aprobado = mut.darVistoBueno(ids)(antes);
+  assert.equal(estados(aprobado).revisar, 'hecha');
+  delete deEntregable(aprobado).rondas[0].planVisto;
+  const vuelta = mut.retirarVistoBueno(ids)(aprobado);
+  assert.equal(deEntregable(vuelta).estado, 'en_revision');
+  assert.equal(estados(vuelta).revisar, 'en_curso');
+});
+
 test('sin visto bueno que retirar no cambia nada', () => {
   const d = base();
   assert.equal(mut.retirarVistoBueno(ids)(d), d);
