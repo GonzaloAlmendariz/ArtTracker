@@ -13,6 +13,11 @@ export const GRUPOS_ATAJOS = Object.freeze([
   {
     titulo: 'Plan',
     atajos: [
+      { teclas: ['↑', '↓'], que: 'Pasar de una fila a otra. Con el detalle abierto, también cambia el detalle' },
+      { teclas: ['←', '→'], que: 'Contraer o expandir la fase o la macro' },
+      { teclas: ['Enter'], que: 'Abrir el detalle' },
+      { teclas: ['Espacio'], que: 'Marcar como hecha' },
+      { teclas: ['N'], que: 'Agregar una micro en esa macro' },
       { teclas: ['F2'], que: 'Editar en la fila la macro o micro con foco (también doble clic)' },
       { teclas: ['Enter'], que: 'Guardar la edición en la fila' },
       { teclas: ['Esc'], que: 'Cancelar la edición en la fila' },
@@ -25,9 +30,24 @@ export const GRUPOS_ATAJOS = Object.freeze([
   {
     titulo: 'Cronograma',
     atajos: [
+      { teclas: ['↑', '↓'], que: 'Pasar de una actividad a otra. Con el detalle abierto, también cambia el detalle' },
+      { teclas: ['←', '→'], que: 'Contraer o expandir' },
+      { teclas: ['H'], que: 'Ir a hoy' },
       { teclas: ['Enter'], que: 'Abrir el detalle de la barra con foco' },
       { teclas: ['Alt', '←', '→'], que: 'Mover la barra un día' },
       { teclas: ['Alt', 'Mayús', '←', '→'], que: 'Mover la barra una semana' },
+    ],
+  },
+  {
+    titulo: 'Calendario',
+    atajos: [
+      { teclas: ['M'], que: 'Vista por mes' },
+      { teclas: ['S'], que: 'Vista por semana' },
+      { teclas: ['D'], que: 'Vista por día' },
+      { teclas: ['A'], que: 'Agenda' },
+      { teclas: ['←', '→'], que: 'Periodo anterior o siguiente' },
+      { teclas: ['H'], que: 'Ir a hoy' },
+      { teclas: ['N'], que: 'Evento nuevo' },
     ],
   },
   {

@@ -152,6 +152,8 @@
     bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)) !important;
   }
   [role="region"][popover]:has(> [data-toast-id]) > [data-toast-id] { width: 100%; }
+  /* Sobre la barra para cambiar varias a la vez, no encima. */
+  body:has(.acts-lote) [role="region"][popover]:has(> [data-toast-id]) { bottom: calc(var(--toque-minimo) * 2 + var(--space-9) + var(--space-5) + env(safe-area-inset-bottom)) !important; }
 }
 
 /* M14: los diálogos de Astryx ya entran con movimiento, pero su fondo

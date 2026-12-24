@@ -54,7 +54,7 @@
 .proyecto-finalizado-aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3); border-color: var(--success); background: var(--success-bg); }
 .proyecto-finalizado-aviso > span { display: grid; gap: var(--space-1); }
 .proyecto-finalizado-aviso strong { color: var(--success-fg); }
-.ficha-aviso-entregamos { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3); border-color: var(--warning); background: var(--warning-soft); }
+.ficha-aviso-entregamos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-medium); background: var(--warning-soft); }
 .ficha-aviso-entregamos > span { display: grid; gap: var(--space-1); }
 .ficha-aviso-entregamos strong { color: var(--warning-text); }
 .ficha-aviso-entregamos p { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
@@ -88,6 +88,15 @@
   overflow-wrap: anywhere; text-wrap: pretty;
 }
 .ficha-dato-nombre:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-compact); }
+.ficha-dato-union { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; letter-spacing: 0; }
+.ficha-dato-union[data-tono="aviso"] { color: var(--warn-fg); font-weight: 500; }
+/* El estado que el plan ya pide: punteado, se acepta o se descarta. */
+.ficha-sugerido { white-space: nowrap; display: inline-flex; align-items: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); color: var(--text-soft); }
+.ficha-sugerido > button:first-child { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding: 0 0 0 var(--space-3); border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; font-size: var(--text-note); font-weight: 500; }
+.ficha-sugerido > button:first-child > svg { width: var(--icon-standard); height: var(--icon-standard); }
+@media (hover: hover) { .ficha-sugerido > button:first-child:hover { color: var(--text); } }
+/* En el teléfono, estado y etapa van juntos y la sugerencia debajo. */
+@media (max-width: 640px) { .ficha-sugerido { order: 1; } }
 .ficha-dato-avance { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; letter-spacing: 0; }
 @container proyecto (max-width: 640px) {
   .ficha-cabecera { padding: var(--space-4); }
@@ -120,7 +129,7 @@
 /* Estado del proyecto: la píldora abre su menú. */
 .ficha-ciclo-condicion button.chip { cursor: pointer; }
 .ficha-ciclo-condicion button.chip:hover { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
-.ficha-ciclo-condicion { display: flex; align-items: center; gap: var(--space-2); }
+.ficha-ciclo-condicion { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 /* Las diez etapas del estudio como una franja: la recorrida en color, la
    actual marcada; el nombre de cada una al pasar el puntero. */
 .ficha-etapas {
@@ -391,7 +400,11 @@
   .ficha-columnas > .ficha-resumenes > .ficha-fechas-clave { order: 1; }
   .ficha-columnas > .ficha-col-main > :is(.ficha-fila-final, .ficha-region-propuesta, .ficha-region-datos, .ficha-region-datos ~ *) { order: 2; }
   .ficha-columnas > .ficha-resumenes > :not(.ficha-fechas-clave) { order: 1; }
+  .ficha-columnas .ficha-agregar { order: 2; }
 }
+/* Proyecto nuevo: sin nada en el carril, el plan usa todo el ancho. */
+.ficha-columnas:not(:has(> .ficha-resumenes > *)) { grid-template-columns: minmax(0, 1fr); }
+.ficha-resumenes:empty { display: none; }
 .ficha-panel { padding: var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
 .ficha-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ficha-panel-head .section-title { margin: 0; }
@@ -482,7 +495,36 @@
 }
 /* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
    valores como texto. El vacío se dice, no se deja en blanco. */
-.ficha-datos-lectura { margin: 0; }
+.ficha-datos { display: grid; margin: 0; }
+.ficha-datos > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--h-cta); }
+.ficha-datos > div + div { border-top: 1px solid var(--border); }
+.ficha-datos dt, .ficha-dato-editor > label { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
+.ficha-datos dd { min-width: 0; margin: 0; overflow: hidden; color: var(--text); font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
+.ficha-datos > .es-edicion { display: block; padding-block: var(--space-3); animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.ficha-dato-editor { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); }
+.ficha-dato-editor > label { line-height: var(--h-control); }
+.ficha-dato-campo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.ficha-dato-campo > :is(.input, .select) { flex: 1 1 12rem; min-width: 0; }
+.ficha-dato-campo > :is(small, .aprobacion-final-proyecto, .ficha-dato-sugerencia) { flex: 1 0 100%; }
+.ficha-dato-sugerencia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ficha-dato-acciones { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+@container proyecto (max-width: 640px) {
+  .ficha-datos > div { grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr) auto; gap: var(--space-2); }
+  .ficha-datos dd { white-space: normal; overflow-wrap: anywhere; }
+  .ficha-dato-editor { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .ficha-dato-editor > label { line-height: 1.4; }
+}
+@media (prefers-reduced-motion: reduce) { .ficha-datos > .es-edicion { animation: none; } }
+/* Lo que el proyecto todavía no tiene: una fila, no una tarjeta vacía por cada cosa. */
+.ficha-agregar { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ficha-alcance-avisos { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.ficha-alcance-avisos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--warn-bg); color: var(--warn-fg); }
+.ficha-alcance-avisos span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ficha-alcance-avisos strong { font-size: var(--text-note); }
+.ficha-alcance-avisos small { font-size: var(--text-caption); }
+/* Filas que llegan al pedir más: una tras otra. */
+.llega-en-orden { animation: pieza-sube var(--dur-panel) var(--ease-asienta) calc(var(--orden, 0) * var(--dur-stagger)) backwards; }
+@media (prefers-reduced-motion: reduce) { .llega-en-orden { animation: none; } }
 .ficha-dato { min-width: 0; display: grid; gap: var(--space-1); align-content: start; }
 .ficha-dato dt {
   font-size: var(--text-micro); font-weight: 600; color: var(--text-soft);
@@ -546,6 +588,7 @@
   gap: var(--view-gap);
 }
 .acts-cuerpo {
+  grid-row: 2;
   min-height: 0;
   min-width: 0;
   display: grid;
@@ -574,8 +617,7 @@
 .acts-barra .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 .acts-barra .btn-ghost.is-active { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
 .acts-glosario { margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--text-caption); color: var(--text-soft); }
-/* Cifras en línea: «2 fases · 3 macros · 6 micros · 1 entregable». */
-.acts-cifras { margin-left: auto; padding-right: var(--space-2); column-gap: var(--space-3); }
+.acts-barra-acciones { margin-left: auto; }
 /* La pista de primer uso, dentro de la barra: una línea bajo las acciones,
    sin caja propia. */
 .acts-overview .pista-primer-uso {
@@ -708,6 +750,8 @@
   min-height: var(--space-7);
   padding-block: 2px;
 }
+.acts-cerrar-macro { position: relative; z-index: 1; padding: var(--space-1) 0 var(--space-2) calc(var(--space-9) + var(--space-6)); }
+@media (max-width: 767px) { .acts-cerrar-macro { padding-inline-start: var(--space-7); } }
 /* Micros: una sola guía continua bajo su macro (sin cortes entre filas). */
 .acts-fila.is-micro {
   margin-left: var(--space-6);
@@ -722,12 +766,6 @@
   grid-template-columns: minmax(0, calc(40 * var(--space-2))) calc(14 * var(--space-2)) calc(21 * var(--space-2));
   justify-content: start;
   align-items: center; column-gap: var(--space-3);
-}
-/* PC ancho (18 dic): a 1920 los nombres de macro se partían en dos renglones
-   en 320 px con más de 900 px libres a la derecha. Desde 1600 la columna del
-   nombre crece a 520 px; las fechas siguen alineadas entre filas. */
-@media (min-width: 1600px) {
-  .acts-fila-info { grid-template-columns: minmax(0, calc(65 * var(--space-2))) calc(14 * var(--space-2)) calc(21 * var(--space-2)); }
 }
 .acts-fila-info > .acts-fila-copy { grid-column: 1; grid-row: 1 / span 2; }
 .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 2; }
@@ -747,19 +785,16 @@
 @media (hover: hover) {
   /* Se asoman hacia la izquierda sin ocupar sitio: aunque no se vieran, le
      quitaban 150 px al nombre y desalineaban las fechas entre filas. */
-  .acts-acciones { width: 0; justify-content: flex-end; z-index: 1; }
+  .acts-acciones { width: 0; justify-content: flex-end; z-index: 2; }
+  .acts-acciones > .icon-btn { background-color: var(--surface); }
 }
 /* Eliminar va último y solo toma el tono de peligro al apuntarlo; el diálogo
    de confirmación es el que frena el clic accidental. */
 .acts-rapida.acts-eliminar:is(:hover, :focus-visible) { color: var(--danger-fg); }
-/* Sin puntero que pase por encima (iPad, teléfono) las acciones escondidas
-   eran tres botones invisibles de 36 px por fila: se tocaban sin verse y le
-   quitaban 130 px al nombre, que en el iPad vertical se partía en dos
-   renglones. Al dedo, el lápiz queda a la vista y las acciones rápidas
-   (duplicar, ver en el cronograma) van en el detalle que abre la fila. */
+/* Con el dedo, la fila se toca y su detalle trae editar, ordenar, duplicar y
+   ver en el cronograma: un lápiz y unos puntos por fila solo estorbaban. */
 @media (hover: none) {
-  .acts-rapida { display: none; }
-  .acts-editar { opacity: 1; color: var(--text-faint); }
+  .acts-acciones, .acts-fila > .acts-drag { display: none; }
 }
 /* Con mouse las acciones rápidas ya están en la fila; en el panel angosto de
    PC partían «Ver en el / cronograma» y empujaban «Editar» fuera. */
@@ -1012,10 +1047,6 @@
 .acts-inspector-results button { width: 100%; }
 .acts-inspector-results svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); }
 
-/* Marco angosto: las cifras bajan a su propia línea, a la izquierda. */
-@container page-frame (max-width: 960px) {
-  .acts-cifras { margin-left: 0; flex-basis: 100%; padding-left: var(--space-2); }
-}
 @media (max-width: 820px) {
   .acts-inspector > dl { grid-template-columns: 1fr; }
 }
@@ -1972,22 +2003,29 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregable-responsables { margin-left: auto; flex: none; }
 .entregable-sin-responsable { margin-left: auto; color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
 
-/* Acciones en lote (U8): casilla por fila en el modo «Seleccionar» y barra
-   fija arriba de la jerarquía con responsable, esfuerzo y mover fechas. */
+/* Cambiar varias a la vez: casilla por fila y una barra que sube desde abajo. */
 .acts-lote-casilla { flex: none; width: var(--space-4); height: var(--space-4); margin: 0; accent-color: var(--primary); cursor: pointer; }
 .acts-fila.is-en-lote { background: var(--primary-soft); }
 .acts-lote {
-  position: sticky; top: 0; z-index: 3;
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  position: sticky; bottom: var(--space-3); z-index: 4;
+  display: flex; align-items: center; gap: var(--space-2);
+  width: fit-content; max-width: 100%; margin: var(--space-4) auto var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: var(--shadow-popover);
+  animation: acts-lote-sube var(--dur-panel) var(--ease-out);
 }
-.acts-lote-cuenta { font-size: var(--text-caption); color: var(--text); min-width: 0; }
-.acts-lote-accion { display: inline-flex; align-items: center; gap: var(--space-1); }
-.acts-lote .input { height: var(--h-control); font-size: var(--text-note); }
-.acts-lote-dias { width: calc(var(--space-9) + var(--space-5)); }
-.acts-lote-fin { margin-left: auto; display: inline-flex; gap: var(--space-1); }
+@keyframes acts-lote-sube { from { translate: 0 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .acts-lote { animation: none; } }
+.acts-lote-cuenta { margin-inline-end: var(--space-2); font-size: var(--text-note); white-space: nowrap; }
+.acts-lote > * { flex: none; }
+.acts-lote > .btn-ghost { white-space: nowrap; }
+@media (hover: none) { .acts-fila-info { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+@media (max-width: 767px) {
+  .acts-lote { position: fixed; inset-inline: var(--space-2); bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)); z-index: 20; width: auto; margin: 0; justify-content: space-between; gap: var(--space-1); padding-inline: var(--space-2); }
+  .acts-lote-cuenta { margin: 0 0 0 var(--space-1); }
+  .acts-lote-cuenta > span { display: none; }
+  .acts-lote > .btn-ghost > svg { display: none; }
+}
 
 /* Plan angosto (ventana de 1180 con el detalle abierto): las columnas de
    fechas y avisos se ajustan a su contenido para que el nombre no se corte. */
@@ -2011,24 +2049,19 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .acts-fila-info > .acts-vencida[data-espera] { min-width: 0; max-width: 100%; height: auto; min-height: var(--space-5); }
 .acts-fila-info > .acts-vencida[data-espera], .acts-fila-info > .acts-vencida[data-espera] * { white-space: normal; overflow-wrap: anywhere; }
 
-/* Plan mediano (iPad vertical, Mac de 1180): con tres columnas fijas el
-   nombre quedaba en 157 px y se cortaba («Capacitación de encue…») aunque
-   sobraba aire a la derecha. Fechas y avisos comparten una sola columna a la
-   derecha del nombre: la fecha arriba y el aviso debajo. Las fechas siguen
-   alineadas. */
-@container acts-plan (min-width: 821px) and (max-width: 1100px) {
-  .acts-fila-info { grid-template-columns: minmax(0, calc(35 * var(--space-2))) calc(21 * var(--space-2)); row-gap: 1px; }
+/* Con sitio: la fecha y, debajo, el aviso, en una columna a la derecha del
+   nombre. Es la misma con el detalle abierto o cerrado: al tocar una micro
+   ninguna fila se corre; lo que se retira es la línea de tiempo. */
+@container acts-plan (min-width: 821px) {
+  .acts-fila-info { grid-template-columns: minmax(0, var(--plan-nombre)) calc(21 * var(--space-2)); row-gap: 1px; }
   .acts-fila-info > .acts-fila-copy { grid-row: 1 / span 3; align-self: center; }
   .acts-fila-info > .tnum:not(.acts-vencida) { grid-row: 1; }
-  .acts-fila-info > .tnum:not(.acts-vencida):last-child { grid-row: 1 / span 3; }
+  .acts-fila-info:not(:has(> :is(.acts-vencida, .acts-fuera-macro))) > .tnum { grid-row: 1 / span 3; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 3; }
 }
-/* Con sitio de sobra (Mac de 1440 sin detalle) los nombres caben enteros en
-   un renglón: 320 px los partían con media fila vacía a la derecha. */
-@container acts-plan (min-width: 1101px) and (max-width: 1250px) {
-  .acts-fila-info { grid-template-columns: minmax(0, calc(46 * var(--space-2))) calc(14 * var(--space-2)) calc(21 * var(--space-2)); }
-}
+.acts { --plan-nombre: calc(35 * var(--space-2)); --plan-linea-texto: calc(var(--plan-nombre) + 39 * var(--space-2)); --plan-linea-derecha: calc(28 * var(--space-2)); }
+@media (min-width: 1600px) { .acts { --plan-nombre: calc(46 * var(--space-2)); } }
 
 /* Revisión del entregable (lib/revision.js): para quién es, desde cuándo
    se revisa y en qué parte del ciclo está. Estos textos envuelven: nunca «…». */
@@ -2338,6 +2371,8 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   margin-inline-start: calc(var(--space-5) + var(--space-2));
   width: calc(var(--space-7) + var(--space-1));
 }
+/* Con el dedo no hay puntos para arrastrar: tampoco su hueco. */
+@media (hover: none) { .acts-fila.is-serie > .acts-serie-icono { margin-inline-start: 0; } }
 .ficha-vacio { margin: 0; color: var(--text-faint); font-size: var(--text-note); }
 
 

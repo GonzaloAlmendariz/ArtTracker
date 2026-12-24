@@ -1,10 +1,12 @@
-// Acciones en lote del Plan (U8, decisión del dueño 2026-09-26): sobre varias
-// macros y micros a la vez, cambiar el responsable, el esfuerzo o mover las
-// fechas N días. `resumenLote` dice qué se aplica y qué no (antes de tocar
+// Acciones en lote del Plan: sobre varias macros y micros a la vez, cambiar el
+// responsable, mover las fechas o marcarlas hechas. Al mover, la primera pasa al
+// día elegido y las demás conservan su distancia en días hábiles. `resumenLote` dice qué se aplica y qué no (antes de tocar
 // nada); `aplicarLote` es el mutador, compuesto con updMacro / updMicro para
 // respetar las mismas reglas que la edición de una sola actividad.
-import { addDays, nivelDeEsfuerzo, responsablesDeActividad } from './domain.js';
-import { updMacro, updMicro } from './mutators.js';
+import { addDays, bloqueoFinalizacionActividad, feriadosSet, fmtCorto, responsablesDeActividad } from './domain.js';
+import { pideConfirmarInicio } from './aprobacion-final.js';
+import { confirmarActividadRealizada, updMacro, updMicro } from './mutators.js';
+import { habilesEntre, primerHabil } from './rondas.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -16,11 +18,34 @@ function piezas(data, items) {
     .filter((pieza) => pieza.actividad);
 }
 
+const inicioDe = ({ kind, actividad }) => (kind === 'macro' ? actividad.inicio : actividad.fecha);
+export const primeraDelLote = (data, items) => piezas(data, items).map(inicioDe).filter(Boolean).sort()[0] ?? null;
+
+// `n` días hábiles después (o antes, si es negativo).
+function correr(fecha, n, feriados) {
+  let dia = fecha;
+  for (let quedan = Math.abs(n); quedan > 0;) {
+    dia = addDays(dia, Math.sign(n));
+    if (primerHabil(dia, feriados) === dia) quedan -= 1;
+  }
+  return n > 0 ? primerHabil(dia, feriados) : dia;
+}
+
+function porQueNoSeCierra(data, kind, actividad) {
+  if (kind === 'macro' && (data.micros ?? []).some((mi) => mi.macroId === actividad.id)) return 'se cierra con sus micros';
+  if (bloqueoFinalizacionActividad(data, kind, actividad.id).bloqueada) return 'falta entregar su entregable';
+  if (pideConfirmarInicio(data, actividad)) return 'espera una aprobación';
+  return responsablesDeActividad(actividad).length ? null : 'falta el responsable';
+}
+
 // Qué cambia en cada pieza (sin aplicar). Mover una macro arrastra sus micros
 // no seleccionadas, para que no queden fuera de ella.
 export function planDeLote(data, items, cambio) {
   const lista = piezas(data, items);
   const seleccionadas = new Set(lista.map((p) => `${p.kind}:${p.actividad.id}`));
+  const feriados = feriadosSet(data);
+  const primera = cambio.tipo === 'mover' ? primeraDelLote(data, items) : null;
+  const salto = primera && cambio.fecha ? habilesEntre(primera, primerHabil(cambio.fecha, feriados), feriados) : 0;
   const cambios = [];
   const omitidas = [];
   for (const { kind, actividad } of lista) {
@@ -28,24 +53,19 @@ export function planDeLote(data, items, cambio) {
       const actuales = responsablesDeActividad(actividad);
       if (actuales.length === 1 && actuales[0] === cambio.responsableId) continue;
       cambios.push({ kind, id: actividad.id, patch: { responsableIds: [cambio.responsableId] } });
-    } else if (cambio.tipo === 'esfuerzo') {
-      const nivel = nivelDeEsfuerzo(cambio.esfuerzo);
-      if (nivel === null) continue;
-      if (kind === 'macro' && (data.micros ?? []).some((mi) => mi.macroId === actividad.id)) {
-        omitidas.push({ nombre: actividad.nombre, motivo: 'su esfuerzo se define en sus micros' });
-        continue;
-      }
-      cambios.push({ kind, id: actividad.id, patch: { esfuerzo: nivel, esfuerzoPorResponsable: null } });
-    } else if (cambio.tipo === 'mover') {
-      const dias = Math.trunc(Number(cambio.dias));
-      if (!dias) continue;
+    } else if (cambio.tipo === 'hecha') {
+      if (actividad.estado === 'hecha') continue;
+      const motivo = porQueNoSeCierra(data, kind, actividad);
+      if (motivo) omitidas.push({ nombre: actividad.nombre, motivo });
+      else cambios.push({ kind, id: actividad.id, realizacion: { ejecutor: 'pulso', responsableIds: responsablesDeActividad(actividad), confirmadoEn: cambio.ahora } });
+    } else if (cambio.tipo === 'mover' && salto) {
       if (kind === 'macro') {
-        cambios.push({ kind, id: actividad.id, patch: { inicio: addDays(actividad.inicio, dias), fin: addDays(actividad.fin, dias) } });
+        cambios.push({ kind, id: actividad.id, patch: { inicio: correr(actividad.inicio, salto, feriados), fin: correr(actividad.fin, salto, feriados) } });
         for (const mi of (data.micros ?? []).filter((x) => x.macroId === actividad.id && !seleccionadas.has(`micro:${x.id}`))) {
-          cambios.push({ kind: 'micro', id: mi.id, patch: { fecha: addDays(mi.fecha, dias) }, arrastrada: true });
+          cambios.push({ kind: 'micro', id: mi.id, patch: { fecha: correr(mi.fecha, salto, feriados) }, arrastrada: true });
         }
       } else {
-        cambios.push({ kind, id: actividad.id, patch: { fecha: addDays(actividad.fecha, dias) } });
+        cambios.push({ kind, id: actividad.id, patch: { fecha: correr(actividad.fecha, salto, feriados) } });
       }
     }
   }
@@ -56,7 +76,7 @@ export function planDeLote(data, items, cambio) {
 
 export const aplicarLote = (items, cambio) => (d) => {
   const { cambios } = planDeLote(d, items, cambio);
-  return cambios.reduce((acc, c) => (c.kind === 'macro' ? updMacro(c.id, c.patch) : updMicro(c.id, c.patch))(acc), d);
+  return cambios.reduce((acc, c) => (c.realizacion ? confirmarActividadRealizada({ kind: c.kind, id: c.id, ...c.realizacion }) : c.kind === 'macro' ? updMacro(c.id, c.patch) : updMicro(c.id, c.patch))(acc), d);
 };
 
 export function resumenLote(data, items, cambio) {
@@ -70,21 +90,20 @@ export function resumenLote(data, items, cambio) {
   if (cambio.tipo === 'responsable') {
     const persona = (data.responsables ?? []).find((r) => r.id === cambio.responsableId);
     accion = `${micros + macros === 1 ? 'pasa' : 'pasan'} a ${persona?.nombre ?? 'la persona elegida'}`;
-  } else if (cambio.tipo === 'esfuerzo') {
-    accion = `${micros + macros === 1 ? 'queda' : 'quedan'} con esfuerzo ${nivelDeEsfuerzo(cambio.esfuerzo)} de 10`;
+  } else if (cambio.tipo === 'hecha') {
+    accion = macros + micros === 1 ? 'quedó hecha' : 'quedaron hechas';
   } else if (cambio.tipo === 'mover') {
-    const dias = Math.trunc(Number(cambio.dias));
-    accion = `se ${micros + macros === 1 ? 'mueve' : 'mueven'} ${plural(Math.abs(dias), 'día', 'días')} ${dias > 0 ? 'después' : 'antes'}`;
+    accion = `${macros + micros === 1 ? 'pasó' : 'se movieron, la primera'} al ${fmtCorto(primerHabil(cambio.fecha, feriadosSet(data)))}`;
   }
   const partes = [];
   if (cambios.length) partes.push(`${quienes || plural(arrastradas, 'micro', 'micros')} ${accion}`);
   if (arrastradas && (macros || micros)) partes.push(`con ${plural(arrastradas, 'micro', 'micros')} de sus macros`);
-  if (omitidas.length) partes.push(`sin cambio: ${omitidas.map((o) => `"${o.nombre}" (${o.motivo})`).join(', ')}`);
+  if (omitidas.length) partes.push(`${cambios.length ? 'sin' : 'Sin'} cambio: ${omitidas.map((o) => `"${o.nombre}" (${o.motivo})`).join(', ')}`);
   return {
     aplica: cambios.length > 0,
     cambios: cambios.length,
     omitidas: omitidas.length,
     total,
-    texto: cambios.length ? partes.join(', ') : (omitidas.length ? partes.join(', ') : 'Nada que cambiar: ya estaban así.'),
+    texto: cambios.length ? partes.join(', ') : (omitidas.length ? partes.join(', ') : 'Ya estaban así'),
   };
 }

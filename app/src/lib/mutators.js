@@ -1086,7 +1086,7 @@ export const abrirRonda = ({ proyectoId, macroBaseId, nombre, llegada, insumoId 
   }
   return siguiente;
 };
-export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null }) => (d) => {
+export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null, clase = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
   // del padre (fin de la macro o último día laborable de la micro).
@@ -1101,7 +1101,7 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ? responsableIds : (responsableId ? [responsableId] : []));
   const encargado = encargadoEntregaId && responsablesSeguros(d, [encargadoEntregaId]).length ? encargadoEntregaId : null;
   const limpio = normalizarSub('entregables', {
-    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente',
+    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente', ...(clase ? { clase } : {}),
     ...(micro ? { microId: micro.id } : macro ? { macroId: macro.id } : {}),
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
@@ -1902,6 +1902,11 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
   let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
+  // El plazo de una respuesta que vence con la micro se mueve con ella.
+  if (actual.espera?.hasta && !actual.espera.llegoEn && !Object.hasOwn(patch, 'espera') && actual.espera.hasta === rangoMicro(actual).fin) {
+    const hasta = rangoMicro({ ...actual, ...patch }).fin;
+    if (hasta !== actual.espera.hasta) patchConReglas = { ...patchConReglas, espera: { ...actual.espera, hasta } };
+  }
   if (Object.hasOwn(patchConReglas, 'esfuerzo')) {
     patchConReglas = { ...patchConReglas, esfuerzo: esfuerzoSeguro(patchConReglas.esfuerzo) };
   }

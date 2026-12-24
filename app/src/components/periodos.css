@@ -24,9 +24,11 @@
   pointer-events: none;
 }
 .gantt-periodo-col.es-fecha { background: var(--periodo-tinte-fuerte); }
-.gantt-periodo-col > span {
-  position: sticky; top: 0;
-  display: block; padding: 2px var(--space-1);
-  overflow: hidden; white-space: nowrap;
+.gantt-periodo-nombre {
+  position: absolute; top: 50%; left: calc(var(--col) * var(--day-w)); z-index: 1; transform: translateY(-50%);
+  max-width: calc(var(--hasta) * var(--day-w) - 2px); padding: 1px var(--space-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: var(--radius-compact);
+  background: color-mix(in srgb, var(--periodo-tinte-fuerte), var(--surface) 30%);
   color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
 }

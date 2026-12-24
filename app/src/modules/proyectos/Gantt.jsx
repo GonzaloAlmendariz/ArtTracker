@@ -8,6 +8,7 @@
 import { senalar } from '../../app/llegada.js';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useConsultaMedios } from '../../lib/use-en-telefono.js';
+import { useRecorridoTeclado, useTeclasDePantalla } from '../../lib/use-recorrido-teclado.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -16,7 +17,7 @@ import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, addDays, fechaDeEntrega, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
-  fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
+  fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, responsablesDeActividad, lunesDe, progresoProyecto, diffDays,
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
@@ -74,6 +75,7 @@ import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.j
 import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import PersonaGantt, { EsperaA } from './PersonaGantt.jsx';
+import { diasOcupados } from '../../lib/cruces.js';
 import { antesYDespues } from '../../lib/antes-y-despues.js';
 import RecorridoSemanas from './RecorridoSemanas.jsx';
 import { recorridoPorSemanas } from '../../lib/recorrido.js';
@@ -82,6 +84,8 @@ import './gantt-construir.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import useConstructorCronograma, { claveDestino } from './useConstructorCronograma.js';
 import GanttCreadorFila from './GanttCreadorFila.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
+import { FIN_DE_PLIEGUE } from '../../lib/pliegue.js';
 import GanttInicio from './GanttInicio.jsx';
 import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from '../../lib/constructor-cronograma.js';
 import { proyectoFinalizado, proyectoOperativo } from '../../lib/project-lifecycle.js';
@@ -325,6 +329,11 @@ export default function Gantt({
     return cambio.ensayar({ kind, id: x.id, ahora: trasArrastre(fila, dragPensado.modo, dragPensado.delta) });
   }, [dragPensado, Boolean(drag), data, construyendo]); // eslint-disable-line react-hooks/exhaustive-deps
   const feriadosPlan = useMemo(() => feriadosSet(data), [data]);
+  // Los días en que quien tiene la micro que se arrastra ya está con otra.
+  const ocupados = useMemo(() => {
+    const x = drag?.tipo === 'micro' ? data.micros.find((item) => item.id === drag.id) : null;
+    return x ? diasOcupados(data, responsablesDeActividad(x), [x.id]) : null;
+  }, [drag?.tipo, drag?.id, data]);
   const moviendo = useMontadoAlSalir(Boolean(drag));
   const destinoCreador = ctor.borrador.destino;
   // Dónde va la fila creadora de micros (si la hay): memorizado para que
@@ -959,11 +968,13 @@ export default function Gantt({
     // Una barra que se desliza hasta su sitio se mide otra vez al llegar.
     const alLlegar = (e) => { if (e.target.classList.contains('gantt-pieza')) medir(); };
     cuerpo.addEventListener('transitionend', alLlegar);
+    cuerpo.addEventListener(FIN_DE_PLIEGUE, medir);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('resize', medir);
       cuerpo.removeEventListener('transitionend', alLlegar);
+      cuerpo.removeEventListener(FIN_DE_PLIEGUE, medir);
     };
   }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
 
@@ -1162,6 +1173,19 @@ export default function Gantt({
     if (!el || idxHoy === null) return;
     el.scrollTo({ left: Math.max(0, Math.round((idxHoy * diaW - el.clientWidth / 3) / diaW) * diaW), behavior: 'smooth' });
   };
+  const conDetalle = Boolean(seleccion);
+  useRecorridoTeclado(scrollRef, {
+    filas: '.gantt-row:not([data-plegandose])',
+    principales: ['.gantt-barra', '.gantt-deliverable-node', '.gantt-label-text', '.gantt-deliverable-action', '.gantt-label-proyecto'],
+    alternar: '.gantt-toggle',
+    conFlechas: '.gantt-toggle, .gantt-label-text, .gantt-deliverable-action',
+    // Con el detalle abierto, las flechas pasan al de la fila siguiente.
+    alPasar: conDetalle ? (fila, principal) => {
+      if (principal.matches('button')) principal.click();
+      else principal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    } : null,
+  }, nivel !== 'semanas');
+  useTeclasDePantalla({ h: irAHoy });
   // La escala con nombre más cercana a la actual (el zoom intermedio de
   // versiones anteriores cae en la de al lado).
   const escalaElegida = ESCALAS.reduce((mejor, escala) => (Math.abs(escala.zoom - zoom) < Math.abs(mejor.zoom - zoom) ? escala : mejor), ESCALAS[0]).zoom;
@@ -1462,6 +1486,13 @@ export default function Gantt({
     return dias ? `, ${contar(Math.abs(dias), 'día hábil', 'días hábiles')} ${dias > 0 ? 'después' : 'antes'}` : '';
   };
 
+  // "Bruno tiene otra actividad", si se suelta ahí y ese día no lo tenía ya.
+  const cruceEnDrag = (fila) => {
+    const queda = comoQuedara(fila);
+    const dia = [...(ocupados?.keys() ?? [])].find((d) => d >= queda.inicio && d <= queda.fin && (d < fila.inicio || d > fila.fin));
+    return dia ? <b>{`${resp(ocupados.get(dia)[0].responsableId)?.nombre ?? 'Quien la tiene'} tiene otra actividad`}</b> : null;
+  };
+
   const ventanaDuracion = ventanaBorrador.inicio && ventanaBorrador.fin
     ? diffDays(ventanaBorrador.inicio, ventanaBorrador.fin)
     : null;
@@ -1734,6 +1765,15 @@ export default function Gantt({
     soloFueraDeFecha: true,
     hoy,
   })).length, 0);
+  // La leyenda explica solo lo que hay a la vista.
+  const aLaVista = {
+    micro: filas.some((f) => ['micro', 'serie'].includes(f.kind)),
+    evento: filas.some((f) => f.kind === 'macro' && esEvento(f)),
+    entregable: filas.some((f) => f.kind === 'entregable'),
+    versiones: filas.some((f) => f.kind === 'entregable' && f.rondas?.length > 0),
+    en_curso: filas.some((f) => f.estado === 'en_curso'),
+    hecha: filas.some((f) => f.estado === 'hecha'),
+  };
   const probableDetalle = claveDetalle ? probables.get(claveDetalle) : null;
   const clavesDeChoques = [...choques.keys()];
   const lugarChoque = clavesDeChoques.indexOf(claveDetalle);
@@ -1834,28 +1874,28 @@ export default function Gantt({
               <section className="gantt-legend" aria-label="Leyenda del cronograma">
                 <span className="gantt-opciones-titulo">Leyenda</span>
                 <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
-                  <span><i className="estructura-macro" />Macro <em>con inicio y fin</em></span>
-                  <span><i className="estructura-micro" />Micro <em>de 1 a 4 días</em></span>
-                  <span><i className="estructura-evento" />Evento <em>macro de un día, rombo grande</em></span>
-                  <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno con el tono de su estado</em></span>
-                  <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
-                  <span><i className="estructura-ventana-revision" />Revisión <em>antes de entregar al cliente</em></span>
+                  <span><i className="estructura-macro" />Macro</span>
+                  {aLaVista.micro && <span><i className="estructura-micro" />Micro</span>}
+                  {aLaVista.evento && <span><i className="estructura-evento" />Evento</span>}
+                  {aLaVista.entregable && <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable</span>}
+                  <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final</span>
+                  {aLaVista.entregable && <span><i className="estructura-ventana-revision" />Revisión</span>}
                 </span>
                 <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
-                  <span><i className="estado-en_curso" />En curso</span>
+                  {aLaVista.en_curso && <span><i className="estado-en_curso" />En curso</span>}
                   <span><i className="estado-pendiente" />Pendiente</span>
-                  <span><i className="estado-hecha" />Hecha</span>
+                  {aLaVista.hecha && <span><i className="estado-hecha" />Hecha</span>}
                   {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan aprobado</span>}
                   {probables.size > 0 && <span><i className="fecha-probable" />Fecha probable</span>}
                   {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
                 </span>
-                <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
+                {aLaVista.versiones && <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
                   <span><i className="gantt-ciclo-tramo" data-tipo="revision" />{vistaDelEquipo ? 'En revisión de coordinación' : 'En tu revisión'}</span>
                   <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En subsanación</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Versión entregada</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>
-                </span>
+                </span>}
                 {/* Tres gestos, tres piezas: sin oraciones con punto (dueño, 3 oct). */}
                 <span className="gantt-toolbar-hint">
                   {conDedo ? (<>
@@ -2030,7 +2070,7 @@ export default function Gantt({
         </div>
 
         <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
-        <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
+        <span className="sr-only" id="gantt-keyboard-help">Flechas arriba y abajo recorren las actividades. Derecha e izquierda expanden y contraen. Enter abre el detalle. Alt y flechas ajustan fechas.</span>
       </section>
 
       {construyendo ? (
@@ -2057,7 +2097,7 @@ export default function Gantt({
             <span>Arrastra una fase para moverla entera</span>
           </>)}
         </section>
-      ) : !readOnly && (
+      ) : !readOnly && nivel !== 'semanas' && (
         <PistaPrimerUso id="cronograma">
           {/* Tres gestos en piezas, como la ayuda del plan (dueño, 3 oct). */}
           <span className="pista-glosario">
@@ -2083,10 +2123,11 @@ export default function Gantt({
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>
-          <div className={`gantt ${cambio.hay ? 'es-explicando' : ''} ${moviendo ? 'es-moviendo' : ''} ${cadena ? 'con-cadena' : ''}`.trim()} style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
+          <div className={`gantt ${construyendo ? 'es-construir' : ''} ${cambio.hay ? 'es-explicando' : ''} ${moviendo ? 'es-moviendo' : ''} ${cadena ? 'con-cadena' : ''}`.trim()} style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
           <GanttDateHeader
             meses={meses}
             semanas={semanas}
+            periodos={franjasPeriodo}
             dias={dias}
             hoy={hoy}
             feriados={feriadosSetVisible}
@@ -2098,6 +2139,7 @@ export default function Gantt({
             onElegirDia={setDiaElegido}
           />
 
+          <Reacomodo pliegue={[...colapsadas].join()} raiz={ganttBodyRef} piezas=".gantt-row" />
           <div ref={ganttBodyRef} className="gantt-body">
             {conectores.length > 0 && <svg className={`gantt-dependencies ${construyendo ? 'es-editable' : ''} ${barraEnFoco && conectores.some((c) => c.origen === barraEnFoco || c.destino === barraEnFoco) ? 'has-resaltada' : ''}`.trim()} aria-hidden="true">
               <defs>
@@ -2394,6 +2436,10 @@ export default function Gantt({
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
                   </div>
                   <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
+                    {enDrag && ocupados && [...ocupados.keys()].map((dia) => {
+                      const donde = recortarAPeriodo(dia, dia);
+                      return donde && <i key={dia} className="gantt-dia-ocupado" style={{ '--col': donde.ini }} aria-hidden="true" />;
+                    })}
                     {basePos && (
                       <div key={estaba ? 'estaba' : 'base'} className={`gantt-baseline is-${f.kind} ${estaba ? 'es-donde-estaba' : ''}`.trim()}
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
@@ -2485,7 +2531,7 @@ export default function Gantt({
                           nombre={f.nombre} alAbrir={(trigger) => seleccionarFila(f, trigger)}>
                           {personaTrasTramo && <span aria-hidden="true"><PersonaGantt persona={r} /></span>}
                         </TramoProbable>
-                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW)} className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}{cuantoSeMueve(f)}</span>}
+                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW)} className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}{cuantoSeMueve(f)}{cruceEnDrag(f)}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"
@@ -2502,9 +2548,7 @@ export default function Gantt({
             </div>
             {franjasPeriodo.map((franja) => (
               <div key={franja.id} className={`gantt-periodo-col ${franja.inicio === franja.fin ? 'es-fecha' : ''}`.trim()} style={{ '--col': franja.col, '--span': franja.span }}
-                title={`${franja.nombre}, ${textoDePeriodo(franja, fmtCorto)}`} aria-hidden="true">
-                <span>{franja.nombre}</span>
-              </div>
+                title={`${franja.nombre}, ${textoDePeriodo(franja, fmtCorto)}`} aria-hidden="true" />
             ))}
             {franjasFeriado.map((franja) => (
               <div key={franja.fecha} className="gantt-feriado-col" style={{ '--col': franja.col, '--span': franja.span }} aria-hidden="true" />

@@ -36,6 +36,13 @@ for (const [texto, nombre, quien, fecha, dias] of CASOS) {
   });
 }
 
+test('el plazo del cliente sale del nombre', () => {
+  const l = leer('Comentarios del cliente hasta el viernes 14 ago');
+  assert.deepEqual([l.nombre, l.fecha, l.espera], ['Comentarios del cliente', '2026-08-14', { de: 'Cliente', hasta: '2026-08-14', textoEntero: 'Comentarios del cliente hasta el viernes 14 ago' }]);
+  assert.equal(leer('Comentarios del cliente 14 ago').espera, null);
+  assert.equal(leer('Atender comentarios de Rita hasta el viernes 14 ago').espera, null);
+});
+
 test('la hora dicha no se pierde', () => {
   const l = leer('Presentar avance lunes 10 a las 9am samuel');
   assert.deepEqual([l.nombre, l.fecha, l.responsableIds], ['Presentar avance, a las 9am', '2026-08-10', ['s']]);

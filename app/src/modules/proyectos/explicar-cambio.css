@@ -53,6 +53,13 @@
 }
 .exp-otro button:active { transform: scale(var(--press-control)); }
 
+/* Quien la tiene ya está con otra ese día. */
+.exp-cruce { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; padding: var(--space-2); border-radius: var(--radius-control); background: var(--surface-2); font-size: var(--text-note); animation: np-sube var(--dur-panel) var(--ease-out); }
+.exp-cruce > .avatar { flex: none; width: var(--space-5); height: var(--space-5); font-size: var(--text-micro); }
+.exp-cruce > span:not(.avatar) { flex: 1 1 calc(18 * var(--space-2)); min-width: 0; overflow-wrap: anywhere; }
+.exp-cruce b { font-weight: 600; }
+.exp-cruce button { min-height: var(--space-6); margin-left: auto; padding: 0 var(--space-2); border-radius: var(--radius-compact); background: var(--surface); font-size: var(--text-note); font-weight: 600; }
+
 /* La nota. */
 .exp-hoja {
   display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3);

@@ -215,3 +215,10 @@
 .completion-dia { display: grid; gap: var(--space-2); min-width: calc(30 * var(--space-2)); }
 .completion-dia > strong { color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .completion-dia > button { justify-content: flex-start; }
+
+/* Al terminar algo, el círculo se llena y el visto se dibuja. */
+.activity-completion-trigger.is-compacto[data-recien-hecha] .activity-completion-mark { animation: hecha-llena var(--dur-panel) var(--ease-out); }
+.activity-completion-trigger.is-compacto[data-recien-hecha] .activity-completion-mark > svg { animation: hecha-traza var(--dur-panel) var(--ease-std) var(--dur-fast) backwards; }
+@keyframes hecha-llena { from { scale: .6; opacity: .4; } 60% { scale: 1.14; } }
+@keyframes hecha-traza { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .activity-completion-trigger[data-recien-hecha] :is(.activity-completion-mark, .activity-completion-mark > svg) { animation: none !important; } }

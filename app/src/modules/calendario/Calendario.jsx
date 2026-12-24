@@ -59,6 +59,7 @@ import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
+import { useTeclasDePantalla } from '../../lib/use-recorrido-teclado.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { antetituloDe } from '../../app/destinos.js';
 import { mapaDePeriodos, periodosDelDia, textoDePeriodo, esFechaMarcada } from '../../lib/periodos.js';
@@ -1715,6 +1716,18 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     limpiarContexto();
     setVista(id);
   };
+  const irAHoy = () => { const hoy = hoyISO(); limpiarContexto(); setAncla(hoy); setFechaElegida(hoy); };
+  // Con un formulario abierto no hay teclas: cambiar de vista lo cerraría.
+  const conTeclas = seccion === 'principal' && !formulario && !reprogramacion && !cancelacion && !logistica;
+  useTeclasDePantalla(!conTeclas ? {} : {
+    ...(enTelefono ? {} : { m: () => cambiarVista('mes'), s: () => cambiarVista('semana') }),
+    d: () => cambiarVista('dia'),
+    a: () => cambiarVista('agenda'),
+    h: irAHoy,
+    n: () => nuevoEvento(undefined, nuevoEventoRef.current),
+    ArrowLeft: () => mover(-1),
+    ArrowRight: () => mover(1),
+  });
   const cambiarFiltro = (setter, value) => {
     limpiarContexto();
     setter(value);
@@ -2068,7 +2081,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         end={!enTelefono && (
           <>
             <div className="cal-nav">
-              <button className="btn-ghost" onClick={() => { const hoy = hoyISO(); limpiarContexto(); setAncla(hoy); setFechaElegida(hoy); }}>Hoy</button>
+              <button className="btn-ghost" onClick={irAHoy}>Hoy</button>
               <span className="cal-arrow-group">
                 <IconButton label="Periodo anterior" Icon={IconAnterior} onClick={() => mover(-1)} />
                 <IconButton label="Periodo siguiente" Icon={IconSiguiente} onClick={() => mover(1)} />

@@ -57,9 +57,8 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 .cartera-abrir[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (hover: hover) { .cartera-abrir:hover { background: var(--boton-tono, var(--surface-deep)); color: var(--primary); } }
 /* Lo que se abre baja desde su fila. */
-.cartera-tabla .resumen-detalle { padding: 0 var(--space-4) var(--space-4); animation: cartera-baja var(--dur-panel) var(--ease-out); }
-@keyframes cartera-baja { from { opacity: 0; transform: translateY(calc(-1 * var(--space-2))); } }
-@media (prefers-reduced-motion: reduce) { .cartera-tabla .resumen-detalle { animation: none; } .cartera-abrir svg { transition: none; } }
+.cartera-tabla .resumen-detalle { padding: 0 var(--space-4) var(--space-4); }
+@media (prefers-reduced-motion: reduce) { .cartera-abrir svg { transition: none; } }
 .cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
 .cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-weight: 600; }
 .cartera-principal { font-size: var(--text-caption); color: var(--text-soft); text-wrap: pretty; }
