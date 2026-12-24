@@ -893,18 +893,6 @@
 .cal-participants label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
 .cal-participants input { accent-color: var(--primary); }
 .cal-participants label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-form-conflict {
-  display: grid; grid-template-columns: var(--icon-prominent) minmax(0, 1fr); gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--border));
-  border-radius: var(--radius-small);
-  background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-paper));
-}
-.cal-form-conflict > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--warn-fg); }
-.cal-form-conflict > div { min-width: 0; display: grid; gap: 2px; }
-.cal-form-conflict strong { color: var(--warn-fg); font-size: var(--text-micro); }
-.cal-form-conflict span, .cal-form-conflict li { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }
-.cal-form-conflict ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Piezas de dato en una línea (hora, tipo, proyecto), sin «·». */
 /* D24: cada pieza en bloque de línea: partida entre dos renglones, su caja
    abarcaba todo el ancho y se cruzaba con la siguiente (qa:choques en Agenda). */

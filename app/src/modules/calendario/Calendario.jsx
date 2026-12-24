@@ -53,6 +53,7 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
 import { estadoDeActividad } from '../../lib/estado-actividad.js';
+import '../../components/cruces-de-horario.css';
 import './calendario.css';
 import ArrastreCalendario, { minutoEnColumna } from './ArrastreCalendario.jsx';
 import DeslizarDia from './DeslizarDia.jsx';

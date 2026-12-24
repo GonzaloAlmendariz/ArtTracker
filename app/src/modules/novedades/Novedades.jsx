@@ -9,10 +9,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useStore } from '../../lib/store.jsx';
-import { hoyISO } from '../../lib/domain.js';
+import { diffDays, hoyISO } from '../../lib/domain.js';
 import { cuandoConHora } from '../../lib/revision.js';
 import { diaEnZona } from '../../lib/operaciones/reloj.js';
-import { agruparPorDia } from '../../lib/novedades.js';
+import { agruparPorDia, fechaLlana } from '../../lib/novedades.js';
 import { avisarNoLeidas } from '../../lib/novedades-sin-leer.js';
 import { EmptyState, PageHeader, ViewRegion } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -23,7 +23,7 @@ import {
   IconActual, IconRecordatorio, IconDesplegar, IconSecReuniones,
 } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { MarcaTono } from '../../components/Piezas.jsx';
+import { AntesAhora, CambioDeDias, MarcaTono } from '../../components/Piezas.jsx';
 import './novedades.css';
 
 const ICONO = {
@@ -45,6 +45,13 @@ const ICONO = {
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
 const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+// Lo que se dice bajo el título. Un plazo que cambió va con la fecha de antes
+// tachada, la de ahora y cuántos días se movió.
+function Detalle({ n }) {
+  if (n.de && n.a) return <span className="novedad-detalle novedad-plazo"><AntesAhora antes={fechaLlana(n.de)} ahora={fechaLlana(n.a)} /><CambioDeDias dias={diffDays(n.de, n.a)} /></span>;
+  return n.detalle ? <span className="novedad-detalle">{n.detalle}</span> : null;
+}
 
 export default function Novedades({ navegar }) {
   const { novedades: api, chat, data } = useStore();
@@ -85,6 +92,7 @@ export default function Novedades({ navegar }) {
     }));
     avisarNoLeidas(r.noLeidas);
   };
+  const [abiertas, setAbiertas] = useState(() => new Set());
   // Abrir una marca solo esa: las anteriores siguen sin leer.
   const marcarUna = async (n) => {
     const r = await api.marcarLeidas([n.id]);
@@ -92,7 +100,6 @@ export default function Novedades({ navegar }) {
     setEstado((previo) => ({ ...previo, noLeidas: r.noLeidas, novedades: previo.novedades.map((x) => (x.id === n.id ? { ...x, leida: true } : x)) }));
     avisarNoLeidas(r.noLeidas);
   };
-  const [abiertas, setAbiertas] = useState(() => new Set());
   const ir = async (n) => {
     // Lo de una reunión se abre aquí mismo: cada cambio lleva a lo suyo.
     if (n.cambios?.length) setAbiertas((previas) => { const s = new Set(previas); if (!s.delete(n.id)) s.add(n.id); return s; });
@@ -199,7 +206,7 @@ export default function Novedades({ navegar }) {
                             {proyectoDe(n)
                               ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
                               : n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
-                            {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
+                            <Detalle n={n} />
                           </span>
                         </span>
                         {/* El día ya es el título del grupo («Hoy», «Ayer»): aquí solo
@@ -221,7 +228,7 @@ export default function Novedades({ navegar }) {
                                   {!n.proyectoId && c.proyecto && (proyectoDe(c)
                                     ? <ProyectoIdentidad proyecto={proyectoDe(c)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
                                     : <span className="novedad-proyecto">{c.proyecto}</span>)}
-                                  {c.detalle && <span className="novedad-detalle">{c.detalle}</span>}
+                                  <Detalle n={c} />
                                 </button>
                               </li>
                             ))}

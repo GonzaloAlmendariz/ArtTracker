@@ -3,7 +3,7 @@
 .nt-cuerpo.page-frame-body.es-workbench { overflow-x: clip; overflow-y: auto; }
 /* Con dos columnas, lo pendiente mide lo que se ve de la página: 100cqh. */
 @container page-frame (min-width: 820px) { .nt-cuerpo.page-frame-body.es-workbench { container-type: size; } }
-.nt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-9) * 6), 35%); align-items: start; gap: var(--space-5); }
+.nt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-9) * 6), 35%); align-items: start; gap: var(--space-5); }
 .nt-diario { order: 1; min-width: 0; padding-bottom: var(--space-6); }
 
 /* ── Qué ver ──────────────────────────────────────────────────────────────── */
@@ -40,6 +40,15 @@
 
 .nt-nota { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); scroll-margin-block: var(--space-6); }
 .nt-nota + .nt-nota { border-top: 1px solid var(--border); }
+/* Otra nota del mismo proyecto: sin repetir su nombre, con sus botones al lado. */
+.nt-nota + .nt-nota[data-sigue] { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); padding-top: 0; border-top: 0; }
+.nt-nota:has(+ .nt-nota[data-sigue]) { padding-bottom: var(--space-3); }
+.nt-nota[data-sigue] > * { grid-column: 1 / -1; }
+.nt-nota[data-sigue] > header { grid-area: 1 / 2; align-self: start; }
+.nt-nota[data-sigue] > .np-nota-texto { grid-area: 1 / 1; padding-top: calc((var(--h-control-compact) - 1.5em) / 2); }
+/* La nota de donde salió el pendiente que se señala. */
+.nt-nota { transition: background var(--dur-base) var(--ease-std); }
+.nt-nota[data-unida] { background: color-mix(in srgb, var(--p-color) 7%, var(--surface)); }
 /* La nota a la que se vino. */
 :is(.nt-nota, .nt-linea):focus { outline: none; }
 .nt-nota[aria-current="true"] { background: color-mix(in srgb, var(--p-color) 5%, var(--surface)); }
@@ -68,6 +77,14 @@
 .nt-cuerpo > .empty-state { align-content: center; }
 .nt-mas { margin-left: calc(var(--space-9) + var(--space-7) + var(--space-2) + var(--space-5)); margin-top: var(--space-3); }
 
+/* ── Eliminar una nota ────────────────────────────────────────────────────── */
+.nt-eliminar { display: grid; gap: var(--space-4); }
+.nt-eliminar h3 { margin: 0 0 var(--space-2); font-size: var(--text-note); font-weight: 600; }
+.nt-eliminar .np-cambios { display: grid; gap: var(--space-1); }
+.nt-eliminar p { margin: var(--space-2) 0 0; color: var(--text-soft); font-size: var(--text-note); }
+.nt-eliminar-plan { display: grid; }
+.nt-eliminar-plan label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard); cursor: pointer; }
+
 /* ── Pendiente ────────────────────────────────────────────────────────────── */
 .nt-pendiente {
   order: 2; position: sticky; top: 0; min-width: 0; max-height: calc(100cqh - var(--space-1)); padding: var(--space-4) var(--space-4) var(--space-3); overflow-y: auto; overscroll-behavior: contain;
@@ -95,6 +112,10 @@
 /* Solo al salir: con min-height 0 de siempre, Safari cortaba la última línea. */
 .nt-linea[data-sale] .nt-linea-caja { min-height: 0; overflow: clip; overflow-clip-margin: var(--space-1); }
 .nt-linea + .nt-linea .nt-linea-caja { border-top: 1px solid var(--border); }
+/* Tocar el texto lleva a su nota. */
+.nt-linea-que[data-lleva] { cursor: pointer; }
+.nt-linea { margin-inline: calc(var(--space-2) * -1); padding-inline: var(--space-2); transition: background var(--dur-fast) var(--ease-std); }
+@media (hover: hover) { .nt-linea:has(.nt-linea-que[data-lleva]):not([data-sale]):hover { background: color-mix(in srgb, var(--boton-tono) 50%, transparent); } }
 .nt-linea .np-marca { margin-block: -1px; }
 .nt-linea button.np-marca.es-hecha svg { visibility: visible; }
 .nt-linea-que { min-width: 0; padding-top: 1px; font-size: var(--text-note); line-height: 1.4; overflow-wrap: break-word; }
@@ -156,6 +177,7 @@
 @media (pointer: coarse) {
   .nt-buscar { height: var(--toque-minimo); }
   .nt-pieza button, .nt-ligar select { min-height: var(--toque-minimo); }
+  .nt-eliminar-plan label { min-height: var(--toque-minimo); }
   .nt-personas button { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
 }
 @media (prefers-reduced-motion: reduce) { .nt-linea[data-sale] { transition-delay: 0s; transition-duration: 1ms; } }

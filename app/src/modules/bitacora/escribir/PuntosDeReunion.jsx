@@ -20,7 +20,7 @@ export default function PuntosDeReunion({ puntos, porId, tratado, alTocar }) {
             <li key={p.id}>
               <button type="button" data-que={p.que} data-listo={listo || undefined} aria-label={`${p.texto}${listo ? ', en la nota' : ''}`} onClick={() => alTocar(p)}>
                 {quien ? <Avatar resp={quien} title={quien.nombre} /> : <Icono key={String(listo)} aria-hidden="true" />}
-                <span>{p.texto}{detalle.length > 0 && <small>{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+                <span>{p.texto}{(p.estado || detalle.length > 0) && <small>{p.estado && <b>{p.estado}</b>}{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
               </button>
             </li>
           );

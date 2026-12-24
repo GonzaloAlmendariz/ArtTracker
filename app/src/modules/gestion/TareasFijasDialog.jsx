@@ -1,6 +1,6 @@
 // Tareas diarias fijas de una persona: lo que hace todos los días (o algunos
 // días de la semana) sin ser una actividad del cronograma, como «pasar las
-// fichas del día anterior». Entran al Cierre del día los días que tocan.
+// fichas del día anterior». Entran al reporte de la persona los días que tocan.
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -16,6 +16,7 @@ import { fmtCorto } from '../../lib/domain.js';
 import { proyectosEnMarcha } from '../../lib/coordination.js';
 import { IconEditar, IconEliminar } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
+import './reporte-equipo.css';
 
 const VACIO = { id: null, titulo: '', dias: [1, 2, 3, 4, 5], proyectoId: '', macroId: '' };
 

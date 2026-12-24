@@ -91,7 +91,7 @@ export function descripcionDeAgenda({ contraparte = '', vinculo = null, agenda =
 
 export function camposReunionAgendada({
   titulo, contraparte = '', fecha, horaInicio = '', horaFin = '', proyectoId,
-  responsableIds = [], enlace = '', ubicacion = '', agenda = [], vinculo = null,
+  responsableIds = [], enlace = '', ubicacion = '', agenda = [], vinculo = null, proyectoIds = [],
 }) {
   const puntos = puntosLimpios(agenda);
   return {
@@ -110,19 +110,33 @@ export function camposReunionAgendada({
       agenda: puntos,
       vinculo,
       reunionId: null,
+      // Si se habla de varios proyectos, todos; `proyectoId` es el primero.
+      ...(lista(proyectoIds).length > 1 ? { proyectoIds: [...new Set(proyectoIds)] } : {}),
     },
   };
 }
+
+// La reunión que se lleva a partir de lo agendado. Se anota con la fecha en que
+// fue; si se abre antes de su día, con la de hoy.
+export const idDeSesion = (evento) => `reu-${evento.id}`;
+export const eventoDeSesion = (data, id) => lista(data?.eventos).find((e) => e.reunionParticular && (idDeSesion(e) === id || e.reunionParticular.reunionId === id)) ?? null;
+export const proyectosDeAgendada = (evento) => (lista(evento?.reunionParticular?.proyectoIds).length ? evento.reunionParticular.proyectoIds : [evento?.proyectoId].filter(Boolean));
+export const propuestaDeAgendada = (evento, hoy) => ({ titulo: evento.titulo, fecha: evento.fecha < hoy ? evento.fecha : hoy, proyectoIds: proyectosDeAgendada(evento) });
+// Los puntos de la agenda que todavía no tienen nada escrito, como los que se
+// conversan en la reunión semanal.
+export const puntosDeAgenda = (evento, escrito = '') => lista(evento?.reunionParticular?.agenda)
+  .filter((p) => !escrito.includes(p.titulo)).map((p) => ({ id: `agenda:${p.id}`, que: 'tema', texto: p.titulo }));
 
 export const esReunionAgendada = (evento) => Boolean(evento?.reunionParticular);
 
 // Las reuniones agendadas que todavía no se registran, de la más próxima a la
 // más lejana. Las que ya pasaron sin registrar siguen aquí: su nota falta.
 export function reunionesAgendadas(data) {
+  const conNotas = new Set(lista(data?.bitacora).map((n) => n.reunionId).filter(Boolean));
   const proyectosVigentes = new Set(lista(data?.proyectos).filter(proyectoOperativo).map((proyecto) => proyecto.id));
   return lista(data?.eventos)
     .filter((evento) => esReunionAgendada(evento)
-      && !evento.reunionParticular.reunionId
+      && !evento.reunionParticular.reunionId && !conNotas.has(idDeSesion(evento))
       && evento.estado !== 'cancelado'
       && (!evento.proyectoId || proyectosVigentes.has(evento.proyectoId)))
     .sort((a, b) => `${a.fecha} ${a.horaInicio ?? ''}`.localeCompare(`${b.fecha} ${b.horaInicio ?? ''}`));

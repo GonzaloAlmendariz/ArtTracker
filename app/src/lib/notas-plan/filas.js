@@ -53,6 +53,7 @@ export function estadoEnPalabras(f, { hoy }) {
 }
 function sueltaEnPalabras(x, tipo, hoy) {
   if (x.fin != null) return tipo === 'espera' ? 'Recibido' : 'Terminado';
+  if (x.porConfirmar) return 'Por confirmar';
   if (x.v != null && x.v < hoy) return `${tipo === 'espera' ? 'Vencida' : 'Vencido'} ${haceDias(hoy - x.v)}`;
   if (x.hora) return aLas(x.hora);
   return tipo === 'espera' && x.v == null && x.a != null && x.a < hoy ? `Desde ${haceDias(hoy - x.a)}` : '';
@@ -103,7 +104,7 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
     tarde: x.fin == null && x.v != null && x.v < hoy, dice: sueltaEnPalabras(x, tipo, hoy), ...extra,
   });
   for (const e of [...plan.e].sort(porDia)) filas.push(suelta(e, 'espera', { de: e.de }));
-  const abiertos = plan.p.filter((p) => !p.fin || seVe(p)).sort(porDia);
+  const abiertos = [...plan.p, ...(plan.notas ?? [])].filter((p) => !p.fin || seVe(p)).sort(porDia);
   const propios = abiertos.filter((p) => p.nueva || seVe(p));
   const resto = abiertos.filter((p) => !propios.includes(p));
   const aLaVista = todos ? resto : resto.slice(0, PENDIENTES_A_LA_VISTA);
@@ -138,6 +139,6 @@ export function cifrasDelPlan(plan, planDeHoy, { dif, antes = null }) {
     final: plan.final ?? null,
     sePasa: b != null && plan.final != null && b > plan.final ? dif(plan.final, b) : 0,
     enEspera: abiertas(plan.e),
-    pendientes: abiertas(plan.p),
+    pendientes: abiertas(plan.p) + abiertas(plan.notas ?? []),
   };
 }

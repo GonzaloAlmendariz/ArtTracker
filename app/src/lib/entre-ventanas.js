@@ -51,7 +51,7 @@ export function reunionVigente(texto, { ahora = Date.now(), hoy } = {}) {
   let r = null;
   try { r = JSON.parse(texto ?? 'null'); } catch { return null; }
   if (!r?.id || !r.fecha || !(ahora - r.visto < VENCE_MS)) return null;
-  return r.dia === hoy ? { id: r.id, fecha: r.fecha, proyectoId: r.proyectoId ?? null } : null;
+  return r.dia === hoy ? { id: r.id, fecha: r.fecha, proyectoId: r.proyectoId ?? null, ...(r.titulo ? { titulo: r.titulo } : {}) } : null;
 }
 
 const leer = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -70,7 +70,7 @@ const alCambiar = (avisar) => {
   return () => { enEstaVentana.delete(avisar); window.removeEventListener('storage', deOtra); };
 };
 
-// { id, fecha, proyectoId } o null.
+// { id, fecha, proyectoId, titulo } o null.
 let vista = { texto: null, reunion: null };
 const reunionDeAhora = () => {
   const texto = leer();

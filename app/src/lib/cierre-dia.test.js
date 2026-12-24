@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fijaVigente, ajustesCierreDia, diasHabilesPrevios, historialDeTarea, resumenDelCierre, textoDiasFija,
-  tareasDelCierre, ultimoRegistroPrevio,
+  ajustesCierreDia, diasHabilesPrevios, fijaVigente, tareasDelCierre, textoDiasFija,
 } from './cierre-dia.js';
-import { actualizarAjustesCierreDia, registrarCierreDia } from './mutators.js';
+import { actualizarAjustesCierreDia } from './mutators.js';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos } from './domain.js';
 
 const HOY = '2026-09-29'; // martes
@@ -83,43 +82,19 @@ test('pregunta al equipo de «Mi perfil» aunque su grupo tenga otro id', () => 
   assert.deepEqual(personas[0].tareas.map((t) => t.clave), ['micro:mi1']);
 });
 
-test('registra, reemplaza y borra el estado del día; el motivo solo cuando no va bien', () => {
-  let d = baseData();
-  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-kam', clave: 'macro:m2', estado: 'no', motivo: '  Falta la base de Arequipa ', titulo: 'Revisar base limpia' })(d);
-  assert.equal(d.cierresDia.length, 1);
-  assert.equal(d.cierresDia[0].motivo, 'Falta la base de Arequipa');
-  const id = d.cierresDia[0].id;
-  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-kam', clave: 'macro:m2', estado: 'bien', motivo: 'no se guarda' })(d);
-  assert.equal(d.cierresDia.length, 1);
-  assert.equal(d.cierresDia[0].id, id);
-  assert.equal(d.cierresDia[0].motivo, '');
-  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-kam', clave: 'macro:m2', estado: null })(d);
-  assert.equal(d.cierresDia.length, 0);
-});
-
-test('resume lo revisado y lo que falta', () => {
-  let d = baseData();
-  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-uli', clave: 'micro:mi1', estado: 'no', motivo: 'Faltan 12 fichas' })(d);
-  assert.deepEqual(resumenDelCierre(d, HOY), { total: 3, revisadas: 1, faltan: 2, conProblema: 1, personasPendientes: 1 });
-});
-
-test('el historial salta fines de semana y feriados y lee lo registrado', () => {
-  let d = { ...baseData(), feriados: [{ fecha: '2026-09-25', nombre: 'Prueba' }] };
+test('los días hábiles previos saltan fines de semana y feriados', () => {
+  const d = { ...baseData(), feriados: [{ fecha: '2026-09-25', nombre: 'Prueba' }] };
   assert.deepEqual(diasHabilesPrevios(d, HOY, 3), ['2026-09-23', '2026-09-24', '2026-09-28']);
-  d = registrarCierreDia({ fecha: '2026-09-28', responsableId: 'r-uli', clave: 'micro:mi1', estado: 'bien' })(d);
-  const historial = historialDeTarea(d, 'r-uli', 'micro:mi1', HOY, 3);
-  assert.deepEqual(historial.map((h) => h.registro?.estado ?? null), [null, null, 'bien']);
-  assert.equal(ultimoRegistroPrevio(d, 'r-uli', 'micro:mi1', HOY).fecha, '2026-09-28');
 });
 
 test('ajustes del aviso: 5:30 pm por defecto y hora validada', () => {
-  assert.deepEqual(ajustesCierreDia({}), { hora: '17:30', aviso: true, sabado: [] });
+  assert.deepEqual(ajustesCierreDia({}), { hora: '17:30', aviso: true, sabado: [], recordar: false });
   let d = migrarDatos({});
   assert.deepEqual(d.cierresDia, []);
   d = actualizarAjustesCierreDia({ hora: '18:00' })(d);
-  assert.deepEqual(ajustesCierreDia(d), { hora: '18:00', aviso: true, sabado: [] });
+  assert.deepEqual(ajustesCierreDia(d), { hora: '18:00', aviso: true, sabado: [], recordar: false });
   d = actualizarAjustesCierreDia({ hora: '99:99', aviso: false })(d);
-  assert.deepEqual(ajustesCierreDia(d), { hora: '17:30', aviso: false, sabado: [] });
+  assert.deepEqual(ajustesCierreDia(d), { hora: '17:30', aviso: false, sabado: [], recordar: false });
 });
 
 test('las tareas diarias fijas entran los días que tocan, primero en la lista', async () => {
@@ -145,12 +120,20 @@ test('quitar una tarea fija conserva su historia si ya se revisó antes', async 
   const id = d.tareasFijas[0].id;
   // Sin historia: desaparece.
   assert.equal(retirarTareaFija(id, HOY)(d).tareasFijas.length, 0);
-  d = registrarCierreDia({ fecha: '2026-09-28', responsableId: 'r-uli', clave: `fija:${id}`, estado: 'bien' })(d);
-  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-uli', clave: `fija:${id}`, estado: 'bien' })(d);
+  const registro = (fecha) => ({ id: `c-${fecha}`, fecha, responsableId: 'r-uli', clave: `fija:${id}`, estado: 'bien' });
+  d = { ...d, cierresDia: [registro('2026-09-28'), registro(HOY)] };
   d = retirarTareaFija(id, HOY)(d);
   assert.equal(d.tareasFijas[0].hasta, '2026-09-28');
   assert.deepEqual(d.cierresDia.map((r) => r.fecha), ['2026-09-28']);
   assert.ok(!tareasDelCierre(d, HOY)[0].tareas.some((t) => t.tipo === 'fija'));
+  // Lo que la persona ya contó de ella en su reporte también es historia.
+  const reportada = { ...d, cierresDia: [], tareasFijas: d.tareasFijas.map((f) => ({ ...f, hasta: undefined })), reportesDia: [{ fecha: '2026-09-28', responsableId: 'r-uli', tareas: [{ clave: `fija:${id}`, avance: 'terminada' }] }] };
+  assert.equal(retirarTareaFija(id, HOY)(reportada).tareasFijas[0].hasta, '2026-09-28');
+});
+
+test('lo que se guardó en Cierre del día se conserva', () => {
+  const registro = { id: 'c-1', fecha: '2026-09-28', responsableId: 'r-uli', clave: 'micro:mi1', estado: 'no', motivo: 'Faltan 12 fichas' };
+  assert.deepEqual(migrarDatos({ cierresDia: [registro] }).cierresDia, [registro]);
 });
 
 test('una actividad recurrente colgada de una macro solo se pide en sus fechas', () => {

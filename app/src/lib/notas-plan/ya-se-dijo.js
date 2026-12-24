@@ -43,3 +43,13 @@ export function preguntarSiYaSeDijo(x, { plan, texto, anclas, taller }) {
   if (dicho) return { ...x, elegida: true, op: dicho === 'mismo' ? mismo : x.op };
   return { ...x, op: { o: 'duda', t: t.id, c: mismo }, opciones: [mismo, { ...x.op, ya: 'suma', k }], leidaComo: x.op.o };
 }
+
+// "Bruno llama a la imprenta", dicho en la reunión y otra vez en el reporte: el
+// encargo ya está anotado y no se crea ni se pregunta de nuevo. Los que tienen
+// fecha están en el plan y los reconoce el lector.
+export function siYaEstaAnotado(x, { plan }) {
+  const { o, q, v, r } = x.op;
+  if (o !== 'pend' || !q) return x;
+  const suyo = (y) => !y.fin && nor(y.n) === nor(q) && (v == null || y.v === v) && [].concat(r ?? []).every((n) => y.rs?.includes(n));
+  return [...plan.p, ...(plan.notas ?? [])].some(suyo) ? { ...x, op: { o: 'sobre', igual: true, anotado: q } } : x;
+}

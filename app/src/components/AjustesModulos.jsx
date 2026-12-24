@@ -5,7 +5,7 @@ import AppDialogHeader from './AppDialogHeader.jsx';
 import { MarcaTono } from './Piezas.jsx';
 import { ViewSwitch } from './ui.jsx';
 import {
-  IconAjustes, IconCatalogos, IconEquipo, IconSecCierre, IconSecCierreDia, IconSecIndicadores,
+  IconAjustes, IconCatalogos, IconEquipo, IconSecCierre, IconSecIndicadores,
   IconSecPresupuesto, IconSecRiesgos, IconSiguiente, IconTema, IconTemaClaro, IconTemaOscuro,
 } from '../lib/icons.js';
 import { leerEspacio } from '../lib/espacio.js';
@@ -24,7 +24,6 @@ const ICONO_MODULO = {
   riesgos: IconSecRiesgos,
   indicadores: IconSecIndicadores,
   equipo: IconEquipo,
-  'cierre-dia': IconSecCierreDia,
   cierre: IconSecCierre,
 };
 const TEMAS = [

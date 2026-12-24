@@ -251,8 +251,14 @@ test('lo que se vuelve a mover antes de salir el aviso de la reunión se dice un
   const [n, ...mas] = await leerBandejas(env.DATOS, ['r1']);
   assert.equal(mas.length, 0);
   assert.equal(n.detalle, 'Ahora termina el 20 de enero (antes, el 8 de enero)');
-  // Ya enviado, el siguiente cambio vuelve a avisar enseguida.
-  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con('2027-01-22', nota), cabeceras: { 'if-match': etag } });
+  // Ya enviado, el siguiente cambio llega enseguida. Sin leer, el aviso sigue
+  // siendo uno y dice la última fecha; leído, llega otro.
+  etag = (await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con('2027-01-22', nota), cabeceras: { 'if-match': etag } })).headers.get('etag');
+  const alDia = await leerBandejas(env.DATOS, ['r1']);
+  assert.equal(alDia.length, 1);
+  assert.equal(alDia[0].detalle, 'Ahora termina el 22 de enero (antes, el 8 de enero)');
+  await pedir(env, '/api/novedades/leido', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: {} });
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con('2027-01-25', nota), cabeceras: { 'if-match': etag } });
   assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 2);
 });
 

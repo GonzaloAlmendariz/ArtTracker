@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { construirRecordatorios, recordatoriosCierreDia } from './reminders.js';
+import { construirRecordatorios } from './reminders.js';
 
 const base = {
   proyectos: [{ id: 'p-1', codigo: 'PULSO-01' }],
@@ -52,33 +52,19 @@ test('no programa recordatorios de proyectos finalizados', () => {
   assert.deepEqual(avisos, []);
 });
 
-test('avisa el cierre del día en días hábiles a la hora elegida y calla si ya se revisó todo', async () => {
-  const { GRUPO_EQUIPO_CUANTITATIVO_ID } = await import('./domain.js');
+test('avisa el reporte del día en días hábiles a la hora elegida y calla si ya está escrito', () => {
   const data = {
-    responsables: [{ id: 'r-1', nombre: 'Ulises', estado: 'activo', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID }],
-    proyectos: [{ id: 'p-1', nombre: 'Alfa', estado: 'ejecucion', condicionOperativa: 'operativo' }],
-    macros: [{ id: 'm-1', proyectoId: 'p-1', nombre: 'Pasar fichas', inicio: '2026-09-28', fin: '2026-10-09', estado: 'en_curso', responsableIds: ['r-1'] }],
-    micros: [], bitacora: [], eventos: [], feriados: [{ fecha: '2026-10-08', nombre: 'Combate de Angamos' }],
-    ajustes: { modulos: { 'cierre-dia': true }, cierreDia: { hora: '18:00', aviso: true } },
-    cierresDia: [],
+    proyectos: [{ id: 'p-1', nombre: 'Alfa', estado: 'ejecucion' }], macros: [], micros: [], bitacora: [], eventos: [],
+    feriados: [{ fecha: '2026-10-08', nombre: 'Combate de Angamos' }], ajustes: { cierreDia: { hora: '18:00', aviso: true, recordar: true } },
   };
   const ahora = new Date('2026-09-29T15:00:00.000Z'); // martes 10:00 en Lima
-  const avisos = construirRecordatorios(data, { ahora }).filter((a) => a.id.startsWith('cierre-dia:'));
+  const dias = (d) => construirRecordatorios(d, { ahora }).filter((a) => a.id.startsWith('cierre-dia:')).map((a) => a.eventDate);
   // Mar 29, mié 30, jue 1, vie 2, lun 5: sin fin de semana; el 8 queda fuera de la semana.
-  assert.deepEqual(avisos.map((a) => a.eventDate), ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-05']);
-  assert.equal(avisos[0].when, '2026-09-29T23:00:00.000Z');
-  assert.match(avisos[0].body, /Faltan 1 de 1/);
-
-  const revisado = { ...data, cierresDia: [{ fecha: '2026-09-29', responsableId: 'r-1', clave: 'macro:m-1', estado: 'bien' }] };
-  const sinHoy = construirRecordatorios(revisado, { ahora }).filter((a) => a.id.startsWith('cierre-dia:'));
-  assert.equal(sinHoy[0].eventDate, '2026-09-30');
-
-  const apagado = { ...data, ajustes: { cierreDia: { hora: '18:00', aviso: false } } };
-  assert.equal(construirRecordatorios(apagado, { ahora }).length, 0);
-});
-
-test('sin el módulo «Cierre del día» encendido no avisa', () => {
-  const data = { proyectos: [], macros: [], micros: [], eventos: [], ajustes: { cierreDia: { hora: '18:00', aviso: true } } };
-  const ahoraMs = Date.parse('2026-12-10T12:00:00-05:00');
-  assert.deepEqual(recordatoriosCierreDia(data, { ahoraMs, limiteMs: ahoraMs + 7 * 86400000 }), []);
+  assert.deepEqual(dias(data), ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-05']);
+  assert.equal(construirRecordatorios(data, { ahora })[0].when, '2026-09-29T23:00:00.000Z');
+  assert.equal(dias({ ...data, bitacora: [{ id: 'n-1', tipo: 'reporte', fecha: '2026-09-29', proyectoId: 'p-1', texto: 'Todo en orden.' }] })[0], '2026-09-30');
+  const con = (cierreDia, modulos) => dias({ ...data, ajustes: { cierreDia: { hora: '18:00', ...cierreDia }, modulos } }).length;
+  assert.equal(con({ aviso: false, recordar: true }), 0);
+  assert.equal(con({ aviso: true }), 0, 'nadie recibe un aviso que no pidió');
+  assert.equal(con({ aviso: true }, { 'cierre-dia': true }), 5, 'quien usaba Cierre del día lo conserva');
 });

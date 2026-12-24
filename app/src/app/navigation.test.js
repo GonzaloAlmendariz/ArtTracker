@@ -12,7 +12,7 @@ import {
 } from './navigation.js';
 
 const EXPECTED_SECTION_IDS = {
-  panorama: ['hoy', 'vista-general', 'linea-tiempo', 'estado-semanal', 'coordinacion', 'cierre-dia', 'revisiones', 'esperas', 'estado-alertas', 'indicadores'],
+  panorama: ['hoy', 'vista-general', 'linea-tiempo', 'estado-semanal', 'coordinacion', 'revisiones', 'esperas', 'estado-alertas', 'indicadores'],
   proyectos: ['ficha', 'fase-estudio', 'roles', 'plan-trabajo', 'cronograma', 'insumos-entregables', 'presupuesto', 'control-riesgos', 'cierre'],
   equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'tu-espacio', 'trabajo', 'prueba', 'chat', 'novedades', 'proyeccion-carga'],
   calendario: ['calendario', 'ramas', 'cruces-agenda'],

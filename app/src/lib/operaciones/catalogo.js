@@ -10,6 +10,7 @@
 // público; lo destructivo existe aquí solo para la interfaz.
 import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
+import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
@@ -146,14 +147,15 @@ const definiciones = [
       fecha: DIA,
       autorId: ID,
       reunionId: { ...ID, description: 'Reunión de estatus en la que se escribió; solo con tipo "reunion".' },
+      titulo: { type: 'string', maxLength: 160, description: 'Título de la reunión, si trató un tema concreto; solo con "reunionId".' },
     }, ['proyectoId', 'texto']),
-    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId }, d, ctx) => {
+    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId, titulo }, d, ctx) => {
       proyecto(d, proyectoId);
       if (autorId) personasValidas(d, [autorId]);
       // Desde una sesión web, el autor es siempre la persona de la sesión: el
       // argumento no puede firmar a nombre de otra persona.
       const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
-      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId });
+      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId, titulo });
     },
     resumen: (a, d) => `Nota de ${a.tipo} en "${nombreDe(proyecto(d, a.proyectoId))}"`,
   },
@@ -239,11 +241,12 @@ const definiciones = [
     nombre: 'compromiso.cumplir',
     grupo: 'notas',
     titulo: 'Marcar cumplido un compromiso',
-    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Si ya estaba marcada, no cambia nada.',
-    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 } }, ['entradaId', 'indice']),
-    construir: ({ entradaId, indice }, d) => {
+    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Con `nombre` se comprueba que sea esa. Si ya estaba marcada, no cambia nada.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
+    construir: ({ entradaId, indice, nombre }, d) => {
       const entrada = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
       const casilla = casillasDe(entrada.texto)[indice] ?? falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+      if (nombre !== undefined && compromisosDeEntrada(entrada).find((c) => c.indice === indice)?.titulo !== nombre) falla('Ese compromiso ya no está en la nota', 'no_encontrado');
       return casilla.hecha ? (x) => x : mut.updEntrada(entradaId, { texto: alternarCompromiso(entrada.texto, indice) });
     },
     resumen: (a, d) => `Compromiso cumplido: "${casillasDe((d.bitacora ?? []).find((e) => e.id === a.entradaId)?.texto)[a.indice]?.texto ?? ''}"`,
@@ -1361,6 +1364,20 @@ const definiciones = [
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────
   {
+    nombre: 'insumo.eliminar',
+    grupo: 'esperas',
+    titulo: 'Dejar de esperar un insumo',
+    descripcion: 'Quita un insumo que todavía no llega. Solo desde la interfaz.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ proyectoId: ID, insumoId: ID }, ['proyectoId', 'insumoId']),
+    construir: (a, d) => {
+      if (insumo(d, a.proyectoId, a.insumoId).estado !== 'pendiente') falla('El insumo ya está recibido', 'conflicto');
+      return mut.delSub(a.proyectoId, 'insumos', a.insumoId);
+    },
+    resumen: (a, d) => `Dejar de esperar "${nombreDe(insumo(d, a.proyectoId, a.insumoId))}"`,
+  },
+  {
     nombre: 'actividad.eliminar',
     grupo: 'plan',
     titulo: 'Eliminar una actividad',
@@ -1692,7 +1709,7 @@ const definiciones = [
       proyectos: { type: 'array', maxItems: 60, items: ID, description: 'Proyectos en que trabajó hoy.' },
       tareas: {
         type: 'array', maxItems: 80, description: 'Estado de cada tarea de su hoja.',
-        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 } }, ['clave', 'avance']),
+        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 }, nuevaFecha: { ...DIA, description: 'Solo con reprogramada: el día al que pasa.' } }, ['clave', 'avance']),
       },
       extras: {
         type: 'array', maxItems: 40, description: 'Otro trabajo del día, por proyecto (o sin proyecto).',

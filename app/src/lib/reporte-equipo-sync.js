@@ -105,7 +105,7 @@ export function canalReporte() {
   return canalCache;
 }
 
-// ── Estado compartido (lo lee el Cierre del día) ─────────────────────────────
+// ── Estado compartido (lo lee el Reporte del día) ─────────────────────────────
 let estado = { disponible: false, configurado: false, url: '', ultimaLectura: null, error: '', leyendo: false };
 const oyentes = new Set();
 const fijar = (parcial) => {

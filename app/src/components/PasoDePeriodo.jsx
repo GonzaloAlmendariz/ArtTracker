@@ -8,6 +8,7 @@ const LARGAS = '.cal-agenda'; // una lista larga no se copia: solo se corre un p
 // lo que llega entra por el otro, como una tira continua, para que se note si
 // se avanzó o se retrocedió. Antes la cuadrícula cambiaba de golpe. No dibuja
 // nada: copia la vista justo antes de que React la cambie y mueve las dos.
+// `soloCorre`: lo que está al lado de otra cosa se corre un poco, sin pasarle por encima.
 export default class PasoDePeriodo extends Component {
   terminar = null;
 
@@ -27,7 +28,7 @@ export default class PasoDePeriodo extends Component {
     }
     const sentido = periodo > previas.periodo ? 1 : -1;
     const pieza = this.pieza();
-    if (!pieza || pieza.matches(LARGAS)) return { sentido };
+    if (!pieza || this.props.soloCorre || pieza.matches(LARGAS)) return { sentido };
     const copia = pieza.cloneNode(true);
     const desplazados = [pieza, ...pieza.querySelectorAll('*')]
       .map((el, i) => (el.scrollTop ? [i, el.scrollTop] : null)).filter(Boolean);
@@ -47,7 +48,7 @@ export default class PasoDePeriodo extends Component {
       pieza.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { ...opciones, duration: 280 });
       return;
     }
-    pieza.closest('.page-frame')?.querySelector(this.props.titulo)?.animate(
+    if (this.props.titulo) pieza.closest('.page-frame')?.querySelector(this.props.titulo)?.animate(
       [{ opacity: 0, transform: `translateX(${sentido * 12}px)` }, { opacity: 1, transform: 'none' }], opciones,
     );
     if (!copia) {
