@@ -19,17 +19,17 @@ import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
 import SubirArchivos from './SubirArchivos.jsx';
 import { useStoreOpcional } from '../lib/store.jsx';
-import { entregableCerrado, fechaDeEntrega, fmtLargo } from '../lib/domain.js';
+import { entregableCerrado, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
-import { pedidoALaVista } from '../lib/pedidos-de-plazo.js';
+import { enCorreccion, fechaQueVence, pedidoALaVista } from '../lib/pedidos-de-plazo.js';
 import { avisoDeEntrega, productoEsDe } from '../lib/que-te-toca.js';
 import { rondaAbierta } from '../lib/revision.js';
-import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios } from '../lib/envios-en-curso.js';
+import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios, tieneBorrador } from '../lib/envios-en-curso.js';
 import { envioRetirable } from '../lib/revision-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
 import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
-import { IconEstadoPorVencer as IconReloj, IconEstadoVencido, IconHecha, IconPendiente } from '../lib/icons.js';
+import { IconEstadoPorVencer as IconReloj, IconEditar, IconEstadoVencido, IconHecha, IconPendiente } from '../lib/icons.js';
 import './acciones-del-equipo.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -65,10 +65,11 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const store = useStoreOpcional();
   const personaId = usePersonaDelEquipo(data, { entregable });
   const accion = store?.accionDelEquipo ?? null;
-  const claveEnvio = `${proyecto.id}:${entregable.id}`;
+  const claveEnvio = `${personaId ?? ''}:${proyecto.id}:${entregable.id}`;
   const envio = useSyncExternalStore(suscribirEnvios, () => leerEnvio(claveEnvio));
   const { archivo, adjuntos, nota, marcados } = envio;
   const subiendo = envio.subiendo.length > 0;
+  const conBorrador = tieneBorrador(envio);
   const cambiar = (cambio) => cambiarEnvio(claveEnvio, cambio);
   const [abierto, setAbiertoAqui] = useState(envio.abierto && admiteEnvio(entregable) ? 'enviar' : null); // 'enviar' | 'plazo' | null
   const setAbierto = useCallback((cual) => { setAbiertoAqui(cual); cambiarEnvio(claveEnvio, { abierto: cual === 'enviar' }); }, [claveEnvio]);
@@ -142,7 +143,17 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     ? `Versión enviada con ${adjuntos.length === 1 ? '1 archivo' : `${adjuntos.length} archivos`}. Coordinación la verá en su bandeja.`
     : 'Versión enviada. Coordinación la verá en su bandeja.')
     .then((ok) => { if (ok) { borrarEnvio(claveEnvio); setPreguntaVacio(false); } });
-  const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
+  // Lo enviado vuelve al formulario tal como estaba, para corregir y enviar otra vez.
+  const retirar = async () => {
+    const enviada = lista(entregable.rondas).at(-1);
+    if (!await correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado')) return;
+    if (enviada && !tieneBorrador(leerEnvio(claveEnvio))) {
+      cambiar({
+        nota: enviada.cambios ?? '', adjuntos: lista(enviada.adjuntos), archivo: enviada.archivo ?? null, marcados: lista(enviada.pauta).filter((p) => p.ok).map((p) => p.texto),
+      });
+    }
+    setAbierto('enviar');
+  };
   const pedido = pedidoALaVista(data, personaId, 'entregable', entregable.id, hoy);
   const pedirPlazo = ({ fecha, motivo }) => correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, ...(motivo ? { motivo } : {}) } }],
     `Pedido enviado: coordinación decide si pasa al ${fmtLargo(fecha)}.`);
@@ -169,7 +180,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         </p>
       )}
 
-      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={fechaDeEntrega(entregable)} hoy={hoy} />}
+      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={fechaQueVence(entregable)} hoy={hoy} />}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -213,6 +224,9 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             <Button label={porCorregir ? 'Enviar versión corregida' : 'Enviar versión'} variant="primary" size="sm"
               isDisabled={ocupado !== null} onClick={() => { setAbierto('enviar'); setError(''); setHecho(''); }} />
           )}
+          {!cerrado && !enEspera && conBorrador && (
+            <span className="acciones-equipo-borrador"><IconEditar aria-hidden="true" />Borrador guardado</span>
+          )}
           {retirable && (
             <Button label="Retirar envío" variant="secondary" size="sm" isLoading={ocupado === 'retirar'}
               isDisabled={ocupado !== null} onClick={retirar} />
@@ -254,7 +268,13 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
           <div className="acciones-equipo-botones">
             <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo}
               onClick={() => (conArchivos || porCorregir ? enviar() : setPreguntaVacio(true))} />
-            <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
+            <Button label={conBorrador ? 'Cerrar' : 'Cancelar'} variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
+            {conBorrador && (
+              <>
+                <Button label="Descartar" variant="ghost" size="sm" isDisabled={ocupado !== null || subiendo} onClick={() => { borrarEnvio(claveEnvio); setAbierto(null); }} />
+                <span className="acciones-equipo-ayuda">Borrador guardado</span>
+              </>
+            )}
           </div>
           )}
         </div>
@@ -262,7 +282,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
 
       {abierto === 'plazo' && (
         <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado === 'plazo'}
-          pieza={{ tipo: 'entregable', id: entregable.id, fecha: fechaDeEntrega(entregable) }}
+          pieza={{ tipo: 'entregable', id: entregable.id, fecha: fechaQueVence(entregable) }} etiqueta={enCorreccion(entregable) ? 'Nueva fecha de la corrección' : 'Nueva fecha'}
           onEnviar={pedirPlazo} onCancelar={() => setAbierto(null)} />
       )}
 

@@ -139,6 +139,34 @@
 }
 .app-shell .app-main button.chat-al-final[data-nuevos],
 .chat-al-final[data-nuevos] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
+/* Lo dirigido a uno que quedó fuera de la vista. */
+.app-shell .app-main button.chat-para-ti,
+.chat-para-ti {
+  grid-row: 1;
+  grid-column: 1;
+  place-self: start center;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 2.5rem;
+  margin: var(--space-2) var(--space-4) 0;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: var(--shadow-popover);
+  color: var(--on-primary);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: 600;
+  cursor: pointer;
+  animation: chat-para-ti 240ms var(--ease-asienta) backwards;
+}
+.app-shell .app-main button.chat-para-ti[data-sale],
+.chat-para-ti[data-sale] { pointer-events: none; animation: chat-para-ti-sale 240ms var(--ease-asienta) forwards; }
+@keyframes chat-para-ti { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes chat-para-ti-sale { to { opacity: 0; transform: translateY(-120%); } }
 .chat-conv > .chat-mensajes { grid-row: 1; grid-column: 1; overflow-anchor: none; }
 .chat-conv > .chat-escribir { grid-row: 2; }
 .chat-dia span {
@@ -692,7 +720,7 @@
   .chat-plan { position: absolute; inset: 0 0 0 auto; z-index: 4; width: min(22rem, 100%); box-shadow: var(--shadow-popover); }
 }
 @media (max-width: 767px) { .chat-plan { width: 100%; border-left: 0; box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .chat-plan { transition: none; } .chat-plan section, .chat-al-final { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .chat-plan { transition: none; } .chat-plan section, .chat-al-final, .chat-para-ti { animation: none !important; } }
 
 /* Lo que se reconoció al escribir, listo para aceptar con Tab. */
 .app-shell .app-main button.chat-ofrecida,

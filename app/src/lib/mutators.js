@@ -1691,9 +1691,11 @@ export const updMacro = (id, patch, nota = {}) => (d) => {
   ));
   return conHistorial(d, { ...d, macros, proyectos }, 'macros', id, nota);
 };
-export const delMacro = (id) => (d) => {
-  const actual = d.macros.find((item) => item.id === id);
-  if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+// `conMicros`: sus micros se van con ella; sus entregables se conservan.
+export const delMacro = (id, { conMicros = false } = {}) => (datos) => {
+  const actual = datos.macros.find((item) => item.id === id);
+  if (!actual || !proyectoOperativo(datos, actual.proyectoId)) return datos;
+  const d = conMicros ? datos.micros.filter((mi) => mi.macroId === id).reduce((previo, mi) => delMicro(mi.id)(previo), datos) : datos;
   return {
     ...d,
     proyectos: d.proyectos.map((proyecto) => proyecto.id === actual.proyectoId
