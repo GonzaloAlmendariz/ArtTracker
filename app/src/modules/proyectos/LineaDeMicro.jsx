@@ -7,7 +7,7 @@ import { Avatar } from '../../components/ui.jsx';
 import { feriadosSet, fmtCorto, MAX_DIAS_MICRO } from '../../lib/domain.js';
 import { completarMicro, crearLectorDeMicro } from '../../lib/linea-de-micro.js';
 import { pasoSiguiente } from '../../lib/paso-siguiente.js';
-import { IconCerrar, IconSugerencia } from '../../lib/icons.js';
+import { IconCerrar, IconEstadoEspera, IconSugerencia } from '../../lib/icons.js';
 import './linea-de-micro.css';
 
 // Dos veces seguidas sin usar la propuesta: en ese proyecto deja de salir.
@@ -34,7 +34,10 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
   );
   const escrita = texto.trim() !== '';
   const base = escrita ? completarMicro({ macro, micros, responsableIds, leida: leer(texto), feriados }) : propuesta;
-  const micro = base && { ...base, ...corregido };
+  const leida = base && { ...base, ...corregido };
+  // El plazo del cliente sigue a la fecha; al quitarlo, vuelve al nombre.
+  const micro = leida?.espera && corregido.sinEspera ? { ...leida, nombre: leida.espera.textoEntero, espera: null }
+    : leida?.espera && corregido.fecha ? { ...leida, espera: { ...leida.espera, hasta: corregido.fecha } } : leida;
   const muyLarga = micro?.dias > MAX_DIAS_MICRO;
   const lista = Boolean(micro?.nombre) && !muyLarga;
   const personas = (data.responsables ?? []).filter((r) => r.estado !== 'retirado' || micro?.responsableIds.includes(r.id));
@@ -96,6 +99,11 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
           <SelectorFecha etiqueta="Fecha" valor={micro.fecha} plazoDe={micro.responsableIds}
             contexto={{ tipo: 'macro', nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin }}
             onCambio={(v) => v && setCorregido((c) => ({ ...c, fecha: v }))} />
+          {micro.espera && (
+            <button type="button" className="micro-linea-espera" title="Quitar la espera y devolver el plazo al nombre" onClick={() => setCorregido((c) => ({ ...c, sinEspera: true }))}>
+              <IconEstadoEspera aria-hidden="true" />Espera al cliente<IconCerrar aria-hidden="true" />
+            </button>
+          )}
           {micro.dias > 1 && <span className="tnum">{micro.dias} días</span>}
           <span className="micro-linea-acciones">
             {!escrita && <button type="button" className="btn-quiet" onClick={descartar}>Descartar</button>}

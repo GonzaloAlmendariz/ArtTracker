@@ -348,9 +348,11 @@ const definiciones = [
       fecha: DIA,
       dias: { type: 'integer', enum: [1, 2, 3, 4], default: 1 },
       responsableIds: IDS,
+      esperaDe: TEXTO(80, 'Si el paso es una respuesta de alguien de fuera (cliente, proveedor), de quién.'),
+      esperaHasta: DIA,
       origen: ORIGEN,
     }, ['macroId', 'nombre', 'fecha']),
-    construir: (a, d) => {
+    construir: (a, d, ctx) => {
       const macro = actividad(d, 'macro', a.macroId);
       const responsableIds = personasValidas(d, a.responsableIds ?? []);
       // El esfuerzo que la macro tenía por persona pasa a su primera micro.
@@ -358,6 +360,7 @@ const definiciones = [
       return mut.addMicro({
         proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias, responsableIds,
         ...(esfuerzos.length ? { esfuerzoPorResponsable: Object.fromEntries(esfuerzos) } : {}),
+        ...(a.esperaDe ? { espera: { de: a.esperaDe, que: a.nombre.trim(), desde: ctx.hoy, ...(a.esperaHasta ? { hasta: a.esperaHasta } : {}) } } : {}),
         ...origenValido(d, a.origen),
       });
     },
@@ -715,12 +718,13 @@ const definiciones = [
     descripcion: 'Crea un entregable. Si cuelga de una macro (sin micros) o de una micro, su fecha es el fin de esa actividad.',
     esquema: objeto({
       proyectoId: ID, nombre: TEXTO(200), fecha: DIA, macroId: ID, microId: ID, responsableIds: IDS,
+      clase: { type: 'string', enum: ['cliente', 'interno'], description: 'Si se envía al cliente o queda en el equipo.' },
     }, ['proyectoId', 'nombre']),
     construir: (a, d) => {
       proyecto(d, a.proyectoId);
       if (!a.macroId && !a.microId && !a.fecha) falla('Indica una fecha o la actividad de la que cuelga');
       return mut.addEntregable(a.proyectoId, {
-        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null,
+        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null, clase: a.clase ?? null,
         responsableIds: personasValidas(d, a.responsableIds ?? []),
       });
     },

@@ -45,7 +45,7 @@ export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0 })
     ...linea.entregas.filter((e) => e.estado === 'atrasada' && e.fecha < ventana.desde).map((e) => `${e.nombre}: vencida el ${fmtCorto(e.fecha)}`),
   ];
   return (
-    <span className="linea" style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-orden': orden }}>
+    <span className="linea" style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-guardado': colorPintado(color ?? 'var(--primary)'), '--linea-orden': orden }}>
       <span className="sr-only">{lineaEnTexto(linea)}</span>
       <span className="linea-pista" aria-hidden="true">
         {ventana.meses.filter((m) => m.empieza).map((m) => <i key={m.dia} className="linea-mes" style={{ left: `${lugarEn(ventana, m.dia)}%` }} />)}
@@ -80,7 +80,7 @@ export function LineaResumida({ linea, ventana, hoy, color }) {
   const conBarra = linea.inicio && linea.inicio < linea.fin;
   const sigue = linea.inicio < ventana.desde || undefined;
   return (
-    <span className="linea linea-resumida" data-con-entrega={entrega ? '' : undefined} style={{ '--linea-color': colorPintado(color ?? 'var(--primary)') }}>
+    <span className="linea linea-resumida" data-con-entrega={entrega ? '' : undefined} style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-guardado': colorPintado(color ?? 'var(--primary)') }}>
       <span className="linea-pista" aria-hidden="true">
         {ventana.meses.filter((m) => m.empieza).map((m) => <i key={m.dia} className="linea-mes" style={{ left: `${lugarEn(ventana, m.dia)}%` }} />)}
         <span className="linea-hoy" style={{ left: `${lugarEn(ventana, hoy)}%` }} />
