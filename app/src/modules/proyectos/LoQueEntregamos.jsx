@@ -166,7 +166,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
                 options={[{ value: '1', label: 'Semana' }, { value: '2', label: 'Dos semanas' }]}
                 onChange={(v) => setSerie({ ...serie, cadaSemanas: Number(v) })} />
             </span>
-            <Selector label="Tipo" value={serie.tipo ?? undefined} options={espacio.tiposEntregable.map((t) => ({ value: t.id, label: t.nombre }))}
+            <Selector label="Tipo" placeholder="Sin tipo" value={serie.tipo ?? undefined} options={espacio.tiposEntregable.map((t) => ({ value: t.id, label: t.nombre }))}
               onChange={(tipo) => setSerie({ ...serie, tipo })} />
             {fechasSerie.length > 0 && <p className="panel-hint">{`${plural(fechasSerie.length, 'entrega', 'entregas')}: ${fechasSerie.map(fmtCorto).join(', ')}.`}</p>}
           </>
@@ -234,7 +234,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
           <section className="lo-que-entregamos-paso" aria-label={`Crear la macro de "${creando.entregable.nombre}"`}>
             <TextInput label="Nombre de la macro" value={creando.nombre} onChange={(nombre) => setCreando({ ...creando, nombre })} />
             <span className="lo-que-entregamos-fila">
-              {etapas.length > 0 && <Selector label="Fase" value={creando.etapaId ?? undefined}
+              {etapas.length > 0 && <Selector label="Fase" placeholder="Elige una fase" value={creando.etapaId ?? undefined}
                 options={etapas.map((x) => ({ value: x.id, label: x.nombre }))}
                 onChange={(etapaId) => setCreando({ ...creando, etapaId })} />}
               <AppDateField label="Inicio" value={creando.inicio} max={creando.fin} onChange={(inicio) => setCreando({ ...creando, inicio: inicio ?? '' })} permiteVaciar={false} />

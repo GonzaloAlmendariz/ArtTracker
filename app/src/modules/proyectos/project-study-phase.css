@@ -67,7 +67,7 @@
 /* Permanencia vs. umbral: pista = mayor valor real, tick = umbral (21/30 d). */
 .study-phase-dwell {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);

@@ -58,6 +58,15 @@
   .lo-que-entregamos.en-cabecera .lo-que-entregamos-acciones > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .lo-que-entregamos-acciones { justify-content: flex-start; }
 }
+/* iPad con la pantalla dividida o la letra agrandada: ahí la cabecera sigue en
+   fila y la explicación quedaba encima del título. */
+@container proyecto (min-width: 441px) {
+  @media (max-width: 767px) {
+    .insumos-lane-header:has(> .lo-que-entregamos:not(.con-menu)) { flex-wrap: wrap; }
+    .lo-que-entregamos.en-cabecera:not(.con-menu) { flex: 1 1 100%; }
+    .lo-que-entregamos.en-cabecera:not(.con-menu) .lo-que-entregamos-acciones { display: flex; }
+  }
+}
 /* Sin entregables, la cabecera va en una columna angosta al lado del aviso
    vacío: lado a lado con «Anotar entregables», la explicación se partía en
    siete renglones. Ahí el botón baja bajo el texto. */
