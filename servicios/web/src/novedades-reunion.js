@@ -3,7 +3,7 @@
 // novedades/reuniones.json, { <reunionId>: { fecha, ultima, terminadaEn, autor, objetos } }.
 import { bucketDe } from './almacen-do.js';
 import {
-  novedadesDeReunion, previosDelCambio, reunionDelCambio, tocaEnviarReunion,
+  novedadesDeReunion, previosDelCambio, reunionDelCambio, tocaEnviarReunion, TIPOS_DE_REUNION,
 } from '../../../app/src/lib/novedades-reunion.js';
 import { actualizarJson, guardarNovedades } from './novedades.js';
 
@@ -29,6 +29,17 @@ export async function guardarParaDespues(bucket, antes, despues, { autor, ahora 
     };
   });
   return true;
+}
+
+// Lo que una reunión sin enviar ya tiene anotado, si se cambia fuera de ella,
+// sale en su aviso con el dato final: un segundo aviso lo repetiría. Quien llevó
+// la reunión no recibe el suyo, así que a esa persona se le avisa enseguida.
+export async function sinLoDeReunion(bucket, novedades) {
+  if (!novedades.some((n) => TIPOS_DE_REUNION.has(n.tipo))) return novedades;
+  const guardado = await bucket.get(CLAVE_REUNIONES);
+  const reuniones = guardado ? Object.values(JSON.parse(await guardado.text()) ?? {}) : [];
+  return novedades.filter((n) => !TIPOS_DE_REUNION.has(n.tipo) || !reuniones.some((r) => (
+    r.autor?.personaId !== n.para && Object.hasOwn(r.objetos ?? {}, `${n.objetivo?.tipo}:${n.objetivo?.id}`))));
 }
 
 export const marcarTerminada = (bucket, reunionId, ahora) => actualizarJson(bucket, CLAVE_REUNIONES, (todas) => (todas?.[reunionId]

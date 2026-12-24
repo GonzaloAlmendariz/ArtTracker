@@ -11,6 +11,7 @@ const CTX = { canal: 'interfaz' };
 const COLECCION = { macro: 'macros', micro: 'micros' };
 // Lo que se dijo y no cambia el plan.
 const SOLO_DICHO = new Set(['nombrada', 'riesgo', 'sin_riesgo', 'quizas', 'decision', 'sin_cambios']);
+const CAMPOS_DEL_PLAN = new Set(['inicio', 'fin', 'fecha', 'dias', 'responsableIds']);
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const plano = (t) => nor(String(t ?? '').replace(/[*_~`]/g, '')).replace(/\s+/g, ' ').trim();
 export const siguesDicha = (texto) => { const todo = plano(texto); return (frase) => { const f = plano(frase); return Boolean(f) && todo.includes(f.replace(/…$/, '')); }; };
@@ -33,7 +34,7 @@ export function datosAntesDeNota(data, nota) {
     for (const paso of [...lista(item.historial)].reverse()) {
       if (paso.origen?.entradaId !== nota.id) continue;
       for (const c of paso.cambios) {
-        if (!['inicio', 'fin', 'fecha', 'dias', 'responsableIds'].includes(c.campo)) continue;
+        if (!CAMPOS_DEL_PLAN.has(c.campo)) continue;
         if (!igual(x[c.campo], c.a)) { movidas.add(`${kind}:${item.id}`); continue; }
         x = { ...x, [c.campo]: c.de, ...(c.campo === 'responsableIds' ? { responsableId: c.de?.[0] ?? null } : {}) };
       }
