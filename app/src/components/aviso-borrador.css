@@ -1,5 +1,5 @@
 .aviso-borrador { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--success-bg); color: var(--success-fg); font-size: var(--text-caption); }
 .aviso-borrador svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
 .aviso-borrador > span { flex: 1 1 calc(var(--space-9) * 2); min-width: 0; padding-block: var(--space-1); }
-/* En el teléfono, los botones van debajo del texto. */
-@media (max-width: 767px) { .aviso-borrador > span { flex-basis: calc(100% - var(--space-7)); } }
+/* En el teléfono, el texto en una fila y los botones juntos en la siguiente. */
+@media (max-width: 767px) { .aviso-borrador > span { flex-basis: calc(100% - var(--space-9)); } .aviso-borrador { justify-content: flex-end; } }
