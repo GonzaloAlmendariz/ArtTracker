@@ -22,17 +22,21 @@ test('una persona por su nombre de pila, solo si es una', () => {
 
 test('fechas dichas: el día por su nombre lleva la fecha al lado', () => {
   assert.deepEqual(leer('para el viernes').opcion, { clase: 'fecha', valor: '2026-12-25', etiqueta: 'viernes 25 dic', completa: 'viernes 25 dic' });
-  assert.equal(leer('para el 30').opcion.valor, '2026-12-30');
-  assert.equal('para el 30'.slice(leer('para el 30').desde), '30', 'el artículo se queda');
-  assert.equal(leer('para el 30/12').opcion.valor, '2026-12-30');
+  assert.equal(leer('para el 30 ').opcion.valor, '2026-12-30');
+  assert.equal('para el 30 '.slice(leer('para el 30 ').desde), '30 ', 'el artículo se queda');
+  assert.equal(leer('para el 30/12 ').opcion.valor, '2026-12-30');
+  assert.equal(leer('para el 2'), null, 'puede ser 28: se espera');
+  assert.equal(leer('para el 30'), null);
+  assert.equal(leer('para el 30', { enPausa: true }).opcion.valor, '2026-12-30', 'tras una pausa ya está completa');
   assert.equal(leer('son 30'), null, 'un número suelto no es una fecha');
   assert.equal(leer('lo vimos ayer'), null, 'lo que ya pasó no se ofrece');
 });
 
-test('una entrega: en su canal basta una palabra larga; fuera, el nombre', () => {
+test('una entrega: dos palabras de su nombre, o el nombre entero', () => {
   assert.equal(leer('falta la base codificada').opcion.valor, 'p1/e2');
-  assert.equal(leer('falta la codificada', { proyectoId: 'p1' }).opcion.valor, 'p1/e2');
+  assert.equal(leer('falta la codificada', { proyectoId: 'p1' }), null, 'una sola palabra puede ser cualquier cosa');
   assert.equal(leer('falta la codificada'), null);
+  assert.equal(leer('informe de avance', { proyectoId: 'p1' }).opcion.valor, 'p1/e3');
   assert.equal(leer('el informe', { proyectoId: 'p1' }), null, 'hay dos informes');
   assert.equal(leer('el informe final', { proyectoId: 'p1' }).opcion.valor, 'p1/e1');
   assert.equal(leer('el informe final'), null, 'dos proyectos lo tienen');

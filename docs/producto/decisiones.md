@@ -288,6 +288,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | La carga de una persona cuenta lo vencido que sigue sin terminar, descuenta sus vacaciones y no suma lo que está en espera de alguien más | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 | Revisar y enviar es siempre de quien coordina, si en la misma actividad está el paso que se revisa. Al dejar alguien una función se pregunta a quién pasan sus pendientes | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 | Un proyecto necesita Coordina y Ejecuta; las demás funciones, solo si su plan tiene ese trabajo. Coordinar varios proyectos no es una alerta | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Un recordatorio del chat mira el plan: lo ya enviado no se recuerda y dice "Enviada", y la fecha que salió del plan se mueve con él. Una fecha escrita a mano se respeta y al lado se ve la del plan | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Al escribir en el chat, una entrega se ofrece con dos palabras de su nombre, y una fecha, cuando está completa | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

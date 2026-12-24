@@ -98,6 +98,41 @@ export function recordatorioValido(r) {
   return { para: [...new Set(items.map((i) => i.personaId))], items };
 }
 
+// Lo que el plan dice hoy de cada entrega: { 'proyecto/entrega': { fecha, enviada } }.
+export function entregasDelPlan(datos) {
+  const plan = {};
+  for (const p of lista(datos?.proyectos)) {
+    for (const e of lista(p?.entregables)) {
+      if (p?.id && e?.id) plan[`${p.id}/${e.id}`] = { fecha: ISO.test(e.fecha ?? '') ? e.fecha : null, enviada: entregableCerrado(e) };
+    }
+  }
+  return plan;
+}
+
+// El recordatorio al día con el plan. Lo ya enviado lleva `enviada` y no se
+// recuerda. Si la fecha salió del plan, sigue al plan; si se escribió en el
+// mensaje, se respeta y `enPlan` dice la otra.
+export function recordatorioAlDia({ recordatorio, texto = '' } = {}, plan = {}) {
+  if (!recordatorio) return null;
+  const escrita = partesDeMensaje(sinComando(texto)).some((p) => p.tipo === 'pieza' && p.clase === 'fecha');
+  return {
+    ...recordatorio,
+    items: lista(recordatorio.items).map((i) => {
+      const entrega = i.entregableId ? plan[`${i.proyectoId}/${i.entregableId}`] : null;
+      if (!entrega) return i;
+      if (entrega.enviada) return { ...i, enviada: true };
+      if (!entrega.fecha || entrega.fecha === i.fecha) return i;
+      return escrita && i.fecha ? { ...i, enPlan: entrega.fecha } : { ...i, fecha: entrega.fecha };
+    }),
+  };
+}
+
+// A esa persona ya no le queda nada: todo lo suyo se envió.
+export const todoEnviado = (recordatorio, personaId) => {
+  const suyos = itemsDe(recordatorio, personaId);
+  return suyos.length > 0 && suyos.every((i) => i.enviada);
+};
+
 // Lo que le toca a una persona dentro del recordatorio.
 export const itemsDe = (recordatorio, personaId) => lista(recordatorio?.items).filter((i) => i.personaId === personaId);
 
@@ -213,7 +248,7 @@ ${g.fecha ? `<td width="68" valign="top">${hojaDeFecha(g.fecha)}</td><td width="
 // El aviso del día de la fecha en el chat: las personas y lo suyo que vence
 // hoy, como piezas (se ven como cápsulas).
 export function textoDelDia(recordatorio, dia, nombres = new Map()) {
-  const deHoy = lista(recordatorio?.items).filter((i) => i.fecha === dia);
+  const deHoy = lista(recordatorio?.items).filter((i) => i.fecha === dia && !i.enviada);
   if (!deHoy.length) return null;
   const porPersona = new Map();
   for (const i of deHoy) {
