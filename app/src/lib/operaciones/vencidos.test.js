@@ -97,7 +97,13 @@ test('vencidos.resolver: con entregables pendientes pide cerrarEntregables y no 
   assert.equal(r.codigo, 'conflicto');
   assert.match(r.error ?? r.mensaje ?? JSON.stringify(r), /entregables sin entregar/);
 
-  const ok = aplicar(d, { ...pedido, args: { ...pedido.args, cerrarEntregables: true } }, ctx);
+  // Sin el visto bueno no se da por enviado (dueño, 23 dic); con él, sí.
+  const cerrar = { ...pedido, args: { ...pedido.args, cerrarEntregables: true } };
+  assert.match(JSON.stringify(aplicar(d, cerrar, ctx)), /Falta el visto bueno/);
+  for (const e of d.proyectos.find((x) => x.id === conEntregable.proyectoId).entregables) {
+    if (conEntregable.entregablesPendientes.some((x) => x.id === e.id)) e.estado = 'aprobado';
+  }
+  const ok = aplicar(d, cerrar, ctx);
   assert.equal(ok.ok, true, JSON.stringify(ok));
   const p = ok.datos.proyectos.find((x) => x.id === conEntregable.proyectoId);
   for (const e of conEntregable.entregablesPendientes) assert.equal(p.entregables.find((x) => x.id === e.id).estado, 'entregado');

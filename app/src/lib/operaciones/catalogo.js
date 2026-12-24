@@ -22,6 +22,8 @@ import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES
 import { operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
+import { alternarCompromiso, casillasDe } from '../bitacora-format.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
@@ -213,6 +215,20 @@ const definiciones = [
       return mut.updEntrada(entradaId, patch);
     },
     resumen: (a) => `Seguimiento del acuerdo ${a.entradaId}${a.estado ? ` → ${a.estado}` : ''}`,
+  },
+
+  {
+    nombre: 'compromiso.cumplir',
+    grupo: 'notas',
+    titulo: 'Marcar cumplido un compromiso',
+    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Si ya estaba marcada, no cambia nada.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 } }, ['entradaId', 'indice']),
+    construir: ({ entradaId, indice }, d) => {
+      const entrada = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const casilla = casillasDe(entrada.texto)[indice] ?? falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+      return casilla.hecha ? (x) => x : mut.updEntrada(entradaId, { texto: alternarCompromiso(entrada.texto, indice) });
+    },
+    resumen: (a, d) => `Compromiso cumplido: "${casillasDe((d.bitacora ?? []).find((e) => e.id === a.entradaId)?.texto)[a.indice]?.texto ?? ''}"`,
   },
 
   // Plan
@@ -693,11 +709,13 @@ const definiciones = [
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
-    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente.',
+    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente: si el producto lleva borrador o revisión, primero tiene que estar el borrador y el visto bueno (estado aprobado).',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
+      const falta = a.estado === 'entregado' ? faltaParaEnviar(d, a.proyectoId, e) : [];
+      if (falta.length) falla(`${textoFaltaParaEnviar(falta)} de "${e.nombre}"`, 'conflicto');
       // Si deja de estar entregado, la conformidad del cliente ya no vale.
       const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });

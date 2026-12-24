@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -7,6 +7,11 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
+import RecorridoEntrega, { AvancePasos } from '../../components/RecorridoEntrega.jsx';
+import IconoPaso from '../proyectos/IconoPaso.jsx';
+import { gruposDePersona, personasConPendientes, unaPorEntrega } from '../../lib/hoy-entregas.js';
+import { movimientoReducido } from '../../lib/reacomodo.js';
+import { reportePorEscribir } from '../../lib/recordatorio-reporte.js';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
 import { DURACION_RECIEN } from '../../lib/recien-agregados.js';
@@ -15,7 +20,7 @@ import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
-import { Avatar, QuietAction } from '../../components/ui.jsx';
+import { Avatar } from '../../components/ui.jsx';
 import { nombreCorto } from '../../lib/team-management.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
@@ -26,7 +31,7 @@ import { addDays, feriadosSet, fmtCorto, nombresDeFeriados, primerDiaHabil } fro
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
-  IconActividades, IconDesplegar, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
+  IconActividades, IconCalendario, IconDesplegar, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
 } from '../../lib/icons.js';
 import QueTeToca from '../equipo/QueTeToca.jsx';
 import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
@@ -63,16 +68,40 @@ function DiaDeLaFila({ item, hoy }) {
 }
 
 export default function Hoy({ data, hoy, navegar }) {
-  const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
+  // Una fila por entrega: el borrador, la revisión y el envío van juntos.
+  const todo = useMemo(() => {
+    const u = urgenciasDeHoy(data, hoy);
+    return { ...u, grupos: unaPorEntrega(data, u.grupos, hoy) };
+  }, [data, hoy]);
   // La tira de arriba: tocar un día deja solo lo de ese día; al vaciarse, o al
   // volver a tocarlo, vuelve la lista entera.
-  const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: nombresDeFeriados(data) }), [r, data, hoy]);
   const { state } = useLocation();
   const volviendo = [useNavigationType() === 'POP', Boolean(state?.retornando)].some(Boolean);
   const [antes] = useState(() => leerLista('hoy', { volviendo }));
+  // Las personas con algo pendiente: tocar una deja solo lo suyo.
+  const personas = useMemo(() => personasConPendientes(data, todo.grupos), [data, todo]);
+  const [personaElegida, setPersonaElegida] = useState(antes.persona ?? null);
+  const persona = personas.find((p) => p.id === personaElegida) ?? null;
+  const r = useMemo(() => ({ ...todo, grupos: gruposDePersona(todo.grupos, persona?.id) }), [todo, persona?.id]);
+  const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: nombresDeFeriados(data) }), [r, data, hoy]);
   const [diaElegido, setDiaElegido] = useState(antes.dia ?? null);
   const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
   const grupos = useMemo(() => gruposDeCelda(r.grupos, celda?.id), [r, celda?.id]);
+  // Filtrar no desliza las filas por toda la pantalla: se apagan y las que
+  // quedan aparecen en su sitio. Deslizar queda para cuando algo cambia.
+  const cuerpoRef = useRef(null);
+  const apareciendo = useRef(false);
+  const filtrar = (cambio) => {
+    const cuerpo = cuerpoRef.current;
+    if (!cuerpo?.animate || movimientoReducido()) { cambio(); return; }
+    const salida = cuerpo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' });
+    salida.onfinish = () => { apareciendo.current = true; cambio(); salida.cancel(); };
+  };
+  useLayoutEffect(() => {
+    if (!apareciendo.current) return;
+    apareciendo.current = false;
+    cuerpoRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+  });
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
   // Quién lo lleva, siempre en su columna y con su avatar; lo tuyo dice «Tú».
   const responsable = (ids = []) => data.responsables?.find((p) => p.id === ids[0]) ?? null;
@@ -86,7 +115,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const [error, setError] = useState('');
   const rapida = useCierreRapido({ data, hoy });
   // Lo que vuelve con «Deshacer» (o entra nuevo a la lista) llega con una marca.
-  const recientes = useRecienAgregados(Object.values(r.grupos ?? {}).flat().map((item) => item.clave), { desplazar: false });
+  const recientes = useRecienAgregados(Object.values(todo.grupos).flat().map((item) => item.clave), { desplazar: false });
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(antes.verConformidades === true);
   // La lista vuelve como estaba, con la fila que se abrió señalada un instante.
@@ -97,15 +126,17 @@ export default function Hoy({ data, hoy, navegar }) {
     return () => window.clearTimeout(t);
   }, [visitada]);
   const irA = (ruta, clave = null) => {
-    guardarLista('hoy', { dia: celda?.id ?? null, verTodo: [...verTodo], verConformidades, visitada: clave });
+    guardarLista('hoy', { dia: celda?.id ?? null, persona: persona?.id ?? null, verTodo: [...verTodo], verConformidades, visitada: clave });
     navegar?.(ruta);
   };
-  const marcaDe = (clave) => (visitada === clave ? { 'data-recien-agregado': '' } : marcaRecien(recientes, clave));
+  const marcaDe = (clave) => (rapida.regresa === clave ? { 'data-regresa': '' } : visitada === clave ? { 'data-recien-agregado': '' } : marcaRecien(recientes, clave));
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
   // anota el avance en el Resumen del proyecto.
   const desdeAyer = useMemo(() => queTeToca(data, { personaId: data.ajustes?.miResponsableId || null, hoy, coordinacion: true }), [data, hoy]);
+  const faltaReporte = Boolean(reportePorEscribir(data));
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
+  const hayEsperas = Object.values(grupos).some((items) => items.some((i) => i.espera));
   const conLote = grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
   const puedeLote = !soloLectura && conLote.length > 0;
@@ -122,7 +153,7 @@ export default function Hoy({ data, hoy, navegar }) {
   // Al cerrar, mover o abrir algo, el resto de la lista se desliza a su lugar.
   const listaRef = useRef(null);
   const claveLista = [
-    ...GRUPOS_URGENCIA.map((g) => `${g.id}:${grupos[g.id].map((i) => i.clave).join()}`),
+    ...GRUPOS_URGENCIA.map((g) => `${g.id}:${todo.grupos[g.id].map((i) => i.clave).join()}`),
     conformidades.map((i) => i.clave).join(), [...verTodo].join(), verConformidades,
     elegidos.length > 0, moviendo, rapida.enFila?.clave,
   ].join('|');
@@ -161,12 +192,41 @@ export default function Hoy({ data, hoy, navegar }) {
       <section ref={listaRef} className="panel hoy-principal" aria-label="Prioridades">
         <Reacomodo clave={claveLista} raiz={listaRef} piezas=".hoy-grupo-cabeza, .hoy-lote, .hoy-grupo > ul > li, .hoy-grupo-mas" />
         <header className="hoy-cabeza">
-          <TiraDeDias label="Pendientes por día" celdas={celdas} elegida={celda?.id ?? null} onElegir={setDiaElegido} colorDe={(id) => proyectoDe(id)?.color} />
-          <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
-            <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
+          <TiraDeDias label="Pendientes por día" celdas={celdas} elegida={celda?.id ?? null} onElegir={(dia) => filtrar(() => setDiaElegido(dia))} colorDe={(id) => proyectoDe(id)?.color} />
+          <button type="button" className={faltaReporte ? 'btn-cta' : 'btn-ghost'} onClick={() => irA('/gestion-area/reporte')}>
+            <IconSecReporte aria-hidden="true" /> <span><span className="hoy-solo-ancho">Escribir el reporte</span><span className="hoy-solo-tel">Reporte</span> del día</span>
           </button>
+          {personas.length > 1 && (
+            <div className="hoy-personas" role="group" aria-label="Pendientes por persona">
+              {personas.map((p) => (
+                <button key={p.id} type="button" className="hoy-persona" aria-pressed={persona?.id === p.id}
+                  onClick={() => filtrar(() => setPersonaElegida(persona?.id === p.id ? null : p.id))}>
+                  <Avatar resp={p} title={p.nombre} /> <span>{nombreDe(p)}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </header>
+        {/* La agenda, solo cuando hay algo (dueño, 23 dic): una línea por evento
+            sobre la lista. Vacía ocupaba una columna todo el día. */}
+        {r.agenda.length > 0 && (
+          <ul className="hoy-agenda-lineas" aria-label="Agenda de hoy">
+            {r.agenda.map((e) => (
+              <li key={e.id}>
+                <button type="button" onClick={() => irA('/calendario/calendario')}>
+                  <IconCalendario aria-hidden="true" />
+                  <span className="hoy-agenda-hora tnum">{e.hora ?? 'Todo el día'}</span>
+                  <span className="hoy-agenda-texto">
+                    <strong>{e.titulo}</strong>
+                    {proyectoDe(e.proyectoId) && <span className="hoy-agenda-proyecto">{proyectoDe(e.proyectoId).nombre}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <BandejaPropuestas data={data} navegar={irA} />
+        <div ref={cuerpoRef} className="hoy-cuerpo">
         {GRUPOS_URGENCIA.map((g) => {
           const items = grupos[g.id];
           if (!items.length) return null;
@@ -206,10 +266,10 @@ export default function Hoy({ data, hoy, navegar }) {
               )}
               <ul>
                 {items.slice(0, tope).map((item) => {
-                  const Icono = ICONO_TIPO[item.tipo] ?? IconActividades;
+                  const Icono = item.pasos ? IconEntregable : ICONO_TIPO[item.tipo] ?? IconActividades;
                   const quien = responsable(item.responsableIds);
                   const marcable = enLote && item.lote;
-                  const rapido = !soloLectura && Boolean(item.lote);
+                  const rapido = !soloLectura && Boolean(item.lote || item.espera);
                   return (
                     <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} data-lote={item.lote?.tipo} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaDe(item.clave)}>
                       {marcable && (
@@ -218,14 +278,21 @@ export default function Hoy({ data, hoy, navegar }) {
                           <span className="sr-only">Seleccionar {item.titulo}</span>
                         </label>
                       )}
-                      <button type="button" className="hoy-fila fila-tinte" onClick={() => irA(item.ruta, item.clave)}>
-                        {!marcable && <Icono className="hoy-fila-icono" aria-hidden="true" />}
+                      <button type="button" className={`hoy-fila fila-tinte${item.pasos ? ' hoy-fila--entrega' : ''}`} onClick={() => irA(item.ruta, item.clave)}>
+                        {!marcable && (item.paso ? <IconoPaso tipo={item.paso} className="hoy-fila-paso" /> : <Icono className="hoy-fila-icono" aria-hidden="true" />)}
                         <span className="hoy-fila-texto">
-                          <strong>{item.titulo}</strong>
+                          <strong>{marcable && item.paso && <IconoPaso tipo={item.paso} className="hoy-fila-paso" />}{item.titulo}</strong>
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
                             {item.detalle && <span>{item.detalle}</span>}
+                            {item.detiene && <span className="hoy-fila-detiene">Detiene "{item.detiene}"</span>}
                           </span>
+                          {(item.pasos || item.avance) && (
+                            <span className="hoy-fila-recorrido">
+                              {item.pasos && <RecorridoEntrega pasos={item.pasos} personas={data.responsables} />}
+                              <AvancePasos avance={item.avance} />
+                            </span>
+                          )}
                         </span>
                         <span className="hoy-fila-quien">{quien && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreDe(quien)}</span></>}</span>
                         <DiaDeLaFila item={item} hoy={hoy} />
@@ -247,7 +314,9 @@ export default function Hoy({ data, hoy, navegar }) {
             </section>
           );
         })}
-        {!celda && campoEnRiesgo.length > 0 && (
+        {/* El tablero completo de esperas sigue a un toque (dueño, 12 dic). */}
+        {hayEsperas && <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => irA('/panorama/esperas')}>Ver todas las esperas</button>}
+        {!celda && !persona && campoEnRiesgo.length > 0 && (
           <section className="hoy-grupo" data-grupo="campo" aria-label="Campo">
             <div className="hoy-grupo-cabeza">
               <h2 className="hoy-grupo-titulo">Campo <span className="tnum">{campoEnRiesgo.length}</span></h2>
@@ -274,7 +343,7 @@ export default function Hoy({ data, hoy, navegar }) {
             </ul>
           </section>
         )}
-        {!celda && conformidades.length > 0 && (
+        {!celda && !persona && conformidades.length > 0 && (
           <section className="hoy-grupo" data-grupo="conformidad" aria-label="Esperando conformidad">
             <div className="hoy-grupo-cabeza">
               <h2 className="hoy-grupo-titulo">Esperando conformidad <span className="tnum">{conformidades.length}</span></h2>
@@ -308,39 +377,18 @@ export default function Hoy({ data, hoy, navegar }) {
             )}
           </section>
         )}
+        </div>
         {/* Plegado (22 dic): lo que hay que atender va primero; lo que ya pasó
             también está en Novedades y alargaba la lista en el teléfono. */}
-        {!celda && desdeAyer.grupos.cambios.length > 0 && (
+        {!celda && !persona && desdeAyer.grupos.cambios.length > 0 && (
           <details className="hoy-cambios">
             <summary><IconDesplegar aria-hidden="true" />Cambió desde ayer <span className="tnum">{desdeAyer.grupos.cambios.length}</span></summary>
             <QueTeToca lectura={desdeAyer} grupos={SOLO_CAMBIOS} proyectoDe={proyectoDe} navegar={irA} titulo="Cambió desde ayer" sinCabeza />
           </details>
         )}
-        {r.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {todo.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
-      <aside className="panel hoy-agenda" data-con-agenda={r.agenda.length ? '' : undefined} aria-labelledby="hoy-agenda-titulo">
-        <h2 id="hoy-agenda-titulo" className="hoy-grupo-titulo">Agenda de hoy</h2>
-        {r.agenda.length === 0 ? (
-          <p className="hoy-vacio">Nada en el calendario hoy.</p>
-        ) : (
-          <ul>
-            {r.agenda.map((e) => (
-              <li key={e.id} className="hoy-agenda-fila">
-                <span className="hoy-agenda-hora tnum">{e.hora ?? 'Todo el día'}</span>
-                <span className="hoy-fila-texto">
-                  <strong>{e.titulo}</strong>
-                  {proyectoDe(e.proyectoId) && <small>{proyectoDe(e.proyectoId).nombre}</small>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <QuietAction onClick={() => irA('/calendario/calendario')}>Abrir el calendario</QuietAction>
-        {/* Esperas y Alertas viven en Hoy (dueño, 12 dic): sin pestaña propia; el
-            tablero completo de esperas sigue a un toque. */}
-        <QuietAction onClick={() => irA('/panorama/esperas')}>Ver todas las esperas</QuietAction>
-      </aside>
     </div>
   );
 }
