@@ -106,5 +106,6 @@ test('la subsanación y la revisión siguiente del plan se mueven con la correcc
   const r = moverCorreccion({ ...ids, fecha: '2026-10-07' })(con);
   const de = (id) => r.micros.find((mi) => mi.id === id);
   assert.equal(rangoMicro(de('corrige')).fin, '2026-10-07');
-  assert.equal(de('revisa').fecha, '2026-10-08');
+  // El 8 de octubre es feriado.
+  assert.equal(de('revisa').fecha, '2026-10-09');
 });
