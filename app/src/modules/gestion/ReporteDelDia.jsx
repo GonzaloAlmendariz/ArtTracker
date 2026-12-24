@@ -5,12 +5,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
 import { IconButton, PageHeader } from '../../components/ui.jsx';
-import { borradoresDe, borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
+import { borradoresDe, borrarBorrador, diaDelBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { addDays, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { IconAnterior, IconEditar, IconSiguiente } from '../../lib/icons.js';
 import { diaDeTrabajo } from '../../lib/momento-dia.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
-import { desdeBorradorAnterior, diaPorProyecto, notasDelReporte } from '../../lib/reporte-del-dia.js';
+import { desdeBorradorAnterior, diaPorProyecto, notasDelReporte, notasGenerales } from '../../lib/reporte-del-dia.js';
 import EscribirConPlan, { CLAVE_REPORTE } from '../bitacora/escribir/EscribirConPlan.jsx';
 
 const ANOTADOR = { tipo: 'reporte', titulo: 'Reporte del día', props: {} };
@@ -22,7 +22,7 @@ const CON_TEXTO = { campos: ['texto'] };
 // Lo que quedó a medio escribir con las versiones anteriores pasa a su día una vez.
 function pasarBorradoresAnteriores(data) {
   const pasar = (clave, texto, borrador) => {
-    const destino = `${CLAVE_REPORTE}${borrador.fecha ?? diaDeTrabajo(new Date()) ?? hoyISO()}`;
+    const destino = `${CLAVE_REPORTE}${diaDelBorrador(borrador) ?? diaDeTrabajo(new Date()) ?? hoyISO()}`;
     if (texto && !leerBorrador(destino, CON_TEXTO)) guardarBorrador(destino, { texto, anclas: borrador.anclas ?? [] }, CON_TEXTO);
     borrarBorrador(clave);
   };
@@ -49,7 +49,7 @@ export default function ReporteDelDia({ data, mutate, flotante = false, onCerrar
   const reporte = useMemo(() => {
     const guardadas = notasDelReporte(data, fecha);
     return {
-      fecha, guardadas, conNota: new Set(guardadas.map((n) => n.proyectoId)), filas: diaPorProyecto(data, { fecha }),
+      fecha, esHoy: fecha === hoy, generales: notasGenerales(data, fecha), guardadas, conNota: new Set(guardadas.map((n) => n.proyectoId)), filas: diaPorProyecto(data, { fecha }),
       titulo: fecha === hoy ? 'Hoy' : conDia(deIso(fecha)), alGuardar: onCerrar, alDevolver,
     };
   }, [data, fecha, hoy, onCerrar, alDevolver]);

@@ -268,8 +268,20 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     primera.click();
   };
 
+  // Con cada letra la marca vuelve al primer resultado: la paleta de Astryx la
+  // dejaba donde estaba, o en lo que quedara bajo el puntero, y Enter abría otro.
+  // Se repite a los 60 ms, cuando la lista ya cambió.
+  const relojMarca = useRef(0);
+  const alEscribir = (event) => {
+    const campo = event.target;
+    const marcar = () => { if (campo.isConnected && campo.value) campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); };
+    window.clearTimeout(relojMarca.current);
+    requestAnimationFrame(marcar);
+    relojMarca.current = window.setTimeout(marcar, 60);
+  };
+
   return (
-    <div className="paleta-teclado" onKeyDownCapture={alTeclearCaptura}>
+    <div className="paleta-teclado" onKeyDownCapture={alTeclearCaptura} onInput={alEscribir}>
     <CommandPalette
       isOpen={abierta}
       onOpenChange={onOpenChange}

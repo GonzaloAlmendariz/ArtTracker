@@ -2,7 +2,12 @@
 // todo mi progreso»). Se guardan en el equipo mientras se redacta y se
 // recuperan al volver a abrir el formulario; se borran al registrar o al
 // descartarlos. `almacen` se inyecta para poder probarlo sin navegador.
+import { diaEnZona } from './operaciones/reloj.js';
+
 const almacenPorDefecto = () => (typeof window !== 'undefined' ? window.localStorage : null);
+
+// La nota de Escribir; una guardada que se corrige lleva además su id.
+export const CLAVE_NOTA = 'arttracker:borrador-nota';
 
 // Hay algo que vale la pena guardar: algún texto escrito en los campos dados.
 export function tieneTexto(valor) {
@@ -41,6 +46,12 @@ export function borradoresDe(prefijo, { campos = null, almacen = almacenPorDefec
       .filter((clave) => clave?.startsWith(prefijo) && leerBorrador(clave, { campos, almacen }))
       .map((clave) => clave.slice(prefijo.length)).sort();
   } catch { return []; }
+}
+
+// El día en que se escribió, en hora de Lima. Hasta las 6:00 a. m. es el anterior.
+export function diaDelBorrador(borrador) {
+  if (borrador?.fecha) return borrador.fecha;
+  return borrador?.guardado ? diaEnZona(new Date(Date.parse(borrador.guardado) - 6 * 3600000)) : null;
 }
 
 export const horaDelBorrador = (borrador) => (borrador?.guardado

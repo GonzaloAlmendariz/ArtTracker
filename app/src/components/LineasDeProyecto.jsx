@@ -63,11 +63,12 @@ export function LineaDeCambio({ c, porId }) {
 }
 
 // Una entrega o una actividad: su día, qué es y quién la tiene.
-export function LineaConFecha({ e, porId, children = null }) {
+// `conHoy`: falso al mirar otro día, donde "Hoy" se confundiría con ese día.
+export function LineaConFecha({ e, porId, conHoy = true, children = null }) {
   return (
     <li className="lin lin--fecha">
       <span className="lin-cuando tnum">
-        {e.fecha === hoyISO() ? 'Hoy' : dia(e.fecha)}
+        {conHoy && e.fecha === hoyISO() ? 'Hoy' : dia(e.fecha)}
         {Boolean(e.corrida) && <em data-cambio={e.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(e.corrida)}</em>}
       </span>
       <span className="lin-que">
