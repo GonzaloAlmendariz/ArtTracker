@@ -1,11 +1,10 @@
 import {
   esFinDeSemana, fmtCorto, fmtDiaSemana, fmtLargo, lunesDe, parseISO,
 } from '../../lib/domain.js';
-import { textoDePeriodo } from '../../lib/periodos.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function GanttDateHeader({
-  meses, semanas, periodos = [], dias, hoy, feriados = null, alcance, proyecto, col, diaW = 0, diaElegido = null, onElegirDia = null,
+  meses, semanas, dias, hoy, feriados = null, alcance, proyecto, col, diaW = 0, diaElegido = null, onElegirDia = null,
 }) {
   // Un mes o una semana con pocos días al borde del rango no tiene ancho para
   // su nombre: se abrevia («Nov») o se omite, en vez de quedar cortado («NO»,
@@ -31,11 +30,6 @@ export default function GanttDateHeader({
             <div key={mes.key} className="gantt-mes" style={{ '--span': mes.span }} title={mes.label}>
               {nombreMes(mes) && <span>{nombreMes(mes)}</span>}
             </div>
-          ))}
-          {/* El nombre de un periodo, sobre sus días; hasta donde empieza el siguiente. */}
-          {periodos.map((p, i) => (
-            <span key={p.id} className="gantt-periodo-nombre" title={`${p.nombre}, ${textoDePeriodo(p, fmtCorto)}`}
-              style={{ '--col': p.col, '--span': p.span ?? 1, '--hasta': (periodos[i + 1]?.col ?? dias.length) - p.col }}><span>{p.nombre}</span></span>
           ))}
           <div className="gantt-head-tail is-month" aria-hidden="true"><span>Fin del rango</span></div>
         </div>

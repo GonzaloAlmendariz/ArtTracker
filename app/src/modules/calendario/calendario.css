@@ -1171,7 +1171,6 @@
 .cal-tira-puntos i { width: 5px; height: 5px; border-radius: var(--radius-pill); background: var(--text-faint); }
 .cal-tira-dia.is-today strong { color: var(--primary); }
 .cal-tira-dia.is-outside strong { opacity: .5; }
-.cal-tira-dia.has-periodo { background: var(--periodo-tinte); }
 .cal-tira-dia.is-holiday { background: var(--cal-trama); }
 .cal-tira-dia.is-chosen { border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--border)); background: var(--primary-soft); }
 .cal-tira-dia.is-chosen .cal-tira-puntos i { background: var(--primary); }
@@ -1229,52 +1228,23 @@
 .cal-ver-cruces:hover { background: color-mix(in srgb, var(--warn-fg) 16%, var(--warn-bg)); }
 .cal-ver-cruces:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-/* Periodos marcados (18 dic): tinte tenue en los días que cubren; el nombre
-   arriba a la izquierda donde empieza y al inicio de cada semana. Una fecha
-   marcada de un día lleva el mismo tinte algo más firme. */
-.cal-day.has-periodo { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), var(--surface-paper); }
-.cal-day.has-periodo.is-outside { background: linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), color-mix(in srgb, var(--surface-2) 76%, var(--surface-paper)); }
-.cal-day.has-periodo:hover { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
-.cal-day.has-periodo:has(.es-fecha) { background: linear-gradient(var(--periodo-tinte-fuerte), var(--periodo-tinte-fuerte)), var(--surface-paper); }
-.cal-day.is-holiday.has-periodo { background: var(--cal-trama), linear-gradient(var(--periodo-tinte), var(--periodo-tinte)), var(--surface-paper); }
-.cal-day-periodo {
-  position: absolute; z-index: 1; top: var(--space-1); left: var(--space-2);
-  /* Deja sitio solo al número del día. */
-  max-width: calc(100% - 2.25rem);
-  height: var(--h-chip); line-height: var(--h-chip);
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
-}
-.cal-week-allday-cell.has-periodo, .cal-week-hour-col.has-periodo { background-color: var(--periodo-tinte); }
 .cal-week-allday-cell.is-holiday { background-image: var(--cal-trama); }
 .cal-week-hour-col.is-holiday { background-image: var(--cal-trama), repeating-linear-gradient(to bottom, color-mix(in srgb, var(--border) 62%, transparent) 0 1px, transparent 1px var(--cal-hour-h)); }
-/* Periodos y feriados de la semana: una banda sobre los días que cubren. */
+/* El feriado de la semana: su nombre sobre el día. */
 .cal-week-marca {
   grid-row: auto; min-width: 0; margin: 0 2px 2px; padding: 0 var(--space-2);
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  border-radius: var(--radius-compact); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg);
+  border-radius: var(--radius-compact); background: var(--surface-deep); color: var(--text-soft);
   font-size: var(--text-micro); font-weight: 600; line-height: var(--h-badge);
 }
-.cal-week-marca.es-feriado { background: var(--surface-deep); color: var(--text-soft); }
 
-/* Al pie del panel: los periodos del día elegido y el disparador. */
-.cal-periodo-control { display: grid; gap: var(--space-1); }
-.cal-periodo-control .cal-feriado-trigger { justify-self: center; }
-.cal-periodo-tag {
-  display: flex; align-items: center; gap: var(--space-1);
-  min-height: var(--h-nav-item); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border: 1px solid var(--periodo-borde); border-radius: var(--radius-medium);
-  background: var(--periodo-tinte);
-}
-.cal-periodo-tag-copy { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
-.cal-periodo-tag-copy > span { min-width: 0; display: grid; }
-.cal-periodo-tag-copy strong { color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; overflow-wrap: anywhere; }
-.cal-periodo-tag-copy small { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-periodo-control, .cal-periodo-form { grid-template-columns: minmax(0, 1fr); }
-.cal-periodo-form { display: grid; gap: var(--space-2); }
-.cal-periodo-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); }
-.cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.cal-agenda-periodo { display: inline-flex; align-self: flex-start; margin-top: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
+/* Al pie del panel: el feriado del día elegido y el disparador. */
+.cal-marca-control { display: grid; gap: var(--space-1); }
+.cal-marca-control .cal-feriado-trigger { justify-self: center; }
+.cal-marca-control, .cal-marca-form { grid-template-columns: minmax(0, 1fr); }
+.cal-marca-form { display: grid; gap: var(--space-2); }
+.cal-marca-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); }
+.cal-marca-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
 
 /* De qué macro es una micro y quién la hace (dueño, 18 dic: «Entrega final
    ¿de qué?»). La macro va delante, más suave; la persona al final. */
@@ -1328,16 +1298,15 @@
 .cal-nota-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
 .cal-nota-agregar:hover, .cal-nota-agregar:focus-visible { color: var(--primary); }
 
-/* Celdas angostas (iPad): el nombre del periodo en letra algo menor para que
-   «Baja carga» quepa entero junto al número. */
+/* Celdas angostas (iPad): el nombre del feriado en letra algo menor para que
+   quepa entero junto al número. */
 @container cal-mes (max-width: 900px) {
-  .cal-day-periodo { left: var(--space-1); max-width: calc(100% - 1.9rem); font-size: 10px; letter-spacing: -.01em; }
   .cal-day-holiday { left: 0; max-width: calc(100% - 1.7rem); font-size: 10px; letter-spacing: -.02em; }
 }
 
 /* Sábado y domingo con un tono apenas distinto (20 dic), como en el
    cronograma: la semana de trabajo se lee de un vistazo. */
-.cal-month-week > .cal-day:nth-child(n+6):not(.is-holiday, .is-outside, .has-periodo, :hover) {
+.cal-month-week > .cal-day:nth-child(n+6):not(.is-holiday, .is-outside, :hover) {
   background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-paper));
 }
 
@@ -1515,8 +1484,7 @@ div.cal-propuesta { cursor: default; }
 /* Una fecha de la serie que cae en feriado: pasarla o saltarla. */
 .cal-cae-feriado { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--warn-fg); }
 .cal-cae-feriado > span:last-child { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-/* Marcar un feriado o periodo. */
-.cal-marca-tipo { display: flex; gap: var(--space-1); }
+/* Marcar un feriado. */
 .cal-marca-alli { display: grid; gap: var(--space-1); }
 .cal-marca-alli ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .cal-marca-alli li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-caption); }

@@ -2,7 +2,6 @@
 // una rama con sus micros. Los días sin actividades van en una franja.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
-import { periodosEnRango } from '../../lib/periodos.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import { IconEntregable } from '../../lib/icons.js';
 import { Avatar } from '../../components/ui.jsx';
@@ -75,7 +74,7 @@ function Rama({ pieza, hoy, personas, conMicros, elegidoId, onElegir }) {
   );
 }
 
-export default function ArbolDelPlan({ arbol, data, hoy, personas, conMicros, elegidoId, onElegir, onCerrar }) {
+export default function ArbolDelPlan({ arbol, hoy, personas, conMicros, elegidoId, onElegir, onCerrar }) {
   const lienzoRef = useRef(null);
   // Las entregas por hacer, de la más próxima a la última.
   const entregas = () => [...(lienzoRef.current?.querySelectorAll('[data-entrega]') ?? [])]
@@ -134,7 +133,7 @@ export default function ArbolDelPlan({ arbol, data, hoy, personas, conMicros, el
             {g.fases.map((f) => <p key={f.id} className="arbol-nudo">{f.nombre}</p>).reverse()}
             {(g.vacio || g.hoyAntes) && (
               <p className={g.vacio ? 'arbol-franja' : 'arbol-nudo es-hoy'}>
-                {g.vacio && <span className="arbol-franja-texto">{g.vacio.dias} días sin actividades{periodosEnRango(data, g.vacio.desde, g.vacio.hasta).map((p) => `, ${p.nombre}`).join('')}</span>}
+                {g.vacio && <span className="arbol-franja-texto">{g.vacio.dias} días sin actividades</span>}
                 {g.hoyAntes && <span className="arbol-hoy">Hoy</span>}
               </p>
             )}
