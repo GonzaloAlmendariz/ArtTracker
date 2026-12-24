@@ -53,7 +53,7 @@ button.fun-persona { cursor: pointer; }
 .fun-opcion:active { transform: scale(var(--press-control)); }
 @media (hover: hover) { .fun-opcion:hover { background: color-mix(in srgb, var(--fun-color) 8%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fun-color) 45%, var(--surface)); } }
 :is(.fun-puesta, .fun-opcion) > .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
-:is(.fun-puesta, .fun-opcion) > span:not(.avatar) { flex: 1; min-width: 0; overflow-wrap: break-word; }
+:is(.fun-puesta, .fun-opcion) > span:not(.avatar) { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 :is(.fun-puesta, .fun-opcion) > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--fun-color); }
 .fun-puesta > svg { width: var(--h-control); }
 .fun-elegir { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }

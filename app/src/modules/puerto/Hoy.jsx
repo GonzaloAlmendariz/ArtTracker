@@ -82,6 +82,13 @@ export default function Hoy({ data, hoy, navegar }) {
   const personas = useMemo(() => personasConPendientes(data, todo.grupos), [data, todo]);
   const [personaElegida, setPersonaElegida] = useState(antes.persona ?? null);
   const persona = personas.find((p) => p.id === personaElegida) ?? null;
+  // La elegida crece con su nombre: en el teléfono la fila se corre para que se lea entero.
+  const personasRef = useRef(null);
+  useLayoutEffect(() => {
+    const fila = personasRef.current;
+    const boton = fila?.querySelector('[aria-pressed="true"]');
+    if (boton) fila.scrollLeft += Math.max(0, boton.getBoundingClientRect().right - fila.getBoundingClientRect().right);
+  }, [persona?.id]);
   const r = useMemo(() => ({ ...todo, grupos: gruposDePersona(todo.grupos, persona?.id) }), [todo, persona?.id]);
   const celdas = useMemo(() => tiraDeDias(r.grupos, { hoy, feriados: nombresDeFeriados(data) }), [r, data, hoy]);
   const [diaElegido, setDiaElegido] = useState(antes.dia ?? null);
@@ -197,7 +204,7 @@ export default function Hoy({ data, hoy, navegar }) {
             <IconSecReporte aria-hidden="true" /> <span><span className="hoy-solo-ancho">Escribir el reporte</span><span className="hoy-solo-tel">Reporte</span> del día</span>
           </button>
           {personas.length > 1 && (
-            <div className="hoy-personas" role="group" aria-label="Pendientes por persona">
+            <div className="hoy-personas" ref={personasRef} role="group" aria-label="Pendientes por persona">
               {personas.map((p) => (
                 <button key={p.id} type="button" className="hoy-persona" aria-pressed={persona?.id === p.id}
                   onClick={() => filtrar(() => setPersonaElegida(persona?.id === p.id ? null : p.id))}>
