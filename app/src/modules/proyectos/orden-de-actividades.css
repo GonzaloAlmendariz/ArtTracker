@@ -1,0 +1,15 @@
+.orden-actividades { display: grid; gap: var(--space-2); justify-items: start; }
+.orden-actividades ol { width: 100%; margin: 0; padding: 0; list-style: none; }
+.orden-actividades li { display: grid; grid-template-columns: var(--h-control) minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-1); min-height: var(--h-control); border-radius: var(--radius-small); }
+.orden-actividades li + li { border-top: 1px solid var(--border); }
+.orden-actividades li > span { padding-block: var(--space-1); font-size: var(--text-note); line-height: 1.35; overflow-wrap: anywhere; }
+.orden-actividades li > small { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+.orden-actividades li[data-arrastrando] { background: var(--primary-soft); }
+.orden-actividades-agarre { display: grid; place-items: center; width: var(--h-control); align-self: stretch; min-height: var(--h-control); color: var(--text-faint); cursor: grab; touch-action: none; }
+.orden-actividades-agarre svg { width: var(--icon-standard); height: var(--icon-standard); }
+.orden-actividades-agarre:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: var(--radius-small); }
+.orden-actividades li[data-arrastrando] .orden-actividades-agarre { cursor: grabbing; color: var(--primary); }
+@media (pointer: coarse) {
+  .orden-actividades li { grid-template-columns: var(--toque-minimo) minmax(0, 1fr) auto; }
+  .orden-actividades-agarre { width: var(--toque-minimo); min-height: var(--toque-minimo); }
+}

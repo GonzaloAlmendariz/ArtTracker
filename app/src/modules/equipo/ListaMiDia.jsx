@@ -11,6 +11,7 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 import { nombresDeFeriados } from '../../lib/domain.js';
 import { IconActividades, IconEntregable, IconListaTareas, IconSubirArchivo } from '../../lib/icons.js';
 import { GRUPOS_MI_DIA, rutaActividad } from '../../lib/que-te-toca.js';
+import { useRecorridoTeclado } from '../../lib/use-recorrido-teclado.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
@@ -63,6 +64,7 @@ export default function ListaMiDia({ data, dia, hoy, navegar, entregar = false, 
   const celda = celdas.find((c) => c.id === diaElegido && c.valor > 0) ?? null;
   const grupos = useMemo(() => gruposDeCelda(dia.grupos, celda?.id, diaDeOrden), [dia, celda?.id]);
   const claveLista = GRUPOS_MI_DIA.map((g) => `${g.id}:${Boolean(abiertos[g.id])}:${(grupos[g.id] ?? []).map((i) => i.clave).join()}`).join('|');
+  useRecorridoTeclado(listaRef, { filas: '.hoy-grupo > ul > li', principales: ['.hoy-fila'] });
   return (
     <section ref={listaRef} className="panel hoy-principal mi-dia-lista" aria-label={titulo}>
       {cabeza}

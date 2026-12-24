@@ -122,6 +122,7 @@ export {
   UserCog as IconSecFunciones,
   ListChecks as IconSecPlan,
   CalendarRange as IconSecCronograma,
+  LayoutTemplate as IconPlantilla,
   PackageCheck as IconSecEntregables,
   Wallet as IconSecPresupuesto,
   ShieldAlert as IconSecRiesgos,

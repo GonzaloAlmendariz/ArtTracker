@@ -542,20 +542,6 @@ export function pxDiaParaMicros(data, proyectoId, { max = 64, caracteres = 21 } 
   return Math.min(max, Math.ceil(px));
 }
 
-// Píxeles por día para que el plan entero llene un alto dado.
-export function pxDiaParaAlto(data, proyectoId, alto, opciones = {}, { min = 5, max = 60 } = {}) {
-  if (!alto) return min;
-  let px = 10;
-  // Tres pasadas: el aire de arriba y abajo (y los días de margen) cambian algo con la escala.
-  for (let vuelta = 0; vuelta < 3; vuelta += 1) {
-    const prueba = arbolDelProyecto(data, proyectoId, { ...opciones, pxDia: px });
-    if (!prueba || prueba.vacio) return min;
-    const fijo = prueba.alto - prueba.dias.length * px;
-    px = Math.min(max, Math.max(min, (alto - fijo) / prueba.dias.length));
-  }
-  return Math.floor(px * 2) / 2;
-}
-
 // Proyectos que tienen algo que dibujar, el de trabajo más próximo primero.
 export function proyectosConArbol(data, hoy = hoyISO()) {
   const conMacros = new Set(lista(data?.macros).map((m) => m.proyectoId));

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -167,10 +167,14 @@ export default function ActivityCompletionControl({
       {boton}
     </Popover>
   ) : boton);
+  // El visto se dibuja solo si se cerró a la vista, no al abrir la lista.
+  const naceHecha = useRef(esRealizada);
+  if (!esRealizada) naceHecha.current = false;
   const trigger = conPregunta(
     <button
       type="button"
       className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''} ${compacto ? 'is-compacto' : ''}`}
+      data-recien-hecha={(esRealizada && !naceHecha.current) || undefined}
       aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'}
       aria-label={[`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}`, detalleEstado].filter(Boolean).join('. ')}
       title={compacto ? [tituloEstado, detalleEstado].filter(Boolean).join('. ') : undefined}

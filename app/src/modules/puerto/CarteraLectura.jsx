@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
@@ -11,6 +11,7 @@ import { lineaDeProyecto, ventanaDeLineas } from '../../lib/linea-proyecto.js';
 import { ETAPA_ESTUDIO_LABEL, diffDays, feriadosSet, fmtCorto } from '../../lib/domain.js';
 import { gruposDeCartera, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
+import { dejarLinea, proyectoEnViaje, traerLinea } from '../../lib/viaje-de-linea.js';
 import { entregasJuntas } from '../../lib/entregas-juntas.js';
 import CoordinacionCartera from './CoordinacionCartera.jsx';
 import DetalleProyecto from './DetalleProyecto.jsx';
@@ -88,6 +89,12 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
   const grupos = gruposDeCartera(resumen.proyectos.filter((p) => entra(p.proyectoId)), agrupar);
   // En una sola columna la lista queda arriba: se trae a la vista ya filtrada.
   const tablaRef = useRef(null);
+  // Al volver del Resumen, la línea regresa a su fila.
+  useLayoutEffect(() => {
+    const id = proyectoEnViaje();
+    const fila = id && [...(tablaRef.current?.querySelectorAll('[data-pieza]') ?? [])].find((el) => el.dataset.pieza === id);
+    if (fila) traerLinea(id, fila.querySelector('.linea'));
+  }, []);
   const filtrarPor = (clave) => {
     const nueva = clave === claveFiltro ? null : clave;
     setClaveFiltro(nueva);
@@ -113,8 +120,8 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
         )}
       </header>
       <section ref={tablaRef} className={`panel cartera-tabla${ventana ? '' : ' cartera-tabla--sin-linea'}`} aria-label="Proyectos a tu cargo">
-        <Reacomodo clave={`${agrupar}|${claveFiltro}|${grupos.map((g) => g.proyectos.map((p) => p.proyectoId).join()).join('|')}`}
-          raiz=".cartera-tabla" piezas=".cartera-grupo, .cartera-item, .cartera-frentes" />
+        <Reacomodo pliegue={abierto} clave={`${agrupar}|${claveFiltro}|${grupos.map((g) => g.proyectos.map((p) => p.proyectoId).join()).join('|')}`}
+          raiz=".cartera-tabla" piezas=".cartera-grupo, .cartera-item, .cartera-frentes, .resumen-detalle" />
         {filtro && (
           <div className="cartera-filtro" role="status">
             {filtro.persona && <Avatar resp={filtro.persona} />}
@@ -144,7 +151,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
             return (
               <li key={p.proyectoId} className="cartera-item" data-pieza={p.proyectoId} data-abierto={estaAbierto || undefined}>
                 <div className="cartera-renglon">
-                  <button type="button" className="cartera-fila" onClick={() => abrirProyecto(p.proyectoId)}>
+                  <button type="button" className="cartera-fila" onClick={(e) => { dejarLinea(p.proyectoId, e.currentTarget.querySelector('.linea')); abrirProyecto(p.proyectoId); }}>
                     <span className="cartera-proyecto">
                       <span className="cartera-nombre">
                         <ProyectoIdentidad proyecto={proyectoDe(p.proyectoId)} mostrarCodigo={false} />
