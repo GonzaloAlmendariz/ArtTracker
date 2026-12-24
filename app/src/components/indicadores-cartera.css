@@ -176,5 +176,6 @@
   .indicadores-familias { grid-template-columns: minmax(0, 1fr); }
   /* «Indicador» y «Valor» se montaban: sin el número, el nombre tiene sitio. */
   .indicador-col-id { display: none; }
-  .indicador-col-cobertura { width: 5.5rem; }
+  .indicador-col-valor { width: 6rem; }
+  .indicador-col-cobertura { width: 5.25rem; }
 }

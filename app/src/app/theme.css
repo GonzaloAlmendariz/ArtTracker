@@ -1039,7 +1039,9 @@ svg.lucide { stroke-width: 1.5; }
 /* view-region: panel con head fijo y body dueño de su propio scroll (H-4).
    El body conserva la celda completa aunque el contenido no la llene (H-5). */
 .view-region {
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  /* La columna nunca pasa el ancho de la tarjeta: con un texto que no parte, la tabla de
+     Indicadores medía 488 px dentro de 350 y se cortaba en el teléfono. */
+  display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
   min-height: 0; min-width: 0;
   border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);

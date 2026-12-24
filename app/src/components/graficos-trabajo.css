@@ -171,7 +171,7 @@
    cortada en el borde de la tarjeta). */
 @media (max-width: 559px) {
   .carga-equipo-fila { grid-template-columns: minmax(3.25rem, 1.3fr) repeat(var(--carga-semanas, 6), minmax(0, 1fr)); }
-  .carga-equipo-persona { padding-right: var(--space-1); }
+  .carga-equipo-persona { padding-right: var(--space-1); hyphens: auto; }
   .carga-equipo-semana { letter-spacing: -.03em; }
   .carga-equipo-celda { padding-inline: 0; font-size: var(--text-caption); }
 }
