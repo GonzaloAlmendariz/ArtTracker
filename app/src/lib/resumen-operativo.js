@@ -16,6 +16,7 @@ import { moduloActivo } from './modulos.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
 import { proyectosConCliente } from './frentes.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 export const HORIZONTE_DIAS = 14;
 export const DIAS_SIN_REUNION = 7;
@@ -171,15 +172,15 @@ function queHaPasado(data, proyecto, desde, hoy) {
     ...actividadesDe(data, proyecto.id).micros,
   ];
   for (const actividad of actividades) {
-    const confirmado = actividad.estado === 'hecha' ? String(actividad.realizacion?.confirmadoEn ?? '').slice(0, 10) : '';
+    const confirmado = actividad.estado === 'hecha' ? diaDelRegistro(actividad.realizacion?.confirmadoEn) : '';
     if (dentro(confirmado, desde, hoy)) hechos.push({ fecha: confirmado, tipo: 'terminado', texto: `Se terminó ${nombre(actividad.nombre)}` });
     // Solo el historial del periodo: formatear todo es caro con carteras grandes.
     const historial = Array.isArray(actividad.historial)
-      ? actividad.historial.filter((entrada) => String(entrada?.cuando ?? '').slice(0, 10) >= desde)
+      ? actividad.historial.filter((entrada) => diaDelRegistro(entrada?.cuando) >= desde)
       : [];
     if (!historial.length) continue;
     for (const linea of lineasDeHistorial({ ...actividad, historial }, { fmtFecha: (iso) => (iso ? fmtCorto(iso) : iso) })) {
-      const dia = String(linea.cuando).slice(0, 10);
+      const dia = diaDelRegistro(linea.cuando);
       const fechas = linea.partes.filter((parte) => ['Fechas', 'Inicio', 'Fin', 'Fecha', 'Duración'].includes(parte.etiqueta));
       if (!dentro(dia, desde, hoy) || !fechas.length) continue;
       const cambio = fechas.map((parte) => `${parte.etiqueta.toLocaleLowerCase('es')} del ${parte.antes} al ${parte.ahora}`).join('; ');
@@ -194,7 +195,7 @@ function queHaPasado(data, proyecto, desde, hoy) {
   for (const entregable of lista(proyecto.entregables)) {
     // Una entrega sin actividad guarda sus cambios de fecha (U5).
     for (const cambio of lista(entregable.cambiosFecha)) {
-      const dia = String(cambio?.fecha ?? '').slice(0, 10);
+      const dia = diaDelRegistro(cambio?.fecha);
       if (!dentro(dia, desde, hoy) || !cambio.de || !cambio.a) continue;
       hechos.push({
         fecha: dia,
@@ -204,10 +205,10 @@ function queHaPasado(data, proyecto, desde, hoy) {
       });
     }
     const transiciones = lista(entregable.transiciones);
-    const ultima = [...transiciones].reverse().find((t) => dentro(String(t.fecha ?? '').slice(0, 10), desde, hoy));
+    const ultima = [...transiciones].reverse().find((t) => dentro(diaDelRegistro(t.fecha), desde, hoy));
     if (!ultima) continue;
     hechos.push({
-      fecha: String(ultima.fecha).slice(0, 10),
+      fecha: diaDelRegistro(ultima.fecha),
       tipo: 'entregable',
       // Para el resumen de la cartera: qué pasó con el entregable.
       cambio: esRetroceso(ultima.de, ultima.a) || !ORDEN_ENTREGABLE.includes(ultima.a) ? 'otro' : ultima.a,

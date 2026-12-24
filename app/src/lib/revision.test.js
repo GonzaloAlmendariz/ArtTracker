@@ -212,6 +212,9 @@ test('un entregable interno puede ser avance de uno formal, y el formal resume s
   let conVisto = marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d);
   conVisto = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-03T12:00:00.000Z' })(conVisto);
   assert.equal(resumenDeAvances(avancesDe(conVisto.proyectos[0], 'e-final'), '2026-10-05'), '1 avance, el último con visto bueno el 3 oct');
+  const deNoche = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-04T01:00:00.000Z' })(
+    marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d));
+  assert.equal(resumenDeAvances(avancesDe(deNoche.proyectos[0], 'e-final'), '2026-10-03'), '1 avance, el último con visto bueno hoy', 'a las 8 p. m. sigue siendo hoy');
   assert.equal(resumenDeAvances([], '2026-10-01'), null);
 });
 

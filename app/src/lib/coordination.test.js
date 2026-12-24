@@ -99,13 +99,13 @@ function baseData() {
       {
         id: 'mi2', proyectoId: 'p1', nombre: 'Consistencia rápida', responsableId: 'r-luis',
         estado: 'hecha', fecha: '2026-07-10', dias: 1,
-        realizacion: { ejecutor: 'pulso', responsableIds: ['r-luis'], confirmadoEn: '2026-07-13T09:00:00.000Z' },
+        realizacion: { ejecutor: 'pulso', responsableIds: ['r-luis'], confirmadoEn: '2026-07-13T15:00:00.000Z' },
       },
       // Confirmada por una integrante no medible: no entra a los tiempos.
       {
         id: 'mi3', proyectoId: 'p1', nombre: 'Nota de difusión', responsableId: 'r-vera',
         estado: 'hecha', fecha: '2026-07-14', dias: 1,
-        realizacion: { ejecutor: 'pulso', responsableIds: ['r-vera'], confirmadoEn: '2026-07-20T09:00:00.000Z' },
+        realizacion: { ejecutor: 'pulso', responsableIds: ['r-vera'], confirmadoEn: '2026-07-20T15:00:00.000Z' },
       },
     ],
   };

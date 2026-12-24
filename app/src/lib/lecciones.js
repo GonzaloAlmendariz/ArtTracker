@@ -5,6 +5,7 @@
 import { addDays, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO, uid } from './domain.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { agruparMovimientosSeguidos } from './historial-actividad.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
@@ -119,7 +120,7 @@ export function leccionesPorRegistrar(d, { hoy = hoyISO(), proyectoId = null } =
     if (x.estado !== 'hecha' || x.sinLeccion || yaEsta.has(clave) || (proyectoId && x.proyectoId !== proyectoId)) return [];
     const historial = agruparMovimientosSeguidos(x.historial);
     const termino = x.realizacion?.confirmadoEn ?? historial.findLast((h) => h.cambios.some((c) => c.campo === 'estado' && c.a === 'hecha'))?.cuando;
-    if (!termino || termino.slice(0, 10) < addDays(hoy, -DIAS_QUE_SE_PROPONE)) return [];
+    if (!termino || diaDelRegistro(termino) < addDays(hoy, -DIAS_QUE_SE_PROPONE)) return [];
     const campo = kind === 'macro' ? 'fin' : 'fecha';
     const pasos = historial.flatMap((h) => h.cambios.filter((c) => c.campo === campo && c.de && c.a).map((c) => ({ ...c, motivo: h.motivo })));
     if (pasos.length < CAMBIOS_QUE_CUENTAN) return [];

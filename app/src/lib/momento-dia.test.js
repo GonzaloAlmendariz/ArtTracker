@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { enSuMadrugada, horaDeMomento, momentoDeTexto, textoMomento, vencioAhora } from './momento-dia.js';
+import { diaDelRegistro, enSuMadrugada, horaDeMomento, momentoDeTexto, textoMomento, vencioAhora } from './momento-dia.js';
 import { addMicro, updMicro } from './mutators.js';
 import { calcularAtenciones } from './attention.js';
 import { textoPlazoTarea, textoPlazoEquipo } from './reporte-equipo.js';
@@ -98,4 +98,12 @@ test('la madrugada sigue siendo el día anterior hasta las 6:00 a. m.', () => {
   assert.equal(contextoCompleto({ ahora: enLima('2026-12-25', '06:00').toISOString() }).hoy, '2026-12-25');
   assert.equal(lecturaDePlazo('2026-12-24', '2026-12-24', enLima('2026-12-25', '01:30')).resto, 'Hasta las 6:00 a. m.');
   assert.equal(lecturaDePlazo('2026-12-24', '2026-12-24', enLima('2026-12-24', '20:00')).resto, null);
+});
+
+test('lo registrado de noche es de ese día, no del siguiente', () => {
+  assert.equal(diaDelRegistro(enLima('2026-12-23', '20:15').toISOString()), '2026-12-23');
+  assert.equal(diaDelRegistro(enLima('2026-12-24', '01:30').toISOString()), '2026-12-23');
+  assert.equal(diaDelRegistro(enLima('2026-12-24', '08:00').toISOString()), '2026-12-24');
+  assert.equal(diaDelRegistro('2026-12-24'), '2026-12-24');
+  assert.equal(diaDelRegistro(null), '');
 });

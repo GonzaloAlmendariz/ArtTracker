@@ -25,6 +25,7 @@ import { esOficial } from './cronograma-oficial.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 import { registrosDeCampo } from './operaciones/campo.js';
 import { DIAS_LARGOS, MESES_LARGOS } from './selector-fecha.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -91,14 +92,14 @@ export function fechaParaElCliente(entregable) {
 }
 
 const enSemana = (valor, { desde, hasta }) => {
-  const dia = typeof valor === 'string' ? valor.slice(0, 10) : '';
+  const dia = diaDelRegistro(valor);
   return ISO.test(dia) && dia >= desde && dia <= hasta;
 };
 
 // Cuándo quedó entregado: la última transición a «entregado».
 function entregadoEl(entregable) {
   const t = lista(entregable.transiciones).filter((x) => x?.a === 'entregado').at(-1);
-  return typeof t?.fecha === 'string' ? t.fecha.slice(0, 10) : null;
+  return diaDelRegistro(t?.fecha) || null;
 }
 
 // ── Campo ───────────────────────────────────────────────────────────────
@@ -197,7 +198,7 @@ export function reporteCliente(data, proyectoId, { hoy = hoyISO(), semana: seman
     .map((e) => `${e.nombre}, entregado el ${fechaEnPalabras(entregadoEl(e), anio)}`);
   const conformes = alCliente
     .filter((e) => entregableConConformidad(e) && enSemana(e.conformidad.en, semana))
-    .map((e) => `${e.nombre}, con su conformidad del ${fechaEnPalabras(e.conformidad.en.slice(0, 10), anio)}`);
+    .map((e) => `${e.nombre}, con su conformidad del ${fechaEnPalabras(diaDelRegistro(e.conformidad.en), anio)}`);
   const enRevision = alCliente
     // Entregado antes de esta semana (lo entregado después no existía aún).
     .filter((e) => entregableEntregado(e) && !entregableConConformidad(e) && !enSemana(entregadoEl(e), semana)
