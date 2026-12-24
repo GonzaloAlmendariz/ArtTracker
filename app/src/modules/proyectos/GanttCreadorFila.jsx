@@ -14,11 +14,12 @@ const TEXTOS = {
 };
 
 export default function GanttCreadorFila({
-  destino, pColor, activo, texto, previa, dibujando, enfocar, onFocoAtendido,
+  personas, onElegirPersona, destino, pColor, activo, texto, previa, dibujando, enfocar, onFocoAtendido,
   onActivar, onEscribir, onCrear, onLimpiar, onTab, onFlecha, onSalir, onIniciarDibujo, onEscribiendo, recortar,
 }) {
   const inputRef = useRef(null);
   const fantasmaRef = useRef(null);
+  const personaRef = useRef(null);
   const [conFoco, setConFoco] = useState(false);
   useEffect(() => {
     if (!enfocar) return;
@@ -50,7 +51,7 @@ export default function GanttCreadorFila({
   const alTeclear = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      onCrear();
+      if (!onCrear() && previa?.mencionSinPersona) personaRef.current?.focus();
     } else if (e.key === 'Tab') {
       if (onTab(e.shiftKey)) e.preventDefault();
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -70,7 +71,7 @@ export default function GanttCreadorFila({
         {destino.tipo === 'micro' && <span className="gantt-indent" aria-hidden="true" />}
         <IconAgregar className="gantt-creador-icono" aria-hidden="true" />
         <input ref={inputRef} className="gantt-creador-input" type="text"
-          value={activo ? texto : ''}
+          value={texto}
           placeholder={textos.placeholder}
           aria-label={textos.etiqueta(destino)}
           aria-describedby="gantt-construir-ayuda"
@@ -78,6 +79,13 @@ export default function GanttCreadorFila({
           onBlur={() => { setConFoco(false); onEscribiendo?.(false); }}
           onChange={(e) => { if (!activo) onActivar(); onEscribir(e.target.value); }}
           onKeyDown={alTeclear} />
+        {activo && previa?.mencionSinPersona && destino.tipo !== 'fase' && (
+          <select ref={personaRef} className="gantt-creador-persona" value="" aria-label={`"${previa.mencionSinPersona}" no está en el equipo. Elegir persona`}
+            onChange={(e) => { onElegirPersona(e.target.value); inputRef.current?.focus(); }}>
+            <option value="" disabled>Elegir persona</option>
+            {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+          </select>
+        )}
       </div>
       <div className="gantt-track es-dibujable" onPointerDown={(e) => onIniciarDibujo(e, destino)}>
         {pos && (

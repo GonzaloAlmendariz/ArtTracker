@@ -55,8 +55,8 @@ function personaPorMencion(mencion, responsables) {
 }
 
 // «Piloto en Lima Norte 3d @renzo» → nombre, duración en días hábiles y
-// responsable. Una mención que no corresponde a nadie se deja en el nombre y
-// se avisa en `mencionSinPersona`.
+// responsable. Una mención que no corresponde a nadie sale del nombre y queda en
+// `mencionSinPersona`, para elegir a la persona.
 export function interpretarEntrada(texto, responsables = []) {
   let resto = String(texto ?? '').replace(/\s+/g, ' ').trim();
   let responsable = null;
@@ -64,8 +64,8 @@ export function interpretarEntrada(texto, responsables = []) {
   const mencion = resto.match(PERSONA);
   if (mencion) {
     responsable = personaPorMencion(mencion[1], responsables);
-    if (responsable) resto = `${resto.slice(0, mencion.index)} ${resto.slice(mencion.index + mencion[0].length)}`.replace(/\s+/g, ' ').trim();
-    else mencionSinPersona = mencion[1];
+    resto = `${resto.slice(0, mencion.index)} ${resto.slice(mencion.index + mencion[0].length)}`.replace(/\s+/g, ' ').trim();
+    if (!responsable) mencionSinPersona = mencion[1];
   }
   let duracion = null;
   const tramo = resto.match(DURACION);
@@ -78,6 +78,13 @@ export function interpretarEntrada(texto, responsables = []) {
     }
   }
   return { nombre: resto, duracion, responsable, mencionSinPersona };
+}
+
+// El texto con la persona elegida en lugar de la mención que no se reconoció.
+export function conPersonaElegida(texto, persona, responsables) {
+  const nombre = persona.nombre.split(/\s+/)[0];
+  const mencion = personaPorMencion(nombre, responsables)?.id === persona.id ? nombre : persona.iniciales;
+  return String(texto).replace(PERSONA, (todo) => `${/^\s/.test(todo) ? ' ' : ''}@${mencion}`);
 }
 
 // ---------- fechas de lo que se va a crear ----------
