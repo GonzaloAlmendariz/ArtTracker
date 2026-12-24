@@ -276,6 +276,18 @@
   }
 }
 
+/* Portátil y iPad acostado: con dos o tres filas en 600 px se leía una actividad por
+   recuadro. Cada región mide lo suyo, con tope, y se desplaza el conjunto (24 dic). */
+@media (max-height: 859px) {
+  @container page-frame (min-width: 900.1px) {
+    .coordinacion-grid {
+      grid-template-rows: none; grid-auto-rows: max-content;
+      overflow-y: auto; overscroll-behavior: contain;
+      padding: var(--space-1); margin: calc(-1 * var(--space-1));
+    }
+    .coordinacion-grid > * { max-height: calc(var(--space-9) * 9); }
+  }
+}
 @container page-frame (max-width: 900px) {
   /* En una columna (iPad de pie, 18 dic) cada región quedaba en 160 px con
      su propio desplazamiento y cortaba la lista a media fila («Semana del

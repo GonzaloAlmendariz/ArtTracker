@@ -35,6 +35,7 @@
 .hoy-fila-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .hoy-fila-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-fila-linea .proyecto-identidad { font-size: var(--text-caption); }
+.hoy-lectura .hoy-fila-linea .proyecto-identidad-texto strong { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 /* El detalle se parte dentro de su propia columna: al bajar entero a la línea
    siguiente empezaba con un «·» suelto (iPad, dic 2026). */
 @media (min-width: 768px) {
