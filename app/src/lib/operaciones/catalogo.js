@@ -723,6 +723,20 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" → ${a.estado}`,
   },
   {
+    nombre: 'entregable.marcar_al_cliente',
+    grupo: 'entregables',
+    titulo: 'Marcar qué entregas van al cliente',
+    descripcion: 'Marca, de una vez por proyecto, qué entregables van al cliente: los de `entregableIds` quedan "al cliente" y los demás que siguen abiertos, internos. Lo ya entregado no cambia. Una lista vacía dice que ninguno va al cliente.',
+    esquema: objeto({ proyectoId: ID, entregableIds: { type: 'array', items: ID, maxItems: 200 } }, ['proyectoId', 'entregableIds']),
+    construir: (a, d) => {
+      a.entregableIds.forEach((id) => entregable(d, a.proyectoId, id));
+      return mut.marcarEntregasAlCliente({ proyectoId: a.proyectoId, ids: a.entregableIds });
+    },
+    resumen: (a, d) => (a.entregableIds.length
+      ? `Van al cliente: ${a.entregableIds.map((id) => `"${nombreDe(entregable(d, a.proyectoId, id))}"`).join(', ')}`
+      : 'Ninguna entrega va al cliente'),
+  },
+  {
     nombre: 'entregable.registrar_conformidad',
     grupo: 'entregables',
     titulo: 'Registrar la conformidad del cliente',

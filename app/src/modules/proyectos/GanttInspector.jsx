@@ -3,7 +3,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, diasLaborables, ESTADO_LABEL, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
 import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
@@ -15,8 +15,20 @@ import HistorialActividad from '../../components/HistorialActividad.jsx';
 import { EsperaAprobacionActividad, InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 
+// La actividad de antes o la que sigue: quién la lleva y cuándo. Sin decir
+// "atrasada": el equipo ve a quién espera, no una falta (dueño, 23 dic 2026).
+function Vecina({ de, responsables, cuando }) {
+  const persona = responsables.find((r) => r.id === de.responsableIds[0]);
+  return (
+    <span className="gantt-vecina">
+      {persona && <Avatar resp={persona} />}
+      <span><strong>{de.nombre}</strong><span className="tnum">{persona ? `${persona.nombre}, ${cuando}` : cuando}</span></span>
+    </span>
+  );
+}
+
 export default function GanttInspector({
-  detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
+  detalle, proyecto, responsable, criticidad, lineaBase, orden = null, antesProbable = null,
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
@@ -79,6 +91,12 @@ export default function GanttInspector({
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
       {avisos}
+      {!esEtapa && (orden?.antes || orden?.siguen.length > 0) && (
+        <dl className="gantt-inspector-orden">
+          {orden.antes && <div><dt>Espera a</dt><dd><Vecina de={orden.antes} responsables={responsables} cuando={orden.antes.hecha ? 'terminada' : orden.antes.fin < hoy ? `${fmtLargo(orden.antes.fin)}, sin terminar${antesProbable ? `. Terminaría el ${fmtCorto(antesProbable)}` : ''}` : antesProbable ? `terminaría el ${fmtLargo(antesProbable)}` : `termina el ${fmtLargo(orden.antes.fin)}`} /></dd></div>}
+          {orden.siguen.length > 0 && <div><dt>Sigue</dt><dd>{orden.siguen.map((x) => <Vecina key={x.clave} de={x} responsables={responsables} cuando={x.hecha ? 'terminada' : `empieza el ${fmtLargo(x.inicio)}`} />)}</dd></div>}
+        </dl>
+      )}
 
       {/* Con edición, el estado vive en su fila «Estado» con la acción al
           lado; la pastilla suelta de arriba solo queda en solo lectura. */}
@@ -168,7 +186,6 @@ export default function GanttInspector({
           <dt><IconDependencia aria-hidden="true" />Margen antes de la fecha final</dt>
           <dd><strong>{tituloMargen}</strong>{margen <= 0 && <span>Un retraso más mueve la fecha final del proyecto.</span>}</dd>
         </div>}
-        {!esEtapa && predecesora && <div><dt><IconDependencia aria-hidden="true" />Empieza después de</dt><dd><strong>{predecesora.nombre}</strong></dd></div>}
         {!esEtapa && lineaBase?.existeAhora && <div><dt><IconHistorial aria-hidden="true" />Frente al plan aprobado</dt><dd><strong>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</strong></dd></div>}
         {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}
       </dl>
