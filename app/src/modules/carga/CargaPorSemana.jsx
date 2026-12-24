@@ -71,7 +71,7 @@ export default function CargaPorSemana({ columnas, proyectos, tope, filas, orden
     (tabla.current.querySelector(`[data-fila="${fila}"][data-columna="${columna}"]`) ?? tabla.current.querySelector(`[data-fila="${fila}"]`))?.focus();
   };
   const angostas = columnas.length - vaciasAlFinal(columnas);
-  const anchos = `repeat(${angostas}, minmax(5rem, 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, 3.25rem)` : ''}`;
+  const anchos = `repeat(${angostas}, minmax(4.75rem, 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, 3.25rem)` : ''}`;
   return (
     <section className="cps" aria-labelledby="carga-semana-titulo">
       <header>
