@@ -97,12 +97,13 @@ export function proximoLunes(hoy = hoyISO()) {
 export function eventoEstatusSemanal(data) {
   const normalizar = (valor) => String(valor ?? '').trim().toLocaleLowerCase('es');
   const titulo = normalizar(TITULO_REUNION_ESTATUS);
-  return (data?.eventos ?? []).find((evento) => (
+  // Si desde una fecha pasó a otro día quedan dos series: vale la que sigue.
+  return (data?.eventos ?? []).filter((evento) => (
     normalizar(evento?.titulo) === titulo
     && evento.recurrencia === 'semanal'
     && evento.estado !== 'cancelado'
     && !evento.origenComite
-  )) ?? null;
+  )).sort((a, b) => String(b.recurrenciaHasta ?? '').localeCompare(String(a.recurrenciaHasta ?? '')))[0] ?? null;
 }
 
 const DIAS_PLURAL = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];

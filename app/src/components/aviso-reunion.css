@@ -1,0 +1,4 @@
+/* Aviso antes de una reunión (AvisoReunion.jsx), dentro del aviso común. */
+.reunion-pronto { display: grid; gap: var(--space-1); min-width: 0; }
+.reunion-pronto b { font-weight: 600; overflow-wrap: anywhere; }
+.reunion-pronto-personas { display: flex; align-items: center; gap: var(--space-1); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularConflictosCalendario, calcularConflictosParaEvento } from './calendar-conflicts.js';
+import { calcularConflictosCalendario, calcularConflictosParaEvento, primeraHoraLibre } from './calendar-conflicts.js';
 
 test('detecta solapes por responsable en cada ocurrencia recurrente', () => {
   const data = { eventos: [
@@ -52,4 +52,13 @@ test('excluye de los cruces los eventos de un proyecto finalizado', () => {
     ],
   };
   assert.deepEqual(calcularConflictosCalendario(data), []);
+});
+
+test('propone la primera hora libre del mismo día, con la misma duración', () => {
+  const evento = (id, horaInicio, horaFin) => ({ id, titulo: id, fecha: '2026-12-24', horaInicio, horaFin, responsableIds: ['r1'], estado: 'pendiente' });
+  const data = { proyectos: [], eventos: [evento('a', '10:00', '11:00'), evento('b', '11:00', '12:00')] };
+  const nuevo = { titulo: 'Nuevo', fecha: '2026-12-24', horaInicio: '10:00', horaFin: '11:00', responsableIds: ['r1'] };
+  assert.deepEqual(primeraHoraLibre(data, nuevo), { horaInicio: '12:00', horaFin: '13:00' });
+  const lleno = { proyectos: [], eventos: [evento('a', '08:00', '18:00')] };
+  assert.equal(primeraHoraLibre(lleno, nuevo), null);
 });

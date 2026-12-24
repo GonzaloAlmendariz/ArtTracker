@@ -152,3 +152,12 @@ test('una barra que no cabe desde su inicio se ve desde el primer día con lugar
   assert.equal(larga.continuaAntes, true);
   assert.deepEqual(layout.ocultos.map((o) => [o.fecha, o.cantidad]), [[dias[2], 1]]);
 });
+
+test('en un día con varias reuniones, las que se ven van por hora', () => {
+  const dias = Array.from({ length: 7 }, (_, indice) => `2026-07-0${indice + 1}`);
+  const reunion = (id, horaInicio) => ({ semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento(id, 'evento', dias[2], dias[2], { horaInicio }) });
+  const base = { segmentos: [reunion('c', '15:00'), reunion('a', '16:00'), reunion('b', '10:30')] };
+  const layout = priorizarLayoutCalendario(base, dias, [{ id: 'x', fecha: dias[2], occurrenceIds: ['a'] }], { maxCarriles: 3 });
+  const enOrden = [...layout.segmentos].sort((x, y) => x.carril - y.carril).map((x) => x.evento.horaInicio);
+  assert.deepEqual(enOrden, ['10:30', '15:00', '16:00']);
+});
