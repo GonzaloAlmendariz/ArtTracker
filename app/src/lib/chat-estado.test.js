@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  esEstado, notaDeBitacora, traePiezaReservada, OPCIONES_ESTADO, proyectoDePregunta, puedeResponder, respuestasPorPregunta, respuestaValida, textoDeRespuesta,
+  esEstado, notaDeBitacora, preguntaEscrita, traePiezaReservada, OPCIONES_ESTADO, proyectoDePregunta, puedeResponder, respuestasPorPregunta, respuestaValida, textoDeRespuesta,
 } from './chat-estado.js';
 import { textoLegible } from './chat-piezas.js';
 
@@ -11,6 +11,15 @@ test('/estado: proyecto del mensaje o del canal', () => {
   assert.equal(proyectoDePregunta('/estado', { canal: 'p:x1' }), 'x1');
   assert.equal(proyectoDePregunta('/estado @[Clima](proyecto:x2)', { canal: 'general' }), 'x2');
   assert.equal(proyectoDePregunta('/estado', { canal: 'general' }), null);
+});
+
+test('/estado: la tarjeta muestra la pregunta escrita', () => {
+  assert.equal(preguntaEscrita('/estado ¿cómo va el libro de códigos?'), '¿Cómo va el libro de códigos?');
+  assert.equal(preguntaEscrita('/estado @[Clima](proyecto:x2) ¿ya salió el piloto?'), '¿Ya salió el piloto?');
+  assert.equal(preguntaEscrita('/estado ¿ya salió el piloto? @[Clima](proyecto:x2)'), '¿Ya salió el piloto?');
+  assert.equal(preguntaEscrita('/estado @[Base limpia](entregable:x2/e1)'), '¿Cómo va Base limpia?');
+  assert.equal(preguntaEscrita('/estado falta algo de @[Base limpia](entregable:x2/e1)?'), 'Falta algo de Base limpia?');
+  for (const sin of ['/estado', '/estado  ', '/estado @[Clima](proyecto:x2)', '/estado ?']) assert.equal(preguntaEscrita(sin), null, sin);
 });
 
 test('responden quienes lo tienen a cargo o coordinación', () => {

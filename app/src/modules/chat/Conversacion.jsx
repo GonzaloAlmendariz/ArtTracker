@@ -187,9 +187,17 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const menuAbierto = opciones.length > 0 || Boolean(proyectoAbierto);
   // Escribir de corrido: «Bruno», «el viernes» o el nombre de una entrega se
   // ofrecen junto a la barra y se aceptan con Tab, sin buscar ningún signo.
+  // Un número se da por completo tras un cuarto de segundo sin escribir.
+  const [enPausa, setEnPausa] = useState(false);
+  useEffect(() => {
+    setEnPausa(false);
+    const espera = /\d$/.test(texto.slice(0, cursor)) ? setTimeout(() => setEnPausa(true), 250) : null;
+    return () => clearTimeout(espera);
+  }, [texto, cursor]);
   const leida = useMemo(() => (menuAbierto || comando ? null : reconocer(texto, cursor, {
+    enPausa,
     personas: estado.personas, proyectos: data?.proyectos, piezas, hoy, proyectoId, yo: estado.yo?.personaId,
-  })), [menuAbierto, comando, texto, cursor, estado.personas, estado.yo?.personaId, data?.proyectos, piezas, hoy, proyectoId]);
+  })), [enPausa, menuAbierto, comando, texto, cursor, estado.personas, estado.yo?.personaId, data?.proyectos, piezas, hoy, proyectoId]);
   const claveLeida = leida ? `${leida.desde}:${leida.opcion.valor}` : null;
   const ofrecida = claveLeida && claveLeida !== dejada ? leida : null;
   // Al aceptarla, la sugerencia viaja hasta la palabra que reemplaza.
@@ -805,7 +813,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       )}
       {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas} onResponderEstado={onResponderEstado} />}
       {m.editadoEn && <span className="chat-editado">Editado</span>}
-      {!m.borradoEn && m.recordatorio && <RecordatorioMensaje recordatorio={m.recordatorio} estado={estado} onConfirmar={onConfirmar} />}
+      {!m.borradoEn && m.recordatorio && <RecordatorioMensaje recordatorio={m.recordatorio} texto={m.texto} estado={estado} onConfirmar={onConfirmar} />}
       {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
       {!m.borradoEn && m.reacciones?.length > 0 && (
         <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />

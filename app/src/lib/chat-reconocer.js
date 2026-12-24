@@ -30,7 +30,10 @@ function personaDe(frase, personas) {
   return { clase: 'persona', valor: p.id, etiqueta: entero.length ? p.nombre : p.nombre.trim().split(/\s+/)[0], completa: p.nombre };
 }
 
-function fechaDe(frase, hoy) {
+// Un número al final puede estar a medias ("el 2" camino a "el 28"): la fecha se
+// ofrece cuando ya se cerró con un espacio o tras una pausa (`cerrado`).
+function fechaDe(frase, hoy, cerrado) {
+  if (!cerrado && /\d$/.test(frase)) return null;
   const aguja = normalizar(frase);
   const soloDia = /^el (\d{1,2})$/.test(aguja);
   const f = soloDia ? sugerenciasDeFecha(aguja, hoy)[0] : /\d/.test(aguja) || POR_NOMBRE.test(aguja) ? fechaCompleta(aguja, hoy) : null;
@@ -40,8 +43,8 @@ function fechaDe(frase, hoy) {
 }
 
 // Una entrega: su nombre entero o el comienzo de palabras que nombra una sola.
-// En el canal de un proyecto basta una palabra larga; fuera, el nombre entero
-// o dos palabras.
+// Una sola palabra común ("el campo", "la base") no basta: hacen falta dos de
+// su nombre, o el nombre entero.
 function entregaDe(frase, proyectos, proyectoId) {
   const aguja = normalizar(frase);
   const contenido = deContenido(frase);
@@ -52,8 +55,7 @@ function entregaDe(frase, proyectos, proyectoId) {
     const donde = todas.filter((x) => (x.p.id === proyectoId) === deEste);
     const exactas = donde.filter((x) => x.nombre === aguja);
     if (exactas.length) return exactas.length === 1 && aguja.length >= 4 ? exactas[0] : null;
-    const alcanza = contenido.length >= 2 || (deEste && contenido[0].length >= 5);
-    const parecidas = alcanza ? donde.filter((x) => ` ${x.nombre} `.includes(` ${aguja} `)) : [];
+    const parecidas = contenido.length >= 2 ? donde.filter((x) => ` ${x.nombre} `.includes(` ${aguja} `)) : [];
     return parecidas.length === 1 ? parecidas[0] : null;
   };
   const x = (proyectoId && buscar(true)) || buscar(false);
@@ -63,12 +65,13 @@ function entregaDe(frase, proyectos, proyectoId) {
 
 // Lo que está justo antes del cursor, o null. Devuelve { desde, hasta, opcion }
 // con la misma forma que espera ponerPieza.
-export function reconocer(texto, cursor, { personas = [], proyectos = [], piezas = [], hoy, proyectoId = null, yo = null } = {}) {
+export function reconocer(texto, cursor, { personas = [], proyectos = [], piezas = [], hoy, proyectoId = null, yo = null, enPausa = false } = {}) {
   const escrito = String(texto ?? '');
   if (LETRA.test(escrito[cursor] ?? '')) return null;
   const antes = escrito.slice(0, cursor).replace(/ $/, '');
   if (!antes || !LETRA.test(antes.at(-1))) return null;
   const hasta = antes.length;
+  const cerrado = enPausa || hasta < cursor;
   const puestas = rangosDePiezas(escrito, piezas);
   const tope = Math.max(0, ...puestas.filter((r) => r.desde < hasta).map((r) => r.hasta));
   if (tope >= hasta) return null;
@@ -81,7 +84,7 @@ export function reconocer(texto, cursor, { personas = [], proyectos = [], piezas
   for (const desde of inicios.slice(-MAX_PALABRAS)) {
     const frase = antes.slice(desde);
     if (/[\n@#$/]/.test(frase) && !/^\d/.test(frase)) continue;
-    const opcion = personaDe(frase, gente) ?? fechaDe(frase, hoy) ?? entregaDe(frase, vigentes, proyectoId);
+    const opcion = personaDe(frase, gente) ?? fechaDe(frase, hoy, cerrado) ?? entregaDe(frase, vigentes, proyectoId);
     if (!opcion || dichas.has(opcion.valor)) continue;
     const { corre = 0, ...o } = opcion;
     return { desde: desde + corre, hasta: cursor, opcion: o };

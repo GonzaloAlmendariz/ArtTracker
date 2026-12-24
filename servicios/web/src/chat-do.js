@@ -15,7 +15,7 @@
 import { avatarValido, construirAvatar, rasgosValidos } from '../../../app/src/lib/avatar-pixeles.js';
 import { agruparReacciones, esEmoji, MAX_EMOJIS_POR_MENSAJE } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
-import { recordatorioValido } from '../../../app/src/lib/chat-recordar.js';
+import { recordatorioAlDia, recordatorioValido } from '../../../app/src/lib/chat-recordar.js';
 import { sePuedeEditar } from '../../../app/src/lib/chat-editar.js';
 import { esParaMi, esperaConfirmacion } from '../../../app/src/lib/chat-para-mi.js';
 
@@ -283,8 +283,8 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('INSERT OR IGNORE INTO confirmaciones (mensaje, persona, en) VALUES (?, ?, ?)', f.id, persona, ahora());
       return { mensaje: mensajeDe(fila(f.id)) };
     },
-    // Los recordatorios con algo que vence `dia` y que hoy aún no se recordaron
-    // (de los últimos 60 días). El cron marca cada uno con marcarRecordado
+    // Los recordatorios con fecha que hoy aún no se recordaron (de los últimos 60
+    // días). Cuáles vencen `dia` lo decide el cron con el plan de ese momento. El cron marca cada uno con marcarRecordado
     // después de publicarlo: si algo falla a medias, los demás salen en la
     // siguiente vuelta.
     recordatoriosDelDia({ dia = '' }) {
@@ -293,7 +293,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const filas = sql.exec(
         'SELECT * FROM mensajes WHERE recordatorio IS NOT NULL AND borrado_en IS NULL AND en > ? AND (recordado IS NULL OR recordado < ?)',
         desde, dia,
-      ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha === dia));
+      ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha || i.entregableId));
       return { mensajes: filas.map((f) => ({ ...mensajeDe(f), autorClave: f.autor_clave })) };
     },
     marcarRecordado({ id = '', dia = '' }) {
@@ -323,14 +323,14 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
     },
     // Por canal: no leídos para `lector`, el último mensaje y lo que es para esa
     // persona (`paraMi`, con el más reciente en `mio`; lib/chat-para-mi.js).
-    resumen({ lector, canales, personaId = null, aCargo = [], dia = '' }) {
+    resumen({ lector, canales, personaId = null, aCargo = [], dia = '', entregas = {} }) {
       const salida = {};
       const pendientes = new Map();
       if (personaId) {
         const desde = ahora() - 60 * 86400000;
         for (const f of sql.exec('SELECT * FROM mensajes WHERE recordatorio IS NOT NULL AND borrado_en IS NULL AND en > ? AND autor_clave != ? ORDER BY en', desde, lector).toArray()) {
           const m = mensajeDe(f);
-          if (esperaConfirmacion(m.recordatorio, personaId, dia)) pendientes.set(f.canal, [...(pendientes.get(f.canal) ?? []), f]);
+          if (esperaConfirmacion(recordatorioAlDia(m, entregas), personaId, dia)) pendientes.set(f.canal, [...(pendientes.get(f.canal) ?? []), f]);
         }
       }
       for (const canal of canales ?? []) {
