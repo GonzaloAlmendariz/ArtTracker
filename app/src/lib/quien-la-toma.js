@@ -3,7 +3,7 @@
 // quien ya está en el proyecto. Lecturas puras; el cambio lo hace `pasarA`.
 import { capacidadDisponibleDias } from './capacity-planning.js';
 import {
-  addDays, feriadosSet, hoyISO, lunesDe, matrizCarga, rangoMicro, responsableIdsOperativosProyecto as formales, responsablesDeActividad, responsablesMedibles,
+  desdeCuandoCuenta, addDays, feriadosSet, hoyISO, lunesDe, matrizCarga, rangoMicro, responsableIdsOperativosProyecto as formales, responsablesDeActividad, responsablesMedibles,
 } from './domain.js';
 import { miPerfil } from './enfoque.js';
 import { actividadesAbiertasDe, sinTerminarDe } from './equipo-semanas.js';
@@ -40,14 +40,15 @@ const semanasDe = (inicio, fin) => {
 // se pregunta por una persona en particular.
 export function quienLaToma(data, personaId, { semana = null, hoy = hoyISO(), solo = null } = {}) {
   const lunes = semana ?? lunesDe(hoy);
-  const capacidad = (id, s) => capacidadDisponibleDias(data, id, s);
+  const feriados = feriadosSet(data);
+  const desde = desdeCuandoCuenta(hoy);
+  const capacidad = (id, s) => capacidadDisponibleDias(data, id, s, { desde, feriados });
   const dias = (matriz, id, s) => matriz.get(s)?.get(id)?.dias ?? 0;
-  const base = matrizCarga(data, [lunes]);
+  const base = matrizCarga(data, [lunes], { desde });
   const tiene = dias(base, personaId, lunes);
   if (tiene <= capacidad(personaId, lunes)) return [];
 
   const yo = miPerfil(data).yo?.id;
-  const feriados = feriadosSet(data);
   const personas = responsablesMedibles(data).filter((p) => p.id !== personaId && (solo ? p.id === solo : p.id !== yo && p.rol !== 'jefe_proyectos'));
   const vencidas = new Map(personas.map((p) => [p.id, sinTerminarDe(actividadesAbiertasDe(data, p.id), hoy, feriados).total]));
   const conMicros = new Set(data.micros.filter((m) => m.estado !== 'hecha').map((m) => m.macroId));
@@ -64,7 +65,7 @@ export function quienLaToma(data, personaId, { semana = null, hoy = hoyISO(), so
       const suya = funcion ? personaConFuncion(data, x.proyecto.id, funcion)?.persona.id : null;
       let queda = tiene;
       const candidatos = personas.filter((p) => !responsablesDeActividad(x.a).includes(p.id)).flatMap((persona) => {
-        const matriz = matrizCarga(con(persona.id), [...new Set([lunes, ...semanas])]);
+        const matriz = matrizCarga(con(persona.id), [...new Set([lunes, ...semanas])], { desde });
         queda = dias(matriz, personaId, lunes);
         if (semanas.some((s) => dias(matriz, persona.id, s) > capacidad(persona.id, s))) return [];
         const antes = dias(base, persona.id, lunes);
@@ -93,6 +94,7 @@ export function trabajoParaTomar(data, personaId, { hoy = hoyISO(), semanas = 4,
   if (!persona) return [];
   const salida = new Map();
   const lunes = lunesDe(hoy);
+  const desde = desdeCuandoCuenta(hoy);
   const fin = addDays(lunes, semanas * 7 - 1);
   const suyo = (proyecto) => formales(proyecto).includes(personaId) || participaEn(data, proyecto, personaId);
   const enMarcha = new Map(proyectosEnMarcha(data).map((p) => [p.id, p]));
@@ -103,8 +105,8 @@ export function trabajoParaTomar(data, personaId, { hoy = hoyISO(), semanas = 4,
     if (!proyecto || x.estado !== 'pendiente' || x.noAplica || responsablesDeActividad(x).length || (kind === 'macro' && conMicros.has(x.id))
       || !inicio || !hasta || inicio > fin || hasta < hoy) continue;
     const clave = `${kind}s`;
-    const matriz = matrizCarga({ ...data, [clave]: data[clave].map((y) => (y.id === x.id ? { ...y, ...cambioDePersona(y, null, personaId) } : y)) }, semanasDe(inicio > lunes ? inicio : lunes, hasta));
-    if ([...matriz].some(([s, fila]) => (fila.get(personaId)?.dias ?? 0) > capacidadDisponibleDias(data, personaId, s))) continue;
+    const matriz = matrizCarga({ ...data, [clave]: data[clave].map((y) => (y.id === x.id ? { ...y, ...cambioDePersona(y, null, personaId) } : y)) }, semanasDe(inicio > lunes ? inicio : lunes, hasta), { desde });
+    if ([...matriz].some(([s, fila]) => (fila.get(personaId)?.dias ?? 0) > capacidadDisponibleDias(data, personaId, s, { desde }))) continue;
     salida.set(x.id, { kind, id: x.id, nombre: x.nombre, proyecto, inicio, fin: hasta, de: null, enProyecto: suyo(proyecto) });
   }
   for (const otra of responsablesMedibles(data)) {

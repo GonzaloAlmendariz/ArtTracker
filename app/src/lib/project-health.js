@@ -1,6 +1,6 @@
 import { moduloActivo } from './modulos.js';
 import {
-  addDays, diffDays, entregableCerrado, fechaDeEntrega, fmtCorto, hoyISO, lunesDe, progresoProyecto, rangoMicro,
+  addDays, desdeCuandoCuenta, diffDays, entregableCerrado, fechaDeEntrega, fmtCorto, hoyISO, lunesDe, progresoProyecto, rangoMicro,
 } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { planRecuperacion } from './health-actions.js';
@@ -62,7 +62,7 @@ export function contextoCapacidad(data, hoy) {
     ...data,
     proyectos: data.proyectos ?? [], responsables: data.responsables ?? [],
     macros: data.macros ?? [], micros: data.micros ?? [],
-  }, semanas);
+  }, semanas, { desde: desdeCuandoCuenta(hoy) });
 }
 
 function presionProyecto(planCapacidad, proyectoId) {

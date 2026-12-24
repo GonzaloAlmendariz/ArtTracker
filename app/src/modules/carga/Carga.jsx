@@ -8,7 +8,7 @@ import {
 } from '../../lib/capacity-planning.js';
 import { celdaPorMirar, filasDeCarga, medidaDeFila, porCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
 import {
-  addDays, AJUSTES_CARGA_DEFAULT, feriadosSet, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
+  desdeCuandoCuenta, addDays, AJUSTES_CARGA_DEFAULT, feriadosSet, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { actividadesAbiertasDe, sinTerminarDe } from '../../lib/equipo-semanas.js';
 import { IconOrdenar } from '../../lib/icons.js';
@@ -57,6 +57,8 @@ export default function Carga({
     setModoLocal(modoDesdeSeccion(capacidadSeccion));
   }, [capacidadSeccion]);
 
+  // De esta semana se mide lo que queda; el total va en el detalle.
+  const desde = desdeCuandoCuenta(hoy);
   const semanas = useMemo(() => {
     const inicio = lunesDe(hoy);
     return Array.from({ length: horizonte }, (_, i) => addDays(inicio, i * 7));
@@ -101,23 +103,24 @@ export default function Carga({
   }, [datosOperativos]);
   const responsablesFiltrados = datosFiltrados.responsables;
   const planCapacidad = useMemo(
-    () => analizarPlanCapacidad(datosFiltrados, semanas),
-    [datosFiltrados, semanas]
+    () => analizarPlanCapacidad(datosFiltrados, semanas, { desde }),
+    [datosFiltrados, semanas, desde]
   );
   const matriz = planCapacidad.matriz;
   const capacidadPorSemana = useMemo(
-    () => capacidadEfectivaPorSemana(datosFiltrados, responsablesFiltrados, semanas),
-    [datosFiltrados, responsablesFiltrados, semanas]
+    () => capacidadEfectivaPorSemana(datosFiltrados, responsablesFiltrados, semanas, { desde }),
+    [datosFiltrados, responsablesFiltrados, semanas, desde]
   );
 
-  const capacidadDe = (id, semana) => capacidadDisponibleDias(datosFiltrados, id, semana);
-  const equipo = semanasDeCarga({
-    semanas, matriz, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
-  });
+  const capacidadDe = (id, semana) => capacidadDisponibleDias(datosFiltrados, id, semana, { desde });
   const feriados = feriadosSet(datosFiltrados);
   const vencidasDe = new Map(responsablesFiltrados.map((p) => [p.id, sinTerminarDe(actividadesAbiertasDe(datosFiltrados, p.id), hoy, feriados).total]));
+  const equipo = semanasDeCarga({
+    semanas, matriz, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
+    sinTerminarDe: (id) => vencidasDe.get(id),
+  });
   const filas = filasDeCarga({ semanas, matriz, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe })
-    .map((f) => ({ ...f, celdas: f.celdas.map((c, i) => (i === 0 ? { ...c, sinTerminar: vencidasDe.get(f.persona.id) } : c)) }));
+    .map((f) => ({ ...f, celdas: f.celdas.map((c, i) => (i === 0 ? { ...c, queda: Boolean(desde), sinTerminar: vencidasDe.get(f.persona.id) } : c)) }));
   // Sin nada elegido, se abre en lo que más conviene mirar.
   const vigente = elegida && semanas.includes(elegida.semana) && filas.some((f) => f.persona.id === elegida.personaId);
   const seleccion = vigente ? elegida : celdaPorMirar(filas);
@@ -149,7 +152,7 @@ export default function Carga({
         title="Carga"
         modes={<ModosCarga actual="proyeccion-carga" />}
         meta={<Cifras items={vacio ? [] : [
-          { valor: `${ocupacion}%`, etiqueta: 'ocupado esta semana' },
+          estaSemana.capacidad > 0 && { valor: `${ocupacion}%`, etiqueta: desde ? 'ocupado de hoy al viernes' : 'ocupado esta semana' },
           pasados > 0 && { valor: pasados, etiqueta: `con carga de más en ${horizonte} semanas`, tono: 'alerta' },
         ]} />}
       />
@@ -163,7 +166,7 @@ export default function Carga({
         ) : (
           <div className="carga-tablero">
             <CargaPorSemana
-              columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={ordenado ? porCarga(filas, medidaDeFila) : filas} orden={String(ordenado)}
+              queda={Boolean(desde)} columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={ordenado ? porCarga(filas, medidaDeFila) : filas} orden={String(ordenado)}
               seleccion={seleccion} onElegir={elegir}
               onElegirSemana={(semana) => elegir(celdaPorMirar(filas, semana))}
               acciones={(<>
@@ -193,7 +196,7 @@ export default function Carga({
         <NivelesCarga
           ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT}
           semanas={semanas}
-          capacidad={capacidadPorSemana}
+          capacidad={capacidadEfectivaPorSemana(datosFiltrados, responsablesFiltrados, semanas)}
           onChange={(parcial) => mutate(mut.actualizarAjustesCarga(parcial))}
           onClose={() => setEditandoNiveles(false)}
         />

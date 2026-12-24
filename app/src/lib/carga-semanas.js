@@ -1,6 +1,6 @@
 // La carga del equipo semana por semana, lista para dibujar (23 dic 2026): lo
-// que suma cada proyecto, cuánto pasa de la capacidad o queda libre y quién va
-// pasado de la suya. Lectura pura, sin React.
+// que suma cada proyecto, cuánto pasa de la capacidad, cuántas personas
+// tienen espacio y quién va pasado de la suya. Lectura pura, sin React.
 const redondo = (n) => Math.round(n * 10) / 10;
 
 // Lo que suma cada proyecto, del que más ocupa al que menos.
@@ -47,16 +47,21 @@ export function celdaPorMirar(filas, semana = null) {
   return { personaId: elegida.personaId, semana: elegida.semana };
 }
 
-export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe }) {
+export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe, sinTerminarDe = () => 0 }) {
   const porId = new Map(proyectos.map((p) => [p.id, p]));
   const sumaTotal = new Map();
   const columnas = semanas.map((semana) => {
     const porProyecto = new Map();
     const pasados = [];
+    // El espacio se mira persona por persona: lo que a una le sobra no llena el
+    // de otra. Con algo vencido sin terminar no se sabe si le queda.
+    let conEspacio = 0;
     for (const persona of responsables) {
       const celda = matriz.get(semana)?.get(persona.id);
+      const cabe = capacidadDe(persona.id, semana);
+      if (cabe > (celda?.dias ?? 0) && !(semana === semanas[0] && sinTerminarDe(persona.id))) conEspacio += 1;
       if (!celda) continue;
-      if (celda.dias > capacidadDe(persona.id, semana)) pasados.push(persona);
+      if (celda.dias > cabe) pasados.push(persona);
       for (const [id, dias] of celda.porProyecto) porProyecto.set(id, (porProyecto.get(id) ?? 0) + dias);
     }
     for (const [id, dias] of porProyecto) sumaTotal.set(id, (sumaTotal.get(id) ?? 0) + dias);
@@ -65,7 +70,7 @@ export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capac
     const efectiva = cap?.efectiva ?? 0;
     // La tolerancia del grupo decide si se marca; lo que sobra se cuenta entero.
     const deMas = total > (cap?.umbral ?? efectiva) ? redondo(total - efectiva) : 0;
-    return { semana, total, capacidad: efectiva, deMas, libres: Math.max(0, redondo(efectiva - total)), pasados, porProyecto };
+    return { semana, total, capacidad: efectiva, deMas, conEspacio, pasados, porProyecto };
   });
   // El mismo orden en todas las semanas: el proyecto que más ocupa va abajo.
   const orden = [...sumaTotal].sort((a, b) => b[1] - a[1]).map(([id]) => porId.get(id)).filter(Boolean);

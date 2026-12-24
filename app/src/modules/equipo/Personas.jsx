@@ -42,7 +42,7 @@ function Tarjeta({ persona, ficha, hoy, sombras, carga, esYo, apagada }) {
         {!libre && <span className="per-datos">
           {verCarga && (
             <span className="per-dato">
-              <small>Esta semana</small>
+              <small>{carga.queda && !carga.ausencia ? 'Queda esta semana' : 'Esta semana'}</small>
               <MedidorDias {...carga} />
             </span>
           )}
@@ -77,7 +77,7 @@ function Cifras({ cifras, elegida, onElegir }) {
 
 export default function Personas({ data, cargas, activos, retirados, perfil, onReactivar, onMiEquipo, nuevoGrupoRef, onNuevoGrupo, onEditarGrupo, onEliminarGrupo, enTelefono = false, agregarRef = null, onAgregar, onEstructura }) {
   const hoy = hoyISO();
-  const sombras = useMemo(() => feriadosDeSemanas(data, hoy), [data, hoy]);
+  const sombras = useMemo(() => new Map(activos.map((p) => [p.id, feriadosDeSemanas(data, hoy, p.id)])), [activos, data, hoy]);
   const enGrupo = new Set((data.gruposEquipo ?? []).map((g) => g.id));
   const grupos = [
     ...(data.gruposEquipo ?? []).map((g) => ({ grupo: g, id: g.id, nombre: g.nombre, personas: activos.filter((p) => p.grupoId === g.id) })),
@@ -117,7 +117,7 @@ export default function Personas({ data, cargas, activos, retirados, perfil, onR
         const ocupadas = enOrden(personas.filter((p) => !fichas.get(p.id).libre));
         const libres = enOrden(personas.filter((p) => fichas.get(p.id).libre));
         const tarjetas = (gente) => gente.map((p) => (
-          <Tarjeta key={p.id} persona={p} ficha={fichas.get(p.id)} hoy={hoy} sombras={sombras} carga={cargas.get(p.id)} esYo={perfil.yo?.id === p.id} apagada={Boolean(elegida) && !elegida.ids.has(p.id)} />
+          <Tarjeta key={p.id} persona={p} ficha={fichas.get(p.id)} hoy={hoy} sombras={sombras.get(p.id)} carga={cargas.get(p.id)} esYo={perfil.yo?.id === p.id} apagada={Boolean(elegida) && !elegida.ids.has(p.id)} />
         ));
         return (
           <section key={id} className="per-grupo" aria-label={nombre}>

@@ -7,25 +7,27 @@ const COLECCIONES = ['bitacora', 'macros', 'micros'];
 // la bandeja de propuestas, el calendario, el equipo, el historial aparte y
 // las lecciones (una propuesta aceptada puede traer cualquiera de ellas).
 // Deshacer tras otro cambio revierte también eso.
-export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones', 'periodos'];
+export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones', 'periodos', 'disponibilidades'];
+// Una semana distinta de Horarios no lleva id: es de una persona y su lunes.
+const claveDe = (item) => item.id ?? (item.semana ? `${item.responsableId}:${item.semana}` : undefined);
 
 export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES) {
   if (!actual || !antes || !despues) return actual;
   const siguiente = { ...actual };
   for (const coleccion of colecciones) {
-    const previos = new Map((antes[coleccion] ?? []).map((item) => [item.id, item]));
-    const hechos = new Map((despues[coleccion] ?? []).map((item) => [item.id, item]));
+    const previos = new Map((antes[coleccion] ?? []).map((item) => [claveDe(item), item]));
+    const hechos = new Map((despues[coleccion] ?? []).map((item) => [claveDe(item), item]));
     const lista = (actual[coleccion] ?? []).flatMap((item) => {
-      const previo = previos.get(item.id);
-      const hecho = hechos.get(item.id);
+      const previo = previos.get(claveDe(item));
+      const hecho = hechos.get(claveDe(item));
       if (!previo && hecho) return [];
       if (previo && hecho === item && hecho !== previo) return [previo];
       return [item];
     });
     // Lo que el cambio quitó vuelve a su sitio, aunque después haya llegado otra cosa.
-    const estan = new Set(lista.map((item) => item.id));
+    const estan = new Set(lista.map((item) => claveDe(item)));
     (antes[coleccion] ?? []).forEach((item, i) => {
-      if (!hechos.has(item.id) && !estan.has(item.id)) lista.splice(Math.min(i, lista.length), 0, item);
+      if (!hechos.has(claveDe(item)) && !estan.has(claveDe(item))) lista.splice(Math.min(i, lista.length), 0, item);
     });
     siguiente[coleccion] = lista;
   }

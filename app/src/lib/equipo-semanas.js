@@ -44,11 +44,11 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
     return porProyecto.get(p.id);
   };
   const abiertas = actividadesAbiertasDe(data, personaId);
-  const vencidas = [];
+  const vencidas = sinRepetir(pasadas(abiertas, hoy)).map((x) => ({ nombre: x.a.nombre, fecha: x.fin }));
   let despues = 0;
   for (const x of abiertas) {
     // Lo que espera a otro no es atraso.
-    if (x.fin < hoy) { if (!esperaActiva(x.a)) vencidas.push({ nombre: x.a.nombre, fecha: x.fin }); continue; }
+    if (x.fin < hoy) continue;
     if (x.inicio > fin) { despues += 1; continue; }
     const desde = Math.max(0, columnaDe(x.inicio, inicio));
     const hasta = Math.min(total - 1, columnaDe(x.fin, inicio, 'fin'));
@@ -109,10 +109,26 @@ export function ausenciasDe(data, personaId, { hoy, semanas = 4 }) {
   return salida;
 }
 
+// Lo que ya debía terminar y no espera a otro.
+const pasadas = (abiertas, hoy) => abiertas.filter((x) => x.fin < hoy && !esperaActiva(x.a));
+// Un paso vencido y su actividad son un solo atraso: queda el paso, que dice
+// qué falta. Al terminar el paso, vuelve la actividad.
+function sinRepetir(vencidas) {
+  const madres = new Set(vencidas.filter((x) => x.kind === 'micro').map((x) => x.a.macroId).filter(Boolean));
+  return vencidas.filter((x) => x.kind !== 'macro' || !madres.has(x.a.id));
+}
+// Las mismas actividades, sin la que repite el atraso de su paso.
+export function sinAtrasosRepetidos(abiertas, hoy) {
+  const vencidas = pasadas(abiertas, hoy);
+  const quedan = new Set(sinRepetir(vencidas));
+  const sobran = new Set(vencidas.filter((x) => !quedan.has(x)));
+  return abiertas.filter((x) => !sobran.has(x));
+}
+
 // Lo vencido de alguien: cuántas siguen sin terminar y de cuáles no se sabe
 // cuánto falta (nadie lo dijo, o ya pasó el plazo que se dijo).
 export function sinTerminarDe(abiertas, hoy, feriados) {
-  const vencidas = abiertas.filter((x) => x.fin < hoy && !esperaActiva(x.a));
+  const vencidas = sinRepetir(pasadas(abiertas, hoy));
   return { total: vencidas.length, porPreguntar: vencidas.filter((x) => !porTerminarVigente(x.a, hoy, feriados)) };
 }
 
@@ -128,7 +144,7 @@ export function resumenCarga(cargas, abiertas, hoy) {
     sobre: cargas.filter((c) => c.dias > c.capacidad).length,
     // Con algo vencido sin terminar no se sabe si le queda espacio.
     conEspacio: cargas.filter((c) => c.dias < c.capacidad && !c.sinTerminar).length,
-    vencidas: new Set(abiertas.filter((x) => x.fin < hoy && !esperaActiva(x.a)).map((x) => `${x.kind}:${x.a.id}`)).size,
+    vencidas: new Set(sinRepetir(pasadas(abiertas, hoy)).map((x) => `${x.kind}:${x.a.id}`)).size,
   };
 }
 

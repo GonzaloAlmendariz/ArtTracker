@@ -3,7 +3,7 @@
 // juntas a otra persona. Lo que no es de un proyecto va aparte.
 import { capacidadDisponibleDias } from './capacity-planning.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import { asignacionesDe, entregableCerrado, hoyISO, lunesDe, matrizCarga, responsablesDeActividad, responsablesDeEntregable, responsablesMedibles } from './domain.js';
+import { desdeCuandoCuenta, asignacionesDe, entregableCerrado, hoyISO, lunesDe, matrizCarga, responsablesDeActividad, responsablesDeEntregable, responsablesMedibles } from './domain.js';
 import { cambiarFunciones, candidatosDeFuncion, claveFuncion } from './funciones-equipo.js';
 import { updEntrada, updEvento, updMacro, updMicro, updOportunidad, updSub } from './mutators.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
@@ -40,8 +40,9 @@ export function trabajoPorPasar(data, id) {
 // Solo de quien se le mide la carga.
 export function libresEstaSemana(data, hoy = hoyISO()) {
   const lunes = lunesDe(hoy);
-  const fila = matrizCarga(data, [lunes]).get(lunes);
-  return new Map(responsablesMedibles(data).map((p) => [p.id, Math.round((capacidadDisponibleDias(data, p.id, lunes) - (fila?.get(p.id)?.dias ?? 0)) * 10) / 10]));
+  const desde = desdeCuandoCuenta(hoy);
+  const fila = matrizCarga(data, [lunes], { desde }).get(lunes);
+  return new Map(responsablesMedibles(data).map((p) => [p.id, Math.round((capacidadDisponibleDias(data, p.id, lunes, { desde }) - (fila?.get(p.id)?.dias ?? 0)) * 10) / 10]));
 }
 
 // A quién proponer: a quien no está con carga de más, y entre ellos el primero

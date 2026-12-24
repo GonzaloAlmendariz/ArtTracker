@@ -2,23 +2,25 @@
 // viene su semana, en qué está y cuándo, lo que le toca y su horario. Arriba,
 // las caras del equipo para pasar de una a otra.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../../app/ir-a.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { CambioDeDias, Capsula, Destacado, Hueco } from '../../components/Piezas.jsx';
 import { Avatar } from '../../components/ui.jsx';
-import { horasHabituales } from '../../lib/availability.js';
+import { diasLibresDe, horasHabituales, textoDias } from '../../lib/availability.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { compromisosPorResponsable } from '../../lib/compromisos.js';
 import { addDays, contar, fmtCorto, hoyISO, lunesDe, RESPONSABILIDAD_LABEL } from '../../lib/domain.js';
 import { proximaEntregaDe, funcionesDePersona, semanasDePersona } from '../../lib/equipo-semanas.js';
 import { cambiosDeFecha, hechoDesdeElLunes } from '../../lib/ficha-persona.js';
-import { IconActividades, IconAgregar, IconCopiar, IconEntregable, IconEquipo } from '../../lib/icons.js';
+import { IconActividades, IconAgregar, IconCopiar, IconEditar, IconEntregable, IconEquipo } from '../../lib/icons.js';
 import { directos, jefeDirecto } from '../../lib/jerarquia.js';
 import { jornadaDe, textoJornada } from '../../lib/jornada.js';
 import { miDia, rutaActividad, rutaPersona, rutaProducto } from '../../lib/que-te-toca.js';
 import { CURVA_REACOMODO, movimientoReducido } from '../../lib/reacomodo.js';
+import AnotarEnFicha from './AnotarEnFicha.jsx';
 import CambiosDeFecha from './CambiosDeFecha.jsx';
 import ListaMiDia from './ListaMiDia.jsx';
 import { cargoDe, fmtDias, MarcaTu, MedidorDias } from './piezas-equipo.jsx';
@@ -64,8 +66,8 @@ function Caras({ activos, persona, elegir }) {
   );
 }
 
-const Bloque = ({ titulo, children, className = '' }) => (
-  <section className={`panel fic-bloque ${className}`.trim()} aria-label={titulo}><h2>{titulo}</h2>{children}</section>
+const Bloque = ({ titulo, accion = null, children, className = '' }) => (
+  <section className={`panel fic-bloque ${className}`.trim()} aria-label={titulo}>{accion ? <header><h2>{titulo}</h2>{accion}</header> : <h2>{titulo}</h2>}{children}</section>
 );
 
 // Las barras del mismo proyecto se estiran desde donde las tenía la persona anterior.
@@ -115,6 +117,12 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   // La pregunta de quién toma una actividad es de esta persona: al pasar a otra, se cierra.
   const [tomaDe, setTomaDe] = useState(null);
   const [previa, setPrevia] = useState(null);
+  // Lo que se está escribiendo en "Anotar", ya dibujado.
+  const [anotado, setAnotado] = useState(null);
+  const [anotaEn, setAnotaEn] = useState(null);
+  const anotando = anotaEn === persona.id;
+  const cerrarNota = () => { setAnotaEn(null); setAnotado(null); };
+  const conLoEscrito = anotado?.datos ?? data;
   const preguntando = tomaDe === persona.id;
   const montada = useMontadoAlSalir(preguntando, 200);
   const cerrarToma = () => setTomaDe(null);
@@ -122,8 +130,8 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   const irA = useIrA();
   const toast = useToast();
   const ir = (ruta) => irA(ruta);
-  const linea = useMemo(() => semanasDePersona(data, persona.id, { hoy, semanas: SEMANAS }), [data, persona.id, hoy]);
-  const sombras = useMemo(() => feriadosDeSemanas(data, hoy), [data, hoy]);
+  const linea = useMemo(() => semanasDePersona(conLoEscrito, persona.id, { hoy, semanas: SEMANAS }), [conLoEscrito, persona.id, hoy]);
+  const sombras = useMemo(() => feriadosDeSemanas(data, hoy, persona.id), [data, hoy, persona.id]);
   const dia = useMemo(() => miDia(data, persona.id, hoy), [data, persona.id, hoy]);
   const entrega = useMemo(() => proximaEntregaDe(data, persona.id, hoy), [data, persona.id, hoy]);
   const funciones = useMemo(() => funcionesDePersona(data, persona.id), [data, persona.id]);
@@ -137,9 +145,10 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   const grupo = (data.gruposEquipo ?? []).find((g) => g.id === persona.grupoId);
   const cargo = cargoDe(persona);
   const horas = horasHabituales(data.responsables, persona.id);
+  const libres = diasLibresDe(data.responsables, persona.id);
   const lunes = lunesDe(hoy);
   const excepciones = (data.disponibilidades ?? [])
-    .filter((d) => d.responsableId === persona.id && d.semana >= lunes && d.horasDisponibles !== horas)
+    .filter((d) => d.responsableId === persona.id && d.semana >= lunes && (d.horasDisponibles !== horas || d.dias?.length > 0))
     .sort((a, b) => a.semana.localeCompare(b.semana));
   const deslizar = usePasarDePersona(activos, persona, elegir);
 
@@ -194,7 +203,7 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
             </div>
           </div>
           <div className="fic-cifras">
-            {carga && <div className="fic-cifra"><span>Esta semana</span><MedidorDias {...carga} sobraBoton={mutate && ((texto) => <SobraBoton abierto={preguntando} onClick={() => setTomaDe(preguntando ? null : persona.id)}>{texto}</SobraBoton>)} /></div>}
+            {carga && <div className="fic-cifra"><span>{carga.queda && !carga.ausencia ? 'Queda esta semana' : 'Esta semana'}</span><MedidorDias {...carga} sobraBoton={mutate && ((texto) => <SobraBoton abierto={preguntando} onClick={() => setTomaDe(preguntando ? null : persona.id)}>{texto}</SobraBoton>)} /></div>}
             {entrega && (
               <button type="button" className="fic-cifra fic-cifra-entrega" onClick={() => ir(rutaProducto(entrega.proyecto.id, entrega.id))}>
                 <Destacado etiqueta={<><Rombo proyecto={entrega.proyecto} />Próxima entrega</>} valor={cuandoCorto(entrega.fecha, hoy)} />
@@ -206,7 +215,13 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
 
         <div className="fic-columnas">
           <div className="fic-principal">
-            {(linea.filas.length > 0 || linea.despues > 0 || linea.ausencias.length > 0) && <Bloque titulo="Próximas semanas"><SemanasPersona linea={linea} sombras={sombras} hoy={hoy} navegar={ir} previa={previa} /><CambiosDeFecha cambios={movidas} navegar={ir} /></Bloque>}
+            {(mutate || linea.filas.length > 0 || linea.despues > 0 || linea.ausencias.length > 0) && (
+              <Bloque titulo="Próximas semanas" accion={mutate && <Button label="Anotar" variant="secondary" size="sm" icon={<IconEditar aria-hidden="true" />} aria-expanded={anotando} onClick={() => (anotando ? cerrarNota() : setAnotaEn(persona.id))} />}>
+                {mutate && <AnotarEnFicha key={persona.id} abierta={anotando} data={data} persona={persona} hoy={hoy} mutate={mutate} alDibujar={setAnotado} alCerrar={cerrarNota} />}
+                <SemanasPersona linea={linea} sombras={sombras} hoy={hoy} navegar={ir} previa={anotado?.previa ?? previa} />
+                <CambiosDeFecha cambios={movidas} navegar={ir} />
+              </Bloque>
+            )}
             {mutate && <TrabajoLibre data={data} persona={persona} hoy={hoy} libre={linea.filas.length === 0} mutate={mutate} />}
             {dia.total + dia.avisadas.length === 0 ? <Bloque titulo="Pendientes"><p className="fic-nada">Nada pendiente</p></Bloque> : <div className="hoy-lectura"><div className="mi-dia">
               <ListaMiDia data={data} dia={dia} hoy={hoy} navegar={ir} titulo={`Pendientes de ${persona.nombre}`} cuanto="Cantidad de pendientes"
@@ -257,11 +272,11 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
             )}
             <Bloque titulo="Horario">
               <dl className="fic-datos">
-                <div><dt>{textoJornada(jornadaDe(data, persona.id))}</dt><dd className="tnum">{fmtDias(horas)} horas por semana</dd></div>
+                <div><dt>{textoJornada(jornadaDe(data, persona.id))}</dt><dd className="tnum">{fmtDias(horas)} horas por semana{libres.length > 0 && `, no trabaja ${textoDias(libres)}`}</dd></div>
                 {excepciones.map((x) => (
                   <div key={x.semana}>
                     <dt>{x.semana === lunes ? 'Esta semana' : `Del ${fmtCorto(x.semana)} al ${fmtCorto(addDays(x.semana, 4))}`}</dt>
-                    <dd className="tnum">{x.horasDisponibles ? contar(x.horasDisponibles, 'hora', 'horas') : 'No trabaja'}{x.motivo && `, ${x.motivo.toLowerCase()}`}</dd>
+                    <dd className="tnum">{x.horasDisponibles ? contar(x.horasDisponibles, 'hora', 'horas') : 'No trabaja'}{x.dias?.length > 0 && `, no trabaja ${textoDias(x.dias)}`}{x.motivo && `, ${x.motivo.toLowerCase()}`}</dd>
                   </div>
                 ))}
               </dl>

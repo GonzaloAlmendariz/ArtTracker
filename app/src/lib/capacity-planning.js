@@ -2,14 +2,18 @@ import {
   addDays, aportesCarga, diasLaborables, feriadosSet, lunesDe, matrizDesdeAportes, rangoMicro, responsableIdsOperativosProyecto,
   responsablesDeActividad, SOBRECARGA_DIAS,
 } from './domain.js';
-import { horasADias, horasEnSemana } from './availability.js';
+import { horasADias, horasPorDia } from './availability.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import { responsablesActivos } from './team-management.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
-export function capacidadDisponibleDias(data, responsableId, semana) {
-  const horas = horasEnSemana(data, responsableId, semana);
-  return horas === undefined ? SOBRECARGA_DIAS : horasADias(horas);
+// Días que puede trabajar en la semana. `desde`: solo los que quedan a partir
+// de ese día (lib/domain.js, `desdeCuandoCuenta`).
+export function capacidadDisponibleDias(data, responsableId, semana, { desde = null, feriados = feriadosSet(data) } = {}) {
+  if (!responsableId || !semana) return SOBRECARGA_DIAS;
+  let horas = 0;
+  for (const [dia, h] of horasPorDia(data, responsableId, semana, feriados)) if (!desde || dia >= desde) horas += h;
+  return Math.round(horasADias(horas) * 1000) / 1000;
 }
 
 // Capacidad efectiva del grupo por semana. Para cada semana devuelve la capacidad
@@ -17,15 +21,17 @@ export function capacidadDisponibleDias(data, responsableId, semana) {
 // override manual de esa semana si existe, si no la derivada), el `umbral` a
 // partir del cual la semana se marca «sobre capacidad» (efectiva + tolerancia) y
 // si tiene override. Es la fuente única para el KPI, el gráfico y el diálogo.
-export function capacidadEfectivaPorSemana(data, responsables, semanas) {
+export function capacidadEfectivaPorSemana(data, responsables, semanas, { desde = null } = {}) {
   const ajustes = data?.ajustesCarga ?? {};
   const overrides = ajustes.capacidadSemanal ?? {};
   const tolerancia = Number.isFinite(ajustes.toleranciaGrupoDias) && ajustes.toleranciaGrupoDias > 0
     ? ajustes.toleranciaGrupoDias : 0;
   return new Map(semanas.map((semana) => {
-    const derivada = responsables.reduce((total, persona) =>
-      total + capacidadDisponibleDias(data, persona.id, semana), 0);
-    const override = Number(overrides[semana]);
+    const suma = (opciones) => responsables.reduce((total, persona) => total + capacidadDisponibleDias(data, persona.id, semana, opciones), 0);
+    const derivada = suma({ desde });
+    // La anotada a mano es de toda la semana: se cuenta la parte que queda.
+    const entera = desde && Number(overrides[semana]) ? suma() : 0;
+    const override = Number(overrides[semana]) * (entera > 0 ? derivada / entera : 1);
     const tieneOverride = Number.isFinite(override) && override > 0;
     const efectiva = tieneOverride ? override : derivada;
     return [semana, { derivada, efectiva, tieneOverride, tolerancia, umbral: efectiva + tolerancia }];
@@ -119,13 +125,10 @@ export function diagnosticoEsfuerzoDiario(data, responsableIds, inicio, fin) {
   return { dias, porResponsable, feriados };
 }
 
-function excesoCelda(data, responsableId, semana, dias) {
-  return Math.max(0, dias - capacidadDisponibleDias(data, responsableId, semana));
-}
 
 // `capacidad(responsableId, semana)` opcional: la del plan, ya memorizada (solo
 // depende de las disponibilidades, que una simulación no cambia).
-function resumenMatriz(data, matriz, capacidad = (responsableId, semana) => capacidadDisponibleDias(data, responsableId, semana)) {
+function resumenMatriz(matriz, capacidad) {
   let excesoTotal = 0;
   let celdasSobrecargadas = 0;
   for (const [semana, porResponsable] of matriz.entries()) {
@@ -155,8 +158,9 @@ function tareaMovida(tarea, desplazamientoDias) {
 // Lo que el plan calcula una vez para simular: los aportes de cada actividad,
 // qué aportes cae en cada celda (semana y persona, en orden de suma), la matriz
 // y la capacidad memorizada.
-function prepararSimulacion(data, semanas) {
-  const aportes = aportesCarga(data, semanas);
+function prepararSimulacion(data, semanas, desde) {
+  const aportes = aportesCarga(data, semanas, { desde });
+  const feriados = feriadosSet(data);
   const indice = new Map(aportes.map((aporte, i) => [`${aporte.kind}:${aporte.id}`, i]));
   const celdas = new Map();
   aportes.forEach(({ filas }, i) => filas.forEach(([semana, responsableId, proyectoId, peso], j) => {
@@ -167,10 +171,10 @@ function prepararSimulacion(data, semanas) {
   const memo = new Map();
   const capacidad = (responsableId, semana) => {
     const clave = `${semana}|${responsableId}`;
-    if (!memo.has(clave)) memo.set(clave, capacidadDisponibleDias(data, responsableId, semana));
+    if (!memo.has(clave)) memo.set(clave, capacidadDisponibleDias(data, responsableId, semana, { desde, feriados }));
     return memo.get(clave);
   };
-  return { aportes, indice, celdas, capacidad, matriz: matrizDesdeAportes(semanas, aportes), simulaciones: new Map() };
+  return { desde, aportes, indice, celdas, capacidad, matriz: matrizDesdeAportes(semanas, aportes), simulaciones: new Map() };
 }
 
 // La carga con una sola actividad cambiada, idéntica a recalcularla entera:
@@ -197,7 +201,7 @@ function calcularMatrizConCambio(data, semanas, base, cambiadas) {
   const nuevas = new Map();
   const fuera = new Set();
   const celdasTocadas = new Set();
-  for (const { kind, id, filas } of aportesCarga({ ...data, macros: de('macro'), micros: de('micro') }, semanas)) {
+  for (const { kind, id, filas } of aportesCarga({ ...data, macros: de('macro'), micros: de('micro') }, semanas, { desde: base.desde })) {
     const k = base.indice.get(`${kind}:${id}`);
     fuera.add(k);
     base.aportes[k].filas.forEach(([semana, responsableId]) => celdasTocadas.add(`${semana}|${responsableId}`));
@@ -325,7 +329,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
       if (!grupo) continue;
       const matrizSimulada = matrizConCambio(data, semanas, base, tarea,
         grupo.map((x) => ({ kind: x.kind, actividad: tareaMovida(x, desplazamientoDias) })), `mover:${desplazamientoDias}`);
-      const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
+      const resumenSimulado = resumenMatriz(matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
@@ -350,7 +354,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         tambien: grupo.slice(1).map((x) => ({ id: x.id, nombre: x.nombre, fecha: x.fecha })),
         lineaBaseAfectada: !!proyecto.cronogramaBaseline,
         excesoPersonaAntes: sobrecarga.exceso,
-        excesoPersonaDespues: excesoCelda(data, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
+        excesoPersonaDespues: Math.max(0, cargaPersonaDespues - base.capacidad(sobrecarga.responsableId, sobrecarga.semana)),
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
@@ -384,7 +388,7 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
     for (const responsableDestino of alternativas) {
       const matrizSimulada = matrizConCambio(data, semanas, base, tarea,
         [{ kind: tarea.kind, actividad: tareaReasignada(tarea, responsableDestino.id) }], `reasignar:${responsableDestino.id}`);
-      const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
+      const resumenSimulado = resumenMatriz(matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({
         semana,
@@ -392,7 +396,7 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
       }));
       const cargaDestinoMaxima = Math.max(0, ...cargasDestino.map((item) => item.dias));
       const destinoSobrecargado = cargasDestino.some((item) =>
-        item.dias > capacidadDisponibleDias(data, responsableDestino.id, item.semana));
+        item.dias > base.capacidad(responsableDestino.id, item.semana));
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
         || resumenSimulado.celdasSobrecargadas > resumen.celdasSobrecargadas
@@ -418,9 +422,9 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
         desplazamientoDias: 0,
         lineaBaseAfectada: false,
         excesoPersonaAntes: sobrecarga.exceso,
-        excesoPersonaDespues: excesoCelda(data, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
+        excesoPersonaDespues: Math.max(0, cargaPersonaDespues - base.capacidad(sobrecarga.responsableId, sobrecarga.semana)),
         cargaDestinoDespues: cargaDestinoMaxima,
-        capacidadDestinoDias: capacidadDisponibleDias(data, responsableDestino.id, sobrecarga.semana),
+        capacidadDestinoDias: base.capacidad(responsableDestino.id, sobrecarga.semana),
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
@@ -430,17 +434,17 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
   return candidatas;
 }
 
-export function analizarPlanCapacidad(data, semanas) {
-  const base = prepararSimulacion(data, semanas);
+export function analizarPlanCapacidad(data, semanas, { desde = null } = {}) {
+  const base = prepararSimulacion(data, semanas, desde);
   const { matriz } = base;
-  const resumen = resumenMatriz(data, matriz, base.capacidad);
+  const resumen = resumenMatriz(matriz, base.capacidad);
   const sobrecargas = [];
   for (const semana of semanas) {
     for (const [responsableId, carga] of matriz.get(semana)?.entries() ?? []) {
-      const capacidadDias = capacidadDisponibleDias(data, responsableId, semana);
+      const capacidadDias = base.capacidad(responsableId, semana);
       if (carga.dias <= capacidadDias) continue;
       const recuperaEn = semanas.find((candidata) => candidata > semana
-        && (matriz.get(candidata)?.get(responsableId)?.dias ?? 0) <= capacidadDisponibleDias(data, responsableId, candidata)) ?? null;
+        && (matriz.get(candidata)?.get(responsableId)?.dias ?? 0) <= base.capacidad(responsableId, candidata)) ?? null;
       sobrecargas.push({
         responsableId,
         semana,
