@@ -348,6 +348,9 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El nombre propone el tipo y de qué es avance. Nada se asigna sin un toque | 23 dic 2026 | Ídem |
 | Un proyecto sin entregables propone los envíos que ya están en su plan | 23 dic 2026 | Ídem |
 | Un insumo se escribe en una frase, que se separa en qué, de quién y para cuándo | 23 dic 2026 | Ídem |
+| ⌘Z (Ctrl+Z) deshace el último cambio en cualquier pantalla, también cuando el aviso ya se cerró. Con la ventana del motivo abierta y sin nada escrito, devuelve la barra a su sitio. Mientras se escribe, deshace el texto. Un correo que ya salió no se deshace (criterio de Claude) | 24 dic 2026 | «el commanz z no esta funciando» |
+| El aviso de un cambio dice qué cambió y cómo quedó, sobre fondo claro (oscuro en el tema oscuro). Se lee entero hasta el final y recién ahí se desvanece (criterio de Claude) | 24 dic 2026 | «el aviso dle cambio se ve bastate feo» |
+| Una pestaña abierta con una versión anterior lo dice arriba, con un botón para recargar. Nunca se recarga sola (criterio de Claude) | 24 dic 2026 | «no me pide anotar por que»: su pestaña era de antes de ese cambio |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

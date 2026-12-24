@@ -86,7 +86,7 @@ function ArtTrackerRoot() {
     <Theme theme={arttrackerTheme} mode={tema}>
       {/* Abajo a la izquierda, junto al riel: a la derecha tapaba los botones del pie
           de diálogos y paneles de detalle (Guardar, Cancelar). */}
-      <LayerProvider toast={{ position: 'bottomStart', maxVisible: 3, inset: { bottom: 16, start: 72 } }}>
+      <LayerProvider toast={{ position: 'bottomStart', maxVisible: 3, inset: { bottom: 0, start: 72 } }}>
         <App tema={tema} onCambiarTema={cambiarTema} />
       </LayerProvider>
     </Theme>

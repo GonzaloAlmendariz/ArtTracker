@@ -41,6 +41,7 @@ import { lineasParaSeguir, notasConMarcas } from '../../lib/marcas-de-nota.js';
 import { accionesDeNota } from '../../lib/bitacora-format.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { extrasEnTexto, registrarExtras } from '../../lib/registro-reporte.js';
+import { avisarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_NOTA = 3000;
@@ -225,22 +226,17 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       : entradas, { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos', 'lecciones'] });
     mutate(cambio.aplicar);
     borrarBorrador(claveBorrador);
-    let cerrarAviso = null;
-    cerrarAviso = toast({
-      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${extrasTexto}`,
-      uniqueID: 'reunion-particular',
-      autoHideDuration: DURACION_AVISO,
-      endContent: (
-        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
-          mutate(cambio.deshacer);
-          cerrarAviso?.();
-          // Lo escrito vuelve como borrador, salvo que ya haya otro empezado.
-          if (!leerBorrador(claveBorrador, { campos: CAMPOS_BORRADOR })) {
-            guardarBorrador(claveBorrador, { titulo, fecha, proyectoIds, textos, texto, porPunto }, { campos: CAMPOS_BORRADOR });
-          }
-          toast({ body: 'Se deshizo el registro. Lo escrito está al volver a abrir la reunión.', uniqueID: 'reunion-particular' });
-        }} />
-      ),
+    avisarConDeshacer({
+      toast, uniqueID: 'reunion-particular', nombre: titulo.trim() || null,
+      mensaje: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${extrasTexto}`,
+      deshacer: () => {
+        mutate(cambio.deshacer);
+        // Lo escrito vuelve como borrador, salvo que ya haya otro empezado.
+        if (!leerBorrador(claveBorrador, { campos: CAMPOS_BORRADOR })) {
+          guardarBorrador(claveBorrador, { titulo, fecha, proyectoIds, textos, texto, porPunto }, { campos: CAMPOS_BORRADOR });
+        }
+        toast({ body: 'Se deshizo el registro. Lo escrito está al volver a abrir la reunión.', uniqueID: 'reunion-deshecha' });
+      },
     });
     (alRegistrar ?? onCerrar)();
     if (revisar) alRevisar(reunionId);

@@ -1,5 +1,6 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
 import { useMemo, useRef, useState } from 'react';
+import { avisarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -84,17 +85,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const cambiarPerfil = (patch, mensaje) => {
     const anterior = { responsableId: perfil.yo?.id ?? '', grupoId: perfil.grupo?.id ?? '' };
     mutate(mut.actualizarMiPerfil(patch));
-    let cerrar = null;
-    cerrar = toast({
-      body: mensaje,
-      uniqueID: 'mi-perfil',
-      endContent: (
-        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
-          mutate(mut.actualizarMiPerfil(anterior));
-          cerrar?.();
-        }} />
-      ),
-    });
+    avisarConDeshacer({ toast, mensaje, nombre: null, uniqueID: 'mi-perfil', deshacer: () => mutate(mut.actualizarMiPerfil(anterior)) });
   };
   const elegirYo = (persona) => cambiarPerfil(
     { responsableId: persona?.id ?? '' },

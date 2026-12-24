@@ -7,6 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
 import { hoyISO } from '../lib/domain.js';
+import { avisarConDeshacer } from './avisoDeshacer.jsx';
 import { DURACION_AVISO } from '../lib/avisos.js';
 import { efectoAlCumplir } from '../lib/efectos-de-verbo.js';
 import { cambioDeshacible } from '../lib/deshacer.js';
@@ -37,13 +38,7 @@ export function useEfectoAlCumplir() {
           // del proyecto o la nota), sin pisar lo que haya cambiado después.
           const cambio = cambioDeshacible(efecto.aplicar, { colecciones: ['bitacora', 'macros', 'micros', 'proyectos'] });
           mutate(cambio.aplicar);
-          let cerrarHecho = null;
-          cerrarHecho = toast({
-            body: `${efecto.etiqueta}: listo.`,
-            uniqueID: 'efecto-al-cumplir',
-            autoHideDuration: DURACION_AVISO,
-            endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(cambio.deshacer); cerrarHecho?.(); }} />,
-          });
+          avisarConDeshacer({ toast, mensaje: `${efecto.etiqueta}: listo.`, uniqueID: 'efecto-al-cumplir', deshacer: () => mutate(cambio.deshacer) });
         }} />
       ),
     });
