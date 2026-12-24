@@ -186,9 +186,14 @@ function matrizConCambio(data, semanas, base, tarea, cambiadas, cambio) {
   return base.simulaciones.get(memo);
 }
 
-// `cambiadas`: la actividad y, si es una macro que se mueve, sus micros.
+// `cambiadas`: la actividad y, si es una macro que se mueve, sus micros. Con
+// ellas va el resto de su macro: el día de una micro ya no cuenta en la macro.
 function calcularMatrizConCambio(data, semanas, base, cambiadas) {
-  const de = (kind) => cambiadas.filter((x) => x.kind === kind).map((x) => x.actividad);
+  const nueva = new Map(cambiadas.map((x) => [`${x.kind}:${x.actividad.id}`, x.actividad]));
+  const familias = new Set(cambiadas.map((x) => (x.kind === 'macro' ? x.actividad.id : x.actividad.macroId)).filter(Boolean));
+  const de = (kind) => data[`${kind}s`]
+    .filter((x) => nueva.has(`${kind}:${x.id}`) || familias.has(kind === 'macro' ? x.id : x.macroId))
+    .map((x) => nueva.get(`${kind}:${x.id}`) ?? x);
   const nuevas = new Map();
   const fuera = new Set();
   const celdasTocadas = new Set();

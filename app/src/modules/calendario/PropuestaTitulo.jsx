@@ -1,44 +1,12 @@
 // Lo que el título ya dice del día, la hora, cada cuánto se repite, la persona
 // y el proyecto, en cápsulas. Se acepta con Tab, Enter o un toque; nada cambia
 // solo. Si caben dos días ("martes o jueves"), se elige cuál.
-import { feriadosSet, fmtCorto, fmtLargo, esFinDeSemana, parseISO } from '../../lib/domain.js';
-import { horaDeMinutos } from '../../lib/calendario-mover.js';
-import { leerTituloDeEvento } from '../../lib/evento-escrito.js';
-import { DIAS_CORTOS, finPropuesto, primerDiaDeSerie, textoDeRepeticion } from '../../lib/repeticion.js';
+import { fmtCorto, fmtLargo, parseISO } from '../../lib/domain.js';
+import { DIAS_CORTOS, textoDeRepeticion } from '../../lib/repeticion.js';
 import { Capsula } from '../../components/Piezas.jsx';
 import { IconCalendario, IconHora, IconProyecto, IconRepetir } from '../../lib/icons.js';
 
 const conDia = (fecha) => `${DIAS_CORTOS[parseISO(fecha).getDay()]} ${fmtLargo(fecha)}`;
-
-// Solo lo que cambiaría algo del formulario; null si no hay nada que proponer.
-export function propuestaDeTitulo(form, { hoy, ahora = null, data, responsables, proyectos }) {
-  const feriados = feriadosSet(data);
-  const leido = leerTituloDeEvento(form.titulo, { hoy, ahora, responsables, proyectos, esHabil: (iso) => !esFinDeSemana(iso) && !feriados.has(iso) });
-  if (!leido) return null;
-  const cambios = {};
-  if (leido.fecha && leido.fecha !== form.fecha) cambios.fecha = leido.fecha;
-  if (leido.horaInicio && (leido.horaInicio !== form.horaInicio || leido.horaFin !== form.horaFin)) Object.assign(cambios, { horaInicio: leido.horaInicio, horaFin: leido.horaFin });
-  // "Taller 3 horas", sin decir a qué hora: dura eso desde la que está puesta.
-  if (leido.duracion && form.horaInicio) {
-    const [h, m] = form.horaInicio.split(':').map(Number);
-    const horaFin = horaDeMinutos(Math.min(1425, h * 60 + m + leido.duracion));
-    if (horaFin !== form.horaFin) cambios.horaFin = horaFin;
-  }
-  if (leido.recurrencia) {
-    const serie = { recurrencia: leido.recurrencia, recurrenciaDias: leido.recurrenciaDias ?? [] };
-    const fecha = primerDiaDeSerie({ ...serie, fecha: leido.fecha ?? form.fecha });
-    if (fecha !== form.fecha) cambios.fecha = fecha;
-    Object.assign(cambios, serie, { recurrenciaHasta: leido.recurrenciaHasta ?? finPropuesto(leido.recurrencia, fecha) });
-    // "Visita del 11 al 13" va todo el día, salvo que se diga la hora.
-    if (leido.recurrencia === 'diaria' && !leido.horaInicio) Object.assign(cambios, { horaInicio: '', horaFin: '' });
-  }
-  const nuevos = leido.responsableIds.filter((id) => !form.responsableIds.includes(id));
-  if (nuevos.length) cambios.responsableIds = [...form.responsableIds, ...nuevos];
-  if (leido.proyectoId && leido.proyectoId !== form.proyectoId) cambios.proyectoId = leido.proyectoId;
-  // Aunque la fecha ya coincida, aceptar deja limpio el título.
-  if (leido.titulo !== form.titulo.trim()) cambios.titulo = leido.titulo;
-  return Object.keys(cambios).length || leido.noExiste ? { cambios, leido, nuevos } : null;
-}
 
 export default function PropuestaTitulo({ propuesta, responsables, proyectos, onAceptar }) {
   if (!propuesta) return null;

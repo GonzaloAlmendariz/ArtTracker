@@ -1,0 +1,75 @@
+/* "¿Quién toma esta actividad?" (QuienLaToma.jsx), en la ficha y en Carga. */
+.app-shell .app-main button.sobra-boton {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 0; height: auto; margin-left: auto; padding: 2px var(--space-1) 2px var(--space-2);
+  border: 0; border-radius: var(--radius-pill); background: var(--danger-bg); color: var(--danger-fg);
+  font: inherit; font-weight: 600; cursor: pointer; transition: background var(--dur-fast) var(--ease-std);
+}
+.sobra-boton > svg { width: 14px; height: 14px; transition: transform var(--dur-base) var(--ease-out); }
+.sobra-boton[aria-expanded="true"] > svg { transform: rotate(90deg); }
+@media (hover: hover) { .app-shell .app-main button.sobra-boton:hover { background: color-mix(in srgb, var(--danger-fg) 16%, var(--danger-bg)); } }
+.sobra-boton:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.toma { display: grid; gap: var(--space-3); scroll-margin-bottom: var(--space-4); animation: toma-entra var(--dur-panel) var(--ease-asienta) backwards; }
+.toma[data-sale] { animation: toma-sale 200ms var(--ease-std) forwards; }
+@keyframes toma-entra { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes toma-sale { to { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.toma > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.toma h2 { margin: 0; padding-top: var(--space-1); font-size: var(--text-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.toma > header > button { flex: none; margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) 0 0; }
+.toma-cuerpo { display: grid; gap: var(--space-3); min-width: 0; }
+.toma-de { display: flex; align-items: flex-start; gap: var(--space-1); margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.35; }
+.toma-de > :first-child { flex: none; margin-top: 2px; }
+
+.toma-opciones { display: grid; gap: var(--space-2); }
+.app-shell .app-main .toma-opciones > button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; height: auto; min-height: var(--row-standard);
+  padding: var(--space-3); border: 1.5px dashed var(--border-strong, var(--border)); border-radius: var(--radius-control); background: none; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.app-shell .app-main .toma-opciones > button[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); }
+@media (hover: hover) { .app-shell .app-main .toma-opciones > button:not([aria-checked="true"]):hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
+.toma-opciones > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.toma-quien { display: grid; gap: 1px; min-width: 0; line-height: 1.35; }
+.toma-quien > strong { font-size: var(--text-body); font-weight: 600; overflow-wrap: anywhere; }
+.toma-quien > small { color: var(--text-soft); font-size: var(--text-note); }
+.toma-quien > .toma-aviso { display: inline-flex; align-items: center; justify-self: start; gap: 4px; margin-top: 2px; padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); font-weight: 500; }
+.toma-aviso > svg { flex: none; width: 13px; height: 13px; }
+.toma-opciones kbd { padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-caption) / 1.7 var(--font-ui); }
+@media (pointer: coarse) { .toma-opciones kbd { display: none; } }
+
+.toma-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.toma-cifras dt { color: var(--text-soft); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.toma-cifras dd { margin: 0; font-size: var(--text-body); }
+.toma-pie { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Cómo quedaría, en las cuatro semanas de la ficha. */
+.sem-renglon[data-pasa] .sem-barra { opacity: .35; }
+.sem-barra { transition: background var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std); }
+.sem-previa { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms var(--ease-asienta), opacity 200ms var(--ease-std); }
+.sem-previa > * { min-height: 0; overflow: hidden; }
+.sem-previa[data-sale] { grid-template-rows: 0fr; opacity: 0; }
+@starting-style { .sem-previa { grid-template-rows: 0fr; opacity: 0; } }
+.sem-previa .sem-renglon { padding-block: var(--space-2); }
+.sem-previa .sem-barra { border: 1.5px dashed var(--sem-tono); background: color-mix(in srgb, var(--sem-tono) 14%, var(--surface)); }
+.sem-previa .avatar { width: var(--space-5); height: var(--space-5); font-size: 9px; }
+
+/* En una columna, la pregunta va junto a la cifra que la abrió. */
+@media (max-width: 1023px) {
+  .fic-lado:has(.toma) { display: contents; }
+  .fic-columnas .toma { order: -1; }
+}
+@media (max-width: 767px) {
+  .toma-pie > * { flex: 1 1 100%; }
+  /* La barra de abajo no tapa el botón. */
+  .toma { scroll-margin-bottom: calc(var(--toque-minimo) + var(--space-9) + env(safe-area-inset-bottom)); }
+  .toma > header { align-items: center; margin-top: calc(-1 * var(--space-2)); }
+  .toma h2 { padding-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toma, .toma[data-sale] { animation: none; }
+  .toma[data-sale] { opacity: 0; }
+  .sem-previa, .sobra-boton > svg { transition: none; }
+}
+
+/* En Carga va dentro del detalle: sin otra tarjeta encima. */
+.carga-detalle > .toma { padding: var(--space-3); box-shadow: none; }

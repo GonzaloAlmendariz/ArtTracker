@@ -37,6 +37,11 @@ test('primero se ofrece a quien ya trabaja en el proyecto', () => {
   assert.deepEqual(candidatosDeFuncion(data, 'p2', ['a']).map((p) => p.id), ['c', 'b']);
 });
 
+test('para una función sale primero quien ya la tiene en otro proyecto', () => {
+  const data = { ...base(), macros: [{ id: 'm', proyectoId: 'p2', responsableId: 'c', estado: 'pendiente' }] };
+  assert.deepEqual(candidatosDeFuncion(data, 'p2', [], 'coordina').map((p) => p.id), ['a', 'c', 'b']);
+});
+
 test('guardar no pisa lo que otra persona cambió con el editor abierto', () => {
   const inicial = base();
   const antes = inicial.proyectos[0].asignaciones;
