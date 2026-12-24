@@ -25,11 +25,13 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { corrige, may, min, nor } from './palabras.js';
 import { aIso, deFecha, deIso, dia } from './dias.js';
 import { VB } from './verbos.js';
+import { preguntarSiYaSeDijo } from './ya-se-dijo.js';
 
 const VACIO = [];
 
 // Un lector por proyecto: cada uno tiene su gente, sus actividades y su plan.
-export function crearTaller(data, { hoy, yoId = null }) {
+// `repetidos: false`: no pregunta si un atraso ya se había dicho (la barra ya se movió).
+export function crearTaller(data, { hoy, yoId = null, repetidos = true }) {
   const esHabil = calendarioDe(data);
   const operativos = (data?.proyectos ?? []).filter(proyectoOperativo);
   const activas = responsablesActivos(data);
@@ -53,7 +55,7 @@ export function crearTaller(data, { hoy, yoId = null }) {
     return hechos.get(id);
   };
   const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos), apodos: apodosDe(p, operativos) }));
-  return { hoy, esHabil, yo, yoId, de, proyectos, ...planes };
+  return { hoy, esHabil, yo, yoId, repetidos, de, proyectos, ...planes };
 }
 
 const enBlanco = (t) => t.replace(/[^\n]/g, ' ');
@@ -233,7 +235,8 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
     const suyas = segunQuienRevisa(lecturas.splice(primera).map((x, _, todas) => (x.op.o === 'dec' ? decisionEntera(x, todas, texto) : x)), revisiones, { plan, hoy: taller.hoy, dif: taller.dif })
       .map((x) => (x.entera ? x : deSuRespuesta(x, { texto: texto.slice(0, g.i) + sinHoras, capsulas: deAqui, plan, equipo: plan.personas.map((p) => p.n) }))).filter(Boolean);
     const conHora = (x, _, lista) => { const h = horas.find((y) => y.i >= x.ini && y.i < x.fin && !lista.some((z) => z !== x && z.ini > x.ini && z.ini <= y.i)); return h ? ponHora(x, h.v, plan) : x; };
-    const leidas = conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, revisiones, capsulas: deAqui, arma: (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length }) }).map(conHora);
+    const leidas = conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, revisiones, capsulas: deAqui, arma: (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length }) })
+      .map((x) => preguntarSiYaSeDijo(x, { plan, texto, anclas, taller })).map(conHora);
     const visible = texto.slice(0, g.i) + sinHoras;
     const deLaFrase = (x) => ({ ...x, pid: g.pid, clave: `${gi}_f${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?]$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
     const enFrases = { ini: g.i, fin: g.i + g.t.length, anclas };
@@ -247,7 +250,7 @@ export function leerNota(taller, texto, { base, tecleando = null, anclas = VACIO
   });
   lecturas.push(...leccionesPorDecir(texto, partes, anclas));
   for (const x of lecturas) {
-    if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: x.op.o === 'duda' ? x.op.c.o : x.op.igual ? 'igual' : x.op.o, pid: x.pid, ...(x.op.o === 'duda' ? { duda: true } : {}) });
+    if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: loLeido(x).igual ? 'igual' : loLeido(x).o, pid: x.pid, ...(x.op.o === 'duda' ? { duda: true } : {}) });
   }
   // "El 28" puede ser de este mes o del que viene: la cápsula dice el que se leyó.
   for (const x of lecturas) {
@@ -530,9 +533,9 @@ export const anclaDe = (x, op) => {
     return !op || op.o === 'comentario' ? { k: 'solo', i, o: 'comentario' }
       : { k: 'si', i, o: op.o, t: op.t, sinEntender: true, ...(op.v == null ? {} : { v: op.v }), ...(op.k == null ? {} : { k2: op.k }), ...(op.r ? { r: op.r } : {}) };
   }
-  if (!op) return { k: 'solo', i, o: x.suelta ? 'suelta' : loLeido(x).o };
+  if (!op) return { k: 'solo', i, o: x.suelta ? 'suelta' : x.leidaComo ?? loLeido(x).o };
   if (op.o === 'cierra') return { k: 'si', i, o: op.o, id: op.id };
-  return { k: 'si', i, o: op.o, t: op.t, ...(op.o === 'pend' || op.porDia ? { v: op.v } : {}), ...(op.f == null ? {} : { f: op.f }) };
+  return { k: 'si', i, o: op.o, t: op.t, ...(op.o === 'pend' || op.porDia ? { v: op.v } : {}), ...(op.f == null ? {} : { f: op.f }), ...(op.ya ? { ya: op.ya } : {}) };
 };
 
 // Los renglones que empiezan con un punto de la reunión: { i, l, fin }, con `l`

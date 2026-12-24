@@ -1,7 +1,7 @@
 import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
-import { cancelarEnGoogleCalendar } from '../../lib/google-calendar.js';
+import EliminarEvento, { useEliminarEvento } from './EliminarEvento.jsx';
 import PasoDePeriodo from '../../components/PasoDePeriodo.jsx';
 import { useLocation } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -44,7 +44,6 @@ import {
 } from '../../components/ui.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
@@ -1893,16 +1892,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     }
   };
   const eliminar = (evento) => setEventoEliminar(evento);
-  const confirmarEliminacion = () => {
-    if (!eventoEliminar) return;
-    // Si se invitó por Google Calendar, se cancela allá y Google avisa.
-    const original = data.eventos.find((item) => item.id === eventoEliminar.sourceId);
-    if (original?.google?.eventoId) {
-      cancelarEnGoogleCalendar(original.google.eventoId)
-        .then(() => toast({ body: 'Evento quitado. Google avisó a los invitados que se canceló.', uniqueID: 'evento-google' }))
-        .catch((e) => setError(errorConPaso('El evento se quitó aquí, pero no en Google Calendar.', 'Bórralo en Google Calendar para avisar a los invitados.', e)));
-    }
-    mutate(mut.delEvento(eventoEliminar.sourceId));
+  const eliminarDelCalendario = useEliminarEvento({ alFallar: setError });
+  const confirmarEliminacion = (soloEsta) => {
+    eliminarDelCalendario(eventoEliminar, { soloEsta });
     setSeleccionId(null);
     setEventoEliminar(null);
   };
@@ -2465,23 +2457,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       {movimiento && <MotivoCambioDialog nombre={movimiento.nombre} textoCancelar="No mover" onClose={() => setMovimiento(null)}
         onGuardar={(motivo) => { setMovimiento(null); aplicarMovimiento(movimiento, motivo); }} />}
       {eventoEliminar && (
-        <ConfirmActionDialog
-          title="Eliminar evento"
-          subtitle="Revisa el evento antes de retirarlo del calendario"
-          tone="destructive"
-          confirmLabel="Eliminar del calendario"
-          fallbackFocusRef={nuevoEventoRef}
-          onClose={() => setEventoEliminar(null)}
-          onConfirm={confirmarEliminacion}
-          details={[
-            { label: 'Evento', value: eventoEliminar.titulo },
-            { label: 'Fecha', value: fmtLargo(eventoEliminar.fechaInicio) },
-            { label: 'Tipo', value: tipoEventoLabel(eventoEliminar) },
-          ]}
-          note="Solo se quita este evento del calendario. El proyecto vinculado no cambia."
-        >
-          Esta acción no se puede deshacer.
-        </ConfirmActionDialog>
+        <EliminarEvento evento={eventoEliminar} original={data.eventos.find((item) => item.id === eventoEliminar.sourceId)}
+          tipo={tipoEventoLabel(eventoEliminar)} fallbackFocusRef={nuevoEventoRef}
+          onClose={() => setEventoEliminar(null)} onConfirm={confirmarEliminacion} />
       )}
     </div>
   );

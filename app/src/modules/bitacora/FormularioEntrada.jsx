@@ -12,6 +12,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
+import { useStoreOpcional } from '../../lib/store.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
@@ -28,6 +29,7 @@ const OPCIONES_TIPO = Object.entries(TIPO_LABEL).map(([value, label]) => ({ valu
 
 export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null, tipoInicial = null, textoInicial = '' }) {
   const toast = useToast();
+  const { sinEnvio } = useStoreOpcional() ?? {};
   const autoresActivos = responsablesActivos(data);
   // Con «Soy yo» elegido no se pregunta el autor: una entrada nueva es tuya y
   // una editada conserva a quien la escribió.
@@ -81,7 +83,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
     mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
     if (!entrada) borrarBorrador(CLAVE_BORRADOR);
     if (!entrada) registrarMedicionOperativa(window.localStorage, medicionRef.current);
-    toast({ body: entrada ? 'Nota actualizada' : 'Nota guardada', uniqueID: entrada ? 'entrada-editada' : 'entrada' });
+    toast({ body: entrada ? 'Nota actualizada' : `Nota guardada${sinEnvio?.() ? ' en este equipo, pendiente de envío' : ''}`, uniqueID: entrada ? 'entrada-editada' : 'entrada' });
     onCerrar();
   };
   return (

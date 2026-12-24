@@ -37,6 +37,7 @@ import { fijasDe } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
 import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, leerNota, lecturasDe } from '../../../lib/notas-plan/nota.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
+import { useStoreOpcional } from '../../../lib/store.jsx';
 import { soloTemas } from '../../../lib/puntos-de-reunion.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
 import { actividadesDeProyecto } from '../../../lib/reuniones.js';
@@ -106,6 +107,7 @@ function viajaASuProyecto(hoja, pestana, proyecto) {
 // se corrige (CorregirNota.jsx). `data` llega sin lo que esa nota cambió.
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null }) {
   const toast = useToast();
+  const { sinEnvio } = useStoreOpcional() ?? {};
   const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
@@ -368,7 +370,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que se toca en el plan no se pregunta.
   const seguro = (id) => {
     const { nota: actual, anclas } = lecturaDe(editor);
-    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && !y.sinEntender && y.pid === pid && y.opciones.some((o) => (o.t ?? o.id) === id));
+    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && !y.sinEntender && !y.leidaComo && y.pid === pid && y.opciones.some((o) => (o.t ?? o.id) === id));
     if (x) conAnclas(editor.view, [...anclas, anclaDe(x, x.opciones.find((o) => (o.t ?? o.id) === id))]);
   };
   const marcar = (fila) => {
@@ -522,7 +524,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
         // "Lección: …" deja también la lección del proyecto.
         return registrarExtras(r.notas, { fecha: reunion?.fecha ?? aIso(hoy), autorId: taller.yoId })(res.datos);
       },
-      mensaje: `${reporte ? 'Reporte guardado' : 'Nota guardada'}${r.notas.length === 1 ? '' : ` en ${r.notas.length} proyectos`}${extrasEnTexto(r.notas).map((x) => `; ${x}`).join('')}`,
+      mensaje: `${reporte ? 'Reporte guardado' : 'Nota guardada'}${sinEnvio?.() ? ' en este equipo, pendiente de envío' : ''}${r.notas.length === 1 ? '' : ` en ${r.notas.length} proyectos`}${extrasEnTexto(r.notas).map((x) => `; ${x}`).join('')}`,
       alDeshacer: () => {
         const { vivo, texto: escrito, encabezado } = enPantalla.current;
         // Fuera de la reunión, lo deshecho queda como borrador.

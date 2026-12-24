@@ -19,8 +19,10 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
         const deQue = x.sinEntender && base(x.pid).t.find((t) => t.id === x.op.t)?.n;
         const salidas = !x.sinEntender && (
           <span className="np-pregunta-mas">
-            {!SIN_OTRA.has(x.op.c.o) && <button type="button" className="np-pregunta-otra" onClick={(e) => alVerOtras(x, e.currentTarget)}>Otra<IconDesplegar aria-hidden="true" /></button>}
-            <IconButton label="Dejar solo como texto" Icon={IconCerrar} onClick={() => alElegir(x, null)} />
+            {!x.leidaComo && !SIN_OTRA.has(x.op.c.o) && <button type="button" className="np-pregunta-otra" onClick={(e) => alVerOtras(x, e.currentTarget)}>Otra<IconDesplegar aria-hidden="true" /></button>}
+            {x.leidaComo && !conFrase
+              ? <button type="button" className="np-pregunta-otra" onClick={() => alElegir(x, null)}>Ninguna</button>
+              : <IconButton label="Dejar solo como texto" Icon={IconCerrar} onClick={() => alElegir(x, null)} />}
           </span>
         );
         return (
@@ -37,7 +39,7 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
               if (!r) return null;
               const marcada = primera && i === elegida;
               return (
-                <button key={`${x.sinEntender ? op.o : ''}${op.t ?? op.id}${op.v ?? op.k ?? op.tipo ?? ''}`} type="button" data-marcada={marcada || undefined}
+                <button key={`${op.ya ?? ''}${x.sinEntender ? op.o : ''}${op.t ?? op.id}${op.v ?? op.k ?? op.tipo ?? ''}`} type="button" data-marcada={marcada || undefined}
                   onPointerEnter={(e) => { if (primera && e.pointerType === 'mouse') alMarcar(x, i); }} onClick={(e) => (op.o === 'otra-fecha' ? alVerOtras(x, e.currentTarget) : alElegir(x, op, e.currentTarget))}>
                   <r.Icono aria-hidden="true" />
                   <span className="np-pregunta-que">{r.que}</span>

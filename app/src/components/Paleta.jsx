@@ -9,7 +9,7 @@ import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js'
 import { rutaPersona } from '../lib/que-te-toca.js';
 import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionPersona, opcionProyecto } from './OpcionTarjeta.jsx';
-import { antetituloDe } from '../app/destinos.js';
+import { antetituloDe, esPublicoEquipo, SECCIONES_DEL_EQUIPO } from '../app/destinos.js';
 import { textoPlano } from '../lib/bitacora-format.js';
 import { RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
 import { fuenteDeBusqueda } from '../lib/buscar.js';
@@ -53,6 +53,13 @@ const AL_ABRIR = new Set(['Recientes', 'Proyectos fijados', 'Acciones', 'Proyect
 const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
   item.kind === 'group' ? item.items : [item]
 ));
+
+const paraElEquipo = (id) => {
+  const [tipo, ...resto] = id.split(':');
+  if (tipo === 'nav') return SECCIONES_DEL_EQUIPO.has(resto.join(':'));
+  if (tipo === 'act') return resto[0] === 'atajos';
+  return !['mod', 'nota', 'opp'].includes(tipo);
+};
 
 export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [], iconos = {} }) {
   const enTelefono = useEnTelefono();
@@ -206,6 +213,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
         { id: 'act:importar', label: 'Importar datos', auxiliaryData: { group: 'Acciones', aliases: ['JSON', 'subir', 'cargar'] } },
       ]),
     ];
+    // El equipo no tiene notas, plan editable ni copias: ofrecérselos llevaba a
+    // escribir algo que nunca se guardaba.
+    const visibles = esPublicoEquipo(data.ajustes) ? items.filter((item) => paraElEquipo(item.id)) : items;
     // Las acciones llevan su icono, como los lugares y los proyectos.
     items.forEach((item) => {
       const [tipo, id] = item.id.split(':');
@@ -213,9 +223,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       if (tipo === 'opp') item.auxiliaryData.tarjeta.Icon = IconOportunidades;
       if (tipo === 'nota' && !item.auxiliaryData.tarjeta.marca) item.auxiliaryData.tarjeta.Icon = IconBitacora;
     });
-    return fuenteDeBusqueda(items, {
+    return fuenteDeBusqueda(visibles, {
       // Los módulos repiten sus secciones: solo salen al buscar.
-      inicio: items.filter((item) => AL_ABRIR.has(item.auxiliaryData.group) && !item.id.startsWith('mod:')),
+      inicio: visibles.filter((item) => AL_ABRIR.has(item.auxiliaryData.group) && !item.id.startsWith('mod:')),
       alBuscar: (q) => { consulta.current = q; },
     });
   }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, iconos, enTelefono]);

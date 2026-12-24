@@ -955,11 +955,12 @@ export function responsableIdsOperativosProyecto(proyecto) {
 // un dato importado con una fecha extrema bloquee el render o una exportación.
 // `excepciones`: { fecha: otra fecha | null }, el día de la serie que se pasó a
 // otro o que se saltó.
+// `fechasOmitidas`: las que se eliminaron por separado.
 export function fechasDeEvento(evento, limite = 120) {
   const fechas = fechasDeSerie(evento, limite);
   const cambios = evento?.excepciones;
   if (!cambios || fechas.length < 2) return fechas;
-  return [...new Set(fechas.map((f) => (f in cambios ? cambios[f] : f)).filter(Boolean))].sort();
+  return [...new Set(fechas.map((f) => (f in cambios ? cambios[f] : f)).filter((f) => f && !lista(evento.fechasOmitidas).includes(f)))].sort();
 }
 
 function fechasDeSerie(evento, limite) {
@@ -969,6 +970,7 @@ function fechasDeSerie(evento, limite) {
   const hasta = evento.recurrenciaHasta || evento.fecha;
   const fechas = [evento.fecha];
   if (recurrencia === 'ninguna' || hasta <= evento.fecha) return fechas;
+  const omitidas = new Set(lista(evento.fechasOmitidas));
 
   const origen = parseISO(evento.fecha);
   for (let i = 1; i < limite; i += 1) {
@@ -983,7 +985,7 @@ function fechasDeSerie(evento, limite) {
     if (siguiente > hasta) break;
     fechas.push(siguiente);
   }
-  return fechas;
+  return omitidas.size ? fechas.filter((fecha) => !omitidas.has(fecha)) : fechas;
 }
 
 // Un entregable vinculado es el resultado de una macro: conserva su estado

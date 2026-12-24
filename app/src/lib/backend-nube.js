@@ -26,11 +26,16 @@
 // 426: se lanza VersionVieja, se avisa a la interfaz (version-app.js) y no se
 // vuelve a intentar hasta recargar la página.
 //
+// Sin conexión: antes de cada envío, los cambios quedan en el equipo
+// (lib/por-enviar.js) y se borran al confirmarse. load() los pone encima de lo
+// que trae el servidor, y la app los guarda como cualquier otro cambio.
+//
 // alConfirmar(datos): cada vez que el servidor confirma un estado (carga,
 // guardado, fusión o refresco). La app de escritorio lo usa para su copia
 // local de lectura; fetchImpl le permite hablar con el servidor por IPC.
 import { CABECERA_VERSION, VERSION_APP, marcarVersionVieja } from './version-app.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
+import { crearPorEnviar } from './por-enviar.js';
 
 // Un correo que Access deja entrar pero que no está entre los editores: ve la
 // consulta recortada (/api/consulta) y no puede guardar.
@@ -104,7 +109,7 @@ const TOPE_KEEPALIVE = 60 * 1024;
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
   version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null, alConfirmar = null,
-  comoEquipo = false, chatEnVivo = true,
+  comoEquipo = false, chatEnVivo = true, porEnviar = crearPorEnviar(),
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
@@ -115,6 +120,7 @@ export function crearBackendNube({
   let pendiente = null; // { data, gen, promesa }
   let versionVieja = null;
   const oyentes = new Set(alRecibirDatos ? [alRecibirDatos] : []);
+  const oyentesDeChoque = new Set();
 
   const confirmar = (datos) => {
     if (!alConfirmar || !datos) return;
@@ -167,6 +173,10 @@ export function crearBackendNube({
     return true;
   }
 
+  // Con otro guardado en espera, lo anotado ya incluye lo suyo: se borra cuando
+  // ese termine.
+  const yaEnviado = () => { if (!pendiente) porEnviar.limpiar(); };
+
   // Primera subida (no hay nada en el servidor) o cambios demasiado grandes:
   // el archivo completo, con If-None-Match: * o If-Match.
   async function subirCompleto(data) {
@@ -188,6 +198,7 @@ export function crearBackendNube({
     etag = respuesta.headers.get('etag') ?? etag;
     confirmado = data;
     confirmar(data);
+    yaEnviado();
     return true;
   }
 
@@ -196,7 +207,7 @@ export function crearBackendNube({
     if (gen != null && gen < generacion) return true; // datos anteriores a lo adoptado
     if (confirmado == null) return subirCompleto(data);
     const cambios = calcularCambios(confirmado, data);
-    if (!cambios.length) return true;
+    if (!cambios.length) { yaEnviado(); return true; }
     const body = JSON.stringify({ base: etag, cambios });
     // Los topes son de bytes (UTF-8), no de caracteres: «á» ocupa dos.
     const bytes = new TextEncoder().encode(body).length;
@@ -211,8 +222,12 @@ export function crearBackendNube({
       await siVieja(respuesta);
       if (respuesta.status === 401) alSinSesion();
       if (respuesta.status === 409 && intento < REINTENTOS) continue;
+      // Un cambio que el servidor nunca va a aceptar no puede volver en cada
+      // apertura de la app: bloquearía todo lo que se guarde después.
+      const rechazado = [400, 413, 415, 422].includes(respuesta.status);
+      if (rechazado) porEnviar.limpiar();
       // eslint-disable-next-line no-await-in-loop
-      if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
+      if (!respuesta.ok) throw Object.assign(new Error(await mensajeDe(respuesta)), { rechazado });
       // eslint-disable-next-line no-await-in-loop
       const cuerpo = await respuesta.json();
       if (cuerpo.fusionado && cuerpo.datos) {
@@ -222,6 +237,8 @@ export function crearBackendNube({
         etag = cuerpo.version ?? respuesta.headers.get('etag') ?? etag;
         confirmar(data);
       }
+      yaEnviado();
+      if (cuerpo.choques?.length) for (const oyente of oyentesDeChoque) oyente(cuerpo.choques);
       return true;
     }
   }
@@ -261,14 +278,16 @@ export function crearBackendNube({
       }
       if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
       etag = respuesta.headers.get('etag');
+      porEnviar.usar(respuesta.headers.get('x-arttracker-quien'));
       confirmado = await respuesta.json();
       confirmar(confirmado);
-      return confirmado;
+      return porEnviar.ponerEncima(confirmado);
     },
     // `gen`: la generación de la que descienden los datos (la que recibió la
     // app al adoptar); sin ella no se comprueba.
     save(data, gen) {
       if (soloConsulta) return Promise.reject(new SoloConsulta());
+      if (confirmado != null && !(gen != null && gen < generacion)) porEnviar.guardar(calcularCambios(confirmado, data));
       if (versionVieja) return Promise.reject(versionVieja); // sin reintentos: hay que recargar
       if (pendiente) { // ya hay uno esperando: se envía el último
         pendiente.data = data;
@@ -303,6 +322,17 @@ export function crearBackendNube({
     alRecibirDatos(oyente) {
       oyentes.add(oyente);
       return () => oyentes.delete(oyente);
+    },
+    // Las notas de `data` que el servidor todavía no tiene.
+    notasSinEnviar(data) {
+      const enviadas = new Set((confirmado?.bitacora ?? []).map((nota) => nota.id));
+      return (data?.bitacora ?? []).filter((nota) => !enviadas.has(nota.id)).map((nota) => nota.id);
+    },
+    // Lo mío chocó con lo que otra persona guardó antes (choques de
+    // aplicarCambios, lib/cambios.js).
+    alChocar(oyente) {
+      oyentesDeChoque.add(oyente);
+      return () => oyentesDeChoque.delete(oyente);
     },
     // Quién entró (GET /api/yo): { personaId, nombre, correo, editor } o null.
     async yo() {
@@ -441,7 +471,7 @@ export function crearBackendNube({
           });
           const r = await respuesta.json().catch(() => ({}));
           if (respuesta.ok && r?.ok !== false) return { ok: true, ...r };
-          return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo hablar con el chat.' };
+          return { ok: false, estado: respuesta.status, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo hablar con el chat.' };
         } catch {
           return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
         }
@@ -451,9 +481,10 @@ export function crearBackendNube({
         const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
         return this.pedir(`/api/chat/mensajes?${q}`);
       },
-      // opciones: { respondeA: id del mensaje citado, urgente: true, marca }.
-      enviar(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
-        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
+      // opciones: { respondeA: id del mensaje citado, urgente: true, marca, envio }.
+      // `envio` es la clave del mensaje: repetido, el servidor no lo guarda otra vez.
+      enviar(canal, texto, { respondeA = null, urgente = false, marca = null, envio = null } = {}) {
+        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
       // Pone o quita tu reacción (un emoji) en un mensaje.
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
@@ -474,14 +505,14 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
-      async tarea(canal, texto, { respondeA = null, urgente = false, marca = null } = {}) {
-        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}) } });
+      async tarea(canal, texto, { respondeA = null, urgente = false, marca = null, envio = null } = {}) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
       // «/recordar»: avisa a las personas nombradas; «Confirmo» de quien lo recibe.
-      recordar(canal, texto, { respondeA = null, marca = null } = {}) {
-        return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}) } });
+      recordar(canal, texto, { respondeA = null, marca = null, envio = null } = {}) {
+        return this.pedir('/api/chat/recordar', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
       confirmar(mensajeId) { return this.pedir('/api/chat/confirmar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
