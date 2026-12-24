@@ -393,7 +393,9 @@ const HORA_FRASE = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '
 export function cuandoConHora(valor, hoy) {
   const d = new Date(valor ?? '');
   if (Number.isNaN(d.getTime())) return '';
-  return `${cuandoEnFrase(toISO(d), hoy)}, ${HORA_FRASE.format(d)}`;
+  // Es algo que ya pasó: de madrugada, lo de hace un rato no es "mañana".
+  const dia = toISO(d);
+  return `${cuandoEnFrase(hoy && dia > hoy ? diaDeTrabajo(d) : dia, hoy)}, ${HORA_FRASE.format(d)}`;
 }
 
 // En qué va un producto, dicho para el dueño: la corrección y su plazo, si

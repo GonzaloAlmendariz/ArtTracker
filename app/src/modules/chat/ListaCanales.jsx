@@ -3,10 +3,9 @@
 // busca conversaciones y personas; al final, con quién aún no se escribe.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Reacomodo from '../../components/Reacomodo.jsx';
-import { hoyISO } from '../../lib/domain.js';
 import { leerBorrador } from '../../lib/borrador.js';
 import { textoLegible } from '../../lib/chat-piezas.js';
-import { buscarConversaciones, canalesRecientes, cuandoDeCanal, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
+import { buscarConversaciones, canalesRecientes, cuandoDeCanal, cuandoEnLista, hoyDelChat, vistaPrevia } from '../../lib/chat.js';
 import { IconAlerta, IconBuscar, IconCerrar, IconEditar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Avatar, { AvatarCanal } from './Avatar.jsx';
@@ -21,7 +20,7 @@ function borradorDe(canal, yo) {
 
 export default function ListaCanales({ actual = null, onAbrir }) {
   const { estado, porEnviar } = useChat();
-  const hoy = hoyISO();
+  const hoy = hoyDelChat();
   const [consulta, setConsulta] = useState('');
   // Con el puntero sobre la lista, el orden espera: nadie toca la fila que no era.
   const listaRef = useRef(null);

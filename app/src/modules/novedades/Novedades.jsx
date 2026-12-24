@@ -80,7 +80,11 @@ export default function Novedades({ navegar }) {
     return () => clearInterval(reloj);
   }, [cargar]);
 
-  const grupos = useMemo(() => agruparPorDia(estado.novedades, { hoy, diaDe: diaLocal }), [estado.novedades, hoy]);
+  const grupos = useMemo(() => agruparPorDia(estado.novedades, {
+    hoy,
+    // De madrugada, lo de hace un rato va en "Hoy", no bajo la fecha que empieza.
+    diaDe: (en) => { const dia = diaLocal(en); return dia > hoy ? hoy : dia; },
+  }), [estado.novedades, hoy]);
 
   const marcarTodo = async () => {
     const r = await api.marcarLeido();

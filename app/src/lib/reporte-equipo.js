@@ -13,11 +13,10 @@ import {
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import { cicloDe, fechaRevision } from './revision.js';
-import { cuandoMomento, textoMomento } from './momento-dia.js';
+import { cuandoMomento, diaDeTrabajo, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { horaDicha } from './notas-plan/horas.js';
 import { leerEspacio } from './espacio.js';
-import { diaEnZona } from './operaciones/reloj.js';
 import { tareaDelEquipo } from './que-te-toca.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -343,7 +342,9 @@ const instanteLimite = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-05:00`);
 export function reporteParaPersona(data, personaId, ahora = new Date()) {
   const { activo, obligatorio } = ajustesReporteEquipo(data);
   if (!activo || !personaId) return null;
-  const fecha = diaEnZona(ahora instanceof Date ? ahora : new Date(ahora));
+  // Pasada la medianoche sigue siendo el de la noche anterior, como el aviso
+  // que lo recuerda (lib/recordatorio-reporte.js).
+  const fecha = diaDeTrabajo(ahora);
   const { hora } = ajustesCierreDia(data);
   const persona = personasDeHoja(data, fecha, (id) => id === personaId)[0] ?? null;
   const enviado = reporteDe(data, fecha, personaId);

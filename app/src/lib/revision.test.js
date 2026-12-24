@@ -172,6 +172,7 @@ test('las fechas de la bandeja se dicen como en una frase', () => {
     ['hoy', 'mañana', 'ayer', 'el 5 oct', 'el 4 ene 2027']);
   assert.equal(cuandoEnFrase('', hoy), '');
   assert.match(cuandoConHora('2026-09-30T17:00:00.000Z', hoy), /^hoy, \d{2}:\d{2}/);
+  assert.match(cuandoConHora('2026-10-01T06:10:00.000Z', hoy), /^hoy, /, 'la madrugada sigue siendo hoy');
 });
 
 test('un producto que llegó fuera del formulario entra directo a la revisión del dueño', () => {

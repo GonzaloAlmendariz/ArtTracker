@@ -60,6 +60,9 @@ test('arma el reporte validado contra la hoja y lo marca a tiempo o no', () => {
 
   const tarde = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('18:30')).reporte;
   assert.equal(tarde.aTiempo, false);
+  // Pasada la medianoche es el reporte de ese día, no el del siguiente.
+  const madrugada = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('00:30', '2026-09-30')).reporte;
+  assert.deepEqual([madrugada.fecha, madrugada.aTiempo], [HOY, false]);
 });
 
 test('pide motivo a lo que espera, rechaza lo vacío y, si es obligatorio, lo que falta', () => {
