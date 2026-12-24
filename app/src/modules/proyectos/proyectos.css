@@ -635,7 +635,7 @@
 .acts-overview .pista-primer-uso .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 /* Las fases son grupos dentro de la región (sin tarjetas anidadas): filas con
    separador duro, no paneles dentro del panel. */
-.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
+.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .acts-region .acts-etapa:last-of-type { border-bottom: 0; }
 .acts-inspector .acts-inspector-results button { width: 100%; }
 .acts-etapa-head { display: flex; align-items: center; gap: var(--space-2); }
@@ -873,7 +873,7 @@
    (18 dic, con los proyectos reales: «Recodificación, reporte descriptivo y
    scri…» en la Mac con media fila libre). */
 .acts-fila-copy > strong,
-.acts-fila-copy > span { overflow-wrap: break-word; }
+.acts-fila-copy > span { overflow-wrap: anywhere; }
 /* El indicador de esfuerzo (.esfuerzo-nivel) vive en el kit compartido
    (theme.css), junto a EsfuerzoNivel de components/ui.jsx. */
 /* Responsables múltiples en la jerarquía: avatares compactos apilados. */

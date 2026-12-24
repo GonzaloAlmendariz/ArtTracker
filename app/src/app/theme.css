@@ -17,7 +17,8 @@ body { overflow-wrap: break-word; }
   .inspector-body dd, .fic-cifra-entrega, .revision-devolver-producto,
   .fic-tomar, .np-leido, .carga-review-activity, .ramas-detalle h2,
   .ramas-detalle dd, .ramas-detalle-macro, .panel-lateral-texto,
-  .poner-al-dia-texto, .confirm-action-intro, .confirm-action-details) { overflow-wrap: anywhere; }
+  .poner-al-dia-texto, .confirm-action-intro, .confirm-action-details,
+  .activity-completion-blocked) { overflow-wrap: anywhere; }
 
 /* ---------- Vidrio de la barra de abajo del teléfono ----------
    Vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y

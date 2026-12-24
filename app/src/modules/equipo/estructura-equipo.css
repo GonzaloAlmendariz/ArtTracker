@@ -1,7 +1,7 @@
 /* Estructura del equipo (U33): árbol de jefaturas que se arma arrastrando. */
-.estructura-raiz { display: grid; align-content: start; gap: var(--space-3); min-height: 100%; padding: var(--space-2); border-radius: var(--radius-control); }
+.estructura-raiz { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); min-height: 100%; padding: var(--space-2); border-radius: var(--radius-control); }
 .estructura-raiz[data-sobre] { outline: 2px dashed var(--primary-border); outline-offset: -2px; }
-.estructura-arbol, .estructura-hijos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.estructura-arbol, .estructura-hijos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .estructura-hijos { margin-top: var(--space-2); margin-left: var(--space-5); padding-left: var(--space-3); border-left: 1px solid var(--border); }
 .estructura-persona {
   display: inline-flex; max-width: 100%;
@@ -13,11 +13,11 @@
 .estructura-persona.is-seleccionada { border-color: var(--primary-border); box-shadow: 0 0 0 1px var(--primary-border); }
 .estructura-persona-boton { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); text-align: left; min-width: 0; }
 .estructura-persona-boton > span { display: grid; min-width: 0; }
-.estructura-persona-boton strong { font-size: var(--text-note); }
+.estructura-persona-boton strong { overflow-wrap: anywhere; font-size: var(--text-note); }
 .estructura-persona-boton small { color: var(--text-faint); font-size: var(--text-micro); }
-.estructura-grupo { display: grid; }
+.estructura-grupo { display: grid; grid-template-columns: minmax(0, 1fr); }
 .estructura-grupo-nombre {
-  justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
+  justify-self: start; min-width: 0; overflow-wrap: anywhere; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
   padding: 0 var(--space-2); border-radius: var(--radius-pill);
   background: var(--brand-primary-soft); color: var(--brand-primary);
   font-size: var(--text-caption); font-weight: 600; cursor: grab;
