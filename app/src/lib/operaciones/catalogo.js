@@ -1284,6 +1284,20 @@ const definiciones = [
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────
   {
+    nombre: 'insumo.eliminar',
+    grupo: 'esperas',
+    titulo: 'Dejar de esperar un insumo',
+    descripcion: 'Quita un insumo que todavía no llega. Solo desde la interfaz.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ proyectoId: ID, insumoId: ID }, ['proyectoId', 'insumoId']),
+    construir: (a, d) => {
+      if (insumo(d, a.proyectoId, a.insumoId).estado !== 'pendiente') falla('El insumo ya está recibido', 'conflicto');
+      return mut.delSub(a.proyectoId, 'insumos', a.insumoId);
+    },
+    resumen: (a, d) => `Dejar de esperar "${nombreDe(insumo(d, a.proyectoId, a.insumoId))}"`,
+  },
+  {
     nombre: 'actividad.eliminar',
     grupo: 'plan',
     titulo: 'Eliminar una actividad',

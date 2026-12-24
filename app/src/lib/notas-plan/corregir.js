@@ -2,7 +2,6 @@
 // (falla B2, 23 dic). La nota se vuelve a leer con el día en que se escribió y
 // con el plan como estaba antes de ella; lo que da distinto se compara con lo
 // que la nota cambió entonces. Nada de esto guarda: devuelve los pedidos.
-import { delSub } from '../mutators.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { aIso, corta, deIso } from './dias.js';
 import { nor } from './palabras.js';
@@ -17,14 +16,19 @@ const plano = (t) => nor(String(t ?? '').replace(/[*_~`]/g, '')).replace(/\s+/g,
 export const siguesDicha = (texto) => { const todo = plano(texto); return (frase) => { const f = plano(frase); return Boolean(f) && todo.includes(f.replace(/…$/, '')); }; };
 
 // { datos, movidas }: el plan sin lo que hizo la nota. `movidas`: actividades
-// que otra nota o alguien cambió después; esas quedan como están.
+// que otra nota o alguien cambió después; esas quedan como están. Vale también
+// para lo que la nota creó: si ya se terminó, se editó o llegó, no se borra.
 export function datosAntesDeNota(data, nota) {
   const movidas = new Set();
   const suyos = lista(nota.plan);
   const de = (que, id) => suyos.some((c) => c.id === id && c.que === que);
   const creadas = new Set(suyos.filter((c) => c.que === 'pendiente' || c.que === 'espera').map((c) => c.id).filter(Boolean));
   const volver = (kind) => (item) => {
-    if (creadas.has(item.id)) return [];
+    if (creadas.has(item.id)) {
+      const terminada = item.estado === 'hecha' && !de('hecha', item.id);
+      if (terminada || lista(item.historial).some((paso) => paso.origen?.entradaId !== nota.id)) movidas.add(`${kind}:${item.id}`);
+      return [];
+    }
     let x = item;
     for (const paso of [...lista(item.historial)].reverse()) {
       if (paso.origen?.entradaId !== nota.id) continue;
@@ -47,7 +51,11 @@ export function datosAntesDeNota(data, nota) {
     proyectos: lista(data.proyectos).map((p) => (p.id !== nota.proyectoId ? p : {
       ...p,
       insumos: lista(p.insumos).flatMap((i) => {
-        if (creadas.has(i.id)) return [];
+        if (creadas.has(i.id)) {
+          const espera = suyos.find((c) => c.que === 'espera' && c.id === i.id);
+          if (i.estado !== 'pendiente' || (espera?.a && i.esperadoPara !== espera.a)) movidas.add(`insumo:${i.id}`);
+          return [];
+        }
         const fecha = suyos.find((c) => c.que === 'fecha' && c.id === i.id);
         if (!fecha?.de) return [i];
         if (i.esperadoPara !== fecha.a) { movidas.add(`insumo:${i.id}`); return [i]; }
@@ -92,6 +100,7 @@ function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' 
   if (!ahora) return [];
   const previo = actual(antes, c, pid);
   if (c.que === 'pendiente') return c.kind === 'micro' ? [{ op: 'actividad.eliminar', args: { tipo: 'micro', id: c.id } }] : [];
+  if (c.que === 'espera') return c.kind === 'insumo' ? [{ op: 'insumo.eliminar', args: { proyectoId: pid, insumoId: c.id } }] : [];
   if (claseDe(c.que) === 'fecha' && previo) {
     return c.kind === 'insumo' ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: previo.esperadoPara } }]
       : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo } }];
@@ -107,12 +116,13 @@ function sobreLoCreado(c, args, { data, pid }) {
   const x = actual(data, c, pid);
   if (c.kind === 'insumo') return args.esperadoPara && args.esperadoPara !== x.esperadoPara ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: args.esperadoPara } }] : [];
   return [
-    ...(args.fecha && args.fecha !== x.fecha ? [{ op: 'actividad.mover', args: { tipo: 'micro', id: c.id, fecha: args.fecha } }] : []),
-    ...(args.responsableIds && !igual(args.responsableIds, x.responsableIds) ? [{ op: 'actividad.asignar', args: { tipo: 'micro', id: c.id, responsableIds: args.responsableIds } }] : []),
+    ...(args.fecha && args.fecha !== x.fecha ? [{ op: 'actividad.mover', args: { tipo: 'micro', id: c.id, fecha: args.fecha, origen: {} } }] : []),
+    ...(args.responsableIds && !igual(args.responsableIds, x.responsableIds) ? [{ op: 'actividad.asignar', args: { tipo: 'micro', id: c.id, responsableIds: args.responsableIds, origen: {} } }] : []),
   ];
 }
 const VUELTA = {
   hecha: ['Volver a abrirla', 'Dejarla terminada'], empezo: ['Dejarla sin empezar', 'Dejarla en curso'], pendiente: ['Quitarlo del plan', 'Dejarlo en el plan'],
+  espera: ['Dejar de esperarlo', 'Seguir esperándolo'],
   en_espera: ['Cerrar la espera', 'Dejarla en espera'], abierta: ['Cerrar la espera', 'Dejarla abierta'],
 };
 const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', abierta: 'Sin fecha de cierre' };
@@ -235,14 +245,10 @@ export function planAlEliminar(data, nota) {
   const pid = nota.proyectoId;
   const { datos: antes, movidas } = datosAntesDeNota(data, nota);
   const suyos = lista(nota.plan).filter((c) => !SOLO_DICHO.has(c.que));
-  const cambioDespues = (c) => movidas.has(`${c.kind}:${c.id}`)
-    || (c.que === 'pendiente' && c.kind === 'micro' && (actual(data, c, pid)?.estado === 'hecha' || lista(actual(data, c, pid)?.historial).some((h) => h.origen?.entradaId !== nota.id)));
   const vuelven = [];
   const quedan = [];
   for (const c of suyos) {
-    // Algo que se espera de otros y la nota creó: se quita si todavía no llega.
-    if (c.que === 'espera' && c.kind === 'insumo' && actual(data, c, pid)?.estado === 'pendiente') { vuelven.push({ quita: c.id }); continue; }
-    const pedidos = c.id && !cambioDespues(c) ? pedidosDeVuelta(c, { data, antes, pid, motivo: 'Se eliminó la nota' }) : [];
+    const pedidos = c.id && !movidas.has(`${c.kind}:${c.id}`) ? pedidosDeVuelta(c, { data, antes, pid, motivo: 'Se eliminó la nota' }) : [];
     if (pedidos.length) vuelven.push(...pedidos); else quedan.push(c);
   }
   return {
@@ -258,7 +264,6 @@ export function planAlEliminar(data, nota) {
       for (let avanza = true; avanza && faltan.length;) {
         avanza = false;
         faltan = faltan.filter((p) => {
-          if (p.quita) { datos = delSub(pid, 'insumos', p.quita)(datos); return false; }
           const r = aplicarLote(datos, [p], CTX);
           if (!r.ok) return r.codigo !== 'sin_efecto';
           datos = r.datos;
