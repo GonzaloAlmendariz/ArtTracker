@@ -67,6 +67,13 @@
 @media (prefers-reduced-motion: reduce) { .cps-lleno { animation: none; transition: none; } }
 
 /* Angosto: el nombre va sobre su fila y las semanas usan todo el ancho. */
+/* iPad vertical: ocho semanas con trabajo entran sin deslizar. Con un equipo
+   grande, "150 de 125" pisaba a la semana vecina: queda el total, y debajo ya
+   dice cuánto sobra o cuánto queda libre. */
+@container cps (max-width: 760px) {
+  .cps-tabla { --cps-quien: 10.5rem; }
+  .cps-total[data-largo] small { display: none; }
+}
 @container cps (max-width: 560px) {
   .cps-semana .cps-estado { padding-inline: 4px; line-height: 1.25; text-wrap: balance; white-space: normal; }
   .cps > header { grid-template-columns: minmax(0, 1fr); }

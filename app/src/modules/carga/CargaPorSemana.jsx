@@ -30,7 +30,7 @@ function SemanaEquipo({ c, i, queda, alto, elegida, enfocable, angosta, onElegir
       title={[`${fmtDias(c.total)} ${enDias(c.capacidad, queda)}`, ...detalleDe(c.partes)].join('\n')}
       aria-label={`Todo el equipo, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.total)} ${enDias(c.capacidad, queda)}, ${estado}`}>
       <span className="cps-grafico" aria-hidden="true">
-        {c.total > 0 && <span className="cps-total tnum" style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>{queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></span>}
+        {c.total > 0 && <span className="cps-total tnum" data-largo={c.capacidad >= 100 ? '' : undefined} style={{ bottom: alto(Math.max(c.total, c.capacidad)) }}><b>{fmtDias(c.total)}</b> <small>{queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></span>}
         <span className="cps-capacidad" style={{ height: alto(c.capacidad) }} />
         <span className="cps-lleno" style={{ height: alto(c.total), '--cps-i': i }}>
           {c.partes.map((p) => <i key={p.proyecto.id} style={{ '--p-color': colorPintado(p.proyecto.color), flexGrow: p.dias }} />)}
