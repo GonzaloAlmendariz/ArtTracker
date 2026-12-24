@@ -41,7 +41,7 @@ export function loQueSeVe(nota, antes, { cursor = null, asentada = true } = {}) 
   const deja = (lecturas) => {
     const suya = new Map(lecturas.map((x) => [x, antes?.nota.lecturas.find((y) => mismaLectura(x, y))?.clave]));
     const tomadas = new Set([...suya.values()].filter(Boolean));
-    const visibles = lecturas.filter((x) => cursor == null || !sinNombre(x)).map((x) => ({ ...x, clave: suya.get(x) ?? (tomadas.has(x.clave) ? `${x.clave}_${x.ini}` : x.clave) })).map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : x));
+    const visibles = lecturas.filter((x) => cursor == null || !(sinNombre(x) || (x.sinEntender && !x.cerrada))).map((x) => ({ ...x, clave: suya.get(x) ?? (tomadas.has(x.clave) ? `${x.clave}_${x.ini}` : x.clave) })).map((x) => (sinCuanto(x) ? { ...x, op: { o: 'sobre', t: x.op.t } } : x));
     return { nota: { ...nota, lecturas: visibles, capsulas: nota.capsulas.filter((c) => c.k !== 'ver' || visibles.some((x) => x.v?.i === c.i)) }, desde };
   };
   if (completa || !antes) return deja(nota.lecturas);

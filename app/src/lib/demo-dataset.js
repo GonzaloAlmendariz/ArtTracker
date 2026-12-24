@@ -14,8 +14,8 @@
 // lista escrita en el código), y la demo nunca usa nombres del equipo real.
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
-import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, fmtLargo, hoyISO } from './domain.js';
-import { tareasDelCierre } from './cierre-dia.js';
+import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diasLaborables, diffDays, feriadosSet, fmtLargo, hoyISO } from './domain.js';
+import { diasHabilesPrevios, tareasDelCierre } from './cierre-dia.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
@@ -246,7 +246,7 @@ function conReporteDelEquipo(datos, hoy) {
       id: 'demo-producto-kamila', nombre: 'Cuestionario con preguntas filtro ajustadas', fecha: addDays(hoy, 1),
       estado: 'en_curso', microId: microKamila.clave.split(':')[1], responsableIds: [kamila.responsableId],
     }, {
-      // Lo que entrega la otra semana: el Cierre del día lo anuncia aparte.
+      // Lo que entrega la otra semana: el Reporte del día lo anuncia aparte.
       id: 'demo-proxima-kamila', nombre: 'Informe, primer avance (introducción y metodología)', fecha: addDays(hoy, 5),
       estado: 'pendiente', responsableIds: [kamila.responsableId],
     }] }
@@ -261,14 +261,27 @@ function conReporteDelEquipo(datos, hoy) {
   } : null;
   const eventoReprogramado = eventoHoy ? [{
     clave: `macro:${eventoHoy.id}`, titulo: eventoHoy.nombre, tipo: 'macro', proyectoId: eventoHoy.proyectoId,
-    avance: 'reprogramada', nota: 'Pasa al jueves; el local no estuvo disponible.',
+    avance: 'reprogramada', nota: 'El local no estuvo disponible.', nuevaFecha: diasLaborables(addDays(hoy, 1), addDays(hoy, 14), feriadosSet(datos))[1],
   }] : [];
+  // Los días anteriores: la espera de Carla sigue igual desde hace cuatro días, y
+  // a uno de ellos le falta el reporte.
+  const previos = diasHabilesPrevios(datos, hoy, 4);
+  const enOtroDia = (r, dia) => r && ({ ...r, fecha: dia, enviadoEn: r.enviadoEn.replace(hoy, dia), primeroEn: r.primeroEn.replace(hoy, dia) });
+  const deAntes = previos.flatMap((dia) => [
+    enOtroDia(reporte(kamila, '17:20', true, [[1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.']]), dia),
+    enOtroDia(reporte(renzo, '17:05', true, [[0, 'avance', 'Preparación de materiales para la capacitación.'], [1, 'avance', 'Definición de rutas del piloto.']]), dia),
+  ].filter(Boolean));
+  const notasDeAntes = previos.filter((_, i) => i !== 2).flatMap((dia, i) => datos.proyectos.slice(0, 2).map((p, j) => ({
+    id: `demo-reporte-${i}-${j}`, proyectoId: p.id, fecha: dia, tipo: 'reporte', autorId: null,
+    texto: j ? 'Se revisó el cuestionario con el equipo.' : 'El equipo preparó los materiales de la capacitación.',
+  })));
   return {
     ...datos,
+    bitacora: [...datos.bitacora, ...notasDeAntes],
     macros: eventoHoy ? [...datos.macros, eventoHoy] : datos.macros,
     proyectos: conProductoDeKamila(conCiclo(datos.proyectos)),
     ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
-    reportesDia: [
+    reportesDia: [...deAntes, ...[
       reporte(kamila, '17:12', true, [
         [0, 'avance', 'Ajuste de saltos de P12 a P18; prueba con 10 casos.'],
         [1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.'],
@@ -282,7 +295,7 @@ function conReporteDelEquipo(datos, hoy) {
     ].filter(Boolean).map((r) => (r.responsableId === renzo?.responsableId ? { ...r, tareas: [...r.tareas, ...eventoReprogramado] } : r))
       .map((r) => (r.responsableId === kamila?.responsableId && kamila.tareas[0]
       ? { ...r, entregables: [{ id: 'demo-entregable', nombre: 'Cuestionario final validado', tareaClave: kamila.tareas[0].clave, estado: 'en_revision' }] }
-      : r)),
+      : r))],
   };
 }
 
@@ -301,6 +314,22 @@ function conRespuestasSemana(datos, hoy) {
     return [{ id: `${objetivo.semana}|${p.id}|${persona.id}`, semana: objetivo.semana, proyectoId: p.id, personaId: persona.id, estado, ...(nota ? { nota } : {}), en: `${objetivo.sale.dia}T21:00:00.000Z` }];
   });
   return { ...datos, respuestasSemana: respuestas };
+}
+
+// Con el reporte encendido, lo que se anotó hoy en una reunión.
+function conReunionDeHoy(datos, hoy) {
+  const proyectoId = datos.proyectos.find((p) => p.codigo === 'SAT-2026')?.id;
+  const campo = datos.macros.find((m) => m.proyectoId === proyectoId && m.nombre === 'Trabajo de campo');
+  const nota = {
+    id: 'b-demo-reunion-hoy', tipo: 'reunion', reunionId: 'reunion-demo-hoy', proyectoId, fecha: hoy, autorId: datos.ajustes?.miResponsableId ?? null,
+    texto: 'Bruno coordina el local del piloto. Carla prepara la lista de reemplazos. El trabajo de campo está en riesgo por falta de encuestadores.',
+    plan: [
+      { que: 'pendiente', nombre: 'Coordinar el local del piloto', de: 'Bruno' },
+      { que: 'pendiente', nombre: 'Preparar la lista de reemplazos', de: 'Carla' },
+      { que: 'riesgo', id: campo?.id, kind: 'macro', nombre: 'Trabajo de campo', frase: 'Falta de encuestadores' },
+    ],
+  };
+  return { ...datos, bitacora: [...datos.bitacora, nota] };
 }
 
 // `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
@@ -324,7 +353,7 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
   const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
   const conPeriodos = conPeriodosMarcados(conCompromiso, hoy);
-  const datos = conRespuestasSemana(conReporte ? conReporteDelEquipo(conPeriodos, hoy) : conPeriodos, hoy);
+  const datos = conRespuestasSemana(conReporte ? conReunionDeHoy(conReporteDelEquipo(conPeriodos, hoy), hoy) : conPeriodos, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;
@@ -353,6 +382,16 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
       ],
     },
   };
+  // Y una con el cliente, hoy, sobre dos proyectos.
+  const conCliente = {
+    id: 'ev-demo-cliente', titulo: 'Avances con la contraparte', tipo: 'reunion', fecha: hoy, horaInicio: '15:00', horaFin: '16:00',
+    proyectoId: proyecto('DIG-2026'), responsableIds: [autorId, persona('Bruno')].filter(Boolean),
+    descripcion: '', ubicacion: '', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '', recordatorioMinutos: 0, estado: 'pendiente',
+    reunionParticular: {
+      contraparte: 'Oficina de estudios', vinculo: null, reunionId: null, proyectoIds: [proyecto('DIG-2026'), proyecto('SOC-2026')],
+      agenda: [{ id: 'a1', titulo: 'Fecha del primer borrador' }, { id: 'a2', titulo: 'Base de contactos de las sedes' }],
+    },
+  };
   // Desde esa reunión el campo se corrió: es lo que la siguiente recorre.
   const sat = proyecto('SAT-2026');
   const campo = datos.macros.find((m) => m.proyectoId === sat && m.nombre === 'Trabajo de campo');
@@ -369,9 +408,19 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const punto = (codigo, n, texto) => ({
     id: `b-demo-punto-${n}`, tipo: 'observacion', proyectoId: proyecto(codigo), fecha: addDays(hoy, -1), autorId, texto: `**Tema para reunión:** ${texto}`,
   });
+  // Una actividad que terminó después de moverse tres veces: deja una lección.
+  const conCambios = (m) => {
+    if (m.estado !== 'hecha' || !m.nombre.startsWith('Sesión 1')) return m;
+    const paso = (dias, de, a, motivo) => ({ cuando: `${addDays(hoy, dias)}T15:00:00.000Z`, autorId, cambios: [{ campo: 'fecha', de: addDays(m.fecha, de), a: addDays(m.fecha, a) }], motivo });
+    return { ...m, historial: [
+      paso(-20, -14, -9, 'la sala no estaba disponible'), paso(-14, -9, -5, 'el equipo estuvo en campo'), paso(-9, -5, 0, 'faltaba instalar el programa'),
+      { cuando: `${addDays(hoy, -1)}T15:00:00.000Z`, autorId, cambios: [{ campo: 'estado', de: 'pendiente', a: 'hecha' }] },
+    ] };
+  };
   return {
     ...conReportes,
-    eventos: [...(datos.eventos ?? []), siguiente],
+    micros: conReportes.micros.map(conCambios),
+    eventos: [...(datos.eventos ?? []), siguiente, conCliente],
     bitacora: [
       ...datos.bitacora,
       nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.', [

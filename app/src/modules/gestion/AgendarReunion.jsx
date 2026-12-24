@@ -4,22 +4,25 @@
 // punto de agenda es una sección de la nota en vivo.
 //
 // Con `evento`, edita la reunión ya agendada (la agenda se ajusta hasta que se
-// registra).
+// registra). `propuesta`: los datos que ya se saben de una nueva.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
-import { fmtLargo, hoyISO } from '../../lib/domain.js';
+import { calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
+import { feriadoDe, fmtLargo, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { proyectosParaReunionParticular } from '../../lib/transcripcion.js';
 import {
-  camposReunionAgendada, LIMITE_PUNTO, LIMITE_PUNTOS, puntosLimpios, vinculoParaGuardar, vinculosDeProyecto,
+  camposReunionAgendada, LIMITE_PUNTO, LIMITE_PUNTOS, puntosLimpios, proyectosDeAgendada, vinculoParaGuardar, vinculosDeProyecto,
 } from '../../lib/reuniones-agendadas.js';
-import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
+import ProyectosDeReunion from '../../components/ProyectosDeReunion.jsx';
+import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
@@ -36,21 +39,23 @@ const valorDeVinculo = (vinculo, opciones) => {
     && opcion.entradaId === vinculo.entradaId && opcion.indice === vinculo.indice)?.value ?? null;
 };
 
-export default function AgendarReunion({ data, mutate, evento = null, onCerrar, restoreFocusRef = null }) {
+export default function AgendarReunion({ data, mutate, evento = null, propuesta = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const personas = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   const previa = evento?.reunionParticular ?? null;
-  const [titulo, setTitulo] = useState(evento?.titulo ?? '');
-  const [contraparte, setContraparte] = useState(previa?.contraparte ?? '');
-  const [fecha, setFecha] = useState(evento?.fecha ?? hoyISO());
-  const [horaInicio, setHoraInicio] = useState(evento?.horaInicio ?? '10:00');
-  const [horaFin, setHoraFin] = useState(evento?.horaFin ?? '11:00');
-  const [proyectoId, setProyectoId] = useState(evento?.proyectoId ?? (proyectos.length === 1 ? proyectos[0].id : null));
+  const [titulo, setTitulo] = useState((evento ?? propuesta)?.titulo ?? '');
+  const [contraparte, setContraparte] = useState((previa ?? propuesta)?.contraparte ?? '');
+  const [fecha, setFecha] = useState((evento ?? propuesta)?.fecha ?? hoyISO());
+  const [horaInicio, setHoraInicio] = useState((evento ?? propuesta)?.horaInicio ?? '10:00');
+  const [horaFin, setHoraFin] = useState((evento ?? propuesta)?.horaFin ?? '11:00');
+  // De qué proyectos se habla; el primero es el del entregable o compromiso.
+  const [proyectoIds, setProyectoIds] = useState(() => (evento ? proyectosDeAgendada(evento) : propuesta?.proyectoId ? [propuesta.proyectoId] : proyectos.length === 1 ? [proyectos[0].id] : []));
+  const proyectoId = proyectoIds[0] ?? null;
   const opcionesVinculo = useMemo(() => vinculosDeProyecto(data, proyectoId), [data, proyectoId]);
   const [vinculoValor, setVinculoValor] = useState(() => valorDeVinculo(previa?.vinculo, vinculosDeProyecto(data, evento?.proyectoId)));
   const [enlace, setEnlace] = useState(evento?.enlace ?? '');
-  const [responsableIds, setResponsableIds] = useState(evento?.responsableIds ?? []);
+  const [responsableIds, setResponsableIds] = useState((evento ?? propuesta)?.responsableIds ?? []);
   const [puntos, setPuntos] = useState(() => (previa?.agenda?.length ? previa.agenda.map((punto) => ({ ...punto })) : [nuevoPunto()]));
   const refsPuntos = useRef(new Map());
   // Invitación por Google Calendar (y Meet): ver InvitacionGoogle.jsx.
@@ -103,6 +108,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
   ));
 
   const agenda = puntosLimpios(puntos);
+  const conflictos = useMemo(() => calcularConflictosParaEvento(data, { id: evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds }), [data, evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds]);
   const horarioValido = Boolean(horaInicio && horaFin && horaFin > horaInicio);
   const tituloValido = titulo.trim().length > 0;
   const valido = tituloValido && Boolean(fecha) && horarioValido && Boolean(proyectoId) && agenda.length > 0;
@@ -120,7 +126,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
     if (!valido || enviando) return;
     const vinculo = vinculoParaGuardar(opcionesVinculo.find((opcion) => opcion.value === vinculoValor));
     const campos = camposReunionAgendada({
-      titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, responsableIds, enlace, agenda, vinculo,
+      titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, proyectoIds, responsableIds, enlace, agenda, vinculo,
     });
     // Primero Google: si no se pudo enviar la invitación, el diálogo sigue
     // abierto con el motivo y la opción de agendar sin ella.
@@ -158,7 +164,6 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
     onCerrar();
   };
 
-  const opcionesProyecto = proyectos.map(opcionProyecto);
   const entregables = opcionesVinculo.filter((opcion) => opcion.clase === 'entregable');
   const compromisos = opcionesVinculo.filter((opcion) => opcion.clase === 'compromiso');
   const seccionesVinculo = [
@@ -176,7 +181,6 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
     >
       <AppDialogHeader
         title={evento ? 'Editar reunión agendada' : 'Agendar reunión'}
-        subtitle="El día de la reunión se anota en cada punto de la agenda"
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -217,18 +221,11 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
           <small className="estatus-programar-alerta" role="alert">La hora de fin debe ser posterior al inicio.</small>
         )}
 
+        <CrucesDeHorario data={data} conflictos={conflictos} eventoId={evento?.id} feriado={feriadoDe(data, fecha)} />
+
         <div className="agendar-vinculo">
-          <Selector
-            label="Proyecto"
-            placeholder="Selecciona el proyecto del que se habla"
-            options={opcionesProyecto}
-            renderOption={renderOpcionTarjeta}
-            startIcon={marcaElegida(opcionesProyecto, proyectoId)}
-            hasSearch={opcionesProyecto.length > 8}
-            searchPlaceholder="Buscar proyecto"
-            value={proyectoId ?? undefined}
-            onChange={(valor) => { setProyectoId(valor); setVinculoValor(null); }}
-          />
+          <ProyectosDeReunion proyectos={proyectos} elegidos={proyectoIds}
+            alCambiar={(ids) => { if (ids[0] !== proyectoId) setVinculoValor(null); setProyectoIds(ids); }} />
           <Selector
             label="Entregable o compromiso (opcional)"
             hasClear

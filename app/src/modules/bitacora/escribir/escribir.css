@@ -62,12 +62,16 @@
 }
 
 /* En la reunión, los que ya tienen nota. */
+.np-proyecto[data-visto]:not([aria-pressed="true"]) { color: var(--text-faint); font-weight: 400; }
+.np-proyecto[data-visto]:not([aria-pressed="true"]) .icono-proyecto { opacity: .6; }
+.np-proyecto-visto { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 .np-proyecto-listo { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 
 /* En la reunión, antes del plan: lo que pasó y lo que viene. */
 .np-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--view-gap); min-width: 0; }
 .np-resumen > section { padding: var(--space-4) var(--space-5); animation: np-sube var(--dur-panel) var(--ease-out); }
 .np-resumen h2, .np-hoja-titulo h2 { margin: 0 0 var(--space-3); color: var(--text); font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
+.np-resumen .cva { margin-bottom: var(--space-3); }
 .np-resumen .lin-grupo { --p-color: var(--np-color); }
 
 /* ── La nota ──────────────────────────────────────────────────────────────── */
@@ -97,6 +101,10 @@
   }
   .np-lo-que-sigue kbd { display: none; }
 }
+
+/* Lo que se puso con Tab: del gris al color de lo escrito, sin moverse. */
+.np-puesta { animation: np-asienta var(--dur-slow) var(--ease-out); }
+@keyframes np-asienta { from { color: var(--text-faint); } }
 
 /* Cápsulas: lo que se entendió, dibujado sobre lo escrito. */
 .np-cap {
@@ -152,6 +160,25 @@
 }
 .np-hoja-que-baja p { margin-block: 0; }
 
+.np-pie .btn-cta kbd { margin-left: var(--space-1); opacity: .72; font: 500 var(--text-micro) / 1 var(--font-ui); white-space: nowrap; }
+/* En la reunión, la nota guardada va a la pestaña de su proyecto. */
+.np-viaja {
+  position: fixed; z-index: 60; max-height: calc(var(--row-tall) * 2); overflow: hidden; padding: var(--space-3) var(--space-4); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--p-color) 34%, var(--border)); border-radius: var(--radius-panel); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-e2); font-size: var(--text-body); line-height: 1.4;
+}
+/* Lo que ya tiene esa semana la persona a la que se le encarga algo. */
+.np-esa-semana, .np-esa-semana ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.np-esa-semana { margin-top: var(--space-2); animation: np-sube var(--dur-panel) var(--ease-out); }
+.np-esa-semana button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-compact); margin-left: calc(var(--space-2) * -1); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font: inherit; font-size: var(--text-note); transition: background var(--dur-fast) var(--ease-std); }
+.np-esa-semana button:active { background: var(--boton-tono); }
+@media (hover: hover) { .np-esa-semana button:hover { background: var(--boton-tono); } }
+.np-esa-semana .avatar { width: var(--space-5); height: var(--space-5); }
+.np-esa-semana .lin-flecha { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); transition: rotate var(--dur-base) var(--ease-out); }
+.np-esa-semana [aria-expanded="true"] .lin-flecha { rotate: 180deg; }
+.np-esa-semana .plegable ul { gap: var(--space-2); padding: var(--space-1) 0 var(--space-2); }
+.np-esa-semana .lin .lin-quienes { display: none; }
+
 /* En una columna no hay hilos: se dice bajo la nota qué cambió. */
 .np-leido { display: none; }
 .np-cambios { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); margin: 0; padding: 0; list-style: none; }
@@ -206,6 +233,7 @@
 .np-pregunta > button[data-marcada] { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
 .np-pregunta > button > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--np-color); }
 .np-pregunta-que { min-width: 0; overflow-wrap: anywhere; font-weight: var(--control-weight); }
+.np-pregunta-que small { margin-inline-start: var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; }
 .np-pregunta-dato { color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .np-pregunta-dato b { color: var(--text); font-weight: 600; }
 .np-pregunta-dato s { text-decoration-thickness: 1px; }
@@ -214,12 +242,28 @@
 .np-pregunta kbd[data-ausente] { opacity: 0; }
 .np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
 .np-pregunta-mas:not(:has(.np-pregunta-otra)) { justify-content: flex-end; }
+/* Con una sola respuesta, la salida va a su lado. */
+.np-pregunta[data-una] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.np-pregunta[data-una] > button { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.np-pregunta[data-una] .np-pregunta-que { grid-column: 2 / -1; }
+.np-pregunta[data-una] .np-pregunta-dato { grid-area: 2 / 2; }
+.np-pregunta[data-una] .avatar { grid-area: 2 / 3; }
+.np-pregunta[data-una] kbd { grid-area: 2 / 4; }
 .np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
 .np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
 @media (hover: hover) {
   .np-pregunta > button:hover, .np-pregunta-otra:hover { background: color-mix(in srgb, var(--np-color) 8%, var(--surface)); }
 }
 @media (pointer: coarse) { .np-pregunta kbd { display: none; } }
+.np-pregunta-duda { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.np-pregunta-duda b { color: var(--text); font-weight: 600; }
+/* La respuesta elegida va a su frase; las demás se van antes. */
+.np-se-va, .np-entra { position: fixed; z-index: 5; margin: 0; pointer-events: none; }
+.np-se-va > .np-preguntas { margin: 0; }
+.np-se-va .np-pregunta, .np-pregunta.np-entra { animation: none; }
+.np-pregunta.np-entra { padding: 0; border: 0; }
+/* El nombre de una línea del equipo, camino a la hoja. */
+.np-vuela { position: fixed; z-index: 5; font-size: var(--text-note); line-height: 1.4; pointer-events: none; }
 
 .np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }
@@ -253,6 +297,7 @@
 .np-puntos button[data-listo] { color: var(--text-soft); }
 .np-puntos button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
 .np-puntos button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos small b { font-weight: 600; color: var(--warn-fg); }
 .np-puntos small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
 
 /* ── Notas anteriores ─────────────────────────────────────────────────────── */
@@ -499,7 +544,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-fila .np-pista::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--np-x-hoy); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--brand-primary); }
 }
 @media (max-width: 767px) {
-  .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
+  .np-esa-semana button, .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
   .np-opcion, .np-calendario-dias button { min-height: var(--toque-minimo); }
   .np-menu[popover] { padding-inline: var(--space-3); }
   .app-shell .app-main :is(.np-marca, .np-plan :is(.np-falta-quien, .np-falta-cuando, .np-senal)) { min-height: 0; }

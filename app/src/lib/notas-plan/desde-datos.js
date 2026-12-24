@@ -39,8 +39,8 @@ export function personasDe(data, proyectoId) {
     const soloElla = iguales.length === 1
       || (enProyecto.has(r.id) && iguales.filter((x) => enProyecto.has(x.id)).length === 1);
     const partes = nor(r.nombre).trim().split(/\s+/);
-    const como = [partes.join(' '), partes.slice(0, 2).join(' '), nor(n), ...(soloElla ? [partes[0]] : [])];
-    return { id: r.id, n, como: [...new Set(como)].sort((a, b) => b.length - a.length) };
+    const como = [partes.join(' '), partes.slice(0, 2).join(' '), nor(n), nor(n).replace(/\.$/, ''), ...(soloElla ? [partes[0]] : [])];
+    return { id: r.id, n, nombre: String(r.nombre), como: [...new Set(como)].sort((a, b) => b.length - a.length) };
   });
 }
 

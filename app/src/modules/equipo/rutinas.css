@@ -149,6 +149,25 @@
 .rutina-sin-trabajo[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
 @media (max-width: 767px) { .rutina-sin-trabajo > summary { padding-inline: var(--space-4); } }
 @media (prefers-reduced-motion: reduce) { .rutina-sin-trabajo > summary::after { transition: none; } }
+/* Reprogramar: tres días a un toque y "Otro día", del mismo alto. */
+.rutina-fecha { display: grid; gap: var(--space-1); min-width: 0; }
+.rutina-rotulo { font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.rutina-fecha .rutina-opcion[aria-pressed="true"] { background: var(--primary-soft); color: var(--text); border-color: var(--primary-border); }
+.rutina-fecha .rutina-otro-dia.sf-disparador { width: 100%; min-width: 0; min-height: var(--h-control); }
+/* Lo que la persona escribió la vez anterior, para no volver a escribirlo. */
+.rutina-igual {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2);
+  min-height: var(--h-control); padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-control); background: transparent;
+  font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease-std);
+}
+.rutina-igual > svg { width: var(--icon-standard); height: 1.4em; color: var(--text-soft); }
+.rutina-igual > span { display: grid; min-width: 0; line-height: 1.4; }
+.rutina-igual b { font-weight: 600; }
+.rutina-igual span > span { color: var(--text-soft); overflow-wrap: anywhere; }
+.rutina-igual:active { background: var(--surface-2); }
+@media (hover: hover) { .rutina-igual:hover { background: var(--surface-2); } }
+@media (pointer: coarse) { .rutina-igual, .rutina-tarea .rutina-opcion, .rutina-fecha .rutina-otro-dia.sf-disparador { min-height: var(--toque-minimo); } }
 .rutina-guardado { align-self: center; }
 /* En el teléfono, el aviso va en su propia fila y los botones entran enteros. */
 @media (max-width: 767px) {

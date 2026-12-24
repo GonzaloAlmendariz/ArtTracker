@@ -11,8 +11,8 @@
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
-  addDays, diffDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
-  proyectoFinalizado, responsablesDeActividad, responsablesDeEntregable, toISO,
+  addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
+  proyectoFinalizado, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { esOficial } from './cronograma-oficial.js';
@@ -417,43 +417,6 @@ export function textoDeProducto(entregable, hoy, { delEquipo = false } = {}) {
   if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
   const fecha = fechaDeEntrega(entregable);
   return fecha ? `Entrega ${diaEnFrase(fecha, hoy)}` : 'Fecha por definir';
-}
-
-// Los productos abiertos de una tarea del cierre («macro:id» o «micro:id»).
-export function productosDeTarea(data, clave, hoy) {
-  const [kind, id] = String(clave ?? '').split(':');
-  const actividad = kind === 'macro' ? lista(data?.macros).find((m) => m.id === id)
-    : kind === 'micro' ? lista(data?.micros).find((m) => m.id === id) : null;
-  const proyecto = actividad ? lista(data?.proyectos).find((p) => p.id === actividad.proyectoId) : null;
-  if (!proyecto) return [];
-  return (kind === 'macro' ? entregablesDeMacro(proyecto, id) : entregablesDeMicro(proyecto, id))
-    .filter((e) => !entregableCerrado(e))
-    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: fechaDeEntrega(e) ?? '', fase: cicloDe(e).fase, texto: textoDeProducto(e, hoy) }));
-}
-
-// Lo que una persona entrega en los próximos días y aún no está entre sus
-// tareas de hoy (el primer avance del informe el lunes, por ejemplo).
-export function proximasEntregas(data, responsableId, hoy, { dias = 7, excluir = new Set() } = {}) {
-  const limite = addDays(hoy, dias);
-  const actividades = new Map([
-    ...lista(data?.macros).map((m) => [`macro:${m.id}`, m]),
-    ...lista(data?.micros).map((m) => [`micro:${m.id}`, m]),
-  ]);
-  const salida = [];
-  for (const proyecto of lista(data?.proyectos)) {
-    if (!proyectoOperativo(proyecto) || proyectoEnPausa(proyecto)) continue;
-    for (const e of lista(proyecto.entregables)) {
-      if (entregableCerrado(e) || !ISO.test(fechaDeEntrega(e) ?? '') || e.fecha <= hoy || e.fecha > limite) continue;
-      const clave = e.microId ? `micro:${e.microId}` : e.macroId ? `macro:${e.macroId}` : null;
-      if (clave && excluir.has(clave)) continue;
-      const actividad = clave ? actividades.get(clave) : null;
-      const suyo = responsablesDeEntregable(e).includes(responsableId)
-        || (actividad && responsablesDeActividad(actividad).includes(responsableId));
-      if (!suyo) continue;
-      salida.push({ id: e.id, nombre: e.nombre, fecha: e.fecha, proyecto, texto: textoDeProducto(e, hoy) });
-    }
-  }
-  return salida.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
 // Un entregable del cronograma formal: va al cliente o vino del cronograma

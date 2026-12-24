@@ -30,7 +30,7 @@ import { guardarParaDespues, marcarTerminada, sinLoDeReunion } from './novedades
 import { correoConfigurado } from './correo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import {
-  encargosRetirados, novedadesDelCambio, novedadesQueSeRetiran, normalizarNovedad, PARA_COORDINACION,
+  encargosRetirados, juntarPlazos, novedadesDelCambio, novedadesQueSeRetiran, normalizarNovedad, PARA_COORDINACION,
 } from '../../../app/src/lib/novedades.js';
 import { TIPOS_DE_REUNION } from '../../../app/src/lib/novedades-reunion.js';
 import { resumenDelDia } from '../../../app/src/lib/resumen-diario.js';
@@ -97,8 +97,10 @@ export async function guardarNovedades(bucket, novedades, { ahora = Date.now() }
   for (const [para, nuevas] of porPara) {
     try {
       // eslint-disable-next-line no-await-in-loop
+      const leidoHasta = nuevas.some((n) => n.tipo === 'plazo') ? (await leerEstado(bucket, `p:${para}`)).leidoHasta : null;
+      // eslint-disable-next-line no-await-in-loop
       await actualizarJson(bucket, claveBandeja(para), (previa) => ({
-        novedades: recortarBandeja([...nuevas, ...lista(previa?.novedades)], ahora),
+        novedades: recortarBandeja(juntarPlazos(nuevas, previa?.novedades, { leidoHasta }), ahora),
       }));
       guardadas += nuevas.length;
     } catch (e) {
@@ -188,13 +190,13 @@ export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.
     const autor = { personaId: yo.personaId, nombre: yo.nombre, rol: rolDeUsuario(usuario) };
     const bucket = bucketDe(env);
     await quitarRetirados(bucket, encargosRetirados(antes, despues));
+    const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
     const fuera = novedadesQueSeRetiran(antes, despues);
     // Cada una sale de la bandeja donde está: la de quien la recibió o, sin
     // `para`, la de coordinación.
     const porBandeja = new Map();
     for (const { para = [PARA_COORDINACION], ...n } of fuera) for (const quien of para) porBandeja.set(quien, [...(porBandeja.get(quien) ?? []), n]);
     for (const [quien, suyas] of porBandeja) await retirarNovedades(bucket, quien, suyas);
-    const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
     const todas = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() });
     const novedades = deReunion ? todas.filter((n) => !TIPOS_DE_REUNION.has(n.tipo)) : await sinLoDeReunion(bucket, todas);
     if (!novedades.length) return 0;

@@ -408,6 +408,18 @@ function baseDelResumen(dataOriginal, hoy) {
   return base;
 }
 
+// Cómo va cada proyecto con cliente, sin armar su resumen: Map(id -> { nivel,
+// principal }).
+export function saludDeProyectos(dataOriginal, hoy) {
+  const { data, planCapacidad, saludes } = baseDelResumen(dataOriginal, hoy);
+  return new Map(proyectosConCliente(proyectosOperativos(data.proyectos ?? [])).map((proyecto) => {
+    if (proyectoEnPausa(proyecto)) return [proyecto.id, { nivel: 'pausa', principal: null }];
+    const salud = saludes.get(proyecto.id) ?? evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
+    saludes.set(proyecto.id, salud);
+    return [proyecto.id, { nivel: salud.nivelSalud, principal: salud.nivelSalud === 'estable' ? null : salud.principal?.label ?? null }];
+  }));
+}
+
 // Quién tiene más trabajo que días en las próximas cuatro semanas, desde cuándo
 // y en qué proyectos: es de la persona, no baja el estado de sus proyectos.
 function sobrecargasPorPersona(data, planCapacidad) {

@@ -5,7 +5,7 @@
 // vence. Las horas son de Lima.
 const LIMA_OFFSET = '-05:00';
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-// La misma que trae el Cierre del día (AJUSTES_CIERRE_DEFAULT).
+// La misma que trae el Reporte del día (AJUSTES_CIERRE_DEFAULT).
 const HORA_FIN_DIA = '17:30';
 
 export const MOMENTOS = Object.freeze([
@@ -17,7 +17,7 @@ const POR_ID = new Map(MOMENTOS.map((momento) => [momento.id, momento]));
 
 export const momentoValido = (valor) => (POR_ID.has(valor) ? valor : null);
 
-// El fin del día es la hora del Cierre del día: lo que vence «hoy al final
+// El fin del día es la hora del Reporte del día: lo que vence «hoy al final
 // del día» se revisa en ese cierre.
 export function horaDeMomento(momento, data = null) {
   const marca = POR_ID.get(momento);

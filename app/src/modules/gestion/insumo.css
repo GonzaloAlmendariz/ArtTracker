@@ -17,6 +17,8 @@
 .ins .lin-grupo h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
 .ins-acuerdos h5 { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; }
+/* Sin acuerdos todavía, "Por conversar" ya es el título de la columna. */
+@container page-frame (min-width: 1081px) { .ins-tabla[data-sin-acuerdos] .ins-acuerdos h5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .ins-personas, .ins-personas ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .ins-personas ul { gap: var(--space-2); }
 
@@ -34,6 +36,7 @@
 .ins-abrir, .ins-con-nota { width: var(--icon-standard); height: 1.3em; color: var(--text-faint); }
 .ins-con-nota { color: var(--success-fg); }
 @container page-frame (min-width: 1081px) { .ins-abrir { display: none; } }
+.ins-cabeza .cva { padding-left: calc(var(--space-6) + var(--space-2)); }
 .ins-termina { display: grid; gap: var(--space-1); margin: 0; padding-left: calc(var(--space-6) + var(--space-2)); font-size: var(--text-note); line-height: 1.35; }
 .ins-termina > div { display: grid; }
 .ins-termina dt { color: var(--text-soft); font-size: var(--text-caption); }
@@ -42,10 +45,20 @@
 .ins em[data-cambio="tarde"] { color: var(--warn-fg); }
 .ins em[data-cambio="antes"] { color: var(--success-fg); }
 
+/* ── Los que no tienen nada que contar, en un renglón ─────────────────────── */
+.ins-libres { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); }
+.ins-libres h3 { margin: 0; color: var(--text-soft); font-size: var(--text-note); font-weight: 600; }
+.ins-libres ul { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ins-libres button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); font: inherit; font-size: var(--text-note); text-align: left; transition: background var(--dur-fast) var(--ease-std); }
+.ins-libres button:active { background: color-mix(in srgb, var(--p-color) 12%, var(--surface)); }
+@media (hover: hover) { .ins-libres button:hover { background: color-mix(in srgb, var(--p-color) 7%, var(--surface)); } }
+
 /* ── Agregar un punto ─────────────────────────────────────────────────────── */
 .ins :is(h4, h5) + .lin-accion, .ins-acuerdos .lin-grupo > .lin-accion:first-child { margin-top: calc(var(--space-1) * -1); }
 .ins-nuevo { display: flex; gap: var(--space-1); margin-top: var(--space-2); animation: np-sube var(--dur-panel) var(--ease-out); }
 .ins-nuevo input { flex: 1; min-width: 0; min-height: var(--h-control-standard); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-note); }
+.ins-nuevo[data-cierra] { animation: ins-se-va var(--dur-base) var(--ease-std) forwards; }
+@keyframes ins-se-va { to { opacity: 0; translate: 0 var(--space-2); } }
 .ins .lin[data-que="tema"] { animation: np-sube var(--dur-panel) var(--ease-out); }
 
 /* ── El equipo ────────────────────────────────────────────────────────────── */
@@ -57,28 +70,30 @@
   .ins-titulos { display: none; }
   .ins-proyecto { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); }
   .ins-cabeza { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-6); }
-  .ins-termina { display: flex; gap: var(--space-5); padding-left: 0; text-align: right; }
+  .ins-cabeza .cva { grid-column: 1; }
+  .ins-termina { display: flex; grid-area: 1 / 2 / span 2; gap: var(--space-5); padding-left: 0; text-align: right; }
   .ins-termina dd { justify-content: flex-end; }
   .ins-cabeza h3 button { grid-template-columns: auto auto minmax(0, 1fr); }
   .ins .lin-grupo h4 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 @container page-frame (max-width: 760px) {
-  .ins-proyecto, .ins-personas { padding-inline: var(--space-4); }
+  .ins-proyecto, .ins-personas, .ins-libres { padding-inline: var(--space-4); }
   .ins-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .ins-cabeza { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .ins-cabeza h3 button { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .ins-termina { flex-wrap: wrap; gap: 0 var(--space-5); padding-left: calc(var(--space-6) + var(--space-2)); text-align: left; }
+  .ins-termina { grid-area: auto; flex-wrap: wrap; gap: 0 var(--space-5); padding-left: calc(var(--space-6) + var(--space-2)); text-align: left; }
   .ins-termina > div { display: flex; align-items: baseline; gap: var(--space-2); }
   /* Sin nada que contar, el grupo no ocupa lugar en el teléfono. */
   .ins .lin-grupo[data-vacio] { display: none; }
 }
-/* En el teléfono los dos botones se reparten el ancho. */
+/* En el teléfono los dos botones se reparten el ancho y las cifras van de a tres. */
 @media (max-width: 767px) {
+  .ins .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2) var(--space-4) var(--space-4); gap: var(--space-3); }
   .ins .ins-acciones { display: flex; flex: 1 0 100%; gap: var(--space-2); }
   .ins .ins-acciones .btn-ghost { flex: 1; justify-content: center; }
 }
 @media (pointer: coarse) {
-  .ins-nuevo input { min-height: var(--toque-minimo); }
+  .ins-nuevo input, .ins-libres button { min-height: var(--toque-minimo); }
   .ins-nuevo input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .ins-nuevo, .ins .lin[data-que="tema"] { animation: none; } }
