@@ -8,7 +8,7 @@
 // «debía terminar» en vez de «venció»; y el tono de atención es el ámbar, sin
 // rojo.
 import {
-  addDays, entregableCerrado, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
+  addDays, entregableCerrado, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
@@ -78,9 +78,10 @@ export function estadoLlano(entregable, hoy) {
     return { texto: ciclo.plazo ? `Corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'Volvió con observaciones', tono: 'espera', atraso: false };
   }
   if (atraso) return { texto: `${contarDias(-plazo.dias)} de atraso`, tono: 'por-vencer', atraso: true };
-  if (!entregable.fecha) return { texto: 'Sin fecha', tono: 'pendiente', atraso: false };
-  if (entregable.fecha === hoy) return { texto: 'Para hoy', tono: 'por-vencer', atraso: false };
-  return { texto: `Para ${diaEnFrase(entregable.fecha, hoy)}`, tono: entregable.estado === 'en_curso' ? 'curso' : 'pendiente', atraso: false };
+  const fecha = fechaDeEntrega(entregable);
+  if (!fecha) return { texto: 'Fecha por definir', tono: 'pendiente', atraso: false };
+  if (fecha === hoy) return { texto: 'Para hoy', tono: 'por-vencer', atraso: false };
+  return { texto: `Para ${diaEnFrase(fecha, hoy)}`, tono: entregable.estado === 'en_curso' ? 'curso' : 'pendiente', atraso: false };
 }
 
 // El aviso del plazo para quien entrega: el último día, la víspera o lo
@@ -325,7 +326,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
       if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
       // Con visto bueno, el envío al cliente es de coordinación (dueño, 21 dic).
       if (cicloDe(e).fase === 'visto_bueno') continue;
-      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e, pedido: pedidoALaVista(data, personaId, 'entregable', e.id, hoy) });
+      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: fechaDeEntrega(e), estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id), entregable: e, pedido: pedidoALaVista(data, personaId, 'entregable', e.id, hoy) });
     }
   }
   // Primero lo atrasado, luego lo que vuelve con observaciones, luego por fecha.
@@ -397,7 +398,7 @@ export function trabajoDelEquipo(data, hoy, { personaId = null, soloDe = null } 
         .filter((e) => !entregableCerrado(e))
         .filter((e) => !soloDe || productoEsDe(data, e, soloDe))
         .map((e) => ({
-          id: e.id, nombre: e.nombre, fecha: e.fecha ?? null,
+          id: e.id, nombre: e.nombre, fecha: fechaDeEntrega(e),
           personas: responsablesDeEntregable(e).map((id) => nombres.get(id)).filter(Boolean),
           tuyo: productoEsDe(data, e, personaId),
           estado: estadoLlano(e, hoy),

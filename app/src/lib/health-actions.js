@@ -21,9 +21,9 @@ export const PLANES_RECUPERACION = Object.freeze({
     label: 'Fechas atrasadas frente al plan aprobado', diasRevision: 5,
     accion: 'Revisar la variación y su impacto, y decidir si se aprueba un nuevo plan.',
   },
-  capacidad: {
-    label: 'Sobrecarga del equipo', diasRevision: 3,
-    accion: 'Pasar actividades a quien tenga días libres o mover las que pueden esperar a después de la semana más cargada.',
+  'plan-excede': {
+    label: 'El plan pasa la fecha final', diasRevision: 5,
+    accion: 'Ajustar el plan para que termine antes de la fecha final o acordar otra fecha con el cliente.',
   },
   control: {
     label: 'Control fuera de fecha', diasRevision: 5,

@@ -1271,6 +1271,8 @@
   align-items: end;
   padding-block: var(--space-1);
 }
+/* El nombre, entero: en un tercio de la fila se cortaba al editarlo. */
+.lista-edicion-entregable > :first-child,
 .lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }
 .lista-edicion-entregable .campo-motivo { grid-column: 1 / -1; }
 .lista-edicion-fecha,
@@ -1508,7 +1510,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   font-weight: 500;
   line-height: 1.3;
   text-align: center;
-  white-space: nowrap;
 }
 button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregable-paso::before {
@@ -2132,9 +2133,13 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-.entregables-inspector-cabeza { display: grid; gap: var(--space-1); min-width: 0; }
+/* En columna y no en grilla: Safari medía mal un nombre de varios renglones
+   y la fecha quedaba encima. */
+.entregables-inspector-cabeza { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .entregables-inspector-datos { display: flex; flex-wrap: wrap; margin: 0; }
-.entregables-inspector-datos > * + *::before { content: ','; margin-inline-end: var(--space-1); }
+.entregables-inspector-datos { column-gap: var(--space-1); }
+/* La coma cierra el dato anterior: al partirse, ningún renglón empieza con ella. */
+.entregables-inspector-datos > *:not(:last-child)::after { content: ','; }
 .entregables-inspector-quien { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; }
 .entregables-inspector-quien > span:last-child { display: grid; min-width: 0; color: var(--text); font-size: var(--text-note); font-weight: 500; overflow-wrap: anywhere; }
 .entregables-inspector-quien small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
@@ -2182,11 +2187,22 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--h-cta) * 2 + var(--space-2)); min-height: var(--h-control); }
 .entregables-inspector-acciones { position: absolute; inset-block-start: calc(var(--space-1) * -1); inset-inline-end: calc(var(--space-2) * -1); display: flex; }
 
+/* Lo próximo por revisar, al pie: para ir con un toque sin que el detalle salte solo. */
+.entregables-inspector-sigue {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  min-width: 0; min-height: var(--toque-minimo); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text); font: inherit; text-align: start; cursor: pointer;
+}
+.entregables-inspector-sigue > span { display: grid; min-width: 0; font-size: var(--text-note); overflow-wrap: anywhere; }
+.entregables-inspector-sigue small { color: var(--text-soft); font-size: var(--text-caption); }
+.entregables-inspector-sigue svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); }
+@media (hover: hover) and (pointer: fine) { .entregables-inspector-sigue:hover { background: var(--primary-soft); } }
+
 /* 22 dic: la fila en dos renglones. A la izquierda el nombre y de dónde sale;
    a la derecha la fecha con su marca y, debajo, en qué va. */
 .entregable-cuando { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); }
 .entregable-deadline > span { gap: 2px; }
-.entregable-deadline time { color: var(--text); font-size: var(--text-note); }
+.entregable-deadline :is(time, .entregable-por-definir) { color: var(--text); font-size: var(--text-note); }
 .entregable-responsables { margin-inline-start: auto; }
 /* La elegida se llena con el color del proyecto, de izquierda a derecha. */
 .entregables-rows > li.fila-tinte::before { --fila-tinte-borde: var(--space-1); }
@@ -2206,6 +2222,15 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 }
 @media (hover: hover) and (pointer: fine) {
   .entregables-rows > li:not(:hover, :focus-within) .lista-editar { opacity: 0; }
+}
+@container proyecto (width > 720px) {
+  /* El lápiz y la papelera ocupan el sitio de este texto. */
+  .entregables-rows > li:is(:hover, :focus-within) .entregable-sin-responsable { visibility: hidden; }
+}
+@media (pointer: coarse) {
+  .entregables-inspector-acciones > * { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
+  .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--toque-minimo) * 2); min-height: var(--toque-minimo); }
+  .insumo-llegada-editar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
 }
 /* Cabecera: título, «Nuevo entregable» y «Más» en una fila; el resumen debajo. */
 .insumos-lane-header:has(> .con-menu) {
@@ -2310,30 +2335,6 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 }
 .ficha-vacio { margin: 0; color: var(--text-faint); font-size: var(--text-note); }
 
-/* Nuevo proyecto o frente interno (16 dic 2026): dos opciones como
-   segmentos; el estado se dice con tono de fondo y borde, sin franjas. */
-.nuevo-tipo {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
-}
-.nuevo-tipo-opcion {
-  appearance: none;
-  display: grid; gap: 2px; text-align: start;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  padding: var(--space-2) var(--space-3);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
-}
-.nuevo-tipo-opcion small { color: var(--ink-secondary); font-size: var(--text-caption); }
-.nuevo-tipo-opcion:hover:not(.is-activo) { background: var(--surface-deep); }
-.nuevo-tipo-opcion.is-activo { background: var(--primary-soft); border-color: var(--primary-border); }
-.nuevo-tipo-opcion.is-activo strong { color: var(--primary); }
-.nuevo-tipo-opcion:active { transform: scale(var(--press-control)); }
-.nuevo-tipo-ayuda { margin: 0; }
-@media (max-width: 480px) { .nuevo-tipo { grid-template-columns: minmax(0, 1fr); } }
 
 /* Ficha de un frente interno: iniciativas en filas, el estado con tono de
    fondo y palabra. */

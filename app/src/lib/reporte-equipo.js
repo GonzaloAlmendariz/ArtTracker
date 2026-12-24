@@ -8,7 +8,7 @@
 // cuenta; «Va bien / No va bien» sigue siendo el juicio del dueño.
 import {
   ESTADO_ENTREGABLE_LABEL, RESPONSABILIDAD_LABEL, ROL_LABEL, addDays, entregableCerrado, entregablesDeMacro,
-  entregablesDeMicro, feriadosSet, fmtCorto, hoyISO, responsablesDeActividad,
+  entregablesDeMicro, fechaDeEntrega, feriadosSet, fmtCorto, hoyISO, responsablesDeActividad,
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
@@ -177,7 +177,7 @@ function personasDeHoja(data, fecha, incluir) {
       .map((e) => {
         const ciclo = cicloDe(e);
         return {
-          id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', estado: e.estado ?? 'pendiente',
+          id: e.id, nombre: e.nombre, fecha: fechaDeEntrega(e) ?? '', estado: e.estado ?? 'pendiente',
           estadoTexto: ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente',
           ciclo: { fase: ciclo.fase, ronda: ciclo.ronda, comentarios: ciclo.comentarios, plazo: ciclo.plazo, fechaRevision: fechaRevision(e, feriados) },
         };

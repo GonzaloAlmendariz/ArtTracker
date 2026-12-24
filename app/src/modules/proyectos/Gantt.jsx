@@ -15,7 +15,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import { useStore } from '../../lib/store.jsx';
 import {
-  contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
+  contar, addDays, fechaDeEntrega, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
@@ -1682,7 +1682,7 @@ export default function Gantt({
   const ventanaDe = new Map(ventanasRevision.map((v) => [`${v.proyectoId}:${v.entregableId}`, v]));
   for (const p of proyectosVisibles) {
     for (const entregable of p.entregables ?? []) {
-      if (!entregable.fecha || !esDelFiltro(entregable)) continue;
+      if (!fechaDeEntrega(entregable) || !esDelFiltro(entregable)) continue;
       if (ocultarHechas && entregableCerrado(entregable)) continue;
       if (entregable.fecha < modelo.desdeReal || entregable.fecha > modelo.hastaReal) continue;
       const grupo = compromisosPorDia.get(entregable.fecha) ?? [];
@@ -1856,7 +1856,7 @@ export default function Gantt({
                 </span>
                 <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
                   <span><i className="gantt-ciclo-tramo" data-tipo="revision" />{vistaDelEquipo ? 'En revisión de coordinación' : 'En tu revisión'}</span>
-                  <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En corrección</span>
+                  <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En subsanación</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Versión entregada</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>

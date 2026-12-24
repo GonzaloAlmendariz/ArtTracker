@@ -66,7 +66,7 @@ export const ESTADO_ENTREGABLE_LABEL = {
   pendiente: 'Pendiente',
   en_curso: 'En curso',
   en_revision: 'En revisión',
-  aprobado: 'Aprobado',
+  aprobado: 'Con visto bueno',
   entregado: 'Entregado',
 };
 // Un entregable que ya no aplica (su actividad se cerró como «ya no aplica»)
@@ -77,6 +77,8 @@ export const entregableNoAplica = (entregable) => Boolean(entregable?.noAplica);
 // «Por definir» (lista «Lo que entregamos»): su fecha guardada es provisional
 // y no genera eventos, plazos ni avisos de atraso.
 export const entregablePorDefinir = (entregable) => Boolean(entregable?.porDefinir);
+// La fecha acordada, o null si sigue por definir.
+export const fechaDeEntrega = (entregable) => (entregablePorDefinir(entregable) ? null : entregable?.fecha || null);
 export const entregableCerrado = (entregable) => entregable?.estado === 'entregado' || entregableNoAplica(entregable);
 // Entregado de verdad, para contar entregas hechas.
 export const entregableEntregado = (entregable) => entregable?.estado === 'entregado' && !entregableNoAplica(entregable);

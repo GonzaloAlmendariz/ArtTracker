@@ -11,6 +11,7 @@ import { IconButton } from '../../components/ui.jsx';
 import {
   IconAgregar,
   IconCerrar,
+  IconEditar,
   IconEliminar,
   IconHecha,
   IconInsumos,
@@ -61,6 +62,9 @@ export default function InsumosLane({
   const hayRonda = Boolean(data && rondaBase(data, proyecto.id));
   const formularioCreacionRef = useFormularioVisible(creandoInsumo);
   const formularioEdicionRef = useFormularioVisible(Boolean(edicionInsumo));
+
+  // Quien solo lee no necesita una sección vacía.
+  if (soloLectura && !proyecto.insumos.length) return null;
 
   return (
     <section className="insumos-lane insumos-lane--inputs" aria-labelledby="insumos-title">
@@ -195,6 +199,10 @@ export default function InsumosLane({
                         {textoDelInsumo(insumo, data)}
                       </button>
                     ) : <span className="insumo-meta-dato">{textoDelInsumo(insumo, data)}</span>}
+                    {insumo.estado === 'recibido' && !soloLectura && (
+                      <IconButton className="insumo-llegada-editar" label={`Editar la llegada de ${insumo.nombre}`} tooltip="Editar la fecha de llegada"
+                        Icon={IconEditar} onClick={() => setDetalles(insumo)} />
+                    )}
                     {hayRonda && !soloLectura && !insumo.rondaMacroId && (
                       <Button label={insumo.estado === 'pendiente' ? 'Llegó: abrir la ronda' : 'Abrir la ronda'} size="sm" variant="secondary"
                         icon={<IconRepetir aria-hidden="true" />} onClick={() => setAbriendo(insumo)} />
