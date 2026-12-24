@@ -15,10 +15,15 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
 import { MAX_ADJUNTOS, normalizarAdjuntos } from '../adjuntos.js';
+import { MAX_CAMBIOS, MAX_TEXTO_CAMBIO, normalizarCambios, seguimientoDelCliente } from '../con-el-cliente.js';
+import { anotarCambiosDelCliente, fijarPlazoDelCliente, reenviarAlCliente } from '../cambios-del-cliente.js';
+import { fijarTipo, nombreTipoEntregable } from '../lo-que-entregamos.js';
+import { leerEspacio } from '../espacio.js';
+import { MAX_PIEZAS, MAX_TEXTO_PIEZA, normalizarPiezas } from '../piezas-de-entrega.js';
 import { devolverYAlargar, moverCorreccion } from '../ronda-con-plazo.js';
 import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
-import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
+import { CLASES_ENTREGABLE, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { MAX_DIAS_AUSENCIA, problemaDeAusencia, semanasDeAusencia, textoAusencia } from '../ausencias.js';
 import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
@@ -68,6 +73,7 @@ const ORIGEN = {
   properties: { entradaId: ID, linea: { type: 'integer', minimum: 0 } },
   description: 'Nota (y línea) de la que sale el acuerdo; así deja de contarse como acuerdo abierto.',
 };
+const tipoValido = (d, tipo) => (!tipo ? null : leerEspacio(d).tiposEntregable.some((t) => t.id === tipo) ? tipo : falla('Ese tipo no está en Ajustes', 'invalida'));
 const objeto = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 
 // ── Búsquedas con error claro ──────────────────────────────────────────────
@@ -726,14 +732,16 @@ const definiciones = [
     descripcion: 'Crea un entregable. Si cuelga de una macro (sin micros) o de una micro, su fecha es el fin de esa actividad.',
     esquema: objeto({
       proyectoId: ID, nombre: TEXTO(200), fecha: DIA, macroId: ID, microId: ID, responsableIds: IDS,
-      clase: { type: 'string', enum: ['cliente', 'interno'], description: 'Si se envía al cliente o queda en el equipo.' },
+      clase: { type: 'string', enum: [...CLASES_ENTREGABLE], description: 'Para quién es' },
+      tipo: { type: 'string', maxLength: 80, description: 'Id de un tipo de Ajustes' },
     }, ['proyectoId', 'nombre']),
     construir: (a, d) => {
       proyecto(d, a.proyectoId);
       if (!a.macroId && !a.microId && !a.fecha) falla('Indica una fecha o la actividad de la que cuelga');
       return mut.addEntregable(a.proyectoId, {
-        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null, clase: a.clase ?? null,
+        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null,
         responsableIds: personasValidas(d, a.responsableIds ?? []),
+        clase: a.clase ?? null, tipo: tipoValido(d, a.tipo),
       });
     },
     resumen: (a) => `Entregable "${a.nombre}"`,
@@ -754,6 +762,32 @@ const definiciones = [
     resumen: (a, d) => `Renombrar "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" como "${a.nombre.trim()}"`,
   },
   {
+    nombre: 'entregable.fijar_tipo',
+    grupo: 'entregables',
+    titulo: 'Fijar el tipo de un entregable',
+    descripcion: 'Pone el mismo tipo a uno o varios entregables de un proyecto. El tipo es el id de uno de los tipos de Ajustes y decide la pauta de revisión. Vacío lo quita.',
+    esquema: objeto({ proyectoId: ID, entregableIds: { ...IDS, minItems: 1, maxItems: 100 }, tipo: { type: 'string', maxLength: 80, description: 'Id del tipo; vacío lo quita' } }, ['proyectoId', 'entregableIds', 'tipo']),
+    construir: (a, d) => {
+      a.entregableIds.forEach((id) => entregable(d, a.proyectoId, id));
+      return fijarTipo({ proyectoId: a.proyectoId, entregableIds: a.entregableIds, tipo: tipoValido(d, a.tipo) });
+    },
+    resumen: (a, d) => `${a.entregableIds.length === 1 ? `"${nombreDe(entregable(d, a.proyectoId, a.entregableIds[0]))}"` : `${a.entregableIds.length} entregables`}: ${nombreTipoEntregable(d, a.tipo) || 'sin tipo'}`,
+  },
+  {
+    nombre: 'entregable.fijar_contenido',
+    grupo: 'entregables',
+    titulo: 'Fijar qué incluye un entregable',
+    descripcion: 'Dice qué archivos incluye la entrega, por ejemplo "Base", "Libro de códigos" y "Script". Al enviar una versión sin alguno, la app pregunta y deja enviar. Reemplaza la lista entera; vacía, no se pregunta por ninguno.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, incluye: { type: 'array', maxItems: MAX_PIEZAS, items: TEXTO(MAX_TEXTO_PIEZA, 'Nombre de la parte') } }, ['proyectoId', 'entregableId', 'incluye']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const incluye = normalizarPiezas(a.incluye);
+      if (Array.isArray(e.incluye) && JSON.stringify(e.incluye) === JSON.stringify(incluye)) falla('El entregable ya incluye eso', 'sin_efecto');
+      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { incluye });
+    },
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" incluye: ${normalizarPiezas(a.incluye).join(', ') || 'nada en particular'}`,
+  },
+  {
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
@@ -764,8 +798,8 @@ const definiciones = [
       if (e.estado === a.estado) falla(`Ya está en "${ESTADO_ENTREGABLE_LABEL[a.estado] ?? a.estado}"`, 'conflicto');
       const falta = a.estado === 'entregado' ? faltaParaEnviar(d, a.proyectoId, e) : [];
       if (falta.length) falla(`${textoFaltaParaEnviar(falta)} de "${e.nombre}"`, 'conflicto');
-      // Si deja de estar entregado, la conformidad del cliente ya no vale.
-      const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
+      // Si deja de estar entregado, la conformidad y el plazo del cliente ya no valen.
+      const sinConformidad = a.estado !== 'entregado' ? { ...(e.conformidad ? { conformidad: null } : {}), ...(e.conCliente ? { conCliente: null } : {}) } : {};
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" pasa a "${ESTADO_ENTREGABLE_LABEL[a.estado] ?? a.estado}"`,
@@ -801,6 +835,55 @@ const definiciones = [
     resumen: (a, d, ctx) => `Conformidad del cliente para "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" (${a.fecha ?? ctx.hoy})`,
   },
   {
+    nombre: 'entregable.fijar_plazo_cliente',
+    grupo: 'entregables',
+    titulo: 'Fijar hasta cuándo comenta el cliente',
+    descripcion: 'Para un entregable ya enviado al cliente que espera su visto bueno: el día hasta el que puede comentar. Sin "hasta", queda anotado que no hay plazo. No mueve ninguna fecha del plan.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, hasta: DIA }, ['proyectoId', 'entregableId']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (seguimientoDelCliente(e)?.clave !== 'cliente') falla('Ese entregable no está con el cliente', 'conflicto');
+      return fijarPlazoDelCliente({ proyectoId: a.proyectoId, entregableId: e.id, hasta: a.hasta ?? null });
+    },
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}": el cliente comenta ${a.hasta ? `hasta el ${a.hasta}` : 'sin plazo'}`,
+  },
+  {
+    nombre: 'entregable.anotar_cambios_cliente',
+    grupo: 'entregables',
+    titulo: 'Anotar los cambios que pidió el cliente',
+    descripcion: 'Para un entregable ya enviado: anota lo que pidió el cliente, uno por elemento, y crea dos actividades, "Corregir" y "Volver a enviar", con su día y su responsable. No reabre la entrega.',
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID,
+      cambios: { type: 'array', minItems: 1, maxItems: MAX_CAMBIOS, items: TEXTO(MAX_TEXTO_CAMBIO, 'Un cambio pedido') },
+      corregirEl: DIA, corrigen: IDS, reenviarEl: DIA, reenvian: IDS,
+    }, ['proyectoId', 'entregableId', 'cambios', 'corregirEl', 'reenviarEl']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (seguimientoDelCliente(e)?.clave !== 'cliente') falla('Ese entregable no está con el cliente', 'conflicto');
+      if (!normalizarCambios(a.cambios).length) falla('Falta anotar qué pidió el cliente', 'invalida');
+      if (a.reenviarEl < a.corregirEl) falla('Se vuelve a enviar después de corregir', 'invalida');
+      return anotarCambiosDelCliente({
+        proyectoId: a.proyectoId, entregableId: e.id, cambios: a.cambios, fecha: ctx.hoy,
+        corregir: { fecha: a.corregirEl, responsableIds: personasValidas(d, a.corrigen ?? []) },
+        reenviar: { fecha: a.reenviarEl, responsableIds: personasValidas(d, a.reenvian ?? []) },
+      });
+    },
+    resumen: (a, d) => `Cambios del cliente en "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" (${a.cambios.length})`,
+  },
+  {
+    nombre: 'entregable.reenviar_cliente',
+    grupo: 'entregables',
+    titulo: 'Volver a enviar al cliente',
+    descripcion: 'Marca que el entregable salió otra vez al cliente con sus cambios. Cierra las actividades "Corregir" y "Volver a enviar".',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA }, ['proyectoId', 'entregableId']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (seguimientoDelCliente(e)?.clave !== 'cambios') falla('No hay cambios del cliente por enviar', 'conflicto');
+      return reenviarAlCliente({ proyectoId: a.proyectoId, entregableId: e.id, fecha: a.fecha ?? ctx.hoy });
+    },
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" volvió al cliente`,
+  },
+  {
     nombre: 'entregable.quitar_conformidad',
     grupo: 'entregables',
     titulo: 'Quitar la conformidad del cliente',
@@ -818,11 +901,12 @@ const definiciones = [
     grupo: 'entregables',
     titulo: 'Escribir en la conversación de un entregable',
     descripcion: 'Deja un mensaje en la conversación de un entregable, junto a sus versiones (p. ej. una duda sobre la versión enviada). Queda con la versión que corre y con quien escribe.',
-    esquema: objeto({ proyectoId: ID, entregableId: ID, texto: TEXTO(MAX_TEXTO_MENSAJE, 'Texto del mensaje.') }, ['proyectoId', 'entregableId', 'texto']),
+    esquema: objeto({ proyectoId: ID, entregableId: ID, texto: TEXTO(MAX_TEXTO_MENSAJE, 'Texto del mensaje.'), observacionId: { ...ID, description: 'La observación sobre la que se pregunta o se responde.' } }, ['proyectoId', 'entregableId', 'texto']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (!String(a.texto ?? '').trim()) falla('El mensaje está vacío', 'invalida');
-      return comentarEntregable({ proyectoId: a.proyectoId, entregableId: e.id, texto: a.texto, autorId: yo(d, ctx), fecha: ctx.ahora ?? new Date().toISOString() });
+      if (a.observacionId && !(e.rondas ?? []).some((r) => (r.observaciones ?? []).some((o) => o.id === a.observacionId))) falla('Esa observación ya no está en el entregable', 'no_encontrado');
+      return comentarEntregable({ proyectoId: a.proyectoId, entregableId: e.id, texto: a.texto, observacionId: a.observacionId ?? null, autorId: yo(d, ctx), fecha: ctx.ahora ?? new Date().toISOString() });
     },
     resumen: (a, d) => `Mensaje en "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
@@ -1537,6 +1621,7 @@ const definiciones = [
       archivo: { type: 'object', description: 'Archivo de Drive que se envía (id, nombre, carpeta, modificado, enlace).' },
       pauta: { type: 'array', maxItems: 40, items: { type: 'object' }, description: 'Puntos de la pauta de revisión repasados.' },
       adjuntos: { type: 'array', maxItems: MAX_ADJUNTOS, items: { type: 'object' }, description: 'Archivos subidos por la app (POST /api/archivos): id, nombre, tipo, bytes.' },
+      noVa: { type: 'array', maxItems: MAX_PIEZAS, items: { type: 'string', maxLength: MAX_TEXTO_PIEZA }, description: 'Lo que el entregable incluye y no viene en esta versión.' },
       cambios: { type: 'string', maxLength: 1000, description: 'Nota para coordinación: qué se envía o qué cambió.' },
     }, ['proyectoId', 'entregableId']),
     construir: (a, d, ctx) => {
@@ -1545,7 +1630,7 @@ const definiciones = [
       if (Array.isArray(a.adjuntos) && normalizarAdjuntos(a.adjuntos).length !== a.adjuntos.length) falla('Algún archivo no se reconoce; vuelve a subirlo', 'invalida');
       if (e.estado === 'entregado' || e.estado === 'aprobado') falla('Ese producto ya está cerrado', 'conflicto');
       if (e.rondas?.length && !e.rondas.at(-1).resultado) falla('Ya hay una versión esperando revisión', 'conflicto');
-      return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null, adjuntos: a.adjuntos ?? null, cambios: a.cambios ?? '' });
+      return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null, adjuntos: a.adjuntos ?? null, cambios: a.cambios ?? '', noVa: a.noVa ?? null });
     },
     resumen: (a, d) => `Enviar "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" para revisión`,
   },

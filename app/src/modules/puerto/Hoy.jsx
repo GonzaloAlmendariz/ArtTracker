@@ -380,8 +380,8 @@ export default function Hoy({ data, hoy, navegar }) {
                     </span>
                     <span className="hoy-fila-quien" aria-hidden="true" />
                     {item.diasEsperando != null && (
-                      <MarcaEstado tono="espera" className="hoy-fila-plazo">
-                        {item.diasEsperando === 0 ? 'Desde hoy' : `Hace ${item.diasEsperando} ${item.diasEsperando === 1 ? 'día' : 'días'}`}
+                      <MarcaEstado tono={item.hasta && item.hasta < hoy ? 'vencido' : 'espera'} className="hoy-fila-plazo">
+                        {item.hasta ? `${item.hasta < hoy ? 'Podía comentar' : 'Comenta'} hasta el ${fmtCorto(item.hasta)}` : item.diasEsperando === 0 ? 'Desde hoy' : `Hace ${item.diasEsperando} ${item.diasEsperando === 1 ? 'día' : 'días'}`}
                       </MarcaEstado>
                     )}
                   </button>

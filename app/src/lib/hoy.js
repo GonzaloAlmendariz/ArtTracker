@@ -348,6 +348,8 @@ export function conformidadesPendientes(data, hoy = hoyISO(), { dias = DIAS_CONF
     .map((e) => ({
       clave: `conformidad:${e.id}`, proyectoId: e.proyectoId, titulo: e.nombre,
       entregadoEl: e.entregadoEl ?? null, diasEsperando: e.diasEsperando ?? null,
+      // Hasta cuándo comenta el cliente, si se anotó (lib/con-el-cliente.js).
+      hasta: e.clienteHasta ?? null,
     }));
 }
 

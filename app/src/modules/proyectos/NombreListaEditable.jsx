@@ -22,6 +22,7 @@ export default function NombreListaEditable({
   // 'seleccionar' (dic 2026): el detalle vive en el inspector de la derecha;
   // el nombre lo selecciona en vez de desplegarlo bajo la fila.
   modo = 'desplegar',
+  tabIndex,
 }) {
   const selecciona = Boolean(onAbrir) && modo === 'seleccionar';
   const anchorRef = useRef(null);
@@ -49,6 +50,7 @@ export default function NombreListaEditable({
           buttonRef?.(node);
         }}
         type="button"
+        tabIndex={tabIndex}
         className={`${Icon ? 'entregable-name' : 'insumo-name'} lista-nombre-editable`}
         aria-label={selecciona
           ? `Ver el detalle de ${tipo} ${nombre}`

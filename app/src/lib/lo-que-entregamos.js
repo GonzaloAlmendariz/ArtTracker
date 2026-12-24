@@ -51,9 +51,9 @@ const POR_DEFINIR = /[\s,;:\-–—(]+(?:fecha\s+)?por\s+definir\)?\s*$/i;
 const INTERNO = /\s*\((?:interno|uso interno)\)\s*|\s*[-–—,]\s*interno\s*$/i;
 
 const PISTAS_TIPO = [
-  ['instrumento', /instrumento|cuestionario|guia de|encuesta|formulario/],
+  ['instrumento', /instrumento|cuestionario|guia de|encuesta\b|formulario/],
   ['base-de-datos', /\bbase\b|base de datos|bbdd|dataset/],
-  ['reporte-de-avance', /reporte|avance|semanal|quincenal|mensual/],
+  ['reporte-de-avance', /reporte.*(?:avance|semana|quincena|mes)|avance (?:de|del) campo|\b(?:semanal|quincenal|mensual)/],
   ['presentacion', /presentacion|exposicion|taller de resultados/],
   ['informe', /informe|documento final|resultados/],
 ];
@@ -211,6 +211,33 @@ export const editarDeLaLista = ({ proyectoId, entregableId, cambios }) => (d) =>
     return siguiente;
   }));
 };
+
+// El tipo decide la pauta de revisión. Sirve para varios a la vez: el nombre
+// lo propone y se acepta de un toque.
+export const fijarTipo = ({ proyectoId, entregableIds, tipo }) => (d) => {
+  if (!proyectoEditable(d, proyectoId) || (tipo && !leerEspacio(d).tiposEntregable.some((t) => t.id === tipo))) return d;
+  const ids = new Set(lista(entregableIds));
+  const cambia = (e) => ids.has(e.id) && (e.tipo ?? null) !== (tipo ?? null);
+  if (!lista(lista(d.proyectos).find((p) => p.id === proyectoId)?.entregables).some(cambia)) return d;
+  return cambiarEntregables(d, proyectoId, (actuales) => actuales.map((e) => {
+    if (!cambia(e)) return e;
+    const { tipo: _t, ...resto } = e;
+    return tipo ? { ...resto, tipo } : resto;
+  }));
+};
+
+// Los que no tienen tipo y su nombre lo dice, juntos por tipo: primero el grupo
+// más grande. Lo cerrado ya no se revisa.
+export function tiposPorProponer(data, entregables) {
+  const grupos = new Map();
+  for (const e of lista(entregables)) {
+    if (e.tipo || e.noAplica || e.estado === 'entregado') continue;
+    const tipo = tipoSugerido(data, e.nombre);
+    if (tipo) grupos.set(tipo, [...(grupos.get(tipo) ?? []), e.id]);
+  }
+  return [...grupos].map(([tipo, ids]) => ({ tipo, nombre: nombreTipoEntregable(data, tipo), ids }))
+    .sort((a, b) => b.ids.length - a.ids.length);
+}
 
 // ---------------------------------------------------------------- unir
 // Las actividades que pueden producir un entregable: macros sin micros y micros.

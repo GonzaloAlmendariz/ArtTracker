@@ -7,6 +7,8 @@
 //
 // Lectura y edición separadas: el detalle se lee arriba; cada acción es un
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
+import PreguntasDeObservacion from './PreguntasDeObservacion.jsx';
+import { useMensajeDeEntregable } from '../lib/use-mensaje-entregable.js';
 import TextoObservacion, { MensajeDevolucion } from './TextoObservacion.jsx';
 import { leerDevolucion } from '../lib/devolucion.js';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -17,6 +19,7 @@ import { PedirPlazo } from './PedirPlazo.jsx';
 import RespuestaDeTarea from './RespuestaDeTarea.jsx';
 import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
+import ContenidoEntrega from './ContenidoEntrega.jsx';
 import SubirArchivos from './SubirArchivos.jsx';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { entregableCerrado, fmtLargo } from '../lib/domain.js';
@@ -28,6 +31,7 @@ import { rondaAbierta } from '../lib/revision.js';
 import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios, tieneBorrador } from '../lib/envios-en-curso.js';
 import { envioRetirable } from '../lib/revision-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
+import { enFrase, piezasDe, repartir } from '../lib/piezas-de-entrega.js';
 import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
 import { IconEstadoPorVencer as IconReloj, IconEditar, IconEstadoVencido, IconHecha, IconPendiente } from '../lib/icons.js';
 import './acciones-del-equipo.css';
@@ -78,6 +82,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   // Sin archivos se pregunta antes: la entrega puede estar en Drive.
   const [preguntaVacio, setPreguntaVacio] = useState(false);
   const [hecho, setHecho] = useState('');
+  const [preguntado, setPreguntado] = useState(false);
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
   const [parametros, setParametros] = useSearchParams();
   const caja = useRef(null);
@@ -98,6 +103,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     return () => clearTimeout(t);
   }, [abierto]);
 
+  const mensaje = useMensajeDeEntregable({ proyectoId: proyecto.id, entregable });
+
   if (!accion || !esVistaDelEquipo(data) || !personaId) return null;
   const suyo = productoEsDe(data, entregable, personaId);
   if (!suyo) return null;
@@ -112,11 +119,17 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const porMarcar = lectura ? lectura.puntos.filter((p) => !p.resuelta && !p.atendida).length : 0;
   const conArchivos = adjuntos.length > 0 || Boolean(archivo);
   const falta = porCorregir ? [
-    !conArchivos && !subiendo && 'Sin archivos',
+    // Con archivos por incluir, cada uno ya dice "Falta".
+    !conArchivos && !subiendo && !piezasDe(entregable).length && 'Sin archivos',
     !nota.trim() && 'Sin descripción',
   ].filter(Boolean) : [];
   const pauta = pautaDeEntregable(data, entregable);
   const args = { proyectoId: proyecto.id, entregableId: entregable.id };
+  // Lo que incluye la entrega y qué falta. Se pregunta una vez, al enviar.
+  const piezas = piezasDe(entregable);
+  const reparto = piezas.length ? repartir(piezas, [...adjuntos, ...(archivo ? [{ id: 'drive', nombre: archivo.nombre, enDrive: true }] : [])]) : null;
+  const faltan = reparto?.faltan ?? [];
+  const sinResponder = faltan.filter((p) => !envio.noVa.includes(p));
 
   const correr = async (clave, operaciones, mensaje) => {
     setOcupado(clave);
@@ -130,12 +143,18 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     return true;
   };
 
+  const alEnviar = () => {
+    if (sinResponder.length && !preguntado) setPreguntado(true);
+    else if (!conArchivos && !porCorregir && !piezasDe(entregable).length) setPreguntaVacio(true);
+    else void enviar();
+  };
   const enviar = () => correr('enviar', [{
     op: 'equipo.enviar_version',
     args: {
       ...args,
       ...(archivo ? { archivo } : {}),
       ...(adjuntos.length ? { adjuntos } : {}),
+      ...(faltan.length ? { noVa: faltan } : {}),
       ...(nota.trim() ? { cambios: nota.trim() } : {}),
       ...(pauta.length ? { pauta: pautaMarcada(pauta, marcados) } : {}),
     },
@@ -210,6 +229,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
                       <small>{confirmada ? 'Confirmada por coordinación' : atendida ? 'Corregida' : 'Por corregir'}</small>
                     </TextoObservacion>
                   </button>
+                  <PreguntasDeObservacion entregable={entregable} punto={punto} numero={lectura.puntos.indexOf(punto) + 1} hoy={hoy}
+                    personaDe={(id) => lista(data.responsables).find((r) => r.id === id) ?? null} mensaje={mensaje} puedePreguntar={!confirmada} />
                 </li>
               );
             })}
@@ -218,6 +239,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         </div>
       )}
 
+      {!abierto && !cerrado && !enEspera && <ContenidoEntrega entregable={entregable} />}
       {!abierto && (
         <div className="acciones-equipo-botones">
           {!cerrado && !enEspera && (
@@ -249,7 +271,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
         <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
           {/* Qué entrega, en sus palabras, antes que los archivos (dueño, 21 dic). */}
           <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={(v) => cambiar({ nota: v })} />
-          <SubirArchivos proyecto={proyecto} entregable={entregable} envio={envio} cambiar={cambiar} />
+          <SubirArchivos proyecto={proyecto} entregable={entregable} envio={envio} cambiar={cambiar} reparto={reparto} preguntar={preguntado ? sinResponder : []} />
           <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={(v) => cambiar({ archivo: v })} label="O un archivo que ya está en Drive" />
           <PautaRevision puntos={pauta} marcados={marcados} onChange={(v) => cambiar((e) => ({ marcados: typeof v === 'function' ? v(e.marcados) : v }))} />
           {falta.length > 0 && (
@@ -266,8 +288,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             </div>
           ) : (
           <div className="acciones-equipo-botones">
-            <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo}
-              onClick={() => (conArchivos || porCorregir ? enviar() : setPreguntaVacio(true))} />
+            <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : preguntado && sinResponder.length ? `Enviar sin ${enFrase(sinResponder)}` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo}
+              onClick={alEnviar} />
             <Button label={conBorrador ? 'Cerrar' : 'Cancelar'} variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
             {conBorrador && (
               <>

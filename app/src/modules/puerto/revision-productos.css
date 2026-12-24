@@ -57,13 +57,20 @@
 .revision-ronda { background: var(--surface-2); color: var(--text-soft); }
 .revision-fila-titulo {
   justify-self: start; display: inline-flex; align-items: flex-start; gap: var(--space-1);
-  padding: 0; border: 0; background: none;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-small); background: none;
   color: var(--text); font-size: var(--text-note); font-weight: 600; line-height: 1.3;
   text-align: left; overflow-wrap: anywhere; cursor: pointer;
 }
 .revision-fila-titulo > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; margin-top: 2px; color: var(--primary); }
-.revision-fila-titulo:hover { color: var(--primary); }
+.revision-fila-titulo:hover { background: var(--surface-subtle); }
 .revision-fila-titulo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
+/* La fecha de entrega, junto al nombre. */
+.revision-fila-nombre { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.revision-entrega { flex: none; margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.revision-entrega strong { color: var(--text); font-weight: 600; }
+.revision-entrega[data-tono="warn"] strong { color: var(--warn-fg); }
+.revision-datos.revision-datos-cabeza { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-note); }
+.revision-datos-cabeza > div { display: flex; align-items: center; gap: var(--space-2); }
 /* Los datos en pares: la etiqueta a la izquierda, el valor a su lado. */
 .revision-datos {
   display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-3);
@@ -142,23 +149,34 @@
 }
 .revision-caso > .revision-acciones { gap: var(--space-2); }
 .revision-caso .revision-fila-titulo { font-size: var(--text-body); }
-.revision-estado { padding: 1px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; line-height: 1.3; }
+.revision-estado { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; line-height: 1.3; }
+.revision-estado > svg { width: var(--icon-micro); height: var(--icon-micro); }
 .revision-estado[data-tono="primary"] { background: var(--primary-soft); color: var(--primary); }
 .revision-estado[data-tono="warn"] { background: var(--warn-bg); color: var(--warn-fg); }
 .revision-estado[data-tono="danger"] { background: var(--danger-bg); color: var(--danger-fg); }
 .revision-estado[data-tono="success"] { background: var(--success-bg); color: var(--success-fg); }
 
-/* Etapas: una marca por paso unida por una línea; la actual, rellena. */
-/* Una entrega devuelta dos veces tiene ocho etapas: las que no caben pasan a otra
-   fila. En una sola se encimaban los nombres (24 dic). El recorte quita la línea
-   que saldría a la izquierda de la fila siguiente. */
-.revision-etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); row-gap: var(--space-3); overflow: clip; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+/* Etapas: una marca por paso unida por una línea; la actual, rellena. Una entrega
+   devuelta dos veces tiene ocho: las que no caben pasan a otra fila. En una sola
+   se encimaban los nombres (24 dic). */
+.revision-etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); row-gap: var(--space-3); margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 .revision-etapas > li { position: relative; display: grid; justify-items: start; align-content: start; gap: var(--space-1); min-width: 0; padding-right: var(--space-2); }
-.revision-etapas > li + li::before {
-  content: ""; position: absolute; top: calc(var(--space-5) / 2 - 1px); right: 100%; width: calc(100% - var(--space-5)); height: 2px;
+/* La línea sale de cada marca hacia la siguiente. Lo recorrido es una capa que
+   se estira sobre ella. */
+.revision-etapas > li:not(:last-child)::before,
+.revision-etapas > li:not(:last-child)::after {
+  content: ""; position: absolute; top: calc(var(--space-5) / 2 - 1px); left: var(--space-5); right: 0; height: 2px;
   background: var(--border);
 }
-.revision-etapas > li:is([data-estado="hecha"], [data-estado="actual"])::before { background: var(--primary); }
+.revision-etapas > li:not(:last-child)::after { background: var(--primary); transform: scaleX(0); transform-origin: left; }
+.revision-etapas > li[data-estado="hecha"]::after { transform: none; }
+.revision-etapas > li[data-avanza]::after { animation: etapa-avanza 450ms var(--ease-std) backwards; }
+.revision-etapas > li[data-regresa]::after { animation: etapa-avanza 450ms var(--ease-std) reverse backwards; }
+.revision-etapas > li[data-avanza] > .revision-etapa-marca { animation: etapa-llega var(--dur-base) var(--ease-out) backwards; }
+.revision-etapas > li[data-avanza] + li > .revision-etapa-marca { animation: etapa-llega var(--dur-base) var(--ease-out) 350ms backwards; }
+@keyframes etapa-avanza { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes etapa-llega { from { transform: scale(.6); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .revision-etapas > li::after, .revision-etapas .revision-etapa-marca { animation: none !important; } }
 .revision-etapa-marca {
   position: relative; display: grid; place-items: center;
   width: var(--space-5); height: var(--space-5); border: 2px solid var(--border); border-radius: 50%;
@@ -170,27 +188,23 @@
 [data-estado="actual"] > .revision-etapa-marca::after { content: ""; width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--primary); }
 /* Lo que aún no se decide: signo de pregunta y línea cortada. */
 [data-estado="por-definir"] > .revision-etapa-marca { border-style: dashed; border-color: var(--text-faint); color: var(--text-soft); font-size: var(--text-caption); font-weight: 700; line-height: 1; }
-.revision-etapas > li[data-estado="por-definir"]::before,
-.revision-etapas > li[data-estado="por-definir"] + li::before { height: 0; border-top: 2px dashed var(--border); background: none; }
+.revision-etapas > li:is([data-estado="por-definir"], :has(+ [data-estado="por-definir"])):not([data-estado="hecha"])::before { height: 0; border-top: 2px dashed var(--border); background: none; }
 .revision-etapa-texto { display: grid; min-width: 0; font-size: var(--text-caption); line-height: 1.35; }
 .revision-etapa-texto strong { color: var(--text-soft); font-weight: 600; }
 .revision-etapa-texto small { color: var(--text-soft); font-size: inherit; }
 [data-estado="actual"] > .revision-etapa-texto strong { color: var(--primary); }
 [data-estado="actual"] > .revision-etapa-texto small { color: var(--text); font-weight: 600; }
-
-/* Los datos del caso, en una fila: rótulo arriba y valor debajo. */
-.revision-datos-fila { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); padding: var(--space-3); border-radius: var(--radius-small); background: var(--surface-subtle); font-size: var(--text-note); }
-.revision-datos-fila > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
-.revision-datos-fila dt { font-size: var(--text-caption); color: var(--text-soft); }
-.revision-datos-fila dd small { margin-left: var(--space-2); color: inherit; font-size: var(--text-caption); font-weight: 500; }
+.revision-etapa-texto small[data-tono="danger"][data-tono] { color: var(--danger-fg); }
 
 /* Rondas: a la izquierda la versión, a la derecha lo observado. */
 .revision-rondas { display: grid; gap: var(--space-4); min-width: 0; }
 .revision-ronda-cuerpo { display: grid; gap: var(--space-4) var(--space-6); min-width: 0; }
 .revision-version,
 .revision-observado { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
-.revision-rondas h5 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
+.revision-rondas h5 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .revision-rondas h5 small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; }
+.revision-rondas h5 small[data-tono="warn"] { color: var(--warn-fg); font-weight: 600; }
+.revision-rondas h5 .revision-persona { font-size: var(--text-caption); font-weight: 500; }
 .revision-rondas h5 small::first-letter { text-transform: uppercase; }
 @container revision-caso (min-width: 720px) {
   .revision-ronda-cuerpo:has(> .revision-observado) { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr); }
@@ -208,23 +222,20 @@
 .revision-por-llegar p { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; color: var(--text-soft); font-size: var(--text-note); }
 .revision-por-llegar strong { color: var(--text); font-weight: 600; }
 
-/* Sin ancho para la fila, las etapas bajan en columna. */
+/* Sin ancho, las etapas siguen en una fila: las hechas y las lejanas son solo su
+   marca, y llevan nombre la actual y la que sigue. */
 @container revision-caso (max-width: 619px) {
-  .revision-etapas { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  .revision-etapas > li { grid-template-columns: var(--space-5) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 0; }
-  .revision-etapas > li + li::before { top: auto; right: auto; bottom: 100%; left: calc(var(--space-5) / 2 - 1px); width: 2px; height: var(--space-2); }
-  .revision-etapas > li[data-estado="por-definir"]::before,
-  .revision-etapas > li[data-estado="por-definir"] + li::before { width: 0; height: var(--space-2); border-top: 0; border-left: 2px dashed var(--border); }
-  .revision-etapa-texto { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+  .revision-fila-nombre { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+  .revision-fila-nombre > .revision-fila-titulo { flex: 1 1 100%; }
+  .revision-etapas { display: flex; }
+  .revision-etapas > li { flex: 0 0 calc(var(--space-5) + var(--space-3)); padding-right: 0; }
+  .revision-etapas > li[data-cerca] { flex: 1 1 0; padding-right: var(--space-2); }
+  .revision-etapas > li:last-child:not([data-cerca]) { flex-basis: var(--space-5); }
+  .revision-etapas > li:not([data-cerca]) > .revision-etapa-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .revision-version > .revision-vacio { padding: 0; color: var(--text-soft); font-size: var(--text-note); }
 
 .revision-mesa-banda { grid-column: 1 / -1; }
-@container revision-caso (max-width: 619px) {
-  /* Los datos en dos columnas: uno por renglón ocupaban media pantalla. */
-  .revision-datos-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-  .revision-datos-fila dd small { display: block; margin-left: 0; }
-}
 /* En el teléfono el botón sin fondo se alinea con el texto de arriba. */
 @media (max-width: 767px) {
   .revision-por-llegar > button, .revision-fila[data-grupo="proximas"] > .revision-acciones > button { justify-self: start; margin-left: calc(-1 * var(--space-3)); }

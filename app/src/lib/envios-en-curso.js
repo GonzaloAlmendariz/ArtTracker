@@ -6,7 +6,7 @@
 import { borrarBorrador, guardarBorrador, leerBorrador } from './borrador.js';
 
 export const SIN_ENVIO = Object.freeze({
-  abierto: false, archivo: null, adjuntos: Object.freeze([]), subiendo: Object.freeze([]), errores: Object.freeze([]), nota: '', marcados: Object.freeze([]),
+  abierto: false, archivo: null, adjuntos: Object.freeze([]), subiendo: Object.freeze([]), errores: Object.freeze([]), nota: '', marcados: Object.freeze([]), noVa: Object.freeze([]),
 });
 const envios = new Map();
 const oyentes = new Set();

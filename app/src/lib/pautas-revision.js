@@ -8,7 +8,7 @@
 import { leerEspacio } from './espacio.js';
 
 export const MAX_PUNTOS_PAUTA = 12;
-const MAX_TEXTO = 160;
+export const MAX_TEXTO_PAUTA = 160;
 
 export const PAUTAS_POR_DEFECTO = Object.freeze({
   instrumento: Object.freeze([
@@ -42,7 +42,7 @@ export const PAUTAS_POR_DEFECTO = Object.freeze({
 });
 
 const lista = (v) => (Array.isArray(v) ? v : []);
-const textoPunto = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO) : '');
+const textoPunto = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO_PAUTA) : '');
 
 export function normalizarPauta(valor) {
   const vistos = new Set();

@@ -13,6 +13,7 @@
 //                              estaban, para lo mismo (mutators.js)
 //   observacion.atendidaEn     instante en que el equipo la marcó atendida
 //   observacion.atendidaPor    persona que la marcó
+import { normalizarPiezas } from './piezas-de-entrega.js';
 import { marcarListoParaRevision, updMicro, updSub } from './mutators.js';
 import { rondaAbierta } from './revision.js';
 
@@ -27,15 +28,16 @@ export function envioRetirable(entregable, personaId) {
   return abierta.enviadoPor === personaId;
 }
 
-export const enviarVersion = ({ proyectoId, entregableId, personaId, fecha, archivo = null, pauta = null, adjuntos = null, cambios = '' }) => (d) => {
+export const enviarVersion = ({ proyectoId, entregableId, personaId, fecha, archivo = null, pauta = null, adjuntos = null, cambios = '', noVa = null }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e) return d;
+  const faltan = normalizarPiezas(noVa);
   const estadoAntes = e.estado ?? 'pendiente';
   const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: personaId, fecha, archivo, adjuntos, cambios })(d);
   if (abierto === d) return d;
   const nuevo = entregableDe(abierto, proyectoId, entregableId);
   const rondas = nuevo.rondas.map((r, i) => (i === nuevo.rondas.length - 1
-    ? { ...r, estadoAntes, ...(Array.isArray(pauta) && pauta.length ? { pauta } : {}) }
+    ? { ...r, estadoAntes, ...(Array.isArray(pauta) && pauta.length ? { pauta } : {}), ...(faltan.length ? { noVa: faltan } : {}) }
     : r));
   return updSub(proyectoId, 'entregables', entregableId, { rondas })(abierto);
 };

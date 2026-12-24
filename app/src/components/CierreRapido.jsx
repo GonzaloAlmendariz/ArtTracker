@@ -203,6 +203,7 @@ export function AccionesRapidas({ item, ctl, hoy }) {
 const MOTIVO = {
   siguiente: () => 'El siguiente día hábil',
   semana: () => 'En una semana',
+  despues: () => 'Una semana después',
   libre: (persona, data) => (persona.id === data.ajustes?.miResponsableId ? 'Libre ese día' : `${nombreCorto(persona, data.responsables)} libre ese día`),
 };
 

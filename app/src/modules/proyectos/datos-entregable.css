@@ -1,0 +1,37 @@
+/* Los datos del entregable: dos por renglón, cada uno con su lápiz. El que se
+   edita toma todo el ancho. */
+.datos-entregable { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.datos-entregable > dl { justify-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); margin: 0; }
+/* El texto del botón cae sobre el margen de los datos. */
+.datos-entregable > :is(button, .astryx-button) { margin-inline-start: calc(var(--space-3) * -1); }
+.dato-entregable { min-width: 0; padding-block: var(--space-2); border-block-end: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.dato-entregable[data-ancho] { grid-column: 1 / -1; }
+.dato-entregable > dt { color: var(--text-soft); font-size: var(--text-caption); }
+.dato-entregable > dd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); min-width: 0; min-height: var(--h-control); margin: 0; }
+.dato-entregable[data-editando] > dd { align-items: flex-start; padding-block-start: var(--space-1); }
+.dato-entregable > dd > :first-child { flex: 1; min-width: 0; }
+.dato-entregable-valor { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.dato-entregable strong { color: var(--text); font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.dato-entregable strong[data-falta] { color: var(--text-soft); font-weight: 400; }
+.dato-entregable-valor > small { flex-basis: 100%; color: var(--text-soft); font-size: var(--text-caption); }
+.dato-entregable[data-vencido] .dato-entregable-valor > :is(strong, small) { color: var(--danger-fg); }
+.dato-entregable-campo { display: grid; justify-items: start; gap: var(--space-2); }
+.dato-entregable-campo > :is(.app-date-field, .campo-motivo) { justify-self: stretch; }
+/* El rótulo del dato ya está arriba; el del campo queda para quien escucha. */
+.dato-entregable-campo > .app-date-field > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dato-entregable-personas { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.dato-entregable-personas > button {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2) 0 var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; font-size: var(--text-note); cursor: pointer;
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
+}
+.dato-entregable-personas > button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+.nombre-del-detalle { display: grid; gap: var(--space-2); }
+.nombre-del-detalle > span { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.entregables-inspector:focus { outline: none; }
+.entregables-inspector:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (pointer: coarse) { .dato-entregable-personas > button { min-height: var(--toque-minimo); } }
+.dato-entregable-valor > .hueco { min-height: var(--h-control); }
+.entregable-ficha > div:only-child { grid-column: 1 / -1; }
+@media (pointer: coarse) { .dato-entregable-valor > .hueco { min-height: var(--toque-minimo); } }
+.entregable-ficha:has(+ .conversacion) { padding-bottom: 0; border-bottom: 0; }

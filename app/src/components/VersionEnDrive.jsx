@@ -8,8 +8,9 @@ import { abrirEnlace } from './ui.jsx';
 import { estadoEnDrive } from '../lib/version-en-drive.js';
 import { normalizarAdjuntos, urlDeAdjunto, extensionDe } from '../lib/adjuntos.js';
 import { urlDemo } from '../lib/adjuntos-demo.js';
-import { IconActualizar, IconCarpetaDrive, IconDescargar, IconHecha, IconPendiente } from '../lib/icons.js';
+import { IconActualizar, IconAlerta, IconCarpetaDrive, IconDescargar, IconHecha, IconPendiente } from '../lib/icons.js';
 import './subir-archivos.css';
+import './puntos-sin-marcar.css';
 
 function Descargar({ adjunto }) {
   if (!adjunto) return <span />;
@@ -26,10 +27,25 @@ function Descargar({ adjunto }) {
   );
 }
 
-export default function VersionEnDrive({ data, proyecto, entregable }) {
+export default function VersionEnDrive({ data, proyecto, entregable, soloLoQueFalta = false }) {
   const drive = useLecturaDrive(proyecto);
   const estado = estadoEnDrive(entregable, drive.lectura, { data });
   if (!estado) return null;
+  // Junto a "Marcar entregado": solo si falta algo, y cuál. No impide marcarlo.
+  if (soloLoQueFalta) {
+    if (!drive.lectura || !estado.faltan) return null;
+    const nombres = estado.archivos.filter((f) => !f.enDrive).map((f) => f.nombre);
+    return (
+      <section className="aviso-revision" aria-label="Archivos que faltan en Drive">
+        <IconAlerta aria-hidden="true" />
+        <div>
+          <strong>{estado.faltan === 1 ? 'Falta' : 'Faltan'} {estado.faltan} de {estado.archivos.length} archivos en Drive</strong>
+          <ul>{nombres.map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+        {proyecto.driveUrl && <Button label="Abrir carpeta" size="sm" variant="secondary" onClick={() => abrirEnlace(proyecto.driveUrl)} />}
+      </section>
+    );
+  }
   const adjuntos = normalizarAdjuntos(estado.ronda.adjuntos);
   const total = estado.archivos.length;
   const titulo = !drive.lectura

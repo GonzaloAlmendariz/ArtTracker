@@ -19,6 +19,9 @@
 .fila-mi-dia-ayuda > button { flex: none; }
 .fila-mi-dia-ayuda svg { width: var(--icon-compact); height: var(--icon-compact); }
 
+/* Las fechas de la serie, alineadas con el nombre. */
+.filas-mi-dia > li > .serie-puntos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1); padding: 0 var(--space-5) var(--space-2); padding-inline-start: calc(var(--space-5) + var(--icon-standard) + var(--space-1)); }
+
 /* Los pasos marcados: un tramo por paso, que se llena al marcarlo (23 dic). */
 .mi-dia-pasos { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .mi-dia-tramos { display: inline-flex; gap: 2px; }

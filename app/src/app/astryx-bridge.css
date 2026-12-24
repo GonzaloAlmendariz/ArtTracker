@@ -349,7 +349,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
  * «Anotar entregables», «Nuevo entregable», «Anterior / Siguiente». */
 .app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost,
 .app-main .astryx-button.ghost.con-cuerpo,
-.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .pieza-archivo *, .entregables-inspector-acciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
   border: 1px solid transparent;
   background: var(--boton-tono);
   color: var(--brand-primary);
@@ -358,8 +358,8 @@ input:placeholder-shown { text-overflow: ellipsis; }
 }
 .app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost:hover,
 .app-main .astryx-button.ghost.con-cuerpo:hover,
-.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
-.app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
+.app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .pieza-archivo *, .entregables-inspector-acciones *, .gantt-ribbon-mark, .pipeline-card-menu):hover,
+.app-main .astryx-button.ghost[aria-haspopup="menu"][aria-expanded="true"]:not(.hoy-rapido *, .nt *, .lecciones *, .pieza-archivo *, .entregables-inspector-acciones *, .gantt-ribbon-mark, .pipeline-card-menu) {
   background: var(--boton-tono-encima);
 }
 /* Secundario de Astryx (17 dic): salía como píldora gris rellena junto a
@@ -391,7 +391,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .app-main :is(.lo-que-entregamos-acciones, .version-botones) > .astryx-button.ghost,
   .app-main .astryx-button.ghost.con-cuerpo,
-  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu),
+  .app-main .astryx-button.ghost[aria-haspopup="menu"]:not(.hoy-rapido *, .nt *, .lecciones *, .pieza-archivo *, .entregables-inspector-acciones *, .gantt-ribbon-mark, .pipeline-card-menu),
   /* Y los secundarios y primarios chicos con texto («Dar visto bueno» y
      «Devolver con observaciones» en Por revisar, «Copiar para el acta»,
      «Nuevo grupo»): medían 28 junto a botones de 32. */
@@ -399,7 +399,7 @@ input:placeholder-shown { text-overflow: ellipsis; }
     height: var(--h-control-standard);
     min-height: 0;
   }
-  .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-label]:not(.hoy-rapido *, .nt *, .lecciones *, .gantt-ribbon-mark, .pipeline-card-menu):not(:has(span:not([class*="icon"]):not(:empty))) {
+  .app-main .astryx-button.ghost[aria-haspopup="menu"][aria-label]:not(.hoy-rapido *, .nt *, .lecciones *, .pieza-archivo *, .entregables-inspector-acciones *, .gantt-ribbon-mark, .pipeline-card-menu):not(:has(span:not([class*="icon"]):not(:empty))) {
     width: var(--h-control-standard);
   }
 }

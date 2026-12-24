@@ -233,11 +233,14 @@ export function pedidosDeLoQueSigue(item, sigue, motivo = 'Movido desde Hoy') {
 const DIAS_A_MIRAR = 14;
 export function fechasPropuestas(data, item, hoy) {
   const feriados = feriadosSet(data);
-  const siguiente = primerDiaHabil(addDays(hoy, 1), feriados);
+  // Algo que todavía no llega se mueve desde su fecha (`item.desde`), no desde hoy.
+  const luego = Boolean(item?.desde) && item.desde > hoy;
+  const base = luego ? item.desde : hoy;
+  const siguiente = primerDiaHabil(addDays(base, 1), feriados);
   const propuestas = [];
   const persona = lista(data?.responsables).find((r) => r.id === item?.responsableIds?.[0]) ?? null;
   if (persona && item?.lote) {
-    const { porResponsable } = diagnosticoEsfuerzoDiario(data, [persona.id], siguiente, addDays(hoy, DIAS_A_MIRAR));
+    const { porResponsable } = diagnosticoEsfuerzoDiario(data, [persona.id], siguiente, addDays(base, DIAS_A_MIRAR));
     const suyas = new Set([item.lote.id, ...lista(item.siguientes).map((s) => s.id), item.entrega?.microId].filter(Boolean));
     const libre = [...(porResponsable.get(persona.id) ?? [])].find(([dia, celda]) => !feriados.has(dia)
       && capacidadDisponibleDias(data, persona.id, lunesDe(dia)) > 0
@@ -245,8 +248,8 @@ export function fechasPropuestas(data, item, hoy) {
     if (libre) propuestas.push({ fecha: libre[0], motivo: 'libre', personaId: persona.id });
   }
   if (!propuestas.some((p) => p.fecha === siguiente)) propuestas.push({ fecha: siguiente, motivo: 'siguiente' });
-  const semana = primerDiaHabil(addDays(hoy, 7), feriados);
-  if (!propuestas.some((p) => p.fecha === semana)) propuestas.push({ fecha: semana, motivo: 'semana' });
+  const semana = primerDiaHabil(addDays(base, 7), feriados);
+  if (!propuestas.some((p) => p.fecha === semana)) propuestas.push({ fecha: semana, motivo: luego ? 'despues' : 'semana' });
   return propuestas;
 }
 

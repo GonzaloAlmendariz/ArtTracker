@@ -1320,27 +1320,6 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 .insumos-rows > li:has(.lista-edicion-insumo) {
   min-height: calc(var(--row-comfortable) + var(--space-5));
 }
-.lista-edicion-entregable {
-  grid-column: 1 / 4;
-  /* Columnas iguales: la tercera, más angosta, cortaba "Interno, para tu revisión". */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  /* Por arriba: con la nota bajo la fecha, los campos de esa fila quedaban a dos alturas. */
-  align-items: start;
-  padding-block: var(--space-1);
-}
-/* El nombre, entero: en un tercio de la fila se cortaba al editarlo. */
-.lista-edicion-entregable > :first-child,
-.lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }
-.lista-edicion-entregable .campo-motivo { grid-column: 1 / -1; }
-.lista-edicion-fecha,
-.lista-edicion-fecha .input {
-  min-width: 0;
-  width: 100%;
-}
-.entregables-rows > li:has(.lista-edicion-entregable) {
-  min-height: calc(var(--row-comfortable) + var(--space-7));
-}
-.entregables-rows > li:has(.lista-edicion-entregable) .lista-eliminar { grid-column: 4; }
 .insumos-rows,
 .entregables-rows {
   min-width: 0;
@@ -1357,9 +1336,6 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.entregables-rows:has(.lista-edicion-entregable) {
-  padding-block-end: calc(var(--space-3) + var(--space-2));
 }
 .insumos-rows > li,
 .entregables-rows > li {
@@ -1382,10 +1358,9 @@ button.insumo-meta-dato { cursor: pointer; }
 button.insumo-meta-dato:hover { color: var(--primary); }
 button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .entregables-rows > li {
-  /* Nombre, fecha, editar (lápiz) y eliminar. */
-  /* Tope de la columna de fecha (17 dic): con 42 % a 1920 medía 520 px y el
+  /* Nombre y fecha. Tope de la columna de fecha (17 dic): con 42 % a 1920 medía 520 px y el
      responsable quedaba a 250 px de su fecha. */
-  grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), min(42%, var(--column-inspector-wide))) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), min(42%, var(--column-inspector-wide)));
 }
 /* La lista agrupada por fase y actividad es la que se desplaza; cada grupo
    de filas crece con lo suyo. */
@@ -1413,19 +1388,8 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregables-fase-cabeza > small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 .entregables-fase-cantidad { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .entregables-actividad { min-width: 0; display: grid; }
-/* Editar es una acción explícita y visible: el lápiz de la esquina. Cada
-   pieza en su columna (el lápiz llega en el DOM antes que la fecha). */
 .entregables-rows > li .lista-nombre-editable { grid-column: 1; grid-row: 1; }
 .entregables-rows > li .entregable-deadline { grid-column: 2; grid-row: 1; }
-.entregables-rows > li .lista-editar { grid-column: 3; grid-row: 1; align-self: start; color: var(--text-soft); }
-.entregables-rows > li .lista-eliminar { grid-column: 4; grid-row: 1; align-self: start; }
-/* En una sola fila (PC, iPad acostado) el lápiz y el basurero se centran con
-   el nombre, la fecha y el responsable: arriba quedaban 18 px sobre la
-   inicial del responsable. Al editar, o con la fecha en su renglón (ver la
-   consulta de 720 px), siguen arriba. */
-@container proyecto (width > 720px) {
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) :is(.lista-editar, .lista-eliminar) { align-self: center; }
-}
 /* El chip de estado es el control para marcar la recepción: con su círculo
    (vacío o marcado) se lee como algo que se toca. */
 .insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
@@ -1453,18 +1417,14 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .lista-nombre-editable:hover {
     color: var(--primary);
   }
-  .insumos-rows > li .lista-eliminar:not(:focus-visible),
-  .entregables-rows > li .lista-eliminar:not(:focus-visible) {
+  .insumos-rows > li .lista-eliminar:not(:focus-visible) {
     opacity: 0;
   }
   .insumos-rows > li:hover .lista-eliminar,
-  .insumos-rows > li:focus-within .lista-eliminar,
-  .entregables-rows > li:hover .lista-eliminar,
-  .entregables-rows > li:focus-within .lista-eliminar {
+  .insumos-rows > li:focus-within .lista-eliminar {
     opacity: 1;
   }
-  .insumos-rows > li:hover .lista-eliminar:not(:focus-visible),
-  .entregables-rows > li:hover .lista-eliminar:not(:focus-visible) {
+  .insumos-rows > li:hover .lista-eliminar:not(:focus-visible) {
     transition: opacity var(--dur-fast) var(--ease-out);
   }
   .insumos-rows .chip:hover {
@@ -1911,11 +1871,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 
 @container proyecto (max-width: 720px) {
   .ficha-ciclo-head { flex-direction: column; align-items: stretch; }
-  .entregables-rows > li { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .lista-edicion-entregable { grid-column: 1 / 3; }
-  .entregables-rows > li:has(.lista-edicion-entregable) .lista-eliminar { grid-column: 3; }
-  .entregables-rows > li .lista-editar { grid-column: 2; }
-  .entregables-rows > li .lista-eliminar { grid-column: 3; }
+  .entregables-rows > li { grid-template-columns: minmax(0, 1fr); }
   .entregables-rows > li .entregable-deadline { grid-column: 1 / -1; grid-row: 2; }
   /* En su propia fila la fecha tiene todo el ancho: fecha, plazo y revisión
      van en línea (se parten si no caben) y el responsable a la derecha. En
@@ -1931,7 +1887,6 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 }
 
 @container proyecto (max-width: 440px) {
-  .lista-edicion-entregable { grid-template-columns: minmax(0, 1fr); }
   .insumos-lane-header { align-items: stretch; flex-direction: column; }
   .insumos-lane-header > .astryx-button { justify-content: center; }
   .insumos-lane-header > .astryx-stack { justify-content: center; }
@@ -2193,16 +2148,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   border-radius: var(--radius-card);
   background: var(--surface);
 }
-/* En columna y no en grilla: Safari medía mal un nombre de varios renglones
-   y la fecha quedaba encima. */
+/* En columna flexible: Safari no vuelve a medir un nombre largo en una cuadrícula
+   dentro de otra y lo encima con la fecha. */
 .entregables-inspector-cabeza { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.entregables-inspector-datos { display: flex; flex-wrap: wrap; margin: 0; }
-.entregables-inspector-datos { column-gap: var(--space-1); }
-/* La coma cierra el dato anterior: al partirse, ningún renglón empieza con ella. */
-.entregables-inspector-datos > *:not(:last-child)::after { content: ','; }
-.entregables-inspector-quien { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; }
-.entregables-inspector-quien > span:last-child { display: grid; min-width: 0; color: var(--text); font-size: var(--text-note); font-weight: 500; overflow-wrap: anywhere; }
-.entregables-inspector-quien small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
 .entregables-inspector-cabeza h3 { font-size: var(--text-section); line-height: 1.3; }
 .entregables-inspector-cabeza p { color: var(--text-soft); font-size: var(--text-caption); }
 .entregables-inspector--vacio p { color: var(--text-soft); font-size: var(--text-caption); }
@@ -2270,33 +2218,6 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregables-rows > li.fila-tinte:not([data-prioritario]) .lista-nombre-editable[aria-current="true"],
 .entregables-rows > li.fila-tinte .lista-nombre-editable:hover { color: inherit; }
 @media (pointer: coarse) {
-  /* Al dedo se toca la fila y el detalle trae editar y eliminar. */
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) :is(.lista-editar, .lista-eliminar) { display: none; }
-}
-@container proyecto (width > 720px) {
-  /* Con ratón los dos botones se asoman a la izquierda del responsable, en el
-     aire de la columna de fecha: reservarles sitio dejaba 80 px vacíos. */
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) { grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), min(42%, var(--column-inspector-wide))); }
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) :is(.lista-editar, .lista-eliminar) { grid-column: 2; justify-self: end; z-index: 1; margin-inline-end: calc(var(--row-compact) + var(--space-1)); }
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) .lista-editar { margin-inline-end: calc(var(--row-compact) + var(--h-control) + var(--space-2)); }
-}
-@media (hover: hover) and (pointer: fine) {
-  .entregables-rows > li:not(:hover, :focus-within) .lista-editar { opacity: 0; }
-}
-/* En una portátil, el lápiz se asomaba encima de "En subsanación, hasta el 24 dic": el texto
-   largo parte antes de llegar a los botones. */
-@media (hover: hover) and (pointer: fine) {
-  @container proyecto (720px < width <= 1080px) {
-    .entregable-deadline small.entregable-ciclo-texto { max-width: 9rem; white-space: normal; }
-    /* Con el año, "15 ene 2027 Al cliente" también llegaba al lápiz (24 dic). */
-    .entregables-rows > li:not(:has(.lista-edicion-entregable)) { grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 46%); }
-  }
-}
-@container proyecto (width > 720px) {
-  /* El lápiz y la papelera ocupan el sitio de este texto. */
-  .entregables-rows > li:is(:hover, :focus-within) .entregable-sin-responsable { visibility: hidden; }
-}
-@media (pointer: coarse) {
   .entregables-inspector-acciones > * { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
   .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--toque-minimo) * 2); min-height: var(--toque-minimo); }
   .insumo-llegada-editar { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
@@ -2325,7 +2246,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 @container proyecto (max-width: 720px) {
   /* Nombre y origen a todo el ancho; debajo, fecha, marca y en qué va en un
      renglón, con quién lo entrega a la derecha. */
-  .entregables-rows > li:not(:has(.lista-edicion-entregable)) { row-gap: var(--space-1); }
+  .entregables-rows > li { row-gap: var(--space-1); }
   .entregables-rows > li .entregable-deadline { padding-inline-start: calc(var(--icon-standard) + var(--space-2)); }
 }
 

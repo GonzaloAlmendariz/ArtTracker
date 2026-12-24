@@ -41,7 +41,8 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
   const lectura = proyectoFinalizado(proyecto) || soloLectura;
   const { entregables, sinActividad, porDefinir, alCliente } = revision;
   const resumen = entregables.length === 0
-    ? 'Anota los entregables de la propuesta, aunque falte la fecha. También se puede pegar la lista.'
+    // En Entregables, la lista vacía ya ofrece por dónde empezar.
+    ? enCabecera ? '' : 'Anota los entregables de la propuesta, aunque falte la fecha. También se puede pegar la lista.'
     : [
       // En la cabecera de Entregables el total ya va junto al título (17 dic).
       // Sin nada al cliente no se dice «0 al cliente» (18 dic).
@@ -62,7 +63,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
         {/* Revisión estética 16 dic, punto 9: dentro del encabezado de
             Entregables el título ya lo da la tarjeta; queda el resumen. */}
         {!enCabecera && <strong id="lo-que-entregamos-titulo">Entregables del proyecto</strong>}
-        {(revision.faltaDefinir || resumen) && <span>{revision.faltaDefinir ? `Entregables por definir. ${revision.motivo}` : resumen}</span>}
+        {((revision.faltaDefinir && !(enCabecera && !entregables.length)) || resumen) && <span>{revision.faltaDefinir ? `Entregables por definir. ${revision.motivo}` : resumen}</span>}
       </span>
       {enCabecera && entregables.length > 0 ? (
         // Tres botones iguales competían con «Nuevo entregable»: van en «Más».
@@ -84,7 +85,7 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
           <Button label="Reporte al cliente" variant="ghost" onClick={() => setDialogo('reporte')} />
         )}
         {entregables.length > 0 && <Button label="Revisar la lista" variant="ghost" onClick={() => setDialogo('lista')} />}
-        {!lectura && <Button label="Anotar entregables" variant={entregables.length ? 'ghost' : 'primary'} onClick={() => setDialogo('anotar')} />}
+        {!lectura && <Button label={enCabecera ? 'Anotar varios a la vez' : 'Anotar entregables'} variant={entregables.length || enCabecera ? 'ghost' : 'primary'} onClick={() => setDialogo('anotar')} />}
       </span>}
       {dialogo === 'anotar' && <DialogoAnotar data={data} proyecto={proyecto} mutate={mutate} onCerrar={() => setDialogo(null)} />}
       {dialogo === 'reporte' && <ReporteCliente data={data} proyecto={proyecto} onCerrar={() => setDialogo(null)} />}

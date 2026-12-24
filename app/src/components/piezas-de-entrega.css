@@ -1,0 +1,42 @@
+/* Los archivos de una entrega, por partes (PiezasDeEntrega.jsx). */
+.piezas { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.pieza { min-width: 0; border-radius: var(--radius-control); }
+.pieza[data-lista] {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  animation: pieza-llega var(--dur-base) var(--ease-out);
+}
+.pieza strong { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text); font-size: var(--text-note); font-weight: 600; }
+.pieza[data-lista] > strong svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); }
+.pieza-vacia {
+  position: relative; min-height: var(--h-cta);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface-paper); cursor: pointer;
+}
+.pieza-vacia > span { grid-row: 2; color: var(--text-soft); font-size: var(--text-caption); }
+.pieza-vacia > svg { grid-column: 2; grid-row: 1 / span 2; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.pieza-vacia:hover { background: var(--primary-soft); }
+.pieza-vacia:focus-within, .piezas-agregar:focus-within { box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.pieza-archivo { min-width: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-note); }
+.pieza-archivo > .subir-archivos-nombre { flex: 1 1 0; }
+.pieza-archivo .astryx-button:hover, .entregables-inspector-acciones .astryx-button:hover { background: var(--surface-mist); }
+.pieza-archivo > :not(.subir-archivos-nombre) { flex: none; }
+.piezas-otros { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3) 0; }
+.piezas-pregunta {
+  display: grid; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card); background: var(--warn-bg);
+  animation: pieza-llega var(--dur-base) var(--ease-out);
+}
+.piezas-pregunta > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.piezas-pregunta p { margin: 0; color: var(--warn-fg); font-size: var(--text-note); font-weight: 600; }
+.piezas-pregunta span { display: flex; align-items: stretch; gap: var(--space-2); }
+.piezas-agregar { position: relative; cursor: pointer; }
+.piezas-pregunta span > .btn-ghost { display: inline-flex; align-items: center; min-height: var(--h-cta); margin: 0; }
+.piezas-pregunta .btn-ghost { background: var(--surface); }
+@keyframes pieza-llega { from { opacity: 0; transform: translateY(calc(var(--space-1) * -1)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pieza[data-lista], .piezas-pregunta { animation: none; } }

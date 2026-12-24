@@ -1,0 +1,7 @@
+.contenido-entrega { display: grid; gap: var(--space-2); min-width: 0; }
+.contenido-entrega > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.contenido-entrega h4 { margin: 0; }
+.contenido-entrega > ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.contenido-entrega > ul > li { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
+.contenido-entrega > ul svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
+.contenido-entrega-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); }
