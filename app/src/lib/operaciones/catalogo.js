@@ -161,6 +161,24 @@ const definiciones = [
   // qué actividades nombra y qué cambió en cada una. Solo lo escribe la app al
   // guardar la nota; no cambia el plan.
   {
+    nombre: 'nota.corregir',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Corregir una nota',
+    descripcion: 'Cambia el texto de una nota ya guardada. Lo que cambió en el plan se anota de nuevo con nota.anotar_plan.',
+    esquema: objeto({ entradaId: ID, texto: TEXTO(3000) }, ['entradaId', 'texto']),
+    construir: ({ entradaId, texto }, d) => {
+      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const corregir = mut.updEntrada(entradaId, { texto });
+      if (nota.texto !== texto && corregir(d) === d) falla('Esta nota no se puede corregir', 'conflicto');
+      return (datos) => {
+        const r = corregir(datos);
+        return { ...r, bitacora: r.bitacora.map((e) => { if (e.id !== entradaId) return e; const { plan: _antes, ...resto } = e; return resto; }) };
+      };
+    },
+    resumen: (a) => `Corregir la nota ${a.entradaId}`,
+  },
+  {
     nombre: 'nota.anotar_plan',
     grupo: 'notas',
     publica: false,

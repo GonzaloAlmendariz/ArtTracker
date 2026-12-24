@@ -40,6 +40,11 @@ function reportadoDelDia(data, fecha, proyectoId) {
   ]);
 }
 
+// La "Nota general" de cada persona: [{ responsableId, texto }].
+export const notasGenerales = (data, fecha) => lista(data.reportesDia)
+  .filter((r) => r.fecha === fecha && r.general?.trim())
+  .map((r) => ({ responsableId: r.responsableId, texto: r.general.trim() }));
+
 // Lo mismo dicho por dos lados se cuenta una vez, con quién y su nota.
 function juntar(items) {
   const salida = [];

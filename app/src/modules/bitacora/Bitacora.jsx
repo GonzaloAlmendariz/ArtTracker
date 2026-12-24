@@ -13,6 +13,7 @@ import { automaticasEnBitacora, devolverAutomaticas } from '../../lib/operacione
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { useStore } from '../../lib/store.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
+import CorregirNota from './escribir/CorregirNota.jsx';
 import EscribirConPlan from './escribir/EscribirConPlan.jsx';
 import Notas from './notas/Notas.jsx';
 import './bitacora.css';
@@ -53,7 +54,7 @@ export default function Bitacora({
   const [parametros, setParametros] = useSearchParams();
   const irAEscribir = (proyectoId, opciones) => {
     const siguientes = new URLSearchParams(parametros);
-    for (const clave of ['escribir', 'entrada', 'ver', 'evento']) siguientes.delete(clave);
+    for (const clave of ['escribir', 'entrada', 'ver', 'evento', 'nota', 'reunion', 'revisar']) siguientes.delete(clave);
     siguientes.set('modo', 'escribir');
     if (proyectoId) siguientes.set('proyecto', proyectoId); else siguientes.delete('proyecto');
     setParametros(siguientes, opciones);
@@ -62,6 +63,31 @@ export default function Bitacora({
     if (parametros.get('escribir') === '1') irAEscribir(parametros.get('proyecto'), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parametros]);
+
+  // Corregir una nota abre la misma hoja, con esa nota: ?nota=<id>. "Revisar lo
+  // acordado" en una reunión sigue con la nota del proyecto siguiente.
+  const revisar = parametros.get('revisar') === '1';
+  const pedida = seccion !== 'escribir' ? null : parametros.get('nota') ? (n) => n.id === parametros.get('nota')
+    : revisar && parametros.get('reunion') ? (n) => n.reunionId === parametros.get('reunion') : null;
+  const aCorregir = pedida ? data.bitacora.find(pedida) ?? null : null;
+  const abrirNota = (nota, { revisar: entera = false, ...opciones } = {}) => {
+    const siguientes = new URLSearchParams(parametros);
+    for (const clave of ['escribir', 'entrada', 'ver', 'evento', 'reunion', 'revisar']) siguientes.delete(clave);
+    siguientes.set('modo', 'escribir');
+    siguientes.set('nota', nota.id);
+    if (entera) siguientes.set('revisar', '1');
+    setParametros(siguientes, opciones);
+  };
+  const alCorregir = () => {
+    const mismas = revisar && aCorregir.reunionId ? data.bitacora.filter((n) => n.reunionId === aCorregir.reunionId) : [];
+    const otra = mismas[mismas.findIndex((n) => n.id === aCorregir.id) + 1];
+    if (mismas.length && otra) { abrirNota(otra, { revisar: true, replace: true }); return; }
+    const siguientes = new URLSearchParams(parametros);
+    for (const clave of ['nota', 'reunion', 'revisar']) siguientes.delete(clave);
+    siguientes.set('modo', 'diario');
+    siguientes.set('entrada', aCorregir.id);
+    setParametros(siguientes, { replace: true });
+  };
 
   const modos = (
     <ViewSwitch label="Modo de la bitácora" value={seccion} onChange={(valor) => onCambiarSeccion?.(valor)} options={MODOS_BITACORA} />
@@ -90,16 +116,17 @@ export default function Bitacora({
           </button>
         ) : null}
       />
-      {seccion === 'escribir' && <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} modos={modos} />}
+      {aCorregir && <CorregirNota key={`${aCorregir.id}:${revisar}`} data={data} mutate={mutate} nota={aCorregir} revisar={revisar} modos={modos} alTerminar={alCorregir} />}
+      {seccion === 'escribir' && !aCorregir && <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} modos={modos} />}
       {seccion === 'notas' && (
         <Notas data={data} mutate={mutate} modos={modos} proyectoId={bitacoraProyectoId ?? null} entradaId={bitacoraEntradaId}
-          abrirProyecto={abrirProyecto} alEscribir={() => irAEscribir(bitacoraProyectoId)} />
+          abrirProyecto={abrirProyecto} alEscribir={() => irAEscribir(bitacoraProyectoId)} alAbrirNota={abrirNota} />
       )}
       {seccion === 'lecciones' && (
         <LeccionesAprendidas data={data} mutate={mutate} modos={modos} proyectoId={bitacoraProyectoId ?? null} abrirProyecto={abrirProyecto}
           registrando={registrandoLeccion} onCerrarRegistro={() => setRegistrandoLeccion(false)} />
       )}
-      {pegando && <PegarYAnotar data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId ?? ''} restoreFocusRef={pegarRef} onCerrar={() => setPegando(false)} />}
+      {pegando && <PegarYAnotar data={data} alContinuar={irAEscribir} proyectoInicial={bitacoraProyectoId ?? ''} restoreFocusRef={pegarRef} onCerrar={() => setPegando(false)} />}
     </div>
   );
 }

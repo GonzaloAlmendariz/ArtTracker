@@ -9,6 +9,8 @@
 //   POST /api/novedades/preferencias  { correoDiario } enciende o apaga tu
 //                                     resumen por correo
 //   GET  /api/novedades/resumen       cómo se verá tu correo de hoy
+//   POST /api/novedades/reunion-terminada  { reunionId } ya puede salir lo que
+//                                     cambió en esa reunión (novedades-reunion.js)
 //
 // Quién entra: como en el chat, coordinación siempre y el equipo solo con
 // «Abrir la app al equipo» encendido y una sesión que sea de una persona.
@@ -24,11 +26,13 @@ import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { quienEnElChat } from './chat.js';
 import { rolDeUsuario } from './equipo.js';
+import { guardarParaDespues, marcarTerminada, sinLoDeReunion } from './novedades-reunion.js';
 import { correoConfigurado } from './correo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import {
-  novedadesDelCambio, novedadesQueSeRetiran, normalizarNovedad, PARA_COORDINACION,
+  encargosRetirados, novedadesDelCambio, novedadesQueSeRetiran, normalizarNovedad, PARA_COORDINACION,
 } from '../../../app/src/lib/novedades.js';
+import { TIPOS_DE_REUNION } from '../../../app/src/lib/novedades-reunion.js';
 import { resumenDelDia } from '../../../app/src/lib/resumen-diario.js';
 import { diaEnZona } from '../../../app/src/lib/operaciones/reloj.js';
 
@@ -164,19 +168,33 @@ export function conLeidas(novedades, { leidoHasta = null, leidas = [] } = {}) {
   return novedades.map((n) => ({ ...n, leida: Boolean((leidoHasta && n.en <= leidoHasta) || una.has(n.id)) }));
 }
 
+async function quitarRetirados(bucket, retirados) {
+  for (const para of new Set(retirados.map((r) => r.para))) {
+    const ids = new Set(retirados.filter((r) => r.para === para).map((r) => r.id));
+    const sobra = (n) => n?.tipo === 'asignado' && ids.has(n.objetivo?.id);
+    // eslint-disable-next-line no-await-in-loop
+    const { valor } = await leerJson(bucket, claveBandeja(para));
+    if (!lista(valor?.novedades).some(sobra)) continue;
+    // eslint-disable-next-line no-await-in-loop
+    await actualizarJson(bucket, claveBandeja(para), (previa) => ({ novedades: lista(previa?.novedades).filter((n) => !sobra(n)) }));
+  }
+}
+
 // Lo que deja un guardado en las bandejas. `usuario`: quien guardó (la sesión).
 export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.now() } = {}) {
   try {
     if (!antes || !despues) return 0;
     const yo = usuario?.abierto ? { personaId: null, nombre: null } : quienEs(despues, usuario);
-    const novedades = novedadesDelCambio(antes, despues, {
-      autor: { personaId: yo.personaId, nombre: yo.nombre, rol: rolDeUsuario(usuario) },
-      en: new Date(ahora).toISOString(),
-    });
+    const autor = { personaId: yo.personaId, nombre: yo.nombre, rol: rolDeUsuario(usuario) };
+    const bucket = bucketDe(env);
+    await quitarRetirados(bucket, encargosRetirados(antes, despues));
     const fuera = novedadesQueSeRetiran(antes, despues);
-    if (fuera.length) await retirarNovedades(bucketDe(env), PARA_COORDINACION, fuera);
+    if (fuera.length) await retirarNovedades(bucket, PARA_COORDINACION, fuera);
+    const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
+    const todas = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() });
+    const novedades = deReunion ? todas.filter((n) => !TIPOS_DE_REUNION.has(n.tipo)) : await sinLoDeReunion(bucket, todas);
     if (!novedades.length) return 0;
-    return await guardarNovedades(bucketDe(env), novedades, { ahora });
+    return await guardarNovedades(bucket, novedades, { ahora });
   } catch (e) {
     console.error('No se pudieron preparar las novedades del guardado:', e);
     return 0;
@@ -257,6 +275,15 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
     if (!cuerpo || typeof cuerpo.correoDiario !== 'boolean') return falla(400, 'invalida', 'Indica correoDiario: true o false.');
     await cambiarEstado(bucket, quien.clave, { correoDiario: cuerpo.correoDiario });
     return json({ ok: true, preferencias: { correoDiario: cuerpo.correoDiario } });
+  }
+
+  if (ruta === '/api/novedades/reunion-terminada') {
+    if (metodo !== 'POST') return falla(405, 'metodo', 'Método no permitido.');
+    if (!mismoOrigen(request) || quien.rol !== 'coordinacion') return falla(403, 'no_permitida', 'Solo coordinación termina una reunión.');
+    const cuerpo = await cuerpoJson(request);
+    if (typeof cuerpo?.reunionId !== 'string') return falla(400, 'invalida', 'Indica reunionId.');
+    await marcarTerminada(bucket, cuerpo.reunionId, ahora);
+    return json({ ok: true });
   }
 
   if (ruta === '/api/novedades/resumen') {

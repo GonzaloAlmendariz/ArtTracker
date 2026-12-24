@@ -118,3 +118,17 @@ test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () =>
   ] }, a('16:30')).reporte;
   assert.deepEqual(editado.tareas.map((t) => [t.clave, t.avance, t.nota]), [['macro:m1', 'trabada', 'Falta la base'], [acuerdo.clave, 'trabada', 'Falta la base']]);
 });
+
+test('"Completada" avisa a coordinación; al corregir el reporte, el aviso se retira', () => {
+  const enviar = (d, avance, hora) => guardarReporteDia(armarReporteEnApp(d, 'r-uli', { tareas: [{ clave: 'macro:m1', avance }] }, a(hora)).reporte)(d);
+  const con = enviar(datos(), 'terminada', '17:00');
+  assert.equal(con.macros[0].avisoListo.por, 'r-uli');
+  assert.equal(con.macros[0].estado, 'en_curso');
+  assert.equal(enviar(con, 'avance', '17:10').macros[0].avisoListo, undefined);
+  // Si coordinación dijo "Todavía falta", reenviar lo mismo no vuelve a avisar.
+  const devuelta = { ...con, macros: con.macros.map(({ avisoListo: _, ...m }) => m) };
+  assert.equal(enviar(devuelta, 'terminada', '17:20').macros[0].avisoListo, undefined);
+  // El aviso puesto con "Avisar que terminaste" no lo toca el reporte.
+  const aMano = { ...con, macros: con.macros.map((m) => ({ ...m, avisoListo: { por: 'r-uli', en: 'x' } })) };
+  assert.ok(enviar(aMano, 'avance', '17:30').macros[0].avisoListo);
+});
