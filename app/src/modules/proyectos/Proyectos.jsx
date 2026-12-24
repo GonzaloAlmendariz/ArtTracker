@@ -30,7 +30,7 @@ import {
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
-  RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
+  RESPONSABILIDAD_LABEL,
   ESFUERZO_NORMAL, nivelDeEsfuerzo,
   esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
   bloqueoFinalizacionActividad, macroTieneMicros, responsablesDeActividad, entregablesDeMicro, OPCIONES_DIAS_MICRO,
@@ -75,7 +75,7 @@ import {
 } from '../../lib/project-lifecycle.js';
 import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { esFrente, NATURALEZA_FRENTE, resumenDeFrente, seccionAplica, textoResumenFrente } from '../../lib/frentes.js';
-import { personaConFuncion, responsablePorFuncion } from '../../lib/funciones-plan.js';
+import { funcionesNecesarias, personaConFuncion, responsablePorFuncion } from '../../lib/funciones-plan.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -579,7 +579,7 @@ export default function Proyectos({
       !vistaDelEquipo && (proyecto.fechaAprobacion
         ? { etiqueta: 'aprobado el', valor: fmtCorto(proyecto.fechaAprobacion), etiquetaPrimero: true }
         : { etiqueta: 'sin aprobar' }),
-      { valor: `${progresoProyecto(data, proyecto.id)}%`, etiqueta: 'de avance' },
+      progresoProyecto(data, proyecto.id) > 0 && { valor: `${progresoProyecto(data, proyecto.id)}%`, etiqueta: 'de avance' },
       // Un proyecto sin fecha final la dice así; fmtCorto(null) rompía la vista (20 dic).
       proyecto.deadline
         ? { etiqueta: 'fecha final', valor: fmtCorto(proyecto.deadline), etiquetaPrimero: true }
@@ -1156,7 +1156,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const asignaciones = proyecto.asignaciones ?? [];
   const personas = new Set(asignaciones.map((item) => item.responsableId)).size;
   const funcionesCubiertas = new Set(asignaciones.map((item) => item.responsabilidad).filter(Boolean));
-  const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
+  const funcionesPendientes = funcionesNecesarias(data, proyecto).filter((funcion) => !funcionesCubiertas.has(funcion));
   const hoy = hoyISO();
   const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
@@ -1613,12 +1613,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             // Un proyecto recién creado decía «0 personas asignadas», una barra
             // toda gris y las siete funciones en fila: tres veces lo mismo.
             title="Equipo"
-            meta={funcionesCubiertas.size > 0 ? <span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span> : null}
             className="ficha-resumen-card"
           >
-            {/* Quiénes son, con su avatar y su nombre (18 dic): la barra con su
-                leyenda («Con responsable 4 · Sin asignar 3») repetía «4/7
-                funciones» y el título decía cuántas personas sin decir quiénes. */}
+            {/* Quiénes son, con su avatar y su nombre (18 dic). */}
             {personas > 0 && (
               <ul className="ficha-equipo-personas" aria-label="Personas asignadas">
                 {[...new Set(asignaciones.map((item) => item.responsableId))]
@@ -1629,14 +1626,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </ul>
             )}
             {funcionesCubiertas.size === 0 ? (
-              <p className="ficha-resumen-alerta">Falta asignar quién coordina y quién ejecuta</p>
+              <p className="ficha-resumen-alerta"><IconAlerta aria-hidden="true" /><span>Falta asignar quién coordina y quién ejecuta</span></p>
             ) : funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">
-                Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}
+                <IconAlerta aria-hidden="true" />
+                <span>Sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}</span>
               </p>
-            ) : (
-              <p>Las siete funciones tienen responsable.</p>
-            )}
+            ) : null}
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
           </ViewRegion>}
         </div>

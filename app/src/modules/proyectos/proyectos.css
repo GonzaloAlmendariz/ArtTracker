@@ -262,11 +262,13 @@
 /* Vacíos de cobertura en ámbar: el hueco se declara, no se disimula. */
 .ficha-resumen-card .ficha-resumen-alerta {
   justify-self: stretch;
+  display: flex; align-items: flex-start; gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-compact);
   background: var(--warn-bg);
   color: var(--warn-fg);
 }
+.ficha-resumen-alerta > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
 .ficha-resumen-card .ficha-resumen-hito { min-width: 0; align-self: stretch; display: grid; gap: 1px; color: var(--text); }
 /* El nombre del hito se lee entero: envuelve las líneas que necesite. */
 .ficha-resumen-hito strong {
@@ -988,6 +990,8 @@
   border-top: 0;
 }
 .acts-results--linea.is-micro { border-left: 0; }
+/* El icono empieza donde empieza el nombre de su actividad, sea macro o micro. */
+@media (min-width: 768px) { .acts-results--linea, .acts-results--linea.is-micro { margin-left: calc(11 * var(--space-2)); } }
 .acts-results--linea .acts-results-label { color: var(--text-faint); }
 .acts-results--linea .acts-result { padding: 0; background: transparent; }
 .acts-results--linea .acts-result-open strong { font-weight: 500; color: var(--text-soft); }

@@ -70,7 +70,7 @@
 .arbol-quien .avatar { width: 18px; height: 18px; font-size: 8.5px; }
 .arbol-estado { padding: 1px var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ramas-color) 14%, var(--surface-paper)); color: color-mix(in srgb, var(--ramas-color) 72%, var(--text)); font-weight: 600; }
 .arbol-estado[data-estado="atrasada"] { background: var(--warn-bg); color: var(--warn-fg); }
-.arbol-estado[data-estado="hecha"] { background: var(--ok-bg); color: var(--ok-fg); }
+.arbol-estado[data-estado="hecha"] { background: var(--success-bg); color: var(--success-fg); }
 
 /* Días sin actividades: una franja baja, detrás del tronco. */
 .arbol-franja {
