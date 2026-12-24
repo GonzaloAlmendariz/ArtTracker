@@ -1250,7 +1250,7 @@
 /* Periodos y feriados de la semana: una banda sobre los días que cubren. */
 .cal-week-marca {
   grid-row: auto; min-width: 0; margin: 0 2px 2px; padding: 0 var(--space-2);
-  overflow: hidden; white-space: nowrap;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   border-radius: var(--radius-compact); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg);
   font-size: var(--text-micro); font-weight: 600; line-height: var(--h-badge);
 }
