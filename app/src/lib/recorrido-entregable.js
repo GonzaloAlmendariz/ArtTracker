@@ -8,7 +8,7 @@
 // - tramosDeRevision: los días en tus manos y en corrección, para dibujarlos
 //   en la fila del entregable del cronograma.
 // - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
-import { fechaDeEntrega, fmtCorto, fmtFechaHora } from './domain.js';
+import { fechaDeEntrega, fmtCorto, fmtFechaHora, internoTerminado } from './domain.js';
 import { leerDevolucion } from './devolucion.js';
 import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
 import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-dia.js';
@@ -210,7 +210,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     listo: { titulo: voz.listo, detalle: enTusManos },
     revision: { titulo: voz.revision, detalle: enTusManos },
     comentarios: { titulo: 'En subsanación', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
-    visto_bueno: { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
+    visto_bueno: internoTerminado(entregable) ? null : { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
     entregado: null,
     no_aplica: { titulo: 'Ya no aplica', detalle: null },
   }[ciclo.fase];

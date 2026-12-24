@@ -12,7 +12,7 @@
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
   addDays, diffDays, entregableCerrado, entregableNoAplica, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
-  proyectoFinalizado, responsablesDeEntregable, toISO,
+  internoTerminado, proyectoFinalizado, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { esOficial } from './cronograma-oficial.js';
@@ -225,7 +225,7 @@ export function cicloDe(entregable) {
   // Lo que ya no se hará conserva su estado, pero no espera a nadie.
   if (entregableNoAplica(entregable)) return { ...base, fase: 'no_aplica', turno: null };
   if (entregable?.estado === 'entregado') return { ...base, fase: 'entregado', turno: null };
-  if (entregable?.estado === 'aprobado') return { ...base, fase: 'visto_bueno', turno: 'dueno' };
+  if (entregable?.estado === 'aprobado') return { ...base, fase: 'visto_bueno', turno: internoTerminado(entregable) ? null : 'dueno' };
   if (ultima && !ultima.resultado) {
     return { ...base, fase: ultima.revisionDesde ? 'revision' : 'listo', turno: 'dueno' };
   }
@@ -452,7 +452,7 @@ export function resumenDeAvances(avances, hoy) {
   const ciclo = cicloDe(ultimo);
   const cerrada = lista(ultimo.rondas).filter((ronda) => ronda.cerradaEn).at(-1);
   const cuantos = avances.length === 1 ? '1 avance' : `${avances.length} avances`;
-  if (entregableCerrado(ultimo)) return `${cuantos}, el último ya entregado`;
+  if (entregableCerrado(ultimo) && !internoTerminado(ultimo)) return `${cuantos}, el último ya entregado`;
   if (ciclo.fase === 'visto_bueno' && cerrada?.cerradaEn) return `${cuantos}, el último con visto bueno ${diaEnFrase(diaDelRegistro(cerrada.cerradaEn), hoy)}`;
   return `${cuantos}. Último: ${textoDeProducto(ultimo, hoy).toLocaleLowerCase('es')}`;
 }

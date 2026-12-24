@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  entregableCerrado,
+  entregableCerrado, internoTerminado,
   MAX_DIAS_MICRO, primerDiaHabil, addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
@@ -23,7 +23,7 @@ import { normalizarEspera } from './esperas.js';
 import { diaDeTrabajo, momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
 import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
-import { esDeQuienElabora, microHasta, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
+import { esDeQuienElabora, microHasta, pasoDeEnvio, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
 import { AVISOS_DEL_CRONOGRAMA, riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
@@ -1111,12 +1111,15 @@ export const marcarEntregasAlCliente = ({ proyectoId, ids }) => (d) => {
     ...p,
     entregables: (p.entregables ?? []).map((e) => {
       const clase = elegidas.has(e.id) ? 'cliente' : 'interno';
-      if (e.noAplica || entregableCerrado(e) || e.clase === clase) return e;
+      if (e.noAplica || e.estado === 'entregado' || e.clase === clase) return e;
       cambio = true;
       return { ...e, clase };
     }),
   }));
-  return cambio ? { ...d, proyectos } : d;
+  if (!cambio) return d;
+  const terminados = proyectos.find((p) => p.id === proyectoId).entregables
+    .filter((e) => internoTerminado(e) && !internoTerminado(entregableDe(d, proyectoId, e.id)));
+  return terminados.reduce((x, e) => terminarPlanDelInterno(x, proyectoId, e.id), { ...d, proyectos });
 };
 
 // La fecha de un entregable vinculado es el fin de su actividad (dueño, 29 sep:
@@ -1242,7 +1245,9 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   // Si se reabre, el envío de coordinación vuelve a estar en curso.
   // Quien indica que ya se envió cierra también el paso que lo lleva, aunque
   // el producto no haya pasado por versiones (dueño, 23 dic).
-  if (!cambiaEstadoEntregable) return siguiente;
+  if (key === 'entregables' && internoTerminado(limpioFinal) && !internoTerminado(actual)) return terminarPlanDelInterno(siguiente, pid, id);
+  const reabreInterno = key === 'entregables' && internoTerminado(actual) && !entregableCerrado(limpioFinal);
+  if (!cambiaEstadoEntregable && !reabreInterno) return siguiente;
   if (!limpioFinal.rondas?.length && !(patch.estado === 'entregado' && llevaRevision(d, pid, limpioFinal))) {
     const lleva = patch.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
     if (!lleva) return siguiente;
@@ -1254,7 +1259,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
     const entregado = avanzarPlanDelProducto(siguiente, pid, id, 'entregado');
     return cerrarMacroSinPendientes(entregado, entregado.micros.find((mi) => mi.id === limpioFinal.microId)?.macroId);
   }
-  const envio = actual.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
+  const envio = (actual.estado === 'entregado' || reabreInterno) && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
   return envio?.estado === 'hecha' && !esDeQuienElabora(envio, pasosDelProducto(d, pid, limpioFinal), limpioFinal) ? updMicro(envio.id, { estado: 'en_curso' })(siguiente) : siguiente;
 };
 
@@ -1337,6 +1342,18 @@ function avanzarPlanDelProducto(d, proyectoId, entregableId, paso) {
   }
   const sigue = pasos.slice(corte + 1).find((mi) => mi.estado !== 'hecha' && deCoordinacion(mi));
   return sigue?.estado === 'pendiente' ? marcar([sigue], 'en_curso')(cerrados) : cerrados;
+}
+
+// Un documento interno termina con el visto bueno: sus pasos, también el de
+// entrega si el plan lo tiene, quedan hechos y no hay envío que esperar.
+function terminarPlanDelInterno(d, proyectoId, entregableId) {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const pasos = pasosDelProducto(d, proyectoId, e);
+  const propia = pasos.find((mi) => mi.id === e.microId);
+  if (!propia) return d;
+  const hasta = Math.max(...[propia, pasoDeRevision(pasos, e), pasoDeEnvio(pasos, e)].map((mi) => pasos.indexOf(mi)));
+  const hechos = pasos.slice(0, hasta + 1).reduce((x, mi) => (mi.estado === 'hecha' ? x : updMicro(mi.id, { estado: 'hecha' })(x)), d);
+  return cerrarMacroSinPendientes(hechos, propia.macroId);
 }
 
 export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null, cambios = '', adjuntos = null }) => (d) => {
@@ -1432,7 +1449,10 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
   const abierta = e && rondaAbierta(e);
   if (!abierta) return d;
   const rondas = conRondas(e.rondas, { revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'visto_bueno', cerradaEn: fecha });
-  const siguiente = avanzarPlanDelProducto(updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d), proyectoId, entregableId, 'visto_bueno');
+  // En lo interno, updSub ya terminó el plan.
+  const aprobado = updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d);
+  const siguiente = internoTerminado(entregableDe(aprobado, proyectoId, entregableId)) ? aprobado
+    : avanzarPlanDelProducto(aprobado, proyectoId, entregableId, 'visto_bueno');
   // Los pasos del plan que movió, para dejarlos igual si se retira.
   const antes = new Map((d.micros ?? []).map((mi) => [mi.id, mi.estado]));
   const planVisto = (siguiente.micros ?? [])
@@ -1486,7 +1506,7 @@ export const pasarEntregableA = ({ proyectoId, entregableId, estado, fecha = new
   // Visto bueno sin versiones: si el plan tiene borrador y revisión, quedan
   // hechos y el envío pasa a en curso, como con versiones.
   const e = entregableDe(siguiente, proyectoId, entregableId);
-  return estado === 'aprobado' && siguiente !== d && e && llevaRevision(siguiente, proyectoId, e)
+  return estado === 'aprobado' && siguiente !== d && e && !internoTerminado(e) && llevaRevision(siguiente, proyectoId, e)
     ? avanzarPlanDelProducto(siguiente, proyectoId, entregableId, 'visto_bueno') : siguiente;
 };
 

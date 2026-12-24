@@ -22,7 +22,7 @@ import {
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
-import { entregableCerrado } from '../../lib/domain.js';
+import { entregableCerrado, internoTerminado } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
 import { entregableVencido, ventanasDeRevision } from '../../lib/revision.js';
@@ -1782,7 +1782,7 @@ export default function Gantt({
   });
   const liberarVinculo = () => setVinculo(null);
   const estadoGrupoCinta = (items) => {
-    if (items.every((item) => entregableCerrado(item))) return 'entregado';
+    if (items.every((item) => entregableCerrado(item))) return items.some(internoTerminado) ? 'aprobado' : 'entregado';
     if (items.some((item) => item.estado === 'en_revision')) return 'en_revision';
     if (items.every((item) => item.estado === 'aprobado' || entregableCerrado(item))) return 'aprobado';
     if (items.some((item) => item.estado === 'en_curso')) return 'en_curso';

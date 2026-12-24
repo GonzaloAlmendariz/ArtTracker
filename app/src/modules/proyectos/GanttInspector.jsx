@@ -4,7 +4,7 @@ import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { contar, diasLaborables, ESTADO_LABEL, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
-import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
+import { entregableCerrado, entregableNoAplica, estadoEntregableDicho } from '../../lib/domain.js';
 import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconCalendario, IconDependencia, IconEditar, IconHistorial,
@@ -168,7 +168,7 @@ export default function GanttInspector({
             <li key={entregable.id}>
               <button type="button" data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
                 <i aria-hidden="true" />
-                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? (paraElEquipo ? 'En curso' : 'En curso, falta para cerrar la macro') : (paraElEquipo ? 'Pendiente' : 'Pendiente, falta para cerrar la macro')}</small></span>
+                <span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregableCerrado(entregable) ? estadoEntregableDicho(entregable) : entregable.estado === 'en_curso' ? (paraElEquipo ? 'En curso' : 'En curso, falta para cerrar la macro') : (paraElEquipo ? 'Pendiente' : 'Pendiente, falta para cerrar la macro')}</small></span>
               </button>
             </li>
           ))}</ul>
