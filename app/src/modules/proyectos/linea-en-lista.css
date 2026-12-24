@@ -17,6 +17,9 @@
 
 @container acts-plan (min-width: 1101px) {
   .acts-region .acts-etapa, .acts-region .acts-fila { position: relative; }
+  /* El nombre de la fase se parte antes de los meses: largo, pasaba por debajo de "Hoy". */
+  .acts-region .acts-etapa-head > .acts-etapa-title { max-width: calc(var(--plan-linea-texto) - var(--space-9) - var(--space-6)); }
+  .acts-region .acts-etapa-title ~ .acts-etapa-rango { margin-inline-start: auto; }
   .plan-linea { position: absolute; right: calc(var(--plan-linea-derecha) + var(--space-4)); width: calc(100cqw - var(--plan-linea-texto) - var(--plan-linea-derecha)); pointer-events: none; }
   /* Sin alto propio: al abrir el detalle se retira y las filas no se corren. */
   .plan-linea-eje { position: sticky; top: 0; z-index: 3; display: block; height: 0; }

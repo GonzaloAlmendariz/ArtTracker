@@ -498,10 +498,10 @@
 /* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
    valores como texto. El vacío se dice, no se deja en blanco. */
 .ficha-datos { display: grid; margin: 0; }
-.ficha-datos > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--h-cta); }
+.ficha-datos > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--h-cta); padding-block: var(--space-1); }
 .ficha-datos > div + div { border-top: 1px solid var(--border); }
 .ficha-datos dt, .ficha-dato-editor > label { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
-.ficha-datos dd { min-width: 0; margin: 0; overflow: hidden; color: var(--text); font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
+.ficha-datos dd { min-width: 0; margin: 0; color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
 .ficha-datos > .es-edicion { display: block; padding-block: var(--space-3); animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
 .ficha-dato-editor { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); }
 .ficha-dato-editor > label { line-height: var(--h-control); }
@@ -512,7 +512,6 @@
 .ficha-dato-acciones { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 @container proyecto (max-width: 640px) {
   .ficha-datos > div { grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr) auto; gap: var(--space-2); }
-  .ficha-datos dd { white-space: normal; overflow-wrap: anywhere; }
   .ficha-dato-editor { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .ficha-dato-editor > label { line-height: 1.4; }
 }
@@ -640,7 +639,7 @@
 .acts-etapa-title:hover .section-title { color: var(--primary); }
 .acts-etapa-title:focus-visible { outline: 2px solid var(--primary-border); outline-offset: var(--active-rail-w); }
 .acts-etapa-head .section-title { font-size: var(--text-body); }
-.acts-etapa-rango { font-size: var(--text-caption); color: var(--text-faint); }
+.acts-etapa-rango { font-size: var(--text-caption); color: var(--text-faint); white-space: nowrap; }
 /* Plegada, su cuenta va junto al nombre: a la derecha la tapaban los meses. */
 @media (min-width: 768px) {
   .acts-etapa-head:has(> .acts-colapso-count) > .acts-etapa-title { flex: 0 1 auto; }
@@ -757,6 +756,8 @@
   min-height: var(--space-7);
   padding-block: 2px;
 }
+/* El fondo sale un poco de la fila: el nombre de la persona no toca su borde. */
+.acts-fila.fila-tinte { --fila-tinte-borde: calc(-1 * var(--space-2)); }
 .acts-cerrar-macro { position: relative; z-index: 1; padding: var(--space-1) 0 var(--space-2) calc(var(--space-9) + var(--space-6)); }
 @media (max-width: 767px) { .acts-cerrar-macro { padding-inline-start: var(--space-7); } }
 /* Micros: una sola guía continua bajo su macro (sin cortes entre filas). */

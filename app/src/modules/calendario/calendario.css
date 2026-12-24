@@ -1240,8 +1240,8 @@
   position: absolute; z-index: 1; top: var(--space-1); left: var(--space-2);
   /* Deja sitio solo al número del día. */
   max-width: calc(100% - 2.25rem);
-  display: flex; align-items: center; height: var(--h-chip);
-  overflow: hidden; white-space: nowrap;
+  height: var(--h-chip); line-height: var(--h-chip);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600;
 }
 .cal-week-allday-cell.has-periodo, .cal-week-hour-col.has-periodo { background-color: var(--periodo-tinte); }
