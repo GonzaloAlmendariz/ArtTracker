@@ -17,6 +17,15 @@ export function devolucionConPendientes(observado) {
   const pendientes = observado?.marcable ? observado.puntos.filter((p) => !p.resuelta) : [];
   return pendientes.length ? { mensaje: '', observaciones: pendientes.map((p) => pendienteDe(p, observado.ronda)) } : devolucionVacia();
 }
+// Lo escrito antes de cerrar la lista: lo que se verificó mientras tanto sale.
+export function conBorradorDeDevolucion(borrador, observado) {
+  const resueltas = new Set((observado?.puntos ?? []).filter((p) => p.resuelta).map((p) => p.ids[0]));
+  const observaciones = borrador.observaciones.filter((o) => !o.clave || !resueltas.has(o.clave));
+  return { mensaje: borrador.mensaje ?? '', observaciones: observaciones.length ? observaciones : devolucionVacia().observaciones };
+}
+const loEscrito = ({ mensaje, observaciones }) => JSON.stringify([mensaje, observaciones.filter((o) => o.texto.trim() || o.detalle.trim()).map((o) => [o.texto, o.detalle])]);
+export const mismaDevolucion = (a, b) => loEscrito(a) === loEscrito(b);
+
 // Con la lista abierta se puede seguir marcando: lo resuelto sale y lo que se
 // desmarca vuelve. `punto` llega como estaba antes de marcarlo.
 export function alMarcarEnLaDevolucion(devolucion, punto, ronda) {

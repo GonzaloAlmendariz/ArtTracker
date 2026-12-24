@@ -11,9 +11,10 @@ import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
 import { observacionesDeRonda } from '../../lib/ciclo-a-la-vista.js';
-import { alMarcarEnLaDevolucion, devolucionConPendientes, devolucionVacia, observacionesEscritas } from '../../lib/devolucion.js';
+import { alMarcarEnLaDevolucion, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
-import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
+import { useCorreoAlCerrar } from '../../components/useCorreoDeDevolucion.jsx';
+import { hayBorradorDevolucion, useBorradorDevolucion } from '../../components/useBorradorDevolucion.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { feriadosSet, responsablesDeEntregable } from '../../lib/domain.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
@@ -34,27 +35,24 @@ const contarPendientes = (n) => (n === 1 ? '1 pendiente' : `${n} pendientes`);
 
 export default function PanelRevision({ data, proyecto, entregable, hoy, mutate, personaDe, devolviendo, onDevolviendo }) {
   const toast = useToast();
-  const avisarPorCorreo = useCorreoDeDevolucion();
-  const correoDeVistoBueno = useCorreoDeVistoBueno();
+  const correoDeDevolucion = useCorreoAlCerrar('devolucion');
+  const correoDeVistoBueno = useCorreoAlCerrar('visto_bueno');
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const ciclo = cicloDe(entregable);
   const rondas = normalizarRondas(entregable.rondas);
   const verificar = observacionesAVerificar(entregable);
-  const [devolucion, setDevolucion] = useState(devolucionVacia);
-  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   // La llegada que estás corrigiendo (solo de rondas que registraste tú).
   const [llegada, setLlegada] = useState(null);
   const ids = { proyectoId: proyecto.id, entregableId: entregable.id };
   const nombre = entregable.nombre;
-  const escritas = observacionesEscritas(devolucion.observaciones);
-  const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
   const observado = verificar ? observacionesDeRonda(rondas[verificar.ronda - 1]) : null;
-  // Al abrir la devolución, la lista empieza con lo que quedó sin resolver.
-  const [abierta, setAbierta] = useState(false);
-  if (Boolean(devolviendo) !== abierta) {
-    setAbierta(Boolean(devolviendo));
-    if (devolviendo) setDevolucion(devolucionConPendientes(observado));
-  }
+  // La lista empieza con lo que quedó sin resolver o con lo que ya se escribió.
+  const borrador = useBorradorDevolucion({
+    entregableId: entregable.id, ronda: ciclo.ronda, observado, hoy, abierta: Boolean(devolviendo), plazoPropuesto: () => plazoCorreccionPorDefecto(hoy, feriados),
+  });
+  const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
+  const escritas = devolucion ? observacionesEscritas(devolucion.observaciones) : [];
+  const alargue = devolviendo && plazo ? textoDeDevolucion(data, proyecto.id, entregable.id, plazo, hoy) : null;
   const pendientes = observado?.marcable ? observado.puntos.length - observado.resueltas : 0;
   const ultima = rondas.at(-1);
   const quien = (ronda) => (ronda.enviadoPor ? personaDe(ronda.enviadoPor)?.nombre ?? 'Alguien que ya no está en el equipo' : null);
@@ -86,13 +84,14 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     })(datos), d));
     if (devolviendo) setDevolucion((actual) => alMarcarEnLaDevolucion(actual, punto, verificar.ronda));
   };
-  const cancelarDevolucion = () => { onDevolviendo(false); setDevolucion(devolucionVacia()); };
   const devolver = () => {
     if (!escritas.length || !plazo) return;
+    const correo = correoDeDevolucion({ ...ids, ronda: ciclo.ronda });
     accion(devolverYAlargar({ ...ids, mensaje: devolucion.mensaje, observaciones: escritas, plazo }),
-      `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros']);
-    avisarPorCorreo({ ...ids, ronda: ciclo.ronda });
-    cancelarDevolucion();
+      `"${nombre}" vuelve al equipo con ${escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}`, 'revision-devolver', ['proyectos', 'macros', 'micros'],
+      { alDeshacer: () => { correo.cancelar(); borrador.recuperar(); onDevolviendo(true); }, alCerrar: correo.salir });
+    borrador.entregar();
+    onDevolviendo(false);
   };
 
   // Qué está pasando, en una frase.
@@ -155,7 +154,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
           </div>
         )}
 
-        {devolviendo ? (
+        {devolviendo && devolucion ? (
           <form className="devolucion" aria-label={`Devolver ${nombre} con observaciones`} onSubmit={(evento) => { evento.preventDefault(); devolver(); }}>
             <header className="devolucion-cabeza">
               <span className="devolucion-icono" aria-hidden="true"><IconCita /></span>
@@ -176,13 +175,17 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                   <>Vuelve a {destinatario} con <strong>{escritas.length === 1 ? '1 observación' : `${escritas.length} observaciones`}</strong> para <strong>{diaEnFrase(plazo, hoy)}</strong></>
                 )}
               </p>
-              <Button label="Cancelar" variant="ghost" size="sm" onClick={cancelarDevolucion} />
+              {borrador.cambiada && <Button label="Descartar" variant="ghost" size="sm" onClick={() => { borrador.descartar(); onDevolviendo(false); }} />}
+              <Button label={borrador.cambiada ? 'Cerrar' : 'Cancelar'} variant="ghost" size="sm" onClick={() => onDevolviendo(false)} />
               <Button label={escritas.length > 1 ? `Devolver con ${escritas.length} observaciones` : 'Devolver con la observación'}
                 variant="primary" size="sm" type="submit" isDisabled={!escritas.length || !plazo} />
             </footer>
           </form>
         ) : (
           <div className="revision-panel-acciones" data-principales>
+            {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && hayBorradorDevolucion(entregable.id, ciclo.ronda) && (
+              <button type="button" className="revision-sin-enviar" onClick={() => onDevolviendo(true)}><IconEditar aria-hidden="true" />Observaciones sin enviar</button>
+            )}
             {ciclo.fase === 'listo' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={empezar} />}
             {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && (
               <>

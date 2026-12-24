@@ -54,7 +54,8 @@ import './escribir.css';
 
 const CLAVE_NOTA = 'arttracker:borrador-nota';
 const CLAVE_REUNION = 'arttracker:borrador-nota-reunion';
-export const CLAVE_REPORTE = 'arttracker:borrador-reporte';
+// Cada día del reporte conserva lo suyo: "mañana" depende del día en que se escribió.
+export const CLAVE_REPORTE = 'arttracker:borrador-reporte:';
 // Al guardar en la reunión se ve caer la nota antes de pasar al siguiente.
 const ANTES_DE_SEGUIR = 620;
 // Una nota por proyecto admite 3000 caracteres; escrita de una vez para varios
@@ -78,7 +79,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const toast = useToast();
   const { sinEnvio } = useStoreOpcional() ?? {};
   const hoy = deIso(reporte?.fecha ?? hoyISO());
-  const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? CLAVE_REUNION : CLAVE_NOTA;
+  const CLAVE_BORRADOR = reporte ? `${CLAVE_REPORTE}${reporte.fecha}` : reunion ? CLAVE_REUNION : CLAVE_NOTA;
   const taller = useMemo(() => crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null }), [data, hoy]);
   // En la reunión, los proyectos van en el orden en que se recorren.
   const proyectos = useMemo(() => {
@@ -146,8 +147,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const algoEscrito = hayTexto && (!reporte || !nota || conAlgoEscrito(nota));
 
   useEffect(() => {
-    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(reporte ? { fecha: reporte.fecha } : {}) }, { campos: ['texto'] });
-  }, [texto, algoEscrito, base, leido?.estado.anclas, reporte?.fecha]);
+    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [] }, { campos: ['texto'] });
+  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas]);
 
   // ── El plan con lo que dice la nota ─────────────────────────────────────
   const obra = pid ? taller.de(pid) : null;
@@ -368,6 +369,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       alDeshacer: () => {
         const { vivo, texto: escrito, encabezado } = enPantalla.current;
         // Fuera de la reunión, lo deshecho queda como borrador.
+        if (reporte && !vivo) {
+          const nuevo = leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] })?.texto;
+          guardarBorrador(CLAVE_BORRADOR, { texto: nuevo ? `${antes.texto.trimEnd()}\n${nuevo}` : antes.texto, anclas: antes.anclas }, { campos: ['texto'] });
+          reporte.alDevolver();
+          return;
+        }
         if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas }, { campos: ['texto'] }); return; }
         puente.anclasPorPoner = antes.anclas;
         setVisto(null);

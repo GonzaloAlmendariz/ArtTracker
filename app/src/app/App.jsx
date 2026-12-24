@@ -24,7 +24,7 @@ import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
-import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
+import { ChatProvider, useChat } from '../modules/chat/chat-contexto.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
@@ -70,6 +70,7 @@ const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Ramas = lazy(() => import('../modules/calendario/Ramas.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
+const TarjetaPersona = lazy(() => import('../modules/equipo/TarjetaPersona.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
 const MisProyectos = lazy(() => import('../modules/equipo/MisProyectos.jsx'));
 const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
@@ -348,6 +349,13 @@ function CalendarioRoute() {
   if (seccion === 'ramas') return <Ramas />;
   return <Calendario calendarioSeccion={seccion ?? 'calendario'} calendarioEventoId={sp.get('evento')} abrirProyecto={C.abrirProyecto} abrirCronograma={C.abrirCronograma} abrirBitacora={C.abrirBitacora} abrirDecisiones={C.abrirDecisiones} />;
 }
+function PersonaParaElEquipo({ data, personaId }) {
+  const yoId = usePersonaDelEquipo(data);
+  const chat = useChat();
+  const persona = personaId && personaId !== yoId ? data.responsables.find((r) => r.id === personaId && r.estado !== 'retirado') : null;
+  if (!persona) return <Navigate to="/equipo/tu-espacio" replace />;
+  return <TarjetaPersona data={data} persona={persona} yoId={yoId} conChat={Boolean(chat)} />;
+}
 function EquipoRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
@@ -363,6 +371,11 @@ function EquipoRoute() {
   }
   if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)}
     tarea={sp.get('tarea')} onTarea={(clave) => cambiarParametro('tarea', clave)} />;
+  // El equipo no tiene Personas ni Horarios: su nombre lleva a Mi día y el de
+  // otra persona abre una tarjeta corta.
+  if (data && esVistaDelEquipo(data) && !['trabajo', 'chat', 'novedades', 'prueba'].includes(seccion)) {
+    return <PersonaParaElEquipo data={data} personaId={sp.get('persona')} />;
+  }
   // Tanda 7: las medidas de la prueba con el equipo.
   if (seccion === 'prueba') return <PruebaEquipo />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
