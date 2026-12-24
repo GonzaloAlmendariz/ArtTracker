@@ -334,9 +334,13 @@
   color: color-mix(in srgb, var(--event-color) 82%, var(--text));
   text-align: left;
   font-size: var(--text-micro); font-weight: 600;
-  transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
-.cal-event:hover { box-shadow: 0 2px var(--indicator-dot) color-mix(in srgb, var(--event-color) 18%, transparent); transform: translateY(-1px); }
+.cal-event:hover, :where(.cal-range-segment[data-elevada]) > .cal-event { box-shadow: 0 2px var(--indicator-dot) color-mix(in srgb, var(--event-color) 30%, transparent); transform: translateY(-1px); }
+/* Los tramos de una actividad que cruza semanas se elevan juntos y toman más
+   color: la sombra sola no se nota a lo lejos ni en el tema oscuro. */
+.cal-range-segment[data-elevada] > .cal-event:not(.is-cancelado) { background: color-mix(in srgb, var(--event-color) 20%, var(--surface-paper)); }
+:root[data-theme="dark"] .cal-range-segment[data-elevada] > .cal-event:not(.is-cancelado) { background: color-mix(in srgb, var(--event-color) 29%, var(--surface-paper)); }
 .cal-event.is-selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--event-color) 35%, transparent); border-color: var(--event-color); }
 .cal-event.has-conflict { border-color: color-mix(in srgb, var(--danger) 62%, var(--border)); }
 .cal-event.has-conflict .cal-event-glyph { color: var(--danger); }

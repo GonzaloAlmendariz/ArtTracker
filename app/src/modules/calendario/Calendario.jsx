@@ -57,6 +57,7 @@ import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import '../../components/cruces-de-horario.css';
 import './calendario.css';
 import ArrastreCalendario, { minutoEnColumna } from './ArrastreCalendario.jsx';
+import ElevarActividad from './ElevarActividad.jsx';
 import DeslizarDia from './DeslizarDia.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import EnCurso from './EnCurso.jsx';
@@ -2414,6 +2415,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           <Reacomodo key={`${vista}:${periodoDeVista}`} raiz=".cal-canvas" piezas=".cal-month-segment, .cal-week-segment"
             clave={(vista === 'mes' ? layoutMes : layoutSemana).segmentos.map((x) => `${x.evento.id}:${x.semana}:${x.columnaInicio}:${x.carril}`).join('|')} />
           {enTelefono && tira()}
+          <ElevarActividad raiz=".cal-canvas" />
           {!soloLectura && <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} avisoDe={avisoAlMover}
             onCrear={(fecha, franja) => nuevoEvento(fecha, nuevoEventoRef.current, franja)} />}
           {vista === 'mes' && <div className="cal-month">
