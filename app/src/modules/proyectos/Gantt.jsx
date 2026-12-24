@@ -2017,7 +2017,7 @@ export default function Gantt({
             isOpen={editandoVentana}
             onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}
             placement="below"
-            alignment="end"
+            alignment="center"
             label="Fechas visibles del cronograma"
             closeButtonLabel="Cerrar ajuste de fechas"
             content={(
