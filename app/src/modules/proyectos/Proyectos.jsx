@@ -12,6 +12,7 @@ import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.
 import { NOMBRE_PARA_EL_EQUIPO } from '../../app/destinos.js';
 import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
 import CampoProyecto from '../../components/CampoProyecto.jsx';
+import { aplicar } from '../../lib/operaciones/index.js';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
@@ -2033,11 +2034,19 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     proyectoId: proyecto.id, nombre, fecha, dias, responsableIds,
     ...(m.esfuerzoPorResponsable ? { esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsableIds, m.esfuerzoPorResponsable) } : {}),
   });
-  const agregarMicroEscrita = (m, nueva) => aplicarConDeshacer({
-    toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'micro-escrita',
-    cambio: mut.addMicro({ ...microEnMacro(m, nueva), macroId: m.id }),
-    mensaje: `"${nueva.nombre}" se agregó para el ${fmtCorto(nueva.fecha)}`,
-  });
+  // Pasa por la misma operación que la API y el chat. Devuelve si se agregó.
+  const agregarMicroEscrita = (m, { nombre, fecha, dias, responsableIds }) => {
+    const pedido = { op: 'micro.crear', args: { macroId: m.id, nombre, fecha, dias, responsableIds } };
+    const crear = (d) => aplicar(d, pedido, { canal: 'interfaz' });
+    const ensayo = crear(data);
+    if (!ensayo.ok) { toast({ body: nombre.length > 200 ? 'El nombre es muy largo: hasta 200 letras' : 'No se pudo agregar la micro', uniqueID: 'micro-escrita' }); return false; }
+    aplicarConDeshacer({
+      toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'micro-escrita',
+      cambio: (d) => { const r = crear(d); return r.ok ? r.datos : d; },
+      mensaje: `"${nombre}" se agregó para el ${fmtCorto(fecha)}`,
+    });
+    return true;
+  };
   // Edición en la fila (U9): F2, doble clic o el lápiz; guarda con Deshacer.
   const [editandoFila, setEditandoFila] = useState(null);
   // Plegar, ordenar o agregar: lo demás se desliza a su nuevo lugar.

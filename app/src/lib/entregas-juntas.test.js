@@ -26,3 +26,14 @@ test('no avisa con dos, en un solo proyecto, separadas, cerradas o lejos', () =>
     datos([entrega('a', lejos), entrega('b', lejos)], [entrega('c', lejos)]),
   ]) assert.deepEqual(entregasJuntas(caso, hoy), []);
 });
+
+test('un grupo grande de un solo proyecto no tapa a otro de dos', () => {
+  const [aviso] = entregasJuntas(datos([...'abcd'].map((id) => entrega(id, '2026-08-11')).concat(entrega('e', '2026-08-20')), [entrega('f', '2026-08-20'), entrega('g', '2026-08-20')]), hoy);
+  assert.deepEqual([aviso.desde, aviso.entregas.length], ['2026-08-20', 3]);
+});
+
+test('cuenta los días que el equipo no trabaja', () => {
+  const caso = datos([entrega('a', '2026-08-11')], [entrega('b', '2026-08-13'), entrega('c', '2026-08-13')]);
+  assert.equal(entregasJuntas(caso, hoy).length, 0);
+  assert.equal(entregasJuntas(caso, hoy, new Set(['2026-08-12'])).length, 1);
+});

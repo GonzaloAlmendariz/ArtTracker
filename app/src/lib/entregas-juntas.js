@@ -25,10 +25,11 @@ export function entregasJuntas(data, hoy, feriados) {
     for (const primera of suyas) {
       const fin = sumarHabiles(primera.fecha, DIAS_HABILES - 1, feriados);
       const juntas = suyas.filter((x) => x.fecha >= primera.fecha && x.fecha <= fin);
-      if (juntas.length > grupo.length) grupo = juntas;
+      // El grupo más grande de los que avisan: uno de un solo proyecto no tapa a otro.
+      if (juntas.length >= MINIMO && juntas.length > grupo.length && new Set(juntas.map((x) => x.proyectoId)).size > 1) grupo = juntas;
     }
+    if (!grupo.length) continue;
     const proyectoIds = [...new Set(grupo.map((x) => x.proyectoId))];
-    if (grupo.length < MINIMO || proyectoIds.length < 2) continue;
     avisos.push({
       responsableId: persona.id, persona, proyectoIds,
       entregas: grupo.map(({ id, nombre, fecha, proyectoId }) => ({ id, nombre, fecha, proyectoId })),

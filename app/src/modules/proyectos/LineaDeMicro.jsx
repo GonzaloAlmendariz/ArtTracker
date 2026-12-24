@@ -56,7 +56,7 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
     if (!lista) return;
     if (!escrita) ignoradas.delete(macro.proyectoId);
     else if (propuesta) ignoradas.set(macro.proyectoId, (ignoradas.get(macro.proyectoId) ?? 0) + 1);
-    onAgregar(micro);
+    if (onAgregar(micro) === false) return;
     setTexto('');
     setCorregido({});
     entrada.current?.focus({ preventScroll: true });

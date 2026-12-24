@@ -334,9 +334,12 @@ const definiciones = [
     }, ['macroId', 'nombre', 'fecha']),
     construir: (a, d) => {
       const macro = actividad(d, 'macro', a.macroId);
+      const responsableIds = personasValidas(d, a.responsableIds ?? []);
+      // El esfuerzo que la macro tenía por persona pasa a su primera micro.
+      const esfuerzos = Object.entries(macro.esfuerzoPorResponsable ?? {}).filter(([id]) => responsableIds.includes(id));
       return mut.addMicro({
-        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias,
-        responsableIds: personasValidas(d, a.responsableIds ?? []),
+        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias, responsableIds,
+        ...(esfuerzos.length ? { esfuerzoPorResponsable: Object.fromEntries(esfuerzos) } : {}),
         ...origenValido(d, a.origen),
       });
     },

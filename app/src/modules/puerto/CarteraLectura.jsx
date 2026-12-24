@@ -8,7 +8,7 @@ import { Avatar, QuietAction } from '../../components/ui.jsx';
 import { EjeLinea, LineaResumida } from '../../components/LineaProyecto.jsx';
 import { IconDesplegar } from '../../lib/icons.js';
 import { lineaDeProyecto, ventanaDeLineas } from '../../lib/linea-proyecto.js';
-import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
+import { ETAPA_ESTUDIO_LABEL, diffDays, feriadosSet, fmtCorto } from '../../lib/domain.js';
 import { gruposDeCartera, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
 import { entregasJuntas } from '../../lib/entregas-juntas.js';
@@ -61,7 +61,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
   })), [data, resumen, hoy]);
   const ventana = useMemo(() => ventanaDeLineas([...lineas.values()], hoy), [lineas, hoy]);
   const [abierto, setAbierto] = useState(null);
-  const juntas = useMemo(() => entregasJuntas(data, hoy), [data, hoy]);
+  const juntas = useMemo(() => entregasJuntas(data, hoy, feriadosSet(data)), [data, hoy]);
   // Un solo filtro a la vez, reconocido por su clave: si el dato que lo sostiene
   // desaparece, la lista vuelve completa.
   const [claveFiltro, setClaveFiltro] = useState(null);
