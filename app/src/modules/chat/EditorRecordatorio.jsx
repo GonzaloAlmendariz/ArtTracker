@@ -4,11 +4,13 @@
 // cuadro de abajo queda para el saludo. Al enviar, lib/chat-recordar.js lo
 // vuelve el mismo texto con piezas que se escribe a mano.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { IconCalendario, IconCerrar, IconEntregable, IconAgregar, IconRecordatorio } from '../../lib/icons.js';
+import { IconActividades, IconCalendario, IconCerrar, IconEntregable, IconAgregar, IconRecordatorio } from '../../lib/icons.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
-import { itemsDelEditor, MAX_ITEMS_RECORDATORIO, opcionesParaPersona, sumarCosa, vencenEse } from '../../lib/chat-recordar.js';
+import { claveDeCosa, itemsDelEditor, MAX_ITEMS_RECORDATORIO, opcionesParaPersona, sumarCosa, vencenEse } from '../../lib/chat-recordar.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
+import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
+import IconoPaso from '../proyectos/IconoPaso.jsx';
 import Avatar from './Avatar.jsx';
 import { Resaltado } from './MenuPiezas.jsx';
 
@@ -40,7 +42,8 @@ const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '')
 function Buscador({ etiqueta, placeholder, opciones, onElegir, onCerrar, consulta, onConsulta, fila }) {
   const [elegida, setElegida] = useState(0);
   const campo = useRef(null);
-  useEffect(() => { campo.current?.focus(); }, []);
+  // Entero a la vista: con varias sugerencias arriba, la lista quedaba cortada.
+  useEffect(() => { campo.current?.focus(); campo.current?.parentElement.scrollIntoView({ block: 'nearest' }); }, []);
   useEffect(() => { setElegida(0); }, [consulta]);
   return (
     <div className="chat-recordar-buscador">
@@ -88,7 +91,7 @@ function Buscador({ etiqueta, placeholder, opciones, onElegir, onCerrar, consult
   );
 }
 
-export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas = [], proyectos = [], hoy, feriados = null }) {
+export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas = [], proyectos = [], micros = [], hoy, feriados = null }) {
   const { fecha, filas } = valor;
   const [agregando, setAgregando] = useState(null); // 'persona' | personaId
   const [consulta, setConsulta] = useState('');
@@ -105,9 +108,9 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
 
   // Con fecha: lo que vence ese día y aún no está, para sumarlo de un toque.
   const pendientesDelDia = useMemo(() => {
-    const ya = new Set(filas.flatMap((f) => f.cosas.map((c) => `${f.personaId}|${c.proyectoId}/${c.entregableId ?? ''}`)));
-    return vencenEse({ proyectos, fecha, personas }).filter((v) => !ya.has(`${v.personaId}|${v.proyectoId}/${v.entregableId}`));
-  }, [proyectos, fecha, personas, filas]);
+    const ya = new Set(filas.flatMap((f) => f.cosas.map((c) => `${f.personaId}|${claveDeCosa(c)}`)));
+    return vencenEse({ proyectos, micros, fecha, personas }).filter((v) => !ya.has(`${v.personaId}|${claveDeCosa(v)}`));
+  }, [proyectos, micros, fecha, personas, filas]);
 
   const opcionesPersona = useMemo(() => {
     if (agregando !== 'persona') return [];
@@ -117,9 +120,9 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
   }, [agregando, filas, personas, consulta]);
   const filaAbierta = agregando && agregando !== 'persona' ? filas.find((f) => f.personaId === agregando) : null;
   const opcionesCosa = useMemo(() => (filaAbierta
-    ? opcionesParaPersona({ proyectos, personaId: filaAbierta.personaId, fecha, consulta, ya: filaAbierta.cosas })
-      .map((o) => ({ clave: `${o.proyectoId}/${o.entregableId ?? ''}`, ...o }))
-    : []), [filaAbierta, proyectos, fecha, consulta]);
+    ? opcionesParaPersona({ proyectos, micros, personaId: filaAbierta.personaId, fecha, consulta, ya: filaAbierta.cosas })
+      .map((o) => ({ clave: claveDeCosa(o), ...o }))
+    : []), [filaAbierta, proyectos, micros, fecha, consulta]);
 
   const sumarPersona = (p) => {
     cambiar({ filas: [...filas, { personaId: p.id, nombre: p.nombre, cosas: [] }] });
@@ -167,13 +170,14 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
         </div>
       </div>
 
-      {pendientesDelDia.length > 0 && !lleno && (
-        <div className="chat-recordar-fila" role="group" aria-label="Vencen ese día">
+      {/* Con la lista de una persona abierta, lo que vence ya sale primero ahí. */}
+      {pendientesDelDia.length > 0 && !lleno && !filaAbierta && (
+        <div className="chat-recordar-fila chat-recordar-vencen" role="group" aria-label="Vencen ese día">
           <span className="chat-recordar-rotulo">Vencen</span>
           <div className="chat-recordar-dias">
             {pendientesDelDia.slice(0, 6).map((v) => (
               <button
-                key={`${v.personaId}|${v.proyectoId}/${v.entregableId}`}
+                key={`${v.personaId}|${claveDeCosa(v)}`}
                 type="button"
                 className="chat-recordar-sugerida"
                 onClick={() => cambiar({ filas: sumarCosa(filas, v) })}
@@ -202,14 +206,14 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
                 <strong>{f.nombre}</strong>
                 <span className="chat-recordar-cosas">
                   {f.cosas.map((c) => (
-                    <span key={`${c.proyectoId}/${c.entregableId ?? ''}`} className="chat-recordar-cosa" data-clase={c.entregableId ? 'entregable' : 'proyecto'}>
+                    <span key={claveDeCosa(c)} className="chat-recordar-cosa" data-clase={c.entregableId ? 'entregable' : c.microId ? 'actividad' : 'proyecto'}>
                       {c.nombre}
                       <button type="button" aria-label={`Quitar ${c.nombre}`} onClick={() => quitarCosa(f, c)}><IconCerrar size={11} aria-hidden="true" /></button>
                     </span>
                   ))}
                   {agregando !== f.personaId && !(lleno && f.cosas.length) && (
                     <button type="button" className="chat-recordar-agregar" onClick={() => abrir(f.personaId)}>
-                      <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Entregable o proyecto'}
+                      <IconAgregar size={13} aria-hidden="true" />{f.cosas.length ? 'Otro' : 'Entregable o actividad'}
                     </button>
                   )}
                 </span>
@@ -219,8 +223,8 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
               </div>
               {agregando === f.personaId && (
                 <Buscador
-                  etiqueta={`Entregable o proyecto de ${f.nombre}`}
-                  placeholder="Busca un entregable o proyecto"
+                  etiqueta={`Entregable, actividad o proyecto de ${f.nombre}`}
+                  placeholder="Busca entregable, actividad o proyecto"
                   opciones={opcionesCosa}
                   consulta={consulta}
                   onConsulta={setConsulta}
@@ -230,10 +234,12 @@ export default function EditorRecordatorio({ valor, onCambio, onQuitar, personas
                     <>
                       {o.esProyecto
                         ? <span className="chat-sug-proyecto" aria-hidden="true">{proyectoDe(o.proyectoId) && <IconoProyecto proyecto={proyectoDe(o.proyectoId)} size="grande" />}</span>
-                        : <span className="chat-sug-marca" data-clase="entregable" aria-hidden="true"><IconEntregable size={15} /></span>}
+                        : o.microId
+                          ? <span className="chat-sug-marca" data-clase="actividad" aria-hidden="true">{tipoDeMicro(o.nombre) ? <IconoPaso tipo={tipoDeMicro(o.nombre)} oculto /> : <IconActividades size={15} />}</span>
+                          : <span className="chat-sug-marca" data-clase="entregable" aria-hidden="true"><IconEntregable size={15} /></span>}
                       <span className="chat-sug-texto">
                         <span className="chat-sug-nombre"><Resaltado texto={o.nombre} consulta={q} /></span>
-                        <small>{o.esProyecto ? 'Proyecto entero' : [o.fecha ? `Vence el ${fmtCorto(o.fecha)}` : null, o.proyecto].filter(Boolean).join(', ')}</small>
+                        <small>{o.esProyecto ? 'Proyecto entero' : [o.fecha ? `${o.fecha < hoy ? 'Venció' : 'Vence'} el ${fmtCorto(o.fecha)}` : null, o.proyecto].filter(Boolean).join(', ')}</small>
                       </span>
                     </>
                   )}

@@ -10,7 +10,7 @@ import { normalizar } from './piezas-de-corrido.js';
 import { fechaDeEntrega, fmtCorto } from './domain.js';
 
 export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
-const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta|estado|nota|archivo):([^)\n]*)\)/g;
+const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|actividad|fecha|tarea|propuesta|estado|nota|archivo):([^)\n]*)\)/g;
 const ENLACE = /https?:\/\/[^\s<>()]+[^\s<>().,;:!?¿¡"'»]/g;
 const MAX_OPCIONES = 6;
 const lista = (v) => (Array.isArray(v) ? v : []);
