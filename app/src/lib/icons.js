@@ -114,7 +114,6 @@ export {
   LayoutDashboard as IconSecVistaGeneral,
   ChartGantt as IconSecLineaTiempo,
   Network as IconSecCoordinacion,
-  ClipboardCheck as IconSecCierreDia,
   FileSearch as IconSecRevisiones,
   ClipboardPaste as IconPegarReporte,
   Hourglass as IconSecEsperas,
@@ -125,6 +124,7 @@ export {
   UserCog as IconSecFunciones,
   ListChecks as IconSecPlan,
   CalendarRange as IconSecCronograma,
+  LayoutTemplate as IconPlantilla,
   PackageCheck as IconSecEntregables,
   Wallet as IconSecPresupuesto,
   ShieldAlert as IconSecRiesgos,
@@ -173,7 +173,6 @@ export {
   Archive as IconSecActas,
   Database as IconSecDatos,
   ArrowRight as IconPasaA,
-  ScrollText as IconSecResumenOperativo,
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
   SquareUserRound as IconSecTuEspacio,
   FolderKanban as IconSecTrabajoEquipo,

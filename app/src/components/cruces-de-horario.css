@@ -1,0 +1,13 @@
+/* El aviso de un cruce de horario; también el de una invitación que no salió. */
+.cal-form-conflict {
+  display: grid; grid-template-columns: var(--icon-prominent) minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--border));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-paper));
+}
+.cal-form-conflict > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--warn-fg); }
+.cal-form-conflict > div { min-width: 0; display: grid; gap: 2px; }
+.cal-form-conflict strong { color: var(--warn-fg); font-size: var(--text-micro); }
+.cal-form-conflict span, .cal-form-conflict li { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }
+.cal-form-conflict ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }

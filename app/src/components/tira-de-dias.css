@@ -1,8 +1,8 @@
 /* Tira de días (Hoy y Mi día): la cifra manda, debajo el día y el color de los
    proyectos que lo ocupan. La celda elegida se tiñe; las demás se atenúan. */
-.tira-dias { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; margin: calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-3)); }
+.tira-dias { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; margin: calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-3)); }
 .tira-dia {
-  display: grid; justify-items: start; align-content: start; gap: 1px;
+  position: relative; display: grid; justify-items: start; align-content: start; gap: 1px;
   min-width: calc(var(--space-9) + var(--space-3)); padding: var(--space-2) var(--space-3);
   border: 0; border-radius: var(--radius-control); background: transparent;
   color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -23,7 +23,9 @@
 .tira-dia-feriado { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.2; }
 .tira-dia:disabled { cursor: default; }
 .tira-dia:disabled .tira-dia-valor { color: var(--text-faint); font-weight: 500; }
-.tira-dia[aria-pressed="true"] { background: var(--primary-soft); }
+.tira-dias-marca { position: absolute; top: 0; left: 0; border-radius: var(--radius-control); background: var(--primary-soft); pointer-events: none; transition: opacity var(--dur-base) var(--ease-std); }
+.tira-dias-marca[data-viaja] { transition: transform var(--dur-base) var(--ease-std), width var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std); }
+.tira-dias-marca[data-fuera] { opacity: 0; }
 .tira-dia[aria-pressed="true"] .tira-dia-nombre { color: var(--text); font-weight: 600; }
 .tira-dias[data-filtrada] .tira-dia[aria-pressed="false"] { opacity: .62; }
 .tira-dia:active:not(:disabled) { transform: scale(var(--press-control)); }
@@ -44,15 +46,15 @@
   .tira-dia { flex: 1 1 auto; min-width: min-content; justify-items: center; padding: var(--space-2) 2px; text-align: center; }
   /* Desde ocho celdas, cada nombre va en dos renglones («Jue» y «24») para
      que quepan todas en 346 px. */
-  .tira-dias:has(> :nth-child(8)) .tira-dia-nombre { width: min-content; white-space: normal; }
-  .tira-dias:has(> :nth-child(8)) .tira-dia { flex-basis: min-content; }
+  .tira-dias:has(> .tira-dia:nth-of-type(8)) .tira-dia-nombre { width: min-content; white-space: normal; }
+  .tira-dias:has(> .tira-dia:nth-of-type(8)) .tira-dia { flex-basis: min-content; }
   .tira-dia:not([data-dia]) .tira-dia-nombre { white-space: normal; }
   .tira-dia-marcas { gap: 2px; }
   .tira-dia-marcas i { width: 7px; }
 }
 /* Sin sitio de sobra, con siete o más se guardan los días vacíos. */
 @media (max-width: 1399px) {
-  .tira-dia:first-child:nth-last-child(n+7):disabled,
-  .tira-dia:first-child:nth-last-child(n+7) ~ .tira-dia:disabled { display: none; }
+  .tira-dia:first-of-type:nth-last-of-type(n+7):disabled,
+  .tira-dia:first-of-type:nth-last-of-type(n+7) ~ .tira-dia:disabled { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .tira-dia { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tira-dia, .tira-dias-marca, .tira-dias-marca[data-viaja] { transition: none; } }

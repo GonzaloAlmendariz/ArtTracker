@@ -1,6 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
+  entregableCerrado,
   addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { normalizarPeriodo } from './periodos.js';
@@ -38,7 +39,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
-import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
+import { AJUSTES_CIERRE_DEFAULT, ajustesCierreDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { limpiarMensaje, observacionesEscritas } from './devolucion.js';
@@ -189,31 +190,6 @@ export const guardarCalendarioExterno = (url) => (d) => {
   return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
 };
 
-// Cierre del día: cómo va una tarea de una persona en una fecha. Un estado
-// vacío borra lo registrado; «No va bien» guarda el porqué. Se reemplaza lo
-// que hubiera ese mismo día: el cierre es una foto del día, no un hilo.
-const CAMPOS_CIERRE_DIA = Object.freeze(['id', 'fecha', 'responsableId', 'clave', 'estado', 'motivo', 'titulo', 'proyectoId', 'registradoEn']);
-export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo = '', titulo = '', proyectoId = null }) => (d) => {
-  if (!fecha || !responsableId || !clave) return d;
-  const resto = (d.cierresDia ?? []).filter((registro) => !(registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave));
-  if (!ESTADOS_CIERRE.includes(estado)) return { ...d, cierresDia: resto };
-  const previo = (d.cierresDia ?? []).find((registro) => registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave);
-  const registro = {
-    // El registro se reemplaza (es la foto del día), pero lo que esta versión
-    // no conoce del anterior pasa sin tocar.
-    ...camposDesconocidos(previo, CAMPOS_CIERRE_DIA),
-    id: previo?.id ?? uid('cierre'),
-    fecha, responsableId, clave, estado,
-    motivo: estado === 'no' ? String(motivo ?? '').trim() : '',
-    titulo: String(titulo ?? '').trim(),
-    proyectoId: proyectoId ?? null,
-    registradoEn: new Date().toISOString(),
-  };
-  return { ...d, cierresDia: normalizarCierresDia([...resto, registro]) };
-};
-
 // Tareas diarias fijas de una persona (lib/cierre-dia.js). Empiezan a
 // preguntarse desde `desde`; al quitarlas se retiran con `hasta` para que lo
 // registrado en días anteriores conserve su título y su historia.
@@ -244,7 +220,9 @@ export const updTareaFija = (id, patch) => (d) => ({
 // Quitar: si nunca se registró nada, desaparece; si ya tiene historia, se
 // retira desde `fecha` (deja de preguntarse ese mismo día).
 export const retirarTareaFija = (id, fecha) => (d) => {
-  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === `fija:${id}` && registro.fecha < fecha);
+  const clave = `fija:${id}`;
+  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === clave && registro.fecha < fecha)
+    || (d.reportesDia ?? []).some((r) => r.fecha < fecha && (r.tareas ?? []).some((t) => t.clave === clave));
   const sinHoy = (d.cierresDia ?? []).filter((registro) => !(registro.clave === `fija:${id}` && registro.fecha >= fecha));
   if (!conHistoria) {
     return { ...d, cierresDia: sinHoy, tareasFijas: (d.tareasFijas ?? []).filter((fija) => fija.id !== id) };
@@ -257,7 +235,7 @@ export const retirarTareaFija = (id, fecha) => (d) => {
   };
 };
 
-// Hora del aviso del cierre del día y si se avisa o no.
+// Hora del reporte del día y si se avisa o no.
 export const actualizarAjustesCierreDia = (parcial) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const cierreDia = { ...AJUSTES_CIERRE_DEFAULT, ...ajustesCierreDia(d), ...parcial };
@@ -1085,7 +1063,7 @@ export const abrirRonda = ({ proyectoId, macroBaseId, nombre, llegada, insumoId 
   }
   return siguiente;
 };
-export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null }) => (d) => {
+export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null, clase = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
   // del padre (fin de la macro o último día laborable de la micro).
@@ -1100,7 +1078,7 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ? responsableIds : (responsableId ? [responsableId] : []));
   const encargado = encargadoEntregaId && responsablesSeguros(d, [encargadoEntregaId]).length ? encargadoEntregaId : null;
   const limpio = normalizarSub('entregables', {
-    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente',
+    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente', ...(clase ? { clase } : {}),
     ...(micro ? { microId: micro.id } : macro ? { macroId: macro.id } : {}),
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
@@ -1113,6 +1091,24 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
       ? { ...item, entregables: [...(item.entregables ?? []), limpio] }
       : item),
   };
+};
+
+// Qué entregas van al cliente, una vez por proyecto (dueño, 24 dic 2026): las
+// de `ids`; las demás abiertas quedan internas. Lo ya entregado no se toca.
+export const marcarEntregasAlCliente = ({ proyectoId, ids }) => (d) => {
+  if (!proyectoOperativo(d, proyectoId)) return d;
+  const elegidas = new Set(ids);
+  let cambio = false;
+  const proyectos = d.proyectos.map((p) => (p.id !== proyectoId ? p : {
+    ...p,
+    entregables: (p.entregables ?? []).map((e) => {
+      const clase = elegidas.has(e.id) ? 'cliente' : 'interno';
+      if (e.noAplica || entregableCerrado(e) || e.clase === clase) return e;
+      cambio = true;
+      return { ...e, clase };
+    }),
+  }));
+  return cambio ? { ...d, proyectos } : d;
 };
 
 // La fecha de un entregable vinculado es el fin de su actividad (dueño, 29 sep:
@@ -1883,6 +1879,11 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
   let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
+  // El plazo de una respuesta que vence con la micro se mueve con ella.
+  if (actual.espera?.hasta && !actual.espera.llegoEn && !Object.hasOwn(patch, 'espera') && actual.espera.hasta === rangoMicro(actual).fin) {
+    const hasta = rangoMicro({ ...actual, ...patch }).fin;
+    if (hasta !== actual.espera.hasta) patchConReglas = { ...patchConReglas, espera: { ...actual.espera, hasta } };
+  }
   if (Object.hasOwn(patchConReglas, 'esfuerzo')) {
     patchConReglas = { ...patchConReglas, esfuerzo: esfuerzoSeguro(patchConReglas.esfuerzo) };
   }
@@ -2021,6 +2022,24 @@ export const avisarActividadLista = ({ kind, id, aviso }) => (d) => {
     return { ...d, [coleccion]: d[coleccion].map((item) => (item.id === id ? resto : item)) };
   }
   return { ...d, [coleccion]: patchList(d[coleccion], id, { avisoListo: { por: aviso.por, en: aviso.en } }) };
+};
+
+// «Ando en ello» y «Pedir apoyo» (dueño, 23 dic): quién y cuándo, en
+// `enEllo` y `apoyo`. Lo primero pone en curso la actividad y el producto que
+// se entrega con ella; ninguno mueve fechas ni la cierra.
+export const marcarEnEllo = ({ kind, id, por, en, producto = null }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || actual.estado === 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
+  const siguiente = (kind === 'micro' ? updMicro : updMacro)(id, { estado: 'en_curso', enEllo: { por, en } })(d);
+  if (siguiente === d) return d;
+  return producto?.estado === 'pendiente' ? updSub(actual.proyectoId, 'entregables', producto.id, { estado: 'en_curso' })(siguiente) : siguiente;
+};
+export const anotarApoyo = ({ kind, id, por, en }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { apoyo: { por, en } }) };
 };
 
 export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
@@ -2186,8 +2205,9 @@ export const anotarPlanDeEntrada = (id, plan) => (d) => {
 };
 
 // `reunionId`: la reunión de estatus en la que se escribió (solo tipo `reunion`).
-export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null }) => (d) => {
-  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId } : {}) });
+// `titulo`: el de una reunión particular.
+export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null, titulo = '' }) => (d) => {
+  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId, titulo } : {}) });
   return entrada ? { ...d, bitacora: [...d.bitacora, entrada] } : d;
 };
 // Reunión interna: una sola sesión deja memoria en varios proyectos a la vez.
@@ -2378,16 +2398,20 @@ export const agendarReunionAcordada = ({ proyectoId, entradaId, clave, titulo, f
   })(d);
   return siguiente;
 };
+const excepcionesCorridas = (excepciones, dias) => Object.fromEntries(
+  Object.entries(excepciones).map(([de, a]) => [addDays(de, dias), a && addDays(a, dias)]),
+);
 export const updEvento = (id, patch) => (d) => {
   const actual = d.eventos.find((evento) => evento.id === id);
   if (!actual || actual.origenComite?.tipo === 'cartera') return d;
   const siguiente = { ...actual, ...patch };
   if (!horarioEventoValido(siguiente)) return d;
   if (siguiente.proyectoId && !proyectoOperativo(d, siguiente.proyectoId)) return d;
-  // Las fechas eliminadas de una serie se corren con ella.
-  const dias = actual.fechasOmitidas?.length && patch.fecha ? diffDays(actual.fecha, patch.fecha) : 0;
-  const omitidas = dias ? { fechasOmitidas: actual.fechasOmitidas.map((fecha) => addDays(fecha, dias)) } : {};
-  return { ...d, eventos: patchList(d.eventos, id, { ...patch, ...omitidas }) };
+  // Las fechas eliminadas de una serie, y las que se pasaron a otro día, se corren con ella.
+  const dias = patch.fecha ? diffDays(actual.fecha, patch.fecha) : 0;
+  const omitidas = dias && actual.fechasOmitidas?.length ? { fechasOmitidas: actual.fechasOmitidas.map((fecha) => addDays(fecha, dias)) } : {};
+  const pasadas = dias && actual.excepciones ? { excepciones: excepcionesCorridas(actual.excepciones, dias) } : {};
+  return { ...d, eventos: patchList(d.eventos, id, { ...patch, ...omitidas, ...pasadas }) };
 };
 // Quita una sola fecha de un evento que se repite. Con la última se va el evento.
 export const omitirFechaDeEvento = (id, fecha) => (d) => {
@@ -2397,6 +2421,30 @@ export const omitirFechaDeEvento = (id, fecha) => (d) => {
   if (fechas.length === 1) return delEvento(id)(d);
   if (evento.origenComite?.tipo === 'cartera' || (evento.proyectoId && !proyectoOperativo(d, evento.proyectoId))) return d;
   return { ...d, eventos: patchList(d.eventos, id, { fechasOmitidas: [...(evento.fechasOmitidas ?? []), fecha].sort() }) };
+};
+// Pasa a otro día (u hora) una fecha de un evento que se repite. `alcance`:
+// "esta" la saca de la serie y la deja sola en su día nuevo; "siguientes" corta
+// la serie ahí y la sigue desde el día nuevo. Lo anterior no cambia.
+export const pasarFechaDeEvento = (id, de, { fecha, horaInicio, horaFin, alcance = 'esta' }) => (d) => {
+  const evento = d.eventos.find((e) => e.id === id);
+  const fechas = fechasDeEvento(evento);
+  if (!fechas.includes(de) || !fechaIsoValida(fecha)) return d;
+  const horas = horaInicio === undefined ? {} : { horaInicio, horaFin: horaFin ?? '' };
+  const dias = diffDays(de, fecha);
+  const corridos = alcance === 'siguientes' ? {
+    recurrenciaHasta: evento.recurrenciaHasta ? addDays(evento.recurrenciaHasta, dias) : '',
+    ...(evento.recurrenciaDias?.length ? { recurrenciaDias: evento.recurrenciaDias.map((dia) => (((dia + dias) % 7) + 7) % 7) } : {}),
+  } : null;
+  if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(corridos ?? {}) })(d);
+  if (corridos && de === fechas[0]) return updEvento(id, { fecha: addDays(evento.fecha, dias), ...horas, ...corridos })(d);
+  const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], excepciones, ...copia } = evento;
+  const conCopia = addEvento({
+    ...copia, fecha, ...horas,
+    ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)), ...(excepciones ? { excepciones: excepcionesCorridas(excepciones, dias) } : {}) }
+      : { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] }),
+  })(d);
+  if (conCopia === d) return d;
+  return corridos ? updEvento(id, { recurrenciaHasta: addDays(de, -1), fechasOmitidas: fechasOmitidas.filter((f) => f < de) })(conCopia) : omitirFechaDeEvento(id, de)(conCopia);
 };
 export const delEvento = (id) => (d) =>
   d.eventos.some((evento) => evento.id === id && (

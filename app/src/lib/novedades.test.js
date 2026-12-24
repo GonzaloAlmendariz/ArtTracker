@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { juntarPlazos,
   agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, PARA_COORDINACION, rangoLlano, entregasPorAvisar,
 } from './novedades.js';
 import { resumenDelDia, tocaResumen } from './resumen-diario.js';
@@ -158,4 +158,15 @@ test('mover una micro asignada avisa el cambio de fecha (su fin se calcula)', ()
   const n = novedadesDelCambio(conMicro, movida, coordinacion);
   assert.deepEqual(n.map((x) => [x.para, x.tipo]), [['r1', 'plazo']]);
   assert.equal(n[0].detalle, 'Ahora termina el 18 de diciembre (antes, el 15 de diciembre)');
+});
+
+test('una fecha que cambia varias veces sin leer es un solo aviso', () => {
+  const aviso = (en, de, a, mas = {}) => ({ id: en, en, para: 'r1', tipo: 'plazo', texto: 'Cambió el plazo de "Informe"', objetivo: { tipo: 'entregable', id: 'e1' }, de, a, ...mas });
+  const uno = aviso('2026-12-21T10:00:00.000Z', '2027-01-19', '2027-01-20');
+  const dos = aviso('2026-12-21T11:00:00.000Z', '2027-01-20', '2027-01-22');
+  const [junto, ...resto] = juntarPlazos([dos], [uno]);
+  assert.deepEqual([junto.de, junto.a, junto.detalle, resto.length], ['2027-01-19', '2027-01-22', 'Pasó del 19 al 22 de enero', 0]);
+  assert.deepEqual(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-22', '2027-01-19')], [junto]), [], 'volvió a la que ya conocía');
+  assert.equal(juntarPlazos([dos], [uno], { leidoHasta: uno.en }).length, 2, 'lo leído se queda como está');
+  assert.equal(juntarPlazos([{ ...dos, objetivo: { tipo: 'entregable', id: 'e2' } }], [uno]).length, 2);
 });

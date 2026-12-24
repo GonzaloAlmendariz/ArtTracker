@@ -72,3 +72,8 @@ test('lo pendiente junta lo del plan, lo de las notas y lo que se espera, lo atr
   assert.deepEqual(pendienteDeNotas(data, { hoy: HOY, personaId: 'r2' }).resolver, []);
   assert.equal(pendienteDeNotas({ ...data, proyectos: [{ id: 'p1', nombre: 'Encuesta', finalizadoEn: '2026-12-20', estado: 'finalizado' }] }, { hoy: HOY, proyectoId: 'p2' }).hacer.length, 0);
 });
+
+test('las notas sueltas de un proyecto van juntas en el día, la más nueva primero', () => {
+  const data = datos({ bitacora: [nota('a'), nota('b', { proyectoId: 'p2' }), nota('c'), nota('d', { fecha: '2026-12-21' })] });
+  assert.deepEqual(notasPorDia(data).map((d) => d.hojas.map((h) => h.notas.map((n) => n.id))), [[['c', 'a'], ['b']], [['d']]]);
+});

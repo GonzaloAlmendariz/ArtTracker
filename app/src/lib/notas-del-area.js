@@ -54,7 +54,8 @@ function enDias(items, fechaDe) {
 
 // [{ fecha, hojas: [{ clave, que, titulo, autorId, notas }] }]: lo más nuevo
 // primero. Las notas de una misma reunión van juntas, y las del reporte de un
-// día también: se escribieron de una sola vez. `que`: nota, reunion o reporte.
+// día también: se escribieron de una sola vez. Las sueltas de un proyecto se
+// juntan bajo su nombre, la más nueva primero. `que`: nota, reunion o reporte.
 export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '' } = {}) {
   const proyectos = porId(data?.proyectos);
   const personas = porId(data?.responsables);
@@ -70,9 +71,9 @@ export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '
     for (const { nota, orden } of delDia) {
       const que = { reunion: 'reunion', reporte: 'reporte' }[nota.tipo] ?? 'nota';
       const clave = que === 'reunion' && nota.reunionId ? `reunion:${nota.reunionId}`
-        : que === 'reporte' ? `reporte:${nota.autorId ?? ''}` : `nota:${nota.id}`;
+        : que === 'reporte' ? `reporte:${nota.autorId ?? ''}` : `nota:${nota.proyectoId}`;
       const hoja = hojas.get(clave) ?? { clave, que, titulo: null, autorId: nota.autorId ?? null, notas: [], orden };
-      hoja.notas.push(nota);
+      if (que === 'nota') hoja.notas.unshift(nota); else hoja.notas.push(nota);
       hoja.orden = Math.max(hoja.orden, orden);
       hoja.titulo ??= String(nota.titulo ?? '').trim() || null;
       hojas.set(clave, hoja);

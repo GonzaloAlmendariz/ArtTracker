@@ -91,7 +91,7 @@ export function novedadesDeReunion(datos, reunion, { id, en }) {
       detalle: [cuenta(encargos, 'encargo', 'encargos'), cuenta(cambios.length - encargos, 'fecha cambiada', 'fechas cambiadas')].filter(Boolean).join(', '),
       ...(proyectos.size === 1 ? { proyectoId: cambios[0].proyectoId, proyecto: cambios[0].proyecto } : {}),
       objetivo: { tipo: 'reunion', id },
-      cambios: cambios.map(({ texto, detalle, ruta, proyectoId, proyecto }) => ({ texto, detalle, ruta, proyectoId, proyecto })),
+      cambios: cambios.map(({ texto, detalle, de, a, ruta, proyectoId, proyecto }) => ({ texto, detalle, ...(de ? { de, a } : {}), ruta, proyectoId, proyecto })),
     };
   });
 }

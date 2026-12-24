@@ -7,7 +7,7 @@ import { colorPintado } from '../../../lib/colorProyecto.js';
 import { conFecha, conQuien, valeOfrecer } from '../../../lib/notas-plan/completar.js';
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
-import { anclaDe, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { anclaDe, conSuPersona, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { claveDeEstampa } from './EstampasDeCapsulas.jsx';
 import { cajaDe, conAnclas, contestarCon, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer } from './lectura-en-editor.js';
@@ -23,27 +23,77 @@ const ultimaFrase = (linea) => {
 };
 const conRaton = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
 
-// `sigue(frase, proyectoId)`: lo que va en gris después de lo escrito.
+// La respuesta elegida se encoge hacia la palabra que la causó y las demás se van
+// antes: se ve a qué frase entró.
+function entraEnSuFrase(view, x, nota, boton) {
+  const caja = view.dom.closest('.np-hoja, .exp-cambio')?.querySelector('.np-preguntas');
+  const elegida = boton ?? caja?.querySelector('button[data-marcada]');
+  const capsula = nota.capsulas.find((c) => (x.v ? c.k === 'ver' && c.i === x.v.i : c.k === 'act' && c.i >= x.ini && c.i < x.fin));
+  if (!elegida || !caja?.contains(elegida) || !capsula || !elegida.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const copiaDe = (el, clase) => {
+    const r = el.getBoundingClientRect();
+    const copia = document.createElement('div');
+    copia.className = clase;
+    copia.setAttribute('aria-hidden', 'true');
+    copia.inert = true;
+    copia.append(el.cloneNode(true));
+    Object.assign(copia.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    caja.parentElement.append(copia);
+    return copia;
+  };
+  const vuela = (copia, cuadros, duration) => { copia.animate(cuadros, { duration, easing: 'cubic-bezier(.22, .8, .26, 1)', fill: 'forwards' }); window.setTimeout(() => copia.remove(), duration); };
+  elegida.style.visibility = 'hidden';
+  vuela(copiaDe(caja, 'np-se-va'), [{ opacity: 1 }, { opacity: 0 }], 110);
+  elegida.style.visibility = '';
+  const r = elegida.getBoundingClientRect();
+  const a = cajaDe(view, capsula);
+  const x0 = (a.left + a.right - r.left - r.right) / 2;
+  const y0 = (a.top + a.bottom - r.top - r.bottom) / 2;
+  vuela(copiaDe(elegida, 'np-pregunta np-entra'), [{ opacity: 1, transform: 'none' }, { opacity: 0.9, offset: 0.55 }, { opacity: 0, transform: `translate(${x0}px, ${y0}px) scale(.35)` }], 340);
+}
+
+// El nombre de la línea que se tocó viaja hasta su frase en la hoja.
+export function vuelaALaHoja(view, { i, l }, nombre) {
+  if (!nombre?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = nombre.getBoundingClientRect();
+  const a = cajaDe(view, { i, l });
+  const copia = document.createElement('div');
+  copia.className = 'np-vuela';
+  copia.setAttribute('aria-hidden', 'true');
+  copia.textContent = nombre.textContent;
+  Object.assign(copia.style, { left: `${r.left}px`, top: `${r.top}px`, maxWidth: `${r.width}px` });
+  view.dom.closest('.np-hoja').append(copia);
+  copia.animate([
+    { opacity: 1, transform: 'none' },
+    { opacity: 1, offset: 0.7 },
+    { opacity: 0, transform: `translate(${a.left - r.left}px, ${a.top - r.top}px)` },
+  ], { duration: 460, easing: 'cubic-bezier(.22, .8, .26, 1)', fill: 'forwards' });
+  window.setTimeout(() => copia.remove(), 460);
+}
+
+// `sigue(frase, proyectoId, tras)`: lo que va en gris después de lo escrito;
+// `tras`: Tab acaba de poner la palabra anterior.
 // `minimo`: con menos letras por poner no se ofrece.
-export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIniciales = [], sigue, valeLaPena = valeOfrecer, guardar, alCorrer = () => {} }) {
+export function useNotaViva({ taller, base, temas = [], aparte = false, aclarar = false, anclasIniciales = [], sigue, valeLaPena = valeOfrecer, guardar, alCorrer = () => {} }) {
   const [editor, setEditor] = useState(null);
   const [leido, setLeido] = useState(null);
   const [menu, setMenu] = useState(null);
   // La opción marcada de lo que se pregunta.
   const [marcada, setMarcada] = useState({ clave: null, n: 0 });
-  const [puente] = useState(() => ({ taller, base, sugerida: '', anclasIniciales }));
+  const [puente] = useState(() => ({ taller, base, aclarar, sugerida: '', anclasIniciales }));
 
   Object.assign(puente, {
     taller,
     base,
     temas,
     aparte,
+    aclarar,
     iconoDePersona: (pid, nombre) => {
       const id = taller.de(pid)?.base.personas.find((p) => p.n === nombre)?.id;
       return id ? claveDeEstampa('persona', id) : 'fuera';
     },
     correrCapsula: (capsula, dicho, k) => alCorrerCapsula(capsula, dicho, k, taller),
-    sigue: (hasta) => sigue(ultimaFrase(hasta.slice(hasta.lastIndexOf('\n') + 1).replace(/^- /, '')), puente.donde ?? base),
+    sigue: (hasta, tras) => sigue(ultimaFrase(hasta.slice(hasta.lastIndexOf('\n') + 1).replace(/^- /, '')), puente.donde ?? base, tras),
     callar: () => { puente.callado = puente.firma; puente.alLeer(puente.view); },
     guardar,
     alCorrer,
@@ -62,7 +112,9 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
       const ofrece = view.hasFocus() && !view.composing && selection.empty && puente.callado !== puente.firma
         && (linea.trim() || puente.desdeElInicio) && !nota.texto.slice(cursor).trim() && !conMenuAbierto(linea)
         && !nota.contextos.some((c) => cursor > c.i && cursor <= c.i + c.l);
-      const sugerida = ofrece ? sigue(ultimaFrase(linea), donde) : '';
+      // Tab acaba de poner una palabra: la siguiente se ofrece sin teclear nada.
+      const tras = puente.trasTab != null && puente.trasTab === nota.texto.slice(0, cursor);
+      const sugerida = ofrece ? sigue(ultimaFrase(linea), donde, tras) : '';
       // Si se teclea lo mismo que estaba en gris, sigue a la vista.
       const continua = sugerida && puente.mostrada && puente.mostrada.endsWith(sugerida) && nota.texto.startsWith(puente.mostradaEn);
       const nueva = !continua && valeLaPena(sugerida);
@@ -74,8 +126,8 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
         setLeido({ estado, cursor, donde, firma: puente.firma, sugerida: gris, pos: selection.from });
       };
       if (!sugerida) puente.mostrada = '';
-      mostrar(continua ? sugerida : '');
-      if (nueva) {
+      mostrar(continua || (nueva && tras) ? sugerida : '');
+      if (nueva && !tras) {
         puente.mostrarYa = () => {
           window.clearTimeout(puente.esperaGris);
           puente.mostrarYa = null;
@@ -96,12 +148,13 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
 
   // Contestar: la opción elegida mueve el plan; sin opción, la frase se queda
   // como texto. Si no decía de qué actividad habla, su nombre se escribe.
-  const contestar = (x, op) => {
+  const contestar = (x, op, boton = null) => {
     const { view } = editor;
     const { nota: actual, anclas } = lecturaDe(editor);
     const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.ini === x.ini && y.op.c.o === x.op.c.o) ?? x;
+    if (op) entraEnSuFrase(view, viva, actual, boton);
     const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
-    const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
+    const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : op?.o === 'quien' ? conSuPersona(viva, op) : op?.o === 'otro' ? null : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
     if (cambio) {
       const corre = cambio.t.length - cambio.l;
       const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
@@ -140,13 +193,14 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
   const verOtras = (x, boton) => {
     const deQuien = taller.de(x.pid);
     const caja = boton.getBoundingClientRect();
+    if (x.sinEntender) { abrirMenu({ pid: x.pid, caja, clase: 'fecha', capsula: null, deLaPregunta: x }); return; }
     if (x.op.c.o === 'pend') { abrirMenu({ pid: x.pid, caja, clase: 'fecha', capsula: null, deLaPregunta: x }); return; }
     abrirMenu({ pid: x.pid, caja, clase: 'actividad', capsula: null, deLaPregunta: x, actividades: deQuien.base.t.filter((t) => !t.hecho && !t.conHora && !x.opciones.some((o) => o.t === t.id)).sort((a, b) => a.b - b.b) });
   };
   const elegirEnMenu = (que, valor) => {
     const { capsula, completa, frase, deLaPregunta } = menu;
     const { view } = editor;
-    if (deLaPregunta) { contestar(deLaPregunta, { ...deLaPregunta.op.c, ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
+    if (deLaPregunta) { contestar(deLaPregunta, { ...(deLaPregunta.sinEntender ? { o: 'fin', t: deLaPregunta.op.t } : deLaPregunta.op.c), ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
     const { nota: actual, anclas } = lecturaDe(editor);
     const poner = (cambio) => reemplazar(view, cambio);
     if (completa) {

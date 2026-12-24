@@ -110,30 +110,22 @@ const ESCENARIOS = {
     });
     return { raiz: sel, zona: pagina.locator(sel) };
   },
-  // U8: Panorama › Cierre del día.
+  // U8: Notas › Reporte del día.
   async cierre(pagina) {
-    await pagina.evaluate(() => { location.hash = '#/panorama/cierre-dia'; });
+    await pagina.evaluate(() => { location.hash = '#/gestion-area/reporte'; });
     await pagina.waitForTimeout(1500);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
-  async cierreNoVaBien(pagina) {
-    await ESCENARIOS.cierre(pagina);
-    await pagina.getByRole('button', { name: 'No va bien', exact: true }).first().click();
-    await pagina.keyboard.type('Faltan dos encuestadores por confirmar');
-    await pagina.waitForTimeout(400);
-    return { raiz: 'main', zona: pagina.locator('main') };
-  },
-  // U9: Panorama › Resumen operativo, y con reunión de estatus todo abierto.
+  // Todos los proyectos, y con reunión de estatus y un proyecto abierto.
   async resumen(pagina) {
-    await pagina.evaluate(() => { location.hash = '#/panorama/resumen-operativo'; });
+    await pagina.evaluate(() => { location.hash = '#/panorama/vista-general'; });
     await pagina.waitForTimeout(1600);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   async resumenReunion(pagina) {
-    await pagina.goto(`${BASE}/?demo=reunion#/panorama/resumen-operativo`);
-    await pagina.locator('.resumen-periodo').waitFor({ timeout: 8000 });
-    await pagina.getByRole('button', { name: 'Abrir todos', exact: true }).click({ timeout: 5000 });
-    await pagina.locator('.resumen-conversado').first().waitFor({ timeout: 5000 });
+    await pagina.goto(`${BASE}/?demo=reunion#/panorama/vista-general`);
+    await pagina.locator('.cartera-abrir').first().click({ timeout: 8000 });
+    await pagina.locator('.resumen-detalle').first().waitFor({ timeout: 5000 });
     await pagina.waitForTimeout(500);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
@@ -243,8 +235,8 @@ const ESCENARIOS = {
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   async cierreReporte(pagina) {
-    await pagina.goto(`${BASE}/?demo=reporte#/panorama/cierre-dia`);
-    await pagina.locator('.cierre-contado').first().waitFor({ timeout: 8000 });
+    await pagina.goto(`${BASE}/?demo=reporte#/gestion-area/reporte`);
+    await pagina.locator('.dia-persona').first().waitFor({ timeout: 8000 });
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   // Cualquier sección: RUTA='/panorama/esperas' o '/proyectos/:p/ficha' (:p = SAT-2026).

@@ -68,7 +68,7 @@ export default function GanttEntregableInspector({
           <strong className="tnum">Entrega: {rangoLegible(entregable.fecha, entregable.fecha, hoy).toLocaleLowerCase('es')}</strong>
           {plazoDicho(entregable, hoy) && <small>{plazoDicho(entregable, hoy)}</small>}
         </span>
-        {vencido && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+        {vencido && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Vencido</span>}
       </p> : null}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}

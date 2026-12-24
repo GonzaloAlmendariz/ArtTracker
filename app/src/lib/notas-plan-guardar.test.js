@@ -147,6 +147,12 @@ test('lo gris solo termina el nombre o la palabra que ya se empezó', () => {
   for (const texto of ['', 'Carla', 'Carla ', 'El diseño de instrumento', 'El diseño de instrumento ', 'El diseño de instrumento se atrasa ', 'El diseño de instrumento se atrasa porque ', 'Falta revisar el instrumento para el ', 'Terminamos ', 'Hay q']) {
     assert.equal(sigue(texto), '', texto);
   }
+  // Una palabra a la vez; tras ponerla con Tab se ofrece la que sigue, con lo que las une.
+  assert.equal(sigue('El dise'), 'ño');
+  const tras = (texto) => completar.sigue(base, texto, true);
+  assert.equal(tras('El diseño '), 'de instrumento');
+  assert.equal(tras('El diseño de instrumento '), '');
+  assert.equal(tras('El '), '');
   assert.ok(completar.rapidas(base).length > 0);
 });
 

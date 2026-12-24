@@ -10,6 +10,7 @@
 // público; lo destructivo existe aquí solo para la interfaz.
 import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
+import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
@@ -24,6 +25,7 @@ import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAut
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
 import { alternarCompromiso, casillasDe } from '../bitacora-format.js';
+import { tareaDelEquipo } from '../que-te-toca.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
@@ -146,14 +148,15 @@ const definiciones = [
       fecha: DIA,
       autorId: ID,
       reunionId: { ...ID, description: 'Reunión de estatus en la que se escribió; solo con tipo "reunion".' },
+      titulo: { type: 'string', maxLength: 160, description: 'Título de la reunión, si trató un tema concreto; solo con "reunionId".' },
     }, ['proyectoId', 'texto']),
-    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId }, d, ctx) => {
+    construir: ({ proyectoId, texto, tipo, fecha, autorId, reunionId, titulo }, d, ctx) => {
       proyecto(d, proyectoId);
       if (autorId) personasValidas(d, [autorId]);
       // Desde una sesión web, el autor es siempre la persona de la sesión: el
       // argumento no puede firmar a nombre de otra persona.
       const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
-      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId });
+      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor, reunionId, titulo });
     },
     resumen: (a, d) => `Nota de ${a.tipo} en "${nombreDe(proyecto(d, a.proyectoId))}"`,
   },
@@ -239,11 +242,12 @@ const definiciones = [
     nombre: 'compromiso.cumplir',
     grupo: 'notas',
     titulo: 'Marcar cumplido un compromiso',
-    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Si ya estaba marcada, no cambia nada.',
-    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 } }, ['entradaId', 'indice']),
-    construir: ({ entradaId, indice }, d) => {
+    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Con `nombre` se comprueba que sea esa. Si ya estaba marcada, no cambia nada.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
+    construir: ({ entradaId, indice, nombre }, d) => {
       const entrada = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
       const casilla = casillasDe(entrada.texto)[indice] ?? falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+      if (nombre !== undefined && compromisosDeEntrada(entrada).find((c) => c.indice === indice)?.titulo !== nombre) falla('Ese compromiso ya no está en la nota', 'no_encontrado');
       return casilla.hecha ? (x) => x : mut.updEntrada(entradaId, { texto: alternarCompromiso(entrada.texto, indice) });
     },
     resumen: (a, d) => `Compromiso cumplido: "${casillasDe((d.bitacora ?? []).find((e) => e.id === a.entradaId)?.texto)[a.indice]?.texto ?? ''}"`,
@@ -348,13 +352,19 @@ const definiciones = [
       fecha: DIA,
       dias: { type: 'integer', enum: [1, 2, 3, 4], default: 1 },
       responsableIds: IDS,
+      esperaDe: TEXTO(80, 'Si el paso es una respuesta de alguien de fuera (cliente, proveedor), de quién.'),
+      esperaHasta: DIA,
       origen: ORIGEN,
     }, ['macroId', 'nombre', 'fecha']),
-    construir: (a, d) => {
+    construir: (a, d, ctx) => {
       const macro = actividad(d, 'macro', a.macroId);
+      const responsableIds = personasValidas(d, a.responsableIds ?? []);
+      // El esfuerzo que la macro tenía por persona pasa a su primera micro.
+      const esfuerzos = Object.entries(macro.esfuerzoPorResponsable ?? {}).filter(([id]) => responsableIds.includes(id));
       return mut.addMicro({
-        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias,
-        responsableIds: personasValidas(d, a.responsableIds ?? []),
+        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias, responsableIds,
+        ...(esfuerzos.length ? { esfuerzoPorResponsable: Object.fromEntries(esfuerzos) } : {}),
+        ...(a.esperaDe ? { espera: { de: a.esperaDe, que: a.nombre.trim(), desde: ctx.hoy, ...(a.esperaHasta ? { hasta: a.esperaHasta } : {}) } } : {}),
         ...origenValido(d, a.origen),
       });
     },
@@ -712,12 +722,13 @@ const definiciones = [
     descripcion: 'Crea un entregable. Si cuelga de una macro (sin micros) o de una micro, su fecha es el fin de esa actividad.',
     esquema: objeto({
       proyectoId: ID, nombre: TEXTO(200), fecha: DIA, macroId: ID, microId: ID, responsableIds: IDS,
+      clase: { type: 'string', enum: ['cliente', 'interno'], description: 'Si se envía al cliente o queda en el equipo.' },
     }, ['proyectoId', 'nombre']),
     construir: (a, d) => {
       proyecto(d, a.proyectoId);
       if (!a.macroId && !a.microId && !a.fecha) falla('Indica una fecha o la actividad de la que cuelga');
       return mut.addEntregable(a.proyectoId, {
-        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null,
+        nombre: a.nombre.trim(), fecha: a.fecha, macroId: a.macroId ?? null, microId: a.microId ?? null, clase: a.clase ?? null,
         responsableIds: personasValidas(d, a.responsableIds ?? []),
       });
     },
@@ -754,6 +765,20 @@ const definiciones = [
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" → ${a.estado}`,
+  },
+  {
+    nombre: 'entregable.marcar_al_cliente',
+    grupo: 'entregables',
+    titulo: 'Marcar qué entregas van al cliente',
+    descripcion: 'Marca, de una vez por proyecto, qué entregables van al cliente: los de `entregableIds` quedan "al cliente" y los demás que siguen abiertos, internos. Lo ya entregado no cambia. Una lista vacía dice que ninguno va al cliente.',
+    esquema: objeto({ proyectoId: ID, entregableIds: { type: 'array', items: ID, maxItems: 200 } }, ['proyectoId', 'entregableIds']),
+    construir: (a, d) => {
+      a.entregableIds.forEach((id) => entregable(d, a.proyectoId, id));
+      return mut.marcarEntregasAlCliente({ proyectoId: a.proyectoId, ids: a.entregableIds });
+    },
+    resumen: (a, d) => (a.entregableIds.length
+      ? `Van al cliente: ${a.entregableIds.map((id) => `"${nombreDe(entregable(d, a.proyectoId, id))}"`).join(', ')}`
+      : 'Ninguna entrega va al cliente'),
   },
   {
     nombre: 'entregable.registrar_conformidad',
@@ -1081,6 +1106,21 @@ const definiciones = [
   },
 
   {
+    nombre: 'evento.pasar_fecha',
+    grupo: 'agenda',
+    titulo: 'Pasar a otro día una fecha de un evento que se repite',
+    descripcion: 'Mueve una sola fecha de un evento que se repite, o esa y las siguientes. Las anteriores quedan igual.',
+    esquema: objeto({ id: ID, de: { ...DIA, description: 'Fecha de la serie que se mueve' }, fecha: DIA, horaInicio: HORA, horaFin: HORA, alcance: { type: 'string', enum: ['esta', 'siguientes'], default: 'esta' } }, ['id', 'de', 'fecha']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (evento.origenComite?.tipo === 'cartera') falla('El comité de cartera se reprograma desde la app', 'no_permitida');
+      if (!fechasDeEvento(evento).includes(a.de)) falla(`El evento no tiene la fecha ${a.de}`, 'no_encontrado');
+      if (Boolean(a.horaInicio) !== Boolean(a.horaFin)) falla('Indica hora de inicio y de fin, o ninguna');
+      return mut.pasarFechaDeEvento(a.id, a.de, { fecha: a.fecha, horaInicio: a.horaInicio, horaFin: a.horaFin, alcance: a.alcance });
+    },
+    resumen: (a, d) => `Pasar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}" del ${a.de} al ${a.fecha}${a.alcance === 'siguientes' ? ', con las siguientes' : ''}`,
+  },
+  {
     nombre: 'evento.anotar',
     grupo: 'agenda',
     titulo: 'Escribir el detalle de un evento',
@@ -1324,6 +1364,20 @@ const definiciones = [
   },
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────
+  {
+    nombre: 'insumo.eliminar',
+    grupo: 'esperas',
+    titulo: 'Dejar de esperar un insumo',
+    descripcion: 'Quita un insumo que todavía no llega. Solo desde la interfaz.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ proyectoId: ID, insumoId: ID }, ['proyectoId', 'insumoId']),
+    construir: (a, d) => {
+      if (insumo(d, a.proyectoId, a.insumoId).estado !== 'pendiente') falla('El insumo ya está recibido', 'conflicto');
+      return mut.delSub(a.proyectoId, 'insumos', a.insumoId);
+    },
+    resumen: (a, d) => `Dejar de esperar "${nombreDe(insumo(d, a.proyectoId, a.insumoId))}"`,
+  },
   {
     nombre: 'actividad.eliminar',
     grupo: 'plan',
@@ -1586,6 +1640,31 @@ const definiciones = [
     resumen: (a, d) => CATALOGO['actividad.marcar_paso'].resumen(a, d),
   },
   {
+    nombre: 'equipo.en_ello',
+    grupo: 'plan',
+    titulo: 'Empezar una actividad',
+    descripcion: '"Ando en ello": quien tiene a cargo la actividad dice que ya la empezó. Queda en curso, igual que el producto que se entrega con ella.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d, ctx) => {
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién la empezó', 'no_permitida');
+      const { producto = null } = tareaDelEquipo(d, personaId, `${a.tipo}:${a.id}`, ctx.hoy) ?? {};
+      if (pideConfirmarInicio(d, actividad(d, a.tipo, a.id))) falla('Primero coordinación confirma el inicio de este paso', 'conflicto');
+      return mut.marcarEnEllo({ kind: a.tipo, id: a.id, por: personaId, en: ctx.ahora, producto });
+    },
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" queda en curso`,
+  },
+  {
+    nombre: 'equipo.anotar_apoyo',
+    grupo: 'plan',
+    titulo: 'Anotar que se pidió apoyo',
+    descripcion: 'Deja en la actividad quién pidió apoyo y cuándo. El mensaje va por el chat; esto no cambia el plan.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
+    construir: (a, d, ctx) => mut.anotarApoyo({ kind: a.tipo, id: a.id, por: yo(d, ctx) ?? falla('Falta saber quién lo pidió', 'no_permitida'), en: ctx.ahora }),
+    resumen: (a, d) => `Apoyo pedido en "${nombreDe(actividad(d, a.tipo, a.id))}"`,
+  },
+  {
     nombre: 'equipo.avisar_terminada',
     grupo: 'plan',
     titulo: 'Avisar que terminaste una actividad',
@@ -1656,7 +1735,7 @@ const definiciones = [
       proyectos: { type: 'array', maxItems: 60, items: ID, description: 'Proyectos en que trabajó hoy.' },
       tareas: {
         type: 'array', maxItems: 80, description: 'Estado de cada tarea de su hoja.',
-        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 } }, ['clave', 'avance']),
+        items: objeto({ clave: ID, avance: { type: 'string', enum: ['avance', 'terminada', 'trabada', 'nada', 'reprogramada'] }, nota: { type: 'string', maxLength: 1000 }, nuevaFecha: { ...DIA, description: 'Solo con reprogramada: el día al que pasa.' } }, ['clave', 'avance']),
       },
       extras: {
         type: 'array', maxItems: 40, description: 'Otro trabajo del día, por proyecto (o sin proyecto).',

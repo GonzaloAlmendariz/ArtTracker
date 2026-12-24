@@ -1,8 +1,8 @@
 import { fechasDeEvento } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
-import { ajustesCierreDia, esDiaDeCierre, resumenDelCierre } from './cierre-dia.js';
+import { notasDelReporte } from './reporte-del-dia.js';
+import { ajustesCierreDia, esDiaDeCierre } from './cierre-dia.js';
 import { ajustesReporteEquipo } from './reporte-equipo.js';
-import { moduloActivo } from './modulos.js';
 
 export const HORIZONTE_RECORDATORIOS_DIAS = 21;
 const MAX_RECORDATORIOS = 200;
@@ -48,37 +48,31 @@ export function construirRecordatorios(data, {
     if (salida.length >= MAX_RECORDATORIOS) break;
   }
 
-  salida.push(...recordatoriosCierreDia(data, { ahoraMs, limiteMs }).slice(0, Math.max(0, MAX_RECORDATORIOS - salida.length)));
+  salida.push(...recordatoriosDelReporte(data, { ahoraMs, limiteMs }).slice(0, Math.max(0, MAX_RECORDATORIOS - salida.length)));
   return salida.sort((a, b) => a.when.localeCompare(b.when) || a.title.localeCompare(b.title));
 }
 
-// Cierre del día: un aviso por día hábil a la hora elegida (5:30 pm por
-// defecto) durante la semana que viene. Hoy solo avisa si falta revisar a
-// alguien; los días siguientes se recalculan con cada cambio de datos.
-const DIAS_AVISO_CIERRE = 7;
+// Reporte del día: un aviso por día hábil a la hora elegida (5:30 p. m. por
+// defecto) durante la semana que viene, y ninguno si el de hoy ya está escrito.
+const DIAS_AVISO_REPORTE = 7;
 const fechaLima = (ms) => new Date(ms - 5 * 3600000).toISOString().slice(0, 10);
 // Con el reporte del equipo encendido, el aviso lo da su propio reloj
 // (reporte-equipo-sync.js), que dice quién envió y quién no.
-export function recordatoriosCierreDia(data, { ahoraMs, limiteMs }) {
-  const { aviso, hora } = ajustesCierreDia(data);
-  if (!aviso || !moduloActivo(data?.ajustes, 'cierre-dia') || ajustesReporteEquipo(data).activo) return [];
+export function recordatoriosDelReporte(data, { ahoraMs, limiteMs }) {
+  const { aviso, recordar, hora } = ajustesCierreDia(data);
+  if (!aviso || !recordar || ajustesReporteEquipo(data).activo) return [];
   const salida = [];
   const hoy = fechaLima(ahoraMs);
-  for (let i = 0; i < DIAS_AVISO_CIERRE; i += 1) {
+  for (let i = 0; i < DIAS_AVISO_REPORTE; i += 1) {
     const fecha = fechaLima(Date.parse(`${hoy}T12:00:00${LIMA_OFFSET}`) + i * 86400000);
     if (!esDiaDeCierre(data, fecha)) continue;
     const cuandoMs = instanteLima(fecha, hora);
     if (cuandoMs == null || cuandoMs <= ahoraMs || cuandoMs > limiteMs) continue;
-    const resumen = resumenDelCierre(data, fecha);
-    if (!resumen.total) continue;
-    if (fecha === hoy && !resumen.faltan) continue;
-    const body = fecha === hoy
-      ? `Faltan ${resumen.faltan} de ${resumen.total} tareas por revisar con el equipo.`
-      : 'Pregunta a cada persona cómo va con sus tareas.';
+    if (fecha === hoy && notasDelReporte(data, fecha).length) continue;
     salida.push({
       id: `cierre-dia:${fecha}`,
-      title: 'Cierre del día',
-      body: limitarTexto(body, 280),
+      title: 'Reporte del día',
+      body: 'Falta el reporte de hoy.',
       when: new Date(cuandoMs).toISOString(),
       eventDate: fecha,
     });

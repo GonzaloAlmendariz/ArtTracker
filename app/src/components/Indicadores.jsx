@@ -6,8 +6,26 @@ import './indicadores.css';
 export default function Indicadores({ items, label, enLinea = false }) {
   const visibles = items.filter(Boolean);
   if (!visibles.length) return null;
+  const clase = enLinea ? 'indicadores' : 'indicadores indicadores--rejilla';
+  // Con `alTocar`, la cifra filtra la lista de abajo; `activo` es la elegida.
+  if (visibles.some((item) => item.alTocar)) {
+    return (
+      <div className={`${clase} indicadores--botones`} role="group" aria-label={label}>
+        {visibles.map((item) => {
+          const Pieza = item.alTocar ? 'button' : 'div';
+          return (
+            <Pieza key={item.etiqueta} {...(item.alTocar && { type: 'button', 'aria-pressed': Boolean(item.activo), onClick: item.alTocar })}
+              title={item.ayuda} data-tono={item.valor ? item.tono : undefined}>
+              <span className="indicadores-rotulo">{item.etiqueta}</span>
+              <span className="indicadores-cifra tnum"><CifraViva valor={item.valor} /></span>
+            </Pieza>
+          );
+        })}
+      </div>
+    );
+  }
   return (
-    <dl className={enLinea ? 'indicadores' : 'indicadores indicadores--rejilla'} aria-label={label}>
+    <dl className={clase} aria-label={label}>
       {visibles.map((item) => (
         <div key={item.etiqueta} title={item.ayuda} data-tono={item.valor ? item.tono : undefined}>
           <dt>{item.etiqueta}</dt>

@@ -8,6 +8,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import EditorRico from '../../components/EditorRico.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar } from '../../components/ui.jsx';
+import { crucesAlMover } from '../../lib/cruces.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { IconEstadoPendiente, IconFijar, IconHecha, IconRiesgo, IconSecCalendario } from '../../lib/icons.js';
@@ -30,7 +31,7 @@ import './explicar-cambio.css';
 
 const CTX = { canal: 'interfaz' };
 const LIMITE = 3000;
-const SALIDA = 180;
+const SALIDA = 500; // tope: se quita cuando la animación termina
 const PAUSA_DE_FLECHAS = 900;
 const ESPERA_DE_HOJA = 320; // ya subió y dejó de crecer
 const CRECE = 170; // lo que gana de alto la ventana con los porqués
@@ -116,13 +117,13 @@ export default function ExplicarCambio(entradas) {
 
   const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
     taller, base: pid,
-    sigue: (linea, id) => {
+    sigue: (linea, id, tras) => {
       const { view } = puente;
       if (!view) return '';
       const estado = lecturaDe(editor) ?? null;
       const r = estado ? leerAhora(estado.nota, estado.anclas, view.state.doc.toJSON()) : leerDoc(docDe(linea), []);
       const { frases, razones } = ayudaPara(r);
-      return grisDelCambio(linea, { frases, razones, escrito: r.escrito, porque: r.porque }) || (r.escrito ? '' : obra.completar.sigue(taller.de(id ?? pid).plan, linea));
+      return grisDelCambio(linea, { frases, razones, escrito: r.escrito, porque: r.porque }) || (r.escrito ? '' : obra.completar.sigue(taller.de(id ?? pid).plan, linea, tras));
     },
     guardar: () => guardar(),
   });
@@ -136,7 +137,11 @@ export default function ExplicarCambio(entradas) {
     releer(editor.view);
     puente.mostrarYa?.();
   }, [movidas, editor, puente]);
-  const { lugar, fantasma, sugerida } = useLoGris({ editor, leido, hoja });
+  const gris = useLoGris({ editor, leido, hoja });
+  const { fantasma } = gris;
+  const loGris = useRef(gris);
+  if (!saliendo) loGris.current = gris; // al irse se queda como estaba
+  const { lugar, sugerida } = loGris.current;
 
   // Mientras se teclea se mira lo que ya no va a cambiar, como en Notas.
   const estado = leido?.estado ?? null;
@@ -195,7 +200,9 @@ export default function ExplicarCambio(entradas) {
   };
 
   // ── Guardar o dejar como estaba ─────────────────────────────────────────
-  const irse = () => { setSaliendo(true); window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
+  const cerrado = useRef(0);
+  const cerrar = () => { window.clearTimeout(cerrado.current); alCerrar(); };
+  const irse = () => { setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
   useEffect(() => { if (seVa) irse(); }, [seVa]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tocar otra cosa del cronograma recuerda lo que falta.
@@ -307,13 +314,21 @@ export default function ExplicarCambio(entradas) {
     : escrito && !porque ? razones : [];
   // Se ve desde que se suelta la barra; con la nota escrita, manda la nota.
   const tambien = escrito ? lectura.tambien : previo.tambien;
+  // Si quien la tiene ya está con otra esos días: se dice y no se impide.
+  const cruces = movidas.flatMap((m) => {
+    const micro = m.kind === 'micro' && data.micros.find((x) => x.id === m.id);
+    if (!micro) return [];
+    const { quienes, ...ahora } = m.ahora;
+    const { cruces: suyos, libre } = crucesAlMover({ ...dibujo, micros: dibujo.micros.map((x) => (x.id === m.id ? micro : x)) }, micro, { ...ahora, responsableIds: quienes });
+    return suyos.map((c, i) => ({ ...c, m, libre: i === 0 ? libre : null, varios: (ahora.dias ?? 1) > 1 }));
+  });
   const cuantas = enTelefono() ? 3 : 5;
   const aLaVista = verTodas || tambien.length <= cuantas + 1 ? tambien : tambien.slice(0, cuantas);
   const mueve = movidas.some((m) => ['inicio', 'fin', 'fecha'].some((campo) => m.antes[campo] !== m.ahora[campo]));
 
   return createPortal(
     <section ref={raiz} className={`exp-cambio app-popover-surface ${lugarPanel?.arriba ? 'es-arriba' : ''}`.trim()} role="dialog" aria-label="Explicar el cambio"
-      data-se-va={saliendo || undefined} data-lista={lugarPanel ? '' : undefined}
+      data-se-va={saliendo || undefined} onAnimationEnd={(e) => { if (saliendo && e.target === e.currentTarget) cerrar(); }} data-lista={lugarPanel ? '' : undefined}
       style={{ left: lugarPanel?.left, top: lugarPanel?.top, bottom: lugarPanel?.top == null ? lugarPanel?.bottom ?? 0 : undefined, '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') }}>
       <EstampasDeCapsulas destino={raiz} personas={data.responsables ?? []} proyectos={[proyecto]} />
       <div className="exp-cuerpo">
@@ -327,6 +342,13 @@ export default function ExplicarCambio(entradas) {
               })}
             </ul>
           </div>
+        ))}
+        {cruces.map(({ m, responsableId, nombres, libre, varios }) => (
+          <p key={`${m.clave}${responsableId}`} className="exp-cruce">
+            {porId(responsableId) && <Avatar resp={porId(responsableId)} />}
+            <span><b>{porId(responsableId)?.nombre}</b> tiene ese día {nombres.slice(0, 2).map((n) => `"${n}"`).join(' y ')}{nombres.length > 2 ? ` y ${nombres.length - 2} más` : ''}</span>
+            {libre && <button type="button" onClick={() => { quedate.current = true; alProponer({ kind: m.kind, id: m.id, ahora: { fecha: libre } }); }}>{varios ? 'Empezar el' : 'Mover al'} {corta(deIso(libre))}</button>}
+          </p>
         ))}
         <ul className="exp-partes exp-motivo" key={`motivo${avisa}`} data-avisa={avisa > 0 || undefined}>
           <li data-estado={porque ? 'listo' : 'falta'}>

@@ -21,11 +21,11 @@ export function esParaMi(mensaje, { personaId = null, respondeAMio = false, aCar
   return personasNombradas(mensaje.texto).includes(personaId);
 }
 
-// Un recordatorio leído sigue contando hasta que la persona confirma o pasa su
-// fecha. Sin fecha, solo mientras no se lee.
+// Un recordatorio leído sigue contando hasta que la persona confirma, se envía lo
+// recordado o pasa su fecha. Sin fecha, solo mientras no se lee.
 export function esperaConfirmacion(recordatorio, personaId, dia) {
   if (!personaId || !lista(recordatorio?.para).includes(personaId) || recordatorio.confirmaron?.[personaId]) return false;
-  return lista(recordatorio.items).some((i) => i.personaId === personaId && i.fecha && i.fecha >= dia);
+  return lista(recordatorio.items).some((i) => i.personaId === personaId && !i.enviada && i.fecha && i.fecha >= dia);
 }
 
 // La vista previa de un mensaje que empieza con el nombre de quien lee va sin

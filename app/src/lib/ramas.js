@@ -4,6 +4,7 @@
 // tronco el día que empiezan y suben hasta el día que terminan, y las micros
 // van en la tarjeta de su rama, cada una en sus días. Contrato puro: calcula posiciones; el componente dibuja.
 import { addDays, diffDays, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad } from './domain.js';
+import { estaVencida } from './estado-actividad.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -182,7 +183,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       if (fruto) return { ...comun, kind: 'entregable', estado: fruto.estado ?? 'pendiente' };
       return {
         ...comun, kind: 'micro',
-        estado: micro.estado ?? 'pendiente', atrasada: micro.estado !== 'hecha' && r.fin < hoy,
+        estado: micro.estado ?? 'pendiente', atrasada: estaVencida(micro, r.fin, hoy),
         quienes: quienes(micro), quienesIds: responsablesDeActividad(micro), nota: micro.nota ?? '',
         entrega: entrega ? { id: entrega.id, nombre: entrega.nombre, fecha: entrega.fecha, estado: entrega.estado ?? 'pendiente' } : null,
       };
@@ -429,7 +430,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     });
     return {
       id: m.id, kind: 'macro', nombre: m.nombre, inicio: m.inicio, fin: m.fin,
-      estado: m.estado ?? 'pendiente', atrasada: m.estado !== 'hecha' && m.fin < hoy,
+      estado: m.estado ?? 'pendiente', atrasada: estaVencida(m, m.fin, hoy),
       quienes: quienes(m), quienesIds: responsablesDeActividad(m), nota: m.nota ?? '', lado: r.lado,
       control, d, subida, union: { x: troncoX + r.lado * (grosorEn(r.ys) / 2 - 0.5), y: r.ys }, punta: { x: xe, y: aMedida ? r.ys : ye }, yBase: r.ys,
       hojas,
@@ -539,20 +540,6 @@ export function pxDiaParaMicros(data, proyectoId, { max = 64, caracteres = 21 } 
     }
   }
   return Math.min(max, Math.ceil(px));
-}
-
-// Píxeles por día para que el plan entero llene un alto dado.
-export function pxDiaParaAlto(data, proyectoId, alto, opciones = {}, { min = 5, max = 60 } = {}) {
-  if (!alto) return min;
-  let px = 10;
-  // Tres pasadas: el aire de arriba y abajo (y los días de margen) cambian algo con la escala.
-  for (let vuelta = 0; vuelta < 3; vuelta += 1) {
-    const prueba = arbolDelProyecto(data, proyectoId, { ...opciones, pxDia: px });
-    if (!prueba || prueba.vacio) return min;
-    const fijo = prueba.alto - prueba.dias.length * px;
-    px = Math.min(max, Math.max(min, (alto - fijo) / prueba.dias.length));
-  }
-  return Math.floor(px * 2) / 2;
 }
 
 // Proyectos que tienen algo que dibujar, el de trabajo más próximo primero.

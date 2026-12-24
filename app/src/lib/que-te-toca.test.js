@@ -81,8 +81,8 @@ test('tu espacio: productos abiertos primero lo atrasado, cronograma con lo en c
 test('estado llano de un producto', () => {
   const d = datos();
   const [e1, e2, e3] = d.proyectos[0].entregables;
-  assert.equal(estadoLlano(e1, HOY).texto, 'Corregir para el viernes 24 jul');
-  assert.equal(estadoLlano(e2, HOY).texto, 'Enviado, espera revisión');
+  assert.equal(estadoLlano(e1, HOY).texto, 'Comentada, corregir para el viernes 24 jul');
+  assert.equal(estadoLlano(e2, HOY).texto, 'En espera de comentarios');
   assert.deepEqual(estadoLlano(e3, HOY), { texto: '4 días de atraso', tono: 'por-vencer', atraso: true });
 });
 
@@ -193,13 +193,16 @@ test('mi día: la actividad que se llama como un producto del proyecto se ve una
   assert.deepEqual(Object.values(r.grupos).flat().filter((x) => x.nombre === 'Informe').map((x) => x.tipo), ['producto']);
 });
 
-test('mis proyectos: solo donde participa, con su próximo producto y actividad (vistas por rol, E2)', () => {
+test('mis proyectos: solo donde participa, con lo de hoy o lo que sigue (M9)', () => {
   const d = datos();
   d.proyectos.push({ id: 'p2', nombre: 'Estudio B', estado: 'ejecucion', entregables: [{ id: 'e9', nombre: 'Tablas B', fecha: '2026-08-01', estado: 'pendiente', responsableIds: ['beto'] }] });
   const r = misProyectos(d, 'ana', HOY);
   assert.deepEqual(r.mios.map((g) => g.proyecto.id), ['p1']);
-  assert.equal(r.mios[0].producto.nombre, 'Informe');
-  assert.equal(r.mios[0].actividad.nombre, 'Limpieza');
+  // Lo mismo que Mi día pone en Atrasado y en Hoy, en ese orden.
+  const { grupos } = miDia(d, 'ana', HOY, { dias: 60 });
+  const ahora = [...grupos.atrasado, ...grupos.hoy];
+  assert.ok(ahora.length > 0);
+  assert.deepEqual(r.mios[0].tareas.map((x) => x.clave), ahora.map((x) => x.clave));
   assert.deepEqual(r.otros.map((g) => g.proyecto.id), ['p2']);
   // Sin salud ni carga: nada de eso viaja en la lectura.
   assert.equal(JSON.stringify(r.mios).match(/salud|sobrecarga/), null);

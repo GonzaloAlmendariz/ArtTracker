@@ -1,13 +1,27 @@
 .indicadores { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); min-width: 0; margin: 0; }
-.indicadores > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 1px; }
-.indicadores dt { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
-.indicadores dd { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.2; }
-.indicadores [data-tono="ok"] dd { color: var(--success-fg); }
-.indicadores [data-tono="warn"] dd { color: var(--warn-fg); }
-.indicadores [data-tono="danger"] dd { color: var(--danger-fg); }
+.indicadores > * { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 1px; }
+.indicadores dt, .indicadores-rotulo { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+.indicadores dd, .indicadores-cifra { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.2; }
+.indicadores [data-tono="ok"] :is(dd, .indicadores-cifra) { color: var(--success-fg); }
+.indicadores [data-tono="warn"] :is(dd, .indicadores-cifra) { color: var(--warn-fg); }
+.indicadores [data-tono="danger"] :is(dd, .indicadores-cifra) { color: var(--danger-fg); }
 /* Teléfono: dos por fila, alineados; los rótulos cortos (enLinea) van seguidos. */
 @media (max-width: 767px) {
   .indicadores--rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: var(--space-3); }
-  .indicadores--rejilla dt { white-space: normal; }
+  .indicadores--rejilla :is(dt, .indicadores-rotulo) { white-space: normal; }
 }
 .indicadores-vacio { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.4; }
+
+/* Cifras que filtran: cada una es un botón con su fondo; la elegida se marca. */
+.indicadores--botones { gap: var(--space-2); }
+.indicadores--botones > * { min-height: var(--toque-minimo); padding: var(--space-2) var(--space-3); border: var(--border-width) solid transparent; border-radius: var(--radius-control); }
+.indicadores--botones > button { background: var(--surface-ice); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
+.indicadores--botones > button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+@media (hover: hover) { .indicadores--botones > button:not([aria-pressed="true"]):hover { background: var(--surface-deep); } }
+.indicadores--botones > button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+/* Teléfono: cifra y rótulo en una línea, para que la lista quede cerca. */
+@media (max-width: 767px) {
+  .indicadores--botones { gap: var(--space-2); }
+  .indicadores--botones > * { flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: var(--space-2); padding-block: var(--space-1); }
+  .indicadores--botones .indicadores-cifra { font-size: var(--text-body); }
+}

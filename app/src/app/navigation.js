@@ -49,11 +49,13 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
     legacyPaths: ['/', '/hoy', '/inicio'],
   }),
   section('vista-general', 'Todos los proyectos', '/panorama/vista-general', {
-    aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
+    aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera', 'Cómo van', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Estado de mis proyectos'],
     legacyPaths: [
       '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
       '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
       '/cartera/proyectos-por-etapa',
+      // Cómo van se retiró (dueño, 23 dic): sus enlaces llegan a la lista única.
+      '/panorama/resumen-operativo', '/panorama/resumen-reuniones',
     ],
   }),
   section('linea-tiempo', 'Cronograma', '/panorama/linea-tiempo', {
@@ -62,18 +64,11 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],
   }),
-  section('resumen-operativo', 'Cómo van', '/panorama/resumen-operativo', {
-    aliases: ['Resumen operativo', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
-    legacyPaths: ['/panorama/resumen-reuniones'],
-  }),
   section('estado-semanal', 'Estado semanal', '/panorama/estado-semanal', {
     aliases: ['Estado de la semana', 'Reunión de estatus', 'Estatus semanal', 'Cómo va cada estudio'],
   }),
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
     aliases: ['Tablero de coordinación', 'Quién hace qué', 'Dashboard'],
-  }),
-  section('cierre-dia', 'Cierre del día', '/panorama/cierre-dia', {
-    aliases: ['Cómo va cada uno', 'Seguimiento diario', 'Checklist del día', 'Chequeo del día'],
   }),
   section('revisiones', 'Por revisar', '/panorama/revisiones', {
     aliases: ['Revisión de productos', 'Por revisar', 'Revisiones', 'Productos por revisar', 'Bandeja de revisión', 'Entregables en revisión'],
@@ -195,7 +190,8 @@ const gestionArea = module('gestion-area', 'Notas', '/gestion-area', 'bitacora',
   // Reporte del día (loop de ingreso, U19): la organización propia del dueño,
   // no una reunión; pegar el reporte y repartirlo por proyecto.
   section('reporte', 'Reporte del día', '/gestion-area/reporte', {
-    aliases: ['Ingresar reporte', 'Pegar reporte', 'Reporte diario', 'Mi día', 'Organizar el día'],
+    aliases: ['Ingresar reporte', 'Pegar reporte', 'Reporte diario', 'Mi día', 'Organizar el día', 'Cierre del día', 'Seguimiento diario'],
+    legacyPaths: ['/panorama/cierre-dia'],
   }),
   section('reuniones', 'Reuniones', '/gestion-area/reuniones', {
     aliases: ['Reunión semanal', 'Reunión de estatus', 'Reunión particular', 'Reunión interna', 'Sesiones del área', 'Actas internas'],

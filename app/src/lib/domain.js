@@ -322,9 +322,11 @@ export const RESPONSABILIDAD_LABEL = {
 };
 
 export const TIPOS_EVENTO = ['reunion', 'recordatorio', 'hito', 'bloque_trabajo'];
-export const RECURRENCIAS_EVENTO = ['ninguna', 'semanal', 'quincenal', 'mensual'];
+export const RECURRENCIAS_EVENTO = ['ninguna', 'diaria', 'dias', 'semanal', 'quincenal', 'mensual'];
 export const RECURRENCIA_EVENTO_LABEL = {
   ninguna: 'No se repite',
+  diaria: 'Días seguidos',
+  dias: 'Varios días de la semana',
   semanal: 'Cada semana',
   quincenal: 'Cada dos semanas',
   mensual: 'Cada mes',
@@ -980,8 +982,18 @@ export function responsableIdsOperativosProyecto(proyecto) {
 
 // Expande una serie editable sin duplicarla en persistencia. El tope evita que
 // un dato importado con una fecha extrema bloquee el render o una exportación.
-// `fechasOmitidas`: las que se eliminaron por separado.
-export function fechasDeEvento(evento, limite = 120) {
+// `excepciones`: { fecha: otra fecha | null }, el día de la serie que se pasó a
+// otro o que se saltó.
+// `fechasOmitidas`: las que se eliminaron o se pasaron a otro día por separado.
+// `recurrenciaDias`: los días de la semana (0 es domingo) de la que va varios.
+export function fechasDeEvento(evento, limite = ['diaria', 'dias'].includes(evento?.recurrencia) ? 400 : 120) {
+  const fechas = fechasDeSerie(evento, limite);
+  const cambios = evento?.excepciones;
+  if (!cambios || !evento.recurrencia || evento.recurrencia === 'ninguna') return fechas;
+  return [...new Set(fechas.map((f) => (f in cambios ? cambios[f] : f)).filter((f) => f && !lista(evento.fechasOmitidas).includes(f)))].sort();
+}
+
+function fechasDeSerie(evento, limite) {
   if (!evento?.fecha) return [];
   const recurrencia = RECURRENCIAS_EVENTO.includes(evento.recurrencia)
     ? evento.recurrencia : 'ninguna';
@@ -989,6 +1001,14 @@ export function fechasDeEvento(evento, limite = 120) {
   const fechas = [evento.fecha];
   if (recurrencia === 'ninguna' || hasta <= evento.fecha) return fechas;
   const omitidas = new Set(lista(evento.fechasOmitidas));
+
+  if (recurrencia === 'diaria' || recurrencia === 'dias') {
+    const suyos = new Set(recurrencia === 'dias' ? lista(evento.recurrenciaDias).map(Number) : [0, 1, 2, 3, 4, 5, 6]);
+    for (let fecha = addDays(evento.fecha, 1), i = 0; fecha <= hasta && i < limite; fecha = addDays(fecha, 1), i += 1) {
+      if (suyos.has(parseISO(fecha).getDay())) fechas.push(fecha);
+    }
+    return fechas.filter((fecha) => !omitidas.has(fecha));
+  }
 
   const origen = parseISO(evento.fecha);
   for (let i = 1; i < limite; i += 1) {
@@ -1004,6 +1024,21 @@ export function fechasDeEvento(evento, limite = 120) {
     fechas.push(siguiente);
   }
   return omitidas.size ? fechas.filter((fecha) => !omitidas.has(fecha)) : fechas;
+}
+
+// Lo que se dibuja: un día por fecha, salvo los días seguidos sin hora ("Visita
+// del 11 al 13"), que son una sola barra. [[desde, hasta]].
+export const esTramoDeDias = (evento) => evento?.recurrencia === 'diaria' && !evento.horaInicio;
+export function tramosDeEvento(evento) {
+  const fechas = fechasDeEvento(evento);
+  if (!esTramoDeDias(evento)) return fechas.map((fecha) => [fecha, fecha]);
+  const tramos = [];
+  for (const fecha of fechas) {
+    const ultimo = tramos.at(-1);
+    if (ultimo && addDays(ultimo[1], 1) === fecha) ultimo[1] = fecha;
+    else tramos.push([fecha, fecha]);
+  }
+  return tramos;
 }
 
 // Un entregable vinculado es el resultado de una macro: conserva su estado
@@ -1090,7 +1125,7 @@ export function derivarEventosCalendario(data) {
 
   for (const evento of lista(data.eventos)) {
     if (proyectosFinalizados.has(evento.proyectoId)) continue;
-    for (const fecha of fechasDeEvento(evento)) {
+    for (const [fecha, fin] of tramosDeEvento(evento)) {
       salida.push({
         id: fecha === evento.fecha ? `evento:${evento.id}` : `evento:${evento.id}:${fecha}`,
         sourceId: evento.id,
@@ -1098,7 +1133,7 @@ export function derivarEventosCalendario(data) {
         titulo: evento.titulo,
         tipo: evento.tipo ?? 'reunion',
         fechaInicio: fecha,
-        fechaFin: fecha,
+        fechaFin: fin,
         horaInicio: evento.horaInicio ?? '',
         horaFin: evento.horaFin ?? '',
         todoElDia: !evento.horaInicio,
@@ -1116,6 +1151,7 @@ export function derivarEventosCalendario(data) {
         esReconvocatoria: Boolean(evento.origenComite?.reconvocadaDe),
         recurrencia: evento.recurrencia ?? 'ninguna',
         recurrenciaHasta: evento.recurrenciaHasta ?? '',
+        recurrenciaDias: lista(evento.recurrenciaDias),
         recordatorioMinutos: Number(evento.recordatorioMinutos) || 0,
         origenEntregable: evento.origenEntregable ?? null,
         // Reunión agendada: con quién, sobre qué y la agenda, por separado.

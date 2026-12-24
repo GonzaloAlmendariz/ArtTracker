@@ -22,10 +22,11 @@ import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeE
 import { pedidosDePlazo } from './pedidos-de-plazo.js';
 import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
+import { listasParaEmpezar } from './cadena-del-equipo.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'reunion',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'empezar', 'reunion',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -83,6 +84,7 @@ export function normalizarNovedad(n) {
   const cambios = lista(n.cambios).slice(0, MAX_NOVEDADES_POR_CAMBIO).flatMap((c) => (recortar(c?.texto, 1) ? [{
     texto: recortar(c.texto, MAX_TEXTO_NOVEDAD),
     ...(recortar(c.detalle, 1) ? { detalle: recortar(c.detalle, MAX_DETALLE_NOVEDAD) } : {}),
+    ...(ISO.test(c.de ?? '') && ISO.test(c.a ?? '') ? { de: c.de, a: c.a } : {}),
     ...(rutaValida(c.ruta) ? { ruta: rutaValida(c.ruta) } : {}),
     ...(recortar(c.proyectoId, 80) ? { proyectoId: recortar(c.proyectoId, 80) } : {}),
     ...(recortar(c.proyecto, 120) ? { proyecto: recortar(c.proyecto, 120) } : {}),
@@ -99,6 +101,8 @@ export function normalizarNovedad(n) {
     ...(ruta ? { ruta } : {}),
     ...(recortar(n.autor, 120) ? { autor: recortar(n.autor, 120) } : {}),
     ...(n.objetivo?.id ? { objetivo: { tipo: recortar(n.objetivo.tipo, 40), id: recortar(String(n.objetivo.id), 120) } } : {}),
+    // Un plazo: la fecha de antes y la de ahora.
+    ...(ISO.test(n.de ?? '') && ISO.test(n.a ?? '') ? { de: n.de, a: n.a } : {}),
     // Un recordatorio ya confirmado (cuándo).
     ...(typeof n.confirmada === 'string' && !Number.isNaN(Date.parse(n.confirmada)) ? { confirmada: n.confirmada } : {}),
     ...(cambios.length ? { cambios } : {}),
@@ -166,7 +170,7 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
       });
     }
     if (ISO.test(a.fecha ?? '') && ISO.test(e.fecha ?? '') && a.fecha !== e.fecha && !entregableCerrado(e)) {
-      sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de "${nombre}"`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}` });
+      sumarA(viejos, { ...base, tipo: 'plazo', texto: `Cambió el plazo de "${nombre}"`, detalle: `Pasó ${rangoLlano(a.fecha, e.fecha)}`, de: a.fecha, a: e.fecha });
     }
     const vistos = new Set(lista(a.conversacion).map((m) => m?.id));
     for (const m of lista(e.conversacion)) {
@@ -206,7 +210,7 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
         const fin = finDe(act);
         if (ISO.test(finAntes ?? '') && ISO.test(fin ?? '') && finAntes !== fin && act.estado !== 'hecha') {
           sumarA(quienes.filter((id) => antesQuienes.includes(id)), {
-            ...base, tipo: 'plazo', texto: `Cambió la fecha de "${nombreAct(act)}"`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(finAntes)})`,
+            ...base, tipo: 'plazo', texto: `Cambió la fecha de "${nombreAct(act)}"`, detalle: `Ahora termina el ${fechaLlana(fin)} (antes, el ${fechaLlana(finAntes)})`, de: finAntes, a: fin,
           });
         }
       }
@@ -241,6 +245,15 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     }
   }
 
+  // Se cerró lo que iba antes: quien sigue ya puede empezar.
+  for (const s of listasParaEmpezar(antes, despues)) {
+    sumarA(s.quienes, {
+      tipo: 'empezar', texto: `Ya puedes empezar "${recortar(s.nombre, 120)}"`, detalle: `Se cerró "${recortar(s.tras, 120)}"`,
+      proyectoId: s.proyectoId, proyecto: nombresProyecto.get(s.proyectoId),
+      ruta: rutaActividad(s.proyectoId, ...s.clave.split(':')), objetivo: { tipo: s.clave.split(':')[0], id: s.clave.slice(s.clave.indexOf(':') + 1) },
+    });
+  }
+
   // Un pedido de más plazo que no se aceptó: se le dice a quien lo hizo. El
   // aceptado ya le llega como cambio de fecha.
   const pedidosAntes = new Map(pedidosDePlazo(antes).map((p) => [p.pedidoId, p]));
@@ -270,6 +283,23 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
   return salida.slice(0, MAX_NOVEDADES_POR_CAMBIO).map(normalizarNovedad).filter(Boolean);
 }
 
+// Una fecha que cambia varias veces antes de que se lea es un solo aviso, con la
+// fecha que la persona conocía y la última. Si vuelve a la que conocía, no queda
+// ninguno. `previas`: su bandeja; `leidoHasta`: hasta dónde leyó.
+export function juntarPlazos(nuevas, previas, { leidoHasta = null } = {}) {
+  const deLoMismo = (a, b) => a.tipo === 'plazo' && a.objetivo?.id === b.objetivo?.id && a.objetivo?.tipo === b.objetivo?.tipo && a.de && a.a;
+  const quedan = [...lista(previas)];
+  const salida = [];
+  for (const n of lista(nuevas)) {
+    const i = n.tipo === 'plazo' && n.de ? quedan.findIndex((p) => deLoMismo(p, n) && !(leidoHasta && p.en <= leidoHasta)) : -1;
+    if (i < 0) { salida.push(n); continue; }
+    const [previa] = quedan.splice(i, 1);
+    if (previa.de === n.a) continue;
+    salida.push({ ...n, de: previa.de, detalle: n.objetivo.tipo === 'entregable' ? `Pasó ${rangoLlano(previa.de, n.a)}` : `Ahora termina el ${fechaLlana(n.a)} (antes, el ${fechaLlana(previa.de)})` });
+  }
+  return [...salida, ...quedan];
+}
+
 // Lo que se encargó en una nota y ya no está (se deshizo la nota): su aviso
 // sobra. Devuelve [{ para, id }].
 export function encargosRetirados(antes, despues) {
@@ -296,6 +326,8 @@ export function novedadesQueSeRetiran(antes, despues) {
       if (act && !act.avisoListo && act.estado !== 'hecha' && act.devuelta?.en === a.devuelta?.en) fuera.push({ tipo: 'terminada', objetivo: { tipo: kind, id: a.id } });
     }
   }
+  // Se reabrió lo que iba antes: quien sigue todavía no puede empezar.
+  for (const s of listasParaEmpezar(despues, antes)) fuera.push({ tipo: 'empezar', para: s.quienes, objetivo: { tipo: s.clave.split(':')[0], id: s.clave.slice(s.clave.indexOf(':') + 1) } });
   const previas = porId(antes?.propuestas);
   for (const p of lista(despues?.propuestas)) {
     if (p?.retirada && previas.get(p.id) && !previas.get(p.id).retirada) fuera.push({ tipo: 'propuesta', objetivo: { tipo: 'propuesta', id: p.id } });

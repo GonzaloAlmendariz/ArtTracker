@@ -45,7 +45,7 @@ export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0 })
     ...linea.entregas.filter((e) => e.estado === 'atrasada' && e.fecha < ventana.desde).map((e) => `${e.nombre}: vencida el ${fmtCorto(e.fecha)}`),
   ];
   return (
-    <span className="linea" style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-orden': orden }}>
+    <span className="linea" style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-guardado': colorPintado(color ?? 'var(--primary)'), '--linea-orden': orden }}>
       <span className="sr-only">{lineaEnTexto(linea)}</span>
       <span className="linea-pista" aria-hidden="true">
         {ventana.meses.filter((m) => m.empieza).map((m) => <i key={m.dia} className="linea-mes" style={{ left: `${lugarEn(ventana, m.dia)}%` }} />)}
@@ -63,6 +63,41 @@ export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0 })
         {antes.length > 0 && <i className="linea-antes" title={antes.join('\n')} />}
         <Entregas ventana={ventana} entregas={linea.entregas.filter((e) => e.fecha >= ventana.desde)} />
       </span>
+    </span>
+  );
+}
+
+// La misma escala para una lista de proyectos: una sola barra de principio a
+// fin y solo la próxima entrega, con su fecha escrita. La barra lleva un solo
+// tono: más oscura hasta hoy se leía como avance. Con todas las
+// actividades y entregas encimadas costaba entenderla (dueño, 23 dic 2026).
+export function LineaResumida({ linea, ventana, hoy, color }) {
+  const entrega = linea.siguiente;
+  const vencida = entrega?.estado === 'atrasada';
+  const x = entrega ? lugarEn(ventana, addDays(entrega.fecha, 1)) : 0;
+  const sePasa = linea.final && linea.fin > linea.final;
+  const finEnPlazo = sePasa ? linea.final : linea.fin;
+  const conBarra = linea.inicio && linea.inicio < linea.fin;
+  const sigue = linea.inicio < ventana.desde || undefined;
+  return (
+    <span className="linea linea-resumida" data-con-entrega={entrega ? '' : undefined} style={{ '--linea-color': colorPintado(color ?? 'var(--primary)'), '--linea-guardado': colorPintado(color ?? 'var(--primary)') }}>
+      <span className="linea-pista" aria-hidden="true">
+        {ventana.meses.filter((m) => m.empieza).map((m) => <i key={m.dia} className="linea-mes" style={{ left: `${lugarEn(ventana, m.dia)}%` }} />)}
+        <span className="linea-hoy" style={{ left: `${lugarEn(ventana, hoy)}%` }} />
+        {conBarra && <i className="linea-plazo" data-sigue={sigue} style={caja(ventana, linea.inicio, finEnPlazo)} />}
+        {sePasa && <i className="linea-exceso" title={`El plan termina el ${fmtCorto(linea.fin)}`} style={caja(ventana, addDays(linea.final, 1), linea.fin)} />}
+        {linea.final && linea.final <= ventana.hasta && linea.final >= ventana.desde && (
+          <i className="linea-final" title={`Fecha final: ${fmtCorto(linea.final)}`} style={{ left: `${lugarEn(ventana, addDays(linea.final, 1))}%` }} />
+        )}
+        {entrega && <i className="linea-entrega" data-estado={entrega.estado} title={entrega.nombre} style={{ left: `clamp(var(--space-2), ${x}%, calc(100% - var(--space-2)))` }} />}
+      </span>
+      {entrega && (
+        <span className="linea-rotulo tnum" data-vencida={vencida || undefined}
+          style={x > 50 ? { right: `${100 - x}%` } : { left: `${x}%`, marginLeft: x < 8 ? 0 : undefined }}>
+          {vencida ? 'Entrega vencida el ' : 'Entrega el '}{fmtCorto(entrega.fecha)}
+        </span>
+      )}
+      <span className="sr-only">{lineaEnTexto(linea)}</span>
     </span>
   );
 }

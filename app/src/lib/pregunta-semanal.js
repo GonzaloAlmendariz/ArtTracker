@@ -15,11 +15,11 @@
 // reemplaza). `semana` es el lunes de la semana de la pregunta (AAAA-MM-DD).
 //
 // Lógica pura: corre igual en la app y en el servidor.
-import { addDays, feriadosSet } from './domain.js';
+import { addDays, feriadosSet, responsablesDeActividad } from './domain.js';
 import { proximaReunionDe } from './dia-de-reunion.js';
 import { leerEspacio } from './espacio.js';
 import { participaEn } from './operaciones/equipo.js';
-import { proyectosEnMarcha } from './que-te-toca.js';
+import { miDia, proyectosEnMarcha } from './que-te-toca.js';
 import { diaEnZona, ZONA_NEGOCIO } from './operaciones/reloj.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -143,13 +143,46 @@ export function preguntaParaPersona(data, personaId, ahora = new Date()) {
   if (!proyectos.length) return null;
   const vigente = preguntaVigente(data, ahora);
   if (!vigente) return { abierta: false, proxima: proximaSalida(data, ahora), proyectos: [] };
+  const hoy = momentoLima(ahora).dia;
+  const trabajo = trabajoDeLaSemana(data, personaId, hoy, vigente.semana);
+  // Con algo en espera de otra persona, «Trabada» llega propuesta.
+  const trabada = new Map([...miDia(data, personaId, hoy).grupos.espera].reverse()
+    .map((x) => {
+      const espera = x.texto.charAt(0).toLowerCase() + x.texto.slice(1);
+      const porque = `${x.nombre}, ${espera.startsWith('en espera') ? espera : `en espera ${espera}`}`;
+      return [x.proyectoId, { estado: 'trabada', nota: porque.slice(0, MAX_NOTA_SEMANA), porque }];
+    }));
   return {
     ...vigente,
     proyectos: proyectos.map((p) => ({
       id: p.id, nombre: p.nombre, codigo: p.codigo ?? '', color: p.color ?? '', icono: p.icono ?? null,
       respuesta: respuestaDe(data, vigente.semana, p.id, personaId),
-    })),
+      // En qué trabajó esa semana: con nada, el proyecto va al final, plegado.
+      actividades: trabajo.get(p.id) ?? [],
+      propuesta: trabada.get(p.id) ?? null,
+    })).sort((x, y) => Number(!x.actividades.length) - Number(!y.actividades.length)),
   };
+}
+
+// Lo de la persona en la semana, por proyecto: lo abierto hasta el viernes y lo
+// que se cerró en esos días (el lunes, la pregunta sigue siendo de la semana
+// que terminó). Map proyectoId → nombres.
+function trabajoDeLaSemana(data, personaId, hoy, lunes) {
+  const salida = new Map();
+  const sumar = (proyectoId, nombre) => {
+    const suyas = salida.get(proyectoId) ?? [];
+    if (!suyas.includes(nombre)) salida.set(proyectoId, [...suyas, nombre]);
+  };
+  // «Borrador» o «Revisión» se repiten: de un paso se nombra su macro.
+  const macros = new Map(lista(data?.macros).map((m) => [m.id, m.nombre]));
+  const { grupos, avisadas } = miDia(data, personaId, hoy);
+  const estaSemana = grupos.semana.filter((x) => x.orden <= addDays(lunes, 6));
+  for (const x of [...grupos.atrasado, ...grupos.hoy, ...grupos.curso, ...grupos.espera, ...avisadas, ...estaSemana]) sumar(x.proyectoId, x.detalle ?? x.nombre);
+  for (const a of [...lista(data?.macros), ...lista(data?.micros)]) {
+    const en = a.realizacion?.confirmadoEn;
+    if (a.estado === 'hecha' && en && responsablesDeActividad(a).includes(personaId) && diaEnZona(new Date(en)) >= lunes) sumar(a.proyectoId, macros.get(a.macroId) ?? a.nombre);
+  }
+  return salida;
 }
 
 // Productor: guarda (o reemplaza) la respuesta de una persona.
@@ -196,10 +229,21 @@ export function respuestasParaReunion(data, reunion, ahora = new Date()) {
     porProyecto.set(p.id, {
       respuestas: respuestas.sort((a, b) => RESPUESTAS_SEMANA.indexOf(b.estado) - RESPUESTAS_SEMANA.indexOf(a.estado)),
       faltan: preguntados.filter((persona) => !respondieron.has(persona.id)).map((persona) => persona.nombre),
+      faltanIds: preguntados.filter((persona) => !respondieron.has(persona.id)).map((persona) => persona.id),
     });
   }
   return { semana: objetivo.semana, sale: objetivo.sale, salio, porProyecto };
 }
+
+// Cuántas semanas seguidas lleva una persona con dudas o trabada en un proyecto,
+// contando la de esa respuesta. No dice que sea por lo mismo.
+export function semanasConAviso(data, { semana, proyectoId, personaId }) {
+  let n = 0;
+  for (let lunes = semana; ['dudas', 'trabada'].includes(respuestaDe(data, lunes, proyectoId, personaId)?.estado); lunes = addDays(lunes, -7)) n += 1;
+  return n;
+}
+const ORDINALES = ['', 'Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima'];
+export const textoSemanasSeguidas = (n) => (n < 2 ? null : ORDINALES[n] ? `${ORDINALES[n]} semana` : `${n} semanas seguidas`);
 
 export function textoRespuesta(r) {
   return `${r.nombre}: ${RESPUESTA_SEMANA_LABEL[r.estado]}${r.nota ? `. ${r.nota}` : ''}`;

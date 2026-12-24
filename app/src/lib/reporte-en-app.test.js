@@ -55,7 +55,7 @@ test('arma el reporte validado contra la hoja y lo marca a tiempo o no', () => {
   assert.deepEqual(reporte.extras, [{ proyectoId: 'p1', nota: 'Llamada con el cliente' }, { proyectoId: null, nota: 'Otra cosa' }]);
   assert.deepEqual(reporte.proyectos, ['p1']);
   assert.equal(reporte.general, 'Todo bien');
-  // Sobrevive la normalización de siempre (Cierre del día).
+  // Sobrevive la normalización de siempre (Reporte del día).
   assert.equal(normalizarReportesDia([reporte])[0].enApp, true);
 
   const tarde = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('18:30')).reporte;
@@ -119,6 +119,20 @@ test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () =>
   assert.deepEqual(editado.tareas.map((t) => [t.clave, t.avance, t.nota]), [['macro:m1', 'trabada', 'Falta la base'], [acuerdo.clave, 'trabada', 'Falta la base']]);
 });
 
+test('la hoja propone la respuesta solo con algo registrado ese día (M2)', () => {
+  const con = (cambio) => { const d = datos(); Object.assign(d.macros[0], cambio); return reporteParaPersona(d, 'r-uli', a('17:00')).tareas[0]?.propuesta ?? null; };
+  assert.equal(con({}), null, 'sin registro no se dice "sin avance"');
+  assert.deepEqual(con({ enEllo: { por: 'r-uli', en: a('10:20').toISOString() } }), { avance: 'avance', porque: 'Empezaste a las 10:20 a. m.' });
+  assert.equal(con({ enEllo: { por: 'r-uli', en: a('10:20', '2026-09-28').toISOString() } }), null, 'lo de ayer no cuenta');
+  const paso = (id, en) => ({ id, texto: id, hecho: Boolean(en), ...(en ? { hechoEn: en } : {}) });
+  assert.deepEqual(con({ pasos: [paso('x', a('09:00').toISOString()), paso('y', null)] }), { avance: 'avance', porque: '1 de 2 pasos marcados hoy' });
+  // Todos los pasos marcados no la dan por completada: eso lo dice el aviso.
+  assert.equal(con({ pasos: [paso('x', a('09:00').toISOString())] }).avance, 'avance');
+  assert.deepEqual(con({ avisoListo: { por: 'r-uli', en: a('15:10').toISOString() } }), { avance: 'terminada', porque: 'Avisaste a las 3:10 p. m.' });
+  const espera = con({ espera: { de: 'Cliente', que: 'confirmar la muestra', desde: HOY } });
+  assert.deepEqual([espera?.avance, espera?.porque], ['trabada', 'En espera de Cliente']);
+});
+
 test('"Completada" avisa a coordinación; al corregir el reporte, el aviso se retira', () => {
   const enviar = (d, avance, hora) => guardarReporteDia(armarReporteEnApp(d, 'r-uli', { tareas: [{ clave: 'macro:m1', avance }] }, a(hora)).reporte)(d);
   const con = enviar(datos(), 'terminada', '17:00');
@@ -131,4 +145,20 @@ test('"Completada" avisa a coordinación; al corregir el reporte, el aviso se re
   // El aviso puesto con "Avisar que terminaste" no lo toca el reporte.
   const aMano = { ...con, macros: con.macros.map((m) => ({ ...m, avisoListo: { por: 'r-uli', en: 'x' } })) };
   assert.ok(enviar(aMano, 'avance', '17:30').macros[0].avisoListo);
+});
+
+test('lo reprogramado lleva su fecha aparte del motivo', () => {
+  const d = datos();
+  d.macros.push({ id: 'm-ev', proyectoId: 'p1', nombre: 'Capacitación', inicio: HOY, fin: HOY, estado: 'pendiente', evento: true, responsableIds: ['r-uli'] });
+  d.feriados = [{ fecha: '2026-10-01', nombre: 'Feriado' }];
+  assert.deepEqual(reporteParaPersona(d, 'r-uli', a('15:00')).proximosDias, ['2026-09-30', '2026-10-02', '2026-10-05']);
+  const con = (extra) => armarReporteEnApp(d, 'r-uli', { tareas: [{ clave: 'macro:m-ev', avance: 'reprogramada', nota: 'No hubo local', ...extra }] }, a('17:00'));
+  const { reporte } = con({ nuevaFecha: '2026-10-02' });
+  assert.equal(reporte.tareas[0].nuevaFecha, '2026-10-02');
+  assert.equal(guardarReporteDia(reporte)(d).reportesDia[0].tareas[0].nuevaFecha, '2026-10-02');
+  assert.equal(normalizarReportesDia([reporte])[0].tareas[0].nuevaFecha, '2026-10-02');
+  // Una fecha que ya pasó no se guarda, y un reporte sin fecha sigue entrando.
+  assert.equal(con({ nuevaFecha: HOY }).reporte.tareas[0].nuevaFecha, undefined);
+  assert.equal(con({}).error, undefined);
+  assert.equal(con({ nota: '', nuevaFecha: '2026-10-02' }).error, 'Falta el motivo en "Capacitación".');
 });

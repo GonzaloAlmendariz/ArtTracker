@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { leerTituloDeEvento } from './evento-escrito.js';
+import { leerDiasDeTexto, leerTituloDeEvento } from './evento-escrito.js';
 
 // Martes 22 de diciembre de 2026.
 const contexto = {
@@ -45,4 +45,51 @@ test('no confunde a Daniel con Daniela y reconoce el proyecto por su sigla', () 
   assert.equal(leer('Ver ORBE con Daniela').proyectoId, 'p1');
   assert.equal(leer('Encuesta nueva'), null);
   assert.equal(leer('Reunión de seguimiento'), null);
+});
+
+// [frase, título, fecha, inicio, fin, repetición, último día]. Miércoles 23 de diciembre de 2026.
+const FRASES = [
+  ['Taller 3 horas el martes 10am', 'Taller', '2026-12-29', '10:00', '13:00'],
+  ['Reunión 2 horas con Carla lunes 10am', 'Reunión con Carla', '2026-12-28', '10:00', '12:00'],
+  ['Reunión de media hora el viernes a las 9', 'Reunión', '2026-12-25', '09:00', '09:30'],
+  ['Reunión de una hora y media el martes 3pm', 'Reunión', '2026-12-29', '15:00', '16:30'],
+  ['Reunión con el cliente el 7 de enero a las 3 y media', 'Reunión con el cliente', '2027-01-07', '15:30', '16:30'],
+  ['Presentación el 12 a las 11', 'Presentación', '2027-01-12', '11:00', '12:00'],
+  ['Piloto el lunes a mediodía', 'Piloto', '2026-12-28', '12:00', '13:00'],
+  ['Cierre fin de mes', 'Cierre', '2026-12-31', null, null],
+  ['Reunión el primer lunes de enero 10am', 'Reunión', '2027-01-04', '10:00', '11:00'],
+  ['Reunión de seguimiento todos los lunes 9am', 'Reunión de seguimiento', '2026-12-28', '09:00', '10:00', 'semanal'],
+  ['Reunión todos los jueves 9am hasta el 28 de enero', 'Reunión', '2026-12-24', '09:00', '10:00', 'semanal', '2027-01-28'],
+  ['Taller cada dos semanas los martes 3pm', 'Taller', '2026-12-29', '15:00', '16:00', 'quincenal'],
+  ['Supervisión lunes, miércoles y viernes 8am', 'Supervisión', '2026-12-25', '08:00', '09:00', 'dias'],
+  ['Pago a encuestadores el 15 de cada mes', 'Pago a encuestadores', '2027-01-15', null, null, 'mensual'],
+  ['Taller del 11 al 13 de enero', 'Taller', '2027-01-11', null, null, 'diaria', '2027-01-13'],
+  ['Vacaciones de Carla del 28 de diciembre al 8 de enero', 'Vacaciones de Carla', '2026-12-28', null, null, 'diaria', '2027-01-08'],
+  ['Capacitación 2 días desde el lunes', 'Capacitación', '2026-12-28', null, null, 'diaria', '2026-12-29'],
+  // Lo que no es una fecha ni una hora se queda en el título.
+  ['Revisar cuotas de 18 a 25 años el lunes', 'Revisar cuotas de 18 a 25 años', '2026-12-28', null, null],
+  ['Informe de avance 2 de 4 el viernes 8', 'Informe de avance 2 de 4', '2027-01-08', null, null],
+  ['Mar de Copas en vivo sábado 9pm', 'Mar de Copas en vivo', '2026-12-26', '21:00', '22:00'],
+  ['Reunión con campo mañana 11pm a 1am', 'Reunión con campo 11pm a 1am', '2026-12-24', null, null],
+];
+
+test('duraciones, repeticiones y rangos en una frase (C5)', () => {
+  for (const [frase, ...espera] of FRASES) {
+    const l = leerTituloDeEvento(frase, { hoy: '2026-12-23' });
+    assert.deepEqual([l.titulo, l.fecha, l.horaInicio, l.horaFin, l.recurrencia, l.recurrenciaHasta], [...espera, ...Array(6 - espera.length).fill(undefined)], frase);
+  }
+  assert.deepEqual(leerTituloDeEvento('Supervisión lunes y viernes', { hoy: '2026-12-23' }).recurrenciaDias, [1, 5]);
+});
+
+test('con dos días posibles se elige, y un día que no existe se dice', () => {
+  const leido = (t) => leerTituloDeEvento(t, { hoy: '2026-12-23' });
+  assert.deepEqual(leido('Reunión martes o jueves 10am').opciones, ['2026-12-24', '2026-12-29']);
+  assert.equal(leido('Reunión con el cliente la próxima semana').opciones.length, 5);
+  assert.deepEqual([leido('Prueba el 30 de febrero').noExiste, leido('Prueba el 30 de febrero').fecha], ['30 de febrero', null]);
+  assert.equal(leido('Taller 3 horas').duracion, 180);
+});
+
+test('las fechas de un periodo escritas en su nombre (C39)', () => {
+  assert.deepEqual(leerDiasDeTexto('Cierre del 5 al 9 de enero', { hoy: '2026-12-31' }), { titulo: 'Cierre', inicio: '2027-01-05', fin: '2027-01-09' });
+  assert.equal(leerDiasDeTexto('Baja carga', { hoy: '2026-12-31' }), null);
 });

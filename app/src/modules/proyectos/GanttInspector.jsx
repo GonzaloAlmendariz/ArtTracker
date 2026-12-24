@@ -3,28 +3,44 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, diasLaborables, ESTADO_LABEL, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
 import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconCalendario, IconDependencia, IconEditar, IconHistorial,
-  IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
+  IconEstadoEspera, IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
 } from '../../lib/icons.js';
+import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
+import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import { EsperaAprobacionActividad, InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 
+// La actividad de antes o la que sigue: quién la lleva y cuándo. Sin decir
+// "atrasada": el equipo ve a quién espera, no una falta (dueño, 23 dic 2026).
+function Vecina({ de, responsables, cuando }) {
+  const persona = responsables.find((r) => r.id === de.responsableIds[0]);
+  return (
+    <span className="gantt-vecina">
+      {persona && <Avatar resp={persona} />}
+      <span><strong>{de.nombre}</strong><span className="tnum">{persona ? `${persona.nombre}, ${cuando}` : cuando}</span></span>
+    </span>
+  );
+}
+
 export default function GanttInspector({
-  detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
+  detalle, proyecto, responsable, criticidad, lineaBase, orden = null, antesProbable = null,
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
-  onAjustarFechas = null, ajustandoFechas = false, avisos = null,
+  onAjustarFechas = null, ajustandoFechas = false, onLlegoRespuesta = null, avisos = null,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
-  const fueraDeFecha = !esEtapa && detalle.fin < hoyISO() && detalle.estado !== 'hecha';
+  const estado = esEtapa ? null : estadoDeActividad(detalle, { fin: detalle.fin, hoy: hoyISO() });
+  const fueraDeFecha = estado?.clave === 'vencida';
+  const enEspera = estado?.tono === 'espera';
   const tipo = esEtapa ? 'Fase' : detalle.kind === 'macro' ? 'Macro' : 'Micro';
   const entregablesPendientes = entregables.filter((item) => !entregableCerrado(item));
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
@@ -47,6 +63,7 @@ export default function GanttInspector({
   // Dónde está hoy frente a sus fechas, dicho en una frase corta.
   const cuando = esEtapa || !detalle.inicio || !detalle.fin || detalle.estado === 'hecha' ? null
     : fueraDeFecha ? `venció ${relativo(detalle.fin, hoy)}`
+      : enEspera && detalle.fin < hoy ? null
       : detalle.inicio > hoy ? `empieza ${relativo(detalle.inicio, hoy)}`
         : detalle.fin === hoy ? 'termina hoy' : `termina ${relativo(detalle.fin, hoy)}`;
 
@@ -65,7 +82,7 @@ export default function GanttInspector({
           <strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoy)}</strong>
           {(duracion != null || cuando) && <small>{[duracion != null ? (duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`) : null, cuando].filter(Boolean).join(', ').replace(/^./, (letra) => letra.toLocaleUpperCase('es'))}</small>}
         </span>
-        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Vencida</span>}
       </p> : null}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
@@ -79,12 +96,18 @@ export default function GanttInspector({
     >
       <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
       {avisos}
+      {!esEtapa && (orden?.antes || orden?.siguen.length > 0) && (
+        <dl className="gantt-inspector-orden">
+          {orden.antes && <div><dt>Espera a</dt><dd><Vecina de={orden.antes} responsables={responsables} cuando={orden.antes.hecha ? 'terminada' : orden.antes.fin < hoy ? `${fmtLargo(orden.antes.fin)}, sin terminar${antesProbable ? `. Terminaría el ${fmtCorto(antesProbable)}` : ''}` : antesProbable ? `terminaría el ${fmtLargo(antesProbable)}` : `termina el ${fmtLargo(orden.antes.fin)}`} /></dd></div>}
+          {orden.siguen.length > 0 && <div><dt>Sigue</dt><dd>{orden.siguen.map((x) => <Vecina key={x.clave} de={x} responsables={responsables} cuando={x.hecha ? 'terminada' : `empieza el ${fmtLargo(x.inicio)}`} />)}</dd></div>}
+        </dl>
+      )}
 
       {/* Con edición, el estado vive en su fila «Estado» con la acción al
           lado; la pastilla suelta de arriba solo queda en solo lectura. */}
       {!esEtapa && readOnly && <div className="gantt-inspector-summary">
         <span className={`gantt-inspector-state estado-${detalle.estado}`}>
-          <i />{ESTADO_LABEL[detalle.estado] ?? detalle.estado}
+          <i />{enEspera ? estado.texto : ESTADO_LABEL[detalle.estado] ?? detalle.estado}
         </span>
       </div>}
 
@@ -101,11 +124,17 @@ export default function GanttInspector({
         />
       )}
 
+      {/* A quién se espera, con las mismas palabras que en el Plan (G29). */}
+      {!esEtapa && detalle.espera && <section className="detalle-seccion">
+        <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />{rotuloDeEspera(detalle.espera)}</h3>
+        <EsperaDeActividad actividad={detalle} onLlego={readOnly ? null : onLlegoRespuesta} />
+      </section>}
+
       {/* Tanda 4: lo que espera para empezar y sus pasos marcables. */}
       {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="aviso" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <PasosActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
-      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
+      {!esEtapa && !enEspera && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
 
       {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio />}
 
@@ -168,7 +197,6 @@ export default function GanttInspector({
           <dt><IconDependencia aria-hidden="true" />Margen antes de la fecha final</dt>
           <dd><strong>{tituloMargen}</strong>{margen <= 0 && <span>Un retraso más mueve la fecha final del proyecto.</span>}</dd>
         </div>}
-        {!esEtapa && predecesora && <div><dt><IconDependencia aria-hidden="true" />Empieza después de</dt><dd><strong>{predecesora.nombre}</strong></dd></div>}
         {!esEtapa && lineaBase?.existeAhora && <div><dt><IconHistorial aria-hidden="true" />Frente al plan aprobado</dt><dd><strong>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</strong></dd></div>}
         {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}
       </dl>

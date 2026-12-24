@@ -33,6 +33,23 @@ export function ordenarEventosCalendario(eventos = [], conflictos = []) {
   );
 }
 
+// La prioridad decide qué se ve; en su día, lo que se ve va por hora. Solo
+// intercambian lugar las reuniones de un mismo día que miden lo mismo.
+function enOrdenDeHora(segmentos) {
+  const porDia = new Map();
+  for (const segmento of segmentos) {
+    if (!segmento.evento?.horaInicio || segmento.dias !== 1) continue;
+    const clave = `${segmento.columnaInicio}:${segmento.alto}`;
+    porDia.set(clave, [...(porDia.get(clave) ?? []), segmento]);
+  }
+  for (const grupo of porDia.values()) {
+    const carriles = grupo.map((segmento) => segmento.carril).sort((a, b) => a - b);
+    [...grupo]
+      .sort((a, b) => a.evento.horaInicio.localeCompare(b.evento.horaInicio) || a.carril - b.carril)
+      .forEach((segmento, i) => { segmento.carril = carriles[i]; });
+  }
+}
+
 /**
  * Reasigna los carriles geométricos ya calculados para que el contenido más
  * accionable ocupe primero la superficie visible, sin alterar sus fechas ni
@@ -86,6 +103,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       || Number(b.continuaAntes) - Number(a.continuaAntes)
       || a.columnaInicio - b.columnaInicio
       || b.dias - a.dias
+      || String(a.evento?.horaInicio ?? '').localeCompare(String(b.evento?.horaInicio ?? ''))
       || String(a.evento?.titulo ?? '').localeCompare(String(b.evento?.titulo ?? ''), 'es')
     );
 
@@ -145,6 +163,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
         }
       }
     }
+    enOrdenDeHora(segmentos.filter((segmento) => segmento.semana === semana));
     totalCarriles = Math.max(totalCarriles, Math.min(ocupado.length, maxSemana));
   }
 

@@ -59,6 +59,8 @@ export default function Bitacora({
     if (proyectoId) siguientes.set('proyecto', proyectoId); else siguientes.delete('proyecto');
     setParametros(siguientes, opciones);
   };
+  // Lo que se escribió en el buscador (?frase=) entra una vez en la hoja.
+  const quitarFrase = () => { const siguientes = new URLSearchParams(parametros); siguientes.delete('frase'); setParametros(siguientes, { replace: true }); };
   useEffect(() => {
     if (parametros.get('escribir') === '1') irAEscribir(parametros.get('proyecto'), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +119,7 @@ export default function Bitacora({
         ) : null}
       />
       {aCorregir && <CorregirNota key={`${aCorregir.id}:${revisar}`} data={data} mutate={mutate} nota={aCorregir} revisar={revisar} modos={modos} alTerminar={alCorregir} />}
-      {seccion === 'escribir' && !aCorregir && <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} modos={modos} />}
+      {seccion === 'escribir' && !aCorregir && <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} frase={parametros.get('frase')} alPonerFrase={quitarFrase} modos={modos} />}
       {seccion === 'notas' && (
         <Notas data={data} mutate={mutate} modos={modos} proyectoId={bitacoraProyectoId ?? null} entradaId={bitacoraEntradaId}
           abrirProyecto={abrirProyecto} alEscribir={() => irAEscribir(bitacoraProyectoId)} alAbrirNota={abrirNota} />

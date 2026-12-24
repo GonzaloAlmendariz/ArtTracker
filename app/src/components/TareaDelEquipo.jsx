@@ -4,7 +4,9 @@
 //   - si con ella se entrega un producto, «Entregar» abre ese envío;
 //   - si no, «Avisar que terminé» se lo dice a coordinación, que la cierra;
 //   - «Pedir más plazo» propone otra fecha, que coordinación acepta o no;
-//   - «Pedir apoyo» escribe a coordinación por el chat directo.
+//   - «Ando en ello» dice que ya empezó, sin pedir más datos;
+//   - «Pedir apoyo» escribe a coordinación por el chat directo, y la tarea
+//     dice a quién se pidió y cuándo.
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -16,13 +18,16 @@ import { InstruccionesActividad } from './PasosYAprobacion.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { PedirPlazo } from './PedirPlazo.jsx';
 import RespuestaDeTarea from './RespuestaDeTarea.jsx';
+import CadenaDeTarea from './CadenaDeTarea.jsx';
 import { useChat } from '../modules/chat/chat-contexto.jsx';
 import { useStore } from '../lib/store.jsx';
-import { hoyISO } from '../lib/domain.js';
+import { hoyISO, responsablesDeActividad } from '../lib/domain.js';
+import { cadenaDeTarea } from '../lib/cadena-del-equipo.js';
+import { cuandoConHora } from '../lib/revision.js';
 import { estadoDeTarea, rutaProducto, tareaDelEquipo } from '../lib/que-te-toca.js';
 import { rangoLegible } from '../lib/selector-fecha.js';
 import { textoDeApoyo } from '../lib/pedir-apoyo.js';
-import { IconActual, IconCalendario, IconChat, IconMoverFecha, IconSubirArchivo } from '../lib/icons.js';
+import { IconActual, IconCalendario, IconChat, IconReanudar, IconMoverFecha, IconSubirArchivo } from '../lib/icons.js';
 import './acciones-del-equipo.css';
 import './tarea-del-equipo.css';
 
@@ -58,9 +63,10 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
   const ctx = useChat();
   const hoy = hoyISO();
   const tarea = useMemo(() => tareaDelEquipo(data, personaId, clave, hoy), [data, personaId, clave, hoy]);
+  const cadena = useMemo(() => cadenaDeTarea(data, clave), [data, clave]);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  const [apoyo, setApoyo] = useState(null); // 'escribir' | 'enviado' | null
+  const [apoyo, setApoyo] = useState(false);
   const [plazo, setPlazo] = useState(false);
   if (!tarea) return null;
 
@@ -75,7 +81,10 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
     if (!r?.ok) setError(r?.error || 'No se pudo guardar. Vuelve a intentarlo.');
     return Boolean(r?.ok);
   };
-  const escribiendo = apoyo === 'escribir' || plazo;
+  const escribiendo = apoyo || plazo;
+  const conCadena = Boolean(cadena.antes || cadena.sigue);
+  // De dónde sale: «Pedir apoyo», aquí mismo, que escribe por el chat.
+  const pedidoDeApoyo = !tarea.hecha && actividad.apoyo?.por === personaId ? actividad.apoyo : null;
   const irA = (ruta) => { onCerrar(); navegar?.(ruta); };
 
   return (
@@ -88,24 +97,28 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
           {macro && <span className="tarea-equipo-macro">{macro.nombre}</span>}
           <span className="tarea-equipo-cuando">
             {tarea.inicio && tarea.fin && <span className="tarea-equipo-fecha tnum"><IconCalendario aria-hidden="true" />{rangoLegible(tarea.inicio, tarea.fin, hoy)}</span>}
-            <MarcaEstado tono={estado.tono}>{conMayuscula(estado.texto)}</MarcaEstado>
+            {!conCadena && <MarcaEstado tono={estado.tono}>{conMayuscula(estado.texto)}</MarcaEstado>}
           </span>
         </div>
+        {conCadena && <CadenaDeTarea data={data} cadena={cadena} actividad={actividad} personas={responsablesDeActividad(actividad)} estado={estado} hoy={hoy} />}
         {tarea.devuelta && <RespuestaDeTarea data={data} devuelta={tarea.devuelta} hoy={hoy} />}
         {tarea.pedido && <RespuestaDeTarea data={data} pedido={tarea.pedido} fecha={tarea.fin} hoy={hoy} />}
         <InstruccionesActividad actividad={actividad} kind={kind} readOnly />
         <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />
-        {apoyo === 'escribir' && coordinacion && (
-          <PedirApoyo tarea={tarea} coordinacion={coordinacion} chat={ctx.chat} onListo={() => setApoyo('enviado')} onCancelar={() => setApoyo(null)} />
+        {pedidoDeApoyo && !apoyo && (
+          <div className="tarea-equipo-pedido">
+            <span><IconChat aria-hidden="true" /><span>Apoyo pedido{coordinacion ? ` a ${coordinacion.nombre}` : ''}, {cuandoConHora(pedidoDeApoyo.en, hoy)}</span></span>
+            {coordinacion && <Button label="Ver conversación" variant="secondary" size="sm" onClick={() => irA(`/equipo/chat?canal=${encodeURIComponent(coordinacion.canal)}`)} />}
+          </div>
+        )}
+        {apoyo && coordinacion && (
+          <PedirApoyo tarea={tarea} coordinacion={coordinacion} chat={ctx.chat} onListo={() => { setApoyo(false); correr('equipo.anotar_apoyo'); }} onCancelar={() => setApoyo(false)} />
         )}
         {plazo && (
           <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado} pieza={{ tipo: kind, id, fecha: tarea.fin }}
             salvo={producto ? [`entregable:${producto.id}`] : undefined}
             onEnviar={({ fecha, motivo }) => correr('equipo.pedir_plazo', { tipo: kind, id, fecha, ...(motivo ? { motivo } : {}) }).then((ok) => { if (ok) setPlazo(false); })}
             onCancelar={() => setPlazo(false)} />
-        )}
-        {apoyo === 'enviado' && coordinacion && (
-          <p className="acciones-equipo-hecho" role="status">Enviado a {coordinacion.nombre}. La respuesta llega al chat.</p>
         )}
         {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
         {tarea.motivo && <p className="acciones-equipo-ayuda">{tarea.motivo}</p>}
@@ -114,13 +127,17 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
             <button type="button" className="btn-quiet" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.id)}/cronograma`)}>Ver el cronograma</button>
             <span className="tarea-equipo-acciones">
               {coordinacion && !tarea.hecha && !tarea.avisada && (
-                <Button label="Pedir apoyo" variant="secondary" icon={<IconChat aria-hidden="true" />} isDisabled={ocupado} onClick={() => setApoyo('escribir')} />
+                <Button label="Pedir apoyo" variant="secondary" icon={<IconChat aria-hidden="true" />} isDisabled={ocupado} onClick={() => setApoyo(true)} />
               )}
               {tarea.puedePedirPlazo && (
                 <Button label="Pedir más plazo" variant="secondary" icon={<IconMoverFecha aria-hidden="true" />} isDisabled={ocupado} onClick={() => setPlazo(true)} />
               )}
               {tarea.pedido?.estado === 'pendiente' && (
                 <Button label="Retirar pedido" variant="secondary" isDisabled={ocupado} onClick={() => correr('equipo.retirar_pedido', { pedidoId: tarea.pedido.pedidoId })} />
+              )}
+              {tarea.puedeEmpezar && (
+                <Button label="Ando en ello" variant="secondary" icon={<IconReanudar aria-hidden="true" />} isDisabled={ocupado}
+                  onClick={() => correr('equipo.en_ello')} />
               )}
               {producto && (
                 <Button label="Entregar" variant="primary" icon={<IconSubirArchivo aria-hidden="true" />} isDisabled={ocupado}

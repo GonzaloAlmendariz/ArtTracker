@@ -130,7 +130,6 @@
 .activity-completion-panel .activity-completion-trigger { width: 100%; max-width: none; }
 
 .activity-completion-dialog { display: grid; gap: var(--space-4); }
-.activity-completion-intro { color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }
 .activity-completion-blocked {
   display: flex;
   align-items: flex-start;
@@ -151,10 +150,10 @@
 .activity-completion-options > button {
   display: grid;
   grid-template-columns: var(--h-control) minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  gap: 2px var(--space-2);
-  min-height: calc(2 * var(--h-control));
-  padding: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--toque-minimo);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
   background: var(--surface-subtle);
@@ -162,10 +161,9 @@
 }
 .activity-completion-options > button:hover { border-color: var(--primary-border); background: var(--primary-soft); }
 .activity-completion-options > button.is-selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary-soft) 72%, var(--surface-paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); }
-.activity-completion-options > button > span { grid-row: 1 / 3; width: var(--h-control); height: var(--h-control); display: grid; place-items: center; border-radius: var(--radius-small); background: var(--surface-paper); color: var(--primary); }
+.activity-completion-options > button > span { width: var(--h-control); height: var(--h-control); display: grid; place-items: center; border-radius: var(--radius-small); background: var(--surface-paper); color: var(--primary); }
 .activity-completion-options svg { width: var(--icon-standard); height: var(--icon-standard); }
-.activity-completion-options strong { align-self: end; font-size: var(--text-note); }
-.activity-completion-options small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
+.activity-completion-options strong { align-self: center; font-size: var(--text-note); }
 .activity-completion-team > p { margin: calc(-1 * var(--space-1)) 0 var(--space-2); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .activity-completion-team > div { max-height: calc(7 * var(--h-control)); display: grid; gap: var(--space-1); overflow: auto; padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-subtle); }
 .activity-completion-team label { display: grid; grid-template-columns: auto var(--size-control-standard) minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--row-standard); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; }
@@ -176,16 +174,15 @@
 .activity-completion-team label strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
 .activity-completion-team label small { color: var(--text-faint); font-size: var(--text-micro); }
 .activity-completion-empty { padding: var(--space-3); color: var(--warn-fg); font-size: var(--text-note); line-height: 1.45; }
-.activity-completion-history { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text-faint); font-size: var(--text-micro); }
 .activity-completion-actions { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .activity-completion-reset { color: var(--danger-fg); }
 
 @media (max-width: 760px) {
-  .activity-completion-options { grid-template-columns: 1fr; }
-  .activity-completion-actions { grid-template-columns: 1fr 1fr; }
+  /* Siempre a la vista: con varias personas quedaba debajo del borde. */
+  .activity-completion-actions { position: sticky; z-index: 1; bottom: 0; grid-template-columns: 1fr 1fr; background: var(--surface); }
+  .activity-completion-team > div { max-height: none; }
   .activity-completion-actions > span { display: none; }
-  .activity-completion-actions .activity-completion-reset,
-  .activity-completion-actions .btn-cta { grid-column: 1 / -1; }
+  .activity-completion-actions > button:first-child:nth-last-child(4) { grid-column: 1 / -1; }
   .activity-completion-actions > button { justify-content: center; }
 }
 
@@ -198,8 +195,8 @@
 }
 .activity-completion-estado.is-done { background: color-mix(in srgb, var(--success) 6%, transparent); }
 .activity-completion-estado.is-blocked { background: color-mix(in srgb, var(--warn-fg) 6%, transparent); }
-.activity-completion-estado-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.activity-completion-estado-texto { min-width: 0; display: grid; gap: 2px; }
+.activity-completion-estado-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.activity-completion-estado-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .activity-completion-estado-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .activity-completion-estado-linea > strong { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .activity-completion-estado-texto > small { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.4; }
@@ -213,3 +210,22 @@
    encima; en curso: el punto del estado en el color de la app. Así hecha,
    en curso y pendiente se distinguen de un vistazo (dueño, 21 dic). */
 .activity-completion-trigger.is-compacto.is-done:hover { background: color-mix(in srgb, var(--success) 14%, transparent); }
+
+/* Lo que falta enviar para poder cerrarla. */
+.activity-completion-faltan { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.activity-completion-faltan > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3); }
+.activity-completion-faltan > li + li { border-top: 1px solid var(--border); }
+.activity-completion-faltan > li > span { display: grid; gap: 2px; min-width: 0; flex: 1 1 calc(22 * var(--space-2)); overflow-wrap: anywhere; }
+.activity-completion-faltan strong { font-size: var(--text-body); font-weight: 600; }
+.activity-completion-faltan small { color: var(--text-soft); font-size: var(--text-caption); }
+/* Ya venció: qué día se hizo, junto al círculo. */
+.completion-dia { display: grid; gap: var(--space-2); min-width: calc(30 * var(--space-2)); }
+.completion-dia > strong { color: var(--text); font-size: var(--text-note); font-weight: 600; }
+.completion-dia > button { justify-content: flex-start; }
+
+/* Al terminar algo, el círculo se llena y el visto se dibuja. */
+.activity-completion-trigger.is-compacto[data-recien-hecha] .activity-completion-mark { animation: hecha-llena var(--dur-panel) var(--ease-out); }
+.activity-completion-trigger.is-compacto[data-recien-hecha] .activity-completion-mark > svg { animation: hecha-traza var(--dur-panel) var(--ease-std) var(--dur-fast) backwards; }
+@keyframes hecha-llena { from { scale: .6; opacity: .4; } 60% { scale: 1.14; } }
+@keyframes hecha-traza { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .activity-completion-trigger[data-recien-hecha] :is(.activity-completion-mark, .activity-completion-mark > svg) { animation: none !important; } }

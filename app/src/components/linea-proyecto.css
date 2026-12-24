@@ -1,6 +1,10 @@
 /* El plan en una línea. Las filas comparten escala: la línea de hoy y las de
    los meses cruzan de una a otra sin cortarse. */
 .linea { position: relative; display: block; align-self: stretch; min-width: 0; min-height: var(--space-7); }
+/* En oscuro, el mismo tono aclarado: el guardado apenas se separaba del fondo. */
+@supports (color: oklch(from red 0.7 c h)) {
+  :root[data-theme="dark"] .linea-pista { --linea-color: oklch(from var(--linea-guardado) .73 c h); }
+}
 .linea-pista { position: absolute; inset: 0; }
 .linea-pista > * { position: absolute; }
 /* La fila deja aire arriba y abajo; estas líneas lo cruzan. */
@@ -12,11 +16,13 @@
   top: calc(50% - var(--space-2)); height: calc(2 * var(--space-2)); min-width: var(--space-1);
   border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--linea-color) 34%, var(--surface));
+  /* El contorno la distingue del fondo sin depender solo del relleno. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--linea-color) 70%, var(--surface));
   transition: left var(--dur-panel) var(--ease-out), width var(--dur-panel) var(--ease-out);
 }
 .linea-tramo[data-estado="en-curso"] { background: color-mix(in srgb, var(--linea-color) 84%, var(--surface)); }
-.linea-tramo[data-estado="hecha"] { background: color-mix(in srgb, var(--border-strong) 52%, var(--surface)); }
-.linea-tramo[data-estado="atrasada"] { background: color-mix(in srgb, var(--warn) 62%, var(--surface)); }
+.linea-tramo[data-estado="hecha"] { background: color-mix(in srgb, var(--border-strong) 52%, var(--surface)); box-shadow: none; }
+.linea-tramo[data-estado="atrasada"] { background: color-mix(in srgb, var(--warn) 62%, var(--surface)); box-shadow: inset 0 0 0 1px var(--warn-fg); }
 /* Empezó antes de lo que se ve: su inicio se funde con el borde. */
 .linea-tramo[data-sigue] { border-start-start-radius: 0; border-end-start-radius: 0; mask-image: linear-gradient(90deg, transparent, black var(--space-5)); }
 /* La fecha final: lo que queda a su derecha se pasa del plazo. */
@@ -41,3 +47,20 @@
 @keyframes linea-crece { from { transform: scaleX(0); } }
 @keyframes linea-aparece { from { opacity: 0; transform: scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .linea-tramo, .linea-entrega { animation: none; transition: none; } }
+
+/* Una barra por proyecto y la próxima entrega con su fecha debajo. */
+.linea-resumida { min-height: calc(var(--space-8) + var(--space-2)); --linea-y: 50%; }
+.linea-resumida[data-con-entrega] { --linea-y: calc(50% - var(--space-2)); }
+.linea-plazo, .linea-exceso { top: calc(var(--linea-y) - var(--space-1)); height: var(--space-2); border-radius: var(--radius-pill); }
+.linea-plazo { background: color-mix(in srgb, var(--linea-color) 42%, var(--surface)); }
+.linea-exceso { border-start-start-radius: 0; border-end-start-radius: 0; background: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
+.linea-plazo[data-sigue] { border-start-start-radius: 0; border-end-start-radius: 0; mask-image: linear-gradient(90deg, transparent, black var(--space-5)); }
+.linea-resumida .linea-final { top: calc(var(--linea-y) - var(--space-2)); height: calc(2 * var(--space-2)); }
+.linea-resumida .linea-entrega { top: var(--linea-y); }
+.linea-resumida .linea-entrega[data-estado="atrasada"] { background: var(--danger); }
+.linea-rotulo {
+  position: absolute; top: calc(var(--linea-y) + var(--space-3)); bottom: calc(-1 * var(--linea-aire, 0px)); padding-inline: var(--space-1);
+  margin-inline: calc(-1 * var(--space-3)); border-radius: var(--radius-small); background: var(--surface);
+  color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap;
+}
+.linea-rotulo[data-vencida] { color: var(--danger-fg); font-weight: 600; }

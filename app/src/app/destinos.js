@@ -34,14 +34,10 @@ export const DESTINOS = Object.freeze([
     ['panorama:revisiones', 'Por revisar'],
     // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
     ['panorama:esperas', 'Esperas', { oculta: true }],
-    ['panorama:cierre-dia', 'Cierre del día'],
     ['panorama:estado-alertas', 'Alertas', { oculta: true }],
   ]),
   destino('proyectos', 'Proyectos', [
     ['panorama:vista-general', 'Todos los proyectos'],
-    // Cómo van se fundió en Todos los proyectos (ola 2); su vista detallada
-    // sigue en su ruta, enlazada desde ahí.
-    ['panorama:resumen-operativo', 'Cómo van', { oculta: true }],
     ['panorama:estado-semanal', 'Estado semanal'],
     // El cronograma de todos los proyectos vive en Fechas (dueño, 18 dic: en
     // Proyectos se perdía).

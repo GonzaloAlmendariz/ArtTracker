@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addLeccion, delLeccion, leccionesPorEtapa, normalizarLeccion, updLeccion } from './lecciones.js';
+import { addLeccion, delLeccion, descartarLeccionDe, leccionDeActividad, leccionesPorEtapa, leccionesPorRegistrar, normalizarLeccion, updLeccion } from './lecciones.js';
 import { migrarDatos } from './domain.js';
 
 const base = () => ({
@@ -53,4 +53,21 @@ test('migrarDatos conserva las lecciones y crea la lista si falta', () => {
   assert.deepEqual(migrarDatos({ version: 7 }).lecciones, []);
   const lista = [{ id: 'x' }];
   assert.deepEqual(migrarDatos({ version: 7, lecciones: lista }).lecciones, lista);
+});
+
+test('una actividad que terminó con varios cambios de fecha propone su lección', () => {
+  const paso = (cuando, de, a, motivo) => ({ cuando: `${cuando}T15:00:00Z`, autorId: 'g', cambios: [{ campo: 'fin', de, a }], motivo });
+  const termino = { cuando: '2026-12-20T15:00:00Z', autorId: 'g', cambios: [{ campo: 'estado', de: 'en_curso', a: 'hecha' }] };
+  const macro = (id, historial, mas = {}) => ({ id, proyectoId: 'p1', nombre: 'Trabajo de campo', estado: 'hecha', historial: [...historial, termino], ...mas });
+  const dos = [paso('2026-12-01', '2026-12-04', '2026-12-11', 'el cliente pidió esperar'), paso('2026-12-08', '2026-12-11', '2026-12-18', 'faltaron encuestadores')];
+  const d = { ...base(), micros: [], macros: [macro('m1', dos), macro('m2', dos.slice(1)), macro('m3', dos, { estado: 'en_curso' })] };
+  const hoy = '2026-12-23';
+  const [propuesta, ...resto] = leccionesPorRegistrar(d, { hoy });
+  assert.equal(propuesta.clave, 'macro:m1');
+  assert.deepEqual(resto, []);
+  const leccion = leccionDeActividad(propuesta);
+  assert.equal(leccion.quepaso, 'Trabajo de campo: 2 cambios de fecha, del 4 dic al 18 dic. El cliente pidió esperar. Faltaron encuestadores.');
+  assert.deepEqual(leccionesPorRegistrar(addLeccion({ ...leccion, etapa: 'campo' })(d), { hoy }), [], 'registrada, no se repite');
+  assert.deepEqual(leccionesPorRegistrar(descartarLeccionDe(propuesta.clave)(d), { hoy }), [], 'descartada, no vuelve');
+  assert.deepEqual(leccionesPorRegistrar(d, { hoy: '2027-03-01' }), [], 'después de un mes ya no se propone');
 });

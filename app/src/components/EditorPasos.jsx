@@ -10,7 +10,7 @@
 import { useRef, useState } from 'react';
 import { IconAgregar, IconArrastrar, IconCerrar, IconHecha } from '../lib/icons.js';
 import { MAX_PASOS, MAX_TEXTO_PASO, pasosDesdeTextos } from '../lib/pasos.js';
-import { mitadDeFila, reordenar } from '../lib/orden-arrastre.js';
+import { useArrastreDeLista } from '../lib/use-arrastre-de-lista.js';
 import './editor-pasos.css';
 
 // Un campo que crece con su texto, para leer entero un paso largo. El renglón
@@ -63,8 +63,8 @@ function FilaPaso({ paso, numero, total, arrastrando, enVivo, onEditar, onQuitar
 export default function EditorPasos({ enVivo = false, pasos, nuevo, onNuevo, onAgregar, onEditar, onQuitar, onOrdenar }) {
   const listaRef = useRef(null);
   const nuevoRef = useRef(null);
-  const [arrastre, setArrastre] = useState(null); // { id, orden }
   const ids = pasos.map((paso) => paso.id);
+  const { arrastre, agarrar, mover } = useArrastreDeLista({ listaRef, ids, dato: 'paso', onOrdenar });
   const visibles = arrastre ? arrastre.orden.map((id) => pasos.find((paso) => paso.id === id)).filter(Boolean) : pasos;
   const libres = MAX_PASOS - pasos.length;
 
@@ -76,42 +76,6 @@ export default function EditorPasos({ enVivo = false, pasos, nuevo, onNuevo, onA
       nuevoRef.current?.focus({ preventScroll: true });
       nuevoRef.current?.scrollIntoView({ block: 'nearest' });
     });
-  };
-  const mover = (id, salto) => {
-    const i = ids.indexOf(id);
-    const destino = ids[i + salto];
-    if (destino) onOrdenar(reordenar(ids, id, destino, salto < 0 ? 'antes' : 'despues'));
-  };
-  // Con el puntero (mouse o dedo): la lista se reacomoda mientras se arrastra y
-  // el orden se guarda al soltar.
-  const agarrar = (evento, id) => {
-    if (evento.button > 0 || ids.length < 2) return;
-    const agarre = evento.currentTarget;
-    const puntero = evento.pointerId;
-    let orden = ids;
-    const mueve = (e) => {
-      if (e.pointerId !== puntero) return;
-      const fila = [...(listaRef.current?.querySelectorAll('[data-paso]') ?? [])].find((li) => {
-        const { top, bottom } = li.getBoundingClientRect();
-        return e.clientY >= top && e.clientY <= bottom;
-      });
-      if (!fila || fila.dataset.paso === id) return;
-      orden = reordenar(orden, id, fila.dataset.paso, mitadDeFila(e.clientY, fila.getBoundingClientRect()));
-      setArrastre({ id, orden });
-    };
-    const termina = (e) => {
-      if (e.pointerId !== puntero) return;
-      window.removeEventListener('pointermove', mueve);
-      window.removeEventListener('pointerup', termina);
-      window.removeEventListener('pointercancel', termina);
-      setArrastre(null);
-      if (e.type === 'pointerup' && orden.join() !== ids.join()) onOrdenar(orden);
-    };
-    window.addEventListener('pointermove', mueve);
-    window.addEventListener('pointerup', termina);
-    window.addEventListener('pointercancel', termina);
-    agarre.focus({ preventScroll: true });
-    setArrastre({ id, orden });
   };
 
   return (

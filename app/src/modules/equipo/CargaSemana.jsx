@@ -22,6 +22,7 @@ import { macrosLargasSinEsfuerzo } from '../../lib/macros-largas.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectosEnMarcha, rutaActividad } from '../../lib/que-te-toca.js';
 import { asignados, CabezaGrupo, fmtDias, QuienEs, regresa } from './piezas-equipo.jsx';
+import { duracionCss } from '../../lib/duracion-css.js';
 import './carga-semana.css';
 
 const redondo = (n) => Math.round(n * 10) / 10;
@@ -106,7 +107,7 @@ function Persona({ data, persona, carga, partes, dias, hoy, verHechas, feriados,
   const onEstado = (x, estado) => {
     if (estado === 'hecha') {
       setRecien((s) => new Set(s).add(x.a.id));
-      const espera = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-slow')) || 0) * 3;
+      const espera = duracionCss('--dur-slow') * 3;
       setTimeout(() => setRecien((s) => { const n = new Set(s); n.delete(x.a.id); return n; }), espera);
     }
     mutate(x.kind === 'macro' ? mut.updMacro(x.a.id, { estado }) : mut.updMicro(x.a.id, { estado }));

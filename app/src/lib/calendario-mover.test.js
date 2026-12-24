@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
-import { addDays, derivarEventosCalendario, diffDays } from './domain.js';
-import { franjaEstirada, franjaMovida, planDeMovimiento, sePuedeMover } from './calendario-mover.js';
+import { addDays, derivarEventosCalendario, diffDays, fechasDeEvento } from './domain.js';
+import { franjaEstirada, franjaMovida, planDeMovimiento, planDeSerie, sePuedeMover } from './calendario-mover.js';
 import { addEvento, updEvento } from './mutators.js';
 
 const conEvento = (extra = {}) => addEvento({ titulo: 'Seguimiento', tipo: 'reunion', fecha: '2026-12-22', horaInicio: '12:00', horaFin: '13:00', responsableIds: [], ...extra })(demoDataset());
@@ -20,12 +20,30 @@ test('una reunión cambia de día y de hora sin cambiar lo que dura', () => {
   assert.equal(planDeMovimiento(data, evento, { dias: 0, franja: { horaInicio: '12:00', horaFin: '13:00' } }), null);
 });
 
-test('una serie pasa por el formulario, ya con la fecha nueva', () => {
+test('de una serie se mueve solo esa fecha, o esa y las que siguen', () => {
   const data = conEvento({ recurrencia: 'semanal', recurrenciaHasta: '2027-01-12' });
   const segunda = buscar(data, (x) => x.titulo === 'Seguimiento' && x.fechaInicio === '2026-12-29');
-  const { formulario } = planDeMovimiento(data, segunda, { dias: 1 });
-  assert.equal(formulario.fecha, '2026-12-23');
-  assert.equal(formulario.recurrenciaHasta, '2027-01-13');
+  const { serie } = planDeMovimiento(data, segunda, { dias: 1, franja: { horaInicio: '09:00', horaFin: '10:00' } });
+  assert.deepEqual([serie.de, serie.fecha, serie.siguientes], ['2026-12-29', '2026-12-30', 2]);
+  const fechas = (d) => derivarEventosCalendario(d).filter((x) => x.titulo === 'Seguimiento').map((x) => `${x.fechaInicio} ${x.horaInicio}`).sort();
+  assert.deepEqual(fechas(planDeSerie(serie, 'esta').cambio()(data)), ['2026-12-22 12:00', '2026-12-30 09:00', '2027-01-05 12:00', '2027-01-12 12:00']);
+  assert.deepEqual(fechas(planDeSerie(serie, 'siguientes').cambio()(data)), ['2026-12-22 12:00', '2026-12-30 09:00', '2027-01-06 09:00', '2027-01-13 09:00']);
+  // Desde la primera se corre la serie entera, sin partirla.
+  const primera = buscar(data, (x) => x.titulo === 'Seguimiento' && x.fechaInicio === '2026-12-22');
+  const entera = planDeSerie(planDeMovimiento(data, primera, { dias: 1 }).serie, 'siguientes').cambio()(data);
+  assert.deepEqual(fechas(entera), ['2026-12-23 12:00', '2026-12-30 12:00', '2027-01-06 12:00', '2027-01-13 12:00']);
+  assert.equal(entera.eventos.length, data.eventos.length);
+});
+
+test('varios días de la semana y días seguidos', () => {
+  const dias = conEvento({ recurrencia: 'dias', recurrenciaDias: [2, 4], recurrenciaHasta: '2026-12-31' });
+  assert.deepEqual(fechasDeEvento(dias.eventos.at(-1)), ['2026-12-22', '2026-12-24', '2026-12-29', '2026-12-31']);
+  // Sin hora, "del 22 al 24" es una sola barra y se mueve entera.
+  const tramo = conEvento({ horaInicio: '', horaFin: '', recurrencia: 'diaria', recurrenciaHasta: '2026-12-24' });
+  const barras = derivarEventosCalendario(tramo).filter((x) => x.titulo === 'Seguimiento');
+  assert.deepEqual(barras.map((x) => [x.fechaInicio, x.fechaFin]), [['2026-12-22', '2026-12-24']]);
+  const corrido = planDeMovimiento(tramo, barras[0], { dias: 7 }).cambio()(tramo);
+  assert.deepEqual(derivarEventosCalendario(corrido).filter((x) => x.titulo === 'Seguimiento').map((x) => [x.fechaInicio, x.fechaFin]), [['2026-12-29', '2026-12-31']]);
 });
 
 test('macros y micros se corren enteras y lo ya hecho no se mueve', () => {

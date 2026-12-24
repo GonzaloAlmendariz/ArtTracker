@@ -3,11 +3,13 @@
 .ficha-plan.view-region { grid-template-rows: auto auto; }
 .plan-ficha-fila {
   --linea-aire: var(--space-2);
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) calc(8 * var(--space-2));
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) var(--plan-fin, calc(8 * var(--space-2)));
   align-items: center; column-gap: var(--space-4);
   width: 100%; min-height: var(--row-standard); padding: var(--space-2) var(--space-4);
   border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left;
 }
+/* Mismo ancho en todas las filas: si no, "Hoy" no queda en línea. */
+.con-fechas-nuevas .plan-ficha-fila { --plan-fin: calc(13 * var(--space-2)); }
 button.plan-ficha-fila { cursor: pointer; }
 button.plan-ficha-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: var(--radius-control); }
 .plan-ficha-fila.fila-tinte { --fila-tinte-borde: var(--space-2); }
@@ -20,6 +22,10 @@ button.plan-ficha-fila:focus-visible { outline: 2px solid var(--brand-primary); 
 .plan-ficha-fin { color: var(--text-soft); white-space: nowrap; }
 .plan-ficha-fin[data-estado="atrasada"] { color: var(--warn-fg); font-weight: 600; }
 .plan-ficha-mas { margin: 0 var(--space-4) var(--space-3); }
+.plan-ficha-fin b { color: var(--text); font-weight: 600; }
+.plan-ficha-fin s { margin-right: var(--space-1); color: var(--text-soft); font-weight: 400; }
+.ficha-plan :is(.linea-tramo, .linea-entrega) { transition: left var(--dur-panel) var(--ease-out), width var(--dur-panel) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .ficha-plan :is(.linea-tramo, .linea-entrega) { transition: none; } }
 .ficha-plan .linea { min-height: var(--space-6); }
 @container page-frame (max-width: 560px) {
   .plan-ficha-fila { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); --linea-aire: 0px; }

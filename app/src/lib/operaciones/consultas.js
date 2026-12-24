@@ -14,6 +14,7 @@ import { CAMPOS_RONDA, redactarSnapshot } from '../web-snapshot.js';
 import { quitarSecretos } from '../secretos.js';
 import { espacioPublico } from '../espacio.js';
 import { pedidosDePlazo } from '../pedidos-de-plazo.js';
+import { fechaCambiada } from '../cadena-del-equipo.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const quitarVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
@@ -85,6 +86,7 @@ const eventoPublico = (d, e) => quitarVacios({
   id: e.id, titulo: e.titulo, tipo: e.tipo, fecha: e.fecha, horaInicio: e.horaInicio || undefined, horaFin: e.horaFin || undefined,
   proyectoId: e.proyectoId, ubicacion: e.ubicacion || undefined, enlace: e.enlace || undefined,
   recurrencia: e.recurrencia && e.recurrencia !== 'ninguna' ? e.recurrencia : undefined,
+  recurrenciaDias: e.recurrencia === 'dias' ? e.recurrenciaDias : undefined,
   personas: nombresDe(d, e.responsableIds), estado: e.estado,
 });
 
@@ -328,7 +330,16 @@ const marcasDeActividad = (limpia, original) => {
   const conAviso = original?.avisoListo?.por ? { ...conNota, avisoListo: { por: original.avisoListo.por, en: original.avisoListo.en } } : conNota;
   // «Todavía falta»: qué falta, quién lo escribió y cuándo.
   const conDevuelta = original?.devuelta?.en ? { ...conAviso, devuelta: elegir(original.devuelta, ['por', 'texto', 'en']) } : conAviso;
-  const conMarca = marcaNoAplica(conDevuelta, original);
+  // Quién dijo que la empezó o pidió apoyo, y la fecha que tenía antes de un
+  // cambio reciente (sin el historial ni el motivo).
+  const cambio = fechaCambiada(original, original?.fecha !== undefined ? 'micro' : 'macro');
+  const conSenales = {
+    ...conDevuelta,
+    ...(original?.enEllo?.en ? { enEllo: elegir(original.enEllo, ['por', 'en']) } : {}),
+    ...(original?.apoyo?.en ? { apoyo: elegir(original.apoyo, ['por', 'en']) } : {}),
+    ...(cambio ? { fechaAntes: cambio } : {}),
+  };
+  const conMarca = marcaNoAplica(conSenales, original);
   return esperaActiva(original)
     ? { ...conMarca, espera: quitarVacios({
       esperando: true, desde: original.espera.desde, hasta: original.espera.hasta,

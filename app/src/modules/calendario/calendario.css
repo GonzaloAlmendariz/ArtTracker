@@ -370,7 +370,7 @@
 }
 .cal-week-topbar {
   position: sticky; top: 0; z-index: 4;
-  display: grid; grid-template-columns: var(--cal-gutter-w) repeat(7, minmax(0, 1fr));
+  display: grid; grid-template-columns: var(--cal-gutter-w) var(--cal-siete-dias);
   border-bottom: 1px solid var(--border);
   background: var(--surface-paper);
 }
@@ -403,22 +403,22 @@
 }
 .cal-week-allday-canvas {
   position: relative; isolation: isolate;
-  min-height: calc(var(--week-lanes, 1) * var(--cal-allday-lane) + var(--space-2));
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-height: calc(var(--cal-allday-lane) + var(--space-2));
+  display: grid; grid-template-columns: var(--cal-siete-dias);
 }
-.cal-week-allday-cell { min-width: 0; border-right: 1px solid var(--border); }
+.cal-week-allday-cell { grid-row: 1; min-width: 0; border-right: 1px solid var(--border); }
 .cal-week-allday-cell:last-of-type { border-right: 0; }
 .cal-week-allday-cell:hover { background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface-paper)); }
 .cal-week-allday-cell.is-today { background: color-mix(in srgb, var(--primary-soft) 28%, var(--surface-paper)); }
 .cal-week-event-layer {
-  position: absolute; inset: var(--space-1) 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-column: 1 / -1; grid-row: 1; position: relative; z-index: 2; margin-block: var(--space-1);
+  grid-auto-rows: minmax(var(--cal-allday-lane), auto); align-content: start;
+  display: grid; grid-template-columns: var(--cal-siete-dias);
   pointer-events: none;
 }
 .cal-week-segment {
-  min-width: 0; grid-row: 1; align-self: start;
-  margin-top: calc(var(--week-lane) * var(--cal-allday-lane));
-  padding-inline: var(--space-2);
+  min-width: 0; align-self: start;
+  padding-inline: var(--space-1); padding-bottom: var(--space-1);
   pointer-events: none;
 }
 .cal-week-segment[data-continues-before] { padding-left: 0; }
@@ -427,7 +427,7 @@
 
 .cal-week-hours {
   position: relative;
-  display: grid; grid-template-columns: var(--cal-gutter-w) repeat(7, minmax(0, 1fr));
+  display: grid; grid-template-columns: var(--cal-gutter-w) var(--cal-siete-dias);
   align-items: start;
 }
 /* Aviso sobre la cuadrícula vacía: no bloquea el doble clic en los días. */
@@ -893,18 +893,6 @@
 .cal-participants label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
 .cal-participants input { accent-color: var(--primary); }
 .cal-participants label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-form-conflict {
-  display: grid; grid-template-columns: var(--icon-prominent) minmax(0, 1fr); gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--warn) 38%, var(--border));
-  border-radius: var(--radius-small);
-  background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-paper));
-}
-.cal-form-conflict > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--warn-fg); }
-.cal-form-conflict > div { min-width: 0; display: grid; gap: 2px; }
-.cal-form-conflict strong { color: var(--warn-fg); font-size: var(--text-micro); }
-.cal-form-conflict span, .cal-form-conflict li { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }
-.cal-form-conflict ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Piezas de dato en una línea (hora, tipo, proyecto), sin «·». */
 /* D24: cada pieza en bloque de línea: partida entre dos renglones, su caja
    abarcaba todo el ancho y se cruzaba con la siguiente (qa:choques en Agenda). */
@@ -940,7 +928,7 @@
 /* Semana y Día al dedo: el carril de todo el día lleva píldoras de 32 px. */
 @media (pointer: coarse) and (min-width: 768px) {
   .cal-week-allday-canvas { --cal-allday-lane: calc(var(--space-7) + var(--space-1)); }
-  .cal-week-segment .cal-event { height: var(--space-7); }
+  .cal-week-segment .cal-event { min-height: var(--space-7); }
 }
 @media (pointer: coarse) and (min-width: 768px) and (max-height: 900px) {
   .cal-month-cuerpo { --h-badge: var(--space-6); --h-chip: var(--h-control); }
@@ -1040,6 +1028,10 @@
    7 rem y el periodo mide lo que su texto. */
 .cal-toolbar .cal-search { flex: 0 0 auto; min-width: 7rem; width: 7rem; transition: width var(--dur-base) var(--ease-out); }
 .cal-toolbar .cal-search:focus-within { width: calc(var(--column-label) + var(--space-8)); }
+/* Mientras se escribe, los filtros sin usar le dejan la fila: a 1440 px se
+   cortaba el borde del campo y el primer filtro. */
+.cal-toolbar :has(> .cal-search:focus-within) > .view-filter:not(.is-active) { display: none; }
+.cal-toolbar .cal-search:focus-within { margin-inline: 3px; }
 .cal-nav .cal-periodo { min-width: 0; white-space: nowrap; }
 /* iPhone: los campos del evento uno debajo del otro; en dos columnas los
    valores se cortaban («15 minutos ante», «Sala o direcció»). */
@@ -1207,8 +1199,9 @@
    el detalle y en Semana y Día. */
 .cal-month-cuerpo { container: cal-mes / inline-size; }
 @container cal-mes (max-width: 1050px) {
-  .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event time { display: none; }
+  .cal-month-segment[data-days="1"]:not([data-alto="2"], [data-continues-before], [data-continues-after]) .cal-event-hora { display: none; }
 }
+
 
 /* Semana sin panel lateral (17 dic, iPad acostado y Mac hasta 1365 px): el
    detalle va en una hoja y los siete días toman todo el ancho. */
@@ -1278,7 +1271,7 @@
 .cal-periodo-tag-copy strong { color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; overflow-wrap: anywhere; }
 .cal-periodo-tag-copy small { color: var(--text-faint); font-size: var(--text-micro); }
 .cal-periodo-form { display: grid; gap: var(--space-2); }
-.cal-periodo-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.cal-periodo-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-2); }
 .cal-periodo-botones { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .cal-agenda-periodo { display: inline-flex; align-self: flex-start; margin-top: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--periodo-tinte-fuerte); color: var(--periodo-fg); font-size: var(--text-micro); font-weight: 600; }
 
@@ -1388,7 +1381,7 @@
 .cal-encurso > summary b { color: var(--text-faint); font-weight: 600; }
 .cal-encurso > summary svg, .cal-mas-detalles > summary svg { width: var(--icon-compact); height: var(--icon-compact); margin-left: auto; color: var(--text-faint); transition: rotate var(--dur-base) var(--ease-out); }
 .cal-encurso[open] > summary svg, .cal-mas-detalles[open] > summary svg { rotate: 180deg; }
-.cal-encurso > div { display: grid; padding-bottom: var(--space-2); }
+.cal-encurso > div { display: grid; grid-auto-rows: max-content; padding-bottom: var(--space-2); }
 .cal-encurso-fila {
   width: 100%; min-height: var(--row-standard);
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
@@ -1456,3 +1449,74 @@ html.cal-arrastrando, html.cal-arrastrando * { cursor: grabbing !important; user
 .cal-mas-detalles > summary { display: flex; align-items: center; min-height: var(--h-control-standard); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; list-style: none; cursor: pointer; }
 @media (pointer: coarse) { .cal-mas-detalles > summary, .cal-encurso > summary { min-height: var(--toque-minimo, 44px); } }
 .cal-mas-detalles > div { display: grid; gap: var(--space-3); padding-top: var(--space-2); }
+
+/* Semana: el nombre se lee entero (C34). La etiqueta crece y su carril con
+   ella; el sábado y el domingo, casi siempre vacíos, ceden ancho. */
+.cal-week { --cal-siete-dias: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .7fr)); }
+.cal-week-segment .cal-event { height: auto; min-height: var(--space-6); padding-block: 2px; }
+.cal-week-segment .cal-event > span:not(.sr-only) { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.cal-week[data-finde] { --cal-siete-dias: repeat(7, minmax(0, 1fr)); }
+.cal-week-pila { min-width: 0; display: grid; align-content: start; align-self: start; }
+.cal-week-segment[data-days="1"] .cal-event-glyph { display: none; }
+.cal-week-segment[data-days="1"] .cal-event { flex-wrap: wrap; padding-inline: var(--space-2) var(--space-1); }
+.cal-week-segment[data-days="1"] .cal-event > span:not(.sr-only) { flex: 1 1 calc(100% - 1.5rem); }
+.cal-week-segment[data-days="1"][data-continues-after] .cal-event > span:not(.sr-only) { flex-basis: calc(100% - 3rem); }
+/* iPad: la macro queda en el detalle y la persona baja a su propia línea. */
+@container cal-semana (max-width: 900px) {
+  .cal-week-segment[data-days="1"] .cal-event-macro { display: none; }
+  .cal-week-segment[data-days="1"] .cal-event > span:not(.sr-only) { flex-basis: 100%; }
+}
+
+/* Tres o más reuniones a la vez en la Semana: las demás se abren en el Día. */
+.cal-timed-mas {
+  position: absolute; z-index: 2; right: 2px; width: calc(var(--space-10, 40px) - 4px);
+  top: calc(var(--block-start) / 60 * var(--cal-hour-h));
+  height: calc(var(--block-length) / 60 * var(--cal-hour-h) - 2px);
+  display: grid; place-content: center; justify-items: center;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-small);
+  background: var(--surface-paper); color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 600; line-height: 1.2;
+}
+.cal-timed-mas:hover { background: var(--primary-soft); }
+
+/* La hora delante del nombre, en el mes. */
+.cal-event-hora { font-weight: 500; opacity: .8; }
+
+/* Al buscar, lo que no coincide se atenúa y vuelve al borrar. */
+.cal-event, .cal-timed-block { transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+[data-atenuado] > .cal-event, .cal-timed-block[data-atenuado] { opacity: .25; }
+.cal-resultado > i { width: var(--indicator-dot); height: var(--indicator-dot); margin: .35em auto 0; border-radius: 50%; background: var(--event-color); }
+.cal-resultados-antes { margin: var(--space-3) var(--space-2) var(--space-1); }
+
+/* El cruce va pegado a la hora que lo causa. */
+.cal-cruce {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-1)); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg);
+  font-size: var(--text-caption); animation: calCruceAbre var(--dur-fast) var(--ease-out);
+}
+.cal-cruce ul { flex: 1 1 14rem; display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.cal-cruce li { display: flex; gap: var(--space-2); }
+.cal-cruce li svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.cal-campo-hora[data-cruce] :is(button, input) { border-color: var(--warn); }
+@keyframes calCruceAbre { from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
+
+/* Lo que el título no pudo leer ("30 de febrero"). */
+.cal-propuesta-aviso { margin: var(--space-1) 0 0; color: var(--warn-fg); font-size: var(--text-caption); }
+div.cal-propuesta { cursor: default; }
+.cal-propuesta .capsula:is(button) { min-height: var(--h-chip); cursor: pointer; }
+@media (pointer: coarse) { .cal-propuesta .capsula:is(button) { min-height: var(--toque-minimo, 44px); } }
+/* Días de la semana de un evento que se repite. */
+.cal-dias { margin: 0; padding: 0; border: 0; }
+.cal-dias > legend { padding: 0 0 var(--space-1); }
+.cal-dias > div { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+/* Una fecha de la serie que cae en feriado: pasarla o saltarla. */
+.cal-cae-feriado { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--warn-fg); }
+.cal-cae-feriado > span:last-child { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+/* Marcar un feriado o periodo. */
+.cal-marca-tipo { display: flex; gap: var(--space-1); }
+.cal-marca-alli { display: grid; gap: var(--space-1); }
+.cal-marca-alli ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.cal-marca-alli li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-caption); }
+.cal-marca-alli li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.cal-marca-alli .cal-mover { flex: none; margin: 0; white-space: nowrap; }
