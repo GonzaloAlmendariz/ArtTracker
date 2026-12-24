@@ -83,7 +83,7 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 .cartera-persona:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-persona-proyectos { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
 .cartera-filtro { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); border-bottom: var(--border-width) solid var(--border); font-size: var(--text-note); font-weight: 600; }
-.cartera-filtro .btn-quiet { margin-left: auto; }
+.cartera-filtro .btn-quiet { flex: none; margin-left: auto; white-space: nowrap; }
 .cartera-fechas { padding: var(--space-3) 0 var(--space-2); }
 .cartera-fechas-titulo { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 .cartera-fechas li { border-top: 1px solid var(--border); }
