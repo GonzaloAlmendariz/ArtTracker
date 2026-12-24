@@ -50,6 +50,9 @@ test('editar: 15 minutos, no lo que ya creó algo, y las piezas vuelven iguales'
   const r = paraEditar(texto);
   assert.equal(r.texto, 'Para Ana: #[no] Base https://ejemplo.org/x');
   assert.equal(textoConPiezas(r.texto, r.piezas), texto);
+  const iguales = 'Para @[Ana](persona:a): revisar @[Ana](proyecto:p), @[Ana](persona:a)';
+  const dos = paraEditar(iguales);
+  assert.equal(textoConPiezas(dos.texto, dos.piezas), iguales, 'dos piezas con el mismo nombre no se pierden');
 });
 
 test('"mañana" leído otro día lleva su fecha; "en la mañana" no', () => {

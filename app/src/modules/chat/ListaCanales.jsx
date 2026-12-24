@@ -93,10 +93,9 @@ export default function ListaCanales({ actual = null, onAbrir }) {
                         : borrador
                         ? <span className="chat-fila-ultimo" data-borrador=""><IconEditar size={12} aria-hidden="true" />Borrador: {borrador}</span>
                         : <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>}
+                      {c.urgentes > 0 && c.id !== actual && <span className="chat-urgente"><IconAlerta size={12} aria-hidden="true" />Urgente</span>}
                       {mios > 0 && <span className="chat-no-leidos tnum" aria-label={mios === 1 ? '1 mensaje para ti' : `${mios} mensajes para ti`}>{mios}</span>}
-                      {sinLeer && (c.urgentes
-                        ? <span className="chat-urgente"><IconAlerta size={12} aria-hidden="true" />Urgente</span>
-                        : <span className="chat-punto"><span className="sr-only">Sin leer</span></span>)}
+                      {sinLeer && !c.urgentes && <span className="chat-punto"><span className="sr-only">Sin leer</span></span>}
                     </span>
                   </span>
                 </button>
