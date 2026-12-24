@@ -197,7 +197,7 @@
    igualadas; el rail se reparte en dos columnas mientras el ancho lo permite. */
 @container proyecto (max-width: 1160px) {
   .control-cuerpo {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
   }
   .control-rail {

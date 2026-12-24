@@ -41,6 +41,14 @@
   .coordinacion-metricas > div { padding-inline: var(--space-2); }
   :is(.coordinacion-corte, .coordinacion-banda-copy) > svg { display: none; }
 }
+/* iPad: los controles son más anchos. Los rótulos se parten en dos renglones y
+   todo sigue en una fila; "Datos al" bajaba solo y dejaba media banda vacía. */
+@media (min-width: 1024px) and (max-width: 1339px) {
+  .coordinacion-banda { flex-wrap: nowrap; }
+  .coordinacion-banda-copy, .coordinacion-corte { flex: none; }
+  .coordinacion-metricas { flex: 0 1 auto; min-width: 0; }
+  .coordinacion-metricas > div { flex: 0 1 auto; min-width: 0; align-content: end; }
+}
 .coordinacion-corte > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--primary); }
 .coordinacion-corte > span { display: grid; }
 .coordinacion-corte small { color: var(--text-soft); font-size: var(--text-micro); }

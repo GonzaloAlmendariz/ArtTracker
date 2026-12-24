@@ -56,6 +56,11 @@
 .project-budget-summary select,
 .project-budget-tabla select { padding-right: var(--space-7); }
 .project-budget-propuesta input { width: 9.5rem; }
+/* La nota cede el ancho: los tres campos caben en una fila también en iPad. */
+@media (min-width: 768px) {
+  .project-budget-summary > span { flex: 1 1 0; min-width: 12rem; }
+  .project-budget-propuesta { flex: none; max-width: calc(100% - 12rem - var(--space-4)); }
+}
 /* Teléfono: la nota iba en una columna angosta junto a los campos, y la
    moneda quedaba sola a la derecha. Nota arriba a todo el ancho; debajo, el
    monto entero y la fecha con la moneda en una fila. */
