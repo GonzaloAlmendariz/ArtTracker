@@ -594,6 +594,18 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" sigue hasta ${a.hastaQue}`,
   },
   {
+    nombre: 'actividad.dejar_aviso',
+    grupo: 'plan',
+    titulo: 'Dejar como está un aviso del cronograma',
+    descripcion: 'Oculta en una macro o micro el aviso de fecha probable ("fecha") o de un vínculo que choca ("vinculo") hasta que cambie su causa. No mueve ninguna fecha. Con "dejar" en false, el aviso vuelve.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, aviso: { type: 'string', enum: ['fecha', 'vinculo'] }, dejar: { type: 'boolean' } }, ['tipo', 'id', 'aviso']),
+    construir: (a, d, ctx) => {
+      actividad(d, a.tipo, a.id);
+      return mut.dejarAvisoDelCronograma({ kind: a.tipo, id: a.id, aviso: a.aviso, dejar: a.dejar ?? true, hoy: ctx.hoy });
+    },
+    resumen: (a, d) => `${a.dejar === false ? 'Mostrar' : 'Dejar como está'} el aviso ${a.aviso === 'fecha' ? 'de fecha probable' : 'del vínculo'} de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
+  },
+  {
     nombre: 'espera.cerrar',
     grupo: 'esperas',
     titulo: 'Llegó la respuesta',

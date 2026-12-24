@@ -3,7 +3,7 @@
 // (ExplicarCambio.jsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
-import { frasesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
+import { efectoDe, frasesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
 import { conLoMovido, loMovido, pedidoDe, tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
 import { deIso } from '../../lib/notas-plan/dias.js';
 import { crearTaller } from '../../lib/notas-plan/nota.js';
@@ -16,6 +16,22 @@ const COLECCION = { macro: 'macros', micro: 'micros' };
 const porQueNo = (data, m) => (m.kind === 'macro' && data.micros.some((x) => x.macroId === m.id && x.estado === 'hecha' && x.fecha < m.ahora.inicio)
   ? `"${m.nombre}" no puede empezar después de una micro ya hecha`
   : `"${m.nombre}" no puede quedar en esas fechas`);
+
+// Dónde estaba cada barra que en `datos` está en otro sitio: clave → { inicio, fin }.
+function dondeEstaban(data, datos) {
+  if (datos === data) return VACIAS;
+  const salida = new Map();
+  for (const [kind, lista] of Object.entries(COLECCION)) {
+    const antes = new Map(data[lista].map((x) => [x.id, x]));
+    for (const x of datos[lista]) {
+      const y = antes.get(x.id);
+      if (!y || y === x) continue;
+      const [de, a] = [y, x].map((z) => tramoDe(kind, { ...z, dias: z.dias ?? 1 }));
+      if (de.inicio !== a.inicio || de.fin !== a.fin) salida.set(claveActividadCronograma(kind, x.id), { ...de, ahora: a });
+    }
+  }
+  return salida;
+}
 
 export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   const hoy = deIso(hoyIso);
@@ -43,6 +59,13 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
     // Una que la nota está creando todavía no está en el plan guardado.
     const x = m?.ahora ?? [data, dibujo].map((d) => d[COLECCION[kind]].find((y) => y.id === id)).find(Boolean);
     return tramoDe(kind, { ...x, dias: x.dias ?? 1 });
+  };
+  // Lo que se movería con ella si se suelta ahí, para verlo mientras se arrastra.
+  const ensayar = (que) => {
+    const m = sumado(que);
+    if (!m) return VACIAS;
+    const { datos } = efectoDe([...movidas.filter((x) => x.clave !== m.clave && x.proyectoId === m.proyectoId), m], { data, taller: taller(), hoy });
+    return dondeEstaban(data, datos);
   };
   const proponer = ({ kind, id, ahora }) => {
     const clave = claveActividadCronograma(kind, id);
@@ -77,20 +100,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   const puesto = useMemo(() => (hay ? conLoMovido(data, movidas) : data), [data, movidas, hay]);
   const dibujo = hay ? visto ?? puesto : data;
   // Dónde estaba cada barra que ahora está en otro sitio.
-  const estaban = useMemo(() => {
-    if (dibujo === data) return VACIAS;
-    const salida = new Map();
-    for (const [kind, lista] of Object.entries(COLECCION)) {
-      const antes = new Map(data[lista].map((x) => [x.id, x]));
-      for (const x of dibujo[lista]) {
-        const y = antes.get(x.id);
-        if (!y || y === x) continue;
-        const [de, a] = [y, x].map((z) => tramoDe(kind, { ...z, dias: z.dias ?? 1 }));
-        if (de.inicio !== a.inicio || de.fin !== a.fin) salida.set(claveActividadCronograma(kind, x.id), de);
-      }
-    }
-    return salida;
-  }, [dibujo, data]);
+  const estaban = useMemo(() => dondeEstaban(data, dibujo), [dibujo, data]);
 
-  return { hoy, movidas, hay, seVa, proponer, comoQueda, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
+  return { hoy, movidas, hay, seVa, proponer, comoQueda, ensayar, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
 }
