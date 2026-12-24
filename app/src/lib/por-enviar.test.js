@@ -18,7 +18,7 @@ function servidor(estado = 200) {
   const s = { red: true, estado, datos: structuredClone(base), envios: 0 };
   s.fetchImpl = async (ruta, { method = 'GET', body } = {}) => {
     if (!s.red) throw new TypeError('Failed to fetch');
-    if (method === 'GET') return new Response(JSON.stringify(s.datos), { status: 200, headers: { etag: `"${s.envios}"` } });
+    if (method === 'GET') return new Response(JSON.stringify(s.datos), { status: 200, headers: { etag: `"${s.envios}"`, ...(s.quien ? { 'x-arttracker-quien': s.quien } : {}) } });
     if (s.estado !== 200) return new Response('{"error":"no"}', { status: s.estado });
     s.envios += 1;
     const { aplicarCambios } = await import('./cambios.js');
@@ -88,4 +88,22 @@ test('lo guardado a medias o ajeno en el almacén se ignora', () => {
   almacen.setItem(`${PREFIJO}x`, '{"cambios":[{"op":"borrar"}]}');
   almacen.setItem(`${PREFIJO}y`, 'no es json');
   assert.equal(crearPorEnviar({ almacen, pestana: 'a' }).ponerEncima(base), base);
+});
+
+test('lo que dejó otra persona en el mismo equipo no se envía con otra sesión', async () => {
+  const s = servidor();
+  const almacen = almacenFalso();
+  s.quien = 'ana';
+  const ana = abrir(s, almacen);
+  const datos = conNota(await ana.load(), 'b2');
+  s.red = false;
+  await assert.rejects(ana.save(datos));
+  s.red = true;
+  s.quien = 'luis';
+  const luis = abrir(s, almacen);
+  const deLuis = await luis.load();
+  assert.deepEqual(deLuis.bitacora.map((n) => n.id), ['b1']);
+  await luis.save(conNota(deLuis, 'b3'));
+  s.quien = 'ana';
+  assert.deepEqual((await abrir(s, almacen).load()).bitacora.map((n) => n.id).sort(), ['b1', 'b2', 'b3']);
 });

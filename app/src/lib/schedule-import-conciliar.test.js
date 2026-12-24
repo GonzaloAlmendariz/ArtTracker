@@ -76,3 +76,12 @@ test('lo corregido a mano en la revisión se aplica sin preguntar', () => {
   v2.activities[0] = { ...v2.activities[0], start: '2027-01-12', end: '2027-01-30', aMano: ['fechas'] };
   assert.match(como(cargar(d, v2))[0], /2027-01-12 2027-01-30 r-2/);
 });
+
+test('dejar a mano una actividad sin responsable se respeta', () => {
+  const d = cargado();
+  const v2 = excel(...V1);
+  v2.activities[0] = { ...v2.activities[0], responsibleId: null, aMano: ['responsable'] };
+  assert.equal(cargar(d, v2).macros.find((m) => m.nombre === 'Trabajo de campo').responsableId, null);
+  v2.activities[0] = { ...v2.activities[0], aMano: [] };
+  assert.ok(cargar(d, v2).macros.find((m) => m.nombre === 'Trabajo de campo').responsableId);
+});

@@ -65,12 +65,14 @@ export function filasDeHoja(data, proyecto, { para = 'equipo', hoy = hoyISO(), i
   const puestas = new Set();
   const conFecha = (filas) => filas.filter((f) => esFecha(f.inicio)).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
+  const filasDeMicros = (suyas) => suyas.map((m) => ({ m, ...rangoMicro(m) })).filter(({ m, fin }) => pasa(m, fin))
+    .map(({ m, inicio, fin }) => ({ tipo: 'micro', nombre: m.nombre, inicio, fin, estado: estado(m, fin), responsable: nombres(data, responsablesDeActividad(m)) }));
+
   const deMacro = (macro) => {
     const propias = micros.filter((m) => m.macroId === macro.id && esFecha(m.fecha));
     const susEntregas = entregas.filter((e) => e.macroId === macro.id || propias.some((m) => m.id === e.microId));
     for (const e of susEntregas) puestas.add(e.id);
-    const filasMicro = cliente ? [] : propias.map((m) => ({ m, ...rangoMicro(m) })).filter(({ m, fin }) => pasa(m, fin))
-      .map(({ m, inicio, fin }) => ({ tipo: 'micro', nombre: m.nombre, inicio, fin, estado: estado(m, fin), responsable: nombres(data, responsablesDeActividad(m)) }));
+    const filasMicro = cliente ? [] : filasDeMicros(propias);
     const filasEntrega = susEntregas.map(filaDeEntrega);
     // La micro de un día que se llama igual que su entrega no se repite.
     const repetida = (f) => filasEntrega.some((x) => x.nombre === f.nombre && x.inicio === f.inicio && x.fin === f.fin);
@@ -91,6 +93,8 @@ export function filasDeHoja(data, proyecto, { para = 'equipo', hoy = hoyISO(), i
     else if (cliente && esFecha(fase.inicio) && esFecha(fase.fin)) filas.push({ tipo: 'fase', nombre: fase.nombre, inicio: fase.inicio, fin: fase.fin });
   }
   const sinFase = macros.filter((m) => !fases.some((f) => f.id === m.etapaId)).flatMap(deMacro);
+  // Micros que se quedaron sin macro.
+  if (!cliente) sinFase.push(...conFecha(filasDeMicros(micros.filter((m) => esFecha(m.fecha) && !macros.some((x) => x.id === m.macroId)))));
   const sueltas = conFecha(entregas.filter((e) => !puestas.has(e.id)).map(filaDeEntrega));
   if (sinFase.length) filas.push(...(filas.length ? [{ tipo: 'fase', nombre: 'Otras actividades' }] : []), ...sinFase);
   if (sueltas.length) filas.push({ tipo: 'fase', nombre: 'Entregas' }, ...sueltas);
