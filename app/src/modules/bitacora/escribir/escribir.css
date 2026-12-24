@@ -127,10 +127,12 @@
   margin-right: var(--space-1); vertical-align: -2.5px; background: currentColor;
   -webkit-mask: var(--np-icono) center / contain no-repeat; mask: var(--np-icono) center / contain no-repeat;
 }
-/* Un nombre, una fecha o unos días no se parten, ni un verbo corto de su icono; una
+/* Una fecha o unos días no se parten, ni un verbo corto de su icono; una
    actividad larga sí. */
-.np-cap:is(.np-cap--per, .np-cap--fec, .np-cap--dur, .np-cap--hor, .np-cap--ver.es-corta) { white-space: nowrap; }
+.np-cap:is(.np-cap--fec, .np-cap--dur, .np-cap--hor, .np-cap--ver.es-corta) { white-space: nowrap; }
 .np-cap.np-cap--per { background: var(--surface-deep); color: var(--text); }
+/* El nombre va entero en un renglón y, si no cabe en el teléfono, baja: ensanchaba la nota y la cortaba (24 dic). */
+.np-cap.np-cap--per { display: inline-block; max-width: 100%; white-space: normal; line-height: 1.35; }
 .np-cap.np-cap--per.con-cara::before {
   width: var(--space-5); height: var(--space-5); border-radius: 50%; vertical-align: -5px;
   -webkit-mask: none; mask: none; background: var(--np-icono) center / cover no-repeat var(--surface-mist);

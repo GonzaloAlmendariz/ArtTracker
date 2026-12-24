@@ -51,10 +51,10 @@
 .dia-de-cual > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-9) * 2 + var(--space-6)), 1fr)); gap: var(--space-2); }
 .dia-de-cual button {
   display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--h-control-standard); padding: 0 var(--space-3);
-  border-radius: var(--radius-control); background: var(--boton-tono); font-size: var(--text-note); font-weight: var(--control-weight); white-space: nowrap;
+  border-radius: var(--radius-control); background: var(--boton-tono); font-size: var(--text-note); font-weight: var(--control-weight); text-align: start;
   transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
-.dia-de-cual button span { overflow: hidden; text-overflow: ellipsis; }
+.dia-de-cual button span { min-width: 0; padding-block: var(--space-1); overflow-wrap: anywhere; line-height: 1.25; }
 .dia-de-cual button:active { transform: scale(var(--press-control)); }
 @media (hover: hover) { .dia-de-cual button:hover { background: var(--boton-tono-encima); } }
 @media (pointer: coarse) { .dia-de-cual button { min-height: var(--toque-minimo); } }
