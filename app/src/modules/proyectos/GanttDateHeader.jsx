@@ -35,7 +35,7 @@ export default function GanttDateHeader({
           {/* El nombre de un periodo, sobre sus días; hasta donde empieza el siguiente. */}
           {periodos.map((p, i) => (
             <span key={p.id} className="gantt-periodo-nombre" title={`${p.nombre}, ${textoDePeriodo(p, fmtCorto)}`}
-              style={{ '--col': p.col, '--hasta': (periodos[i + 1]?.col ?? dias.length) - p.col }}>{p.nombre}</span>
+              style={{ '--col': p.col, '--span': p.span ?? 1, '--hasta': (periodos[i + 1]?.col ?? dias.length) - p.col }}><span>{p.nombre}</span></span>
           ))}
           <div className="gantt-head-tail is-month" aria-hidden="true"><span>Fin del rango</span></div>
         </div>

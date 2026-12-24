@@ -1317,7 +1317,8 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 .lista-edicion-entregable {
   grid-column: 1 / 4;
   grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .9fr) minmax(var(--column-label), .62fr);
-  align-items: end;
+  /* Por arriba: con la nota bajo la fecha, los campos de esa fila quedaban a dos alturas. */
+  align-items: start;
   padding-block: var(--space-1);
 }
 /* El nombre, entero: en un tercio de la fila se cortaba al editarlo. */

@@ -298,7 +298,9 @@
 }
 .gantt-mes:first-child { border-left: none; }
 .gantt-mes span {
-  position: sticky; left: calc(var(--label-w) + var(--space-2));
+  position: sticky; left: calc(var(--label-w) + var(--space-2)); z-index: 2; background: var(--surface);
+  /* Tapa entero el nombre de un periodo que pase por detrás, sin dejar una franja asomada. */
+  box-shadow: 0 calc(-1 * var(--space-1)) 0 var(--surface), 0 var(--space-1) 0 var(--surface);
   /* Del ancho de su texto: si llenara la barra no tendría dónde correrse. */
   flex: 0 1 auto; max-width: 100%;
   padding: 0 var(--space-2);

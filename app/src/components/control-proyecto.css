@@ -189,7 +189,7 @@
 .historial-lista li > i { width: var(--indicator-dot); height: var(--indicator-dot); margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--primary); box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft); }
 .historial-lista li > span { min-width: 0; display: grid; }
 .historial-lista strong { font-size: var(--text-kpi-label); }
-.historial-lista small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.historial-lista small { overflow-wrap: anywhere; color: var(--text-faint); font-size: var(--text-micro); }
 .control-proveniencia { display: flex; align-items: flex-start; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .control-proveniencia svg { width: var(--space-3); height: var(--space-3); flex: none; }
 
