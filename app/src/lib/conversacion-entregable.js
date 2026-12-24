@@ -2,7 +2,9 @@
 // cruzan sobre un entregable, junto a sus versiones. Es la conversación de la
 // versión 1; el chat del equipo llega en la versión 2 y usará estas mismas
 // piezas. Se guarda en `entregable.conversacion` (lista de mensajes):
-//   { id, en, autorId?, texto, ronda?, borradoEn? }
+//   { id, en, autorId?, texto, ronda?, observacionId?, borradoEn? }
+// `observacionId`: la observación sobre la que se pregunta o se responde. Es el
+// mismo mensaje, que se lee debajo de ella y en la conversación.
 // `ronda` es la versión que corría cuando se escribió. Borrar no quita el
 // mensaje: deja «Mensaje borrado» en su lugar, para que la conversación se
 // siga entendiendo. Lógica pura: productores (data) => data.
@@ -11,7 +13,7 @@ import { conservarDesconocidos } from './campos-desconocidos.js';
 
 export const MAX_TEXTO_MENSAJE = 2000;
 export const MAX_MENSAJES = 300;
-const CAMPOS_MENSAJE = ['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn'];
+const CAMPOS_MENSAJE = ['id', 'en', 'autorId', 'texto', 'ronda', 'observacionId', 'borradoEn'];
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const instante = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
@@ -32,6 +34,7 @@ export function normalizarMensaje(m) {
     ...(typeof m.autorId === 'string' && m.autorId ? { autorId: m.autorId } : {}),
     texto,
     ...(ronda ? { ronda } : {}),
+    ...(typeof m.observacionId === 'string' && m.observacionId ? { observacionId: m.observacionId } : {}),
     ...(borradoEn ? { borradoEn } : {}),
   });
 }
@@ -64,19 +67,33 @@ const rondaActual = (e) => {
   return rondas.length || null;
 };
 
+// La versión que trae esa observación; null si no existe.
+const rondaDeObservacion = (e, observacionId) => {
+  const i = lista(e?.rondas).findIndex((r) => lista(r?.observaciones).some((o) => o?.id === observacionId));
+  return i < 0 ? null : i + 1;
+};
+
+// Lo preguntado y respondido sobre un punto, que puede reunir varias
+// observaciones guardadas.
+export const preguntasDe = (entregable, ids) => mensajesDe(entregable).filter((m) => m.observacionId && ids.includes(m.observacionId));
+
 // Escribe un mensaje. `autorId` es quien escribe (la persona de la sesión o
 // el perfil de la app); sin él queda sin autor, nunca a nombre de otro.
 // `ronda` (opcional): la versión que se comenta desde su visor, si no es la
 // que corre.
 export const comentarEntregable = ({
-  proyectoId, entregableId, texto, autorId = null, fecha = new Date().toISOString(), id = uid('msj'), ronda: elegida = null,
+  proyectoId, entregableId, texto, autorId = null, fecha = new Date().toISOString(), id = uid('msj'), ronda: elegida = null, observacionId = null,
 }) => (d) => {
   const limpio = textoLimpio(texto);
   if (!limpio || !instante(fecha)) return d;
   return cambiarEntregable(d, proyectoId, entregableId, (e) => {
     const actual = rondaActual(e);
     const ronda = Number.isInteger(elegida) && elegida > 0 && actual && elegida <= actual ? elegida : actual;
-    const mensaje = { id, en: fecha, ...(autorId ? { autorId } : {}), texto: limpio, ...(ronda ? { ronda } : {}) };
+    const deQue = observacionId ? rondaDeObservacion(e, observacionId) : null;
+    const mensaje = {
+      id, en: fecha, ...(autorId ? { autorId } : {}), texto: limpio,
+      ...(deQue ? { ronda: deQue, observacionId } : ronda ? { ronda } : {}),
+    };
     return { ...e, conversacion: [...lista(e.conversacion), mensaje].slice(-MAX_MENSAJES) };
   });
 };

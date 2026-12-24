@@ -14,9 +14,9 @@ const datos = () => migrarDatos({
   proyectos: [{
     id: 'p-1', nombre: 'Estudio ficticio', codigo: 'FIC', estado: 'activo', etapas: [], insumos: [],
     entregables: [
-      { id: 'd-inf', nombre: 'Informe final', fecha: '2026-11-28', estado: 'entregado', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-11-30T23:30:00.000Z' }] },
+      { id: 'd-inf', nombre: 'Informe final', fecha: '2026-11-28', estado: 'entregado', clase: 'cliente', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-11-30T23:30:00.000Z' }] },
       { id: 'd-base', nombre: 'Base de datos', fecha: '2026-12-15', estado: 'en_revision' },
-      { id: 'd-acta', nombre: 'Acta', fecha: '2026-11-20', estado: 'entregado', noAplica: { en: '2026-12-01' } },
+      { id: 'd-acta', nombre: 'Acta', fecha: '2026-11-20', estado: 'entregado', clase: 'cliente', noAplica: { en: '2026-12-01' } },
     ],
   }],
   macros: [], micros: [], bitacora: [], eventos: [],

@@ -83,9 +83,11 @@ export const entregableCerrado = (entregable) => entregable?.estado === 'entrega
 // Entregado de verdad, para contar entregas hechas.
 export const entregableEntregado = (entregable) => entregable?.estado === 'entregado' && !entregableNoAplica(entregable);
 // Conformidad del cliente: `conformidad: { en, nota? }`, registrada a mano.
-// Entregado sin conformidad = «entregado, esperando conformidad».
+// Entregado al cliente sin conformidad = «entregado, esperando conformidad». Uno
+// interno termina al entregarlo (dueño, 23 dic 2026: «no es lo mismo tener un
+// entregable interno que uno que va a cliente»).
 export const entregableConConformidad = (entregable) => Boolean(entregable?.conformidad?.en);
-export const entregableEsperandoConformidad = (entregable) => entregableEntregado(entregable) && !entregableConConformidad(entregable);
+export const entregableEsperandoConformidad = (entregable) => entregable?.clase === 'cliente' && entregableEntregado(entregable) && !entregableConConformidad(entregable);
 
 // Esfuerzo declarado de una actividad, del 1 al 10. La duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es

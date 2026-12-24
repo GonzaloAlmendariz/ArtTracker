@@ -5,13 +5,11 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { borrarMensaje, comentarEntregable, MAX_TEXTO_MENSAJE, mensajesDe } from '../lib/conversacion-entregable.js';
+import { borrarMensaje, MAX_TEXTO_MENSAJE, mensajesDe } from '../lib/conversacion-entregable.js';
 import { cuandoConHora } from '../lib/revision.js';
-import { useStoreOpcional } from '../lib/store.jsx';
+import { useMensajeDeEntregable } from '../lib/use-mensaje-entregable.js';
 import { marcaRecien, useRecienAgregados } from '../lib/use-recien-agregados.js';
-import { autorDeSesion } from '../lib/mutators.js';
-import { esVistaDelEquipo } from '../lib/como-equipo.js';
-import { usePersonaDelEquipo } from './AccionesDelEquipo.jsx';
+import { observacionDe } from '../lib/ciclo-a-la-vista.js';
 import './conversacion-entregable.css';
 
 export default function ConversacionEntregable({
@@ -20,36 +18,19 @@ export default function ConversacionEntregable({
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
-  const store = useStoreOpcional();
-  const lecturaDelStore = Boolean(store?.soloLectura);
-  // Quién escribe: con servidor, la persona de la sesión (nunca el perfil, que
-  // es un ajuste compartido del documento); sin servidor, el perfil local.
-  const conServidor = Boolean(store?.leerDrive);
-  const autorId = autorDeSesion() ?? (conServidor ? null : perfilId);
+  const { autorId, delEquipo, puedeEscribir, enviar: mandar } = useMensajeDeEntregable({ proyectoId, entregable, mutate, perfilId, soloLectura });
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_MENSAJE;
   const mensajes = mensajesDe(entregable);
   // La respuesta que llega entra con un leve desplazamiento (movimiento.css).
   const recientes = useRecienAgregados(mensajes.map((m) => m.id), { desplazar: false });
-  // Vista del equipo (tanda 7): se escribe por el servidor con
-  // «entregable.comentar», firmado con la persona de la sesión.
-  const accionDelEquipo = store?.accionDelEquipo ?? null;
-  const personaEquipo = usePersonaDelEquipo(store?.data, { entregable });
-  const delEquipo = Boolean(accionDelEquipo) && esVistaDelEquipo(store?.data) && Boolean(personaEquipo) && !soloLectura;
-  const puedeEscribir = delEquipo || (Boolean(mutate) && !soloLectura && !lecturaDelStore);
   const enviar = async () => {
     if (!texto.trim() || demasiadoLargo || !puedeEscribir || enviando) return;
-    if (delEquipo) {
-      setEnviando(true);
-      setError('');
-      const r = await accionDelEquipo([{ op: 'entregable.comentar', args: { proyectoId, entregableId: entregable.id, texto } }], { personaId: personaEquipo });
-      setEnviando(false);
-      if (!r?.ok) { setError(r?.error || 'No se pudo enviar. Vuelve a intentarlo.'); return; }
-      setTexto('');
-      return;
-    }
-    mutate(comentarEntregable({ proyectoId, entregableId: entregable.id, texto, autorId }));
-    setTexto('');
+    setEnviando(true);
+    const fallo = await mandar(texto);
+    setEnviando(false);
+    setError(fallo ?? '');
+    if (!fallo) setTexto('');
   };
   const borrar = (mensajeId) => mutate?.(borrarMensaje({ proyectoId, entregableId: entregable.id, mensajeId }));
 
@@ -64,6 +45,7 @@ export default function ConversacionEntregable({
               <p className="conversacion-cabeza">
                 <strong>{(m.autorId && nombreDe(m.autorId)) || 'Sin autor'}</strong>
                 {m.ronda && <span className="conversacion-chip">Versión {m.ronda}</span>}
+                {observacionDe(entregable, m.observacionId) && <span className="conversacion-chip">Observación {observacionDe(entregable, m.observacionId)}</span>}
                 <time className="tnum" dateTime={m.en}>{cuandoConHora(m.en, hoy)}</time>
               </p>
               {m.borradoEn

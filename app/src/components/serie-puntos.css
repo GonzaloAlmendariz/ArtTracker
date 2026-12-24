@@ -1,0 +1,23 @@
+/* Las fechas de una entrega que se repite, en puntos: en Entregables, Mi día y
+   la ficha de una persona (23 dic 2026). */
+.serie-punto {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--h-control); padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-compact); background: none; color: var(--text-soft);
+  font: inherit; font-size: var(--text-caption); white-space: nowrap; cursor: pointer;
+  transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std);
+}
+.serie-punto > i {
+  display: inline-grid; place-items: center; flex: none; box-sizing: border-box;
+  width: var(--space-3); height: var(--space-3); border: 1.5px solid var(--border-strong); border-radius: 50%;
+}
+.serie-punto > i > svg { width: 100%; height: 100%; stroke-width: 4; }
+.serie-punto[data-punto="entregado"] > i { border-color: var(--success-fg); background: var(--success-fg); color: var(--surface); }
+.serie-punto[data-punto="revision"] > i { border-color: var(--warn); background: var(--warn); }
+.serie-punto[data-punto="visto_bueno"] > i { border-color: var(--success-fg); }
+.serie-punto[aria-current="true"] { background: color-mix(in srgb, var(--pz-color) 13%, var(--surface)); color: var(--text); font-weight: 600; }
+.serie-punto[data-proxima] { color: var(--text); font-weight: 600; }
+.serie-punto--mas { color: var(--primary); font-weight: 600; }
+.serie-punto:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (hover: hover) { .serie-punto:not([aria-current="true"]):hover { background: var(--surface-deep); } }
+@media (pointer: coarse) { .serie-punto { min-height: var(--toque-minimo); } }

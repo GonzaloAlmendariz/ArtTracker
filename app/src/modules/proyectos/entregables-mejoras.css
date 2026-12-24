@@ -1,0 +1,70 @@
+/* Entregas que se repiten, avances, propuestas y la frase del insumo (23 dic 2026). */
+
+/* La serie: sus fechas en puntos, bajo el nombre y a todo el ancho. */
+.serie-puntos {
+  grid-column: 1 / -1; grid-row: 2; min-width: 0;
+  display: flex; flex-wrap: wrap; gap: var(--space-1);
+  padding-inline-start: calc(var(--icon-standard) + var(--space-2));
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+
+/* Un avance, con sangría bajo su producto final. */
+.entregables-rows > li[data-avance] { padding-inline-start: calc(var(--space-3) + var(--icon-standard) + var(--space-2)); }
+.entregables-rows > li[data-avance] .lista-nombre-texto { font-weight: 500; }
+.entregable-tipo-propuesto { grid-column: 1; justify-self: start; margin-inline-start: calc(var(--icon-standard) + var(--space-2)); }
+@container proyecto (max-width: 720px) {
+  .entregables-rows > li[data-serie] .entregable-deadline { grid-row: 2; }
+  .entregables-rows > li .serie-puntos { grid-row: 3; }
+  .entregables-rows > li .entregable-tipo-propuesto { grid-column: 1 / -1; }
+}
+
+/* La pregunta del tipo, sobre la lista. */
+.tipo-por-nombre {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--border); background: var(--surface-subtle);
+}
+.tipo-por-nombre > p { flex: 1 1 var(--field-min-wide); margin: 0; color: var(--text); font-size: var(--text-note); }
+.tipo-por-nombre > span { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* Envíos del plan sin entregable. */
+.del-plan { display: grid; gap: var(--space-2); padding: var(--space-3); }
+.del-plan > h3 { margin: 0; }
+.del-plan > ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.del-plan li {
+  min-width: 0; min-height: var(--row-comfortable); display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-control);
+}
+.del-plan li > svg, .del-plan-libre > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
+.del-plan-nombre { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.del-plan-nombre > strong { font-size: var(--text-note); font-weight: 600; }
+.del-plan-nombre > small { color: var(--text-soft); font-size: var(--text-caption); }
+.del-plan time { font-size: var(--text-note); }
+.del-plan-acciones { display: flex; align-items: center; }
+.del-plan li:has(> .del-plan-libre) { border-color: transparent; }
+.del-plan-libre { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.del-plan-libre > .input { flex: 1; min-width: 0; padding-inline: 0; border-color: transparent; background: none; box-shadow: none; }
+.del-plan > :is(button, .astryx-button) { justify-self: start; }
+@container proyecto (max-width: 720px) {
+  .del-plan li:not(:has(.del-plan-libre)) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .del-plan-acciones { grid-column: 2 / -1; justify-content: space-between; }
+}
+
+/* Al crear: el avance que propone el nombre. */
+.entregable-avance-propuesto { grid-column: 1 / -1; justify-self: start; }
+.entregable-avance-propuesto > kbd {
+  padding: 0 var(--space-1); border-radius: var(--radius-small); background: var(--surface-deep); color: var(--text-soft);
+  font: inherit; font-size: var(--text-caption);
+}
+@media (pointer: coarse) { .entregable-avance-propuesto > kbd { display: none; } }
+
+/* El insumo en una frase. */
+.insumo-en-frase { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--border); background: var(--surface-subtle); }
+.insumo-en-frase-partes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.insumo-en-frase-partes > :is(.capsula, .hueco) { min-height: var(--h-control-standard); font-size: var(--text-note); }
+@media (pointer: coarse) { .insumo-en-frase-partes > :is(.capsula, .hueco) { min-height: var(--toque-minimo); } }
+
+/* En el teléfono, el número del título no toca el botón. */
+@container proyecto (max-width: 420px) {
+  .insumos-lane-header:has(> .con-menu) { column-gap: var(--space-1); }
+  .insumos-lane-header:has(> .con-menu) > .astryx-stack > .astryx-button { padding-inline: var(--space-2); }
+}

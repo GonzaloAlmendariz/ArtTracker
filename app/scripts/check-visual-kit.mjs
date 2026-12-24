@@ -277,7 +277,6 @@ const insumosEntregablesSource = [
   'InsumosCommand.jsx',
   'InsumosLane.jsx',
   'NombreListaEditable.jsx',
-  'useEditorEntregableVisible.js',
   'useFormularioVisible.js',
   'useNavegacionVerticalEntregables.js',
 ].map((fileName) => fs.readFileSync(
@@ -569,7 +568,6 @@ for (const featureBoundary of [
   "import EntregablesLane from './EntregablesLane.jsx';",
   "import InsumosLane from './InsumosLane.jsx';",
   "import NombreListaEditable from './NombreListaEditable.jsx';",
-  "import useEditorEntregableVisible from './useEditorEntregableVisible.js';",
   "import useFormularioVisible from './useFormularioVisible.js';",
   "import useNavegacionVerticalEntregables from './useNavegacionVerticalEntregables.js';",
   '<InsumosCommand',
@@ -716,10 +714,8 @@ for (const editorContract of [
   'const actualizarEdicionActiva = (cambios) => {',
   'const retirarBorradorEdicion = (kind, id) => {',
   'onEdit={() => abrirEdicionInsumo(insumo)}',
-  'onEdit={() => abrirEdicionEntregable(entregable)}',
   "import AppDateField from '../../components/AppDateField.jsx';",
   'className="lista-edicion-inline lista-edicion-insumo"',
-  'className="lista-edicion-inline lista-edicion-entregable"',
   'className="lista-edicion-fecha"',
   'className="entrega-date-field"',
   "label={edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}",
@@ -773,10 +769,10 @@ for (const deliverableCycleContract of [
   'className="entregable-stepper"',
   'className="entregable-paso"',
   "aria-current={esActual ? 'step' : undefined}",
-  'aria-disabled={esActual || undefined}',
   'data-recorrido={indice < indiceActual || undefined}',
-  ', requiere confirmación`}',
-  'onClick={() => onSolicitarCambioEstado(entregable, paso)}',
+  // Dueño, 23 dic 2026: la línea se lee; el cambio manual va en el menú.
+  "title: 'Cambiar estado'",
+  'onClick: () => onSolicitarCambioEstado(entregable, paso)',
   'const solicitarCambioEstado = (entregable, estadoDestino) => {',
   'const confirmarCambioEstado = () => {',
   "mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));",
@@ -843,11 +839,9 @@ if (/<input\s+[^>]*type=["']date["']/s.test(insumosEntregablesSource)) {
   failures.push('Insumos y entregables no debe duplicar controles de fecha nativos fuera de AppDateField');
 }
 for (const editorGeometryContract of [
-  '.lista-edicion-entregable {',
   // Sin el botón de historial a la izquierda, el editor empieza en la 1.
   'grid-column: 1 / 4;',
   'min-height: calc(var(--row-comfortable) + var(--space-7));',
-  '.lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }',
 ]) {
   if (!projectsCssSource.includes(editorGeometryContract)) {
     failures.push(`Insumos y entregables no conserva la geometría gobernada del editor ${editorGeometryContract}`);
@@ -958,34 +952,8 @@ for (const rowContextContract of [
     failures.push(`Insumos y entregables no conserva el contexto inmediato de la fila activa ${rowContextContract}`);
   }
 }
-for (const activeEditorVisibilityContract of [
-  'function useEditorEntregableVisible({ entregableId, listaRef, medir }) {',
-  'const idEdicionActiva = edicionEntregable?.id;',
-  'useEditorEntregableVisible({',
-  'entregableId: idEdicionActiva,',
-  'elemento.dataset.entregableId === String(entregableId)',
-  'data-entregable-id={entregable.id}',
-  "const objetivo = fila.querySelector('form') ?? fila;",
-  'objetivoRect.bottom > listaRect.bottom',
-  'lista.scrollTop + ajuste',
-  "behavior: 'auto',",
-  "objetivo.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });",
-  'new ResizeObserver(mantenerEditorVisible)',
-  "window.addEventListener('resize', mantenerEditorVisible);",
-  'observer?.observe(lista);',
-  'observer?.observe(objetivo);',
-  "window.removeEventListener('resize', mantenerEditorVisible);",
-  'medir();',
-]) {
-  if (!insumosEntregablesSource.includes(activeEditorVisibilityContract)) {
-    failures.push(`Insumos y entregables no mantiene visible el editor activo ${activeEditorVisibilityContract}`);
-  }
-}
 if (!projectsCssSource.includes('.lista-edicion-inline {\n  min-width: 0;\n  scroll-margin-block: var(--space-3);')) {
   failures.push('Insumos y entregables no conserva el margen visible del editor');
-}
-if (!projectsCssSource.includes('.entregables-rows:has(.lista-edicion-entregable) {\n  padding-block-end: calc(var(--space-3) + var(--space-2));')) {
-  failures.push('Insumos y entregables no conserva el cierre interno del editor');
 }
 for (const temporalHorizonContract of [
   '.entregables-horizon {',
@@ -1130,7 +1098,6 @@ for (const compactFormContract of [
 }
 const compactCommandSource = projectsCssSource.slice(compactCommandStart);
 for (const compactHeaderContract of [
-  '.lista-edicion-entregable { grid-template-columns: minmax(0, 1fr); }',
   '.insumos-lane-header { align-items: stretch; flex-direction: column; }',
   '.insumos-lane-header > .astryx-button { justify-content: center; }',
   '.insumos-lane--inputs > .astryx-empty-state > div:last-child { justify-self: center; }',

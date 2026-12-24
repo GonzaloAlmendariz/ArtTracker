@@ -117,6 +117,8 @@ export function historialDeVersiones(entregable, { nombreDe = () => null } = {})
       cambioArchivo: cambioDeArchivo(archivoDe(i), archivoDe(i - 1)),
       // Los archivos que se subieron por la app con esta versión (lib/adjuntos.js).
       adjuntos: lista(ronda.adjuntos),
+      // Lo que quien envió dijo que esta versión no trae (lib/piezas-de-entrega.js).
+      noVa: lista(ronda.noVa),
       cambios: lineasDeCambios(ronda.cambios),
       atendidas,
       puntualidad: puntualidad.dias == null ? null : textoPuntualidad(puntualidad),

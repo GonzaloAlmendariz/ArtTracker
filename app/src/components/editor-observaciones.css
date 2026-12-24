@@ -17,10 +17,10 @@
 .observaciones-editor ol { display: grid; margin: 0; padding: 0; list-style: none; }
 .observaciones-editor li {
   display: grid;
-  grid-template-columns: var(--space-5) minmax(0, 1fr) var(--h-control);
+  grid-template-columns: var(--space-4) var(--space-5) minmax(0, 1fr) var(--h-control);
   align-items: start;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .observaciones-n {
@@ -71,22 +71,44 @@
 .observaciones-editor textarea::placeholder { color: var(--text-faint); }
 /* Lo que quedó sin resolver en la ronda anterior dice de cuál viene. */
 .observaciones-de-ronda { padding-bottom: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
-.observaciones-quitar {
-  width: var(--h-control);
+.observaciones-agarre {
+  width: 100%;
   height: var(--h-control);
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-small);
   background: none;
   color: var(--text-faint);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-std);
+  cursor: grab;
+  touch-action: none;
 }
-.observaciones-quitar:hover { background: var(--surface-subtle); color: var(--text); }
-.observaciones-quitar:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.observaciones-quitar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.observaciones-agarre:hover { background: var(--surface-subtle); }
+.observaciones-agarre:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.observaciones-agarre svg { width: var(--icon-micro); height: var(--icon-micro); }
+.observaciones-editor li[data-arrastrando] { background: var(--primary-soft); }
+.observaciones-editor li[data-arrastrando] .observaciones-agarre { cursor: grabbing; }
+.observaciones-menu { display: grid; place-items: center; height: var(--h-control); }
+/* Lo que falta del nombre empezado: va encima del campo, que sigue recibiendo
+   el toque; solo lo gris se toca. */
+.observaciones-gris {
+  grid-area: 1 / 1;
+  z-index: 1;
+  min-width: 0;
+  padding: calc((var(--h-control) - 1.45em) / 2) 0;
+  color: transparent;
+  font-size: var(--text-note);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.observaciones-enunciado > .observaciones-gris { font-weight: 600; }
+.observaciones-editor .observaciones-detalle > .observaciones-gris { padding-block: 0 var(--space-2); }
+.observaciones-gris > button { display: inline; padding: 0; border: 0; background: none; color: var(--text-faint); font: inherit; pointer-events: auto; cursor: pointer; }
+.observaciones-gris kbd { margin-left: var(--space-2); padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-small); color: var(--text-soft); font: inherit; font-size: var(--text-micro); font-weight: 500; }
+@media (pointer: coarse) { .observaciones-gris kbd { display: none; } }
 .observaciones-pie {
   display: flex;
   flex-wrap: wrap;
@@ -126,3 +148,5 @@ button.revision-sin-enviar {
 }
 button.revision-sin-enviar:hover { filter: brightness(.97); }
 button.revision-sin-enviar svg { width: var(--icon-compact); height: var(--icon-compact); }
+/* El menú de cada observación pesa menos que lo escrito. */
+.app-shell .app-main .observaciones-menu .astryx-button.ghost[aria-haspopup="menu"]:not(:hover, [aria-expanded="true"]) { background: transparent; }

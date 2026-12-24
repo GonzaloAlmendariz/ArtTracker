@@ -70,7 +70,7 @@ export function esperandoConformidad(d, { hoy, proyectoId = null } = {}) {
     .filter((p) => !proyectoFinalizado(p) && (!proyectoId || p.id === proyectoId))
     .flatMap((p) => lista(p.entregables).filter(entregableEsperandoConformidad).map((e) => {
       const entregadoEl = diaDeEntrega(e);
-      return { ...entregablePublico(d, p.id, e), proyecto: nombreProyecto.get(p.id), entregadoEl, diasEsperando: entregadoEl && hoy ? Math.max(0, diffDays(entregadoEl, hoy)) : undefined };
+      return { ...entregablePublico(d, p.id, e), proyecto: nombreProyecto.get(p.id), entregadoEl, clienteHasta: e.conCliente?.hasta ?? undefined, diasEsperando: entregadoEl && hoy ? Math.max(0, diffDays(entregadoEl, hoy)) : undefined };
     }))
     .sort((a, b) => String(a.entregadoEl ?? '').localeCompare(String(b.entregadoEl ?? '')));
 }
@@ -288,7 +288,7 @@ export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor',
 export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
 export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
-export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
+export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'observacionId', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'detalle', 'estado', 'atendidaEn', 'atendidaPor']);
 export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
 export const CAMPOS_CAMPO_EQUIPO = Object.freeze(['meta', 'unidad', 'inicio', 'fin']);

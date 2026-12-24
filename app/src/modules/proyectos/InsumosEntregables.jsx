@@ -1,3 +1,5 @@
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { aplicar } from '../../lib/operaciones/index.js';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { senalar } from '../../app/llegada.js';
@@ -9,9 +11,9 @@ import {
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../../lib/antes-de-enviar.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
-import { anticipacionDe, claseDe, lecturaPlazo, MAX_TEXTO_CAMBIOS, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
+import { lecturaPlazo, MAX_TEXTO_CAMBIOS, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
+import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
@@ -75,34 +77,22 @@ function razonEntregableIncompleto(entregable) {
 
 function borradorTieneCambios(kind, item, borrador) {
   if (!borrador) return false;
-  const cambioNombre = borrador.nombre !== item.nombre
-    && borrador.nombre.trim() !== item.nombre;
-  if (kind === 'insumo') return cambioNombre;
-  return cambioNombre || borrador.fecha !== (fechaDeEntrega(item) ?? '')
-    || (borrador.macroId ?? null) !== (item.macroId ?? null)
-    || (borrador.microId ?? null) !== (item.microId ?? null)
-    || (borrador.clase ?? 'interno') !== claseDe(item)
-    || (borrador.anticipacionDias ?? anticipacionDe(item)) !== anticipacionDe(item)
-    || (borrador.encargadoEntregaId ?? null) !== (item.encargadoEntregaId ?? null)
-    || (borrador.avanceDe ?? null) !== (item.avanceDe ?? null)
-    || (borrador.carpeta ?? null) !== (item.carpeta ?? null);
+  return borrador.nombre !== item.nombre && borrador.nombre.trim() !== item.nombre;
 }
 
 function razonEdicionNoGuardable(kind, item, borrador) {
-  if (kind === 'insumo' && !borrador.nombre.trim()) return 'Escribe el nombre del insumo para guardar.';
-  if (kind === 'entregable') {
-    // Con la fecha por definir se puede cambiar lo demás sin elegirla.
-    const razonIncompleta = razonEntregableIncompleto(entregablePorDefinir(item) ? { ...borrador, fecha: borrador.fecha || item.fecha } : borrador);
-    if (razonIncompleta) return razonIncompleta;
-  }
+  if (!borrador.nombre.trim()) return 'Escribe el nombre del insumo para guardar.';
   return borradorTieneCambios(kind, item, borrador) ? undefined : 'No hay cambios por guardar.';
 }
+
+// `tipo` sin definir: vale el que propone el nombre.
+const ENTREGABLE_NUEVO = { nombre: '', fecha: '', macroId: null, microId: null };
 
 export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null, editarAlLlegar = false }) {
   const vistaDelEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
   const toast = useToast();
   const [nuevoInsumo, setNuevoInsumo] = useState('');
-  const [nuevoEntregable, setNuevoEntregable] = useState({ nombre: '', fecha: '', macroId: null, microId: null });
+  const [nuevoEntregable, setNuevoEntregable] = useState(ENTREGABLE_NUEVO);
   const [modoCreacion, setModoCreacion] = useState(null);
   const [edicionActiva, setEdicionActiva] = useState(null);
   const [borradoresEdicion, setBorradoresEdicion] = useState({});
@@ -122,9 +112,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const nuevoInsumoRef = useRef(null);
   const nuevoEntregableRef = useRef(null);
   const primerInsumoRef = useRef(null);
-  const primerEntregableRef = useRef(null);
   const origenCreacionInsumoRef = useRef('header');
-  const origenCreacionEntregableRef = useRef('header');
   const nombresInsumoRef = useRef(new Map());
   const nombresEntregableRef = useRef(new Map());
   const macros = macrosDe(data, proyecto.id);
@@ -133,17 +121,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const setAnuncio = useCallback((texto) => {
     setAnuncioState((actual) => ({ id: actual.id + 1, texto }));
   }, []);
-  // Mover la fecha de algo oficial pide su motivo (U5). Cambiar de actividad
-  // no es mover la fecha: el entregable toma la del nuevo padre.
-  const pideMotivoFecha = (entregable, borrador) => {
-    if (!entregable || !borrador?.fecha || borrador.fecha === entregable.fecha) return false;
-    const conPadreNuevo = Boolean(borrador.macroId || borrador.microId)
-      && ((borrador.macroId ?? null) !== (entregable.macroId ?? null) || (borrador.microId ?? null) !== (entregable.microId ?? null));
-    return !conPadreNuevo && pideMotivoFechaEntregable(data, proyecto, entregable);
-  };
-  const razonEdicionEntregable = (kind, item, borrador) => razonEdicionNoGuardable(kind, item, borrador)
-    ?? (kind === 'entregable' && pideMotivoFecha(item, borrador) && !motivoValido(borrador.motivo)
-      ? 'Elige el motivo del cambio de fecha.' : undefined);
+  // Mover la fecha de algo oficial pide su motivo (U5).
+  const pideMotivoFecha = (entregable, cambios) => Boolean(cambios?.fecha) && cambios.fecha !== entregable.fecha
+    && !Object.hasOwn(cambios, 'macroId') && pideMotivoFechaEntregable(data, proyecto, entregable);
 
   useLayoutEffect(() => {
     workbenchRef.current?.closest('.proy-contenido')?.scrollTo({
@@ -162,8 +142,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       senalar(fila, { nombre: proyecto.entregables.find((item) => item.id === entregableId)?.nombre });
       objetivo.focus({ preventScroll: true });
       setAnuncio(`Entregable enfocado: ${proyecto.entregables.find((item) => item.id === entregableId)?.nombre}.`);
-      // Desde «Editar entregable» del cronograma llega con su editor abierto.
-      if (editarAlLlegar) abrirEdicionEntregable(proyecto.entregables.find((item) => item.id === entregableId));
     });
     return () => cancelAnimationFrame(frame);
   }, [entregableId, proyecto.id, setAnuncio]);
@@ -192,7 +170,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const claveEdicionActiva = edicionActiva ? `${edicionActiva.kind}:${edicionActiva.id}` : null;
   const borradorEdicionActiva = claveEdicionActiva ? borradoresEdicion[claveEdicionActiva] ?? null : null;
   const edicionInsumo = edicionActiva?.kind === 'insumo' ? borradorEdicionActiva : null;
-  const edicionEntregable = edicionActiva?.kind === 'entregable' ? borradorEdicionActiva : null;
   const modoTrabajoActivo = Boolean(modoCreacion || edicionActiva);
   const razonNuevoEntregable = razonEntregableIncompleto(nuevoEntregable);
   const elementoEliminarBorrador = elementoEliminar
@@ -202,7 +179,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     && borradorTieneCambios(elementoEliminar.kind, elementoEliminar.item, elementoEliminarBorrador));
   const fallbackEliminacionRef = elementoEliminar?.kind === 'insumo'
     ? (proyecto.insumos.length === 1 ? primerInsumoRef : nuevoInsumoRef)
-    : (proyecto.entregables.length === 1 ? primerEntregableRef : nuevoEntregableRef);
+    : nuevoEntregableRef;
   // El cambio de estado se resuelve siempre contra el dato vivo del proyecto:
   // si el entregable desapareció o ya está en el destino, no hay nada que
   // confirmar y el diálogo no se presenta.
@@ -271,8 +248,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     pausarEdicion();
     setModoCreacion('insumo');
   };
-  const abrirCreacionEntregable = (origen) => {
-    origenCreacionEntregableRef.current = origen;
+  const abrirCreacionEntregable = () => {
     pausarEdicion();
     setModoCreacion('entregable');
   };
@@ -280,21 +256,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     setModoCreacion(null);
     activarBorradorEdicion('insumo', insumo, { nombre: insumo.nombre });
   };
-  const abrirEdicionEntregable = (entregable) => {
-    setModoCreacion(null);
-    activarBorradorEdicion('entregable', entregable, {
-      nombre: entregable.nombre,
-      fecha: fechaDeEntrega(entregable) ?? '',
-      macroId: entregable.macroId ?? null,
-      microId: entregable.microId ?? null,
-      clase: claseDe(entregable),
-      anticipacionDias: anticipacionDe(entregable),
-      encargadoEntregaId: entregable.encargadoEntregaId ?? null,
-      avanceDe: entregable.avanceDe ?? null,
-      carpeta: entregable.carpeta ?? null,
-    });
-  };
-
   const cerrarCreacionInsumo = () => {
     setModoCreacion(null);
     setNuevoInsumo('');
@@ -305,19 +266,12 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   };
   const cerrarCreacionEntregable = () => {
     setModoCreacion(null);
-    setNuevoEntregable({ nombre: '', fecha: '', macroId: null, microId: null });
-    requestAnimationFrame(() => resolveConnectedFocusTarget(
-      origenCreacionEntregableRef.current === 'empty' ? primerEntregableRef.current : nuevoEntregableRef.current,
-      nuevoEntregableRef.current,
-    )?.focus());
+    setNuevoEntregable(ENTREGABLE_NUEVO);
+    requestAnimationFrame(() => nuevoEntregableRef.current?.focus());
   };
   const cerrarEdicionInsumo = (id) => {
     retirarBorradorEdicion('insumo', id);
     requestAnimationFrame(() => nombresInsumoRef.current.get(id)?.focus());
-  };
-  const cerrarEdicionEntregable = (id) => {
-    retirarBorradorEdicion('entregable', id);
-    requestAnimationFrame(() => nombresEntregableRef.current.get(id)?.focus());
   };
   const enfocarSiguienteEntregable = (event) => {
     const objetivo = siguienteEntregable
@@ -355,55 +309,45 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     setAnuncio(`Insumo actualizado: ${nombre}.`);
     cerrarEdicionInsumo(id);
   };
-  const guardarEdicionEntregable = (event, id) => {
-    event.preventDefault();
+  // Los datos se cambian de a uno en el detalle y quedan guardados con Deshacer.
+  const COLECCIONES = ['proyectos', 'macros', 'micros'];
+  const conAviso = (cambio, mensaje) => {
+    aplicarConDeshacer({ toast, mutate, cambio, colecciones: COLECCIONES, mensaje, uniqueID: 'entregable-datos' });
+    setAnuncio(mensaje);
+  };
+  const guardarDatos = (id, { motivo = '', carpeta, ...cambios }) => {
     const entregable = proyecto.entregables.find((item) => item.id === id);
-    const razon = entregable && edicionEntregable
-      ? razonEdicionEntregable('entregable', entregable, edicionEntregable)
-      : 'El entregable ya no está disponible.';
-    if (razon) {
-      setAnuncio(razon);
-      return;
-    }
-    const nombre = edicionEntregable.nombre.trim();
-    const fecha = edicionEntregable.fecha || entregable.fecha;
-    // Elegir una fecha la define, aunque sea la provisional que ya tenía.
-    const eligioFecha = entregablePorDefinir(entregable) && Boolean(edicionEntregable.fecha);
-    const macroId = edicionEntregable.macroId ?? null;
-    const microId = edicionEntregable.microId ?? null;
+    if (!entregable) { setAnuncio('El entregable ya no está disponible.'); return false; }
+    const { fecha } = cambios;
     // La fecha de un entregable vinculado es el fin de su actividad (dueño,
     // 29 sep: «no me deja cambiar la fecha»): cambiarla mueve ese fin, y el
-    // entregable la sigue. Si el plan no lo permite, se avisa y no se cambia.
-    const vinculada = (microId && data.micros.find((item) => item.id === microId)) || (macroId && data.macros.find((item) => item.id === macroId)) || null;
-    // Solo se mueve si el vínculo no cambió en esta edición (si cambió, manda el nuevo padre).
-    const mismoVinculo = (entregable.macroId ?? null) === macroId && (entregable.microId ?? null) === microId;
-    const motivo = pideMotivoFecha(entregable, edicionEntregable) ? edicionEntregable.motivo : '';
-    const moverPadre = vinculada && mismoVinculo && fecha && fecha !== entregable.fecha
-      ? mut.moverFinDeActividadDeEntregable(proyecto.id, id, fecha, motivo) : null;
-    // Si el plan no deja mover la actividad (fase, reglas), se dice antes de
-    // guardar y no se cambia nada.
+    // entregable la sigue. Al cambiar de actividad manda la nueva.
+    const actividad = Object.hasOwn(cambios, 'macroId') ? null
+      : data.micros.find((item) => item.id === entregable.microId) ?? data.macros.find((item) => item.id === entregable.macroId) ?? null;
+    const moverPadre = actividad && fecha && fecha !== entregable.fecha ? mut.moverFinDeActividadDeEntregable(proyecto.id, id, fecha, motivo) : null;
+    // Si el plan no deja mover la actividad (fase, reglas), se dice y no se cambia nada.
     if (moverPadre && moverPadre(data) === data) {
-      const razonVisible = `No se puede mover "${vinculada.nombre}" a esa fecha. Revísala en el Cronograma.`;
-      setAnuncio(razonVisible);
-      toast({ body: razonVisible, uniqueID: 'entregable-fecha' });
-      return;
+      const razon = `No se puede mover "${actividad.nombre}" a esa fecha. Revísala en el Cronograma.`;
+      setAnuncio(razon);
+      toast({ body: razon, uniqueID: 'entregable-datos' });
+      return false;
     }
-    // Revisión: clase, anticipación y quién lo envía (lib/revision.js).
-    const revision = {
-      clase: edicionEntregable.clase ?? 'interno',
-      anticipacionDias: edicionEntregable.anticipacionDias ?? anticipacionDe(entregable),
-      encargadoEntregaId: edicionEntregable.encargadoEntregaId ?? null,
-      avanceDe: edicionEntregable.avanceDe ?? null,
-    };
-    // La carpeta de Drive (tanda 6): null la quita y vuelve a la de su actividad.
-    const carpeta = edicionEntregable.carpeta ?? null;
-    mutate((d) => mut.fijarCarpetaEntregable({ proyectoId: proyecto.id, entregableId: id, carpeta })(
-      mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision, ...(eligioFecha ? { porDefinir: false } : {}) }, { motivo })(moverPadre ? moverPadre(d) : d),
-    ));
-    setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió "${vinculada.nombre}".` : ''}`);
-    if (moverPadre) toast({ body: `Se movió "${vinculada.nombre}" al ${fmtLargo(fecha)} y el entregable también cambió de fecha.`, uniqueID: 'entregable-fecha' });
-    cerrarEdicionEntregable(id);
+    // Elegir una fecha la define, aunque sea la provisional que ya tenía.
+    const definida = fecha && entregablePorDefinir(entregable) ? { porDefinir: false } : {};
+    conAviso((d) => {
+      let siguiente = moverPadre ? moverPadre(d) : d;
+      if (Object.keys(cambios).length) siguiente = mut.updSub(proyecto.id, 'entregables', id, { ...cambios, ...definida }, { motivo })(siguiente);
+      return carpeta === undefined ? siguiente : mut.fijarCarpetaEntregable({ proyectoId: proyecto.id, entregableId: id, carpeta })(siguiente);
+    }, moverPadre ? `"${actividad.nombre}" y su entregable pasan al ${fmtLargo(fecha)}` : `Cambio guardado en "${cambios.nombre ?? entregable.nombre}"`);
+    return true;
   };
+  const operar = (d, op, args) => { const r = aplicar(d, { op, args }, { canal: 'interfaz' }); return r.ok ? r.datos : d; };
+  const asignarTipo = (ids, tipo) => conAviso((d) => operar(d, 'entregable.fijar_tipo', { proyectoId: proyecto.id, entregableIds: ids, tipo: tipo ?? '' }),
+    ids.length > 1 ? `Tipo asignado a ${ids.length} entregables` : tipo ? 'Tipo asignado' : 'Tipo quitado');
+  const agregarDelPlan = (propuestas) => conAviso((d) => propuestas.reduce((datos, p) => operar(datos, 'entregable.crear', {
+    proyectoId: proyecto.id, nombre: p.nombre, clase: 'cliente',
+    ...(p.microId ? { microId: p.microId } : { macroId: p.macroId }), ...(p.tipo ? { tipo: p.tipo } : {}),
+  }), d), propuestas.length > 1 ? `${propuestas.length} entregables agregados` : `"${propuestas[0].nombre}" agregado`);
   // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
   // confirmación; nada se persiste hasta confirmar y cancelar no muta.
   // Revisión (dueño, 2 oct 2026): volver a «En curso» un producto que está en
@@ -531,7 +475,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             hayBorrador: hayBorradorNuevoEntregable,
             nuevo: nuevoEntregable,
             nuevoRef: nuevoEntregableRef,
-            primerRef: primerEntregableRef,
             razonNuevo: razonNuevoEntregable,
             setNuevo: setNuevoEntregable,
           }}
@@ -548,16 +491,12 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             ultimoEntregable,
           }}
           edicion={{
-            abrir: abrirEdicionEntregable,
-            activa: edicionEntregable,
-            actualizar: actualizarEdicionActiva,
-            borradores: borradoresEdicion,
-            cerrar: cerrarEdicionEntregable,
-            guardar: guardarEdicionEntregable,
+            agregarDelPlan,
+            asignarTipo,
+            editarAlLlegar,
+            guardar: guardarDatos,
             nombresRef: nombresEntregableRef,
             pideMotivo: pideMotivoFecha,
-            razonNoGuardable: razonEdicionEntregable,
-            tieneCambios: borradorTieneCambios,
           }}
           estadoCiclo={{ solicitar: solicitarCambioEstado }}
           revision={{ data, hoy: hoyISO(), devolviendoId, setDevolviendoId }}

@@ -1,0 +1,16 @@
+/* Pregunta y respuesta debajo de una observación (PreguntasDeObservacion.jsx). */
+.preguntas-observacion { grid-column: 2 / -1; display: grid; justify-items: start; gap: var(--space-2); min-width: 0; font-size: var(--text-note); line-height: 1.45; }
+.preguntas-observacion ol { display: grid; gap: var(--space-3); width: 100%; margin: 0; padding: var(--space-3); border-radius: var(--radius-small); background: var(--surface-2); list-style: none; }
+.preguntas-observacion ol > li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 var(--space-2); padding: 0; border: 0; }
+.preguntas-observacion .avatar { grid-row: 1 / 3; width: 24px; height: 24px; font-size: 11px; }
+.preguntas-observacion ol p { grid-column: 2; color: var(--text); font-size: inherit; line-height: inherit; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.preguntas-observacion time { color: var(--text-soft); font-size: var(--text-caption); }
+.preguntas-observacion .btn-quiet { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: calc(-1 * var(--space-2)); }
+.preguntas-observacion .btn-quiet svg { width: var(--icon-micro); height: var(--icon-micro); }
+.preguntas-observacion-escribir { display: grid; gap: var(--space-2); width: 100%; }
+.preguntas-observacion-escribir > textarea { box-sizing: border-box; width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-paper); color: var(--text); font: inherit; resize: vertical; }
+.preguntas-observacion-escribir > span { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.preguntas-observacion-escribir > p { margin: 0; color: var(--danger-fg); }
+@media (max-width: 767px) { .preguntas-observacion-escribir > textarea { font-size: 16px; } }
+/* En la lista del equipo empieza donde el texto, después de la casilla. */
+.acciones-equipo-observaciones .preguntas-observacion { margin: 0 0 var(--space-2); padding-left: calc(var(--icon-standard) + var(--space-2)); }

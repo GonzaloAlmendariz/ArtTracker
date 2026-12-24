@@ -10,14 +10,17 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import { MAX_ADJUNTOS, MAX_BYTES_ADJUNTO, extensionDe, tamanoLegible, urlDeAdjunto, urlDeZip } from '../lib/adjuntos.js';
 import { descargarZipDemo, urlDemo } from '../lib/adjuntos-demo.js';
 import { nombreDeZip } from '../lib/zip.js';
-import { IconArchivo, IconDescargar, IconQuitarArchivo, IconSubirArchivo } from '../lib/icons.js';
+import { IconArchivo, IconDescargar, IconEstadoVencido, IconQuitarArchivo, IconSubirArchivo } from '../lib/icons.js';
+import PiezasDeEntrega, { PreguntaPorPiezas } from './PiezasDeEntrega.jsx';
+import { enFrase } from '../lib/piezas-de-entrega.js';
 import './subir-archivos.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
 // `envio` y `cambiar`: lo que se prepara de este producto (lib/envios-en-curso.js).
 // Si se cierra el formulario o se mira otro producto, la subida termina igual.
-export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) {
+// `reparto` (lib/piezas-de-entrega.js): con partes esperadas, cada archivo va en la suya.
+export default function SubirArchivos({ proyecto, entregable, envio, cambiar, reparto = null, preguntar = [] }) {
   const store = useStoreOpcional();
   const subir = store?.subirArchivo ?? null;
   const entrada = useRef(null);
@@ -27,7 +30,7 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
 
   if (!subir) return null;
 
-  const recibir = async (archivos) => {
+  const recibir = async (archivos, pieza = null) => {
     // El mismo archivo (nombre y peso) entra una vez.
     const vistos = new Set([...listos, ...enCurso].map((a) => `${a.nombre}|${a.bytes}`));
     const nuevos = [...archivos].filter((f) => {
@@ -46,13 +49,14 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
     cambiar((e) => ({ errores: avisos, subiendo: [...e.subiendo, ...marcas] }));
     const resultados = await Promise.all(aSubir.map((f) => subir(f, { proyectoId: proyecto.id, entregableId: entregable.id })));
     const claves = new Set(marcas.map((m) => m.clave));
-    const subidos = resultados.filter((r) => r?.ok).map((r) => r.archivo);
+    const subidos = resultados.filter((r) => r?.ok).map((r) => (pieza ? { ...r.archivo, pieza } : r.archivo));
     const fallidos = resultados.filter((r) => !r?.ok).map((r) => r?.error || 'No se pudo subir un archivo.');
     cambiar((e) => ({
       subiendo: e.subiendo.filter((m) => !claves.has(m.clave)), adjuntos: [...e.adjuntos, ...subidos], errores: [...e.errores, ...fallidos],
     }));
   };
 
+  const ubicar = (id, pieza) => cambiar((e) => ({ adjuntos: e.adjuntos.map((a) => (a.id === id ? { ...a, pieza } : a)) }));
   const quitar = (id) => cambiar((e) => ({ adjuntos: e.adjuntos.filter((a) => a.id !== id) }));
 
   return (
@@ -77,11 +81,14 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
         <span className="subir-archivos-accion">Elegir archivos</span>
         <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí, </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
       </label>
-      {(listos.length > 0 || enCurso.length > 0) && (
+      {reparto && (
+        <PiezasDeEntrega reparto={reparto} noVa={envio.noVa} onElegir={(archivos, pieza) => { void recibir(archivos, pieza); }} onUbicar={ubicar} onQuitar={quitar} />
+      )}
+      {((!reparto && listos.length > 0) || enCurso.length > 0) && (
         <ul className="subir-archivos-lista" aria-label="Archivos de esta versión">
-          {listos.map((a) => (
+          {!reparto && listos.map((a) => (
             <li key={a.id} className="subir-archivos-fila">
-              <Etiqueta nombre={a.nombre} />
+              <EtiquetaArchivo nombre={a.nombre} />
               <span className="subir-archivos-nombre">{a.nombre}</span>
               <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span>
               <button type="button" className="subir-archivos-quitar" onClick={() => quitar(a.id)} aria-label={`Quitar ${a.nombre}`}>
@@ -91,7 +98,7 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
           ))}
           {enCurso.map((m) => (
             <li key={m.clave} className="subir-archivos-fila" aria-busy="true">
-              <Etiqueta nombre={m.nombre} />
+              <EtiquetaArchivo nombre={m.nombre} />
               <span className="subir-archivos-nombre">{m.nombre}</span>
               <span className="subir-archivos-peso">Subiendo…</span>
               <span aria-hidden="true" />
@@ -99,16 +106,26 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
           ))}
         </ul>
       )}
+      {preguntar.length > 0 && (
+        <PreguntaPorPiezas faltan={preguntar} onElegir={(archivos, pieza) => { void recibir(archivos, pieza); }}
+          onNoVa={(pieza) => cambiar((e) => ({ noVa: [...e.noVa, pieza] }))} />
+      )}
       {errores.map((e) => <p key={e} className="acciones-equipo-aviso" role="alert">{e}</p>)}
     </div>
   );
 }
 
-function Etiqueta({ nombre }) {
+export function EtiquetaArchivo({ nombre }) {
   const ext = extensionDe(nombre);
   return ext
     ? <span className="subir-archivos-ext" aria-hidden="true">{ext}</span>
     : <IconArchivo className="subir-archivos-icono" aria-hidden="true" />;
+}
+
+// Lo que el entregable incluye y no vino en la versión.
+export function FaltaEnVersion({ noVa }) {
+  if (!noVa?.length) return null;
+  return <p className="entrega-recibida-falta"><IconEstadoVencido aria-hidden="true" />Sin {enFrase(noVa)}</p>;
 }
 
 // Lo que llegó con una versión: la nota de quien la envió y sus archivos, en
@@ -117,12 +134,14 @@ function Etiqueta({ nombre }) {
 export function EntregaRecibida({ ronda, producto = '', quien = null, plana = false }) {
   const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
   const archivos = lista(ronda?.adjuntos);
-  if (!nota && !archivos.length) return null;
+  const noVa = lista(ronda?.noVa);
+  if (!nota && !archivos.length && !noVa.length) return null;
   return (
     <section className="entrega-recibida" data-plana={plana || undefined} aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
       {!plana && <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>}
       {nota && <p className="entrega-recibida-nota">{nota}</p>}
       <AdjuntosVersion adjuntos={archivos} zip={nombreDeEntrega(producto, ronda?.n)} compacta />
+      <FaltaEnVersion noVa={noVa} />
     </section>
   );
 }
@@ -152,7 +171,7 @@ export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, comp
       <ul className="subir-archivos-lista" aria-label="Archivos entregados">
         {items.map((a) => (
           <li key={a.id} className="subir-archivos-fila">
-            <Etiqueta nombre={a.nombre} />
+            <EtiquetaArchivo nombre={a.nombre} />
             <NombreDeArchivo nombre={a.nombre} />
             {a.bytes ? <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span> : <span />}
             {escritorio ? (

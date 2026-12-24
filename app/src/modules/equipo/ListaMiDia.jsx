@@ -1,10 +1,12 @@
 // Lo que le toca a una persona, en una sola lista: la ve ella en Mi día y
 // coordinación en su ficha (Equipo › Personas).
 import { useMemo, useRef, useState } from 'react';
+import FilaDeSerie from '../../components/FilaDeSerie.jsx';
 import FilaMiDia, { useAccionesDeFila } from '../../components/FilaMiDia.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { nombresDeFeriados } from '../../lib/domain.js';
+import { juntarSeries } from '../../lib/filas-entregables.js';
 import { GRUPOS_MI_DIA, loSiguiente } from '../../lib/que-te-toca.js';
 import { useRecorridoTeclado } from '../../lib/use-recorrido-teclado.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
@@ -64,14 +66,16 @@ export default function ListaMiDia({ data, dia, hoy, personaId = null, navegar, 
       {GRUPOS.map((g) => {
         const items = grupos[g.id];
         if (!items?.length) return null;
-        const visibles = abiertos[g.id] ? items : items.slice(0, TOPE);
+        // Lo de más adelante que se repite cada semana va en una fila.
+        const filas = g.id === 'despues' ? juntarSeries(items) : items;
+        const visibles = abiertos[g.id] ? filas : filas.slice(0, TOPE);
         return (
           <section key={g.id} className="hoy-grupo" data-grupo={`mi-dia-${g.id}`} aria-label={g.titulo}>
             <div className="hoy-grupo-cabeza">
               <h2 className="hoy-grupo-titulo">{g.id === 'semana' && celda ? celda.titulo : g.titulo}</h2>
             </div>
-            <ul className="filas-mi-dia">{visibles.map(fila)}</ul>
-            {items.length > visibles.length && (
+            <ul className="filas-mi-dia">{visibles.map((x) => (x.items ? <FilaDeSerie key={x.clave} serie={x} proyecto={proyectoDe(x.items[0].proyectoId)} navegar={navegar} /> : fila(x)))}</ul>
+            {filas.length > visibles.length && (
               <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setAbiertos((a) => ({ ...a, [g.id]: true }))}>
                 Ver los {items.length}
               </button>

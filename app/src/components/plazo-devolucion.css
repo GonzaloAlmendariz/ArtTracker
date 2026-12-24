@@ -29,7 +29,7 @@
 .plazo-devolucion-atajo[aria-checked="true"] strong,
 .plazo-devolucion-atajo[aria-checked="true"] small { color: var(--primary); }
 .plazo-devolucion-otra { min-width: 0; }
-.plazo-devolucion-alargue {
+:is(.plazo-devolucion-alargue, .plazo-devolucion-correo) {
   display: grid;
   grid-template-columns: var(--icon-micro) minmax(0, 1fr);
   gap: var(--space-2);
@@ -42,4 +42,5 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.plazo-devolucion-alargue svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }
+:is(.plazo-devolucion-alargue, .plazo-devolucion-correo) svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }
+.plazo-devolucion-correo { background: var(--surface-subtle); color: var(--text); }

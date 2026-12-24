@@ -1,0 +1,15 @@
+/* Seguimiento con el cliente, dentro del bloque de lo que toca (SeguimientoCliente.jsx). */
+.seguimiento-formulario { display: grid; gap: var(--space-3); min-width: 0; }
+.seguimiento-formulario > p { margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.seguimiento-formulario > p[role='alert'] { color: var(--warn-fg); font-weight: 600; }
+.seguimiento-paso {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: var(--space-2);
+  min-width: 0; padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.seguimiento-paso > strong { grid-column: 1 / -1; color: var(--text); font-size: var(--text-note); font-weight: 600; }
+.cambios-cliente { list-style: decimal; display: grid; gap: var(--space-1); margin: 0; padding-inline-start: var(--space-5); color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
+.cambios-cliente-pasos { display: grid; gap: var(--space-1); margin: 0; padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--text-note); }
+.cambios-cliente-pasos > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-2); }
+.cambios-cliente-pasos dt { color: var(--text-soft); }
+.cambios-cliente-pasos dd { margin: 0; color: var(--text); font-weight: 600; }

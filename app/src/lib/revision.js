@@ -18,6 +18,7 @@ import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { esOficial } from './cronograma-oficial.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { normalizarArchivo } from './drive-versiones.js';
+import { normalizarPiezas } from './piezas-de-entrega.js';
 import { normalizarAdjuntos } from './adjuntos.js';
 import { MAX_DETALLE, MAX_MENSAJE } from './devolucion.js';
 import { normalizarPautaMarcada } from './pautas-revision.js';
@@ -114,7 +115,7 @@ export function plazoCorreccionPorDefecto(fecha, feriados = null) {
 
 const CAMPOS_RONDA = Object.freeze([
   'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',
-  'llegoSinHora', 'observaciones', 'mensaje', 'archivo', 'pauta', 'cambios', 'adjuntos',
+  'llegoSinHora', 'observaciones', 'mensaje', 'archivo', 'pauta', 'cambios', 'adjuntos', 'noVa',
 ]);
 // Lo que trae una versión, en palabras de quien la envía (tanda 11).
 export const MAX_TEXTO_CAMBIOS = 1000;
@@ -146,6 +147,8 @@ export function normalizarRondas(valor) {
       ...(normalizarArchivo(r.archivo) ? { archivo: normalizarArchivo(r.archivo) } : {}),
       // Archivos subidos por la app con esta versión (lib/adjuntos.js).
       ...(normalizarAdjuntos(r.adjuntos).length ? { adjuntos: normalizarAdjuntos(r.adjuntos) } : {}),
+      // Lo que el entregable incluye y no vino en esta versión (lib/piezas-de-entrega.js).
+      ...(normalizarPiezas(r.noVa).length ? { noVa: normalizarPiezas(r.noVa) } : {}),
       // La pauta de revisión que se repasó al enviarla (lib/pautas-revision.js).
       ...(normalizarPautaMarcada(r.pauta).length ? { pauta: normalizarPautaMarcada(r.pauta) } : {}),
       // Qué cambió en esta versión (lib/historial-versiones.js).

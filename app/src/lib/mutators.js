@@ -50,6 +50,8 @@ import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos
 import { partirMotivo } from './motivo-cambio.js';
 import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
 import { normalizarArchivo, normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
+import { normalizarConCliente } from './con-el-cliente.js';
+import { normalizarPiezas } from './piezas-de-entrega.js';
 import { normalizarAdjuntos } from './adjuntos.js';
 import { camposDeFrente, NATURALEZA_FRENTE } from './frentes.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
@@ -905,7 +907,7 @@ const CAMPOS_SUBLISTA = Object.freeze({
     'importSource', 'transiciones', 'clase', 'anticipacionDias', 'rondas', 'cambiosFecha', 'avanceDe', 'conformidad',
     // `noAplica` es conocido: si no trae fecha válida (o un patch lo quita al
     // reabrir) se descarta a propósito, aunque el original lo tuviera.
-    'noAplica', 'aprobacionFinal', 'carpeta',
+    'noAplica', 'aprobacionFinal', 'carpeta', 'incluye', 'conCliente',
   ]),
 });
 // `desconocidosDe`: de dónde salen los campos desconocidos. Al editar es el
@@ -1003,6 +1005,11 @@ const normalizarSubConocidos = (key, item) => {
     ...(normalizarAprobacionEntregable(item.aprobacionFinal) ? { aprobacionFinal: normalizarAprobacionEntregable(item.aprobacionFinal) } : {}),
     // Carpeta del mapa de Drive donde va (tanda 5, lib/drive-versiones.js).
     ...(normalizarCarpeta(item.carpeta) != null ? { carpeta: normalizarCarpeta(item.carpeta) } : {}),
+    // Lo que pasa después de enviarlo al cliente (lib/con-el-cliente.js).
+    ...(normalizarConCliente(item.conCliente) ? { conCliente: normalizarConCliente(item.conCliente) } : {}),
+    // Lo que incluye la entrega (lib/piezas-de-entrega.js). Vacía también dice algo:
+    // nada en particular. Sin el campo, sale de su nombre.
+    ...(Array.isArray(item.incluye) ? { incluye: normalizarPiezas(item.incluye) } : {}),
     // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
     // Conserva su estado; no cuenta como pendiente ni como entregado.
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
@@ -1063,7 +1070,7 @@ export const abrirRonda = ({ proyectoId, macroBaseId, nombre, llegada, insumoId 
   }
   return siguiente;
 };
-export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null, clase = null }) => (d) => {
+export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null, clase = null, tipo = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
   // del padre (fin de la macro o último día laborable de la micro).
@@ -1083,6 +1090,8 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
     ...(avanceValido(proyecto, avanceDe) ? { avanceDe } : {}),
+    ...(clase ? { clase } : {}),
+    ...(typeof tipo === 'string' && tipo ? { tipo } : {}),
   });
   if (!limpio) return d;
   return {
@@ -1214,6 +1223,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       // Igual con «ya no aplica»: al reabrir, la marca se quita de verdad.
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
+      ...(Object.hasOwn(patch, 'conCliente') ? { conCliente: limpio.conCliente ?? null } : {}),
       ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
       // «Por definir» (Lo que entregamos) termina al darle fecha o actividad.
       ...(actual.porDefinir && (limpio.macroId || limpio.microId || limpio.fecha !== actual.fecha || patch.porDefinir === false) ? { porDefinir: undefined } : {}),

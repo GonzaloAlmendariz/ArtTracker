@@ -1,0 +1,37 @@
+/* Lo que toca con un entregable (LoQueToca.jsx): la única superficie llena del
+   detalle, con su acción principal dentro. */
+.lo-que-toca {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
+}
+.lo-que-toca[data-clave='esperar'], .lo-que-toca[data-clave='corregir'] { background: var(--surface-subtle); }
+.lo-que-toca[data-tarde] { background: var(--warn-bg); }
+.lo-que-toca-texto {
+  display: grid;
+  grid-template-columns: var(--icon-standard) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px var(--space-2);
+  animation: lo-que-toca-entra var(--dur-base) var(--ease-out);
+}
+.lo-que-toca-texto > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); }
+.lo-que-toca[data-tarde] .lo-que-toca-texto > svg { color: var(--warn); }
+.lo-que-toca h4 { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 600; line-height: 1.3; }
+.lo-que-toca-texto > p { grid-column: 2; margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.lo-que-toca-acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lo-que-toca-acciones > * { flex: 1 1 auto; justify-content: center; }
+.lo-que-toca-acciones .hoy-rapido { display: flex; gap: var(--space-2); padding: 0; }
+.lo-que-toca-acciones .hoy-rapido-boton { flex: 1 1 auto; justify-content: center; }
+.lo-que-toca-acciones[data-principal] .hoy-rapido-boton { background: var(--primary); color: var(--on-primary); }
+.lo-que-toca-corregir { justify-self: start; }
+@keyframes lo-que-toca-entra {
+  from { opacity: 0; transform: translateX(var(--space-2)); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lo-que-toca-texto { animation: none; } }
+
+/* El bloque abre el panel: sin filete encima. */
+.entregables-inspector .revision-panel:has(> .lo-que-toca) { padding-top: 0; border-top: 0; }

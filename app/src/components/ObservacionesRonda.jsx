@@ -1,10 +1,11 @@
 // Las observaciones de una ronda como se leen: el mensaje que abre, los puntos
 // numerados con su detalle y lo que cierra. Con `onMarcar`, cada punto lleva su
-// casilla para comprobarlo en la versión subsanada.
+// casilla para comprobarlo en la versión subsanada. `preguntas(punto, numero)`:
+// lo que se preguntó sobre cada uno.
 import TextoObservacion, { Parrafos } from './TextoObservacion.jsx';
 import './observaciones-ronda.css';
 
-export default function ObservacionesRonda({ observaciones, nombreDe = () => null, onMarcar = null }) {
+export default function ObservacionesRonda({ observaciones, nombreDe = () => null, onMarcar = null, preguntas = null }) {
   const { apertura, puntos, cierre } = observaciones;
   return (
     <div className="observaciones-ronda">
@@ -31,6 +32,7 @@ export default function ObservacionesRonda({ observaciones, nombreDe = () => nul
                   {cuerpo}
                 </>
               )}
+              {preguntas?.(p, i + 1)}
             </li>
           );
         })}

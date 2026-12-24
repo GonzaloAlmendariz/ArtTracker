@@ -2,7 +2,7 @@
 // a cargo el producto los sube desde su computadora al enviar la versión; el
 // servidor los guarda (servicios/web/src/archivos.js) y la ronda lleva la
 // lista en `adjuntos`:
-//   ronda.adjuntos: [{ id, nombre, tipo, bytes, subidoEn, subidoPor? }]
+//   ronda.adjuntos: [{ id, nombre, tipo, bytes, subidoEn, subidoPor?, pieza? }]
 // Distinto de ronda.archivo, que apunta a un archivo que ya está en Drive.
 //
 // Lógica pura, compartida por la app y el Worker.
@@ -42,6 +42,8 @@ export function normalizarAdjunto(a) {
     ...(bytes ? { bytes } : {}),
     ...(instante(a.subidoEn) ? { subidoEn: a.subidoEn } : {}),
     ...(typeof a.subidoPor === 'string' && a.subidoPor ? { subidoPor: a.subidoPor } : {}),
+    // Qué parte de la entrega es, si la persona la eligió (lib/piezas-de-entrega.js).
+    ...(typeof a.pieza === 'string' && a.pieza.length <= 60 ? { pieza: a.pieza } : {}),
   };
 }
 

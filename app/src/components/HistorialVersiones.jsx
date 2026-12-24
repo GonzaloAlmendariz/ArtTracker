@@ -13,7 +13,7 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../lib/momento-dia.js';
 import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
 import VisorVersion from './VisorVersion.jsx';
-import { AdjuntosVersion, nombreDeEntrega } from './SubirArchivos.jsx';
+import { AdjuntosVersion, FaltaEnVersion, nombreDeEntrega } from './SubirArchivos.jsx';
 import './historial-versiones.css';
 
 const VISIBLES = 3;
@@ -89,6 +89,7 @@ export default function HistorialVersiones({
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
                     : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
                   <AdjuntosVersion adjuntos={v.adjuntos} zip={nombreDeEntrega(entregable.nombre, v.n)} compacta />
+                  <FaltaEnVersion noVa={v.noVa} />
                   {(v.puntualidad || fuera || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">
                       {[

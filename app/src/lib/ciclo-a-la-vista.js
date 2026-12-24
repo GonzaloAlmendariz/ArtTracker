@@ -85,3 +85,11 @@ export function observacionesDeRonda(ronda) {
   const lectura = leerDevolucion({ mensaje: ronda.mensaje, observaciones: marcable ? ronda.observaciones : observacionesDeTexto(ronda.comentarios) });
   return { ronda: ronda.n, marcable, devueltaEn: ronda.cerradaEn, ...lectura, resueltas: lectura.puntos.filter((p) => p.resuelta).length };
 }
+
+// El número con que se lee una observación en su ronda; null si ya no está.
+export function observacionDe(entregable, observacionId) {
+  if (!observacionId) return null;
+  const ronda = normalizarRondas(entregable?.rondas).find((r) => r.observaciones?.some((o) => o.id === observacionId));
+  const i = observacionesDeRonda(ronda)?.puntos.findIndex((p) => p.ids.includes(observacionId)) ?? -1;
+  return i < 0 ? null : i + 1;
+}

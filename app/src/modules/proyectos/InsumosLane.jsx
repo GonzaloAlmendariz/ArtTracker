@@ -1,5 +1,5 @@
 import '../../components/estado.css';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -22,6 +22,8 @@ import * as mut from '../../lib/mutators.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import useFormularioVisible from './useFormularioVisible.js';
 import { AbrirRondaDialog, DetallesInsumoDialog, textoDelInsumo } from './RondaInsumo.jsx';
+import InsumoEnFrase from './InsumoEnFrase.jsx';
+import { hoyISO } from '../../lib/domain.js';
 import { rondaBase } from '../../lib/rondas.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 
@@ -60,6 +62,7 @@ export default function InsumosLane({
   const [abriendo, setAbriendo] = useState(null);
   // Hay ronda que copiar si el proyecto ya tiene una macro con micros (C4).
   const hayRonda = Boolean(data && rondaBase(data, proyecto.id));
+  const personas = useMemo(() => (data?.responsables ?? []).map((r) => r.nombre), [data?.responsables]);
   const formularioCreacionRef = useFormularioVisible(creandoInsumo);
   const formularioEdicionRef = useFormularioVisible(Boolean(edicionInsumo));
 
@@ -269,62 +272,11 @@ export default function InsumosLane({
       )}
 
       {creandoInsumo && (
-        <form
-          ref={formularioCreacionRef}
-          id="form-nuevo-insumo"
-          className="insumos-create-form"
-          aria-labelledby="form-nuevo-insumo-title"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            cerrarCreacionInsumo();
-          }}
-          onSubmit={(event) => {
-            event.preventDefault();
-            const nombre = nuevoInsumo.trim();
-            if (!nombre) {
-              setAnuncio('Escribe el nombre del insumo.');
-              return;
-            }
-            mutate(mut.addInsumo(proyecto.id, nombre));
+        <InsumoEnFrase frase={nuevoInsumo} onFrase={setNuevoInsumo} personas={personas} hoy={hoyISO()} formRef={formularioCreacionRef} onCerrar={cerrarCreacionInsumo}
+          onGuardar={({ nombre, ...datos }) => {
+            mutate(mut.addInsumo(proyecto.id, nombre, datos));
             setAnuncio(`Insumo agregado: ${nombre}.`);
-            cerrarCreacionInsumo();
-          }}
-        >
-          <div className="insumos-create-copy">
-            <span className="micro-label">Nuevo</span>
-            <strong id="form-nuevo-insumo-title">Registrar insumo</strong>
-          </div>
-          <TextInput
-            label="Nombre del insumo"
-            placeholder="Padrón actualizado del cliente"
-            value={nuevoInsumo}
-            onChange={setNuevoInsumo}
-            hasAutoFocus
-            size="sm"
-          />
-          <div className="insumos-create-actions">
-            <Button
-              label="Cancelar registro de insumo"
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={cerrarCreacionInsumo}
-            >
-              Cancelar
-            </Button>
-            <Button
-              label="Agregar insumo"
-              type="submit"
-              size="sm"
-              variant="secondary"
-              icon={<IconAgregar />}
-              isDisabled={!nuevoInsumo.trim()}
-              tooltip={!nuevoInsumo.trim() ? 'Escribe el nombre del insumo.' : undefined}
-            />
-          </div>
-        </form>
+          }} />
       )}
     </section>
   );

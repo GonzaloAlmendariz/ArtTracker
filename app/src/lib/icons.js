@@ -78,6 +78,7 @@ export {
   Layers3 as IconCartera,
   Focus as IconEnfocar,
   ListTree as IconJerarquia,
+  IndentIncrease as IconUnirDetalle,
   GitBranch as IconDependencia,
   Flag as IconBandera,
   ShieldCheck as IconControl,

@@ -333,6 +333,19 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El Calendario del equipo abre en lo de cada persona, y "Todo el equipo" queda a un toque. La persona elegida se recuerda en ese equipo o teléfono (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 | El Bosque muestra todos los proyectos en columnas sobre los mismos días, con sus fases y entregas. Tocar uno lo abre con sus macros y micros, en una hoja que ya no sigue esos días (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 | En el Cronograma, el equipo avisa que terminó, entrega o pide más plazo desde el detalle de su actividad. Quien no puede mover no ve la mano ni la ayuda de teclado (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| El detalle de un entregable abre con una sola acción principal, según el momento. La línea de estados es de lectura y el cambio manual va en el menú de tres puntos | 23 dic 2026 | «En el menú de tres puntos» |
+| Un entregable dice qué archivos incluye. Si al enviar falta uno, la app pregunta una vez y deja enviar; la versión queda con el aviso de lo que no trae | 23 dic 2026 | «Pregunta y deja enviar» |
+| El seguimiento después del envío (hasta cuándo comenta el cliente, conforme o pide cambios) es solo para lo que va al cliente. Uno interno termina al entregarlo. Lo que pide el cliente entra al plan como dos actividades, corregir y volver a enviar | 23 dic 2026 | «debe ser solo para los entregables que solicitan el visot bueno del lciente porque no e slo mismo tener un entregale interno que uno que va a cliente» |
+| En Por revisar cada dato va una vez: la fecha de entrega junto al nombre, y quién envió y cuándo junto a la versión. Al dar el visto bueno se guarda al tocar y la línea de etapas avanza sola | 23 dic 2026 | De impacto medio para abajo, «ve con tu recomendaicon» |
+| Al devolver después de las 6:30 p. m. se propone el día en que sale el correo; "Hoy mismo" sigue a un toque | 23 dic 2026 | Ídem. Cambia la regla del mismo día solo para lo que se devuelve de noche |
+| Las observaciones se ordenan arrastrando, una puede pasar a detalle de otra o sumarse a la pauta de su tipo, y Tab termina el nombre empezado. Nunca se propone una observación | 23 dic 2026 | Ídem |
+| La pregunta del equipo sobre una observación queda debajo de ella y es un mensaje de la conversación: avisa una sola vez | 23 dic 2026 | Ídem |
+| En Entregables, lo que se repite cada semana va en una fila con sus fechas en puntos. Una semana atrasada o con comentarios sale aparte. Igual en "Más adelante" de Mi día y en la ficha de cada persona. Los avances de un producto van con sangría debajo de él | 23 dic 2026 | De impacto medio para abajo, «ve con tu recomendaicon» |
+| Las observaciones pendientes de un avance salen al revisar el producto final, y pasan a la devolución si siguen sin resolver | 23 dic 2026 | Ídem |
+| Los datos de un entregable se cambian en su detalle, uno por uno, con su lápiz. La fila solo se lee | 23 dic 2026 | Ídem |
+| El nombre propone el tipo y de qué es avance. Nada se asigna sin un toque | 23 dic 2026 | Ídem |
+| Un proyecto sin entregables propone los envíos que ya están en su plan | 23 dic 2026 | Ídem |
+| Un insumo se escribe en una frase, que se separa en qué, de quién y para cuándo | 23 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
