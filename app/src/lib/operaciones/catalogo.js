@@ -1098,6 +1098,21 @@ const definiciones = [
   },
 
   {
+    nombre: 'evento.pasar_fecha',
+    grupo: 'agenda',
+    titulo: 'Pasar a otro día una fecha de un evento que se repite',
+    descripcion: 'Mueve una sola fecha de un evento que se repite, o esa y las siguientes. Las anteriores quedan igual.',
+    esquema: objeto({ id: ID, de: { ...DIA, description: 'Fecha de la serie que se mueve' }, fecha: DIA, horaInicio: HORA, horaFin: HORA, alcance: { type: 'string', enum: ['esta', 'siguientes'], default: 'esta' } }, ['id', 'de', 'fecha']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (evento.origenComite?.tipo === 'cartera') falla('El comité de cartera se reprograma desde la app', 'no_permitida');
+      if (!fechasDeEvento(evento).includes(a.de)) falla(`El evento no tiene la fecha ${a.de}`, 'no_encontrado');
+      if (Boolean(a.horaInicio) !== Boolean(a.horaFin)) falla('Indica hora de inicio y de fin, o ninguna');
+      return mut.pasarFechaDeEvento(a.id, a.de, { fecha: a.fecha, horaInicio: a.horaInicio, horaFin: a.horaFin, alcance: a.alcance });
+    },
+    resumen: (a, d) => `Pasar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}" del ${a.de} al ${a.fecha}${a.alcance === 'siguientes' ? ', con las siguientes' : ''}`,
+  },
+  {
     nombre: 'evento.anotar',
     grupo: 'agenda',
     titulo: 'Escribir el detalle de un evento',

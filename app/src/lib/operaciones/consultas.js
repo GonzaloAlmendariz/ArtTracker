@@ -85,6 +85,7 @@ const eventoPublico = (d, e) => quitarVacios({
   id: e.id, titulo: e.titulo, tipo: e.tipo, fecha: e.fecha, horaInicio: e.horaInicio || undefined, horaFin: e.horaFin || undefined,
   proyectoId: e.proyectoId, ubicacion: e.ubicacion || undefined, enlace: e.enlace || undefined,
   recurrencia: e.recurrencia && e.recurrencia !== 'ninguna' ? e.recurrencia : undefined,
+  recurrenciaDias: e.recurrencia === 'dias' ? e.recurrenciaDias : undefined,
   personas: nombresDe(d, e.responsableIds), estado: e.estado,
 });
 
