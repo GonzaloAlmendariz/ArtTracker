@@ -54,6 +54,15 @@
 .bosque[data-abierto] .bosque-arbol:not([data-abierto]) .bosque-nombre { padding: 0; }
 @keyframes bosque-abre { from { opacity: 0; } }
 
+.bosque-codigo { display: none; max-height: 9rem; overflow: hidden; writing-mode: vertical-rl; rotate: 180deg; color: color-mix(in srgb, var(--ramas-color) 72%, var(--text)); font-size: 11px; font-style: normal; font-weight: 600; line-height: 1; white-space: nowrap; }
+/* Con más de dieciséis, tampoco en Mac cabe el nombre: quedaba una letra por renglón. */
+@container bosque (min-width: 700.02px) and (max-width: 1800px) {
+  .bosque[data-muchos="siempre"] :is(.bosque-arbol:not([data-abierto]), .bosque-regla) { grid-template-rows: 7rem minmax(0, 1fr); }
+  .bosque[data-muchos="siempre"] .bosque-nombre:has(> .bosque-codigo) { justify-content: center; padding: 0; }
+  .bosque[data-muchos="siempre"] .bosque-nombre:has(> .bosque-codigo) > :is(strong, span) { display: none; }
+  .bosque[data-muchos="siempre"] .bosque-codigo { display: block; max-height: 6.5rem; font-size: var(--text-caption); }
+  .bosque[data-muchos="siempre"] .bosque-arbol:not([data-abierto]) .bosque-fase em { display: none; }
+}
 /* Teléfono: caben cinco columnas; el nombre va de lado y el abierto ocupa todo. */
 @container bosque (max-width: 700px) {
   .bosque-arbol, .bosque-regla { grid-template-rows: 9.5rem minmax(0, 1fr); }
@@ -64,6 +73,9 @@
   .bosque-arbol:not([data-abierto]) .bosque-nombre span { display: none; }
   .bosque-fase em { padding: 0; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
   .bosque-fase[data-corta] em { display: none; }
+  /* Con diez o más, el nombre se quedaba en "Encuesta de": va el código. */
+  .bosque[data-muchos] .bosque-fase em, .bosque[data-muchos] .bosque-nombre:has(> .bosque-codigo) > strong { display: none; }
+  .bosque[data-muchos] .bosque-codigo { display: block; }
   .bosque-regla > .ramas-leyenda { display: flex; }
   .bosque-arboles:has(> [data-abierto]) { grid-column: 1 / -1; display: block; height: 100%; }
   .bosque-arboles > [data-abierto] { height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; grid-template-rows: 3.75rem minmax(0, 1fr); }

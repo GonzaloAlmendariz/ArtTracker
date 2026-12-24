@@ -17,7 +17,7 @@ const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b
 export default function Bosque({ bosque, data, hoy, personas, abiertoId, onAbrir, elegidoId, onElegir, onCerrarDetalle }) {
   const { meses, columnas } = bosque;
   return (
-    <div className="bosque" data-abierto={abiertoId ? '' : undefined} style={{ '--bosque-columnas': columnas.map((c) => (abiertoId ? (c.proyecto.id === abiertoId ? 'minmax(0, 6fr)' : 'minmax(0, 1fr)') : 'minmax(0, 1fr)')).join(' ') }}>
+    <div className="bosque" data-abierto={abiertoId ? '' : undefined} data-muchos={columnas.length > 16 ? 'siempre' : columnas.length > 9 ? '' : undefined} style={{ '--bosque-columnas': columnas.map((c) => (abiertoId ? (c.proyecto.id === abiertoId ? 'minmax(24rem, 6fr)' : 'minmax(0, 1fr)') : 'minmax(0, 1fr)')).join(' ') }}>
       <div className="bosque-regla" aria-hidden="true">
         <p className="ramas-leyenda"><span><i className="ramas-leyenda-tronco" />Fases</span><span><i className="ramas-leyenda-fruto" />Entregas</span></p>
         <span className="bosque-dias">
@@ -34,6 +34,7 @@ export default function Bosque({ bosque, data, hoy, personas, abiertoId, onAbrir
               <header>
                 <button type="button" className="bosque-nombre" aria-expanded={abierto} title={proyecto.nombre} onClick={() => onAbrir(abierto ? null : proyecto.id)}>
                   <strong>{proyecto.nombre}</strong>
+                  {!abierto && proyecto.codigo && <em className="bosque-codigo">{proyecto.codigo}</em>}
                   <span className="tnum">{rango(inicio, fin)}</span>
                 </button>
                 {abierto && <IconButton label={`Cerrar ${proyecto.nombre}`} Icon={IconCerrar} onClick={() => onAbrir(null)} />}
