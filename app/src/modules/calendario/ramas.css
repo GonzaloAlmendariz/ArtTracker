@@ -59,5 +59,6 @@
   .ramas-detalle-micros ol { max-height: none; overflow: visible; }
 }
 .ramas-marco.es-bosque .ramas-detalle { z-index: 5; }
-/* Con muchas micros la tarjeta se desliza: el botón se queda abajo, entero. */
-.ramas-detalle > .btn-cta { position: sticky; bottom: 0; box-shadow: 0 0 0 var(--space-4) var(--surface-paper); }
+/* Con muchas micros la tarjeta se desliza: el botón se queda abajo, entero. Su
+   fondo no pasa de la separación con la línea de arriba, o la tapa. */
+.ramas-detalle > .btn-cta { position: sticky; bottom: 0; box-shadow: 0 0 0 var(--space-2) var(--surface-paper), 0 var(--space-6) 0 var(--space-2) var(--surface-paper); }

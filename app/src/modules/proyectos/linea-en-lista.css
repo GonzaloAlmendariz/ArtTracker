@@ -28,6 +28,8 @@
   .plan-linea-fondo > * { position: absolute; inset-block: 0; }
   .plan-linea-fondo > i { width: 1px; background: color-mix(in srgb, var(--border) 60%, transparent); }
   .plan-linea-fondo > b { width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--brand-primary) 55%, transparent); }
+  /* Al editar una fila, la línea de "Hoy" pasa por detrás de los campos. */
+  .acts-region .acts-edicion { position: relative; z-index: 4; }
   /* La fila ya descuenta el margen de la fase y el de la macro. */
   .plan-linea-fila { display: grid; inset-block: 0; right: calc(var(--plan-linea-derecha) - var(--space-2)); z-index: 1; }
   .plan-linea-fila .linea-pista { pointer-events: auto; }

@@ -826,7 +826,7 @@
 }
 .acts-edicion .input { height: var(--h-control); font-size: var(--text-note); }
 .acts-edicion .sf-disparador { flex: none; }
-.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: 0; }
+.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: min(100%, 20rem); }
 .acts-edicion-nombre .input { width: 100%; }
 .acts-edicion-flecha { color: var(--text-faint); }
 .acts-edicion-nota { color: var(--text-soft); font-size: var(--text-micro); }
@@ -838,7 +838,8 @@
 .acts-edicion-espera input { field-sizing: content; min-width: calc(var(--space-9) + var(--space-2)); padding: 0; border: 0; background: none; color: var(--text); font: inherit; outline: 0; }
 /* Cada selector mide lo que muestra, no su opción más larga: el nombre
    completo no se corta y la fila no se estira. */
-.acts-edicion select.input { field-sizing: content; }
+.acts-edicion select.input { field-sizing: content; max-width: 100%; }
+.acts-edicion > label { max-width: 100%; }
 .acts-edicion-espera:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .acts-fila-info.es-clic {
   text-align: left;
