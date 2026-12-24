@@ -34,7 +34,7 @@ function entregablesDelDia(proyecto, fecha) {
 function reportadoDelDia(data, fecha, proyectoId) {
   return lista(data.reportesDia).filter((r) => r.fecha === fecha).flatMap((r) => [
     ...lista(r.tareas).filter((t) => t.proyectoId === proyectoId && (t.nota || !['nada', undefined].includes(t.avance)))
-      .map((t) => ({ que: 'reportado', avance: t.avance, hecho: t.avance === 'terminada', nombre: t.titulo, dato: AVANCE_LABEL[t.avance] ?? null, motivo: t.nota || null, quienes: [r.responsableId] })),
+      .map((t) => ({ que: 'reportado', clave: t.clave, avance: t.avance, hecho: t.avance === 'terminada', nombre: t.titulo, dato: AVANCE_LABEL[t.avance] ?? null, motivo: t.nota || null, quienes: [r.responsableId] })),
     ...lista(r.extras).filter((x) => x.proyectoId === proyectoId && x.nota)
       .map((x) => ({ que: 'reportado', avance: 'extra', nombre: x.nota, dato: null, quienes: [r.responsableId] })),
   ]);
@@ -51,7 +51,7 @@ function juntar(items) {
   for (const x of items) {
     const previo = x.nombre && salida.find((y) => y.nombre && nor(y.nombre) === nor(x.nombre) && (x.que !== 'fecha' && y.que !== 'fecha'));
     if (!previo) salida.push(x);
-    else Object.assign(previo, { motivo: previo.motivo ?? x.motivo, quienes: previo.quienes?.length ? previo.quienes : x.quienes });
+    else Object.assign(previo, { motivo: previo.motivo ?? x.motivo, ...(x.avance ? { avance: x.avance } : {}), quienes: previo.quienes?.length ? previo.quienes : x.quienes });
   }
   return salida;
 }

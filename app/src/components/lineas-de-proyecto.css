@@ -32,6 +32,31 @@
 .lin em[data-cambio="antes"] { color: var(--success-fg); }
 .lin-nada { margin: 0; color: var(--text-faint); font-size: var(--text-note); line-height: 1.4; }
 
+/* Una línea que se toca para escribirla en el reporte: el botón cubre la fila. */
+.lin.es-tocable {
+  position: relative; grid-template-columns: auto minmax(0, 1fr) auto var(--space-8);
+  margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control);
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.lin-nombre { transition: color var(--dur-base) var(--ease-std); }
+.lin[data-escrita] .lin-nombre { color: var(--text-faint); }
+.lin.es-tocable > .lin-agregar { display: grid; place-items: center; justify-self: end; min-width: var(--space-5); height: 1.4em; min-height: 0; margin: 0; padding: 0; background: none; color: var(--text-faint); font: inherit; }
+.lin > button.lin-agregar::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-control); }
+.lin > button.lin-agregar:focus-visible { outline: none !important; }
+.lin > button.lin-agregar:focus-visible::after { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.lin-agregar > * { width: var(--icon-compact); height: var(--icon-compact); animation: lin-signo var(--dur-base) var(--ease-out); }
+.lin[data-escrita] .lin-agregar { color: var(--success-fg); }
+.lin-agregar kbd {
+  display: grid; place-items: center; width: auto; height: auto; padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact);
+  background: var(--surface-2); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui);
+}
+.lin.es-tocable[data-tab] { background: var(--surface-2); }
+.lin.es-tocable:active { background: var(--boton-tono); }
+@media (hover: hover) { .lin.es-tocable:has(> button.lin-agregar):hover { background: var(--boton-tono); } }
+@media (pointer: coarse) { .lin.es-tocable { min-height: var(--toque-minimo); align-content: center; } }
+@keyframes lin-signo { from { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .lin-agregar > * { animation: none; } }
+
 /* Un alto fijo; el margen propio deja sitio a la barra y al borde del foco. */
 .lin-grupo ul.lin-desliza {
   max-height: calc(var(--row-tall) * 4); margin: calc(var(--space-1) * -1) calc(var(--space-3) * -1) 0 calc(var(--space-1) * -1); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);

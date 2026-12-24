@@ -10,6 +10,8 @@
 // público; lo destructivo existe aquí solo para la interfaz.
 import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
+import { alternarCompromiso } from '../bitacora-format.js';
+import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
@@ -164,6 +166,22 @@ const definiciones = [
       };
     },
     resumen: (a) => `Corregir la nota ${a.entradaId}`,
+  },
+  // Marcar hecha una casilla de otra nota ("Carla ya envió la base corregida").
+  {
+    nombre: 'acuerdo.marcar_hecho',
+    grupo: 'notas',
+    titulo: 'Marcar hecho un acuerdo',
+    descripcion: 'Marca como hecha una casilla de una nota, por su orden dentro de la nota (la primera es 0). Con `nombre` se comprueba que sea esa.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
+    construir: ({ entradaId, indice, nombre }, d) => {
+      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const suyo = compromisosDeEntrada(nota).find((c) => c.indice === indice);
+      if (!suyo || (nombre !== undefined && suyo.titulo !== nombre)) falla('El acuerdo ya no está en esa nota', 'no_encontrado');
+      if (suyo.completada) falla('El acuerdo ya está hecho', 'sin_efecto');
+      return mut.updEntrada(entradaId, { texto: alternarCompromiso(nota.texto, indice) });
+    },
+    resumen: (a) => `Acuerdo hecho en la nota ${a.entradaId}`,
   },
   {
     nombre: 'nota.anotar_plan',

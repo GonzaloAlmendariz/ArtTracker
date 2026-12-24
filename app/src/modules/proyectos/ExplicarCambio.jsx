@@ -115,13 +115,13 @@ export default function ExplicarCambio(entradas) {
 
   const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
     taller, base: pid,
-    sigue: (linea, id) => {
+    sigue: (linea, id, tras) => {
       const { view } = puente;
       if (!view) return '';
       const estado = lecturaDe(editor) ?? null;
       const r = estado ? leerAhora(estado.nota, estado.anclas, view.state.doc.toJSON()) : leerDoc(docDe(linea), []);
       const { frases, razones } = ayudaPara(r);
-      return grisDelCambio(linea, { frases, razones, escrito: r.escrito, porque: r.porque }) || (r.escrito ? '' : obra.completar.sigue(taller.de(id ?? pid).plan, linea));
+      return grisDelCambio(linea, { frases, razones, escrito: r.escrito, porque: r.porque }) || (r.escrito ? '' : obra.completar.sigue(taller.de(id ?? pid).plan, linea, tras));
     },
     guardar: () => guardar(),
   });

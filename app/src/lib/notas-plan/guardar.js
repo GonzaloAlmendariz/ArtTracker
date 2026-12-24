@@ -45,7 +45,7 @@ export function tipoDeNota(lecturas) {
   const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
   if (hay('dec')) return 'decision';
   if (hay('riesgo')) return 'dificultad';
-  if (hay('mover', 'fin', 'ini', 'siguen', 'vencidas', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
+  if (hay('mover', 'fin', 'ini', 'siguen', 'vencidas', 'hecho', 'hechop', 'cierra', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
   return hay('espera', 'enespera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 
@@ -146,6 +146,12 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     } else if (op.o === 'hechop' && suelto) {
       pide('actividad.marcar_hecha', { tipo: 'micro', id: suelto.ref }, suelto.n);
       anota('hecha', suelto, n);
+    } else if (op.o === 'cierra') {
+      const c = base.notas.find((y) => y.id === op.id);
+      if (!c) return;
+      if (c.tipo === 'nota') pide('acuerdo.seguimiento', { entradaId: c.ref, estado: 'resuelto' }, c.n);
+      else pide('acuerdo.marcar_hecho', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
+      anota('hecha', { n: c.n }, n);
     } else if (op.o === 'llego' && suelto) {
       if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);
       else pide('espera.cerrar', { tipo: suelto.kind, id: suelto.ref }, suelto.n);

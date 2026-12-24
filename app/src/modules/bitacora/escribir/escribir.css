@@ -98,6 +98,10 @@
   .np-lo-que-sigue kbd { display: none; }
 }
 
+/* Lo que se puso con Tab: del gris al color de lo escrito, sin moverse. */
+.np-puesta { animation: np-asienta var(--dur-slow) var(--ease-out); }
+@keyframes np-asienta { from { color: var(--text-faint); } }
+
 /* Cápsulas: lo que se entendió, dibujado sobre lo escrito. */
 .np-cap {
   padding: 2px calc(var(--space-1) + 1px) 3px;
@@ -214,12 +218,28 @@
 .np-pregunta kbd[data-ausente] { opacity: 0; }
 .np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
 .np-pregunta-mas:not(:has(.np-pregunta-otra)) { justify-content: flex-end; }
+/* Con una sola respuesta, la salida va a su lado. */
+.np-pregunta[data-una] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.np-pregunta[data-una] > button { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.np-pregunta[data-una] .np-pregunta-que { grid-column: 2 / -1; }
+.np-pregunta[data-una] .np-pregunta-dato { grid-area: 2 / 2; }
+.np-pregunta[data-una] .avatar { grid-area: 2 / 3; }
+.np-pregunta[data-una] kbd { grid-area: 2 / 4; }
 .np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
 .np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
 @media (hover: hover) {
   .np-pregunta > button:hover, .np-pregunta-otra:hover { background: color-mix(in srgb, var(--np-color) 8%, var(--surface)); }
 }
 @media (pointer: coarse) { .np-pregunta kbd { display: none; } }
+.np-pregunta-duda { margin: 0; padding: var(--space-2) var(--space-3) var(--space-1); color: var(--text-soft); font-size: var(--text-note); overflow-wrap: anywhere; }
+.np-pregunta-duda b { color: var(--text); font-weight: 600; }
+/* La respuesta elegida va a su frase; las demás se van antes. */
+.np-se-va, .np-entra { position: fixed; z-index: 5; margin: 0; pointer-events: none; }
+.np-se-va > .np-preguntas { margin: 0; }
+.np-se-va .np-pregunta, .np-pregunta.np-entra { animation: none; }
+.np-pregunta.np-entra { padding: 0; border: 0; }
+/* El nombre de una línea del equipo, camino a la hoja. */
+.np-vuela { position: fixed; z-index: 5; font-size: var(--text-note); line-height: 1.4; pointer-events: none; }
 
 .np-pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .np-pie .np-rapidas:not(:empty) { flex: 1 1 100%; }

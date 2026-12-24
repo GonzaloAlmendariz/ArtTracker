@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
-import { IconCerrar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
 import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../modules/bitacora/escribir/rotulos.jsx';
 import { Avatar, IconButton } from './ui.jsx';
 import './lineas-de-proyecto.css';
@@ -45,20 +45,43 @@ const Caras = ({ quienes, porId }) => {
   return suyas.length > 0 && <span className="lin-quienes">{suyas.map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>;
 };
 
-export function LineaDeCambio({ c, porId }) {
+// `accion`: { escrita, conTab, alTocar }, para escribir la línea en el reporte.
+// Escrita, lleva un visto y sin `alTocar` ya no se toca.
+export function LineaDeCambio({ c, porId, accion = null }) {
+  const fila = useRef(null);
+  const conTab = Boolean(accion?.conTab);
+  // La línea que lleva "Tab" se ve entera dentro de su lista.
+  useLayoutEffect(() => {
+    const lista = conTab ? fila.current?.closest('.lin-desliza') : null;
+    if (!lista) return;
+    const [a, b] = [fila.current.getBoundingClientRect(), lista.getBoundingClientRect()];
+    if (a.bottom > b.bottom - 24) lista.scrollTop += a.bottom - b.bottom + 24;
+    else if (a.top < b.top) lista.scrollTop -= b.top - a.top + 24;
+  }, [conTab]);
   const r = rotulo(c);
   if (!r) return null;
   const { Icono } = r;
   const detalle = [...(r.detalle ?? []), c.motivo].filter(Boolean);
   return (
-    <li className="lin" data-que={c.que} data-hecho={c.hecho || undefined} data-tono={(r.estado && r.tono) || undefined}>
+    <li ref={fila} className={accion ? 'lin es-tocable' : 'lin'} data-que={c.que} data-hecho={c.hecho || undefined} data-tono={(r.estado && r.tono) || undefined}
+      data-escrita={accion?.escrita || undefined} data-tab={conTab || undefined}>
       <Icono aria-hidden="true" />
       <span className="lin-que">
-        {r.que}{r.que && r.dato ? ' ' : ''}{r.dato && <span className="lin-dato">{r.dato}</span>}
+        <span className="lin-nombre">{r.que}</span>{r.que && r.dato ? ' ' : ''}{r.dato && <span className="lin-dato">{r.dato}</span>}
         {(r.estado || detalle.length > 0) && <small>{r.estado && <Estado tono={r.tono}>{r.estado}</Estado>}{detalle.map((d, i) => <span key={i}>{d}</span>)}</small>}
       </span>
-      <Caras quienes={c.quienes} porId={porId} />
+      {accion ? <span className="lin-quien"><Caras quienes={c.quienes} porId={porId} /></span> : <Caras quienes={c.quienes} porId={porId} />}
+      {accion && <Agregar accion={accion} que={r.que} />}
     </li>
+  );
+}
+
+function Agregar({ accion: { escrita, conTab, alTocar }, que }) {
+  const signo = escrita ? <IconActual aria-hidden="true" /> : conTab ? <kbd>Tab</kbd> : <IconAgregar aria-hidden="true" />;
+  if (!alTocar) return <span className="lin-agregar" role="img" aria-label="En el reporte">{signo}</span>;
+  return (
+    <button type="button" className="lin-agregar" aria-label={escrita ? `Ver en el reporte: ${que}` : `Agregar al reporte: ${que}`} aria-keyshortcuts={conTab ? 'Tab' : undefined}
+      onMouseDown={(e) => e.preventDefault()} onClick={(e) => alTocar(e.currentTarget.closest('.lin').querySelector('.lin-nombre'))}>{signo}</button>
   );
 }
 

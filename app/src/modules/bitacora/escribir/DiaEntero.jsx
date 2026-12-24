@@ -9,10 +9,10 @@ import { conColor } from '../ProyectosEnBarra.jsx';
 import { ListaDeCambios, rotulosDeNota } from './rotulos.jsx';
 import './dia-entero.css';
 
-const PASO_A_LA_VISTA = 5;
+export const PASO_A_LA_VISTA = 5;
 const VIENE_A_LA_VISTA = 3;
 
-export function ProyectosDelDia({ titulo, esHoy, filas, porId, alAbrir }) {
+export function ProyectosDelDia({ titulo, esHoy, filas, porId, alAbrir, accionDe }) {
   const conAlgo = filas.filter((f) => f.paso.some(seDice) || f.viene.length > 0);
   if (!conAlgo.length) return null;
   return (
@@ -26,7 +26,7 @@ export function ProyectosDelDia({ titulo, esHoy, filas, porId, alAbrir }) {
               {f.conNota ? <IconActual className="dia-listo" role="img" aria-label="Con nota" /> : <IconEditar className="dia-escribir" aria-hidden="true" />}
             </button>
           </h2>
-          <GrupoDeLineas titulo={titulo} Titulo="h3" vacio="Sin cambios" aLaVista={PASO_A_LA_VISTA} items={f.paso.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
+          <GrupoDeLineas titulo={titulo} Titulo="h3" vacio="Sin cambios" aLaVista={PASO_A_LA_VISTA} items={f.paso.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} accion={accionDe(f.id, c)} />} />
           <GrupoDeLineas titulo="Lo que viene" Titulo="h3" vacio="Nada con fecha" aLaVista={VIENE_A_LA_VISTA} items={f.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} conHoy={esHoy} />} />
         </article>
       ))}

@@ -10,6 +10,9 @@ import { formas } from './verbos.js';
 // Con menos letras por poner, se teclean antes de leerlas.
 export const valeOfrecer = (resto) => resto.trim().length >= 3;
 const LETRA = /[\p{L}\p{N}]/u;
+// Lo que une dos palabras de un nombre va con la que sigue: "de encuestadores".
+const PRIMERA = /^\s*\S+/;
+const CON_SU_ENLACE = /^(?:(?:de|del|la|el|los|las|y|a|para|con|en|por)\s+)*\S+/;
 const ENLACE = /\s(?:de|del|para|con|por|entre)\s+$/;
 // "La codificación"; un nombre que ya es una acción va sin artículo.
 export const conArticulo = (n) => (formas(nor(n).match(/^[a-zñ]+/)?.[0] ?? '').some((f) => f.t === 'i') ? min(n) : con(n));
@@ -23,8 +26,10 @@ export function crearCompletar({ hoy, lector }) {
   // Lo que falta de un nombre ya empezado: "Uli", "la matriz de equi". Una
   // actividad se reconoce por su artículo ("la primera semana" no son "los
   // primeros hallazgos"). Si puede ser más de una, solo hasta donde coinciden.
-  function restoDelNombre(p, z) {
-    if (!/[a-zñ0-9]$/.test(z) && !ENLACE.test(z)) return '';
+  // Se ofrece una palabra a la vez (dueño, 23 dic); con `tras`, Tab acaba de poner
+  // una y la siguiente se ofrece sin teclear nada.
+  function restoDelNombre(p, z, tras) {
+    if (!/[a-zñ0-9]$/.test(z) && !ENLACE.test(z) && !(tras && /\s$/.test(z))) return '';
     const personas = quienes(p);
     const cosas = [...p.t.map((t) => t.n), ...enEspera(p).map((e) => e.n), ...pendientes(p).map((e) => e.n)].filter(Boolean).map(sinAclaracion);
     const inicio = Math.max(...['.', ',', ';', ':', '\n', '('].map((x) => z.lastIndexOf(x))) + 1;
@@ -43,14 +48,14 @@ export function crearCompletar({ hoy, lector }) {
       // Nunca se queda a media palabra.
       while (k > 0 && restos.some((r) => LETRA.test(r[k] ?? '') && LETRA.test(r[k - 1]))) k -= 1;
       const resto = restos[0].slice(0, k).trimEnd().replace(/(?:\s+(?:de|del|la|el|los|las|y|a|para|con|en|por))+$/, '');
-      return resto.length > 1 ? resto : '';
+      return resto.length > 1 ? resto.match(tras ? CON_SU_ENLACE : PRIMERA)?.[0].replace(/[,.;:]$/, '') ?? '' : '';
     }
     return '';
   }
 
   // En gris va solo lo que termina la palabra o el nombre que ya se empezó: qué
   // pasó, cuántos días y para cuándo lo dice quien escribe (dueño, 23 dic).
-  function sigue(p, linea) {
+  function sigue(p, linea, tras = false) {
     const z = nor(linea);
     const mes = z.match(/\d\s+de\s+([a-z]{2,})$/)?.[1];
     if (mes) {
@@ -63,7 +68,7 @@ export function crearCompletar({ hoy, lector }) {
       const cual = (una ? ['día', 'semana'] : ['días', 'semanas']).find((x) => nor(x).startsWith(medida[2]) && nor(x) !== medida[2]);
       if (cual) return cual.slice(medida[2].length);
     }
-    return restoDelNombre(p, z);
+    return restoDelNombre(p, z, tras);
   }
 
   const listo = (e) => {

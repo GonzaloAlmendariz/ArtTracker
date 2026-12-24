@@ -70,7 +70,7 @@ export function lecturasAlCorregir(nota, { taller, todo = false }) {
       if (x.op.o !== 'duda') return conPlan || x.op.o === 'sobre' ? [x] : [];
       const base = taller.de(x.pid)?.base;
       const refDe = (id) => base?.t.find((t) => t.id === id)?.ref;
-      const fue = lista(x.opciones).find((o) => lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
+      const fue = lista(x.opciones).find((o) => o.o !== 'cierra' && lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
       return fue ? [{ ...x, op: fue }] : [];
     }),
   });

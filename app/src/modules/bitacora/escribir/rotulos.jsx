@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAlguienDelEquipo, IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { TIPO_LECCION_LABEL } from '../../../lib/lecciones.js';
@@ -12,14 +12,14 @@ import { horaDicha } from '../../../lib/notas-plan/horas.js';
 export const ICONO_DE_TIPO = {
   quiza: IconAyuda, cambia: IconSecCalendario, mover: IconSecCalendario, fin: IconSecCalendario, ini: IconSecCalendario,
   sigue: IconSecEsperas, espera: IconSecEsperas, enespera: IconSecEsperas, pend: IconSeleccionar, dec: IconSecDecisiones, resp: IconTeclaPersona,
-  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, solo: null,
+  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, cierra: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, solo: null,
 };
 
 // El color de lo que cambia: el del proyecto; ámbar lo que está en duda o tiene
 // un problema, y verde lo que terminó o llegó.
 const TONO = {
   sobre: 'var(--text-faint)', quiza: 'var(--warn)', abierta: 'var(--warn)', enespera: 'var(--warn)', riesgo: 'var(--warn)',
-  llego: 'var(--success)', hecho: 'var(--success)', hechop: 'var(--success)', sinriesgo: 'var(--success)',
+  llego: 'var(--success)', hecho: 'var(--success)', hechop: 'var(--success)', cierra: 'var(--success)', sinriesgo: 'var(--success)',
 };
 export const tonoDe = (op) => TONO[op] ?? 'var(--np-color)';
 
@@ -44,7 +44,7 @@ const lasVencidas = (op, base) => {
 export function rotuloDeLectura(op, plan, base) {
   const t = op.t && plan.t.find((x) => x.id === op.t);
   const antes = op.t && base.t.find((x) => x.id === op.t);
-  const suelto = (p) => op.id && [...p.e, ...p.p].find((x) => x.id === op.id);
+  const suelto = (p) => op.id && [...p.e, ...p.p, ...(p.notas ?? [])].find((x) => x.id === op.id);
   const Icono = ICONO_DE_TIPO[op.o];
   switch (op.o) {
     case 'fin': case 'mover': return t && antes ? { Icono, que: t.n, dato: <Paso de={t.b !== antes.b ? corta(antes.b) : ''} a={conHora(corta(t.b), op.hora)} />, quien: t.rs } : null;
@@ -63,7 +63,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'resp': return t ? { Icono, que: t.n, dato: <b>{juntos(op.r)}</b> } : null;
     case 'espera': return { Icono, que: op.q || 'En espera', dato: op.v ? <b>{conHora(corta(op.v), op.hora)}</b> : null };
     case 'llego': return suelto(base) ? { Icono, que: suelto(base).n, dato: <b>Recibido</b> } : null;
-    case 'hechop': return suelto(base) ? { Icono, que: suelto(base).n, dato: <b>Terminado</b> } : null;
+    case 'cierra': case 'hechop': return suelto(base) ? { Icono, que: suelto(base).n, dato: <b>Terminado</b> } : null;
     case 'cambia': return suelto(plan)?.v ? { Icono, que: suelto(plan).n, dato: <Paso de={suelto(base)?.v ? corta(suelto(base).v) : ''} a={conHora(corta(suelto(plan).v), op.hora)} /> } : null;
     case 'pend': return { Icono, que: op.q || 'Pendiente', dato: op.v ? <b>{conHora(corta(op.v), op.hora)}</b> : null, quien: nombres(op.r) };
     case 'dec': return { Icono, que: 'Decisión', dato: null };
@@ -84,6 +84,10 @@ export function rotuloDeOpcion(op, base, mas) {
   if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
   if (op.o === 'leccion') return { Icono: op.tipo === 'repetir' ? IconHecha : IconRehacer, que: TIPO_LECCION_LABEL[op.tipo], dato: null, quien: [] };
   if (op.o === 'vencidas') return { Icono: ICONO_DE_TIPO.vencidas, que: lasVencidas(op, base), dato: <b>{cuantoSeCorre(op.k)}</b>, quien: [] };
+  if (op.o === 'cierra') {
+    const n = (base.notas ?? []).find((x) => x.id === op.id);
+    return n ? { Icono: ICONO_DE_TIPO.cierra, que: n.n, dato: <b>Terminado</b>, quien: n.rs } : null;
+  }
   const t = base.t.find((x) => x.id === op.t);
   if (!t) return null;
   const Icono = ICONO_DE_TIPO[op.o];
@@ -95,6 +99,22 @@ export function rotuloDeOpcion(op, base, mas) {
         : op.o === 'resp' ? <b>{juntos(op.r)}</b>
           : op.o === 'abierta' ? <b>Sigue hasta {op.q}</b> : null;
   return { Icono: op.o === 'siguen' ? IconFijar : Icono, que: t.n, dato, quien: op.o === 'resp' ? [] : t.rs, ...(op.o === 'enespera' ? { falta: loQueFalta(op, base.personas) } : {}) };
+}
+
+// Qué responder de una frase que no se entendió. El nombre de la actividad va una
+// vez, encima de las opciones.
+export function rotuloDeSugerencia(op) {
+  switch (op.o) {
+    case 'hecho': return { Icono: IconHecha, que: 'Terminado' };
+    case 'fin': return { Icono: IconSecCalendario, que: `Termina el ${corta(op.v)}` };
+    case 'ini': return { Icono: IconReanudar, que: `Empieza el ${corta(op.v)}` };
+    case 'mover': return { Icono: IconSecCalendario, que: `Se ${op.k > 0 ? 'atrasa' : 'adelanta'} ${enDias(op.k)}` };
+    case 'riesgo': return { Icono: IconRiesgo, que: 'Problema' };
+    case 'resp': return { Icono: IconTeclaPersona, que: `A cargo de ${juntos(op.r)}` };
+    case 'otra-fecha': return { Icono: IconSecCalendario, que: 'Cambiar la fecha final' };
+    case 'comentario': return { Icono: IconSoloTexto, que: 'Solo un comentario' };
+    default: return null;
+  }
 }
 
 // Lo que quedó guardado con la nota (lib/plan-de-nota.js).

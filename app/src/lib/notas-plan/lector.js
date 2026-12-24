@@ -601,7 +601,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
             .replace(pa ? /^$/ : /[()\s]+$/, '')
             .replace(/^(?:que|por|sobre|lo de|de|recien|recién)\s+/i, '')
             .replace(/^(?:la|el|los|las|una?|su|sus)\s+/i, '')
-            .replace(/[\s,]+(?:y|e|para|a|el|recien|recién|de|con)$/i, '')
+            .replace(/[\s,]+(?:y|e|para|a|el|recien|recién|de|con|por)$/i, '')
             .replace(/^(?:todav[ií]a|a[uú]n|ya|sigue|siguen)$/i, ''),
         );
       };

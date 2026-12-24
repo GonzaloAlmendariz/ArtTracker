@@ -237,6 +237,10 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Las funciones de cada proyecto intervienen en el plan: al crear una actividad se propone a quien tiene la función que dice su nombre (se cambia con un toque), y al cambiar de persona una función se pregunta si sus pendientes pasan a quien entra | 23 dic 2026 | «siento que de momento es eso, solo información»; eligió «Proponer y pasar el trabajo» en la tarjeta |
 | Los textos de toda la app siguen el criterio de redacción del dueño: rótulos que nombran, términos del oficio, sin explicar lo evidente y una oración por idea. Los nombres que él ya eligió se conservan ("Mi día", "Lo que viene", "Semana pasada", "Cómo van"), y en Por revisar se sigue diciendo "ronda" y "subsanada". Las palabras elegidas en cada caso son criterio de Claude | 23 dic 2026 | «Tasa toda la all por el critorios de redaccion» |
 | Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Una nota puede cerrar lo que otra dejó pendiente. Siempre se pregunta y Tab lo acepta, y esos pendientes se ven también en el plan | 23 dic 2026 | «Sí» a la propuesta |
+| El texto en gris va de una palabra en una: Tab la pone y sigue con la siguiente | 23 dic 2026 | «Sí» a la propuesta |
+| Cuando una frase no se entiende, la app lo dice y ofrece respuestas para escoger. "Solo un comentario" la deja como está | 23 dic 2026 | «debe aclar que no se entedió bien de forma elegante y dar sugerencias para escoger» |
+| En el reporte del día, tocar lo que contó el equipo (o Tab) lo escribe bajo su proyecto y mueve el plan al guardar. Si se borra la frase, la línea vuelve | 23 dic 2026 | «Sí» a la propuesta |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

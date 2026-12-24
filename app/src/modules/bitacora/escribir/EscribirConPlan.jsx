@@ -14,6 +14,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { closeHistory } from '@tiptap/pm/history';
 import { Selection, TextSelection } from '@tiptap/pm/state';
 import AvisoBorrador from '../../../components/AvisoBorrador.jsx';
+import { seDice } from '../../../components/LineasDeProyecto.jsx';
 import EditorRico from '../../../components/EditorRico.jsx';
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
@@ -31,6 +32,7 @@ import { cambiosAlCorregir, lecturasAlCorregir } from '../../../lib/notas-plan/c
 import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
 import { pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
 import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
+import { fraseDeLinea, lineaEscrita } from '../../../lib/notas-plan/frase-de-linea.js';
 import { fijasDe } from '../../../lib/notas-plan/documento.js';
 import { planEntonces } from '../../../lib/notas-plan/reunion.js';
 import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, leerNota, lecturasDe } from '../../../lib/notas-plan/nota.js';
@@ -47,10 +49,10 @@ import PlanVivo from './PlanVivo.jsx';
 import PorConfirmar from './PorConfirmar.jsx';
 import PuntosDeReunion from './PuntosDeReunion.jsx';
 import PasoYViene from './PasoYViene.jsx';
-import { DeQueProyecto, NotasDelEquipo, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
+import { DeQueProyecto, NotasDelEquipo, PASO_A_LA_VISTA, ProyectosDelDia, ReporteGuardado } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
-import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, lecturaDe, reemplazar } from './lectura-en-editor.js';
-import { useLoGris, useNotaViva } from './useNotaViva.js';
+import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, irAFrase, lecturaDe, ponerLinea, reemplazar } from './lectura-en-editor.js';
+import { useLoGris, useNotaViva, vuelaALaHoja } from './useNotaViva.js';
 import './escribir.css';
 
 const CLAVE_REUNION = 'arttracker:borrador-nota-reunion';
@@ -65,6 +67,7 @@ const LIMITE_REPORTE = 24000;
 const VARIAS = 3;
 const CTX = { canal: 'interfaz' };
 const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha, fin: IconSecCalendario };
+const conTeclado = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // `reunion`: lo que da `reunionEnCurso` (lib/notas-plan/reunion.js) más
@@ -123,15 +126,15 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const porNombre = useCallback((n) => porId(nombreAId.get(n)), [nombreAId, porId]);
 
   // ── Lo que el editor necesita saber de la pantalla ──────────────────────
-  const sigue = (linea, id) => {
+  const sigue = (linea, id, tras) => {
     const obra = taller.de(id);
-    return obra ? obra.completar.sigue(obra.plan, linea) : '';
+    return obra ? obra.completar.sigue(obra.plan, linea, tras) : '';
   };
   // Los puntos escritos por alguien encabezan lo que se decide de ellos; los que
   // nombran una actividad o algo que se espera se leen como cualquier frase.
   const temas = useMemo(() => (reunion?.puntosDe ? taller.proyectos.flatMap((p) => reunion.puntosDe(p.id)).filter((p) => ['tema', 'respuesta'].includes(p.que)).map((p) => p.texto) : []), [taller, reunion]);
   const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, abrirMenu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
-    taller, base, temas, aparte: Boolean(reporte), anclasIniciales: recuperado?.anclas ?? [], sigue, guardar: () => guardar(), alCorrer: setMoviendo,
+    taller, base, temas, aparte: Boolean(reporte), aclarar: true, anclasIniciales: recuperado?.anclas ?? [], sigue, guardar: () => guardar(), alCorrer: setMoviendo,
   });
   // Al deshacer un guardado vuelve el texto y, con él, lo elegido a mano.
   useEffect(() => {
@@ -189,7 +192,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     // menos el informe": solo falta saber cuál se queda, y se ve con la primera.
     const mirada = (x) => x.op.o === 'duda' && (x.clave === marcada.clave ? x.opciones[marcada.n] : x.op.c.o === 'siguen' && x.op.c);
     if (!aLaVista?.lecturas.some(mirada)) return aLaVista;
-    return { ...aLaVista, lecturas: aLaVista.lecturas.map((x) => (mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, id: x.op.id, c: mirada(x), ...(mirada(x).o === 'siguen' ? { mirando: true } : {}) } } : x)) };
+    return { ...aLaVista, lecturas: aLaVista.lecturas.map((x) => (mirada(x) ? { ...x, op: { o: 'duda', t: mirada(x).t, id: mirada(x).id ?? x.op.id, c: mirada(x), ...(mirada(x).o === 'siguen' ? { mirando: true } : {}) } } : x)) };
   }, [aLaVista, marcada]);
   const lecturas = useMemo(() => (notaVista && obra ? lecturasDe(notaVista, pid) : []), [notaVista, obra, pid]);
   // Cómo estaba el plan en la reunión anterior: de ahí parte cada barra.
@@ -274,7 +277,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const elegidaAhora = activa && marcada.clave === activa.clave ? Math.min(marcada.n, activa.opciones.length - 1) : 0;
   // Tab confirma solo cuando la pregunta lo tiene marcado.
   const conTab = !sugerida && !tecleando;
-  puente.confirmar = activa && conTab ? () => { contestar(activa, activa.opciones[elegidaAhora]); return true; } : null;
+  puente.confirmar = activa && conTab ? () => {
+    const op = activa.opciones[elegidaAhora];
+    if (op.o === 'otra-fecha') verOtras(activa, raiz.current.querySelector('.np-pregunta button[data-marcada]'));
+    else contestar(activa, op);
+    return true;
+  } : null;
   puente.descartar = activa ? () => { contestar(activa, null); return true; } : null;
   puente.elegirOtra = activa && activa.opciones.length > 1 && leido && !nota.texto.slice(leido.cursor).trim()
     ? (paso) => {
@@ -324,15 +332,69 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que se toca en el plan no se pregunta.
   const seguro = (id) => {
     const { nota: actual, anclas } = lecturaDe(editor);
-    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && y.pid === pid && y.opciones.some((o) => o.t === id));
-    if (x) conAnclas(editor.view, [...anclas, anclaDe(x, x.opciones.find((o) => o.t === id))]);
+    const x = actual.lecturas.findLast((y) => y.op.o === 'duda' && !y.sinEntender && y.pid === pid && y.opciones.some((o) => (o.t ?? o.id) === id));
+    if (x) conAnclas(editor.view, [...anclas, anclaDe(x, x.opciones.find((o) => (o.t ?? o.id) === id))]);
   };
   const marcar = (fila) => {
-    const x = (fila.tipo === 'espera' ? plan.e : fila.tipo === 'pendiente' ? plan.p : plan.t).find((y) => y.id === fila.id);
+    const x = (fila.tipo === 'espera' ? plan.e : fila.tipo === 'pendiente' ? [...plan.p, ...plan.notas] : plan.t).find((y) => y.id === fila.id);
     if (!x) return;
-    escribir(fila.tipo === 'espera' ? obra.completar.llego(x) : fila.tipo === 'pendiente' ? obra.completar.listo(x) : fraseDeTerminada(taller, pid, x));
+    escribir(fila.tipo === 'espera' ? obra.completar.llego(x) : fila.tipo === 'pendiente' ? (plan.notas.includes(x) ? `${x.n}: listo.` : obra.completar.listo(x)) : fraseDeTerminada(taller, pid, x));
     seguro(x.id);
     enfocar();
+  };
+
+  // ── Lo que contó el equipo, de un toque ─────────────────────────────────
+  const frasesPuestas = useRef(new Set());
+  const lineas = useMemo(() => {
+    const salida = new Map();
+    for (const f of reporte?.filas ?? []) {
+      const suya = taller.de(f.id);
+      if (!suya) continue;
+      const guardadas = reporte.guardadas.filter((n) => n.proyectoId === f.id);
+      const enLaHoja = nota?.partes.filter((p) => p.pid === f.id && !p.cab).map((p) => p.t) ?? [];
+      const contexto = { lecturas: nota ? lecturasDe(nota, f.id) : [], cambios: guardadas.flatMap((n) => n.plan ?? []), puestas: frasesPuestas.current };
+      salida.set(f.id, new Map(f.paso.filter(seDice).flatMap((c) => {
+        const linea = fraseDeLinea(c, {
+          nombreDe: (id) => suya.base.personas.find((p) => p.id === id)?.n ?? null,
+          cambia: (clave) => suya.base.t.some((t) => t.id === clave && !t.hecho),
+        });
+        if (!linea) return [];
+        const enHoja = lineaEscrita(c, linea.frase, { ...contexto, textos: enLaHoja, cambios: [] });
+        return [[c, { ...linea, pid: f.id, enHoja, escrita: enHoja || lineaEscrita(c, linea.frase, { ...contexto, textos: guardadas.map((n) => n.texto), lecturas: [] }) }]];
+      })));
+    }
+    return salida;
+  }, [reporte, taller, nota]);
+  const poner = (linea, nombre) => {
+    const { view } = editor;
+    if (linea.enHoja) { irAFrase(view, linea.frase); return; }
+    // Desde "Todos" se siguen viendo todos, para tocar la siguiente.
+    const enTodos = !pid;
+    const donde = ponerLinea(view, puente, { ...linea, titulo: encabezadoDe(taller.proyectos.find((p) => p.id === linea.pid).proyecto) });
+    frasesPuestas.current.add(linea.frase);
+    if (enTodos) setVisto({ id: null, firma: puente.firma });
+    vuelaALaHoja(view, donde, nombre);
+    enfocar();
+  };
+  // Con teclado, la siguiente lleva "Tab": lo gris y las preguntas van primero, y
+  // una frase a medias se termina antes.
+  const enLaLinea = !hayTexto || !leido ? '' : nota.texto.slice(nota.texto.lastIndexOf('\n', leido.cursor - 1) + 1, leido.cursor);
+  const puedeTab = Boolean(reporte && editor && conTab && !activa && conTeclado() && (!hayTexto || (leido && !nota.texto.slice(leido.cursor).split('\n')[0].trim() && (!enLaLinea.trim() || /[.!?:]\s*$/.test(enLaLinea)))));
+  const siguienteLinea = (() => {
+    if (!puedeTab) return null;
+    for (const [id, suyas] of pid ? [[pid, lineas.get(pid) ?? new Map()]] : lineas) {
+      const todas = [...suyas].map(([c, linea]) => ({ c, linea, id }));
+      const aLaVista = pid || todas.length <= PASO_A_LA_VISTA + 1 ? todas : todas.slice(0, PASO_A_LA_VISTA);
+      const falta = aLaVista.find((x) => !x.linea.escrita);
+      if (falta) return falta;
+    }
+    return null;
+  })();
+  puente.ponerLinea = siguienteLinea ? () => { poner(siguienteLinea.linea, raiz.current.querySelector('.lin[data-tab] .lin-nombre')); return true; } : null;
+  const accionDe = (id, c) => {
+    const linea = lineas.get(id)?.get(c);
+    if (!linea) return null;
+    return { escrita: linea.escrita, conTab: siguienteLinea?.c === c, alTocar: linea.escrita && !linea.enHoja ? null : (nombre) => poner(linea, nombre) };
   };
 
   const completar = (id, que, boton) => {
@@ -391,7 +453,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!texto.trim()) { if (reunion) { setSaltados((s) => new Set(s).add(pid)); seguir(); } return; }
     const doc = editor.getJSON();
     const { documento, anclas } = lecturaDe(editor);
-    const entera = comoSeLeyo(leerNota(taller, documento.texto, { base, anclas, temas: puente.temas, fijas: fijasDe(documento), aparte: puente.aparte }));
+    const entera = comoSeLeyo(leerNota(taller, documento.texto, { base, anclas, temas: puente.temas, fijas: fijasDe(documento), aparte: puente.aparte, aclarar: true }));
     if (reporte && loSuelto(entera)) { asentar(editor.view); setError('Falta elegir el proyecto.'); return; }
     // Lo que falta confirmar se pregunta una vez antes de guardar.
     const faltan = dudasDe(entera).map((x) => x.frase.trim());
@@ -690,8 +752,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
           </div>
           <div ref={planRef} className="np-derecha">
             {reporte && !pid && <NotasDelEquipo notas={reporte.generales} porId={porId} />}
-            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} porId={porId} alAbrir={mirar} />}
-            {semana && <PasoYViene key={`s${pid}`} semana={semana} porId={porId} />}
+            {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} porId={porId} alAbrir={mirar} accionDe={accionDe} />}
+            {semana && <PasoYViene key={`s${pid}`} semana={semana} porId={porId} accionDe={delDia ? (c) => accionDe(pid, c) : null} />}
             {plan && (
               <PlanVivo
                 key={pid} codigo={obra.base.c} filas={filasVistas} masPendientes={masPendientes} todosLosPendientes={todosLosPendientes} alVerPendientes={() => setTodos((v) => !v)}
