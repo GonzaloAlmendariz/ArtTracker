@@ -83,6 +83,10 @@ const servidorEscritorio = () => (!esNube && typeof window !== 'undefined' ? win
 // Sin conexión, cada cuánto se vuelve a probar el servidor.
 const REINTENTO_SERVIDOR_MS = 30 * 1000;
 
+// Con el servidor, un envío que falla se repite solo: cada vez más espaciado, y
+// en el acto al volver la conexión o la ventana.
+const REENVIOS_MS = [5000, 15000, 30000, 60000];
+
 const avisoGuardado = (e) => (e?.soloConsulta
   ? errorConPaso('Tu acceso puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide un enlace de editor.', e)
   : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
@@ -123,9 +127,46 @@ export function StoreProvider({ children }) {
   const adoptados = useRef(new WeakMap());
   const conServidorRef = useRef(conServidor);
   conServidorRef.current = conServidor;
+  // Lo que el servidor todavía no recibió: null, o { sinConexion, notas } con los
+  // ids de las notas por enviar. Los cambios ya están en el equipo (lib/por-enviar.js).
+  const [porEnviar, setPorEnviar] = useState(null);
+  const reenvio = useRef({ reloj: null, van: 0 });
+  const reenviar = () => {
+    clearTimeout(reenvio.current.reloj);
+    reenvio.current.reloj = null;
+    if (!puedeGuardar() || !latestData.current) return;
+    guardar(latestData.current).catch(alFallarGuardado);
+  };
+  const alFallarGuardado = (e) => {
+    const sinRemedio = !conServidorRef.current || e?.soloConsulta || e?.versionVieja || e?.rechazado;
+    if (sinRemedio) {
+      if (!e?.versionVieja) setPorEnviar(null);
+      setError(avisoGuardado(e));
+      return;
+    }
+    setPorEnviar({ sinConexion: Boolean(e?.sinConexion), notas: new Set(backendRef.current.notasSinEnviar?.(latestData.current)) });
+    const { van } = reenvio.current;
+    clearTimeout(reenvio.current.reloj);
+    reenvio.current = { van: van + 1, reloj: setTimeout(reenviar, REENVIOS_MS[Math.min(van, REENVIOS_MS.length - 1)]) };
+  };
+  const hayPorEnviar = porEnviar !== null;
+  useEffect(() => {
+    if (!hayPorEnviar) return undefined;
+    const alVolver = () => { if (document.visibilityState === 'visible') reenviar(); };
+    window.addEventListener('online', reenviar);
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.removeEventListener('online', reenviar);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [hayPorEnviar]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const guardar = async (datos) => {
     const comun = enComun.current;
     const listo = await backendRef.current.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
+    clearTimeout(reenvio.current.reloj);
+    reenvio.current = { reloj: null, van: 0 };
+    setPorEnviar(null);
     // Si mientras tanto llegó algo de la otra ventana, manda eso.
     if (enComun.current === comun) { enComun.current = datos; tomado.current = null; }
     // En la app instalada sin servidor, avisa el proceso principal.
@@ -266,7 +307,7 @@ export function StoreProvider({ children }) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      guardar(data).catch((e) => setError(avisoGuardado(e)));
+      guardar(data).catch(alFallarGuardado);
     }, 400);
   }, [data]);
 
@@ -345,7 +386,7 @@ export function StoreProvider({ children }) {
       if (!puedeGuardar() || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      guardar(latestData.current).catch((e) => setError(avisoGuardado(e)));
+      guardar(latestData.current).catch(alFallarGuardado);
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
@@ -457,7 +498,7 @@ export function StoreProvider({ children }) {
       try {
         if (puedeGuardar() && latestData.current) await guardar(latestData.current);
       } catch (e) {
-        setError(avisoGuardado(e));
+        alFallarGuardado(e);
         return { ok: false, codigo: 'sin_guardar', error: 'El cambio todavía no se guardó.' };
       }
       const r = await backendRef.current.correoDeDevolucion(pedido);
@@ -567,6 +608,10 @@ export function StoreProvider({ children }) {
       guardarAhora: flushPending,
       error,
       setError,
+      porEnviar,
+      // Lo que se guarde ahora no va a llegar todavía al servidor.
+      sinEnvio: () => conServidorRef.current && (porEnviar !== null || navigator.onLine === false),
+      alChocar: conServidor ? backendRef.current?.alChocar ?? null : null,
       // En la vista del equipo nada se guarda por `mutate` (tanda 7): la app
       // queda en lectura y lo del equipo va por accionDelEquipo. Un solo
       // criterio para ocultar los controles de coordinación.
@@ -595,7 +640,7 @@ export function StoreProvider({ children }) {
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, correoDeDevolucion]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, correoDeDevolucion]
   );
   return (
     <StoreCtx.Provider value={value}>

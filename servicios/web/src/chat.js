@@ -259,6 +259,7 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       respondeA: typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null,
       urgente: cuerpo.urgente === true,
       marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
+      envio: cuerpo.envio ?? null,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (r.error) {
@@ -281,6 +282,22 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       const { mensaje: original } = await chat.pedir({ op: 'ver', id: respondeA });
       if (!original || original.canal !== canal || original.borradoEn) return falla(400, 'respuesta', 'El mensaje al que respondes ya no está.');
     }
+    // Un reintento con la misma clave no deja otro pendiente.
+    const envio = cuerpo.envio ?? null;
+    const apartado = await chat.pedir({ op: 'apartarEnvio', autorClave: quien.clave, envio });
+    if (apartado.mensaje) return json({ ok: true, mensaje: apartado.mensaje });
+    if (apartado.error) return falla(409, 'en_curso', 'El pendiente se está guardando. Espera un momento.');
+    const publicar = (pieza) => chat.pedir({
+      op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`, respondeA, urgente: cuerpo.urgente === true,
+      marca: esMarca(cuerpo.marca) ? cuerpo.marca : null, envio,
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (apartado.pieza) {
+      const publicado = await publicar(apartado.pieza);
+      if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
+      return json({ ok: true, mensaje: publicado.mensaje });
+    }
+    const soltar = () => chat.pedir({ op: 'anotarEnvio', autorClave: quien.clave, envio });
     const linea = lineaDeCompromiso(tarea);
     const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
     const ctx = { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' };
@@ -301,17 +318,18 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
     try {
       r = await servicio.ejecutar([pedido], ctx);
     } catch (e) {
+      await soltar();
       return falla(e?.codigo === 'conflicto' ? 409 : 400, e?.codigo ?? 'invalida', e?.message ?? 'No se pudo dejar el pendiente.');
     }
-    if (!r.ok) return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo dejar el pendiente.').join('; '));
+    if (!r.ok) {
+      await soltar();
+      return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo dejar el pendiente.').join('; '));
+    }
     const id = r.resultados?.[0]?.id ?? null;
     if (!id) return falla(500, 'sin_id', 'El pendiente se guardó, pero no se pudo enlazar con el mensaje.');
     const pieza = piezaDeTarea(usuario?.editor ? { entradaId: id } : { propuestaId: id });
-    const publicado = await chat.pedir({
-      op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`, respondeA, urgente: cuerpo.urgente === true,
-      marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
-      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
-    });
+    await chat.pedir({ op: 'anotarEnvio', autorClave: quien.clave, envio, pieza });
+    const publicado = await publicar(pieza);
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
     return json({ ok: true, mensaje: publicado.mensaje, ...(usuario?.editor ? { entradaId: id } : { propuestaId: id }) });
   }
@@ -333,12 +351,15 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl } = {}) 
       respondeA: typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null,
       marca: esMarca(cuerpo.marca) ? cuerpo.marca : null,
       recordatorio,
+      envio: cuerpo.envio ?? null,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (publicado.error) {
       const mensajes = { vacio: 'Escribe qué recuerdas.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
       return falla(400, publicado.error, mensajes[publicado.error] ?? 'No se pudo enviar el recordatorio.');
     }
+    // El mismo recordatorio enviado otra vez no vuelve a avisar a nadie.
+    if (publicado.repetido) return json({ ok: true, mensaje: publicado.mensaje });
     const en = publicado.mensaje.en;
     const novedades = novedadesDeRecordatorio({
       recordatorio, mensaje: publicado.mensaje, autor: quien.nombre, datos,

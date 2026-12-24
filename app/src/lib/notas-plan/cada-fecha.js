@@ -9,7 +9,7 @@ import { formas } from './verbos.js';
 
 const LOGRA = '(?:tener|entregar|enviar|mandar|presentar|cerrar|terminar|acabar|completar|concluir|pasar|compartir|empezar|iniciar|comenzar|arrancar|llegar)(?:l[oa]s?)?';
 // "Para poder tener la base", "y así entregar el informe".
-const PARA_LOGRAR = new RegExp(`\\s*,?\\s*(?:\\by\\s+)?\\b(?:para|asi|y\\s+asi|de\\s+(?:modo|forma|manera)\\s+que)\\s+(?:[a-zñ]+\\s+){0,2}?(${LOGRA}|tengamos|entreguemos|enviemos|presentemos|cerremos|terminemos|empecemos|iniciemos)\\s`);
+const PARA_LOGRAR = new RegExp(`(?<!\\s)\\s*,?\\s*(?:\\by\\s+)?\\b(?:para|asi|y\\s+asi|de\\s+(?:modo|forma|manera)\\s+que)\\s+(?:[a-zñ]+\\s+){0,2}?(${LOGRA}|tengamos|entreguemos|enviemos|presentemos|cerremos|terminemos|empecemos|iniciemos)\\s`);
 const EMPIEZA = /^(?:empez|empiec|empiez|inici|comenz|comienz|arranc)/;
 const TANTEA = /\b(?:(?:la|una)\s+(?:posibilidad|opcion|alternativa|idea)\s+de(?:\s+que)?|(?:para\s+|a\s+)?ver\s+si|si)\s/;
 const POR_HACER = /^\s*(?:(?:y|hoy|mañana|el\s+(?:lunes|martes|miercoles|jueves|viernes)(?:\s+\d+)?|tambien|luego|ademas|falta|queda|toca|pendiente:?|(?:tengo|tenemos|hay)\s+que|(?:voy|vamos)\s+a|debo|debemos|quiero|queremos)\s+)*((?:conversar|hablar|coordinar|ver|evaluar|consultar|preguntar|proponer|plantear|revisar|discutir|negociar|sondear|acordar|definir|validar|analizar)(?:l[eoa]s?)?)\s/;

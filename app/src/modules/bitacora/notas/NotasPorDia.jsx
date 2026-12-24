@@ -17,6 +17,7 @@ import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { proyectoOperativo } from '../../../lib/project-lifecycle.js';
 import { marcaRecien } from '../../../lib/use-recien-agregados.js';
 import { conColor } from '../ProyectosEnBarra.jsx';
+import { MarcaPorEnviar } from '../../../components/PorEnviar.jsx';
 import { FormularioEntrada } from '../FormularioEntrada.jsx';
 import RevisarEntrada from '../RevisarEntrada.jsx';
 import { TextoPlegable } from '../escribir/NotasDelProyecto.jsx';
@@ -57,6 +58,7 @@ function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, rec
         {proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
         <h3>{proyecto?.nombre ?? 'Proyecto no disponible'}</h3>
         {tipo && <span className="nt-tipo" data-tipo={nota.tipo}><tipo.Icono aria-hidden="true" />{tipo.dice}</span>}
+        <MarcaPorEnviar notaId={nota.id} />
         {autor && <Avatar resp={autor} title={autor.nombre} />}
         {editable && <IconButton label={`Editar la nota de ${proyecto.nombre}`} tooltip="Editar" Icon={IconEditar} onClick={(e) => acciones.editar(nota, e.currentTarget)} />}
         <MenuMas label={`Más acciones de la nota de ${proyecto?.nombre ?? 'este proyecto'}`} items={[

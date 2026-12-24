@@ -244,6 +244,14 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El cronograma muestra hasta qué día llegaría lo que se atrasa, sin mover el plan: coordinación elige mover o dejar la fecha. Lo que el plan tenía a la vez se corre los mismos días. Lo ve solo coordinación (criterio de Claude) | 23 dic 2026 | Respondió "Sí" en el artefacto de propuestas |
 | Al mover una fecha se ve, antes de guardar, qué más se mueve, con sus fechas y responsables. Lo acordado con el cliente no se mueve | 23 dic 2026 | Respondió "Sí" en el artefacto de propuestas |
 | De las mejoras de impacto medio o bajo sin respuesta propia vale la recomendación de Claude. Las de impacto alto sin respuesta no están aprobadas | 23 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| Lo que se guarda sin conexión queda en el equipo, dice "Pendiente de envío" y se envía solo al volver la conexión | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un atraso dicho otra vez para lo mismo se pregunta antes de mover el plan de nuevo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Lo escrito en una reunión o un reporte no sale en el chat del equipo: sale solo la fecha, el encargo o la persona que cambió | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Al eliminar un evento que se repite se elige entre esa fecha y todas; por defecto, solo esa | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Cargar otra vez el Excel conserva lo cambiado en ArtTracker y muestra cada cambio, con la opción de usar la del Excel | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un mensaje del chat que no sale se queda en su lugar como "No enviado", con "Reintentar" y "Borrar" | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| "Publicar cronograma" y "Exportar PDF" se retiran. Queda "Descargar PDF", una hoja por proyecto, para el equipo o para el cliente; la del cliente no lleva responsables, atrasos ni lo interno | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

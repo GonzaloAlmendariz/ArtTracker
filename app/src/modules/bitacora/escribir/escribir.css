@@ -77,7 +77,7 @@
 .np-lienzo { position: relative; min-height: calc(var(--row-tall) * 2); cursor: text; }
 .np-lienzo .editor-rico-superficie, .np-hoja-que-baja, .np-lo-que-sigue { font-size: var(--text-section); line-height: calc(var(--space-7) - 1px); }
 .np-lienzo .editor-rico .editor-rico-superficie { min-height: calc(var(--row-tall) * 1.5); padding: 0; gap: 0; caret-color: var(--np-color); }
-.np-lienzo .editor-rico .editor-rico-superficie :is(p, li, ul, ol) { margin-block: 0; line-height: inherit; }
+.np-lienzo .editor-rico .editor-rico-superficie :is(p, li, ul, ol) { margin-block: 0; font-size: inherit; line-height: inherit; }
 .np-lo-que-sigue {
   position: absolute; inset-inline: 0; z-index: 0;
   color: var(--text-faint); opacity: .82; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word;
@@ -89,7 +89,12 @@
   color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); text-indent: 0; vertical-align: 2px;
 }
 @media (pointer: coarse) {
-  .np-lo-que-sigue { z-index: 2; pointer-events: auto; }
+  /* Solo la palabra en gris recibe el dedo: el resto del renglón es de la nota. */
+  .np-lo-que-sigue { z-index: 2; }
+  .np-lo-que-sigue > span {
+    margin-block: calc(-1 * var(--space-2)); padding: var(--space-2) var(--space-2) var(--space-2) 1px; border-radius: 0 var(--radius-compact) var(--radius-compact) 0;
+    background: color-mix(in srgb, var(--np-color) 10%, transparent); pointer-events: auto;
+  }
   .np-lo-que-sigue kbd { display: none; }
 }
 
@@ -104,6 +109,7 @@
   transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 /* El asterisco que abre o cierra un contexto. */
+.np-ya-no, .np-ya-no .np-cap { color: var(--text-faint); text-decoration: line-through; }
 .np-asterisco { color: var(--text-faint); font-style: normal; }
 /* Lo que se entiende se abre paso poco a poco: el cursor no salta. */
 .np-cap.es-nueva { animation: np-cuaja var(--dur-pop) var(--ease-out) backwards; }
@@ -207,6 +213,7 @@
 .np-pregunta kbd { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); transition: opacity var(--dur-fast) var(--ease-std); }
 .np-pregunta kbd[data-ausente] { opacity: 0; }
 .np-pregunta-mas { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-1); }
+.np-pregunta-mas:not(:has(.np-pregunta-otra)) { justify-content: flex-end; }
 .np-pregunta-otra { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font-size: var(--text-note); }
 .np-pregunta-otra svg { width: var(--icon-compact); height: var(--icon-compact); }
 @media (hover: hover) {

@@ -1,0 +1,45 @@
+// Un atraso contado en el reporte y repetido en la reunión no se suma dos veces.
+// Si hace poco una nota ya movió esa actividad los mismos días, se pregunta.
+import { deIso } from './dias.js';
+import { nor } from './palabras.js';
+
+const HACE_POCO = 10;
+const ISO = /^\d{4}-\d{2}-\d{2}/;
+const FIN = { macro: 'fin', micro: 'fecha' };
+
+// Los cambios de fecha que otra nota dejó hace poco y siguen en pie: [{ de, a }].
+export function movidaPorNotas(kind, actividad, hoy) {
+  const campo = FIN[kind];
+  const ahora = actividad?.[campo];
+  if (!ISO.test(ahora ?? '')) return [];
+  return (Array.isArray(actividad.historial) ? actividad.historial : []).flatMap((h) => {
+    if (!h?.origen?.entradaId || !ISO.test(h.cuando ?? '') || hoy - deIso(h.cuando.slice(0, 10)) > HACE_POCO) return [];
+    const c = (h.cambios ?? []).find((x) => x.campo === campo);
+    if (!ISO.test(c?.de ?? '') || !ISO.test(c?.a ?? '')) return [];
+    const enPie = c.a > c.de ? ahora >= c.a : ahora <= c.a;
+    return enPie ? [{ de: deIso(c.de), a: deIso(c.a) }] : [];
+  });
+}
+
+// "Se atrasa tres días más", "otra vez": está dicho que se suma.
+const SE_SUMA = /\b(?:mas|adicional(?:es)?|otr[oa]s?|de nuevo|nuevamente|vuelven?|volvio)\b/;
+
+// Cuántos días mueve la frase, si no dice un día del calendario.
+function dias(x, t, { dif, mas }) {
+  if (x.op.o === 'mover') return x.op.k || 0;
+  if (x.op.o !== 'fin' || x.f || x.op.dura || x.op.v === t.b) return 0;
+  const k = dif(t.b, x.op.v);
+  return mas(t.b, k) === x.op.v ? k : 0;
+}
+
+export function preguntarSiYaSeDijo(x, { plan, texto, anclas, taller }) {
+  if (taller.repetidos === false || !['mover', 'fin'].includes(x.op.o)) return x;
+  const t = plan.t.find((y) => y.id === x.op.t);
+  if (!t?.movidas?.length) return x;
+  const k = dias(x, t, taller);
+  if (!k || !t.movidas.some((m) => taller.dif(m.de, m.a) === k) || SE_SUMA.test(nor(texto.slice(x.ini, x.fin)))) return x;
+  const mismo = { o: 'sobre', t: t.id, igual: true, ya: 'mismo', k };
+  const dicho = anclas.find((a) => a.k === 'si' && a.ya && a.t === t.id && a.i >= x.ini && a.i < x.fin)?.ya;
+  if (dicho) return { ...x, elegida: true, op: dicho === 'mismo' ? mismo : x.op };
+  return { ...x, op: { o: 'duda', t: t.id, c: mismo }, opciones: [mismo, { ...x.op, ya: 'suma', k }], leidaComo: x.op.o };
+}

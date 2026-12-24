@@ -896,7 +896,7 @@ export function conFechasDeMacrosOrdenadas(activities) {
   });
 }
 
-function tokenSimilarity(a, b) {
+export function parecidoDeNombres(a, b) {
   const left = new Set(normalizarTexto(a).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
   const right = new Set(normalizarTexto(b).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
   if (left.size === 0 || right.size === 0) return 0;
@@ -912,21 +912,29 @@ export function compararCronogramaImportado(data, projectId, plan) {
   const existing = [...(data.macros ?? []).filter((item) => item.proyectoId === projectId), ...microsImportadas];
   const esMicroImportada = new Set(microsImportadas.map((item) => item.id));
   const unused = new Set(existing.map((item) => item.id));
+  // Primero lo seguro para todas las filas: una fila de nombre parecido no se
+  // lleva la actividad que otra fila nombra tal cual. `existingId` ya elegido
+  // (schedule-import-conciliar.js) manda; `null` es una actividad nueva.
+  const parejas = new Map();
+  const emparejar = (buscar) => {
+    for (const activity of plan.activities) {
+      if (parejas.has(activity.key) || activity.existingId === null) continue;
+      const match = buscar(activity, existing.filter((item) => unused.has(item.id)));
+      if (!match) continue;
+      parejas.set(activity.key, match);
+      unused.delete(match.id);
+    }
+  };
+  emparejar((activity, libres) => activity.existingId && libres.find((item) => item.id === activity.existingId));
+  emparejar((activity, libres) => libres.find((item) => item.importSource?.signature === activity.signature));
+  emparejar((activity, libres) => libres.find((item) => normalizarTexto(item.nombre) === normalizarTexto(activity.name)));
+  emparejar((activity, libres) => libres
+    .map((item) => ({ item, score: parecidoDeNombres(item.nombre, activity.name) }))
+    .filter((candidate) => candidate.score >= 0.76)
+    .sort((a, b) => b.score - a.score)[0]?.item);
   const items = plan.activities.map((activity) => {
-    let match = existing.find((item) => unused.has(item.id) && item.importSource?.signature === activity.signature);
-    if (!match) {
-      const normalizedName = normalizarTexto(activity.name);
-      match = existing.find((item) => unused.has(item.id) && normalizarTexto(item.nombre) === normalizedName);
-    }
-    if (!match) {
-      match = existing
-        .filter((item) => unused.has(item.id))
-        .map((item) => ({ item, score: tokenSimilarity(item.nombre, activity.name) }))
-        .filter((candidate) => candidate.score >= 0.76)
-        .sort((a, b) => b.score - a.score)[0]?.item;
-    }
+    const match = parejas.get(activity.key);
     if (!match) return { ...activity, status: 'new', existingId: null, changes: [] };
-    unused.delete(match.id);
     const changes = [];
     if (match.inicio !== activity.start) changes.push('start');
     if (match.fin !== activity.end) changes.push('end');

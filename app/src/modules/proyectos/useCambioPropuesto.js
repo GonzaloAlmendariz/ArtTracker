@@ -42,7 +42,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   const tallerRef = useRef(null);
   const taller = () => {
     if (tallerRef.current?.data !== data || tallerRef.current.hoy !== hoy) {
-      tallerRef.current = { data, hoy, taller: crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null }) };
+      tallerRef.current = { data, hoy, taller: crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null, repetidos: false }) };
     }
     return tallerRef.current.taller;
   };
