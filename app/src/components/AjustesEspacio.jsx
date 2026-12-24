@@ -31,7 +31,7 @@ import { hoyISO } from '../lib/domain.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
 import { PLANTILLA_REPORTE_CLIENTE } from '../lib/reporte-cliente.js';
 import {
-  IconCalendario, IconCatalogos, IconDescripcion, IconEquipo, IconSecFicha, IconSecReporte, IconSecRevisiones,
+  IconCalendario, IconCatalogos, IconDescripcion, IconEditar, IconEquipo, IconSecFicha, IconSecReporte, IconSecRevisiones,
 } from '../lib/icons.js';
 import './ajustes-espacio.css';
 import './jornada.css';
@@ -69,24 +69,38 @@ function Grupo({ titulo, children }) {
   );
 }
 
-// Una fila de una lista: se guarda al salir del campo o con Intro; vacía, se quita.
+// Una fila de una lista: el texto se lee entero y el lápiz abre el campo, que
+// se guarda al salir o con Intro; vacía, se quita. Con el campo siempre abierto,
+// en el teléfono un paso largo se leía cortado.
 function ElementoLista({ texto, etiqueta, onGuardar, onQuitar, onSubir, onBajar }) {
   const [valor, setValor] = useState(texto);
+  const [editando, setEditando] = useState(false);
+  const fila = useRef(null);
   // La fila conserva su clave al guardar (si cambiara, se desmontaría el botón
   // que se está pulsando); el texto guardado llega por props y se copia aquí.
   useEffect(() => { setValor(texto); }, [texto]);
   const confirmar = () => {
+    setEditando(false);
     const limpio = valor.trim();
     if (!limpio) { onQuitar(); return; }
     if (limpio !== texto) onGuardar(limpio);
   };
   return (
-    <li className="espacio-lista-fila">
-      <TextInput label={etiqueta} isLabelHidden size="sm" value={valor} onChange={setValor} onBlur={confirmar}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+    <li className="espacio-lista-fila" ref={fila}>
+      {editando ? (
+        <TextInput label={etiqueta} isLabelHidden size="sm" value={valor} onChange={setValor} onBlur={confirmar} hasAutoFocus
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            e.currentTarget.blur();
+            requestAnimationFrame(() => fila.current?.querySelector('[data-editar]')?.focus());
+          }} />
+      ) : <span className="espacio-lista-nombre">{valor}</span>}
       <span className="espacio-lista-acciones">
         {onSubir && <Button label={`Subir "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↑</span>} isDisabled={!onSubir.puede} onClick={onSubir.hacer} />}
         {onBajar && <Button label={`Bajar "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">↓</span>} isDisabled={!onBajar.puede} onClick={onBajar.hacer} />}
+        {/* Al escribir guarda su sitio: así los otros botones no se corren bajo el puntero. */}
+        <span style={editando ? { visibility: 'hidden' } : undefined}><Button label={`Editar "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<IconEditar aria-hidden="true" />} data-editar="" onClick={() => setEditando(true)} /></span>
         <Button label={`Quitar "${texto}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">×</span>} onClick={onQuitar} />
       </span>
     </li>
@@ -488,12 +502,22 @@ export default function AjustesEspacio({ data, mutate, onCerrar, seccionInicial 
   const seccion = SECCIONES.find((s) => s.id === actual) ?? SECCIONES[0];
   const guardar = (cambios) => mutate(actualizarEspacio(cambios));
   const Cuerpo = seccion.Cuerpo;
+  // En el teléfono las secciones son una fila que se desliza: la elegida queda
+  // a la vista, con parte de sus vecinas.
+  const nav = useRef(null);
+  useEffect(() => {
+    const fila = nav.current;
+    const elegida = fila?.querySelector('[aria-current="page"]');
+    if (!elegida || fila.scrollWidth <= fila.clientWidth) return;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fila.scrollTo({ left: elegida.offsetLeft - fila.offsetLeft - (fila.clientWidth - elegida.offsetWidth) / 2, behavior: quieto ? 'auto' : 'smooth' });
+  }, [seccion.id]);
 
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader title="Ajustes del espacio" subtitle="Solo los ve coordinación" onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo espacio-config">
-        <nav className="espacio-nav" aria-label="Secciones de los ajustes del espacio">
+        <nav ref={nav} className="espacio-nav" aria-label="Secciones de los ajustes del espacio">
           {SECCIONES.map(({ id, titulo, Icono, resumen }) => (
             <button key={id} type="button" className="espacio-nav-item" aria-current={id === seccion.id ? 'page' : undefined}
               onClick={() => setActual(id)}>

@@ -105,7 +105,7 @@ export default function IndicadoresCartera({ data, navegar }) {
           <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">{titulo}</span><strong>{indicadores.length} indicadores</strong></span></div>
           <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
             <AnilloAvance className="indicadores-anillo" tamano="mini" valor={preparacion} total={100} centro={<>{preparacion}<small>%</small></>} de={null} ariaLabel={`Datos completos: ${preparacion}% en promedio`} />
-            <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span>{parciales > 0 && <span><i data-estado="parcial" />{parciales} {parciales === 1 ? 'parcial' : 'parciales'}</span>}{instrumentar > 0 && <span><i data-estado="instrumentar" />{instrumentar} sin datos</span>}</div>
+            <div><small>Datos completos</small>{medidos > 0 && <span><i data-estado="medido" />{medidos} con datos</span>}{parciales > 0 && <span><i data-estado="parcial" />{parciales} {parciales === 1 ? 'parcial' : 'parciales'}</span>}{instrumentar > 0 && <span><i data-estado="instrumentar" />{instrumentar} sin datos</span>}</div>
           </div>
         </header>
         <section className="indicadores-familias" aria-label="Datos por grupo de indicadores">
@@ -124,7 +124,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                   ]}
                 />
                 <div className="indicador-familia-leyenda" aria-hidden="true">
-                  <span><i data-estado="medido" />{familia.medidos} con datos</span>
+                  {familia.medidos > 0 && <span><i data-estado="medido" />{familia.medidos} con datos</span>}
                   {familia.parciales > 0 && <span><i data-estado="parcial" />{familia.parciales} {familia.parciales === 1 ? 'parcial' : 'parciales'}</span>}
                   {familia.instrumentar > 0 && <span><i data-estado="instrumentar" />{familia.instrumentar} sin datos</span>}
                 </div>

@@ -5,6 +5,9 @@
 /* Ancho fijo: con «auto», Safari medía el alto del texto antes de reservar el
    botón y la fila quedaba corta. Las filas sin botón guardan el mismo borde. */
 .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr) 12.5rem; }
+/* Sin botones hay una sola columna: en rejilla, Safari medía el texto a lo ancho
+   y un nombre de dos renglones subía sobre la fila anterior (24 dic). */
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia:not(:has(> [data-boton])) > li, .filas-mi-dia:not(:has(> [data-boton])) > li { display: block; }
 .hoy-lectura .hoy-grupo > ul.filas-mi-dia > li > .hoy-fila, .filas-mi-dia > li > .hoy-fila { grid-column: 1; }
 .filas-mi-dia > li:not([data-boton]):only-child > .hoy-fila { grid-column: 1 / -1; }
 .fila-mi-dia-boton { justify-self: end; margin-right: var(--space-5); }
@@ -24,6 +27,8 @@
 
 @container filas-mi-dia (max-width: 680px) {
   .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr); }
+  /* Lo mismo aquí para cada fila sin botón. */
+  .hoy-lectura .hoy-grupo > ul.filas-mi-dia > li:not([data-boton]) { display: block; }
   .filas-mi-dia .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
   .filas-mi-dia .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 2px 0; }
   .filas-mi-dia .hoy-fila-plazo { grid-column: 2; justify-self: start; justify-items: start; }
@@ -33,7 +38,9 @@
   .filas-mi-dia > li[data-boton] > .hoy-fila { grid-row: 1 / 3; grid-column: 1; }
   .filas-mi-dia > li[data-boton] .hoy-fila-plazo { max-width: calc(100% - var(--fila-boton, 8rem)); min-height: var(--h-control); align-content: center; }
   .filas-mi-dia > li[data-boton] .estado-texto { white-space: normal; }
-  .filas-mi-dia > li[data-boton="avisar"] { --fila-boton: 11.25rem; }
+  /* Sin su icono, el botón le deja a "En avance, termina hoy" dos renglones y no tres. */
+  .filas-mi-dia > li[data-boton="avisar"] { --fila-boton: 9.75rem; }
+  .filas-mi-dia > li[data-boton="avisar"] > .fila-mi-dia-boton span:has(> svg) { display: none; }
   .filas-mi-dia > li[data-boton="en_ello"] { --fila-boton: 9rem; }
   .filas-mi-dia > li > .fila-mi-dia-boton { grid-row: 2; grid-column: 1; margin: 0 var(--space-4) var(--space-2) 0; }
   .filas-mi-dia > li > .fila-mi-dia-abajo { grid-row: 3; margin-inline: var(--space-4); }

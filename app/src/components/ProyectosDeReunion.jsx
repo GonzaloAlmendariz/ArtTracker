@@ -28,7 +28,7 @@ export default function ProyectosDeReunion({ proyectos, elegidos, alCambiar }) {
           key={elegidos.length}
           label={suyos.length ? 'Agregar otro proyecto' : 'Proyecto'}
           isLabelHidden={suyos.length > 0}
-          placeholder={suyos.length ? 'Agregar otro proyecto' : 'Selecciona el proyecto del que se habla'}
+          placeholder={suyos.length ? 'Agregar otro proyecto' : 'Elige un proyecto'}
           options={otros}
           renderOption={renderOpcionTarjeta}
           hasSearch={otros.length > 8}

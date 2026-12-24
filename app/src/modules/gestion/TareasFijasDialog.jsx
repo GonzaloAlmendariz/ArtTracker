@@ -65,6 +65,7 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
       <form className="astryx-dialog-cuerpo form-stack tareas-fijas" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
         <Selector
           label="Persona"
+          placeholder="Elige a una persona"
           options={personas.map((item) => ({ value: item.id, label: item.nombre }))}
           value={responsableId}
           onChange={(valor) => { setResponsableId(valor); setForm(VACIO); }}

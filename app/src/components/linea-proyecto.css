@@ -60,7 +60,7 @@
 .linea-resumida .linea-entrega[data-estado="atrasada"] { background: var(--danger); }
 .linea-rotulo {
   position: absolute; top: calc(var(--linea-y) + var(--space-3)); bottom: calc(-1 * var(--linea-aire, 0px)); padding-inline: var(--space-1);
-  margin-inline: calc(-1 * var(--space-3)); border-radius: var(--radius-small); background: var(--surface);
+  margin-inline: calc(-1 * var(--space-3)); background: var(--surface);
   color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap;
 }
 .linea-rotulo[data-vencida] { color: var(--danger-fg); font-weight: 600; }

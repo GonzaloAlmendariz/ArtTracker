@@ -21,6 +21,8 @@
   background: var(--surface);
   overflow: hidden;
 }
+/* Relativa: sus textos para lector de pantalla alargaban la página y, al bajar, quedaba en blanco (24 dic). */
+.novedades-dia li { position: relative; }
 .novedades-dia li + li { border-top: 1px solid var(--border); }
 .novedad {
   display: grid;

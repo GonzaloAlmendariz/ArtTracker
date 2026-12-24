@@ -33,13 +33,21 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small); background: var(--primary-soft);
 }
-/* Laptop de 1180 a 1279 px: el corte «Datos al» bajaba solo a una segunda
-   fila y dejaba la banda al doble de alto (18 dic). Cifras más juntas y el
-   corte sin icono caben en una. */
-@media (max-width: 1279px) {
+/* Portátil de 1180 a 1339 px: el corte «Datos al» bajaba solo a una segunda
+   fila y dejaba la banda al doble de alto (18 dic). Cifras más juntas y sin
+   iconos caben en una. */
+@media (max-width: 1339px) {
   .coordinacion-banda { column-gap: var(--space-3); }
   .coordinacion-metricas > div { padding-inline: var(--space-2); }
-  .coordinacion-corte > svg { display: none; }
+  :is(.coordinacion-corte, .coordinacion-banda-copy) > svg { display: none; }
+}
+/* iPad: los controles son más anchos. Los rótulos se parten en dos renglones y
+   todo sigue en una fila; "Datos al" bajaba solo y dejaba media banda vacía. */
+@media (min-width: 1024px) and (max-width: 1339px) {
+  .coordinacion-banda { flex-wrap: nowrap; }
+  .coordinacion-banda-copy, .coordinacion-corte { flex: none; }
+  .coordinacion-metricas { flex: 0 1 auto; min-width: 0; }
+  .coordinacion-metricas > div { flex: 0 1 auto; min-width: 0; align-content: end; }
 }
 .coordinacion-corte > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--primary); }
 .coordinacion-corte > span { display: grid; }
@@ -78,13 +86,12 @@
 .coord-personas { display: grid; align-content: start; }
 .coord-persona { border-bottom: 1px solid var(--border); padding: var(--space-2) var(--space-3); }
 .coord-persona > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-.coord-persona > header strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
+.coord-persona > header strong { font-size: var(--text-note); overflow-wrap: anywhere; }
 .coord-persona > header b {
   min-width: var(--icon-large); height: var(--icon-large); display: grid; place-items: center;
   border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary);
   font-size: var(--text-micro);
 }
-.coord-persona[data-vacia] > header b { background: var(--surface-2); color: var(--text-faint); }
 .coord-persona ul { display: grid; gap: 2px; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 /* 18 dic: nombre arriba y proyecto con fechas debajo, plazo a la derecha,
    en todos los anchos. En tres columnas, a 1440 px el proyecto se partía
@@ -269,6 +276,18 @@
   }
 }
 
+/* Portátil y iPad acostado: con dos o tres filas en 600 px se leía una actividad por
+   recuadro. Cada región mide lo suyo, con tope, y se desplaza el conjunto (24 dic). */
+@media (max-height: 859px) {
+  @container page-frame (min-width: 900.1px) {
+    .coordinacion-grid {
+      grid-template-rows: none; grid-auto-rows: max-content;
+      overflow-y: auto; overscroll-behavior: contain;
+      padding: var(--space-1); margin: calc(-1 * var(--space-1));
+    }
+    .coordinacion-grid > * { max-height: calc(var(--space-9) * 9); }
+  }
+}
 @container page-frame (max-width: 900px) {
   /* En una columna (iPad de pie, 18 dic) cada región quedaba en 160 px con
      su propio desplazamiento y cortaba la lista a media fila («Semana del

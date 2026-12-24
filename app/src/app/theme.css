@@ -4,6 +4,22 @@
  * Patrones maestros del baseline macOS-like; los hues vienen de tokens.css.
  */
 
+/* Un enlace o un nombre de archivo pegado como título no tiene espacios: se
+   corta al llegar al borde en vez de salirse. Se hereda, y no cambia el ancho
+   de ninguna columna. */
+body { overflow-wrap: break-word; }
+/* En estas filas, además, la palabra ensanchaba la tarjeta entera. */
+:where(.hoy-agenda-texto, .hoy-fila-texto, .cartera-fecha-texto, .atencion-card-main,
+  .cabeza-grupo > h2, .per-dato, .sem-nombre, .fic-quien p, .fic-proyectos,
+  .cs-falta, .carril h4, .carril-nombre, .cps-proyectos, .carga-ajustes,
+  .cal-agenda-copy, .cal-day-item, .arbol-nudo, .np-rapidas button, .np-plan-de,
+  .nt-nota, .proyecto-boton-texto, .acts-result-open, .inspector-title,
+  .inspector-body dd, .fic-cifra-entrega, .revision-devolver-producto,
+  .fic-tomar, .np-leido, .carga-review-activity, .ramas-detalle h2,
+  .ramas-detalle dd, .ramas-detalle-macro, .panel-lateral-texto,
+  .poner-al-dia-texto, .confirm-action-intro, .confirm-action-details,
+  .activity-completion-blocked) { overflow-wrap: anywhere; }
+
 /* ---------- Vidrio de la barra de abajo del teléfono ----------
    Vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y
    después «como Apple Music»; el riel de iPad y PC lleva el suyo más abajo).
@@ -1039,7 +1055,9 @@ svg.lucide { stroke-width: 1.5; }
 /* view-region: panel con head fijo y body dueño de su propio scroll (H-4).
    El body conserva la celda completa aunque el contenido no la llene (H-5). */
 .view-region {
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  /* La columna nunca pasa el ancho de la tarjeta: con un texto que no parte, la tabla de
+     Indicadores medía 488 px dentro de 350 y se cortaba en el teléfono. */
+  display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
   min-height: 0; min-width: 0;
   border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);

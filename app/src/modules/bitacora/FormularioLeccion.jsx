@@ -70,7 +70,7 @@ export default function FormularioLeccion({ data, mutate, leccion = null, propue
           onChange={(titulo) => cambiar({ titulo })} />
         <div className="form-inline is-arriba leccion-form-ubicacion">
           <div className="leccion-form-proyecto">
-            <Selector label="Proyecto" options={opcionesProyecto} renderOption={renderOpcionTarjeta}
+            <Selector label="Proyecto" placeholder="Elige un proyecto" options={opcionesProyecto} renderOption={renderOpcionTarjeta}
               startIcon={marcaElegida(opcionesProyecto, form.proyectoId)}
               value={form.proyectoId} onChange={(proyectoId) => cambiar({ proyectoId })} />
           </div>

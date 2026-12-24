@@ -77,7 +77,7 @@ export default function MisProyectos({ navegar }) {
                     <button type="button" className="mis-proyectos-otro" onClick={() => navegar?.(rutaFicha(g.proyecto.id))}>
                       <ProyectoIdentidad proyecto={g.proyecto} mostrarCodigo={false} />
                     </button>
-                    <span className="tnum mis-proyectos-cuenta">{g.productos.length ? `${g.productos.length} ${g.productos.length === 1 ? 'producto abierto' : 'productos abiertos'}` : 'Sin productos abiertos'}</span>
+                    {g.productos.length > 0 && <span className="tnum mis-proyectos-cuenta">{g.productos.length} {g.productos.length === 1 ? 'producto abierto' : 'productos abiertos'}</span>}
                   </div>
                   {g.productos.length > 0 && (
                     <ul>

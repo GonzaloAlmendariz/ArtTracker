@@ -60,10 +60,11 @@
 .semanal-quien { display: inline-flex; align-self: center; }
 .semanal-quien .avatar { width: var(--space-6); height: var(--space-6); font-size: var(--text-micro); }
 /* Con los títulos arriba, los de cada bloque quedan solo para el lector. */
-@media (min-width: 861px) {
+@media (min-width: 1041px) {
   .semanal-bloque:not(.semanal-equipo) > h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 860px) {
+/* Ventana chica o iPad: con cuatro columnas quedaban dos palabras por renglón (24 dic). */
+@media (max-width: 1040px) {
   .semanal-titulos, .semanal-bloque[data-vacio] { display: none; }
   .semanal-tabla .semanal-lista > .semanal-fila, .semanal-tabla[data-trabado] .semanal-fila { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .semanal-lista > .semanal-fila:first-child { border-top: 0; padding-top: 0; }
@@ -94,7 +95,7 @@
   .semanal-equipo li > .semanal-responder { grid-column: 2; grid-row: 1; justify-self: end; }
 }
 /* iPad vertical: dos columnas bajo la cabeza. */
-@media (min-width: 560px) and (max-width: 860px) {
+@media (min-width: 560px) and (max-width: 1040px) {
   .semanal-tabla .semanal-lista > .semanal-fila, .semanal-tabla[data-trabado] .semanal-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .semanal-fila > .semanal-fila-cabeza { grid-column: 1 / -1; }
   .semanal-fila > .semanal-bloque:nth-child(2) { grid-column: 1 / -1; }

@@ -67,6 +67,10 @@
 .poner-al-dia-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
 .poner-al-dia-texto small { font-size: var(--text-caption); color: var(--text-soft); }
 .poner-al-dia { display: grid; gap: var(--space-3); }
+/* En el teléfono el nombre va a todo el ancho y los botones debajo. */
+@media (max-width: 767px) {
+  .poner-al-dia-fila > .poner-al-dia-texto { grid-column: 1 / -1; grid-row: 1; }
+}
 
 /* Mover: fechas con su motivo y a dónde pasa cada paso siguiente. */
 .hoy-mover { flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-3) var(--space-5); }
@@ -105,6 +109,10 @@
      que se toca llega a 44 px. */
   .hoy-rapido > .hoy-rapido-copiar { position: relative; width: 36px; min-width: 36px; height: 36px; }
   .hoy-rapido-copiar::after { content: ""; position: absolute; inset: -4px; }
+}
+/* En el teléfono ⋯ mide 44 px: con 36, copiar quedaba pegado a "Llegó". */
+@media (pointer: coarse) and (max-width: 767px) {
+  .hoy-rapido > .hoy-rapido-copiar { width: var(--toque-minimo); min-width: var(--toque-minimo); height: var(--toque-minimo); justify-content: center; }
 }
 @media (pointer: coarse) and (min-width: 768px) {
   .hoy-rapido--sola { padding-inline-end: calc(var(--space-2) + var(--space-1) + 36px); }

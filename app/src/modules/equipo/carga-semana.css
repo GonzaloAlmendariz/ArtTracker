@@ -13,7 +13,7 @@
 .cs-ocupado > :first-child:empty { display: none; }
 .cs-ocupado > .medidor-carga { flex: 1 0 100%; }
 /* No está: el motivo y cuándo vuelve, sin medidor. */
-.cs-ausente { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); }
+.cs-ausente { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); }
 .cs-falta { display: grid; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-note); line-height: 1.4; }
 .cs-falta strong { color: var(--text); font-weight: 500; }
 .cs-falta-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }

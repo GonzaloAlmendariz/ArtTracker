@@ -48,6 +48,8 @@
    cierran. Solo la capa `arttracker` puede anularlo. */
 @layer arttracker {
   .astryx-text-input input:focus-visible { outline: 0 !important; }
+  /* El selector también marca el foco en su caja: borde y anillo interior. */
+  .astryx-selector > button:focus-visible { outline: 0 !important; }
   /* El área de texto no marca el foco en su contenedor: se lo damos aquí
      (borde y anillo redondeados) y se quita el rectángulo interior. */
   .astryx-textarea textarea:focus-visible { outline: 0 !important; }

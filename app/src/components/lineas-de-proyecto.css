@@ -14,7 +14,7 @@
 .lin > button { margin-block: calc(var(--space-1) * -1); }
 
 .lin-cuando { display: grid; color: var(--text); font-weight: 600; white-space: nowrap; }
-.lin-que { min-width: 0; overflow-wrap: break-word; }
+.lin-que { min-width: 0; overflow-wrap: anywhere; }
 .lin-que small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
 .lin-que small:has(> .lin-estado) { align-items: center; row-gap: var(--space-1); margin-top: 2px; }
 .lin-estado {

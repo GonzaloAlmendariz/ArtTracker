@@ -22,3 +22,5 @@
 .mis-fechas-dia button > .mis-fechas-detalle:not(.proyecto-identidad) { color: var(--text-soft); }
 .mis-fechas-nada { padding: var(--space-3) var(--space-4) var(--space-3) var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
 .mis-fechas-sin { margin: 0; padding: var(--space-3) var(--space-4); color: var(--text-soft); font-size: var(--text-caption); }
+/* El nombre del proyecto, entero: la actividad de arriba también lo está. */
+.mis-fechas .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

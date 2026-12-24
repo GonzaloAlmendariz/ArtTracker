@@ -67,7 +67,7 @@
 /* Permanencia vs. umbral: pista = mayor valor real, tick = umbral (21/30 d). */
 .study-phase-dwell {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
@@ -125,10 +125,10 @@
   .study-phase-head { grid-template-columns: minmax(0, 1fr); }
   /* Una columna: el historial toma al menos cuatro filas y el conjunto se
      desplaza; antes el recorrido ocupaba todo el alto y el historial quedaba
-     en 2 px en una ventana baja. */
+     en 2 px en una ventana baja, o las diez etapas en una rendija (24 dic). */
   .study-phase-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
+    grid-template-rows: max-content minmax(calc(var(--space-9) * 4), max-content);
     overflow-y: auto; overscroll-behavior: contain;
     padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
@@ -247,6 +247,8 @@
 }
 .study-phase-step-dwell[data-en-curso] { color: var(--primary); }
 .study-phase-step-slot { display: grid; justify-items: end; min-width: 0; }
+/* Con un nombre de proyecto largo, la tarjeta empujaba los días encima de "Supervisión" (24 dic). */
+.study-phase-step[data-state="current"] .study-phase-step-copy { min-width: max-content; }
 /* Recorrido angosto (1180 px): la tarjeta del proyecto baja a su propia fila,
    bajo el nombre de la etapa, en vez de partir el nombre palabra por palabra. */
 @container recorrido (max-width: 480px) {
@@ -262,6 +264,14 @@
   }
   .study-phase-step[data-state="current"] .study-phase-step-spine::before { height: var(--space-3); }
   .study-phase-step[data-state="current"] .study-phase-step-spine::after { top: var(--space-3); height: auto; }
+  /* En su propia fila el nombre del proyecto cabe entero. */
+  .study-phase-step .study-phase-marker-copy strong { display: block; overflow-wrap: anywhere; }
+}
+/* iPhone chico: "Preprocesamiento" tocaba el botón de al lado. */
+@container recorrido (max-width: 340px) {
+  .study-phase-step { column-gap: var(--space-2); padding-inline: var(--space-3); }
+  .study-phase-step .study-phase-step-action { padding-inline: var(--space-1); }
+  .study-phase-step[data-recomendada] .study-phase-step-action { padding-inline: var(--space-2); }
 }
 
 /* Estado: recorrida. */

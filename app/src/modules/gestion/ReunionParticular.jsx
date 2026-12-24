@@ -287,7 +287,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
               className="input"
               value={titulo}
               maxLength={160}
-              placeholder="Por ejemplo: Muestra con el cliente"
+              placeholder="Muestra con el cliente"
               onChange={(evento) => setTitulo(evento.target.value)}
             />
           </div>

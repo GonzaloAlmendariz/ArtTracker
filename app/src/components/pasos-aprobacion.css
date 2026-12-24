@@ -47,6 +47,7 @@
    un filete, cada una con su rótulo e icono como «Fechas» o «Responsable».
    Sin cajas dentro de cajas; el estado se dice con tono de fondo. */
 .detalle-seccion.pasos-actividad,
+.detalle-seccion.espera-de-otro,
 .detalle-seccion.instrucciones-actividad,
 .detalle-seccion.espera-aprobacion {
   margin: 0;
@@ -56,6 +57,7 @@
   border-radius: 0;
   background: transparent;
 }
+.detalle-seccion.espera-de-otro { display: grid; gap: var(--space-1); }
 .detalle-seccion.pasos-actividad.is-completa { background: color-mix(in srgb, var(--success) 6%, transparent); }
 .detalle-seccion.espera-aprobacion.is-pendiente { background: color-mix(in srgb, var(--warn-fg) 7%, transparent); }
 .detalle-rotulo {

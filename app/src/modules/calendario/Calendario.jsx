@@ -1631,7 +1631,19 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     }
     const altos = altosDeSemanasMes({ demanda, ...medidasMes });
     const cabe = semanas.map((i) => altos.carriles[i] >= demanda[i]);
-    return { altosMes: altos, layoutMes: armar((semana) => altos.carriles[semana] ?? 3, (semana) => cabe[semana]) };
+    const final = () => armar((semana) => altos.carriles[semana] ?? 3, (semana) => cabe[semana]);
+    // En una semana que no cabe, el segundo renglón va solo donde no esconde
+    // nada: le quitaba el lugar a las barras largas, que salían en pedazos.
+    const escondidos = (layout) => layout.ocultos.reduce((suma, o) => suma + o.cantidad, 0);
+    const enDuda = [...dobles].filter((fecha) => !cabe[semanaDe(fecha)]);
+    enDuda.forEach((fecha) => dobles.delete(fecha));
+    let layout = final();
+    for (const fecha of enDuda) {
+      dobles.add(fecha);
+      const nuevo = final();
+      if (escondidos(nuevo) <= escondidos(layout)) layout = nuevo; else dobles.delete(fecha);
+    }
+    return { altosMes: altos, layoutMes: layout };
   }, [layoutMesBase, rangoMes, conflictos, medidasMes]);
   const filasMes = altosMes.pesos.map((peso) => `minmax(0, ${peso}fr)`).join(' ');
   // Semana/Día separan dos lecturas temporales: el carril de todo-el-día

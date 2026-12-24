@@ -97,7 +97,7 @@ export function recorridoPorSemanas(data, proyectos, opciones = {}) {
   return [...semanas.values()].map((semana) => ({
     ...semana,
     fases: lista(proyectos).flatMap((p) => lista(p.etapas)
-      .map((etapa, indice) => ({ ...etapa, indice, proyectoId: p.id }))
+      .map((etapa, indice) => ({ ...etapa, indice, proyectoId: p.id, proyecto: p }))
       .filter((etapa) => etapa.inicio && etapa.fin && etapa.inicio <= semana.domingo && etapa.fin >= semana.lunes)),
   }));
 }

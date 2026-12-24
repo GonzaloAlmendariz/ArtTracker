@@ -474,9 +474,13 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.form-contexto-lista strong { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* En la vista previa de una serie el nombre se lee entero. */
-.form-contexto-lista.es-serie strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+/* El nombre se lee entero: baja de renglón y la fecha queda a su derecha. */
+.form-contexto-lista strong { flex: 1; min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+/* Fecha y persona en columnas, a la misma altura en cada paso. */
+.form-contexto-lista.es-ronda { gap: var(--space-2); }
+.form-contexto-lista.es-ronda li { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 0 var(--space-3); }
+.form-contexto-lista.es-ronda strong { grid-row: span 2; }
+.form-contexto-lista.es-ronda .form-contexto-rango { grid-column: 2; white-space: normal; }
 .form-contexto-rango { flex: none; color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .form-contexto-aviso { margin: 0; color: var(--warn-fg); font-weight: 600; }
 .ficha-grid {
@@ -498,10 +502,10 @@
 /* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
    valores como texto. El vacío se dice, no se deja en blanco. */
 .ficha-datos { display: grid; margin: 0; }
-.ficha-datos > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--h-cta); }
+.ficha-datos > div { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--h-cta); padding-block: var(--space-1); }
 .ficha-datos > div + div { border-top: 1px solid var(--border); }
 .ficha-datos dt, .ficha-dato-editor > label { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
-.ficha-datos dd { min-width: 0; margin: 0; overflow: hidden; color: var(--text); font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
+.ficha-datos dd { min-width: 0; margin: 0; color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
 .ficha-datos > .es-edicion { display: block; padding-block: var(--space-3); animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
 .ficha-dato-editor { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); }
 .ficha-dato-editor > label { line-height: var(--h-control); }
@@ -511,8 +515,7 @@
 .ficha-dato-sugerencia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ficha-dato-acciones { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 @container proyecto (max-width: 640px) {
-  .ficha-datos > div { grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr) auto; gap: var(--space-2); }
-  .ficha-datos dd { white-space: normal; overflow-wrap: anywhere; }
+  .ficha-datos > div { grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: var(--space-2); }
   .ficha-dato-editor { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .ficha-dato-editor > label { line-height: 1.4; }
 }
@@ -574,7 +577,7 @@
 .form-esfuerzo-persona-fila { display: grid; grid-template-columns: minmax(0, 1fr) var(--field-min-wide, 11rem); align-items: center; gap: var(--space-3); }
 .form-esfuerzo-persona-fila.is-todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
 .form-esfuerzo-persona-fila.is-todos .form-esfuerzo-persona-nombre { font-weight: 600; }
-.form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .celda-acciones { text-align: right; }
 .celda-vacia { color: var(--text-faint); font-size: var(--text-note); padding: var(--space-3) var(--space-4) !important; line-height: 1.45; }
 
@@ -632,7 +635,7 @@
 .acts-overview .pista-primer-uso .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 /* Las fases son grupos dentro de la región (sin tarjetas anidadas): filas con
    separador duro, no paneles dentro del panel. */
-.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
+.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .acts-region .acts-etapa:last-of-type { border-bottom: 0; }
 .acts-inspector .acts-inspector-results button { width: 100%; }
 .acts-etapa-head { display: flex; align-items: center; gap: var(--space-2); }
@@ -640,7 +643,12 @@
 .acts-etapa-title:hover .section-title { color: var(--primary); }
 .acts-etapa-title:focus-visible { outline: 2px solid var(--primary-border); outline-offset: var(--active-rail-w); }
 .acts-etapa-head .section-title { font-size: var(--text-body); }
-.acts-etapa-rango { font-size: var(--text-caption); color: var(--text-faint); }
+.acts-etapa-rango { font-size: var(--text-caption); color: var(--text-faint); white-space: nowrap; }
+/* Plegada, su cuenta va junto al nombre: a la derecha la tapaban los meses. */
+@media (min-width: 768px) {
+  .acts-etapa-head:has(> .acts-colapso-count) > .acts-etapa-title { flex: 0 1 auto; }
+  .acts-etapa-head:has(> .acts-colapso-count) > :is(.acts-etapa-rango, .acts-colapso-count ~ .btn-ghost:not(.acts-etapa-rango ~ *)) { margin-inline-start: auto; }
+}
 /* Reordenamiento por arrastre (fases, macros y micros del plan) */
 .acts-drag {
   display: inline-flex; align-items: center; justify-content: center;
@@ -752,6 +760,8 @@
   min-height: var(--space-7);
   padding-block: 2px;
 }
+/* El fondo sale un poco de la fila: el nombre de la persona no toca su borde. */
+.acts-fila.fila-tinte { --fila-tinte-borde: calc(-1 * var(--space-2)); }
 .acts-cerrar-macro { position: relative; z-index: 1; padding: var(--space-1) 0 var(--space-2) calc(var(--space-9) + var(--space-6)); }
 @media (max-width: 767px) { .acts-cerrar-macro { padding-inline-start: var(--space-7); } }
 /* Micros: una sola guía continua bajo su macro (sin cortes entre filas). */
@@ -820,7 +830,7 @@
 }
 .acts-edicion .input { height: var(--h-control); font-size: var(--text-note); }
 .acts-edicion .sf-disparador { flex: none; }
-.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: 0; }
+.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: min(100%, 20rem); }
 .acts-edicion-nombre .input { width: 100%; }
 .acts-edicion-flecha { color: var(--text-faint); }
 .acts-edicion-nota { color: var(--text-soft); font-size: var(--text-micro); }
@@ -832,7 +842,8 @@
 .acts-edicion-espera input { field-sizing: content; min-width: calc(var(--space-9) + var(--space-2)); padding: 0; border: 0; background: none; color: var(--text); font: inherit; outline: 0; }
 /* Cada selector mide lo que muestra, no su opción más larga: el nombre
    completo no se corta y la fila no se estira. */
-.acts-edicion select.input { field-sizing: content; }
+.acts-edicion select.input { field-sizing: content; max-width: 100%; }
+.acts-edicion > label { max-width: 100%; }
 .acts-edicion-espera:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .acts-fila-info.es-clic {
   text-align: left;
@@ -862,7 +873,7 @@
    (18 dic, con los proyectos reales: «Recodificación, reporte descriptivo y
    scri…» en la Mac con media fila libre). */
 .acts-fila-copy > strong,
-.acts-fila-copy > span { overflow-wrap: break-word; }
+.acts-fila-copy > span { overflow-wrap: anywhere; }
 /* El indicador de esfuerzo (.esfuerzo-nivel) vive en el kit compartido
    (theme.css), junto a EsfuerzoNivel de components/ui.jsx. */
 /* Responsables múltiples en la jerarquía: avatares compactos apilados. */
@@ -946,7 +957,7 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 .acts-result-open > span:not(.acts-result-estado),
 .acts-inspector-results button > span { min-width: 0; display: grid; gap: 1px; }
 .acts-result-open strong,
-.acts-inspector-results strong { font-size: var(--text-micro); overflow-wrap: break-word; }
+.acts-inspector-results strong { font-size: var(--text-micro); overflow-wrap: anywhere; }
 .acts-result-open small,
 .acts-inspector-results small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Acción discreta en la fila de una actividad sin entregables. */
@@ -960,6 +971,9 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
   .acts-etapa-head { flex-wrap: wrap; row-gap: 0; }
   .acts-etapa-head > .acts-etapa-title { flex: 1 1 8rem; }
   .acts-etapa-head > .acts-etapa-rango { order: 1; flex: 1 0 100%; padding-inline-start: calc(var(--toque-minimo) - var(--space-4)); }
+  /* Plegada, "+ Macro" sigue junto al nombre; la cuenta y las vencidas van con las fechas. */
+  .acts-etapa-head:has(> .acts-colapso-count) > .acts-etapa-rango { flex: 0 1 auto; }
+  .acts-etapa-head > .acts-colapso-count, .acts-etapa-head > .acts-colapso-count + .estado { order: 2; }
 }
 .acts-vincular-mini {
   flex: none;
@@ -1299,13 +1313,19 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
   padding-block: var(--space-1);
 }
 .lista-edicion-insumo .lista-edicion-actions { flex-wrap: wrap; }
+/* Al editar, el nombre va a todo el ancho: entre el estado y el tacho quedaba en
+   una columna donde se leía la mitad. */
+.insumos-rows > li > .lista-edicion-insumo { grid-column: 1 / -1; grid-row: 1; }
+.insumos-rows > li:has(> .lista-edicion-insumo) > :last-child { grid-column: 3; justify-self: end; }
 .insumos-rows > li:has(.lista-edicion-insumo) {
   min-height: calc(var(--row-comfortable) + var(--space-5));
 }
 .lista-edicion-entregable {
   grid-column: 1 / 4;
-  grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .9fr) minmax(var(--column-label), .62fr);
-  align-items: end;
+  /* Columnas iguales: la tercera, más angosta, cortaba "Interno, para tu revisión". */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  /* Por arriba: con la nota bajo la fecha, los campos de esa fila quedaban a dos alturas. */
+  align-items: start;
   padding-block: var(--space-1);
 }
 /* El nombre, entero: en un tercio de la fila se cortaba al editarlo. */
@@ -1638,7 +1658,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .entregable-create-form {
   grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .82fr);
 }
-.entregable-create-form .insumos-create-copy { grid-column: 1 / -1; }
+/* El nombre va a lo ancho; debajo, la actividad y la fecha. Con los tres en una
+   fila, en el iPad se cortaban el nombre y "Sin actividad". */
+.entregable-create-form :is(.insumos-create-copy, .insumos-create-copy + *) { grid-column: 1 / -1; }
 .entregable-create-form .entregable-link-hint { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .entregable-create-form .insumos-create-actions { grid-column: 1 / -1; }
 .insumos-create-copy {
@@ -1824,12 +1846,6 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .insumos-flow-stage { padding-inline: var(--space-1); }
 }
 
-@container proyecto (min-width: 721px) and (max-width: 1000px) {
-  .entregable-create-form {
-    grid-template-columns: minmax(var(--column-label), .55fr) minmax(0, 1fr) minmax(var(--column-label), .7fr);
-  }
-  .entregable-create-form .insumos-create-copy { grid-column: 1; }
-}
 
 @container proyecto (max-width: 820px) {
   .insumos-workbench { min-height: auto; height: auto; max-height: none; grid-template-rows: auto auto; }
@@ -2267,6 +2283,15 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .entregables-rows > li:not(:hover, :focus-within) .lista-editar { opacity: 0; }
 }
+/* En una portátil, el lápiz se asomaba encima de "En subsanación, hasta el 24 dic": el texto
+   largo parte antes de llegar a los botones. */
+@media (hover: hover) and (pointer: fine) {
+  @container proyecto (720px < width <= 1080px) {
+    .entregable-deadline small.entregable-ciclo-texto { max-width: 9rem; white-space: normal; }
+    /* Con el año, "15 ene 2027 Al cliente" también llegaba al lápiz (24 dic). */
+    .entregables-rows > li:not(:has(.lista-edicion-entregable)) { grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 46%); }
+  }
+}
 @container proyecto (width > 720px) {
   /* El lápiz y la papelera ocupan el sitio de este texto. */
   .entregables-rows > li:is(:hover, :focus-within) .entregable-sin-responsable { visibility: hidden; }
@@ -2288,14 +2313,14 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warning-soft);
 }
 /* Teléfono: "Nuevo entregable" tapaba la cifra del título. El título ocupa su
-   renglón y las acciones van debajo. */
+   renglón y las acciones van debajo. Sin ese botón (el equipo) no hace falta. */
 @container proyecto (max-width: 380px) {
-  .insumos-lane-header:has(> .con-menu) { row-gap: var(--space-2); }
-  .insumos-lane-header:has(> .con-menu) > div:first-child { grid-column: 1 / -1; }
-  .insumos-lane-header:has(> .con-menu) > .astryx-stack { grid-column: 1 / 3; grid-row: 2; }
-  .insumos-lane-header:has(> .con-menu) > .astryx-stack > :only-child { flex: 1; }
-  .insumos-lane-header > .con-menu > .lo-que-entregamos-acciones { grid-row: 2; }
-  .insumos-lane-header > .con-menu > .lo-que-entregamos-copia { grid-row: 3; }
+  .insumos-lane-header:has(> .con-menu):has(> .astryx-stack > *) { row-gap: var(--space-2); }
+  .insumos-lane-header:has(> .con-menu):has(> .astryx-stack > *) > div:first-child { grid-column: 1 / -1; }
+  .insumos-lane-header:has(> .con-menu):has(> .astryx-stack > *) > .astryx-stack { grid-column: 1 / 3; grid-row: 2; }
+  .insumos-lane-header:has(> .con-menu):has(> .astryx-stack > *) > .astryx-stack > :only-child { flex: 1; }
+  .insumos-lane-header:has(> .astryx-stack > *) > .con-menu > .lo-que-entregamos-acciones { grid-row: 2; }
+  .insumos-lane-header:has(> .astryx-stack > *) > .con-menu > .lo-que-entregamos-copia { grid-row: 3; }
 }
 @container proyecto (max-width: 720px) {
   /* Nombre y origen a todo el ancho; debajo, fecha, marca y en qué va en un
@@ -2373,6 +2398,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .app-shell .acts-fila:not(:has(> .acts-edicion, > .esfuerzo-nivel:not([data-supuesto]))) { flex-wrap: nowrap; }
   .app-shell .acts-fila:not(:has(> .acts-edicion, > .esfuerzo-nivel:not([data-supuesto]))) > .acts-fila-info { flex: 1 1 0; min-width: 0; }
   .app-shell .acts-fila > .acts-mini { background: none; color: var(--text-soft); }
+  /* Plegada: la cuenta va debajo del nombre; al lado lo dejaba en 80 px. */
+  .app-shell .acts-fila:has(> .acts-colapso-count):not(:has(> .acts-edicion)) { flex-wrap: wrap; }
+  .app-shell .acts-fila > .acts-colapso-count { order: 9; flex: 1 0 100%; padding: 0 0 0 4.5rem; border: 0; }
   .app-shell .acts-results--linea,
   .app-shell .acts-results--linea.is-micro { grid-template-columns: var(--icon-compact) minmax(0, 1fr); }
 }
@@ -2395,7 +2423,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 
 /* Ficha de un frente interno: iniciativas en filas, el estado con tono de
    fondo y palabra. */
-.frente-iniciativas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.frente-iniciativas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .frente-iniciativa {
   display: grid; gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
@@ -2404,9 +2432,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   background: var(--surface);
 }
 .frente-iniciativa-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.frente-iniciativa-fila strong { margin-inline-end: auto; }
+.frente-iniciativa-fila strong { min-width: 0; margin-inline-end: auto; overflow-wrap: anywhere; }
 .frente-iniciativa-pasos { color: var(--ink-secondary); font-size: var(--text-caption); }
-.frente-iniciativa-producto { margin: 0; color: var(--ink-secondary); font-size: var(--text-caption); }
+.frente-iniciativa-producto { margin: 0; overflow-wrap: anywhere; color: var(--ink-secondary); font-size: var(--text-caption); }
 .frente-iniciativa-producto span { color: var(--ink); font-weight: 600; }
 .frente-iniciativas-vacio { margin: 0; color: var(--ink-secondary); }
 
@@ -2435,6 +2463,11 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
+  /* Con "Volver a…" arriba, la cabecera crece: el panel pasaba el alto de la vista y su
+     título quedaba tapado al llegar desde otra pantalla. */
+  .app-main:has(.volver-a) .insumos-workbench:has(> .insumos-command--linea) .entregables-inspector {
+    max-height: calc(100dvh - 9.75rem);
+  }
 }
 /* Resumen › Equipo y funciones: quiénes son, con avatar y nombre (18 dic). */
 .ficha-equipo-personas { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
@@ -2445,4 +2478,4 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .acts-inspector-entrega .entrega-recibida { padding: 0; border: 0; background: transparent; }
 .acts-inspector-entrega .entrega-recibida > .subir-archivos-titulo { display: none; }
 .acts-inspector-entrega .subir-archivos-peso { display: none; }
-.acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 calc(var(--h-control) - var(--space-2)); }
+.acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }

@@ -257,7 +257,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
         <ViewRegion
           eyebrow="Matriz de riesgos"
           title="Riesgos y contingencias"
-          meta={<span className="tnum riesgo-total">{riesgosAbiertos.length}</span>}
+          meta={riesgosAbiertos.length > 0 ? <span className="tnum riesgo-total">{riesgosAbiertos.length}</span> : null}
           className="riesgos-panel"
           label="Riesgos y contingencias del proyecto"
         >
