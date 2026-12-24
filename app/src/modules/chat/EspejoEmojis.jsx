@@ -49,13 +49,16 @@ function calcar(espejo, campo, caja, estilo) {
   espejo.scrollTop = campo.scrollTop;
 }
 
-export default function EspejoEmojis({ texto, piezas = [], children }) {
+export default function EspejoEmojis({ texto, piezas = [], ofrecida = null, children }) {
   const cajaRef = useRef(null);
   const espejoRef = useRef(null);
   const fondoRef = useRef(null);
   const partes = partirEmojis(texto);
   const conEmojis = partes.some((p) => p.emoji);
-  const rangos = rangosDePiezas(texto, piezas);
+  // La palabra que Tab va a reemplazar se tiñe: un error se nota antes de aceptar.
+  const rangos = ofrecida
+    ? [...rangosDePiezas(texto, piezas), { desde: ofrecida.desde, hasta: ofrecida.hasta, clase: 'ofrecida' }].sort((a, b) => a.desde - b.desde)
+    : rangosDePiezas(texto, piezas);
   const conCapsulas = rangos.length > 0;
 
   useLayoutEffect(() => {
@@ -158,7 +161,7 @@ function trozos(texto, rangos) {
   for (const r of rangos) {
     if (r.desde > desde) salida.push(<span key={`t${desde}`}>{texto.slice(desde, r.desde)}</span>);
     salida.push(
-      <span key={`c${r.desde}`} className="chat-campo-capsula" data-clase={r.clase ?? undefined}>{texto.slice(r.desde, r.hasta)}</span>,
+      <span key={`${r.clase}${r.desde}`} className="chat-campo-capsula" data-clase={r.clase ?? undefined} data-desde={r.desde}>{texto.slice(r.desde, r.hasta)}</span>,
     );
     desde = r.hasta;
   }
