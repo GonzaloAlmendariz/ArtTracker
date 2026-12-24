@@ -1301,3 +1301,16 @@ test('las horas de siempre se guardan en la persona y las 40 no se anotan', asyn
   assert.equal('horasSemana' in setHorasHabituales('a', 40)(media).responsables[0], false);
   assert.equal(setHorasHabituales('b', 20)(base), base);
 });
+
+test('eliminar una macro con sus micros conserva los entregables', () => {
+  const d = {
+    proyectos: [{ id: 'p', estado: 'ejecucion', etapas: [], entregables: [{ id: 'e1', nombre: 'Base', microId: 'mi', fecha: '2026-10-05' }, { id: 'e2', nombre: 'Informe', macroId: 'm', fecha: '2026-10-09' }] }],
+    macros: [{ id: 'm', proyectoId: 'p', inicio: '2026-10-01', fin: '2026-10-09' }],
+    micros: [{ id: 'mi', macroId: 'm', proyectoId: 'p', fecha: '2026-10-05', dias: 1 }, { id: 'otra', macroId: null, proyectoId: 'p', fecha: '2026-10-05', dias: 1 }],
+  };
+  const sola = delMacro('m')(d);
+  assert.deepEqual(sola.micros.map((x) => [x.id, x.macroId]), [['mi', null], ['otra', null]]);
+  const todo = delMacro('m', { conMicros: true })(d);
+  assert.deepEqual([todo.macros.length, todo.micros.map((x) => x.id)], [0, ['otra']]);
+  assert.deepEqual(todo.proyectos[0].entregables.map((e) => [e.id, e.macroId ?? null, e.microId ?? null]), [['e1', null, null], ['e2', null, null]]);
+});

@@ -102,6 +102,7 @@ import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
 import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import EliminarMacro, { eliminarActividad, loQueContiene } from './EliminarActividad.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import '../../components/pista-primer-uso.css';
@@ -387,9 +388,18 @@ export default function Proyectos({
     || !seccionAplica(proyecto, seccionActiva)
     ? 'ficha'
     : vistaDelEquipo && seccionActiva === 'plan-trabajo' ? 'cronograma' : seccionActiva;
-  const entregablesActividadEliminar = actividadEliminar?.kind === 'macro' && proyecto
-    ? entregablesDeMacro(proyecto, actividadEliminar.id)
-    : [];
+  const quitarActividad = (actividad, conMicros = false) => {
+    setFormMacro(null);
+    setFormMicro(null);
+    setFormEtapaCronograma(null);
+    eliminarActividad({ data, mutate, toast: toastProyecto, actividad, conMicros });
+  };
+  // Se quita al momento; solo una macro con micros pregunta si se van con ella.
+  const pedirEliminar = (actividad) => {
+    const { micros } = loQueContiene(data, actividad);
+    if (micros.length) setActividadEliminar({ ...actividad, micros });
+    else quitarActividad(actividad);
+  };
 
   useEffect(() => {
     if ((estaFinalizado || vistaDelEquipo || esFrenteInterno) && proyecto && seccionVisible !== seccionActiva && navegar) {
@@ -674,7 +684,7 @@ export default function Proyectos({
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
-                  onEliminar={(kind, actividad) => setActividadEliminar({ kind, id: actividad.id, nombre: actividad.nombre })}
+                  onEliminar={(kind, actividad) => pedirEliminar({ kind, id: actividad.id, nombre: actividad.nombre })}
                   onAbrirCronograma={(actividad) => irA(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
                   onAbrirEntregables={(id) => irA(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
@@ -859,7 +869,7 @@ export default function Proyectos({
             <div className="dialog-actions">
               {formMacro.id && (
                 <Button label="Eliminar" variant="destructive"
-                  onClick={() => setActividadEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
+                  onClick={() => pedirEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
               )}
               {formMacro.id && destinoMacroAMicro(data, formMacro.id).padre && (
                 <Button label="Convertir en micro" variant="ghost" onClick={() => convertirActividad('macro', formMacro.id)} />
@@ -1006,7 +1016,7 @@ export default function Proyectos({
             <div className="dialog-actions">
               {formMicro.id && (
                 <Button label="Eliminar" variant="destructive"
-                  onClick={() => setActividadEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
+                  onClick={() => pedirEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
               )}
               {formMicro.id && puedeSerMacro(data, formMicro.id) && (
                 <Button label="Convertir en macro" variant="ghost" onClick={() => convertirActividad('micro', formMicro.id)} />
@@ -1067,7 +1077,7 @@ export default function Proyectos({
             <div className="dialog-actions">
               {formEtapaCronograma.id && (
                 <IconButton danger label="Eliminar fase" tooltip="Eliminar fase" Icon={IconEliminar}
-                  onClick={() => setActividadEliminar({ kind: 'fase', id: formEtapaCronograma.id, proyectoId: formEtapaCronograma.proyectoId, nombre: formEtapaCronograma.nombre })} />
+                  onClick={() => pedirEliminar({ kind: 'fase', id: formEtapaCronograma.id, proyectoId: formEtapaCronograma.proyectoId, nombre: formEtapaCronograma.nombre })} />
               )}
               <AvisoFaltante id="faltante-fase" accion={formEtapaCronograma.id ? 'guardar' : 'crear la fase'} faltantes={faltantesFase} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormEtapaCronograma(null)} />
@@ -1089,35 +1099,8 @@ export default function Proyectos({
         </Dialog>
       )}
       {actividadEliminar && (
-        <ConfirmActionDialog
-          title={`Eliminar ${actividadEliminar.kind}`}
-          subtitle={`Plan de ${proyecto?.codigo ?? 'este proyecto'}`}
-          tone="destructive"
-          confirmLabel={`Eliminar ${actividadEliminar.kind}`}
-          details={[
-            { label: 'Elemento', value: actividadEliminar.nombre },
-            ...(entregablesActividadEliminar.length ? [{ label: 'Entregables vinculados', value: `${entregablesActividadEliminar.length} quedarán sin actividad vinculada` }] : []),
-          ]}
-          note={entregablesActividadEliminar.length
-            ? 'Se quitarán sus dependencias. Los entregables se conservan con la última fecha de la macro, pero ya no impedirán cerrarla.'
-            : 'Se quitarán sus dependencias. Esta acción no se puede deshacer.'}
-          onClose={() => setActividadEliminar(null)}
-          onConfirm={() => {
-            if (actividadEliminar.kind === 'macro') {
-              mutate(mut.delMacro(actividadEliminar.id));
-              setFormMacro(null);
-            } else if (actividadEliminar.kind === 'micro') {
-              mutate(mut.delMicro(actividadEliminar.id));
-              setFormMicro(null);
-            } else {
-              mutate(mut.delSub(actividadEliminar.proyectoId, 'etapas', actividadEliminar.id));
-              setFormEtapaCronograma(null);
-            }
-            setActividadEliminar(null);
-          }}
-        >
-          Revisa el nombre y confirma que este elemento ya no forma parte del plan de trabajo.
-        </ConfirmActionDialog>
+        <EliminarMacro macro={actividadEliminar} micros={actividadEliminar.micros} onClose={() => setActividadEliminar(null)}
+          onConfirm={(conMicros) => { quitarActividad(actividadEliminar, conMicros); setActividadEliminar(null); }} />
       )}
     </div>
   );
@@ -2248,16 +2231,13 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     const ronda = proyecto.entregables.find((e) => e.id === vuelta.entregableId)?.rondas?.[vuelta.ronda - 1];
     return ronda?.observaciones?.length ? ronda.observaciones : null;
   })();
-  // Lo último que el equipo entregó (nota y archivos) de los productos de
-  // esta micro o su macro: se ve también desde el Plan (dueño, 21 dic).
+  // Lo último que el equipo entregó (nota y archivos): la micro muestra solo lo
+  // entregado para ella y la macro, lo de todas, con el nombre de cada entregable.
   const entregasInspeccion = (() => {
     if (inspeccion?.kind !== 'micro' && inspeccion?.kind !== 'macro') return [];
-    const macroId = inspeccion.kind === 'macro' ? itemInspeccion?.id : itemInspeccion?.macroId;
-    const vistos = new Map();
-    for (const e of [...entregablesDeMicro(proyecto, inspeccion.kind === 'micro' ? itemInspeccion?.id : null), ...entregablesDeMacro(proyecto, macroId),
-      ...(macroId ? micros.filter((mi) => mi.macroId === macroId).flatMap((mi) => entregablesDeMicro(proyecto, mi.id)) : [])]) {
-      if (e?.id && !vistos.has(e.id)) vistos.set(e.id, e);
-    }
+    const suyos = inspeccion.kind === 'micro' ? entregablesDeMicro(proyecto, itemInspeccion?.id)
+      : [...entregablesDeMacro(proyecto, itemInspeccion?.id), ...micros.filter((mi) => mi.macroId === itemInspeccion?.id).flatMap((mi) => entregablesDeMicro(proyecto, mi.id))];
+    const vistos = new Map(suyos.map((e) => [e.id, e]));
     return [...vistos.values()].map((e) => ({ entregable: e, ronda: (e.rondas ?? []).at(-1) ?? null }))
       .filter(({ ronda }) => ronda && ((ronda.adjuntos ?? []).length || String(ronda.cambios ?? '').trim()));
   })();
@@ -2836,6 +2816,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               )}
               {entregasInspeccion.map(({ entregable, ronda }) => (
                 <div key={`entrega-${entregable.id}`} className="acts-inspector-entrega"><dt>{(() => { const quien = data.responsables.find((r) => r.id === ronda.enviadoPor)?.nombre; return `${quien ? `Entrega de ${quien}` : 'Entrega'}, versión ${ronda.n ?? (entregable.rondas ?? []).length}`; })()}</dt><dd>
+                  {inspeccion.kind === 'macro' && <b>{entregable.nombre}</b>}
                   <EntregaRecibida producto={entregable.nombre} ronda={ronda} />
                   <button type="button" className="btn-ghost acts-inspector-accion"
                     onClick={() => onAbrirEntregables?.(entregable.id)}>

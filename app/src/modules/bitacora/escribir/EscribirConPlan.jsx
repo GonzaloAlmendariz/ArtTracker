@@ -58,7 +58,8 @@ import { useLoGris, useNotaViva, vuelaALaHoja } from './useNotaViva.js';
 import './escribir.css';
 
 const CLAVE_REUNION = 'arttracker:borrador-nota-reunion';
-export const CLAVE_REPORTE = 'arttracker:borrador-reporte';
+// Cada día del reporte conserva lo suyo: "mañana" depende del día en que se escribió.
+export const CLAVE_REPORTE = 'arttracker:borrador-reporte:';
 // Al guardar en la reunión se ve caer la nota antes de pasar al siguiente.
 const ANTES_DE_SEGUIR = 620;
 // Una nota por proyecto admite 3000 caracteres; escrita de una vez para varios
@@ -110,7 +111,7 @@ function viajaASuProyecto(hoja, pestana, proyecto) {
 export default function EscribirConPlan({ data, mutate, proyectoInicial = null, modos = null, reunion = null, reporte = null, escritura = null, edicion = null, frase: fraseInicial = null, alPonerFrase = null }) {
   const toast = useToast();
   const { sinEnvio } = useStoreOpcional() ?? {};
-  const CLAVE_BORRADOR = reporte ? CLAVE_REPORTE : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
+  const CLAVE_BORRADOR = reporte ? `${CLAVE_REPORTE}${reporte.fecha}` : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
   // sigue siendo el mismo día aunque se abra después.
@@ -541,6 +542,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       alDeshacer: () => {
         const { vivo, texto: escrito, encabezado } = enPantalla.current;
         // Fuera de la reunión, lo deshecho queda como borrador.
+        if (reporte && !vivo) {
+          const nuevo = leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] })?.texto;
+          guardarBorrador(CLAVE_BORRADOR, { texto: nuevo ? `${antes.texto.trimEnd()}\n${nuevo}` : antes.texto, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] });
+          reporte.alDevolver();
+          return;
+        }
         if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] }); return; }
         puente.anclasPorPoner = antes.anclas;
         setVisto(null);

@@ -28,6 +28,7 @@ import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
+import ParaTi from './ParaTi.jsx';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
 import EspejoEmojis from './EspejoEmojis.jsx';
@@ -54,6 +55,8 @@ const COMANDOS = [
 
 export { Iniciales };
 
+const sinMovimiento = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
 // La clave lleva quién escribe: en un mismo navegador, otra persona que entra
 // no ve ni envía lo que dejó la anterior.
 export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${quien ?? 'yo'}:${canal}`;
@@ -63,10 +66,12 @@ export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${q
 // poner una pieza desde fuera, donde está el cursor.
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, alNombrar = null, ponerRef = null }) {
   const { estado } = useChat();
-  // Cuántos había sin leer al abrir, antes de darlos por leídos.
-  const [alAbrir, setAlAbrir] = useState(null);
-  if (alAbrir === null && !estado.cargando) setAlAbrir(estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0);
-  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const suyo = estado.canales.find((c) => c.id === canal);
+  // Hasta dónde se había leído al abrir, o al dejar de mirar la ventana: ahí va
+  // «Sin leer». Se queda hasta que se escribe algo o se sale (null).
+  const [corte, setCorte] = useState(undefined);
+  if (corte === undefined && !estado.cargando) setCorte(suyo?.leidoHasta ?? null);
+  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, mirando, marcarLeido, traerHasta, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -123,9 +128,9 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
 
   // Responder: cita el mensaje arriba del cuadro y lleva el foco a escribir.
   const enfocar = () => requestAnimationFrame(() => (campoRef.current ?? listaRef.current?.closest('.chat-conv')?.querySelector('textarea'))?.focus());
-  const senalar = (el) => {
+  const senalar = (el, ms = 1600) => {
     el.setAttribute('data-senalado', '');
-    setTimeout(() => el.removeAttribute('data-senalado'), 1600);
+    setTimeout(() => el.removeAttribute('data-senalado'), ms);
   };
   const globoDe = (id) => listaRef.current?.querySelector(`[data-mensaje-id="${CSS.escape(id)}"]`);
   const responderA = (m) => {
@@ -153,12 +158,18 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     setRespondiendo(antes.respondiendo); setMarca(antes.marca); setRecordar(antes.recordar);
   }
   // Tocar una cita lleva al mensaje original y lo señala un momento.
-  const irAMensaje = (id) => {
-    const el = globoDe(id);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    senalar(el);
+  // Si es más antiguo que lo cargado, primero se trae.
+  const [irA, setIrA] = useState(null);
+  const irAMensaje = async (id) => {
+    if (!globoDe(id)) await traerHasta(id, guardarLugar);
+    setIrA({ id });
   };
+  useEffect(() => {
+    const el = irA && globoDe(irA.id);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+    senalar(el, 2800);
+  }, [irA]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Menú de «@», «#» y «$» mientras se escribe.
   // «/» al empezar el mensaje ofrece los comandos.
@@ -325,10 +336,19 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   }, [texto]);
   const ultimaClave = lista.length ? claveDeMensaje(lista.at(-1)) : null;
   const esPropio = (m) => Boolean(estado.yo) && (m.autorId ? m.autorId === estado.yo.personaId : !estado.yo.personaId && m.autorNombre === estado.yo.nombre);
-  // Dónde empieza lo que no se había leído al abrir. Se queda ahí hasta que se
-  // escribe algo o se sale, aunque el servidor ya lo dé por leído.
-  const [sinLeer, setSinLeer] = useState(undefined);
-  if (sinLeer === undefined && cargado && alAbrir !== null) setSinLeer(primeroSinLeer(lista, alAbrir, esPropio));
+  const sinLeer = useMemo(() => primeroSinLeer(lista, corte, { esPropio, hayMas }), [lista, corte, hayMas, estado.yo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al volver a la ventana, lo que llegó mientras tanto empieza bajo «Sin leer».
+  const dejado = useRef(null);
+  const ultimoEn = lista.findLast((m) => !m.provisional)?.en ?? null;
+  const [volvio, setVolvio] = useState(0);
+  useEffect(() => {
+    if (!mirando) { dejado.current ??= ultimoEn; return; }
+    const desde = dejado.current;
+    dejado.current = null;
+    if (!desde || !primeroSinLeer(lista, desde, { esPropio })) return;
+    setCorte(desde);
+    setVolvio((n) => n + 1);
+  }, [mirando]); // eslint-disable-line react-hooks/exhaustive-deps
   // Al abrir, muestra lo que no se había leído o salta al final. Con cada
   // mensaje nuevo la lista queda pegada al fondo y lo anterior sube con fluidez
   // (lib/deslizar-mensajes.js) si se estaba mirando el final; si se estaba
@@ -354,17 +374,20 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
       pegadoAbajo.current = true;
       setArriba(false);
       setLlegaron(0);
-      const raya = !huboNuevo && ol.querySelector('.chat-sin-leer');
-      if (raya) {
-        const sube = ol.getBoundingClientRect().top + 24 - raya.getBoundingClientRect().top;
-        if (sube > 0) { ol.scrollTop -= sube; medirLugar(ol); }
-      }
-      if (huboNuevo && estabaAbajo && visible && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (!huboNuevo) subirASinLeer(ol);
+      if (huboNuevo && estabaAbajo && visible && !sinMovimiento()) {
         deslizar(ol, desplazamiento(previo.hueco, hueco(ol, fin, previo.clave), ol.clientHeight));
       }
     }
     ancla.current = { canal, clave: ultimaClave, hueco: hueco(ol, fin, ultimaClave) };
   }, [ultimaClave, visible, canal]); // eslint-disable-line react-hooks/exhaustive-deps
+  function subirASinLeer(ol) {
+    const raya = ol.querySelector('.chat-sin-leer');
+    if (!raya) return;
+    const sube = ol.getBoundingClientRect().top + 24 - raya.getBoundingClientRect().top;
+    if (sube > 0) { ol.scrollTop -= sube; medirLugar(ol); }
+  }
+  useLayoutEffect(() => { if (volvio && listaRef.current) subirASinLeer(listaRef.current); }, [volvio]); // eslint-disable-line react-hooks/exhaustive-deps
   // Una reacción o una imagen que carga cambian el hueco sin mensaje nuevo:
   // se vuelve a medir en cada dibujo para que el próximo desplazamiento sea exacto.
   useLayoutEffect(() => {
@@ -380,21 +403,56 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     antesDeTraer.current = null;
   }, [primeraClave]);
   const traerAnteriores = async () => {
-    await masAntiguos(() => {
-      const ol = listaRef.current;
-      antesDeTraer.current = ol ? ol.scrollHeight - ol.scrollTop : null;
-    });
+    await masAntiguos(guardarLugar);
   };
+  function guardarLugar() {
+    const ol = listaRef.current;
+    antesDeTraer.current = ol ? ol.scrollHeight - ol.scrollTop : null;
+  }
+  // Lo dirigido a quien lee cuenta como visto cuando estuvo en pantalla. Lo que
+  // quedó fuera se anuncia arriba y conserva su número.
+  const vistos = useRef(new Set());
+  const [, setVistosN] = useState(0);
+  const porVer = tipo === 'directo' || !cargado ? [] : (suyo?.porVer ?? []).filter((id) => !vistos.current.has(id));
+  const revisarVistos = () => {
+    const ol = listaRef.current;
+    if (!ol || !mirando || !porVer.length) return;
+    const caja = ol.getBoundingClientRect();
+    const ahora = porVer.filter((id) => {
+      const r = globoDe(id)?.getBoundingClientRect();
+      const alto = r ? Math.min(r.bottom, caja.bottom) - Math.max(r.top, caja.top) : 0;
+      return alto > 0 && alto >= Math.min(r.height, caja.height) * 0.6;
+    });
+    if (!ahora.length) return;
+    ahora.forEach((id) => vistos.current.add(id));
+    setVistosN((n) => n + 1);
+    void marcarLeido(ahora);
+  };
+  useLayoutEffect(revisarVistos, [porVer.join(), ultimaClave, mirando, volvio]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Si ese aviso no llegó al servidor, se repite con la siguiente consulta.
+  useEffect(() => {
+    const sinConfirmar = (suyo?.porVer ?? []).filter((id) => vistos.current.has(id));
+    if (sinConfirmar.length) void marcarLeido(sinConfirmar);
+  }, [suyo, mirando]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al desplazarse, solo cuenta lo que quedó a la vista al detenerse.
+  const quieto = useRef(null);
+  const revisar = useRef(revisarVistos);
+  revisar.current = revisarVistos;
+  useEffect(() => () => clearTimeout(quieto.current), []);
   function medirLugar(ol) {
     const falta = ol.scrollHeight - ol.scrollTop - ol.clientHeight;
     pegadoAbajo.current = falta < 48;
     setArriba(falta > 160);
     if (falta < 48) setLlegaron(0);
   }
-  const alDesplazarLista = (e) => medirLugar(e.currentTarget);
+  const alDesplazarLista = (e) => {
+    medirLugar(e.currentTarget);
+    clearTimeout(quieto.current);
+    quieto.current = setTimeout(() => revisar.current(), 150);
+  };
   const irAlFinal = () => {
     const ol = listaRef.current;
-    ol?.scrollTo({ top: ol.scrollHeight, behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    ol?.scrollTo({ top: ol.scrollHeight, behavior: sinMovimiento() ? 'auto' : 'smooth' });
   };
 
   const grupos = useMemo(() => agruparMensajes(lista, { corte: sinLeer }), [lista, sinLeer]);
@@ -417,7 +475,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     // El cuadro se vacía en cuanto el mensaje sube a la conversación; si el
     // envío falla, lo escrito vuelve al cuadro.
     const antes = { texto, piezas, respondiendo, marca };
-    const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); setSinLeer(null); };
+    const limpiar = () => { setTexto(''); setPiezas([]); setCursor(0); setRespondiendo(null); setMarca(null); setCorte(null); };
     const ok = await enviar(textoConPiezas(texto, piezas), opciones, { cita: respondiendo, alEnviar: limpiar });
     // Solo si no se empezó a escribir otro mensaje mientras tanto: lo nuevo no se pisa.
     if (!ok && !textoActual.current.trim()) { setTexto(antes.texto); setPiezas(antes.piezas); setRespondiendo(antes.respondiendo); setMarca(antes.marca); }
@@ -506,6 +564,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         })}
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
+      <ParaTi cuantos={mirando ? porVer.length : 0} onIr={() => irAMensaje(porVer[0])} />
       {arriba && (
         <button type="button" className="chat-al-final" data-nuevos={llegaron || undefined} onClick={irAlFinal} aria-label={llegaron ? `Ir al final, ${llegaron} sin leer` : 'Ir al final'}>
           {llegaron > 0 && <span className="tnum">{llegaron === 1 ? '1 nuevo' : `${llegaron} nuevos`}</span>}

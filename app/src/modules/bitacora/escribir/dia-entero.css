@@ -99,9 +99,13 @@
 .dia-tira-dias small { color: var(--text-soft); font-size: var(--text-caption); }
 .dia-tira-dias strong { font-size: var(--text-body); font-weight: 600; }
 .dia-tira-dias svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--success-fg); }
+.dia-tira-dias button[data-borrador] svg { color: var(--warn-fg); }
 .dia-tira-dias em { padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); font-style: normal; font-weight: 600; }
 @media (hover: hover) { .dia-tira-dias button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--boton-tono) 50%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .dia-tira-marca { transition: none; } }
+.dia-sin-guardar { display: inline-flex; gap: var(--space-1); }
+.dia-sin-guardar > button { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; background: var(--warn-bg); color: var(--warn-fg); }
+.dia-sin-guardar svg { width: var(--icon-compact); height: var(--icon-compact); }
 /* En el panel aparte la hoja es la página. */
 .dia-flotante.page-frame { gap: var(--space-3); padding: var(--space-3) var(--space-3) 0; }
 .dia-flotante .dia-tira { width: 100%; }
@@ -110,6 +114,8 @@
   .es-reporte .np-hoja { scroll-margin-top: calc(var(--space-9) * 2); }
   .page-header:has(.dia-tira) .page-header-end, .page-header:has(.dia-tira) .dia-tira { width: 100%; }
   .dia-tira-dias { grid-template-columns: repeat(var(--dias), minmax(0, 1fr)); }
+  .dia-tira { flex-wrap: wrap; }
+  .dia-sin-guardar { flex-basis: 100%; justify-content: center; }
 }
 
 /* ── Quién reportó ────────────────────────────────────────────────────────── */

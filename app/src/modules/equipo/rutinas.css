@@ -146,3 +146,9 @@
 .rutina-igual:active { background: var(--surface-2); }
 @media (hover: hover) { .rutina-igual:hover { background: var(--surface-2); } }
 @media (pointer: coarse) { .rutina-igual, .rutina-tarea .rutina-opcion, .rutina-fecha .rutina-otro-dia.sf-disparador { min-height: var(--toque-minimo); } }
+.rutina-guardado { align-self: center; }
+/* En el teléfono, el aviso va en su propia fila y los botones entran enteros. */
+@media (max-width: 767px) {
+  .rutina-reporte .dialog-actions { flex-wrap: wrap; }
+  .rutina-reporte .dialog-actions > .rutina-guardado { flex-basis: 100%; }
+}
