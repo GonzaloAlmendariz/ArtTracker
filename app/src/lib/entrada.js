@@ -16,6 +16,8 @@ export function hashDeEntrada({ hash = '', search = '', tipo = 'navigate' } = {}
   // La demo de desarrollo y las pruebas visuales entran directo a una vista.
   if (new URLSearchParams(search).has('demo')) return null;
   const ruta = hash.replace(/^#/, '').split('?')[0];
+  // Tocar un aviso abre su conversación (app/pwa/plugin.js).
+  if (new URLSearchParams(search).has('aviso') && ruta === '/equipo/chat') return null;
   if (!ruta || ruta === '/' || ruta === RUTA_DE_ENTRADA) return null;
   return `#${RUTA_DE_ENTRADA}`;
 }
@@ -33,11 +35,10 @@ export function tipoDeNavegacion(ventana = globalThis.window) {
 // Se llama una vez, antes de montar el router.
 export function empezarEnPrioridades(ventana = globalThis.window) {
   if (!ventana?.location || !ventana.history?.replaceState) return;
-  const nuevo = hashDeEntrada({
-    hash: ventana.location.hash,
-    search: ventana.location.search,
-    tipo: tipoDeNavegacion(ventana),
-  });
-  if (!nuevo) return;
-  ventana.history.replaceState(null, '', `${ventana.location.pathname}${ventana.location.search}${nuevo}`);
+  const { hash, search, pathname } = ventana.location;
+  const nuevo = hashDeEntrada({ hash, search, tipo: tipoDeNavegacion(ventana) });
+  // La marca del aviso vale una vez: al volver a abrir la app, empieza en Prioridades.
+  const sinMarca = new URLSearchParams(search).has('aviso') ? '' : search;
+  if (!nuevo && sinMarca === search) return;
+  ventana.history.replaceState(null, '', `${pathname}${sinMarca}${nuevo ?? hash}`);
 }

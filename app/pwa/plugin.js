@@ -95,7 +95,7 @@ self.addEventListener('notificationclick', (evento) => {
   const ruta = evento.notification.data?.ruta || '/equipo/chat';
   evento.waitUntil(ventanas().then(async (abiertas) => {
     const ventana = abiertas.find((v) => !v.url.includes('#/anotador/'));
-    if (!ventana) return self.clients.openWindow('./#' + ruta);
+    if (!ventana) return self.clients.openWindow('./?aviso#' + ruta);
     ventana.postMessage({ tipo: 'abrir-aviso', ruta });
     return ventana.focus();
   }));

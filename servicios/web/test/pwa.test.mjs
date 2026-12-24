@@ -75,7 +75,7 @@ test('tocar el aviso abre su conversación, en la app abierta o en una nueva', a
   const notification = { close() {}, data: { ruta: '/equipo/chat?canal=d' } };
   const nueva = swConAvisos({ respuesta: conAviso });
   await nueva.lanzar('notificationclick', { notification });
-  assert.deepEqual(nueva.hecho.abiertas, ['./#/equipo/chat?canal=d']);
+  assert.deepEqual(nueva.hecho.abiertas, ['./?aviso#/equipo/chat?canal=d']);
   const recibido = [];
   const abierta = swConAvisos({ respuesta: conAviso, ventanas: [{ url: 'https://arttracker.ejemplo.com/#/hoy', postMessage: (m) => recibido.push(m), focus: async () => {} }] });
   await abierta.lanzar('notificationclick', { notification });
