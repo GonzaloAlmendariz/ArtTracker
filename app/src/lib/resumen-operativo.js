@@ -12,6 +12,7 @@ import { calcularAtenciones, destacarDeAtencion } from './attention.js';
 import { decisionRequerida } from './committee-planning.js';
 import { lineasDeHistorial } from './historial-actividad.js';
 import { leerMotivo } from './motivo-cambio.js';
+import { moduloActivo } from './modulos.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
 import { proyectosConCliente } from './frentes.js';
@@ -30,11 +31,14 @@ export const ORDENES_RESUMEN = Object.freeze([
 // Cómo se dice la salud en voz alta.
 const SALUD_DICHA = {
   estable: 'Va bien',
-  vigilado: 'Va con observaciones',
+  vigilado: 'Está en observación',
   comprometido: 'Está en riesgo',
   critico: 'Está en situación crítica',
   pausa: 'Está en pausa',
+  'sin-plan': 'Está sin plan',
 };
+// Bien, en pausa y sin plan se explican solos; los demás dicen por qué.
+const conMotivo = (nivel) => !['estable', 'pausa', 'sin-plan'].includes(nivel);
 
 // Desde cuándo contar «qué pasó»: la última reunión de estatus anterior a
 // hoy (la de hoy es la que se está preparando). Sin reuniones, una semana.
@@ -125,7 +129,7 @@ export function piezasDeFrase({ salud, proyecto, hoy }) {
   const { real, esperado, brecha } = salud.avance;
   // En pausa no se espera avance: no se compara con lo esperado.
   const esperadoTexto = salud.nivelSalud !== 'pausa' && esperado !== null && brecha >= 5 ? ` (se esperaba ${esperado} %)` : '';
-  const principal = !['estable', 'pausa'].includes(salud.nivelSalud) && salud.principal
+  const principal = conMotivo(salud.nivelSalud) && salud.principal
     ? `Lo principal: ${salud.principal.label.toLocaleLowerCase('es')}`
     : null;
   return [`${etapa}, ${real} % de avance${esperadoTexto}`, textoCierre(proyecto.deadline, hoy), principal].filter(Boolean);
@@ -293,34 +297,6 @@ function queNecesita(atenciones, proyectoId) {
   return recortar(necesarias);
 }
 
-// Siguiente paso: el consejo del factor principal. Si es la sobrecarga del
-// equipo, dice a quién le sobra trabajo y en qué semana; el consejo general
-// se repetía igual en cada proyecto que comparte a esa persona.
-export function siguientePaso(data, salud, proyectoId = null) {
-  const pico = salud.principal?.id === 'capacidad' ? salud.capacidad?.pico : null;
-  const persona = pico && (data.responsables ?? []).find((persona) => persona.id === pico.responsableId)?.nombre;
-  if (!persona) return salud.accionSiguiente;
-  const dias = Math.round(pico.exceso * 10) / 10;
-  const cantidad = `${String(dias).replace('.', ',')} ${dias === 1 ? 'día' : 'días'}`;
-  // Qué le toca en este proyecto esa semana: dos proyectos que comparten a
-  // la persona decían exactamente lo mismo y no se sabía qué mover.
-  const finSemana = addDays(pico.semana, 6);
-  const suyas = proyectoId ? [
-    ...actividadesDe(data, proyectoId).macros.map((macro) => ({ nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin, responsableId: macro.responsableId, estado: macro.estado })),
-    ...actividadesDe(data, proyectoId).micros.filter((micro) => fechaValida(micro.fecha)).map((micro) => ({ nombre: micro.nombre, ...rangoMicro(micro), responsableId: micro.responsableId, estado: micro.estado })),
-  ].filter((item) => item.responsableId === pico.responsableId && item.estado !== 'hecha'
-    && fechaValida(item.inicio) && fechaValida(item.fin) && item.inicio <= finSemana && item.fin >= pico.semana) : [];
-  const nombres = suyas.map((item) => nombre(item.nombre));
-  const aqui = nombres.length === 0 ? ''
-    : nombres.length === 1 ? `. En este proyecto tiene ${nombres[0]}`
-      : nombres.length === 2 ? `. En este proyecto tiene ${nombres[0]} y ${nombres[1]}`
-        : `. En este proyecto tiene ${nombres[0]} y ${nombres.length - 1} más`;
-  const consejo = nombres.length === 1
-    ? 'Pásala a quien tenga días libres o muévela si puede esperar'
-    : 'Pasa actividades a quien tenga días libres o mueve las que pueden esperar';
-  return `${persona} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}${aqui}. ${consejo}.`;
-}
-
 export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {
   return resumenDeProyectoSeguro(datosSeguros(dataOriginal), proyecto, opciones);
 }
@@ -329,7 +305,10 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
   const salud = saludes?.get(proyecto.id) ?? evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
   saludes?.set(proyecto.id, salud);
   // Un proyecto en pausa se nombra así: su salud no se juzga mientras espera.
+  // Sin plan no hay con qué decir que va bien.
   const enPausa = proyectoEnPausa(proyecto);
+  const nivel = enPausa ? 'pausa' : salud.sinPlan && salud.nivelSalud === 'estable' ? 'sin-plan' : salud.nivelSalud;
+  const dicha = { ...salud, nivelSalud: nivel };
   const propias = (atenciones ?? calcularAtenciones(data, hoy)).filter((item) => item.proyectoId === proyecto.id);
   return {
     proyectoId: proyecto.id,
@@ -341,18 +320,18 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
     etapaEstudio: proyecto.etapaEstudio ?? 'inicio',
     enPausa,
     salud: {
-      nivel: enPausa ? 'pausa' : salud.nivelSalud,
-      label: enPausa ? 'En pausa' : salud.nivelSaludLabel,
+      nivel,
+      label: enPausa ? 'En pausa' : nivel === 'sin-plan' ? 'Sin plan' : salud.nivelSaludLabel,
       puntaje: salud.puntaje,
       avance: salud.avance,
       // Lo principal solo cuando no va bien: con «Bien» no hay nada que nombrar.
-      principal: !enPausa && !['estable', 'pausa'].includes(salud.nivelSalud) ? salud.principal?.label ?? null : null,
-      accionSiguiente: siguientePaso(data, salud, proyecto.id),
+      principal: conMotivo(nivel) ? salud.principal?.label ?? null : null,
+      accionSiguiente: salud.accionSiguiente,
     },
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
-    frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
-    detalleFrase: detalleDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
-    piezasFrase: piezasDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
+    frase: fraseDeProyecto({ salud: dicha, proyecto, hoy }),
+    detalleFrase: detalleDeFrase({ salud: dicha, proyecto, hoy }),
+    piezasFrase: piezasDeFrase({ salud: dicha, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias, proyecto.id),
@@ -369,8 +348,10 @@ export function fechaFinalFrenteAlPlan(proyecto) {
 }
 
 const porFecha = (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');
-// En pausa, al final: no piden atención mientras esperan.
-const porAtencion = (a, b) => Number(Boolean(a.enPausa)) - Number(Boolean(b.enPausa)) || a.salud.puntaje - b.salud.puntaje || porFecha(a, b);
+// En pausa, al final: no piden atención mientras esperan. Sin plan, antes de
+// los que van bien.
+const lugarPorEstado = (p) => (p.enPausa ? 3 : p.salud.nivel === 'estable' ? 2 : p.salud.nivel === 'sin-plan' ? 1 : 0);
+const porAtencion = (a, b) => lugarPorEstado(a) - lugarPorEstado(b) || a.salud.puntaje - b.salud.puntaje || porFecha(a, b);
 const porEtapa = (a, b) => ETAPAS_ESTUDIO.indexOf(a.etapaEstudio) - ETAPAS_ESTUDIO.indexOf(b.etapaEstudio) || porFecha(a, b);
 
 // `ordenPropio`: ids en el orden que eligió el dueño; lo que no está (un
@@ -447,6 +428,22 @@ function baseDelResumen(dataOriginal, hoy) {
   return base;
 }
 
+// Quién tiene más trabajo que días en las próximas cuatro semanas, desde cuándo
+// y en qué proyectos: es de la persona, no baja el estado de sus proyectos.
+function sobrecargasPorPersona(data, planCapacidad) {
+  const porPersona = new Map();
+  for (const { responsableId, semana, proyectos } of planCapacidad.sobrecargas) {
+    const actual = porPersona.get(responsableId) ?? { responsableId, semanas: [], proyectoIds: new Set() };
+    actual.semanas.push(semana);
+    for (const p of proyectos) if (p.dias > 0) actual.proyectoIds.add(p.proyectoId);
+    porPersona.set(responsableId, actual);
+  }
+  return [...porPersona.values()]
+    .map((item) => ({ ...item, semanas: item.semanas.sort(), proyectoIds: [...item.proyectoIds], persona: data.responsables.find((r) => r.id === item.responsableId) }))
+    .filter((item) => item.persona)
+    .sort((a, b) => a.semanas[0].localeCompare(b.semanas[0]) || String(a.persona.nombre).localeCompare(String(b.persona.nombre), 'es'));
+}
+
 export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'atencion' } = {}) {
   const { data, planCapacidad, atenciones, saludes } = baseDelResumen(dataOriginal, hoy);
   // Una fecha elegida inválida se ignora; una futura se acota a hoy.
@@ -457,7 +454,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   // en su propia ficha, en Hoy, en el calendario y en la carga.
   const proyectos = proyectosConCliente(proyectosOperativos(data.proyectos ?? []))
     .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad, saludes }));
-  const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
+  const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0, 'sin-plan': 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
   // Todo lo que pasó en la cartera, no solo lo terminado: los indicadores
   // cuentan las mismas líneas que muestra «Qué pasó» en cada proyecto.
@@ -469,9 +466,10 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const estado = [
     { valor: proyectos.length, etiqueta: 'Proyectos' },
     cifra(conteo.estable, 'Van bien', 'ok'),
-    cifra(conteo.vigilado, 'Con observaciones', 'warn'),
+    cifra(conteo.vigilado, 'En observación', 'warn'),
     cifra(conteo.comprometido, 'En riesgo', 'danger'),
     cifra(conteo.critico, 'En situación crítica', 'danger'),
+    cifra(conteo['sin-plan'], 'Sin plan'),
     cifra(conteo.pausa, 'En pausa'),
   ].filter(Boolean);
   const movimientos = [
@@ -487,6 +485,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     hoy,
     referencia,
     indicadores: { estado, movimientos },
+    sobrecargas: moduloActivo(data.ajustes, 'equipo') ? sobrecargasPorPersona(data, planCapacidad) : [],
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };

@@ -277,7 +277,7 @@ const normalizarSeccion = (valor) => ALIASES_SECCION[valor] ?? valor;
 
 export default function Proyectos({
   proyectoId, setProyectoId, abrirBitacora, entregableId = null, editarEntregable = false, seccion = 'ficha', navegar,
-  nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
+  actividadSolicitada = null, onActividadAtendida,
 }) {
   const { data, mutate, setError, soloLectura, vistaDelEquipo = false } = useStore();
   const toastProyecto = useToast();
@@ -307,7 +307,6 @@ export default function Proyectos({
   const location = useLocation();
   const estadoRutaRef = useRef(location.state);
   estadoRutaRef.current = location.state;
-  const [dialogoNuevo, setDialogoNuevo] = useState(false);
   const [poniendoAlDia, setPoniendoAlDia] = useState(false);
   const ponerAlDiaRef = useRef(null);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
@@ -317,13 +316,6 @@ export default function Proyectos({
   const [formEtapaCronograma, setFormEtapaCronograma] = useState(null);
   const [actividadEliminar, setActividadEliminar] = useState(null);
   const seccionActiva = normalizarSeccion(seccion);
-  // «Nuevo proyecto» vive en el selector del sidebar; llega como ?nuevo=1.
-  useEffect(() => {
-    if (!nuevoSolicitado) return;
-    setDialogoNuevo(true);
-    onNuevoAtendido?.();
-  }, [nuevoSolicitado, onNuevoAtendido]);
-
   const proyectoEnRuta = data.proyectos.find((p) => p.id === proyectoId) ?? null;
   const proyecto = proyectoEnRuta ?? data.proyectos[0] ?? null;
   // Sin proyecto válido en la ruta pero con proyectos disponibles: fija un id
@@ -625,7 +617,7 @@ export default function Proyectos({
               variant="brand"
               title="Registra tu primer proyecto"
               description="Crea un proyecto para definir sus fases, macros, micros y entregables."
-              actions={<button className="btn-cta" onClick={() => setDialogoNuevo(true)}><IconAgregar aria-hidden="true" /> Nuevo proyecto</button>}
+              actions={<button className="btn-cta" onClick={() => navegar('?nuevo=1')}><IconAgregar aria-hidden="true" /> Nuevo proyecto</button>}
             />
           ) : (
             <>
@@ -725,40 +717,6 @@ export default function Proyectos({
           )}
         </section>
       </div>
-      {dialogoNuevo && (
-        <DialogoNuevoProyecto
-          data={data}
-          onCrear={(campos) => {
-            let nuevoId = null;
-            mutate((d) => {
-              const nd = mut.addProyecto(campos)(d);
-              // React puede volver a correr esta función (modo estricto) y
-              // crear otro id: vale el primero, que es el que queda guardado.
-              nuevoId ??= nd._nuevoProyectoId;
-              const { _nuevoProyectoId, ...limpio } = nd;
-              return limpio;
-            });
-            const idCreado = nuevoId;
-            if (idCreado) {
-              navegar(`/proyectos/${idCreado}/ficha`);
-              // El siguiente paso de un proyecto nuevo es su plan: se ofrece
-              // en el aviso, sin sacar al dueño de la ficha.
-              let cerrar = null;
-              cerrar = toastProyecto({
-                body: campos.naturaleza === NATURALEZA_FRENTE
-                  ? 'Frente creado. El siguiente paso es crear su primera iniciativa.'
-                  : 'Proyecto creado. El siguiente paso es definir sus fases.',
-                uniqueID: 'proyecto-creado',
-                autoHideDuration: DURACION_AVISO,
-                endContent: <Button label={campos.naturaleza === NATURALEZA_FRENTE ? 'Ir al plan' : 'Definir fases'} variant="ghost" onClick={() => { cerrar?.(); irA(`/proyectos/${idCreado}/plan-trabajo`); }} />,
-              });
-            }
-            setDialogoNuevo(false);
-          }}
-          onCerrar={() => setDialogoNuevo(false)}
-        />
-      )}
-
       {formMacro && (
         <Dialog isOpen onOpenChange={(open) => !open && setFormMacro(null)} purpose="form" width="var(--dialog-width-form)">
           <AppDialogHeader
@@ -2981,89 +2939,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         />
       )}
     </div>
-  );
-}
-
-/* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad ArtTracker, D6) ---------- */
-function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
-  const [form, setForm] = useState(() => ({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: mut.colorSugeridoProyecto(data), naturaleza: null }));
-  // Un campo recién abierto no está «mal»: su error se muestra después de
-  // escribir en él. Lo que falta para crear ya lo dice el aviso del pie.
-  const [tocados, setTocados] = useState({});
-  // Frente interno (16 dic 2026): trabajo del área sin cliente ni fecha
-  // final (capacitaciones, herramientas, procesos). No pide esos datos.
-  const frente = form.naturaleza === NATURALEZA_FRENTE;
-  const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });
-  const errorDe = (campo) => (tocados[campo] ? validacion.errores[campo] : null);
-  const valido = validacion.valido && (frente || form.deadline);
-  const faltantes = [
-    !validacion.valor.nombre && 'nombre',
-    !validacion.valor.codigo && 'código',
-    !frente && !form.deadline && 'fecha final',
-  ].filter(Boolean);
-  const tipos = [
-    { id: null, titulo: 'Proyecto con cliente', detalle: 'Fases, entregables y fecha final' },
-    { id: NATURALEZA_FRENTE, titulo: 'Frente interno', detalle: 'Capacitaciones, herramientas, procesos' },
-  ];
-  return (
-    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title={frente ? 'Nuevo frente interno' : 'Nuevo proyecto'} onClose={onCerrar} />
-      <div className="astryx-dialog-cuerpo form-stack">
-        <div className="nuevo-tipo" role="radiogroup" aria-label="Tipo de elemento">
-          {tipos.map((tipo) => (
-            <button key={tipo.titulo} type="button" role="radio" aria-checked={form.naturaleza === tipo.id}
-              className={`nuevo-tipo-opcion ${form.naturaleza === tipo.id ? 'is-activo' : ''}`.trim()}
-              onClick={() => setForm((actual) => ({ ...actual, naturaleza: tipo.id }))}>
-              <strong>{tipo.titulo}</strong>
-              <small>{tipo.detalle}</small>
-            </button>
-          ))}
-        </div>
-        <TextInput
-          label="Nombre"
-          value={form.nombre}
-          placeholder={frente ? 'Por ejemplo: Herramientas del equipo' : 'Por ejemplo: Encuesta de satisfacción de usuarios'}
-          status={errorDe('nombre') ? { type: 'error', message: errorDe('nombre') } : undefined}
-          onChange={(v) => { setForm({ ...form, nombre: v }); setTocados((t) => ({ ...t, nombre: true })); }}
-        />
-        <div className="form-inline">
-          <TextInput label="Código" value={form.codigo} placeholder={frente ? 'Ej.: HERR' : 'Ej.: ESU-2026'}
-            status={errorDe('codigo') ? { type: 'error', message: errorDe('codigo') } : undefined}
-            onChange={(v) => { setForm({ ...form, codigo: v }); setTocados((t) => ({ ...t, codigo: true })); }} />
-          {!frente && (
-            <>
-              <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
-                <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
-                  onChange={(v) => setForm({ ...form, cliente: v })} />
-              </div>
-              <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
-                <AppDateField label="Fecha final" value={form.deadline}
-                  plazoDe={null}
-                  onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
-              </div>
-            </>
-          )}
-        </div>
-        {frente && (
-          <p className="panel-hint nuevo-tipo-ayuda">
-            Sin cliente ni fecha final, abierto todo el año
-          </p>
-        )}
-        {/* Mientras no se elija uno, el icono sigue al nombre que se escribe. */}
-        <SelectorIconoColor
-          icono={iconoDeProyecto(form)}
-          color={form.color}
-          onCambiar={(cambio) => setForm((prev) => ({ ...prev, ...cambio }))}
-        />
-        <div className="dialog-actions">
-          {/* Un botón apagado sin motivo confunde: se dice qué falta. */}
-          <AvisoFaltante id="faltante-proyecto" accion={frente ? 'crear el frente' : 'crear el proyecto'} faltantes={faltantes} />
-          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label={frente ? 'Crear frente' : 'Crear proyecto'} variant="primary" {...motivoFaltante('faltante-proyecto', faltantes)} isDisabled={!valido}
-            onClick={() => onCrear({ ...form, icono: iconoDeProyecto(form), ...(frente ? { cliente: '', deadline: null } : {}), ...validacion.valor })} />
-        </div>
-      </div>
-    </Dialog>
   );
 }
 

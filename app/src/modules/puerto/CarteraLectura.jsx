@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
-import { QuietAction } from '../../components/ui.jsx';
+import { Avatar, QuietAction } from '../../components/ui.jsx';
 import LineaProyecto, { EjeLinea } from '../../components/LineaProyecto.jsx';
 import { IconDesplegar } from '../../lib/icons.js';
 import { lineaDeProyecto, ventanaDeLineas } from '../../lib/linea-proyecto.js';
@@ -23,6 +23,9 @@ import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 // el de su salud, dicho con tono, ícono y palabra.
 const TONO_SALUD = { estable: 'hecho', vigilado: 'por-vencer', comprometido: 'vencido', critico: 'vencido', pausa: 'espera' };
 const TOPE_FECHAS = 6;
+const TOPE_ICONOS = 4;
+const textoSemanas = (semanas) => (semanas.length === 1
+  ? `Semana del ${fmtCorto(semanas[0])}` : `${semanas.length} semanas desde el ${fmtCorto(semanas[0])}`);
 
 function loPrincipal(p) {
   const principal = p.piezasFrase?.find((pieza) => pieza.startsWith('Lo principal: '));
@@ -34,7 +37,7 @@ function loPrincipal(p) {
   return siguiente ? `${siguiente.texto} el ${fmtCorto(siguiente.fecha)}` : null;
 }
 
-export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProyecto, navegar }) {
+export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
   const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
@@ -48,14 +51,24 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
   })), [data, resumen, hoy]);
   const ventana = useMemo(() => ventanaDeLineas([...lineas.values()], hoy), [lineas, hoy]);
   const [abierto, setAbierto] = useState(null);
+  // Tocar a una persona con sobrecarga deja en la lista solo sus proyectos.
+  const [personaId, setPersonaId] = useState(null);
+  const elegida = resumen.sobrecargas.find((s) => s.responsableId === personaId) ?? null;
+  const deLaPersona = (id) => !elegida || elegida.proyectoIds.includes(id);
+  const visibles = resumen.proyectos.filter((p) => deLaPersona(p.proyectoId));
+  // En una sola columna la lista queda arriba: se trae a la vista ya filtrada.
+  const tablaRef = useRef(null);
+  const filtrarPor = (id) => {
+    setPersonaId(id);
+    const tabla = tablaRef.current;
+    if (id && tabla && tabla.getBoundingClientRect().top < 0) requestAnimationFrame(() => tabla.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  };
+  const frentesVisibles = frentes.filter((f) => deLaPersona(f.id));
   const referenciaTexto = `${resumen.referencia.origen === 'reunion' ? 'desde la reunión del' : 'desde el'} ${fmtCorto(resumen.referencia.desde)}`;
   return (
     <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
-        <Indicadores label="Estado de los proyectos" items={[
-          ...resumen.indicadores.estado,
-          sobrecargados > 0 && { valor: sobrecargados, etiqueta: 'Personas con sobrecarga', tono: 'danger' },
-        ]} />
+        <Indicadores label="Estado de los proyectos" items={resumen.indicadores.estado} />
         {resumen.indicadores.movimientos.length > 0 && (
           <div className="cartera-movimientos">
             <span className="cartera-movimientos-rotulo">
@@ -65,8 +78,15 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
           </div>
         )}
       </header>
-      <section className={`panel cartera-tabla${ventana ? '' : ' cartera-tabla--sin-linea'}`} aria-label="Proyectos a tu cargo">
-        {resumen.proyectos.length > 0 && (
+      <section ref={tablaRef} className={`panel cartera-tabla${ventana ? '' : ' cartera-tabla--sin-linea'}`} aria-label="Proyectos a tu cargo">
+        {elegida && (
+          <div className="cartera-filtro">
+            <Avatar resp={elegida.persona} />
+            <span>Proyectos de {elegida.persona.nombre}</span>
+            <button type="button" className="btn-quiet" onClick={() => setPersonaId(null)}>Quitar filtro</button>
+          </div>
+        )}
+        {visibles.length > 0 && (
           <div className="cartera-fila cartera-cabeza" aria-hidden="true">
             <span className="cartera-cabeza-proyecto">Proyecto</span>
             {ventana && <EjeLinea ventana={ventana} hoy={hoy} />}
@@ -74,9 +94,9 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
           </div>
         )}
         <ul>
-          {resumen.proyectos.map((p, indice) => {
+          {visibles.map((p, indice) => {
             const { real, esperado } = p.salud.avance;
-            const atrasado = !p.enPausa && esperado !== null && esperado - real >= 5;
+            const atrasado = !['pausa', 'estable'].includes(p.salud.nivel) && esperado !== null && esperado - real >= 5;
             const principal = loPrincipal(p);
             const dias = p.deadline ? diffDays(hoy, p.deadline) : null;
             const estaAbierto = abierto === p.proyectoId;
@@ -121,11 +141,11 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
         )}
         {/* Frentes internos (16 dic 2026): no entran en la salud de la
             cartera, pero se ven aquí para llegar a ellos. */}
-        {frentes.length > 0 && (
+        {frentesVisibles.length > 0 && (
           <div className="cartera-frentes">
             <h2 className="cartera-frentes-titulo">Trabajo interno</h2>
             <ul>
-              {frentes.map((f) => (
+              {frentesVisibles.map((f) => (
                 <li key={f.id}>
                   <button type="button" className="cartera-frente" onClick={() => abrirProyecto(f.id)}>
                     <ProyectoIdentidad proyecto={f} mostrarCodigo={false} />
@@ -137,6 +157,31 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
           </div>
         )}
       </section>
+      <div className="cartera-lado">
+      {resumen.sobrecargas.length > 0 && (
+        <aside className="panel cartera-fechas" aria-labelledby="cartera-carga-titulo">
+          <h2 id="cartera-carga-titulo" className="cartera-fechas-titulo">Personas con sobrecarga</h2>
+          <ul>
+            {resumen.sobrecargas.map((s) => {
+              const suyos = s.proyectoIds.map(proyectoDe).filter(Boolean);
+              return (
+                <li key={s.responsableId}>
+                  <button type="button" className="cartera-persona" aria-pressed={personaId === s.responsableId}
+                    aria-label={`${s.persona.nombre}, ${textoSemanas(s.semanas)}. Ver sus proyectos: ${suyos.map((p) => p.nombre).join(', ')}`}
+                    onClick={() => filtrarPor(personaId === s.responsableId ? null : s.responsableId)}>
+                    <Avatar resp={s.persona} />
+                    <span className="cartera-fecha-texto"><strong>{s.persona.nombre}</strong><small className="tnum">{textoSemanas(s.semanas)}</small></span>
+                    <span className="cartera-persona-proyectos">
+                      {suyos.slice(0, TOPE_ICONOS).map((p) => <IconoProyecto key={p.id} proyecto={p} size="micro" />)}
+                      {suyos.length > TOPE_ICONOS && <small className="tnum">+{suyos.length - TOPE_ICONOS}</small>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
       <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
         <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Próximas entregas</h2>
         {fechas.length === 0 ? <p className="cartera-vacio">Nada en los próximos 30 días</p> : (
@@ -156,6 +201,7 @@ export default function CarteraLectura({ data, hoy, sobrecargados = 0, abrirProy
           <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>{fechas.length - TOPE_FECHAS} más en el cronograma</QuietAction>
         )}
       </aside>
+      </div>
       {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
           que antes vivían en Coordinación, plegadas al pie. */}
       <details className="panel cartera-medidas" open={medidasAbiertas} onToggle={(e) => setMedidasAbiertas(e.currentTarget.open)}>

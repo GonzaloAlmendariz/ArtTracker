@@ -242,7 +242,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
-    else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
+    else if (valor === 'nuevo-proyecto') acciones.nuevoProyecto();
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?reunion=nueva');
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');

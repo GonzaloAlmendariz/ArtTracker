@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaDeReferencia, fechaValida, fraseDeProyecto, fraseDeTransicion, ordenarResumen, resumenOperativo, siguientePaso } from './resumen-operativo.js';
+import { fechaDeReferencia, fechaValida, fraseDeProyecto, fraseDeTransicion, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
 // updMacro sella el historial con el reloj real; las pruebas fijan «hoy», así
@@ -121,7 +121,7 @@ test('los finalizados no entran; los pausados van al final, marcados y fuera de 
   assert.match(pausado.frase, /^Está en pausa\. En campo/);
   assert.doesNotMatch(pausado.frase, /Lo principal/);
   assert.equal(resumen.conteo.pausa, 1);
-  assert.deepEqual(resumen.indicadores.estado.map((i) => [i.valor, i.etiqueta]), [[2, 'Proyectos'], [1, 'Van bien'], [1, 'En pausa']]);
+  assert.deepEqual(resumen.indicadores.estado.map((i) => [i.valor, i.etiqueta]), [[2, 'Proyectos'], [1, 'Sin plan'], [1, 'En pausa']]);
   assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).indicadores.estado[0].valor, 0);
 });
 
@@ -145,7 +145,7 @@ test('fecha elegida: futura se acota a hoy, inválida vuelve a la última reuni�
 test('frases: sin esperado en pausa y detalle sin la salud', () => {
   const p = (id, extra) => ({ id, nombre: id, estado: 'ejecucion', deadline: '2026-12-30', etapaEstudio: 'campo', ...extra });
   const [solo] = resumenOperativo({ proyectos: [p('a')] }, { hoy: '2026-09-28' }).proyectos;
-  assert.equal(solo.frase, `Va bien. ${solo.detalleFrase}`);
+  assert.equal(solo.frase, `Está sin plan. ${solo.detalleFrase}`);
   assert.match(solo.detalleFrase, /^En campo, /);
   const salud = { nivelSalud: 'pausa', nivelSaludLabel: 'En pausa', avance: { real: 45, esperado: 60, brecha: 15 } };
   assert.doesNotMatch(fraseDeProyecto({ salud, proyecto: p('x'), hoy: '2026-09-28' }), /se esperaba/);
@@ -240,37 +240,6 @@ test('"Ir a …" lleva al elemento concreto y pide señalarlo al llegar', () => 
   const entregable = p.necesita.items.find((i) => i.destino?.destacar?.tipo === 'entregable');
   assert.equal(entregable.destino.destacar.id, 'en-1');
   assert.equal(entregable.destino.destacar.nombre, 'Informe final');
-});
-
-test('con la sobrecarga como factor principal, el siguiente paso dice a quién y qué semana', () => {
-  const data = { responsables: [{ id: 'r-1', nombre: 'Renzo' }] };
-  const salud = {
-    accionSiguiente: 'Consejo general.',
-    principal: { id: 'capacidad' },
-    capacidad: { pico: { responsableId: 'r-1', semana: '2026-10-12', exceso: 2.46 } },
-  };
-  assert.equal(siguientePaso(data, salud), 'Renzo tiene 2,5 días de más la semana del 12 oct. Pasa actividades a quien tenga días libres o mueve las que pueden esperar.');
-  assert.match(siguientePaso(data, { ...salud, capacidad: { pico: { ...salud.capacidad.pico, exceso: 1 } } }), /tiene 1 día de más/);
-  // Con el proyecto, nombra lo que le toca esa semana (solo lo suyo, abierto y de esa semana).
-  const conActividades = {
-    ...data,
-    macros: [
-      { id: 'a', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-10-05', fin: '2026-10-20', responsableId: 'r-1', estado: 'en_curso' },
-      { id: 'b', proyectoId: 'p-1', nombre: 'Hecha', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-1', estado: 'hecha' },
-      { id: 'c', proyectoId: 'p-1', nombre: 'De otro', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-2', estado: 'pendiente' },
-      { id: 'd', proyectoId: 'p-2', nombre: 'Otro proyecto', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-1', estado: 'pendiente' },
-      { id: 'e', proyectoId: 'p-1', nombre: 'Después', inicio: '2026-10-19', fin: '2026-10-23', responsableId: 'r-1', estado: 'pendiente' },
-    ],
-    micros: [{ id: 'm', proyectoId: 'p-1', nombre: 'Piloto', fecha: '2026-10-16', dias: 2, responsableId: 'r-1', estado: 'pendiente' }],
-  };
-  assert.equal(siguientePaso(conActividades, salud, 'p-1'), 'Renzo tiene 2,5 días de más la semana del 12 oct. En este proyecto tiene "Campo" y "Piloto". Pasa actividades a quien tenga días libres o mueve las que pueden esperar.');
-  assert.equal(siguientePaso({ ...conActividades, micros: [] }, salud, 'p-1'), 'Renzo tiene 2,5 días de más la semana del 12 oct. En este proyecto tiene "Campo". Pásala a quien tenga días libres o muévela si puede esperar.');
-  assert.match(siguientePaso(conActividades, salud, 'p-9'), /12 oct. Pasa actividades/);
-  // Otro factor principal, persona borrada o sin pico: el consejo general.
-  assert.equal(siguientePaso(data, { ...salud, principal: { id: 'plazo' } }), 'Consejo general.');
-  assert.equal(siguientePaso({ responsables: [] }, salud), 'Consejo general.');
-  assert.equal(siguientePaso(data, { ...salud, capacidad: { pico: null } }), 'Consejo general.');
-  assert.equal(siguientePaso({}, { accionSiguiente: 'Consejo general.', principal: null }), 'Consejo general.');
 });
 
 test('"Qué pasó" dice el motivo de una fecha pactada tal cual y ve la entrega suelta que se movió (U5)', () => {
@@ -382,7 +351,7 @@ test('la demo con reunión (?demo=reunion) cuenta desde ella sin cambiar la salu
   assert.equal(siempre.referencia.origen, 'semana');
   assert.equal(conReunion.referencia.origen, 'reunion');
   assert.deepEqual(conReunion.proyectos.filter((p) => p.paso.conversado).map((p) => p.codigo).sort(), ['CLI-2026', 'SAT-2026']);
-  assert.deepEqual(conReunion.proyectos.map((p) => [p.codigo, p.salud.puntaje]), siempre.proyectos.map((p) => [p.codigo, p.salud.puntaje]));
+  assert.deepEqual(conReunion.proyectos.map((p) => [p.codigo, p.salud.nivel]), siempre.proyectos.map((p) => [p.codigo, p.salud.nivel]));
 });
 
 test('gruposDelResumen: mes de cierre o etapa, en el orden recibido', async () => {

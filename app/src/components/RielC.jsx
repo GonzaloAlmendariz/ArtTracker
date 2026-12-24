@@ -133,10 +133,10 @@ export default function RielC({
   const conProyectos = Boolean(m?.conProyectos) && Boolean(objeto);
   const esProyectos = conProyectos && Boolean(objeto?.proyecto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
-  const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [], frentes: [] };
+  const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [], frentes: [], masProyectos: 0 };
   // Con un proyecto abierto: su bloque arriba y los demás bajo «Cambiar a».
   const { otros } = esProyectos ? cambiarDeProyecto(objeto) : { otros: [] };
-  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${(esProyectos ? otros : [...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes]).map((p) => p.id).join(',')}|${(m?.secciones ?? []).map((s) => s.id ?? s.label).join(',')}`;
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${(esProyectos ? otros : [...listaProyectos.fijados, ...listaProyectos.activos, ...listaProyectos.frentes]).map((p) => p.id).join(',')}+${listaProyectos.masProyectos}|${(m?.secciones ?? []).map((s) => s.id ?? s.label).join(',')}`;
   // Las secciones van en la clave: al encender un módulo en Ajustes (Presupuesto,
   // Riesgos, Cierre) la lista crecía y la C conservaba el alto anterior, con
   // las últimas filas cortadas (18 dic).
@@ -495,6 +495,16 @@ export default function RielC({
     ];
   };
 
+  // Los activos que no caben: cuántos son y el camino a la lista completa.
+  const filaMas = () => listaProyectos.masProyectos > 0 && objeto.onTodos && (
+    <li key="mas-proyectos" data-fila="mas-proyectos" style={{ '--i': indice++ }}>
+      <button type="button" className="riel-c-item riel-c-mas" onClick={objeto.onTodos}>
+        <span className="riel-c-icono tnum">+{listaProyectos.masProyectos}</span>
+        <span className="riel-c-texto">{listaProyectos.masProyectos === 1 ? 'proyecto más' : 'proyectos más'}</span>
+      </button>
+    </li>
+  );
+
   return (
     <>
       <svg className={`riel-superficie ${expandida ? 'is-expandida' : ''} ${fija ? 'is-fija' : ''}`} aria-hidden="true" focusable="false">
@@ -562,12 +572,14 @@ export default function RielC({
                   ...filaProyecto(objeto.proyecto),
                   otros.length > 0 && <li key="cambiar" data-fila="cambiar" className="riel-c-rotulo riel-c-cambiar" aria-hidden="true"><span>Cambiar a</span></li>,
                   ...otros.flatMap((p) => filaProyecto(p)),
+                  filaMas(),
                 ] : (
                   <>
                     {listaProyectos.fijados.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Fijados</li>}
                     {listaProyectos.fijados.map((p) => filaProyecto(p))}
                     {listaProyectos.activos.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Activos</li>}
                     {listaProyectos.activos.map((p) => filaProyecto(p))}
+                    {filaMas()}
                     {listaProyectos.frentes.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Trabajo interno</li>}
                     {listaProyectos.frentes.map((p) => filaProyecto(p))}
                   </>

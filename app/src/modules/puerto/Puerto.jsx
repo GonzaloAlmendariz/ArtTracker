@@ -227,7 +227,7 @@ export default function Puerto({
         ) : null}
       />
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} sobrecargados={moduloActivo(data.ajustes, 'equipo') ? stats.sobrecargados : 0} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
