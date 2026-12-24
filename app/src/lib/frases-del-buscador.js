@@ -12,6 +12,8 @@ import { responsablesActivos } from './team-management.js';
 
 const REUNION = /^\s*(?:(?:agendar|programar|nueva|crear)\s+(?:una\s+)?)?reunion\b/;
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Los nombres del equipo se escriben como en Equipo, aunque se busquen en minúscula.
+const conNombres = (t, personas) => t.replace(/\p{L}+/gu, (w) => personas.flatMap((r) => r.nombre.split(/\s+/)).find((n) => nor(n) === nor(w)) ?? w);
 const unaHoraDespues = (h) => (h < '23:00' ? `${String(Number(h.slice(0, 2)) + 1).padStart(2, '0')}${h.slice(2)}` : '23:59');
 
 // { titulo, fecha, horaInicio, horaFin, responsableIds, contraparte, proyectoId }
@@ -34,7 +36,7 @@ export function reunionDicha(texto, { data, taller }) {
   const con = titulo.match(/\bcon\s+(?:(?:el|la|los|las)\s+)?(.+)$/i)?.[1] ?? '';
   const horaInicio = horas[0]?.v ?? '10:00';
   return {
-    titulo: mayuscula(titulo), fecha: aIso(fechas[0]?.v ?? hoy), horaInicio, horaFin: horas[1]?.v > horaInicio ? horas[1].v : unaHoraDespues(horaInicio),
+    titulo: mayuscula(conNombres(titulo, activas.filter((r) => responsableIds.includes(r.id)))), fecha: aIso(fechas[0]?.v ?? hoy), horaInicio, horaFin: horas[1]?.v > horaInicio ? horas[1].v : unaHoraDespues(horaInicio),
     responsableIds, contraparte: con && !responsableIds.length ? mayuscula(con) : '', proyectoId: proyecto?.id ?? null,
   };
 }
