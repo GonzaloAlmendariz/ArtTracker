@@ -241,6 +241,13 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En Mi día el equipo ve qué está en espera y de quién, solo el nombre (antes se ocultaba). Lo que pide o avisa recibe respuesta en su fila: coordinación puede contestar "Todavía falta" y decir qué, si quiere. El motivo para pedir más plazo es opcional. Son las opciones recomendadas por Claude | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Si la reunión semanal cae en un día sin trabajo, la app propone el siguiente día hábil o saltar esa semana, y no la mueve sola | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | En Por revisar va primero lo que se entrega antes. Con observaciones sin verificar, el botón principal es devolver; el visto bueno sigue a un toque y dice cuántas faltan | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Lo que se guarda sin conexión queda en el equipo, dice "Pendiente de envío" y se envía solo al volver la conexión | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un atraso dicho otra vez para lo mismo se pregunta antes de mover el plan de nuevo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Lo escrito en una reunión o un reporte no sale en el chat del equipo: sale solo la fecha, el encargo o la persona que cambió | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Al eliminar un evento que se repite se elige entre esa fecha y todas; por defecto, solo esa | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Cargar otra vez el Excel conserva lo cambiado en ArtTracker y muestra cada cambio, con la opción de usar la del Excel | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un mensaje del chat que no sale se queda en su lugar como "No enviado", con "Reintentar" y "Borrar" | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| "Publicar cronograma" y "Exportar PDF" se retiran. Queda "Descargar PDF", una hoja por proyecto, para el equipo o para el cliente; la del cliente no lleva responsables, atrasos ni lo interno | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

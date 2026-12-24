@@ -21,8 +21,27 @@ const plano = (v) => (typeof v === 'string' ? v.replace(/[*_#>`]/g, '').replace(
 // Qué se agregó a la bitácora, dicho en llano.
 const QUE_NOTA = {
   avance: 'un avance', dificultad: 'una dificultad', observacion: 'una observación', decision: 'una decisión',
-  reunion: 'notas de una reunión', reporte: 'un reporte',
 };
+
+// Lo que se escribe en la reunión y en el reporte del día es de coordinación: en
+// el canal, que lee todo el equipo, solo sale lo que cambió para ellos.
+const RESERVADAS = new Set(['reunion', 'reporte']);
+const claveDeCambio = (c) => [c.que, c.id ?? c.nombre, c.a, c.de].join('|');
+function lineaDeCambio(c) {
+  if (c.arrastre || !c.nombre) return null;
+  const conFecha = ISO.test(c.a ?? '');
+  if (c.que === 'fecha' && conFecha && c.de !== c.a) return `${c.nombre}: ${ISO.test(c.de ?? '') ? `pasó ${rangoLlano(c.de, c.a)}` : `termina el ${fmtCorto(c.a)}`}`;
+  if (c.que === 'inicio' && conFecha && c.de !== c.a) return `${c.nombre}: empieza el ${fmtCorto(c.a)}`;
+  if (c.que === 'responsable' && c.a) return `${c.nombre}: a cargo de ${c.a}`;
+  if (c.que === 'pendiente' && c.de) return `${c.nombre}: a cargo de ${c.de}${conFecha ? `, hasta el ${fmtCorto(c.a)}` : ''}`;
+  return null;
+}
+function cambiosDeReservada(antes, nota) {
+  const dichos = new Set(lista(antes?.plan).map(claveDeCambio));
+  const lineas = lista(nota.plan).filter((c) => c && !dichos.has(claveDeCambio(c))).map(lineaDeCambio).filter(Boolean);
+  const sobran = lineas.length - MAX_AVISOS_POR_PROYECTO;
+  return sobran > 1 ? [...lineas.slice(0, MAX_AVISOS_POR_PROYECTO), `y ${sobran} cambios más`] : lineas;
+}
 
 // Primeras palabras de una nota, sin el encabezado en negrita («**Decisión:**»).
 export function etiquetaDeNota(texto) {
@@ -49,10 +68,16 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
   };
 
   // Bitácora: cada nota nueva de un proyecto.
-  const notasAntes = new Set(lista(antes.bitacora).map((e) => e?.id));
+  const notasAntes = porId(antes.bitacora);
   for (const e of lista(despues.bitacora)) {
-    if (!e?.id || notasAntes.has(e.id) || !e.proyectoId) continue;
+    if (!e?.id || !e.proyectoId) continue;
     const de = (e.autorId && nombreDe(despues, e.autorId)) || quien;
+    if (RESERVADAS.has(e.tipo)) {
+      const lineas = cambiosDeReservada(notasAntes.get(e.id), e);
+      if (lineas.length) sumar(e.proyectoId, `${de} actualizó el plan:\n${lineas.join('\n')}`);
+      continue;
+    }
+    if (notasAntes.has(e.id)) continue;
     const que = QUE_NOTA[e.tipo] ?? 'una nota';
     sumar(e.proyectoId, `${de} agregó ${que} a la bitácora: ${piezaComoTexto('nota', `${e.proyectoId}/${e.id}`, etiquetaDeNota(e.texto))}`);
   }

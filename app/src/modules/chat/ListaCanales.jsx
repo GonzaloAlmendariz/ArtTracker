@@ -6,7 +6,7 @@ import { hoyISO } from '../../lib/domain.js';
 import { leerBorrador } from '../../lib/borrador.js';
 import { textoLegible } from '../../lib/chat-piezas.js';
 import { buscarConversaciones, canalesRecientes, cuandoEnLista, vistaPrevia } from '../../lib/chat.js';
-import { IconBuscar, IconCerrar, IconEditar } from '../../lib/icons.js';
+import { IconAlerta, IconBuscar, IconCerrar, IconEditar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Avatar, { AvatarCanal } from './Avatar.jsx';
 import { claveBorradorChat } from './Conversacion.jsx';
@@ -19,7 +19,7 @@ function borradorDe(canal, yo) {
 }
 
 export default function ListaCanales({ actual = null, onAbrir }) {
-  const { estado } = useChat();
+  const { estado, porEnviar } = useChat();
   const hoy = hoyISO();
   const [consulta, setConsulta] = useState('');
   const canales = useMemo(() => canalesRecientes(estado.canales), [estado.canales]);
@@ -51,6 +51,7 @@ export default function ListaCanales({ actual = null, onAbrir }) {
         <ul>
           {hallado.canales.map((c) => {
             const borrador = c.id === actual ? null : borradorDe(c.id, estado.yo);
+            const sinEnviar = c.id !== actual && porEnviar.some((m) => m.canal === c.id && m.fallo);
             const sinLeer = c.noLeidos > 0 && c.id !== actual;
             return (
               <li key={c.id}>
@@ -68,7 +69,9 @@ export default function ListaCanales({ actual = null, onAbrir }) {
                       <span className="chat-fila-nombre">{c.nombre}</span>
                     </span>
                     <span className="chat-fila-abajo">
-                      {borrador
+                      {sinEnviar
+                        ? <span className="chat-fila-ultimo" data-sin-enviar=""><IconAlerta size={12} aria-hidden="true" />No enviado</span>
+                        : borrador
                         ? <span className="chat-fila-ultimo" data-borrador=""><IconEditar size={12} aria-hidden="true" /><span className="sr-only">Borrador: </span>{borrador}</span>
                         : <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>}
                       {sinLeer && <span className="chat-no-leidos tnum" data-urgente={c.urgentes ? '' : undefined} aria-label={`${c.noLeidos} sin leer${c.urgentes ? ', urgente' : ''}`}>{c.noLeidos}</span>}

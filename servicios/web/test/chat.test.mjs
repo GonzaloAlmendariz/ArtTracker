@@ -299,7 +299,7 @@ test('observación: coordinación la guarda en la bitácora; el equipo la propon
   assert.equal(otraVez.status, 409);
 
   const doble = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Dos clics a la vez' } })).json();
-  const antes = (await (await pedir(env, '/api/datos')).json()).bitacora.length;
+  const antes = (await (await pedir(env, '/api/datos')).json()).bitacora?.length ?? 0;
   const [a, b] = await Promise.all([1, 2].map(() => pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: doble.mensaje.id } })));
   assert.deepEqual([a.status, b.status].sort(), [200, 409]);
   assert.equal((await (await pedir(env, '/api/datos')).json()).bitacora.length, antes + 1, 'una sola nota');
@@ -458,4 +458,47 @@ test('un recordatorio del día sigue pendiente hasta marcarlo como recordado', (
   chat.marcarRecordado({ id: 'm1', dia: '2026-12-23' });
   assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 0);
   assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-22' }).mensajes.length, 0, 'otro día sin nada que venza');
+});
+
+test('el mismo envío repetido no se guarda dos veces ni avisa otra vez', async () => {
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { nuevoId: () => `m${++n}` });
+  const uno = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'ok', envio: 'local-0001' });
+  const dos = chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'ok', envio: 'local-0001' });
+  assert.equal(dos.mensaje.id, uno.mensaje.id);
+  assert.equal(dos.repetido, true);
+  assert.equal(uno.mensaje.envio, 'local-0001');
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'ok', envio: 'local-0002' });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'ok', envio: 'local-0001' });
+  assert.equal(chat.listar({ canal: 'general' }).mensajes.length, 3, 'otra clave u otra persona sí son otro mensaje');
+
+  const env = await preparar(true);
+  const recordar = { metodo: 'POST', cuerpo: { canal: 'general', envio: 'local-rec-1', texto: '/recordar @[Ana](persona:r1) @[Estudio Alfa](proyecto:p1)' } };
+  const r1 = await (await pedir(env, '/api/chat/recordar', recordar)).json();
+  const r2 = await (await pedir(env, '/api/chat/recordar', recordar)).json();
+  assert.equal(r2.mensaje.id, r1.mensaje.id);
+  const nov = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(nov.novedades.filter((x) => x.tipo === 'recordatorio').length, 1);
+});
+
+test('repetir un «/tarea» no deja otro pendiente, ni cuando solo faltó publicar el mensaje', async () => {
+  const env = await preparar(true);
+  const pendiente = { metodo: 'POST', cuerpo: { canal: 'p:p1', envio: 'local-tarea-1', texto: '/tarea Revisar la base' } };
+  const antes = (await (await pedir(env, '/api/datos')).json()).bitacora?.length ?? 0;
+  const uno = await (await pedir(env, '/api/chat/tarea', pendiente)).json();
+  const dos = await (await pedir(env, '/api/chat/tarea', pendiente)).json();
+  assert.equal(dos.mensaje.id, uno.mensaje.id);
+  assert.equal((await (await pedir(env, '/api/datos')).json()).bitacora.length, antes + 1);
+
+  let t = 1_000;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => t });
+  const clave = { autorClave: 'p:a', envio: 'local-tarea-2' };
+  assert.equal(chat.apartarEnvio(clave).ok, true);
+  assert.equal(chat.apartarEnvio(clave).error, 'en_curso');
+  chat.anotarEnvio({ ...clave, pieza: '@[Pendiente](tarea:e1)' });
+  assert.equal(chat.apartarEnvio(clave).pieza, '@[Pendiente](tarea:e1)');
+  const otra = { autorClave: 'p:a', envio: 'local-tarea-3' };
+  chat.apartarEnvio(otra);
+  t += 61_000;
+  assert.equal(chat.apartarEnvio(otra).ok, true, 'uno que quedó a medias se puede volver a pedir');
 });
