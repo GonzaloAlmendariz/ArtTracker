@@ -23,7 +23,7 @@ import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { rutaPersona, tareaDelEquipo } from '../lib/que-te-toca.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
-import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
+import VolverA, { useIrA, useRetornoEnShell, useSeccionArriba } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
@@ -533,6 +533,7 @@ function Shell({ tema, onCambiarTema }) {
   }), [alChocar, data, toast]);
   useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
+  useSeccionArriba();
   // El cronograma en su propia ventana, junto a la reunión: sin menús.
   const soloCronograma = esVentanaCronograma();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);

@@ -2006,6 +2006,10 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .acts-fila-copy strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro), .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) * { white-space: nowrap; }
 }
+/* "Sigue hasta completar las cuotas de Lima Sur": el motivo se lee entero, en
+   los renglones que necesite, sin salirse de la fila ni tapar "+ Micro". */
+.acts-fila-info > .acts-vencida[data-espera] { min-width: 0; max-width: 100%; height: auto; min-height: var(--space-5); }
+.acts-fila-info > .acts-vencida[data-espera], .acts-fila-info > .acts-vencida[data-espera] * { white-space: normal; overflow-wrap: anywhere; }
 
 /* Plan mediano (iPad vertical, Mac de 1180): con tres columnas fijas el
    nombre quedaba en 157 px y se cortaba («Capacitación de encue…») aunque
