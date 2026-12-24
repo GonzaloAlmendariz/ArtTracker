@@ -65,11 +65,11 @@ test('distingue un equipo histórico por formalizar de un proyecto sin conducci�
 
 test('detecta una función de campo faltante sin volver elegible al equipo histórico', () => {
   const data = base();
-  data.proyectos[0].propuestaTipo = 'mixta';
+  data.macros = [{ id: 'm-1', proyectoId: 'p-1', nombre: 'Trabajo de campo', estado: 'en_curso' }];
   const resultado = evaluarGobernanzaProyecto(data, 'p-1');
   const campo = resultado.faltantes.find((item) => item.id === 'campo');
   assert.equal(resultado.estado, 'incompleto');
-  assert.equal(resultado.cobertura, 43);
+  assert.equal(resultado.cobertura, 75);
   assert.equal(campo?.sugerido?.responsableId, 'r-p');
 });
 
@@ -125,7 +125,7 @@ test('resume únicamente la cartera viva', () => {
   assert.equal(cartera.completos, 1);
   assert.equal(cartera.porFormalizar, 1);
   assert.equal(cartera.funcionesFaltantes, 0);
-  assert.equal(cartera.funcionesPorFormalizar, 7);
+  assert.equal(cartera.funcionesPorFormalizar, 2, 'sin plan solo hacen falta quién coordina y quién ejecuta');
 });
 
 test('usa el mismo conjunto operativo para los cuatro estados y sus equivalentes legacy', () => {
@@ -165,17 +165,18 @@ test('construye una matriz transversal sin confundir equipo histórico con funci
   assert.equal(matriz.historicas, 2, 'Carlos conserva dos vínculos históricos sin recibir funciones explícitas');
 });
 
-test('señala concentración sólo cuando combina volumen y alcance de coordinación', () => {
+test('coordinar varios proyectos no es concentración; tres funciones más en uno solo, sí', () => {
   const data = base();
   data.proyectos = Array.from({ length: 5 }, (_, indice) => ({
     ...data.proyectos[0], id: `p-${indice + 1}`, codigo: `P-${indice + 1}`,
-    asignaciones: indice < 3 ? [
+    asignaciones: [
       { responsableId: 'r-a', responsabilidad: 'coordina' },
-      { responsableId: 'r-a', responsabilidad: 'informa' },
-    ] : [{ responsableId: 'r-p', responsabilidad: 'coordina' }],
+      ...(indice ? [] : ['ejecuta', 'campo', 'informa'].map((responsabilidad) => ({ responsableId: 'r-p', responsabilidad }))),
+    ],
     responsableIds: ['r-a', 'r-p'],
   }));
   const matriz = construirMatrizResponsabilidades(data);
-  assert.equal(matriz.filas.find((fila) => fila.responsableId === 'r-a').estado, 'concentrada');
+  assert.equal(matriz.filas.find((fila) => fila.responsableId === 'r-a').estado, 'distribuida');
+  assert.equal(matriz.filas.find((fila) => fila.responsableId === 'r-p').estado, 'concentrada');
   assert.equal(matriz.concentradas, 1);
 });

@@ -1,7 +1,7 @@
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import { responsablesDeActividad } from './domain.js';
+import { entregableCerrado, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 
 export const FILTRO_EQUIPO_TODOS = 'todos-los-equipos';
 export const FILTRO_EQUIPO_SIN_GRUPO = 'sin-grupo';
@@ -47,9 +47,13 @@ function compromisosDeResponsable(data, responsableId, { cumplidos }) {
       && compromiso.completada === cumplidos && (cumplidos || !compromiso.arrastrado)).length;
 }
 
-const resumir = ({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos }) => {
-  const total = proyectos + actividades + agenda + oportunidades + bitacora + compromisos;
-  return { proyectos, actividades, agenda, oportunidades, bitacora, compromisos, total };
+// Lo que esa persona trabaja o envía, también cuando lo comparte.
+const entregasDe = (data, responsableId, cuenta) => lista(data?.proyectos).reduce((total, proyecto) => total
+  + lista(proyecto?.entregables).filter((e) => e && cuenta(proyecto, e) && responsablesDeEntregable(e).includes(responsableId)).length, 0);
+
+const resumir = ({ proyectos, actividades, entregas, agenda, oportunidades, bitacora, compromisos }) => {
+  const total = proyectos + actividades + entregas + agenda + oportunidades + bitacora + compromisos;
+  return { proyectos, actividades, entregas, agenda, oportunidades, bitacora, compromisos, total };
 };
 
 // Proyectos abiertos donde la persona trabaja hoy: tiene una función asignada
@@ -76,8 +80,9 @@ export function referenciasOperativasResponsable(data, responsableId) {
     !proyectoFinalizado(proyecto)
     && contieneResponsable(proyecto?.asignaciones, responsableId)).length;
   const actividades = [...lista(data?.macros), ...lista(data?.micros)]
-    .filter((item) => item.responsableId === responsableId
+    .filter((item) => responsablesDeActividad(item).includes(responsableId)
       && item.estado !== 'hecha' && proyectosAbiertos.has(item.proyectoId)).length;
+  const entregas = entregasDe(data, responsableId, (proyecto, e) => proyectosAbiertos.has(proyecto.id) && !entregableCerrado(e));
   const agenda = lista(data?.eventos).filter((evento) =>
     !['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
   const oportunidades = lista(data?.oportunidades).filter((item) =>
@@ -87,7 +92,7 @@ export function referenciasOperativasResponsable(data, responsableId) {
     && ABIERTOS_SEGUIMIENTO.has(item.seguimientoEstado ?? (item.tipo === 'dificultad' ? 'requiere_accion' : 'registrado'))
   ).length;
   const compromisos = compromisosDeResponsable(data, responsableId, { cumplidos: false });
-  return resumir({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos });
+  return resumir({ proyectos, actividades, entregas, agenda, oportunidades, bitacora, compromisos });
 }
 
 export function referenciasHistoricasResponsable(data, responsableId) {
@@ -98,8 +103,9 @@ export function referenciasHistoricasResponsable(data, responsableId) {
     proyectoUsaResponsable(proyecto, responsableId)
     && (proyectoFinalizado(proyecto) || !contieneResponsable(proyecto.asignaciones, responsableId))).length;
   const actividades = [...lista(data?.macros), ...lista(data?.micros)]
-    .filter((item) => item.responsableId === responsableId
+    .filter((item) => responsablesDeActividad(item).includes(responsableId)
       && (item.estado === 'hecha' || !proyectosAbiertos.has(item.proyectoId))).length;
+  const entregas = entregasDe(data, responsableId, (proyecto, e) => !proyectosAbiertos.has(proyecto.id) || entregableCerrado(e));
   const agenda = lista(data?.eventos).filter((evento) =>
     ['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
   const oportunidades = lista(data?.oportunidades).filter((item) =>
@@ -111,7 +117,7 @@ export function referenciasHistoricasResponsable(data, responsableId) {
   ).length;
   // Un compromiso ya cumplido es memoria, no una obligación que bloquee.
   const compromisos = compromisosDeResponsable(data, responsableId, { cumplidos: true });
-  return resumir({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos });
+  return resumir({ proyectos, actividades, entregas, agenda, oportunidades, bitacora, compromisos });
 }
 
 export function referenciasResponsable(data, responsableId) {
@@ -120,6 +126,7 @@ export function referenciasResponsable(data, responsableId) {
   return resumir({
     proyectos: operativas.proyectos + historicas.proyectos,
     actividades: operativas.actividades + historicas.actividades,
+    entregas: operativas.entregas + historicas.entregas,
     agenda: operativas.agenda + historicas.agenda,
     oportunidades: operativas.oportunidades + historicas.oportunidades,
     bitacora: operativas.bitacora + historicas.bitacora,

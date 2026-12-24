@@ -157,13 +157,23 @@ const reconciliarEsfuerzoPersona = (ids, previo = {}) =>
 // tiene esa función en el proyecto. Si se elige a mano, ya no cambia.
 const conNombreYQuien = (data, form, nombre) => {
   if (form.id || form.quienElegido || !moduloActivo(data.ajustes, 'equipo')) return { ...form, nombre };
-  const propuesta = responsablePorFuncion(data, form.proyectoId, nombre);
+  const hallada = responsablePorFuncion(data, form.proyectoId, nombre, { macroId: form.macroId });
+  // Un paso que no es de coordinación queda con todas las personas de su actividad.
+  const propuesta = hallada?.funcion ? hallada : null;
   const quienInicial = form.quienInicial ?? { ids: form.responsableIds ?? [], esfuerzo: form.esfuerzoPorResponsable, funcion: form.quienFuncion ?? null };
   const ids = propuesta ? [propuesta.persona.id] : quienInicial.ids;
   return {
     ...form, nombre, quienInicial, responsableIds: ids, quienFuncion: propuesta?.funcion ?? quienInicial.funcion,
     esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, { ...quienInicial.esfuerzo, ...form.esfuerzoPorResponsable }),
   };
+};
+// Al cambiar una micro nueva de macro, quién la hace sale de la otra.
+const conMacroYQuien = (data, form, macroId) => {
+  const macro = data.macros.find((m) => m.id === macroId);
+  const ids = responsablesDeActividad(macro);
+  if (form.id || form.quienElegido || !ids.length) return { ...form, macroId };
+  const quienInicial = { ids, esfuerzo: reconciliarEsfuerzoPersona(ids, macro.esfuerzoPorResponsable), funcion: null };
+  return conNombreYQuien(data, { ...form, macroId, quienInicial, responsableIds: ids, esfuerzoPorResponsable: quienInicial.esfuerzo }, form.nombre);
 };
 const conQuien = (form, ids) => ({
   ...form, responsableIds: ids, quienElegido: true, quienFuncion: null,
@@ -995,7 +1005,7 @@ export default function Proyectos({
             {formMicro.editor !== 'cronograma' && <Selector label="Macro asociada" placeholder="Sin macro asociada" hasClear
               options={macrosDe(data, proyectoFormMicro?.id ?? '').map((m) => ({ value: m.id, label: m.nombre }))}
               value={formMicro.macroId ?? undefined}
-              onChange={(v) => setFormMicro({ ...formMicro, macroId: v })} />}
+              onChange={(v) => setFormMicro(conMacroYQuien(data, formMicro, v))} />}
             {<div className="form-dependency">
               <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
                 options={opcionesPredecesoras(data, proyectoFormMicro?.id ?? '', formMicro.id ? claveActividadCronograma('micro', formMicro.id) : null)}

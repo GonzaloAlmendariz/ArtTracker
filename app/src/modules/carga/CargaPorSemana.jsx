@@ -10,7 +10,9 @@ import { fmtCorto } from '../../lib/domain.js';
 import { fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
 import './carga-por-semana.css';
 
-const estadoDe = ({ dias, deMas, libres }) => (deMas > 0 ? `${fmtDias(deMas)} de más`
+const estadoDe = ({ dias, deMas, libres, capacidad, sinTerminar }) => (deMas > 0 ? `${fmtDias(deMas)} de más`
+  : sinTerminar > 0 ? `${sinTerminar} sin terminar`
+  : capacidad === 0 ? 'No trabaja'
   : dias === 0 ? 'Libre' : libres > 0 ? `${fmtDias(libres)} ${libres === 1 ? 'libre' : 'libres'}` : 'Completa');
 const detalleDe = (partes) => partes.map((p) => `${p.proyecto.nombre}: ${fmtDias(p.dias)}`);
 

@@ -8,7 +8,6 @@ import { Hueco } from '../../components/Piezas.jsx';
 import { Avatar, EmptyState, IconButton, ViewRegion } from '../../components/ui.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { contar, RESPONSABILIDAD_LABEL } from '../../lib/domain.js';
-import { FUNCIONES_BASICAS } from '../../lib/funciones-equipo.js';
 import { IconAgregar, IconEditar, IconHerramienta, IconProyecto } from '../../lib/icons.js';
 import { nombreCorto } from '../../lib/team-management.js';
 import './funciones-equipo.css';
@@ -49,7 +48,7 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
       </div>
       <div className="fun-tablero">
         <ul>
-          {filas.map(({ proyecto: p, celdas, participan, personaIds }) => (
+          {filas.map(({ proyecto: p, celdas, participan, personaIds, faltan }) => (
             <li key={p.id} className="fun-fila" data-destacable={`proyecto:${p.id}`} data-fuera={activa && !personaIds.has(activa) ? '' : undefined} style={{ '--p-color': colorPintado(p.color) }}>
               <button type="button" className="fun-proyecto-nombre" onClick={() => abrirProyecto(p.id)} title={`Abrir ${p.nombre}`}>
                 <IconoProyecto proyecto={p} size="compacto" /><strong>{p.nombre}</strong>
@@ -57,9 +56,8 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
               <dl>
                 {columnas.map((id) => {
                   const lista = id === 'participa' ? participan.map((persona) => ({ clave: persona.id, persona })) : celdas[id];
-                  const falta = !lista.length && FUNCIONES_BASICAS.includes(id) && !lectura;
-                  // Una función sin nadie no ocupa sitio; coordinar y ejecutar sí,
-                  // porque todo proyecto las necesita.
+                  const falta = faltan.includes(id) && !lectura;
+                  // Una función sin nadie solo ocupa sitio si su plan la pide.
                   if (!lista.length && !falta) return null;
                   return (
                     <div key={id}>

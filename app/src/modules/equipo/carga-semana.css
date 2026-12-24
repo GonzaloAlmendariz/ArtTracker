@@ -10,6 +10,12 @@
 .cs-ocupado { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-note); line-height: 1.3; }
 .cs-ocupado strong { color: var(--text); font-size: var(--text-title); font-weight: 600; letter-spacing: -.01em; }
 .cs-ocupado > .medidor-carga { grid-column: 1 / -1; }
+/* No está: el motivo y cuándo vuelve, sin medidor. */
+.cs-ausente { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); }
+.cs-falta { display: grid; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-note); line-height: 1.4; }
+.cs-falta strong { color: var(--text); font-weight: 500; }
+.cs-falta-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+.cs-falta-opciones > button { justify-content: center; padding-inline: var(--space-1); white-space: nowrap; }
 .cs-pista { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text-soft); font-size: 12px; line-height: 1.45; }
 .cs-pista strong { color: var(--text); font-weight: 500; }
 .cs-pista > .btn-quiet { flex: none; margin-right: calc(var(--space-2) * -1); }
@@ -40,6 +46,7 @@
   .cs-cabeza > .carril-dias { display: none; }
   .cs-persona { grid-template-columns: minmax(0, 1fr); }
   .cs-persona > header { padding-bottom: var(--space-2); }
+  .cs-falta-opciones { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .cs-semana { grid-template-rows: none; }
   .cs-semana > .cs-dias-propios { display: grid; }
 }

@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -612,6 +612,21 @@ const definiciones = [
       return a.tipo === 'macro' ? mut.updMacro(a.id, { espera }) : mut.updMicro(a.id, { espera });
     },
     resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" espera ${a.que} de ${a.de}`,
+  },
+  {
+    nombre: 'actividad.cuanto_falta',
+    grupo: 'esperas',
+    titulo: 'Decir cuánto falta de algo vencido',
+    descripcion: 'Días de trabajo que faltan de una macro o micro vencida: 0.5, 1, 2 o 5. Suman a la carga desde hoy; su fecha en el plan no cambia. Pasado ese plazo, la app vuelve a preguntar.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, dias: { type: 'number', enum: [...DIAS_POR_TERMINAR] } }, ['tipo', 'id', 'dias']),
+    construir: (a, d, ctx) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está terminada', 'conflicto');
+      const fin = a.tipo === 'macro' ? actual.fin : rangoMicro(actual).fin;
+      if (fin >= ctx.hoy) falla('La actividad todavía no vence', 'conflicto');
+      return mut.decirCuantoFalta({ kind: a.tipo, id: a.id, dias: a.dias, hoy: ctx.hoy });
+    },
+    resumen: (a, d) => `Faltan ${a.dias} días de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'actividad.dejar_abierta',

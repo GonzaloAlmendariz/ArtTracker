@@ -36,7 +36,7 @@ function Tarjeta({ data, persona, hoy, sombras, carga, esYo }) {
         </span>
         {/* Sin nada en las cuatro semanas, la línea ya dice que está libre. */}
         <span className="per-datos">
-          {carga && (carga.dias > 0 || linea.filas.length > 0) && (
+          {carga && (carga.dias > 0 || carga.ausencia || linea.filas.length > 0) && (
             <span className="per-dato">
               <small>Esta semana</small>
               <MedidorDias {...carga} />
