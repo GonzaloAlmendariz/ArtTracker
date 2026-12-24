@@ -70,9 +70,11 @@
 .exp-sigue { display: grid; gap: var(--space-2); font-size: var(--text-note); animation: np-aparece var(--dur-base) var(--ease-out); }
 .exp-sigue h3 { margin: 0; color: var(--text-soft); font-size: var(--text-note); font-weight: var(--control-weight); }
 .exp-sigue ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.exp-sigue li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-.exp-sigue li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.exp-sigue li > span:last-child { flex: none; display: inline-flex; gap: var(--space-2); }
+.exp-sigue li { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--space-5); align-items: center; gap: var(--space-2); }
+.exp-sigue li .avatar { width: var(--space-5); height: var(--space-5); font-size: var(--text-micro); }
+.exp-todas { justify-self: start; }
+.exp-sigue li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.exp-sigue li > span:nth-child(2) { flex: none; display: inline-flex; gap: var(--space-2); }
 .exp-sigue li s { color: var(--text-soft); text-decoration-thickness: 1px; }
 .exp-sigue li b { font-weight: 600; }
 .exp-sigue .np-falta { margin-top: 0; }

@@ -65,7 +65,7 @@ test('registra una desviación de línea base sin confundirla con ausencia de ev
   assert.match(factor.detalle, /Atraso mayor: 10 días/);
 });
 
-test('atribuye presión de capacidad al proyecto que participa en el pico', () => {
+test('la sobrecarga de una persona se informa, pero no baja el estado del proyecto', () => {
   const data = base();
   data.macros.push({
     id: 'm-1', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-07-13', fin: '2026-07-17',
@@ -77,7 +77,39 @@ test('atribuye presión de capacidad al proyecto que participa en el pico', () =
   });
   const salud = evaluarSaludProyecto(data, 'p-1', '2026-07-11');
   assert.equal(salud.capacidad.maxExceso, 3);
-  assert.equal(salud.factores.find((item) => item.id === 'capacidad')?.penalizacion, 6);
+  assert.equal(salud.puntaje, 100);
+});
+
+test('un plan que termina después de la fecha final queda en observación y dice cuándo', () => {
+  const data = base();
+  data.proyectos[0].deadline = '2027-02-01';
+  data.macros.push({ id: 'm-1', proyectoId: 'p-1', nombre: 'Informe', inicio: '2027-03-01', fin: '2027-03-17', estado: 'pendiente' });
+  const salud = evaluarSaludProyecto(data, 'p-1', '2026-12-23');
+  assert.equal(salud.nivelSalud, 'vigilado');
+  assert.equal(salud.principal.label, 'El plan termina el 17 mar, después de la fecha final');
+  data.macros[0].estado = 'hecha';
+  assert.equal(evaluarSaludProyecto(data, 'p-1', '2026-12-23').nivelSalud, 'estable');
+  // Una entrega por definir no tiene fecha: no cuenta.
+  data.proyectos[0].entregables = [{ id: 'e', nombre: 'Anexo', fecha: '2027-04-01', porDefinir: true, estado: 'pendiente' }];
+  assert.equal(evaluarSaludProyecto(data, 'p-1', '2026-12-23').nivelSalud, 'estable');
+});
+
+test('sin fases, actividades ni entregables, el proyecto está sin plan', () => {
+  const data = base();
+  assert.equal(evaluarSaludProyecto(data, 'p-1', '2026-07-18').sinPlan, true);
+  data.proyectos[0].etapas = [{ id: 'f', nombre: 'Campo', inicio: '2026-08-01', fin: '2026-08-20' }];
+  assert.equal(evaluarSaludProyecto(data, 'p-1', '2026-07-18').sinPlan, false);
+});
+
+test('una entrega vencida y la actividad que la produce son un solo atraso', () => {
+  const data = base();
+  data.macros.push({ id: 'm-1', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-07-01', fin: '2026-07-10', estado: 'pendiente' });
+  data.micros.push({ id: 'mi-1', proyectoId: 'p-1', macroId: 'm-1', nombre: 'Piloto', fecha: '2026-07-09', dias: 1, estado: 'pendiente' });
+  data.proyectos[0].entregables = [{ id: 'e-1', nombre: 'Base', fecha: '2026-07-09', estado: 'pendiente', microId: 'mi-1' }];
+  const atrasos = () => evaluarSaludProyecto(data, 'p-1', '2026-07-18').factores.find((f) => f.id === 'ejecucion').detalle;
+  assert.match(atrasos(), / 1 atraso\./);
+  data.micros.push({ id: 'mi-2', proyectoId: 'p-1', macroId: 'm-1', nombre: 'Rutas', fecha: '2026-07-08', dias: 1, estado: 'pendiente' });
+  assert.match(atrasos(), / 2 atrasos\./);
 });
 
 test('resume solo la cartera viva y ordena primero el proyecto más frágil', () => {

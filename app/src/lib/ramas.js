@@ -3,7 +3,7 @@
 // fases son el tronco, las macros ramas que se abren como brazos desde el
 // tronco el día que empiezan y suben hasta el día que terminan, y las micros
 // van en la tarjeta de su rama, cada una en sus días. Contrato puro: calcula posiciones; el componente dibuja.
-import { addDays, diffDays, hoyISO, rangoMicro, responsablesDeActividad } from './domain.js';
+import { addDays, diffDays, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad } from './domain.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -103,7 +103,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   const macroDeMicro = new Map(lista(data.micros).map((m) => [m.id, m.macroId]));
   // Un entregable de una micro cuelga de la rama de esa micro.
   const idsMicro = new Set(micros.map((m) => m.id));
-  const todosEntregables = lista(proyecto.entregables).filter((e) => e.fecha)
+  const todosEntregables = lista(proyecto.entregables).filter(fechaDeEntrega)
     .map((e) => (!e.macroId && e.microId && macroDeMicro.get(e.microId) ? { ...e, macroId: macroDeMicro.get(e.microId) } : e));
   // La entrega de una micro es el fruto de su hoja: no lleva nombre aparte.
   const frutoDeMicro = new Map();

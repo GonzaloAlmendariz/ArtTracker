@@ -22,7 +22,7 @@
 .mi-dia-tramos > i { width: 14px; height: 4px; border-radius: 2px; background: var(--border-strong, var(--border)); transition: background var(--dur-base) var(--ease-std); }
 .mi-dia-tramos > i[data-hecho] { background: var(--primary); }
 
-@container filas-mi-dia (max-width: 600px) {
+@container filas-mi-dia (max-width: 680px) {
   .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr); }
   .filas-mi-dia .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
   .filas-mi-dia .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 2px 0; }

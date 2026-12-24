@@ -394,6 +394,8 @@
 .riel-c-conteo[data-tono="revision"] { background: var(--info-bg); color: var(--info-fg); }
 .riel-c:not(.is-expandida) .riel-c-conteo { display: none; }
 .riel-c-accion { color: var(--brand-primary); font-weight: 600; }
+.riel-c-mas { color: var(--text-soft); }
+.riel-c-mas .riel-c-icono { font-size: var(--text-caption); font-weight: 600; }
 
 /* Riel con margen para sus nombres (dic 2026, pedido del dueño): a 56 px,
    «Calendario» tocaba los bordes. 68 px deja aire a cada lado sin achicar la

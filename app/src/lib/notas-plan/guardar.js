@@ -87,7 +87,15 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     return pedido;
   };
   const fraseDe = (n) => porqueDe(lecturas[n], 300);
-  const anota = (que, t, n, mas = {}) => cambios.push({
+  // Cada cambio, con los pedidos que lo hacen.
+  const grupos = [];
+  let vistos = 0;
+  const anota = (que, t, n, mas = {}) => {
+    cambios.push(cambioDe(que, t, n, mas));
+    grupos.push({ cambio: cambios.at(-1), pedidos: pedidos.slice(vistos) });
+    vistos = pedidos.length;
+  };
+  const cambioDe = (que, t, n, mas) => ({
     que, ...(t?.kind ? { kind: t.kind, id: t.ref } : t?.tipo === 'insumo' ? { kind: 'insumo', id: t.ref } : t?.tipo === 'micro' ? { kind: 'micro', id: t.ref } : {}),
     ...(t?.n ? { nombre: t.n } : {}), ...mas, frase: fraseDe(n),
   });
@@ -174,6 +182,11 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);
     else if (op.o === 'quiza' && t) anota('quizas', t, n, t.quiza ? { a: aIso(t.quiza) } : {});
     else if (op.o === 'sobre' && (t || op.igual)) anota(op.igual ? 'sin_cambios' : 'nombrada', t, n);
+    // Un pedido sin cambio propio ("deja de estar abierta") va con el de su actividad.
+    if (pedidos.length > vistos) {
+      grupos.find((g) => g.cambio.id && g.cambio.id === pedidos.at(-1).args.id)?.pedidos.push(...pedidos.slice(vistos));
+      vistos = pedidos.length;
+    }
   });
   // Un pendiente sin día no cabe en el plan: la nota queda por atender.
   const sinDia = lecturas.filter((x) => x.op.o === 'pend' && !x.op.v);
@@ -181,7 +194,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     const quien = sinDia.map((x) => ids.get([].concat(x.op.r)[0])).find(Boolean) ?? null;
     pide('acuerdo.seguimiento', { entradaId: { $creado: indiceNota }, estado: 'requiere_accion', responsableId: quien }, null);
   }
-  return { pedidos, cambios };
+  return { pedidos, cambios, grupos };
 }
 
 // { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
@@ -189,8 +202,9 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
 // `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus;
 // `reporte`, si es el reporte del día.
-export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false, tipo: tipoFijo = null }) {
-  const lineas = lineasPorProyecto(documento, nota);
+export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false, tipo: tipoFijo = null, solo = null }) {
+  // `solo`: al corregir una nota guardada, todo el texto es de su proyecto.
+  const lineas = solo ? new Map([[solo, new Set(documento.lineas.keys())]]) : lineasPorProyecto(documento, nota);
   const notas = [];
   for (const [pid, numeros] of lineas) {
     const texto = textoDeLineas(doc, documento, (n) => numeros.has(n)).trim();
@@ -198,7 +212,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
     const lecturas = lecturasDe(nota, pid);
     notas.push({ proyectoId: pid, texto, tipo: reunion ? 'reunion' : reporte ? 'reporte' : tipoFijo ?? tipoDeNota(lecturas), lecturas, ...(nota.soloTexto?.length ? { soloTexto: nota.soloTexto } : {}) });
   }
-  const vacio = { pedidos: [], notas: [], fuera: [] };
+  const vacio = { pedidos: [], notas: [], fuera: [], grupos: [], datos: data };
   if (!notas.length) return { ...vacio, error: 'La nota está vacía.' };
   const larga = notas.find((n) => n.texto.length > LARGO_DE_NOTA);
   if (larga) return { ...vacio, error: 'La nota es muy larga para un solo proyecto: divídela en dos.' };
@@ -209,8 +223,9 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
   let ensayo = aplicarLote(data, pedidos, CTX);
   if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };
   const fuera = [];
+  const grupos = [];
   notas.forEach((n, i) => {
-    const { pedidos: suyos, cambios } = cambiosDelProyecto({ data, taller }, n.proyectoId, n.lecturas, i);
+    const { pedidos: suyos, cambios, grupos: suGrupo } = cambiosDelProyecto({ data, taller }, n.proyectoId, n.lecturas, i);
     // Unas esperan a otras (el paso cabe cuando su macro ya se alargó): se
     // intentan hasta que ninguna más entra. Las que no, quedan dichas.
     let faltan = suyos;
@@ -240,9 +255,13 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
     const conSuId = ({ nuevo, ...c }) => (nuevo?.indice == null ? c
       : { ...c, kind: nuevo.op === 'micro.crear' ? 'micro' : 'insumo', id: { $creado: nuevo.indice } });
     const plan = cambios.map((c) => conSuId(noEntraron(c) ? { ...c, que: 'nombrada' } : c)).slice(0, MAX_CAMBIOS_DE_NOTA);
+    grupos.push(...suGrupo.map((g) => ({
+      cambio: conSuId(noEntraron(g.cambio) ? { ...g.cambio, que: 'nombrada' } : g.cambio),
+      pedidos: g.pedidos.filter((p) => p.indice != null).map(({ op, args, indice }) => ({ op, args, indice })),
+    })));
     if (plan.length) pedidos.push({ op: 'nota.anotar_plan', args: { entradaId: { $creado: i }, plan } });
   });
-  return { pedidos, notas: notas.map(({ lecturas: _l, ...n }) => n), fuera };
+  return { pedidos, notas: notas.map(({ lecturas: _l, ...n }) => n), fuera, grupos, datos: ensayo.datos };
 }
 
 // Los ids ya creados en el ensayo, en lugar de { $creado: n }.

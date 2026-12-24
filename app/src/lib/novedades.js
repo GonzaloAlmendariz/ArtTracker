@@ -4,7 +4,7 @@
 // (servicios/web/src/novedades.js), y la app, que las muestra.
 //
 // Novedad: { id, en, para, tipo, texto, detalle?, proyectoId?, proyecto?,
-//            ruta?, autor?, objetivo? { tipo, id } }
+//            ruta?, autor?, objetivo? { tipo, id }, cambios? [{ texto, … }] }
 //   para  id de la persona que la recibe, o PARA_COORDINACION: la bandeja que
 //         lee quien coordina (una sola, la compartan una o varias personas).
 //   tipo  uno de TIPOS_NOVEDAD.
@@ -15,6 +15,8 @@
 //     cambia su plazo o alguien escribe en su conversación
 //   · a coordinación: alguien del equipo manda una versión para revisar,
 //     avisa que terminó una actividad, escribe en una conversación o deja una propuesta en la bandeja
+//   · lo encargado o movido en una reunión sale junto, al terminarla
+//     (novedades-reunion.js)
 // Nunca a quien hizo el cambio.
 import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { pedidosDePlazo } from './pedidos-de-plazo.js';
@@ -24,7 +26,7 @@ import { listasParaEmpezar } from './cadena-del-equipo.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'empezar',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'empezar', 'reunion',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -68,6 +70,8 @@ export function entregasPorAvisar(novedades, data, desde = '') {
   });
 }
 
+const rutaValida = (ruta) => (typeof ruta === 'string' && ruta.startsWith('/') && !ruta.startsWith('//') ? ruta.slice(0, 300) : null);
+
 export function normalizarNovedad(n) {
   if (!n || typeof n !== 'object') return null;
   const texto = recortar(n.texto, MAX_TEXTO_NOVEDAD);
@@ -76,7 +80,14 @@ export function normalizarNovedad(n) {
   const para = recortar(n.para, 80);
   if (!para) return null;
   const detalle = recortar(n.detalle, MAX_DETALLE_NOVEDAD);
-  const ruta = typeof n.ruta === 'string' && n.ruta.startsWith('/') && !n.ruta.startsWith('//') ? n.ruta.slice(0, 300) : null;
+  const ruta = rutaValida(n.ruta);
+  const cambios = lista(n.cambios).slice(0, MAX_NOVEDADES_POR_CAMBIO).flatMap((c) => (recortar(c?.texto, 1) ? [{
+    texto: recortar(c.texto, MAX_TEXTO_NOVEDAD),
+    ...(recortar(c.detalle, 1) ? { detalle: recortar(c.detalle, MAX_DETALLE_NOVEDAD) } : {}),
+    ...(rutaValida(c.ruta) ? { ruta: rutaValida(c.ruta) } : {}),
+    ...(recortar(c.proyectoId, 80) ? { proyectoId: recortar(c.proyectoId, 80) } : {}),
+    ...(recortar(c.proyecto, 120) ? { proyecto: recortar(c.proyecto, 120) } : {}),
+  }] : []));
   return {
     id: recortar(n.id, 80) || `${en}-${Math.random().toString(36).slice(2, 8)}`,
     en,
@@ -91,6 +102,7 @@ export function normalizarNovedad(n) {
     ...(n.objetivo?.id ? { objetivo: { tipo: recortar(n.objetivo.tipo, 40), id: recortar(String(n.objetivo.id), 120) } } : {}),
     // Un recordatorio ya confirmado (cuándo).
     ...(typeof n.confirmada === 'string' && !Number.isNaN(Date.parse(n.confirmada)) ? { confirmada: n.confirmada } : {}),
+    ...(cambios.length ? { cambios } : {}),
   };
 }
 
@@ -181,11 +193,16 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
       };
       const quienes = responsablesDeActividad(act);
       const antesQuienes = a ? responsablesDeActividad(a) : [];
-      // Una actividad nueva entera (importar un cronograma) no avisa una por una.
+      // Las micros guardan fecha y días; su fin se calcula (rangoMicro).
+      const finDe = (x) => (kind === 'micro' ? (ISO.test(x.fecha ?? '') ? rangoMicro(x).fin : null) : x.fin ?? null);
+      // Una actividad nueva entera (importar un cronograma) no avisa una por
+      // una; la que se encargó en una nota, sí.
+      if (!a && act.origen?.entradaId) {
+        const fin = finDe(act);
+        sumarA(quienes, { ...base, tipo: 'asignado', texto: `Te asignaron la actividad "${nombreAct(act)}"`, ...(ISO.test(fin ?? '') ? { detalle: `Para el ${fechaLlana(fin)}` } : {}) });
+      }
       if (a) {
         sumarA(quienes.filter((id) => !antesQuienes.includes(id)), { ...base, tipo: 'asignado', texto: `Te asignaron la actividad "${nombreAct(act)}"` });
-        // Las micros guardan fecha y días; su fin se calcula (rangoMicro).
-        const finDe = (x) => (kind === 'micro' ? (ISO.test(x.fecha ?? '') ? rangoMicro(x).fin : null) : x.fin ?? null);
         const finAntes = finDe(a);
         const fin = finDe(act);
         if (ISO.test(finAntes ?? '') && ISO.test(fin ?? '') && finAntes !== fin && act.estado !== 'hecha') {
@@ -261,6 +278,20 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
   }
 
   return salida.slice(0, MAX_NOVEDADES_POR_CAMBIO).map(normalizarNovedad).filter(Boolean);
+}
+
+// Lo que se encargó en una nota y ya no está (se deshizo la nota): su aviso
+// sobra. Devuelve [{ para, id }].
+export function encargosRetirados(antes, despues) {
+  const salida = [];
+  for (const coleccion of ['macros', 'micros']) {
+    const quedan = porId(despues?.[coleccion]);
+    for (const act of lista(antes?.[coleccion])) {
+      if (!act?.origen?.entradaId || quedan.has(act.id)) continue;
+      for (const para of new Set(responsablesDeActividad(act))) salida.push({ para, id: act.id });
+    }
+  }
+  return salida;
 }
 
 // Lo que deja de valer con un guardado: quien avisó que terminó retiró su

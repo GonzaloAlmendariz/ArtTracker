@@ -22,10 +22,11 @@ const TOPE = 3;
 // lo pone la vista.
 export const SALUD_SEMANAL = Object.freeze({
   estable: { texto: 'Va bien', tono: 'bien' },
-  vigilado: { texto: 'Con observaciones', tono: 'atento' },
+  vigilado: { texto: 'En observación', tono: 'atento' },
   comprometido: { texto: 'En riesgo', tono: 'riesgo' },
   critico: { texto: 'Necesita ayuda', tono: 'riesgo' },
   pausa: { texto: 'En pausa', tono: 'pausa' },
+  'sin-plan': { texto: 'Sin plan', tono: 'pausa' },
 });
 
 const formatoHora = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA_HORARIA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

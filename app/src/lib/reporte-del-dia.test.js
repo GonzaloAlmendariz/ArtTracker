@@ -8,7 +8,7 @@ import { leerDocumento } from './notas-plan/documento.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { crearTaller, leerNota } from './notas-plan/nota.js';
 import { aplicarLote } from './operaciones/index.js';
-import { conEncabezados, desdeBorradorAnterior, diaPorProyecto, notasDelReporte, pasoEnElDia } from './reporte-del-dia.js';
+import { conEncabezados, desdeBorradorAnterior, diaPorProyecto, notasDelReporte, notasGenerales, pasoEnElDia } from './reporte-del-dia.js';
 
 const HOY = '2026-12-22';
 const data = demoDataset({ hoy: HOY, conReporte: true });
@@ -79,4 +79,12 @@ test('lo que estaba a medio escribir pasa a la hoja nueva', () => {
   }, data.proyectos);
   assert.equal(texto, 'SAT-2026:\n- Uno\n- Dos\n\nAdicionales:\nTres');
   assert.equal(desdeBorradorAnterior(null, data.proyectos), '');
+});
+
+test('la nota general de cada persona sale en su día', () => {
+  const generales = notasGenerales(data, HOY);
+  assert.ok(generales.length > 0);
+  assert.ok(generales.every((n) => n.texto && data.responsables.some((r) => r.id === n.responsableId)));
+  assert.deepEqual(notasGenerales(data, '2026-12-01'), []);
+  assert.deepEqual(notasGenerales({ reportesDia: [{ fecha: HOY, responsableId: 'r', general: '  ' }] }, HOY), []);
 });

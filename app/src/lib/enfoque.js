@@ -2,7 +2,7 @@
 // le toca a él o a su equipo y, si lo pide, a los proyectos aprobados. Lectura
 // pura: no muta datos. El perfil vive en `data.ajustes` (miResponsableId,
 // miGrupoId) y se elige en Equipo › Personas.
-import { diffDays, hoyISO, normalizarAjustes, responsablesDeEntregable } from './domain.js';
+import { diffDays, fechaDeEntrega, hoyISO, normalizarAjustes, responsablesDeEntregable } from './domain.js';
 import { proyectoAprobado, proyectoOperativo } from './project-lifecycle.js';
 import { CONTROL_PULSO_LABEL, coordinadoresDeProyecto } from './fechas-clave.js';
 import { compromisosDelArea } from './compromisos.js';
@@ -129,7 +129,7 @@ export function porRevisar(data, { alcance = 'todo', proyectoId = null, hoy = ho
         id: `entregable:${proyecto.id}:${entregable.id}`, tipo: 'entregable',
         titulo: entregable.nombre, proyectoId: proyecto.id,
         responsableIds: responsablesDeEntregable(entregable),
-        fecha: entregable.fecha || null, dias: plazo(entregable.fecha),
+        fecha: fechaDeEntrega(entregable), dias: plazo(fechaDeEntrega(entregable)),
         destino: ruta(proyecto.id, 'insumos-entregables', `?entregable=${encodeURIComponent(entregable.id)}`),
       });
     }

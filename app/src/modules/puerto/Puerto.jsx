@@ -8,7 +8,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import {
-  hoyISO, lunesDe, matrizCarga,
+  fechaDeEntrega, hoyISO, lunesDe, matrizCarga,
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
@@ -170,7 +170,7 @@ export default function Puerto({
     ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
-      .filter((e) => !entregableCerrado(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
+      .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
     const semana = lunesDe(hoy);
     const carga = matrizCarga(data, [semana]).get(semana);
     const sobrecargados = [...(carga?.entries() ?? [])]
@@ -237,7 +237,7 @@ export default function Puerto({
         ) : null}
       />
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} sobrecargados={moduloActivo(data.ajustes, 'equipo') ? stats.sobrecargados : 0} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <CarteraLectura data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {porDias && <MisFechas data={data} personaId={personaEquipo} navegar={navegar} />}

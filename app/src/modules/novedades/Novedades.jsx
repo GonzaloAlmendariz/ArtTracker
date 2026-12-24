@@ -20,7 +20,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import {
   IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadCorreo, IconNovedadDrive, IconNovedadMencion,
   IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPregunta, IconNovedadPropuesta, IconNovedadVistoBueno,
-  IconActual, IconEnCurso, IconRecordatorio,
+  IconActual, IconEnCurso, IconRecordatorio, IconDesplegar, IconSecReuniones,
 } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaTono } from '../../components/Piezas.jsx';
@@ -41,6 +41,7 @@ const ICONO = {
   correo: IconNovedadCorreo,
   terminada: IconActual,
   empezar: IconEnCurso,
+  reunion: IconSecReuniones,
 };
 const HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 const horaDe = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? '' : HORA.format(d); };
@@ -92,7 +93,10 @@ export default function Novedades({ navegar }) {
     setEstado((previo) => ({ ...previo, noLeidas: r.noLeidas, novedades: previo.novedades.map((x) => (x.id === n.id ? { ...x, leida: true } : x)) }));
     avisarNoLeidas(r.noLeidas);
   };
+  const [abiertas, setAbiertas] = useState(() => new Set());
   const ir = async (n) => {
+    // Lo de una reunión se abre aquí mismo: cada cambio lleva a lo suyo.
+    if (n.cambios?.length) setAbiertas((previas) => { const s = new Set(previas); if (!s.delete(n.id)) s.add(n.id); return s; });
     if (!n.leida) await marcarUna(n);
     if (n.ruta) navegar?.(n.ruta);
   };
@@ -173,6 +177,8 @@ export default function Novedades({ navegar }) {
                 {g.novedades.map((n) => {
                   const Icono = ICONO[n.tipo] ?? IconNovedades;
                   const pideConfirmar = n.tipo === 'recordatorio' && n.objetivo?.tipo === 'mensaje' && chat?.confirmar;
+                  const conCambios = n.cambios?.length > 0;
+                  const abierta = conCambios && abiertas.has(n.id);
                   return (
                     <li key={n.id} data-con-accion={pideConfirmar ? '' : undefined}>
                       <button
@@ -180,12 +186,16 @@ export default function Novedades({ navegar }) {
                         className="novedad"
                         data-no-leida={n.leida ? undefined : ''}
                         data-tipo={n.tipo}
+                        aria-expanded={conCambios ? abierta : undefined}
                         onClick={() => ir(n)}
                         aria-label={`${n.leida ? '' : 'Sin leer: '}${n.texto}${n.proyecto ? `, ${n.proyecto}` : ''}`}
                       >
                         <MarcaTono Icon={Icono} tamano="chica" proyecto={proyectoDe(n)} apagada={n.leida} />
                         <span className="novedad-cuerpo">
-                          <span className="novedad-texto">{n.texto}</span>
+                          <span className="novedad-texto">
+                            {n.texto}
+                            {conCambios && <IconDesplegar className="novedad-expandir" size={14} aria-hidden="true" />}
+                          </span>
                           <span className="novedad-pie">
                             {proyectoDe(n)
                               ? <ProyectoIdentidad proyecto={proyectoDe(n)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
@@ -201,6 +211,24 @@ export default function Novedades({ navegar }) {
                             «Nueva» repetida en cada fila competía con los títulos. */}
                         <span className="novedad-marca" data-leida={n.leida ? '' : undefined} title={n.leida ? undefined : 'Sin leer'}>{!n.leida && <span className="sr-only">Nueva</span>}</span>
                       </button>
+                      {conCambios && (
+                        <div className="novedad-abre" data-abierta={abierta || undefined} inert={!abierta}>
+                          <ul className="novedad-cambios">
+                            {n.cambios.map((c, i) => (
+                              // eslint-disable-next-line react/no-array-index-key
+                              <li key={i}>
+                                <button type="button" className="novedad-cambio" onClick={() => c.ruta && navegar?.(c.ruta)}>
+                                  <span className="novedad-cambio-texto">{c.texto}</span>
+                                  {!n.proyectoId && c.proyecto && (proyectoDe(c)
+                                    ? <ProyectoIdentidad proyecto={proyectoDe(c)} size="micro" mostrarCodigo={false} className="novedad-proyecto" />
+                                    : <span className="novedad-proyecto">{c.proyecto}</span>)}
+                                  {c.detalle && <span className="novedad-detalle">{c.detalle}</span>}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       {pideConfirmar && (n.confirmada
                         ? <span className="novedad-confirmada"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={n.confirmada}>{horaDe(n.confirmada)}</time></span>
                         : <Button label="Confirmo" size="sm" variant="primary" className="novedad-accion" isLoading={confirmando === n.id} onClick={() => confirmar(n)} />)}

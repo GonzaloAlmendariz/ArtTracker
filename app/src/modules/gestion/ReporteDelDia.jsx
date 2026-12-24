@@ -10,7 +10,7 @@ import { addDays, hoyISO } from '../../lib/domain.js';
 import { IconAnterior, IconSiguiente } from '../../lib/icons.js';
 import { diaDeTrabajo } from '../../lib/momento-dia.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
-import { desdeBorradorAnterior, diaPorProyecto, notasDelReporte } from '../../lib/reporte-del-dia.js';
+import { desdeBorradorAnterior, diaPorProyecto, notasDelReporte, notasGenerales } from '../../lib/reporte-del-dia.js';
 import EscribirConPlan, { CLAVE_REPORTE } from '../bitacora/escribir/EscribirConPlan.jsx';
 
 const ANOTADOR = { tipo: 'reporte', titulo: 'Reporte del día', props: {} };
@@ -36,7 +36,7 @@ export default function ReporteDelDia({ data, mutate, flotante = false, onCerrar
   const reporte = useMemo(() => {
     const guardadas = notasDelReporte(data, fecha);
     return {
-      fecha, guardadas, conNota: new Set(guardadas.map((n) => n.proyectoId)), filas: diaPorProyecto(data, { fecha }),
+      fecha, esHoy: fecha === hoy, generales: notasGenerales(data, fecha), guardadas, conNota: new Set(guardadas.map((n) => n.proyectoId)), filas: diaPorProyecto(data, { fecha }),
       titulo: fecha === hoy ? 'Hoy' : conDia(deIso(fecha)), alGuardar: onCerrar,
     };
   }, [data, fecha, hoy, onCerrar]);

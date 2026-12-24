@@ -7,7 +7,8 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { Avatar } from '../../../components/ui.jsx';
 import { IconActual, IconDesplegar, IconRiesgo, IconSecDecisiones, IconSecEsperas, IconSeleccionar, IconVolverAVer } from '../../../lib/icons.js';
-import { conDia, corta } from '../../../lib/notas-plan/dias.js';
+import { hoyISO } from '../../../lib/domain.js';
+import { aIso, conDia, corta } from '../../../lib/notas-plan/dias.js';
 import { esActividad } from '../../../lib/notas-plan/filas.js';
 import { conSigno, LoQueFalta } from './rotulos.jsx';
 
@@ -316,7 +317,7 @@ export default function PlanVivo({
               const choca = x < xHoy + 26 && x + 46 > xHoy - 26;
               return i % cada || choca || x + 46 > ancho ? null : <span key={n} className="np-semana tnum" style={{ left: `${X(n)}%` }}>{corta(n)}</span>;
             })}
-            <span className="np-hoy-rotulo" style={{ left: `${X(hoy + 0.5)}%` }}>Hoy</span>
+            <span className="np-hoy-rotulo" style={{ left: `${X(hoy + 0.5)}%` }}>{aIso(hoy) === hoyISO() ? 'Hoy' : corta(hoy)}</span>
           </span>
           <span className="np-grupo-fecha">Termina</span>
         </div>

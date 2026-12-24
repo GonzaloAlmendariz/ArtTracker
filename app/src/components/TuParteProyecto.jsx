@@ -5,7 +5,7 @@ import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { useIrA } from '../app/ir-a.jsx';
 import FilaMiDia, { useAccionesDeFila } from './FilaMiDia.jsx';
 import TareaDelEquipo from './TareaDelEquipo.jsx';
-import { QuietAction, ViewRegion } from './ui.jsx';
+import { Avatar, QuietAction, ViewRegion } from './ui.jsx';
 import '../modules/puerto/hoy.css';
 import './tu-parte-proyecto.css';
 
@@ -74,6 +74,7 @@ export function EquipoDelProyecto({ data, proyecto }) {
       <ul className="hoy-grupo">
         {personas.map(({ r, funciones }) => (
           <li key={r.id}><div className="hoy-fila ficha-equipo-fila">
+            <Avatar resp={r} />
             <span className="hoy-fila-texto"><strong>{r.nombre}</strong></span>
             <span className="hoy-fila-plazo hoy-fila-fecha">{unir(funciones)}</span>
           </div></li>

@@ -1123,3 +1123,9 @@ el informe lo hace Andrés para el 21 de enero => fin:inf:2027-01-21 resp:inf:An
 el campo se corre dos días, samuel necesito la limpieza para el 4 y andrés me mandas los duplicados mañana => mover:campo:2 fin:lim:2027-01-04 cambia:p1:2026-12-23
 @cie
 CIE manda los logos el lunes y le dije a Andrés que vaya armando la plantilla del informe => espera:CIE:2026-12-28 pend:Andrés
+# Dos actividades en una misma frase (R30)
+@cie
+La codificación y el informe se atrasan 3 días => mover:cod:3 fin:inf:2027-02-05
+El informe y la codificación terminan el 29 de enero => fin:cod:2027-01-29 fin:inf:2027-01-29
+@unia
+Se atrasan la limpieza y el informe 3 días => fin:inf:2027-01-25 mover:lim:3

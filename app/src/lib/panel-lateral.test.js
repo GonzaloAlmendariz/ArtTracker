@@ -4,16 +4,16 @@ import { readFileSync } from 'node:fs';
 import { atajosDelPanel, cifrasDelPanel, detalleDeProyecto, plazoDeProyecto, RUTA_ESCRIBIR_NOTA } from './barra-telefono.js';
 
 test('el plazo de cada proyecto se dice en días', () => {
-  assert.equal(plazoDeProyecto('2026-12-25', '2026-12-13'), 'entrega en 12 días');
-  assert.equal(plazoDeProyecto('2026-12-14', '2026-12-13'), 'entrega mañana');
-  assert.equal(plazoDeProyecto('2026-12-13', '2026-12-13'), 'entrega hoy');
-  assert.equal(plazoDeProyecto('2026-12-12', '2026-12-13'), 'entrega vencida ayer');
-  assert.equal(plazoDeProyecto('2026-12-10', '2026-12-13'), 'entrega vencida hace 3 días');
+  assert.equal(plazoDeProyecto('2026-12-25', '2026-12-13'), 'fecha final en 12 días');
+  assert.equal(plazoDeProyecto('2026-12-14', '2026-12-13'), 'fecha final mañana');
+  assert.equal(plazoDeProyecto('2026-12-13', '2026-12-13'), 'fecha final hoy');
+  assert.equal(plazoDeProyecto('2026-12-12', '2026-12-13'), 'fecha final vencida ayer');
+  assert.equal(plazoDeProyecto('2026-12-10', '2026-12-13'), 'fecha final vencida hace 3 días');
   assert.equal(plazoDeProyecto(null, '2026-12-13'), null);
 });
 
 test('la línea de detalle junta código y plazo', () => {
-  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026, entrega en 7 días');
+  assert.equal(detalleDeProyecto({ codigo: 'SAT-2026', deadline: '2026-12-20' }, '2026-12-13'), 'SAT-2026, fecha final en 7 días');
   assert.equal(detalleDeProyecto({ codigo: 'SAT-2026' }, '2026-12-13'), 'SAT-2026');
   assert.equal(detalleDeProyecto({}, '2026-12-13'), null);
 });

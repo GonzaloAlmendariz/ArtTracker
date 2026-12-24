@@ -24,7 +24,7 @@ function entregablesDelDia(proyecto, fecha) {
     if (!ronda) return [];
     if (delDia(ronda.cerradaEn, fecha)) {
       const aprobado = ronda.resultado === 'visto_bueno';
-      return [{ que: 'entregado', nombre: e.nombre, hecho: aprobado, dato: aprobado ? 'Aprobado' : 'Devuelto con comentarios' }];
+      return [{ que: 'entregado', nombre: e.nombre, hecho: aprobado, dato: aprobado ? 'Con visto bueno' : 'Devuelto con comentarios' }];
     }
     return [{ que: 'entregado', nombre: e.nombre, dato: `Versión ${ronda.n} recibida`, quienes: [ronda.enviadoPor].filter(Boolean) }];
   });
@@ -39,6 +39,11 @@ function reportadoDelDia(data, fecha, proyectoId) {
       .map((x) => ({ que: 'reportado', avance: 'extra', nombre: x.nota, dato: null, quienes: [r.responsableId] })),
   ]);
 }
+
+// La "Nota general" de cada persona: [{ responsableId, texto }].
+export const notasGenerales = (data, fecha) => lista(data.reportesDia)
+  .filter((r) => r.fecha === fecha && r.general?.trim())
+  .map((r) => ({ responsableId: r.responsableId, texto: r.general.trim() }));
 
 // Lo mismo dicho por dos lados se cuenta una vez, con quién y su nota.
 function juntar(items) {

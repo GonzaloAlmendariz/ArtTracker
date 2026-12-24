@@ -28,8 +28,13 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar }) 
   if (!subir) return null;
 
   const recibir = async (archivos) => {
-    const nuevos = [...archivos];
-    if (!nuevos.length) return;
+    // El mismo archivo (nombre y peso) entra una vez.
+    const vistos = new Set([...listos, ...enCurso].map((a) => `${a.nombre}|${a.bytes}`));
+    const nuevos = [...archivos].filter((f) => {
+      const clave = `${f.name}|${f.size}`;
+      return !vistos.has(clave) && vistos.add(clave);
+    });
+    if (!nuevos.length) { cambiar({ errores: [...archivos].length ? ['Ese archivo ya está en la lista.'] : [] }); return; }
     const lugar = MAX_ADJUNTOS - listos.length - enCurso.length;
     const tomados = nuevos.slice(0, Math.max(0, lugar));
     const avisos = nuevos.length > tomados.length ? [`Se pueden entregar hasta ${MAX_ADJUNTOS} archivos por versión.`] : [];

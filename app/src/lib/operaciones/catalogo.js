@@ -162,6 +162,24 @@ const definiciones = [
   // qué actividades nombra y qué cambió en cada una. Solo lo escribe la app al
   // guardar la nota; no cambia el plan.
   {
+    nombre: 'nota.corregir',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Corregir una nota',
+    descripcion: 'Cambia el texto de una nota ya guardada. Lo que cambió en el plan se anota de nuevo con nota.anotar_plan.',
+    esquema: objeto({ entradaId: ID, texto: TEXTO(3000) }, ['entradaId', 'texto']),
+    construir: ({ entradaId, texto }, d) => {
+      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const corregir = mut.updEntrada(entradaId, { texto });
+      if (nota.texto !== texto && corregir(d) === d) falla('Esta nota no se puede corregir', 'conflicto');
+      return (datos) => {
+        const r = corregir(datos);
+        return { ...r, bitacora: r.bitacora.map((e) => { if (e.id !== entradaId) return e; const { plan: _antes, ...resto } = e; return resto; }) };
+      };
+    },
+    resumen: (a) => `Corregir la nota ${a.entradaId}`,
+  },
+  {
     nombre: 'nota.anotar_plan',
     grupo: 'notas',
     publica: false,
@@ -609,6 +627,18 @@ const definiciones = [
       return a.tipo === 'macro' ? mut.updMacro(a.id, { espera }) : mut.updMicro(a.id, { espera });
     },
     resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" sigue hasta ${a.hastaQue}`,
+  },
+  {
+    nombre: 'actividad.dejar_aviso',
+    grupo: 'plan',
+    titulo: 'Dejar como está un aviso del cronograma',
+    descripcion: 'Oculta en una macro o micro el aviso de fecha probable ("fecha") o de un vínculo que choca ("vinculo") hasta que cambie su causa. No mueve ninguna fecha. Con "dejar" en false, el aviso vuelve.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, aviso: { type: 'string', enum: ['fecha', 'vinculo'] }, dejar: { type: 'boolean' } }, ['tipo', 'id', 'aviso']),
+    construir: (a, d, ctx) => {
+      actividad(d, a.tipo, a.id);
+      return mut.dejarAvisoDelCronograma({ kind: a.tipo, id: a.id, aviso: a.aviso, dejar: a.dejar ?? true, hoy: ctx.hoy });
+    },
+    resumen: (a, d) => `${a.dejar === false ? 'Mostrar' : 'Dejar como está'} el aviso ${a.aviso === 'fecha' ? 'de fecha probable' : 'del vínculo'} de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
   },
   {
     nombre: 'espera.cerrar',

@@ -16,7 +16,7 @@ import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { feriadosSet } from '../../lib/domain.js';
+import { fechaDeEntrega, feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, normalizarRondas, plazoCorreccionPorDefecto, proximasPorDia } from '../../lib/revision.js';
 import { IconDesplegar, IconEntregable, IconEstadoVencido, IconHecha, IconActual, IconSecRevisiones } from '../../lib/icons.js';
 import Indicadores from '../../components/Indicadores.jsx';
@@ -216,7 +216,8 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   } else if (ultima) {
     datos.push(['Versión aprobada', ultima.n]);
   }
-  if (entregable.fecha) datos.push(['Entrega', fechaDato(entregable.fecha, hoy), (grupo === 'por_enviar' && entregable.fecha <= hoy) || (corrigen && ciclo.plazo > entregable.fecha) ? 'warn' : undefined]);
+  if (!fechaDeEntrega(entregable)) datos.push(['Entrega', 'Por definir']);
+  else datos.push(['Entrega', fechaDato(entregable.fecha, hoy), (grupo === 'por_enviar' && entregable.fecha <= hoy) || (corrigen && ciclo.plazo > entregable.fecha) ? 'warn' : undefined]);
   // Un avance de un entregable formal lo dice (dueño, 1 oct).
   const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((e) => e.id === entregable.avanceDe) : null;
   if (formal) datos.push(['Avance de', formal.nombre]);

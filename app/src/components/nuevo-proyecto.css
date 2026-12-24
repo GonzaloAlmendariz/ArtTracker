@@ -1,0 +1,24 @@
+/* Nuevo proyecto o frente interno (16 dic 2026): dos opciones como
+   segmentos; el estado se dice con tono de fondo y borde, sin franjas. */
+.nuevo-tipo {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
+}
+.nuevo-tipo-opcion {
+  appearance: none;
+  display: grid; gap: 2px; text-align: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.nuevo-tipo-opcion small { color: var(--ink-secondary); font-size: var(--text-caption); }
+.nuevo-tipo-opcion:hover:not(.is-activo) { background: var(--surface-deep); }
+.nuevo-tipo-opcion.is-activo { background: var(--primary-soft); border-color: var(--primary-border); }
+.nuevo-tipo-opcion.is-activo strong { color: var(--primary); }
+.nuevo-tipo-opcion:active { transform: scale(var(--press-control)); }
+.nuevo-tipo-ayuda { margin: 0; }
+@media (max-width: 480px) { .nuevo-tipo { grid-template-columns: minmax(0, 1fr); } }
