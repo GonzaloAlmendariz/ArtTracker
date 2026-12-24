@@ -14,7 +14,7 @@ const mes = (iso) => {
 };
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
 
-export default function Bosque({ bosque, data, hoy, personas, abiertoId, onAbrir, elegidoId, onElegir, onCerrarDetalle }) {
+export default function Bosque({ bosque, hoy, personas, abiertoId, onAbrir, elegidoId, onElegir, onCerrarDetalle }) {
   const { meses, columnas } = bosque;
   return (
     <div className="bosque" data-abierto={abiertoId ? '' : undefined} data-muchos={columnas.length > 16 ? 'siempre' : columnas.length > 9 ? '' : undefined} style={{ '--bosque-columnas': columnas.map((c) => (abiertoId ? (c.proyecto.id === abiertoId ? 'minmax(24rem, 6fr)' : 'minmax(0, 1fr)') : 'minmax(0, 1fr)')).join(' ') }}>
@@ -41,7 +41,7 @@ export default function Bosque({ bosque, data, hoy, personas, abiertoId, onAbrir
               </header>
               {abierto ? (
                 <div className="bosque-detallado">
-                  <ArbolDelPlan arbol={arbol} data={data} hoy={hoy} personas={personas} conMicros elegidoId={elegidoId}
+                  <ArbolDelPlan arbol={arbol} hoy={hoy} personas={personas} conMicros elegidoId={elegidoId}
                     onElegir={(pieza, macro) => onElegir(pieza, macro, proyecto.id)} onCerrar={onCerrarDetalle} />
                 </div>
               ) : (

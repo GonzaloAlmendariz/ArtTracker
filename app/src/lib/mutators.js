@@ -4,7 +4,6 @@ import {
   entregableCerrado,
   MAX_DIAS_MICRO, primerDiaHabil, addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
-import { normalizarPeriodo } from './periodos.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
 import { migrarIcono } from './iconos-proyecto.js';
@@ -2483,21 +2482,6 @@ export const marcarFeriado = ({ fecha, nombre = '' } = {}) => (d) => {
 export const quitarFeriado = (fecha) => (d) => ({
   ...d,
   feriados: (d.feriados ?? []).filter((f) => f.fecha !== fecha),
-});
-
-// Periodos y fechas para tener presentes (lib/periodos.js): con `id` cambia
-// uno existente; sin `id` agrega uno nuevo. Sin nombre o sin inicio no hace nada.
-export const marcarPeriodo = ({ id = null, nombre = '', inicio, fin = null, nota = '' } = {}) => (d) => {
-  const limpio = normalizarPeriodo({ id: id ?? uid('periodo'), nombre, inicio, fin: fin || inicio, nota });
-  if (!limpio) return d;
-  const previos = d.periodos ?? [];
-  const existe = id && previos.some((p) => p.id === id);
-  const periodos = existe ? previos.map((p) => (p.id === id ? { ...p, ...limpio } : p)) : [...previos, limpio];
-  return { ...d, periodos: periodos.sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0)) };
-};
-export const quitarPeriodo = (id) => (d) => ({
-  ...d,
-  periodos: (d.periodos ?? []).filter((p) => p.id !== id),
 });
 
 // Responsables y grupos configurables de equipo.
