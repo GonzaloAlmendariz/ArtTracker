@@ -1298,11 +1298,6 @@ export function matrizCarga(data, semanas) {
   return matrizDesdeAportes(semanas, aportesCarga(data, semanas));
 }
 
-// Lo caro de la carga (fechas, días laborables, esfuerzo) separado de la suma:
-// un aporte por actividad, en el orden de las colecciones, con sus
-// [semana, responsableId, proyectoId, peso] en orden de día y de responsable.
-// Simular un cambio en una sola actividad solo recalcula su aporte y vuelve a
-// sumar en el mismo orden (el resultado es idéntico al cálculo completo).
 // En espera de alguien de fuera (lib/esperas.js): no ocupa a quien la lleva. La
 // que sigue abierta "hasta completar las cuotas" sí es trabajo.
 export const enEsperaDeOtro = (actividad) => Boolean(
@@ -1328,6 +1323,11 @@ export function diasPorTerminar(actividad, feriados = null) {
 // La respuesta vale hasta que se cumple el plazo: después se vuelve a preguntar.
 export const porTerminarVigente = (actividad, hoy, feriados = null) => (diasPorTerminar(actividad, feriados).at(-1)?.[0] ?? '') >= hoy;
 
+// Lo caro de la carga (fechas, días laborables, esfuerzo) separado de la suma:
+// un aporte por actividad, en el orden de las colecciones, con sus
+// [semana, responsableId, proyectoId, peso] en orden de día y de responsable.
+// Simular un cambio en una sola actividad solo recalcula su aporte y vuelve a
+// sumar en el mismo orden (el resultado es idéntico al cálculo completo).
 export function aportesCarga(data, semanas) {
   const enRango = new Set(semanas);
   // Un feriado no suma carga: nadie avanza ese día aunque la actividad lo cruce.
