@@ -1145,7 +1145,7 @@
   .app-shell .insumos-rows > li:has(> .insumo-cuerpo) > :first-child { justify-self: start; }
   .app-shell .ins-nuevo { flex-wrap: wrap; justify-content: flex-end; }
   .app-shell .ins-nuevo > input { flex: 1 0 100%; }
-  .app-shell :is(.ficha-propuesta-area, .conversacion-escribir textarea) { min-height: calc(var(--space-9) * 2); }
+  .app-shell .ficha-propuesta-area { min-height: calc(var(--space-9) * 2); }
   .app-shell .entrega-recibida .subir-archivos-peso { display: none; }
   .app-shell .entrega-recibida .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }
   .app-shell .parrafo, .observaciones-hoja .texto-observacion-enunciado.texto-observacion-enunciado { text-align: start; }
