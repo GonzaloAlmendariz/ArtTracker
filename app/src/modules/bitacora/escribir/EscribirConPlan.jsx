@@ -816,7 +816,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
             {filaElegida
               ? <DetrasDeLaFecha key={filaElegida.id} data={data} fila={filaElegida} hoy={hoy} porId={porId} alCerrar={() => setElegida(null)} />
               : reporte && !pid ? <ReporteGuardado notas={reporte.guardadas} proyectos={data.proyectos} texto={reporte.enTexto} alCorregir={reporte.alCorregir} />
-              : (!reporte || notas.length > 0) && <NotasDelProyecto key={pid} notas={notas} hoy={hoy} porId={porId} reunionId={reunion?.id ?? null} soloUna={decisionElegida?.notaId ?? null} alCerrar={() => setElegida(null)} />}
+              : (!(reporte || edicion) || notas.length > 0) && <NotasDelProyecto key={pid} notas={notas} hoy={hoy} porId={porId} reunionId={reunion?.id ?? null} soloUna={decisionElegida?.notaId ?? null} alCerrar={() => setElegida(null)} />}
           </div>
           <div ref={planRef} className="np-derecha">
             {reporte && !pid && <ProyectosDelDia titulo={reporte.titulo} esHoy={reporte.esHoy} filas={reporte.filas} notas={reporte.generales} personas={reporte.personas} solo={solo} alElegirPersona={(id) => setPersona({ id, fecha: reporte.fecha })} porId={porId} alAbrir={mirar} accionDe={accionDe} />}
