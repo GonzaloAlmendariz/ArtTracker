@@ -170,5 +170,7 @@ test('una fecha que cambia varias veces sin leer es un solo aviso', () => {
   assert.deepEqual([junto.de, junto.a, junto.detalle, resto.length], ['2027-01-19', '2027-01-22', 'Pasó del 19 al 22 de enero', 0]);
   assert.deepEqual(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-22', '2027-01-19')], [junto]), [], 'volvió a la que ya conocía');
   assert.equal(juntarPlazos([dos], [uno], { leidoHasta: uno.en }).length, 2, 'lo leído se queda como está');
+  const abierta = { ...uno, id: 'n1' };
+  assert.equal(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-20', '2027-01-19')], [abierta], { leidas: ['n1'] }).length, 2, 'ya leyó la otra fecha: que volvió también se dice');
   assert.equal(juntarPlazos([{ ...dos, objetivo: { tipo: 'entregable', id: 'e2' } }], [uno]).length, 2);
 });

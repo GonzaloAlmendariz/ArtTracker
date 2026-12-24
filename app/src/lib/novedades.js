@@ -275,13 +275,14 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
 
 // Una fecha que cambia varias veces antes de que se lea es un solo aviso, con la
 // fecha que la persona conocía y la última. Si vuelve a la que conocía, no queda
-// ninguno. `previas`: su bandeja; `leidoHasta`: hasta dónde leyó.
-export function juntarPlazos(nuevas, previas, { leidoHasta = null } = {}) {
+// ninguno. `previas`: su bandeja; `leidoHasta`: hasta dónde leyó; `leidas`: las
+// que abrió una por una.
+export function juntarPlazos(nuevas, previas, { leidoHasta = null, leidas = [] } = {}) {
   const deLoMismo = (a, b) => a.tipo === 'plazo' && a.objetivo?.id === b.objetivo?.id && a.objetivo?.tipo === b.objetivo?.tipo && a.de && a.a;
   const quedan = [...lista(previas)];
   const salida = [];
   for (const n of lista(nuevas)) {
-    const i = n.tipo === 'plazo' && n.de ? quedan.findIndex((p) => deLoMismo(p, n) && !(leidoHasta && p.en <= leidoHasta)) : -1;
+    const i = n.tipo === 'plazo' && n.de ? quedan.findIndex((p) => deLoMismo(p, n) && !(leidoHasta && p.en <= leidoHasta) && !leidas.includes(p.id)) : -1;
     if (i < 0) { salida.push(n); continue; }
     const [previa] = quedan.splice(i, 1);
     if (previa.de === n.a) continue;
