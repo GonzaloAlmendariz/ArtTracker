@@ -607,6 +607,25 @@ test('avisos: un dispositivo que ya no existe se borra', async () => {
   assert.deepEqual((await chat.pedir({ op: 'equiposDeAvisos' })).equipos.map((e) => e.direccion), [EQUIPO_EVA]);
 });
 
+test('avisos: una falla pasajera se intenta de nuevo; fuera de horario siguen esperando', async () => {
+  const { env, salidas, escribir, avisar, fetchImpl, ponerEstado } = await conAvisos();
+  const manana = (cuando, d = datos(true)) => avisosDeLaManana(env, d, { fetchImpl, ahora: enLima(cuando) });
+  await avisar(await escribir('d:r1+r2', 'Hola'), '2026-12-21T20:00');
+  await manana('2026-12-22T18:40');
+  assert.equal(salidas.length, 0, 'de noche no sale');
+  const conFeriado = { ...datos(true), feriados: [{ fecha: '2026-12-23', nombre: 'Día no laborable' }] };
+  await manana('2026-12-23T09:00', conFeriado);
+  assert.equal(salidas.length, 0, 'en un feriado agregado después, tampoco');
+  ponerEstado(503);
+  await manana('2026-12-28T07:00');
+  await manana('2026-12-28T07:05');
+  assert.equal(salidas.length, 1);
+  ponerEstado(201);
+  await manana('2026-12-28T07:10');
+  await manana('2026-12-28T07:20');
+  assert.equal(salidas.length, 2);
+});
+
 test('avisos: solo direcciones de los navegadores; el dispositivo pasa a quien entra después', async () => {
   assert.equal(direccionValida('https://ejemplo.com/fcm.googleapis.com'), null);
   assert.equal(direccionValida('http://fcm.googleapis.com/x'), null);

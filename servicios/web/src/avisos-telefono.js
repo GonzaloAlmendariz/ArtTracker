@@ -56,14 +56,23 @@ async function enviarUno({ direccion, origen }, llave, { fetchImpl, ahora }) {
   return r.status;
 }
 
-// Manda un aviso a cada equipo. Los que ya no existen se borran.
+// Falló por ahora: sin red, demasiados avisos juntos o el servicio caído.
+const pasajero = (estado) => estado === 0 || estado === 429 || estado >= 500;
+const REINTENTO_MS = 10 * 60 * 1000;
+
+// Manda un aviso a cada equipo. Los que ya no existen se borran, y a quien no le
+// llegó a ninguno por una falla pasajera se le intenta de nuevo en unos minutos.
 async function enviar(chat, equipos, { fetchImpl = fetch, ahora }) {
   if (!equipos.length) return 0;
   const llave = await llaveDeAvisos(chat);
   const estados = await Promise.all(equipos.map((e) => enviarUno(e, llave, { fetchImpl, ahora }).catch(() => 0)));
   const muertos = equipos.filter((_, i) => estados[i] === 404 || estados[i] === 410).map((e) => e.direccion);
   if (muertos.length) await chat.pedir({ op: 'quitarEquipos', direcciones: muertos });
-  return estados.filter((s) => s >= 200 && s < 300).length;
+  const llego = (i) => estados[i] >= 200 && estados[i] < 300;
+  const avisados = new Set(equipos.filter((_, i) => llego(i)).map((e) => e.lector));
+  const otraVez = [...new Set(equipos.filter((e, i) => pasajero(estados[i]) && !avisados.has(e.lector)).map((e) => e.lector))];
+  if (otraVez.length) await chat.pedir({ op: 'avisosEnEspera', lectores: otraVez, salir: ahora + REINTENTO_MS });
+  return estados.filter((_, i) => llego(i)).length;
 }
 
 // Tras publicar un mensaje. `verDe`: (equipo, canal) → { personaId, aCargo } si esa
@@ -92,14 +101,21 @@ export async function avisarDeMensaje(chat, datos, mensaje, { verDe, fetchImpl, 
 }
 
 // Los que esperaron a las 7:00. `cuentaDe`: (equipo) → cuánto le queda sin leer.
-export async function enviarAvisosEnEspera(chat, { cuentaDe, fetchImpl, ahora = Date.now() }) {
+// Fuera de horario siguen esperando: pudo agregarse un feriado o correr tarde.
+export async function enviarAvisosEnEspera(chat, datos, { cuentaDe, fetchImpl, ahora = Date.now() }) {
+  if (salidaEnHorario(datos, ahora, HORA_AVISOS) > ahora) return 0;
   const { lectores } = await chat.pedir({ op: 'tomarEspera', ahora });
   if (!lectores.length) return 0;
-  const { equipos } = await chat.pedir({ op: 'equiposDeAvisos' });
-  const listos = [];
-  for (const lector of lectores) {
-    const suyos = equipos.filter((e) => e.lector === lector);
-    if (suyos.length && await cuentaDe(suyos[0]) > 0) listos.push(...suyos);
+  try {
+    const { equipos } = await chat.pedir({ op: 'equiposDeAvisos' });
+    const listos = [];
+    for (const lector of lectores) {
+      const suyos = equipos.filter((e) => e.lector === lector);
+      if (suyos.length && await cuentaDe(suyos[0]) > 0) listos.push(...suyos);
+    }
+    return await enviar(chat, listos, { fetchImpl, ahora });
+  } catch (e) {
+    await chat.pedir({ op: 'avisosEnEspera', lectores, salir: ahora + REINTENTO_MS });
+    throw e;
   }
-  return enviar(chat, listos, { fetchImpl, ahora });
 }

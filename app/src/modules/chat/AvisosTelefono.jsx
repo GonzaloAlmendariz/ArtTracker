@@ -75,7 +75,10 @@ export default function AvisosTelefono() {
   const yo = ctx?.estado?.yo;
   useEffect(() => {
     let vigente = true;
-    void estadoDeAvisos().then((e) => { if (vigente) setEstado(e); });
+    const mirar = () => estadoDeAvisos().then((e) => { if (vigente) setEstado(e); });
+    void mirar();
+    // En la primera visita, lo que muestra los avisos se instala después de abrir Chat.
+    void globalThis.navigator?.serviceWorker?.ready.then(mirar);
     return () => { vigente = false; };
   }, [abierto]);
   if (!yo || estado === 'no-disponible') return null;

@@ -180,7 +180,7 @@ const avisar = (chat, datos, mensaje, opciones) => avisarDeMensaje(chat, datos, 
 export async function avisosDeLaManana(env, datos, { fetchImpl, ahora = Date.now() } = {}) {
   if (!env.CHAT || !datos) return 0;
   const chat = chatDO(env.CHAT);
-  return enviarAvisosEnEspera(chat, {
+  return enviarAvisosEnEspera(chat, datos, {
     fetchImpl, ahora,
     cuentaDe: async (equipo) => {
       const quien = quienDelEquipo(datos, equipo);
