@@ -46,7 +46,7 @@
 /* El área de toque de la flecha pasa del borde y abría una barra de lado. */
 .view-region-body.salud-proyectos-scroll { overflow-x: hidden; }
 .salud-proyectos { display: grid; }
-.salud-proyecto { --salud-color: var(--primary); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--space-8) - 2px); border-bottom: 1px solid var(--border); }
+.salud-proyecto { --salud-color: var(--primary); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-8) - 2px), auto); border-bottom: 1px solid var(--border); }
 .salud-proyecto:last-child { border-bottom: 0; }
 .salud-proyecto[data-estado="vigilado"] { --salud-color: var(--warn); }
 .salud-proyecto[data-estado="comprometido"], .salud-proyecto[data-estado="critico"] { --salud-color: var(--danger); }
@@ -83,7 +83,7 @@
 .salud-proyecto[data-estado="vigilado"] .salud-proyecto-estado { color: var(--warn-fg); }
 .salud-proyecto[data-estado="comprometido"] .salud-proyecto-estado, .salud-proyecto[data-estado="critico"] .salud-proyecto-estado { color: var(--danger-fg); }
 .salud-proyecto-estado strong { font-size: var(--text-body); }
-.salud-proyecto-abrir { align-self: center; justify-self: center; border: 1px solid var(--border); background: var(--surface); }
+.salud-proyecto-abrir { align-self: center; justify-self: center; margin-inline-end: var(--space-2); border: 1px solid var(--border); background: var(--surface); }
 
 /* ---------- Región lateral: detalle de la señal seleccionada ---------- */
 .salud-detalle-cuerpo { --salud-color: var(--primary); display: grid; align-content: start; gap: var(--space-3); }
@@ -158,8 +158,8 @@
 /* Teléfono: proyecto y puntaje arriba, la señal debajo a todo el ancho. Con
    tres columnas mínimas la señal se salía bajo el botón de abrir. En iPad de
    pie (18 dic) las tres columnas partían el nombre en cuatro renglones: va
-   igual que en el teléfono. */
-@media (max-width: 1024px) {
+   igual que en el teléfono. En iPad horizontal la flecha tapaba el puntaje (24 dic). */
+@media (max-width: 1199px) {
   .salud-proyecto-resumen { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding-left: var(--space-3); }
   .salud-proyecto-identidad { grid-column: 1; grid-row: 1; }
   .salud-proyecto-estado { grid-column: 2; grid-row: 1; }
@@ -172,6 +172,8 @@
   .salud-proyecto-resumen { grid-template-columns: minmax(0, 1fr); }
   .salud-proyecto-estado { grid-column: 1; grid-row: 2; grid-template-columns: auto auto; justify-content: start; }
   .salud-proyecto-senal { grid-row: 3; }
+  /* Al tacto solo crecía el alto y la flecha quedaba en un óvalo angosto. */
+  .salud-proyecto-abrir { min-width: var(--toque-minimo); }
 }
 
 /* iPad de pie (18 dic): lista y detalle apilados se repartían el alto a

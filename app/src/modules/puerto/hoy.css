@@ -157,6 +157,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 @media (min-width: 768px) and (max-width: 1399px) {
   .hoy { --hoy-cuando: 6.75rem; --hoy-acciones: 9.25rem; --hoy-boton: 6.25rem; }
   .hoy .hoy-fila { --hoy-quien: 6.75rem; column-gap: var(--space-2); }
+  .hoy .hoy-marca { padding-right: var(--space-2); }
 }
 .hoy-fila-quien > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {

@@ -143,18 +143,18 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
           </div>
           {!sinProyectos && (
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
-            {/* Sin un registro anterior no hay tendencia que dibujar (22 dic: una
-                raya suelta y «Sin histórico» bajaban la barra a dos renglones). */}
+            {/* Sin un registro anterior, o sin cambio, no hay tendencia que dibujar: una
+                raya plana bajaba la barra a dos renglones (22 y 24 dic). */}
             {tendencia.ultimo && tendencia.delta != null && (
               <>
-                <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
+                {tendencia.delta !== 0 && <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />}
                 <span>
                   <small>Desde el {fmtCorto(tendencia.ultimo.fecha)}</small>
                   <strong className="tnum">{tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
                 </span>
               </>
             )}
-            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro de hoy' : 'Guardar registro de hoy'}</button>
+            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro' : 'Guardar registro de hoy'}</button>
           </div>
           )}
         </section>
