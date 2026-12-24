@@ -16,7 +16,7 @@ const contar = (n) => (n === 1 ? '1 observación' : `${n} observaciones`);
 
 // La copia del texto da el alto: Safari anterior a 26 no ajusta el campo solo.
 const Campo = ({ refCampo, className = '', value, ...resto }) => (
-  <span className={`observaciones-texto ${className}`} data-texto={value}>
+  <span className={`observaciones-texto ${className}`} data-texto={value || resto.placeholder}>
     <textarea ref={refCampo} rows={1} value={value} {...resto} />
   </span>
 );

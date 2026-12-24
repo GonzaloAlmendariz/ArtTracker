@@ -145,7 +145,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
         />
         <div className="form-inline bitacora-form-meta">
           <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
-            <Selector label="Proyecto"
+            <Selector label="Proyecto" placeholder="Elige un proyecto"
               options={opcionesProyecto}
               renderOption={renderOpcionTarjeta}
               startIcon={marcaElegida(opcionesProyecto, form.proyectoId)}

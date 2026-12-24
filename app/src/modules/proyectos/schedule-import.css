@@ -229,3 +229,12 @@
 .schedule-ordenar-fechas.is-vacia { white-space: normal; max-width: calc(var(--column-context) - var(--space-6)); text-align: right; }
 .schedule-ordenar-vacia { margin: 0; padding: var(--space-2) var(--space-6); border-top: 1px dashed var(--border); color: var(--text-faint); font-size: var(--text-micro); }
 .schedule-ordenar-fila select:disabled { color: var(--text-faint); background: var(--surface-mist); }
+
+/* Teléfono: los cuatro pasos por su número y el nombre solo del actual; con
+   los cuatro nombres, "Confirmación" se salía de la pantalla (24 dic). */
+@media (max-width: 767px) {
+  .schedule-import-steps { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-4); }
+  .schedule-import-steps li > span { flex: none; }
+  .schedule-import-steps li::after { display: none; }
+  .schedule-import-steps li:not(.is-active) strong { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

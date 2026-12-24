@@ -129,7 +129,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             ariaLabel={sinProyectos ? 'Sin proyectos activos' : `Salud de los proyectos: ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
           />
           <div className="salud-cartera-distribucion" aria-label="Distribución de salud por proyecto">
-            {ESTADOS.map((estado) => (
+            {ESTADOS.filter((estado) => cartera.conteo[estado.id] > 0).map((estado) => (
               <span key={estado.id} data-estado={estado.id}>
                 <i aria-hidden="true" />
                 <small>{estado.label}</small>
@@ -143,18 +143,18 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
           </div>
           {!sinProyectos && (
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
-            {/* Sin un registro anterior no hay tendencia que dibujar (22 dic: una
-                raya suelta y «Sin histórico» bajaban la barra a dos renglones). */}
+            {/* Sin un registro anterior, o sin cambio, no hay tendencia que dibujar: una
+                raya plana bajaba la barra a dos renglones (22 y 24 dic). */}
             {tendencia.ultimo && tendencia.delta != null && (
               <>
-                <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
+                {tendencia.delta !== 0 && <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />}
                 <span>
                   <small>Desde el {fmtCorto(tendencia.ultimo.fecha)}</small>
                   <strong className="tnum">{tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
                 </span>
               </>
             )}
-            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro de hoy' : 'Guardar registro de hoy'}</button>
+            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro' : 'Guardar registro de hoy'}</button>
           </div>
           )}
         </section>
@@ -233,7 +233,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                   <div className="salud-factores">
                     {seleccion.factores.length ? seleccion.factores.map((factor) => (
                       <span key={factor.id} title={factor.detalle}><b>{factor.label}</b><small className="tnum">−{factor.penalizacion}</small></span>
-                    )) : <span className="is-clean"><b>Sin descuentos</b><small>0</small></span>}
+                    )) : <span className="is-clean"><b>Sin descuentos</b></span>}
                   </div>
                 </div>
                 <div className="salud-accion">

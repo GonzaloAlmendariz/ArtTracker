@@ -43,6 +43,9 @@
 .app-shell .app-main button.sem-renglon { gap: var(--space-1); padding-block: var(--space-2); cursor: pointer; }
 .sem[data-grande] .sem-pista { height: var(--space-4); }
 .sem[data-grande] .sem-nombre { flex-wrap: wrap; column-gap: var(--space-2); }
+/* Un nombre largo baja de renglón al lado de su icono; antes el icono quedaba
+   solo encima (24 dic). */
+.sem[data-grande] .sem-nombre > span { max-width: calc(100% - var(--space-6)); }
 .sem-nombre > small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
 @media (hover: hover) { button.sem-renglon:hover .sem-barra { background: color-mix(in srgb, var(--sem-tono) calc(var(--sem-mezcla) + 16%), var(--surface)); } }
 .sem-renglon:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

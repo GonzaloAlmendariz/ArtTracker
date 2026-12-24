@@ -48,8 +48,8 @@ export default function TrabajoEquipo({ navegar, persona: filtro = null, onPerso
         eyebrow="Equipo"
         title="Trabajo del equipo"
         meta={<Cifras items={[
-          { valor: grupos.length, etiqueta: grupos.length === 1 ? 'proyecto' : 'proyectos' },
-          { valor: productos, etiqueta: productos === 1 ? 'producto abierto' : 'productos abiertos' },
+          grupos.length > 0 && { valor: grupos.length, etiqueta: grupos.length === 1 ? 'proyecto' : 'proyectos' },
+          productos > 0 && { valor: productos, etiqueta: productos === 1 ? 'producto abierto' : 'productos abiertos' },
           conAtraso > 0 && { valor: conAtraso, etiqueta: 'con atraso' },
         ]} />}
         action={onPersona && activas.length > 1 ? (

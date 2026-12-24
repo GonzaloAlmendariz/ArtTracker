@@ -1,6 +1,5 @@
 // Catálogo completo de Lucide para el selector de proyecto. Se importa bajo
 // demanda: la aplicación no necesita resolver 1,544 iconos para arrancar.
-export const TOTAL_ICONOS = 1544;
 let catalogoPromise;
 export const cargarCatalogoIconos = () => {
   catalogoPromise ??= import('lucide-react').then((modulo) => modulo.icons);

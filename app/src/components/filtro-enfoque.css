@@ -13,6 +13,10 @@
 .filtros-extra-disparador b { min-width: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--brand-primary-soft); color: var(--brand-primary); font-size: var(--text-micro); text-align: center; }
 .filtros-extra-disparador svg { width: var(--icon-compact); height: var(--icon-compact); }
 .filtros-extra { width: calc(var(--column-project) * 2); display: grid; gap: var(--space-2); }
+/* En iPhone y iPad dividido se abre como hoja, a todo el ancho. */
+@media (max-width: 767px) { .filtros-extra { width: 100%; } }
+.filtros-extra .filtro-enfoque { gap: var(--space-3); }
+.filtros-extra .filtro-enfoque-alcance .seg-switch button { padding-inline: var(--space-3); }
 .filtros-extra .view-filter, .filtros-extra .atencion-busqueda { display: grid; width: 100%; }
 .filtros-extra .view-filter select { max-width: none; }
 .filtros-extra-titulo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }

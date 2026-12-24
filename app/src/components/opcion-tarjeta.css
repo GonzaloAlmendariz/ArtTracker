@@ -9,8 +9,10 @@
 }
 .opcion-tarjeta-marca { display: grid; place-items: center; }
 .opcion-tarjeta-texto { min-width: 0; display: grid; gap: 1px; line-height: 1.25; }
-.opcion-tarjeta-nombre { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.opcion-tarjeta-detalle { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+/* Dos renglones: en el teléfono, "Reporte de avance, semana 1" y "semana 2"
+   se cortaban antes del número y no se podían distinguir. */
+.opcion-tarjeta-nombre { display: -webkit-box; overflow: hidden; color: var(--text); font-weight: 600; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.opcion-tarjeta-detalle { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
 
 /* Macro y micro: la misma barra que las distingue en el cronograma. */
 .opcion-marca-actividad {

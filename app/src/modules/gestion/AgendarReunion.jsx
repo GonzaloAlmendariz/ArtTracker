@@ -190,7 +190,7 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
             <label htmlFor="agendar-titulo">Título de la reunión</label>
             <input
               id="agendar-titulo" className="input" value={titulo} maxLength={160} autoFocus
-              placeholder="Por ejemplo: Revisión del informe con la contraparte"
+              placeholder="Revisión del informe"
               onChange={(e) => setTitulo(e.target.value)}
             />
           </div>

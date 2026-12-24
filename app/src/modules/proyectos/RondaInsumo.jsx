@@ -86,7 +86,7 @@ export function AbrirRondaDialog({ data, proyecto, insumo = null, onAbrir, onCer
           <div className="form-contexto">
             <div className="form-contexto-grupo">
               <span className="form-contexto-rol">Del {fmtCorto(plan.inicio)} al {fmtCorto(plan.fin)}, {plan.micros.length === 1 ? '1 paso' : `${plan.micros.length} pasos`}</span>
-              <ul className="form-contexto-lista">
+              <ul className="form-contexto-lista es-ronda">
                 {plan.micros.map((mi) => (
                   <li key={mi.baseId}>
                     <strong>{mi.nombre}</strong>

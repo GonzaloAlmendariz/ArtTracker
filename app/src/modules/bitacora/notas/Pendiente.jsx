@@ -78,7 +78,7 @@ function EditarAsunto({ item, data, alGuardar, alCancelar }) {
   return (
     <form className="nt-editar" onSubmit={(e) => { e.preventDefault(); alGuardar({ ...forma, responsableId: forma.responsableId || null, fecha: forma.fecha || null }); }}>
       <Selector label="Estado" options={ESTADOS} value={forma.estado} onChange={(estado) => setForma({ ...forma, estado })} />
-      <Selector label="Responsable" options={personas} renderOption={renderOpcionTarjeta} startIcon={marcaElegida(personas, forma.responsableId)} value={forma.responsableId} onChange={(responsableId) => setForma({ ...forma, responsableId })} />
+      <Selector label="Responsable" placeholder="Elige a una persona" options={personas} renderOption={renderOpcionTarjeta} startIcon={marcaElegida(personas, forma.responsableId)} value={forma.responsableId} onChange={(responsableId) => setForma({ ...forma, responsableId })} />
       <div className="nt-editar-fecha"><span>Fecha de revisión</span><SelectorFecha etiqueta="Fecha de revisión" permiteVaciar valor={forma.fecha} onCambio={(fecha) => setForma({ ...forma, fecha: fecha || null })} /></div>
       <div className="nt-editar-botones"><Button label="Cancelar" variant="ghost" onClick={alCancelar} /><Button label="Guardar" variant="primary" type="submit" /></div>
     </form>

@@ -33,7 +33,7 @@ function DesdeOtroProyecto({ data, proyecto, candidatos, onCrear, onCancelar }) 
   return (
     <div className="plan-otro">
       <div className="plan-otro-datos">
-        <Selector label="Proyecto" options={candidatos.map((p) => ({ value: p.id, label: p.nombre }))} value={origenId}
+        <Selector label="Proyecto" placeholder="Elige un proyecto" options={candidatos.map((p) => ({ value: p.id, label: p.nombre }))} value={origenId}
           onChange={(v) => { setOrigenId(v); setSin(new Set()); }} />
         <span className="plan-otro-fecha"><small>Inicio</small><SelectorFecha etiqueta="Inicio" valor={inicio} max={fin ?? undefined} onCambio={(v) => v && setInicio(v)} /></span>
         <span className="plan-otro-fecha"><small>Fecha final</small><SelectorFecha etiqueta="Fecha final" valor={fin} min={inicio} onCambio={(v) => v && setFin(v)} /></span>

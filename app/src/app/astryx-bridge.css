@@ -33,8 +33,12 @@
   overscroll-behavior: contain;
 }
 .astryx-dialog-cuerpo .dialog-actions {
-  display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
+  /* Con cuatro botones baja de renglón: en el teléfono, "Eliminar" quedaba
+     fuera de la pantalla (24 dic). */
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
 }
+/* El texto que acompaña cede ancho antes de que los botones se separen. */
+:where(.astryx-dialog-cuerpo .dialog-actions > :is(p, small, span:not(:empty))) { flex: 1 1 calc(16 * var(--space-2)); min-width: 0; }
 /* Las acciones del formulario siempre a la vista: se pegan al pie del
    cuerpo mientras el contenido se desplaza por detrás. */
 .astryx-dialog-cuerpo .dialog-actions,
@@ -44,6 +48,21 @@
   padding-block: var(--space-2) var(--space-5);
   background: var(--surface);
 }
+
+/* La lista de un selector no llega al borde de la pantalla: sus opciones ya bajan de renglón. */
+@media (min-width: 768px) { [popover]:has(> [role="listbox"], > * > [role="listbox"]) { max-width: min(30rem, calc(100vw - 2 * var(--space-4))); } }
+/* Un ejemplo que no cabe en el campo termina en puntos suspensivos. */
+input:placeholder-shown { text-overflow: ellipsis; }
+/* Una opción larga baja de renglón: en una sola línea se salía de la lista y la
+   marca de elegida quedaba encima del texto (24 dic). */
+[role="listbox"] [role="option"] :is(span, .astryx-selector-option) { min-width: 0; max-width: 100%; }
+[role="listbox"] .astryx-selector-option span { white-space: normal; overflow-wrap: anywhere; }
+
+/* Personas elegidas en un selector: un nombre largo baja de renglón dentro de
+ * su ficha en vez de cortarse en el borde (24 dic). */
+.astryx-multi-selector [role="combobox"] > span,
+.astryx-multi-selector [role="combobox"] > span > span { min-width: 0; max-width: 100%; }
+.astryx-multi-selector [role="combobox"] .astryx-badge { max-width: 100%; height: auto; min-height: var(--space-5); white-space: normal; }
 
 /* Popover / action menu (Harmony Contract 1.2.1). La superficie manual del
  * sidebar y la capa nativa de Astryx comparten material, radio y sombra; el
@@ -98,6 +117,10 @@
   color: var(--on-primary);
 }
 
+/* El mensaje de una pantalla vacía va junto: estirado a todo el alto, el título
+ * quedaba arriba y su explicación 200 px más abajo (24 dic). */
+.page-frame-body > .empty-state { align-content: center; }
+
 /* Estado vacío: `.empty-state svg` (theme.css, congelado) agranda y atenúa
  * la ilustración, pero también alcanzaba a los íconos de sus botones
  * (flecha de 44px en «Importar cronograma Excel», «+» gigante). Los botones
@@ -136,6 +159,7 @@
 @media (max-width: 767px) {
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> button, > div > button) {
     flex-wrap: wrap;
+    align-items: center;
     row-gap: var(--space-1);
   }
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button) > div:first-child {
@@ -148,6 +172,9 @@
   [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div > button + button) > div:first-child {
     flex: 1 1 auto;
   }
+  /* Si solo trae la ×, va al lado del texto: bajaba sola a otra fila. */
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div:last-child > button:only-child) { flex-wrap: nowrap; }
+  [data-toast-id] [role="status"] > [data-astryx-media] > div:has(> div:last-child > button:only-child) > div:first-child { flex: 1 1 0; }
   /* Astryx los pone a 72 px del borde (el ancho del riel, que en el teléfono
      no está) y a 16 px del fondo: tapaban la barra de abajo. Van sobre ella,
      a lo ancho con el mismo margen que el contenido. */
@@ -389,3 +416,8 @@
 .astryx-toast div:has(> div > .aviso-acciones) { flex-wrap: wrap; }
 .astryx-toast div:has(> div > .aviso-acciones) > :first-child { flex: 1 1 100%; }
 .astryx-toast div:has(> .aviso-acciones) { margin-left: auto; }
+
+/* Buscar en una lista sin encontrar nada: la librería lo dice en inglés
+   ("No results found") y no deja cambiarlo. */
+[role="listbox"] > div:only-child:not([role], [class*="astryx"]) { font-size: 0; }
+[role="listbox"] > div:only-child:not([role], [class*="astryx"])::after { content: "Nada con ese nombre"; color: var(--text-soft); font-size: var(--text-note); }

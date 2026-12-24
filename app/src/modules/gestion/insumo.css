@@ -15,7 +15,7 @@
 .ins-proyecto + .ins-proyecto { border-top: 1px solid var(--border); }
 .ins .indicadores { padding: 0 var(--space-5) var(--space-4); gap: var(--space-3) var(--space-6); }
 .ins .lin-grupo h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
+.ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .ins-acuerdos h5 { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; }
 /* Sin acuerdos todavía, "Por conversar" ya es el título de la columna. */
 @container page-frame (min-width: 1081px) { .ins-tabla[data-sin-acuerdos] .ins-acuerdos h5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
@@ -76,7 +76,7 @@
   .ins-cabeza h3 button { grid-template-columns: auto auto minmax(0, 1fr); }
   .ins .lin-grupo h4 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
-@container page-frame (max-width: 760px) {
+@container page-frame (max-width: 860px) {
   .ins-proyecto, .ins-personas, .ins-libres { padding-inline: var(--space-4); }
   .ins-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .ins-cabeza { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
@@ -89,6 +89,8 @@
 /* En el teléfono los dos botones se reparten el ancho y las cifras van de a tres. */
 @media (max-width: 767px) {
   .ins .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2) var(--space-4) var(--space-4); gap: var(--space-3); }
+  /* Con cuatro, de dos en dos: la última quedaba sola en su fila. */
+  .ins .indicadores:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ins .ins-acciones { display: flex; flex: 1 0 100%; gap: var(--space-2); }
   .ins .ins-acciones .btn-ghost { flex: 1; justify-content: center; }
 }

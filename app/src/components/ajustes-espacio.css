@@ -58,7 +58,7 @@
   color: var(--text-soft);
 }
 .espacio-grupo-filas {
-  display: grid; gap: var(--space-3);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border); border-radius: var(--radius-card);
   background: var(--surface-paper);
@@ -112,6 +112,9 @@
 .espacio-nota[open] > summary::before { transform: rotate(90deg); }
 .espacio-nota > p { margin: var(--space-2) 0 0; line-height: 1.45; }
 
+/* Un nombre largo baja de renglón en vez de cortarse. */
+.espacio-grupo-filas .astryx-checkbox-list span { white-space: normal !important; overflow-wrap: anywhere; }
+
 .espacio-vacio { font-size: var(--text-caption); color: var(--text-faint); }
 
 /* Listas editables: una fila por elemento, sin «uno por línea». */
@@ -127,23 +130,18 @@
   font-size: var(--text-caption); color: var(--text-faint); font-variant-numeric: tabular-nums;
 }
 .espacio-lista-fila.is-fija { padding: 2px 0; }
-.espacio-lista-nombre { font-size: var(--text-note); color: var(--text); padding-left: var(--space-2); }
+.espacio-lista-nombre { min-width: 0; padding-block: var(--space-1); font-size: var(--text-note); color: var(--text); padding-left: var(--space-2); line-height: 1.35; overflow-wrap: anywhere; }
 .espacio-lista-acciones { display: inline-flex; gap: 2px; }
 .espacio-lista-agregar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
 .espacio-lista-filas.is-ordenable ~ .espacio-lista-agregar { padding-left: calc(var(--space-5) + var(--space-1)); }
 .espacio-lista-sumar { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
-/* Filas quietas (18 dic): cada elemento se lee como texto con su línea, no
-   como una pila de cajas de formulario. El borde del campo aparece al pasar
-   el mouse o al escribir; quitar se ve al acercarse a la fila. */
-.espacio-lista-filas { gap: 0; }
-.espacio-lista-fila { border-bottom: 1px solid var(--border); }
+/* Filas quietas (18 dic): cada elemento se lee como texto con su línea; los
+   botones se ven al acercarse a la fila. */
+/* En bloque: como rejilla, Safari mide un renglón cuando el texto ocupa dos. */
+.espacio-lista-filas { display: block; }
+.espacio-lista-fila { min-height: var(--h-control-standard); border-bottom: 1px solid var(--border); }
 .espacio-lista-fila:last-child { border-bottom: 0; }
-.espacio-lista-fila .astryx-text-input:not(:hover, :focus-within) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
 @media (hover: hover) and (pointer: fine) {
   .espacio-lista-fila .espacio-lista-acciones { opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
   .espacio-lista-fila:is(:hover, :focus-within) .espacio-lista-acciones { opacity: 1; }
@@ -184,7 +182,9 @@
   .espacio-config {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
-    height: auto; max-height: 100%;
+    /* También fijo aquí: con la hoja a la medida de cada sección, las pestañas
+       se movían bajo el dedo al pasar de una a otra. */
+    height: 100dvh; max-height: 100%;
     overflow: hidden;
   }
   .espacio-nav {
@@ -208,6 +208,10 @@
 }
 @media (max-width: 767px) {
   /* Siete días en una fila: óvalos de toque completo en vez de saltar de línea. */
+  .espacio-fila-control > :is(.jornada-editor, .jornada-dias, .jornada-horas) { flex: 1 0 100%; }
+  /* Al escribir, el campo ocupa toda la fila. */
+  .espacio-lista-fila:has(.astryx-text-input) .espacio-lista-acciones { display: none; }
+  .espacio-lista-fila { min-height: var(--toque-minimo); }
   .espacio-panel .jornada-dias { flex-wrap: nowrap; width: 100%; }
   .espacio-panel .jornada-dia { flex: 1 1 0; width: auto; min-width: 0; }
 }

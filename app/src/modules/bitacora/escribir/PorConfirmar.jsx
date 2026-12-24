@@ -40,7 +40,7 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
               if (!r) return null;
               const marcada = primera && i === elegida;
               return (
-                <button key={`${op.ya ?? ''}${x.sinEntender ? op.o : ''}${op.t ?? op.id}${op.v ?? op.k ?? op.tipo ?? ''}`} type="button" data-marcada={marcada || undefined}
+                <button key={`${op.ya ?? ''}${x.sinEntender ? op.o : ''}${op.t ?? op.id}${op.v ?? op.k ?? op.tipo ?? ''}`} type="button" data-marcada={marcada || undefined} data-larga={String(r.que ?? '').length > 28 || undefined}
                   onPointerEnter={(e) => { if (primera && e.pointerType === 'mouse') alMarcar(x, i); }} onClick={(e) => (op.o === 'otra-fecha' ? alVerOtras(x, e.currentTarget) : alElegir(x, op, e.currentTarget))}>
                   <r.Icono aria-hidden="true" />
                   <span className="np-pregunta-que">{r.que}{op.codigo && <small>{op.codigo}</small>}</span>

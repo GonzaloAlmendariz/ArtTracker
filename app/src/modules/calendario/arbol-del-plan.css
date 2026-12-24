@@ -96,9 +96,12 @@
 @keyframes arbol-aparece { from { opacity: 0; translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .arbol::before, .arbol-rama::before, .arbol-tarjeta { animation: none; } }
 
-/* Ir a la entrega siguiente o volver a hoy, sin buscar deslizando. */
+/* Ir a la entrega siguiente o volver a hoy, sin buscar deslizando. Con un
+   detalle abierto no están: en el teléfono tapaban "Abrir en Cronograma". */
 .arbol-ir { position: absolute; z-index: 3; right: var(--space-4); bottom: var(--space-3); display: flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-popover); }
 /* En el teléfono, por encima de la barra de abajo. */
 @media (max-width: 767px) { .arbol-ir { bottom: calc(var(--toque-minimo) + var(--space-6) + env(safe-area-inset-bottom)); } }
+/* Al final del árbol queda sitio para ellos: tapaban la primera fase. */
+@media (max-width: 767px) { .arbol-lienzo:has(+ .arbol-ir) > .arbol { padding-bottom: calc(var(--toque-minimo) * 2 + var(--space-8) + env(safe-area-inset-bottom)); } }
 [data-llegada] { animation: arbol-llegada 1.4s var(--ease-out); }
 @keyframes arbol-llegada { 0%, 60% { box-shadow: 0 0 0 3px var(--ramas-color); } }

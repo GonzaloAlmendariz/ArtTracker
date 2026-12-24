@@ -25,8 +25,12 @@
 }
 .gantt-periodo-col.es-fecha { background: var(--periodo-tinte-fuerte); }
 .gantt-periodo-nombre {
-  position: absolute; top: 50%; left: calc(var(--col) * var(--day-w)); z-index: 1; transform: translateY(-50%);
-  max-width: calc(var(--hasta) * var(--day-w) - 2px); padding: 1px var(--space-2);
+  position: absolute; top: var(--space-1); bottom: 0; left: calc(var(--col) * var(--day-w)); z-index: 1; display: flex; align-items: center;
+  width: max-content; min-width: calc(var(--span) * var(--day-w)); max-width: calc(var(--hasta) * var(--day-w) - 2px);
+}
+/* Al desplazarse se queda a la derecha del mes, que también es fijo: antes se encimaban. */
+.gantt-periodo-nombre > span {
+  position: sticky; left: calc(var(--label-w) + 9rem); max-width: 100%; padding: 1px var(--space-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   border-radius: var(--radius-compact);
   background: color-mix(in srgb, var(--periodo-tinte-fuerte), var(--surface) 30%);
