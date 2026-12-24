@@ -39,8 +39,8 @@ export function AppSidebar({
   // sus secciones; se navega recién al elegir una. Al cambiar de página, la C
   // vuelve al módulo donde uno está.
   const [moduloMostrado, setModuloMostrado] = useState(moduloActivo);
-  const noLeidosChat = useChat()?.noLeidos ?? 0;
-  const avisoDe = (m) => avisoDeGrupo(m, { urgentes, noLeidosChat });
+  const paraMiChat = useChat()?.paraMi ?? 0;
+  const avisoDe = (m) => avisoDeGrupo(m, { urgentes, paraMiChat });
   useEffect(() => { setModuloMostrado(moduloActivo); }, [moduloActivo]);
   const moduloC = modulos.find((m) => m.id === moduloMostrado) ?? null;
   // Un grupo con una sola sección (p. ej. Chat) no necesita la C: el grupo ya
@@ -162,7 +162,7 @@ export function AppSidebar({
                   {colorProyecto && activo && !abierta && <i className="rail-objeto-punto" style={{ '--p-color': colorPintado(colorProyecto) }} aria-hidden="true" />}
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
-                  {/* Y el chat, sus mensajes sin leer. */}
+                  {/* Y el chat, los mensajes para quien lee. */}
                   {avisoDe(m) && <b className="rail-aviso tnum" aria-hidden="true">{cifraDeAviso(avisoDe(m).total)}</b>}
                 </button>
               </li>

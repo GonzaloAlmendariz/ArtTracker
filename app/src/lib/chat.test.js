@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  agruparCanales, claveDeMensaje, conPendientes, mensajeProvisional, mezclarMensajes, nombreDeAutor, totalNoLeidos,
+  agruparCanales, claveDeMensaje, conPendientes, mensajeProvisional, mezclarMensajes, nombreDeAutor,
 } from './chat.js';
 
 test('mezclar une por id, el borrado reemplaza y ordena por fecha', () => {
@@ -14,7 +14,6 @@ test('mezclar une por id, el borrado reemplaza y ordena por fecha', () => {
 test('los canales se agrupan sin grupos vacíos y los no leídos se suman', () => {
   const canales = [{ id: 'general', tipo: 'general', noLeidos: 2 }, { id: 'p:1', tipo: 'proyecto', noLeidos: 1 }];
   assert.deepEqual(agruparCanales(canales).map((g) => g.id), ['general', 'proyecto']);
-  assert.equal(totalNoLeidos(canales), 3);
 });
 
 test('el autor sale de la persona, de la sesión o del nombre guardado', () => {
@@ -69,13 +68,13 @@ test('fechas del chat: hoy, ayer y fecha', async () => {
   assert.match(cuandoEnLista(new Date(2026, 11, 15, 9, 30).toISOString(), '2026-12-15'), /9:30/);
 });
 
-test('aviso del riel: urgentes en su grupo y, en el chat, los no leídos', async () => {
+test('aviso del riel: urgentes en su grupo y, en el chat, lo dirigido a uno', async () => {
   const { avisoDeGrupo, cifraDeAviso } = await import('./chat.js');
-  assert.equal(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 0 }), null);
-  assert.deepEqual(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 3 }), { total: 3, que: 'mensajes sin leer' });
-  assert.equal(avisoDeGrupo({ id: 'chat' }, { noLeidosChat: 1 }).que, 'mensaje sin leer');
-  assert.equal(avisoDeGrupo({ id: 'hoy', conAviso: true }, { urgentes: { total: 2 }, noLeidosChat: 5 }).total, 2);
-  assert.equal(avisoDeGrupo({ id: 'notas' }, { urgentes: { total: 2 }, noLeidosChat: 5 }), null);
+  assert.equal(avisoDeGrupo({ id: 'chat' }, { paraMiChat: 0 }), null);
+  assert.deepEqual(avisoDeGrupo({ id: 'chat' }, { paraMiChat: 3 }), { total: 3, que: 'mensajes para ti' });
+  assert.equal(avisoDeGrupo({ id: 'chat' }, { paraMiChat: 1 }).que, 'mensaje para ti');
+  assert.equal(avisoDeGrupo({ id: 'hoy', conAviso: true }, { urgentes: { total: 2 }, paraMiChat: 5 }).total, 2);
+  assert.equal(avisoDeGrupo({ id: 'notas' }, { urgentes: { total: 2 }, paraMiChat: 5 }), null);
   assert.equal(cifraDeAviso(120), '99+');
   assert.equal(cifraDeAviso(7), '7');
 });

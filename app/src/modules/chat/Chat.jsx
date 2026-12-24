@@ -11,6 +11,7 @@ import { IconChat, IconCronograma, IconEnlaceExterno, IconVolver } from '../../l
 import { aCargoDe } from '../../lib/chat-estado.js';
 import { entregasDelPanel, filasNombradas, pendientesDelPanel } from '../../lib/chat-panel.js';
 import { hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat } from './chat-contexto.jsx';
 import Conversacion from './Conversacion.jsx';
@@ -113,6 +114,11 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
   const conPlan = Boolean(actual) && (actual.tipo !== 'directo' || Boolean(personaId));
   const grupos = useMemo(() => (conPlan ? entregasDelPanel(data, { proyectoId, personaId, hoy }) : []), [conPlan, data, proyectoId, personaId, hoy]);
   const pendientes = useMemo(() => (conPlan ? pendientesDelPanel(data, { proyectoId, personaId }) : []), [conPlan, data, proyectoId, personaId]);
+  // El panel sale por donde entró. Al llegar a Chat con él abierto, ya está ahí.
+  const abierto = conPlan && plan.abierto;
+  const planMontado = useMontadoAlSalir(abierto, 280);
+  const [planQuieto, setPlanQuieto] = useState(true);
+  if (planQuieto && !abierto && actual) setPlanQuieto(false);
   const nombradas = useMemo(() => filasNombradas(grupos, nombrado ?? {}), [grupos, nombrado]);
 
   if (!ctx?.chat) {
@@ -139,7 +145,6 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
     );
   }
 
-  const abierto = conPlan && plan.abierto;
   const conAtraso = grupos.find((g) => g.id === 'atraso')?.filas.length ?? 0;
   const nombrar = (opcion) => {
     if (!plan.alLado) plan.poner(false);
@@ -172,8 +177,8 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
             </header>
             <div className="chat-pagina-cuerpo" data-con-plan={abierto ? '' : undefined}>
               <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} alNombrar={setNombrado} ponerRef={ponerRef} />
-              {abierto && (
-                <PanelPlan key={`plan:${actual.id}`} grupos={grupos} pendientes={pendientes} nombradas={nombradas} hoy={hoy} conProyecto={!proyectoId} conCara={!personaId} onNombrar={nombrar} onCerrar={() => plan.poner(false)} />
+              {conPlan && planMontado && (
+                <PanelPlan clave={actual.id} sale={!abierto} quieto={planQuieto} grupos={grupos} pendientes={pendientes} nombradas={nombradas} hoy={hoy} conProyecto={!proyectoId} conCara={!personaId} onNombrar={nombrar} onCerrar={() => plan.poner(false)} />
               )}
             </div>
           </section>
