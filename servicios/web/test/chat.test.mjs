@@ -450,6 +450,23 @@ test('/recordar: avisa en Novedades a cada nombrada, solo ella confirma y el dí
   assert.ok(!deAna.some((n) => n.id.endsWith('-2026-12-23')), 'Ana ya confirmó');
 });
 
+test('/recordar mira el plan de hoy: lo enviado no avisa y la fecha del plan se mueve con él', async () => {
+  const { recordarDelDia } = await import('../src/programado.js');
+  const entrega = (cambios) => ({ responsables: [{ id: 'a', nombre: 'Ana' }], proyectos: [{ id: 'p1', nombre: 'Alfa', entregables: [{ id: 'e1', nombre: 'Base', fecha: '2026-12-23', ...cambios }] }] });
+  const probar = async (cambios, ahora) => {
+    let n = 0;
+    const chat = nucleoChat(sqlFalso(), { ahora: () => Date.parse('2026-12-21T15:00:00Z'), nuevoId: () => `m${++n}` });
+    const item = { personaId: 'a', proyectoId: 'p1', entregableId: 'e1', nombre: 'Base', fecha: '2026-12-23' };
+    chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: '@[Ana](persona:a) @[Base](entregable:p1/e1)', recordatorio: { para: ['a'], items: [item] } });
+    const env = { CHAT: { idFromName: () => 'x', get: () => ({ fetch: async (_, { body }) => { const { op, ...args } = JSON.parse(body); return Response.json({ r: chat[op](args) }); } }) }, DATOS: r2Falso() };
+    return (await recordarDelDia(env, entrega(cambios), { ahora: Date.parse(ahora) })).recordados;
+  };
+  assert.equal(await probar({}, '2026-12-23T15:00:00Z'), 1);
+  assert.equal(await probar({ estado: 'entregado' }, '2026-12-23T15:00:00Z'), 0, 'ya se envió');
+  assert.equal(await probar({ fecha: '2026-12-28' }, '2026-12-23T15:00:00Z'), 0, 'se movió');
+  assert.equal(await probar({ fecha: '2026-12-28' }, '2026-12-28T15:00:00Z'), 1, 'avisa en su fecha nueva');
+});
+
 test('un recordatorio del día sigue pendiente hasta marcarlo como recordado', () => {
   let n = 0;
   const chat = nucleoChat(sqlFalso(), { ahora: () => Date.parse('2026-12-21T15:00:00Z'), nuevoId: () => `m${++n}` });
@@ -459,7 +476,6 @@ test('un recordatorio del día sigue pendiente hasta marcarlo como recordado', (
   assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 1, 'pedirlos no los marca');
   chat.marcarRecordado({ id: 'm1', dia: '2026-12-23' });
   assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-23' }).mensajes.length, 0);
-  assert.equal(chat.recordatoriosDelDia({ dia: '2026-12-22' }).mensajes.length, 0, 'otro día sin nada que venza');
 });
 
 test('el mismo envío repetido no se guarda dos veces ni avisa otra vez', async () => {

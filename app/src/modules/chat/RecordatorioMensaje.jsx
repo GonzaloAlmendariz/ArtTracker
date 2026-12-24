@@ -2,12 +2,14 @@
 //   · a quien se le recuerda: lo suyo y para cuándo, con un solo botón,
 //     «Confirmo»; después, «Confirmaste 10:42»
 //   · a los demás (quien lo mandó incluido): quién confirmó y quién aún no
-import { useState } from 'react';
+// Lo que ya se envió al cliente dice "Enviada" y deja de pedir confirmación.
+import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { IconActual, IconRecordatorio } from '../../lib/icons.js';
-import { hoyISO } from '../../lib/domain.js';
+import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { horaDeMensaje } from '../../lib/chat.js';
-import { itemsDe, paraCuando } from '../../lib/chat-recordar.js';
+import { entregasDelPlan, itemsDe, paraCuando, recordatorioAlDia, todoEnviado } from '../../lib/chat-recordar.js';
+import { useStore } from '../../lib/store.jsx';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import Avatar from './Avatar.jsx';
 
@@ -31,8 +33,28 @@ const lista = new Intl.ListFormat('es', { type: 'conjunction' });
 const vence = (fecha, hoy) => paraCuando(fecha, hoy).replace(/^para/, fecha < hoy ? 'Venció' : 'Vence');
 const todas = (nombres) => lista.format(nombres);
 
-export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar }) {
+// Lo de una persona: qué falta, para cuándo y, si la fecha se escribió a mano,
+// la del plan al lado.
+function LoSuyo({ items, hoy }) {
+  const faltan = items.filter((i) => !i.enviada);
+  const enviadas = items.filter((i) => i.enviada && i.nombre);
+  const proxima = faltan.filter((i) => i.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  const nombres = (faltan.length ? faltan : items).map((i) => i.nombre).filter(Boolean);
+  return (
+    <>
+      {nombres.length > 0 && <span>{todas(nombres)}</span>}
+      {proxima && <span className="tnum">{vence(proxima.fecha, hoy)}{proxima.enPlan ? `. En el plan, ${fmtCorto(proxima.enPlan)}` : ''}</span>}
+      {faltan.length > 0 && enviadas.length > 0 && <span>Ya se envió: {todas(enviadas.map((i) => i.nombre))}</span>}
+    </>
+  );
+}
+
+const Enviada = ({ varias }) => <span className="chat-recordatorio-enviada"><IconActual size={13} aria-hidden="true" />{varias ? 'Enviadas' : 'Enviada'}</span>;
+
+export default function RecordatorioMensaje({ recordatorio: guardado, texto, estado, onConfirmar }) {
   const [enviando, setEnviando] = useState(false);
+  const { data } = useStore();
+  const recordatorio = useMemo(() => recordatorioAlDia({ recordatorio: guardado, texto }, entregasDelPlan(data)), [guardado, texto, data]);
   const yo = estado?.yo?.personaId ?? null;
   const confirmaron = recordatorio?.confirmaron ?? {};
   const para = recordatorio?.para ?? [];
@@ -40,16 +62,14 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
 
   if (yo && para.includes(yo)) {
     const mios = itemsDe(recordatorio, yo);
-    const nombres = todas(mios.map((i) => i.nombre).filter(Boolean));
-    const fecha = mios.map((i) => i.fecha).filter(Boolean).sort()[0];
+    const enviado = todoEnviado(recordatorio, yo);
     return (
-      <div className="chat-recordatorio-mio" data-confirmado={confirmaron[yo] ? '' : undefined}>
+      <div className="chat-recordatorio-mio" data-confirmado={confirmaron[yo] || enviado ? '' : undefined}>
         <span className="chat-recordatorio-que">
-          <strong>Te toca</strong>
-          {nombres && <span>{nombres}</span>}
-          {fecha && <span className="tnum">{vence(fecha, hoy)}</span>}
+          {!enviado && <strong>Te toca</strong>}
+          <LoSuyo items={mios} hoy={hoy} />
         </span>
-        {confirmaron[yo]
+        {enviado ? <Enviada varias={mios.length > 1} /> : confirmaron[yo]
           ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={confirmaron[yo]}>{horaDeMensaje(confirmaron[yo])}</time></span>
           : (
             <Button
@@ -64,30 +84,30 @@ export default function RecordatorioMensaje({ recordatorio, estado, onConfirmar 
     );
   }
 
-  const listos = para.filter((id) => confirmaron[id]);
+  // Quien ya envió lo suyo no tiene nada que confirmar.
+  const porConfirmar = para.filter((id) => !todoEnviado(recordatorio, id));
+  const listos = porConfirmar.filter((id) => confirmaron[id]);
   return (
     <div className="chat-recordatorio-estado">
       <ul>
         {para.map((id) => {
           const suyos = itemsDe(recordatorio, id);
-          const nombres = todas(suyos.map((i) => i.nombre).filter(Boolean));
-          const fecha = suyos.map((i) => i.fecha).filter(Boolean).sort()[0];
+          const enviado = todoEnviado(recordatorio, id);
           return (
-            <li key={id} data-confirmado={confirmaron[id] ? '' : undefined}>
+            <li key={id} data-confirmado={confirmaron[id] || enviado ? '' : undefined}>
               <Avatar nombre={nombreDe(id, estado)} clave={claveDeAvatar({ autorId: id })} tamano="chica" />
               <span className="chat-recordatorio-quien">
                 <strong>{primerNombre(nombreDe(id, estado))}</strong>
-                {nombres && <span>{nombres}</span>}
-                {fecha && <span className="tnum">{vence(fecha, hoy)}</span>}
+                <LoSuyo items={suyos} hoy={hoy} />
               </span>
-              {confirmaron[id]
+              {enviado ? <Enviada varias={suyos.length > 1} /> : confirmaron[id]
                 ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time><span className="sr-only">Confirmó</span></span>
                 : <span className="chat-recordatorio-falta">Sin confirmar</span>}
             </li>
           );
         })}
       </ul>
-      {para.length > 2 && <span className="chat-recordatorio-cuenta tnum">{listos.length === para.length ? 'Confirmaron todos' : `Confirmaron ${listos.length} de ${para.length}`}</span>}
+      {porConfirmar.length > 2 && <span className="chat-recordatorio-cuenta tnum">{listos.length === porConfirmar.length ? 'Confirmaron todos' : `Confirmaron ${listos.length} de ${porConfirmar.length}`}</span>}
     </div>
   );
 }

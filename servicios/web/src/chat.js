@@ -50,7 +50,7 @@ import { MINUTOS_PARA_EDITAR } from '../../../app/src/lib/chat-editar.js';
 import { claveVisible } from '../../../app/src/lib/chat-reacciones.js';
 import { esMarca } from '../../../app/src/lib/chat-marcas.js';
 import { almacenR2 } from './modulos.js';
-import { correoDeRecordatorio, esRecordar, leerRecordatorio, novedadesDeRecordatorio, sinComando } from '../../../app/src/lib/chat-recordar.js';
+import { correoDeRecordatorio, entregasDelPlan, esRecordar, leerRecordatorio, novedadesDeRecordatorio, recordatorioAlDia, sinComando, todoEnviado } from '../../../app/src/lib/chat-recordar.js';
 import { guardarNovedades, marcarConfirmada } from './novedades.js';
 import { enviarOGuardar } from './correos-programados.js';
 import { POR_QUE_NO_SALIO } from './gmail.js';
@@ -149,7 +149,7 @@ async function canalesDe(datos, quien, chat) {
     ...directos.filter((canal) => puedeEnCanal(datos, quien, canal)),
   ];
   const { canales: resumen } = await chat.pedir({
-    op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia: hoyISO(),
+    op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia: hoyISO(), entregas: entregasDelPlan(datos),
     aCargo: proyectosACargo(datos, quien),
   });
   return ids.map((id) => ({
@@ -225,12 +225,13 @@ async function recordarPorCorreo({ env, usuario, quien, datos, recordatorio, men
 }
 
 // El correo de un recordatorio que esperó su hora: no sale si el mensaje se
-// borró o la persona ya confirmó.
+// borró, la persona ya confirmó o lo suyo ya se envió.
 export async function correoPendienteDeRecordatorio(env, p, datos) {
   const para = activas(datos).find((r) => r.id === p.personaId)?.correo;
   if (!env.CHAT || !para) return null;
   const { mensaje } = await chatDO(env.CHAT).pedir({ op: 'ver', id: p.mensajeId });
   if (!mensaje || mensaje.borradoEn || mensaje.recordatorio?.confirmaron?.[p.personaId]) return null;
+  if (todoEnviado(recordatorioAlDia(mensaje, entregasDelPlan(datos)), p.personaId)) return null;
   return { ...p.correo, para, de: 'Un recordatorio del chat.', ruta: `/equipo/chat?canal=${encodeURIComponent(p.canal)}` };
 }
 
