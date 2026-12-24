@@ -2,7 +2,7 @@
  * color del proyecto llega en --p-color. */
 .nt-cuerpo.page-frame-body.es-workbench { overflow-x: clip; overflow-y: auto; }
 /* Con dos columnas, lo pendiente mide lo que se ve de la página: 100cqh. */
-@container page-frame (min-width: 820px) { .nt-cuerpo.page-frame-body.es-workbench { container-type: size; } }
+@container page-frame (min-width: 880px) { .nt-cuerpo.page-frame-body.es-workbench { container-type: size; } }
 .nt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-9) * 6), 35%); align-items: start; gap: var(--space-5); }
 .nt-diario { order: 1; min-width: 0; padding-bottom: var(--space-6); }
 
@@ -150,7 +150,7 @@
 .nt-casillas button:active { transform: scale(var(--press-control)); }
 
 /* ── Una columna: lo pendiente, corto, y después las notas ────────────────── */
-@container page-frame (max-width: 819.9px) {
+@container page-frame (max-width: 879.9px) {
   .nt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
   .nt-pendiente { order: 0; position: static; max-height: none; }
 }

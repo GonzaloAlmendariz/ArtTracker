@@ -76,7 +76,7 @@
   .ins-cabeza h3 button { grid-template-columns: auto auto minmax(0, 1fr); }
   .ins .lin-grupo h4 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
-@container page-frame (max-width: 760px) {
+@container page-frame (max-width: 860px) {
   .ins-proyecto, .ins-personas, .ins-libres { padding-inline: var(--space-4); }
   .ins-proyecto { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .ins-cabeza { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
