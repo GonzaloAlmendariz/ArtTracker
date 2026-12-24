@@ -1,6 +1,6 @@
 // Qué dice el aviso de un mensaje con la app cerrada (24 dic 2026). Un directo
 // no muestra lo que dice: se lee en la pantalla bloqueada. Sin React.
-import { sinMiNombre, totalParaMi } from './chat-para-mi.js';
+import { sinMiNombre, textoDeFaltan, totalParaMi } from './chat-para-mi.js';
 
 const LARGO = 120;
 const corto = (t) => (t.length > LARGO ? `${t.slice(0, LARGO).trimEnd()}…` : t);
@@ -14,6 +14,7 @@ export function avisoParaTelefono(canales, { personaId = null, nombreDe = () => 
   const autor = nombreDe(mio.autorId) ?? mio.autorNombre ?? null;
   const directo = canal.tipo === 'directo';
   const texto = canal.paraMi > 1 ? `${canal.paraMi} mensajes`
+    : mio.faltan ? textoDeFaltan(mio.faltan.map((id) => nombreDe(id) ?? 'Alguien del equipo'))
     : directo ? 'Mensaje nuevo'
       : `${autor ? `${autor}: ` : ''}${corto(sinMiNombre(mio.texto, personaId).replace(/\s+/g, ' ').trim())}`;
   const otros = suyos.length - 1;

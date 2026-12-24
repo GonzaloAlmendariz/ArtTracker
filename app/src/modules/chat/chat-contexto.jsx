@@ -207,6 +207,15 @@ export function useConversacion(canal, { visible = true } = {}) {
     setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
     return true;
   };
+  // Quien mandó un recordatorio vuelve a avisar a quien no confirmó.
+  const reavisar = async (mensajeId) => {
+    const r = await chat.reavisar(mensajeId);
+    if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.original, r.mensaje]) } : previo));
+    void ctx.cargarEstado();
+    return true;
+  };
   const guardarObservacion = async (mensajeId) => {
     const r = await chat.observacion(canal, mensajeId);
     if (!r.ok) { setAvisoBien(false); setAviso(r.error); return false; }
@@ -284,6 +293,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     reintentar: (id) => ctx.cola.reintentar(id),
     descartar: (id) => ctx.cola.borrar(id),
     mirando, marcarLeido, traerHasta,
-    enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
+    enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reavisar, enviando, aviso, avisoBien, setAviso,
   };
 }

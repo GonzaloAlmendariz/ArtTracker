@@ -191,6 +191,10 @@ test('un directo lo leen solo sus miembros; coordinación tampoco (C7)', async (
   assert.equal((await pedir(env, '/api/chat/mensajes?canal=d%3Ar1%2Br2')).status, 404, 'coordinación no lee directos');
   const deCoordinacion = await (await pedir(env, '/api/chat')).json();
   assert.equal(deCoordinacion.canales.some((c) => c.tipo === 'directo'), false);
+  const busca = async (correo) => (await (await pedir(env, '/api/chat/buscar?texto=nosotros', { correo })).json()).mensajes.map((m) => m.canal);
+  assert.deepEqual(await busca('luis@ejemplo.org'), ['d:r1+r2']);
+  assert.deepEqual(await busca('eva@ejemplo.org'), [], 'al buscar tampoco aparece');
+  assert.deepEqual(await busca(undefined), []);
   // Escribir en un directo ajeno tampoco.
   assert.equal((await pedir(env, '/api/chat/mensajes', { correo: 'eva@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'hola' } })).status, 404);
 });
@@ -539,6 +543,39 @@ test('el resumen separa lo que es para quien lee', () => {
   assert.equal(ver('h').paraMi, undefined);
 });
 
+test('volver a avisar: solo quien lo mandó, a quien falta, una vez por día y sin correo', async () => {
+  const env = await preparar(true);
+  const real = Date.now;
+  const en = (iso) => { Date.now = () => Date.parse(iso); };
+  try {
+    en('2026-12-21T15:00:00Z');
+    const texto = '/recordar Para @[24 dic](fecha:2026-12-24): @[Ana](persona:r1) @[Estudio Alfa](proyecto:p1) y @[Luis](persona:r2)';
+    const { mensaje } = await (await pedir(env, '/api/chat/recordar', { metodo: 'POST', cuerpo: { canal: 'general', texto } })).json();
+    const general = async (correo) => (await (await pedir(env, '/api/chat', { correo })).json()).canales.find((c) => c.id === 'general');
+    const reavisar = (correo) => pedir(env, '/api/chat/reavisar', { correo, metodo: 'POST', cuerpo: { mensajeId: mensaje.id } });
+    en('2026-12-22T15:00:00Z');
+    assert.equal((await general()).paraMi, undefined, 'faltan dos días hábiles');
+    assert.equal((await reavisar()).status, 400);
+    en('2026-12-23T15:00:00Z');
+    await pedir(env, '/api/chat/confirmar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { mensajeId: mensaje.id } });
+    assert.deepEqual([(await general()).paraMi, (await general()).mio.faltan], [1, ['r2']]);
+    assert.equal((await general('ana@ejemplo.org')).mio?.faltan, undefined, 'Ana ya confirmó y no lo mandó');
+    assert.equal((await reavisar('ana@ejemplo.org')).status, 403);
+    const r = await reavisar();
+    assert.equal(r.status, 200);
+    const hecho = await r.json();
+    assert.equal(hecho.mensaje.texto, 'Falta confirmar: @[Luis](persona:r2)');
+    assert.equal(hecho.mensaje.respondeA.id, mensaje.id);
+    assert.equal(hecho.original.recordatorio.reavisadoEn, '2026-12-23T15:00:00.000Z');
+    assert.equal((await general()).paraMi, undefined, 'ya volvió a avisar hoy');
+    assert.equal((await reavisar()).status, 400);
+    const deLuis = await (await pedir(env, '/api/novedades', { correo: 'luis@ejemplo.org' })).json();
+    assert.equal(deLuis.novedades.filter((n) => n.tipo === 'recordatorio').length, 2);
+    const deAna = await (await pedir(env, '/api/novedades', { correo: 'ana@ejemplo.org' })).json();
+    assert.equal(deAna.novedades.filter((n) => n.tipo === 'recordatorio').length, 1, 'a Ana no se le repite');
+  } finally { Date.now = real; }
+});
+
 test('editar: solo el propio, por 15 minutos, y queda dicho', async () => {
   let t = Date.parse('2026-12-23T15:00:00Z');
   const chat = nucleoChat(sqlFalso(), { ahora: () => t, nuevoId: () => 'm1' });
@@ -706,4 +743,34 @@ test('avisos: un directo dice quién escribe y no qué; un proyecto sí muestra 
   assert.equal(directo.titulo, 'Ana');
   assert.equal(directo.cuerpo, 'Mensaje nuevo\nY otra conversación');
   assert.equal(directo.ruta, '/equipo/chat?canal=d%3Ar1%2Br2');
+});
+
+test('buscar en los mensajes: sin tildes, sin lo borrado y solo en los canales que se piden', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  const directo = canalDirecto(['a', 'b']);
+  const di = (canal, texto, mas = {}) => chat.publicar({ canal, autor: { clave: 'p:a', id: 'a' }, texto, ...mas }).mensaje.id;
+  const viejo = di('general', 'La codificación quedó lista');
+  const enProyecto = di('p:x', 'Falta la CODIFICACION de abiertas');
+  const privado = di(directo, 'Codificación, entre nosotros');
+  di('general', 'Ana agregó un avance: codificación', { aviso: true });
+  const borrado = di('general', 'Codificación repetida');
+  chat.borrar({ id: borrado, autorClave: 'p:a' });
+  const ids = (canales, consulta) => chat.buscar({ canales, consulta }).mensajes.map((m) => m.id);
+  assert.deepEqual(ids(['general', 'p:x'], 'codificacion'), [enProyecto, viejo], 'lo más reciente primero');
+  assert.deepEqual(ids(['general', 'p:x', directo], 'codificacion'), [privado, enProyecto, viejo]);
+  assert.deepEqual(ids(['general', 'p:x'], 'abiertas falta'), [enProyecto]);
+  assert.deepEqual(ids(['general'], 'co'), []);
+  assert.deepEqual(ids([], 'codificacion'), []);
+});
+
+test('buscar llega a los mensajes antiguos, más allá de una vuelta', () => {
+  let n = 0;
+  // Todos a la misma hora: el corte entre vueltas no se salta ninguno.
+  const chat = nucleoChat(sqlFalso(), { ahora: () => 5_000, nuevoId: () => `m${String(++n).padStart(5, '0')}` });
+  const autor = { clave: 'p:a', id: 'a' };
+  chat.publicar({ canal: 'general', autor, texto: 'La autorización del cliente' });
+  for (let i = 0; i < 1100; i += 1) chat.publicar({ canal: 'general', autor, texto: `Avance ${i}` });
+  assert.deepEqual(chat.buscar({ canales: ['general'], consulta: 'autorizacion' }).mensajes.map((m) => m.id), ['m00001']);
 });

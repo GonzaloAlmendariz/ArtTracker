@@ -64,14 +64,14 @@ export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${q
 // `alNombrar({ entregables, personas })` avisa lo que nombra el mensaje que se
 // escribe (el panel del plan tiñe esas filas) y `ponerRef.current(opcion)` deja
 // poner una pieza desde fuera, donde está el cursor.
-export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, alNombrar = null, ponerRef = null }) {
+export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, alNombrar = null, ponerRef = null, hallado = null }) {
   const { estado } = useChat();
   const suyo = estado.canales.find((c) => c.id === canal);
   // Hasta dónde se había leído al abrir, o al dejar de mirar la ventana: ahí va
   // «Sin leer». Se queda hasta que se escribe algo o se sale (null).
   const [corte, setCorte] = useState(undefined);
   if (corte === undefined && !estado.cargando) setCorte(suyo?.leidoHasta ?? null);
-  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, mirando, marcarLeido, traerHasta, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reavisar, mirando, marcarLeido, traerHasta, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -167,9 +167,14 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   useEffect(() => {
     const el = irA && globoDe(irA.id);
     if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+    // De lejos se llega de una vez: pasar por cien mensajes marea y demora.
+    const ol = listaRef.current;
+    const lejos = ol && Math.abs(el.getBoundingClientRect().top - ol.getBoundingClientRect().top) > 3 * ol.clientHeight;
+    el.scrollIntoView({ block: 'center', behavior: lejos || sinMovimiento() ? 'auto' : 'smooth' });
     senalar(el, 2800);
   }, [irA]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lo que se encontró al buscar: la conversación se abre ahí.
+  useEffect(() => { if (hallado && cargado) irAMensaje(hallado.id); }, [hallado, cargado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Menú de «@», «#» y «$» mientras se escribe.
   // «/» al empezar el mensaje ofrece los comandos.
@@ -558,6 +563,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     onResponderEstado={responderEstado}
                     onReaccionar={(e) => reaccionar(m.id, e)}
                     onConfirmar={() => confirmar(m.id)}
+                    onReavisar={propio ? () => reavisar(m.id) : null}
                     onResponder={() => responderA(m)}
                     onObservacion={observacionPosible(m, { canal }).error ? null : () => guardarObservacion(m.id)}
                     onEditar={propio && !sePuedeEditar(m).error ? () => editarMensaje(m) : null}
@@ -783,7 +789,7 @@ function NoEnviado({ fallo, onReintentar, onBorrar }) {
 
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
-function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onResponder, onObservacion, onEditar, onBorrar }) {
+function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onReavisar, onResponder, onObservacion, onEditar, onBorrar }) {
   const { presionando, manejadores } = usePresionLarga(() => onMenu(true), !m.borradoEn && !m.provisional);
   const copiar = m.texto && globalThis.navigator?.clipboard
     ? () => { void globalThis.navigator.clipboard.writeText(textoLegible(m.texto)).catch(() => {}); }
@@ -813,7 +819,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       )}
       {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas} onResponderEstado={onResponderEstado} />}
       {m.editadoEn && <span className="chat-editado">Editado</span>}
-      {!m.borradoEn && m.recordatorio && <RecordatorioMensaje recordatorio={m.recordatorio} texto={m.texto} estado={estado} onConfirmar={onConfirmar} />}
+      {!m.borradoEn && m.recordatorio && <RecordatorioMensaje mensaje={m} estado={estado} onConfirmar={onConfirmar} onReavisar={onReavisar} />}
       {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
       {!m.borradoEn && m.reacciones?.length > 0 && (
         <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={onReaccionar} />

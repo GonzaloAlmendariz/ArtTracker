@@ -2,7 +2,7 @@
 // es el servidor). Sin React.
 
 import { textoLegible } from './chat-piezas.js';
-import { sinMiNombre } from './chat-para-mi.js';
+import { sinMiNombre, textoDeFaltan } from './chat-para-mi.js';
 import { nuevaClaveDeEnvio } from './chat-cola.js';
 
 export const MAX_TEXTO_CHAT = 4000;
@@ -78,6 +78,9 @@ export function vistaPrevia(canal, estado = {}) {
   const ultimo = canal?.paraMi && canal.mio ? canal.mio : canal?.ultimo;
   if (!ultimo) return canal?.tipo === 'directo' ? 'Escribe el primer mensaje' : 'Sin mensajes todavía';
   if (ultimo.borradoEn) return 'Mensaje borrado';
+  if (ultimo === canal.mio && ultimo.faltan) {
+    return textoDeFaltan(ultimo.faltan.map((id) => nombreDeAutor({ autorId: id }, estado).split(/\s+/)[0]));
+  }
   const texto = sinMiNombre(ultimo.texto, estado.yo?.personaId).replace(/\s+/g, ' ').trim();
   if (ultimo.aviso) return texto;
   const yo = estado.yo;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esParaMi, esperaConfirmacion, sinMiNombre, totalParaMi } from './chat-para-mi.js';
+import { esParaMi, esperaConfirmacion, faltanConfirmar, hastaElSiguienteHabil, sinMiNombre, totalParaMi } from './chat-para-mi.js';
 import { canalesRecientes, vistaPrevia } from './chat.js';
 import { paraEditar, sePuedeEditar } from './chat-editar.js';
 import { textoConPiezas } from './chat-piezas.js';
@@ -26,6 +26,27 @@ test('un recordatorio leído cuenta hasta confirmar o hasta que pasa su fecha', 
   assert.equal(esperaConfirmacion(r, 'h', '2026-12-24'), true);
   assert.equal(esperaConfirmacion(r, 'h', '2026-12-25'), false);
   assert.equal(esperaConfirmacion({ ...r, confirmaron: { h: 'x' } }, 'h', '2026-12-23'), false);
+});
+
+test('quien mandó un recordatorio ve a quién le falta confirmar, un día hábil antes', () => {
+  const m = {
+    en: '2026-12-21T15:00:00Z', autorId: 'd',
+    recordatorio: {
+      para: ['a', 'b', 'c', 'd'], confirmaron: { b: '2026-12-21T16:00:00Z' },
+      items: [...['a', 'b', 'd'].map((personaId) => ({ personaId, fecha: '2026-12-28' })), { personaId: 'c', fecha: '2026-12-28', enviada: true }],
+    },
+  };
+  const el = (dia) => faltanConfirmar(m, { dia, hasta: hastaElSiguienteHabil(dia) });
+  assert.deepEqual(el('2026-12-23'), [], 'todavía no');
+  assert.deepEqual(el('2026-12-24'), ['a'], 'el 25 es feriado: el jueves es el día hábil anterior al lunes 28');
+  assert.deepEqual(el('2026-12-28'), ['a']);
+  assert.deepEqual(el('2026-12-29'), [], 'pasó la fecha');
+  assert.deepEqual(faltanConfirmar({ ...m, en: '2026-12-24T15:00:00Z' }, { dia: '2026-12-24', hasta: '2026-12-28' }), [], 'recién enviado');
+  const canal = { tipo: 'general', paraMi: 1, mio: { ...m, texto: 'x', faltan: ['a'] } };
+  const estado = { yo: { personaId: 'd' }, personas: [{ id: 'a', nombre: 'Ana Ruiz' }, { id: 'b', nombre: 'Luis Paz' }] };
+  assert.equal(vistaPrevia(canal, estado), 'Falta confirmar: Ana');
+  canal.mio.faltan = ['a', 'b', 'c'];
+  assert.equal(vistaPrevia(canal, estado), '3 sin confirmar');
 });
 
 test('la lista pone primero lo dirigido a uno y muestra ese mensaje sin su nombre', () => {
