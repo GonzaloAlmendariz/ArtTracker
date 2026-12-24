@@ -90,16 +90,24 @@ function fechaEnCifras(consulta, hoy) {
 }
 
 // Un día con mes dicho por su nombre: «30 set», «30sept», «30 de setiembre»,
-// «2 oct 2026». Sin año es el que corre; si así quedaría más de medio año
-// atrás, se habla del siguiente («10 ene», escrito en noviembre).
+// «2 oct 2026».
 const DIA_CON_MES = new RegExp(`^(\\d{1,2})\\s*(?:de\\s+)?(${MES_PATRON})\\.?(?:\\s*(?:de(?:l)?\\s+)?(\\d{4}))?$`);
+// Sin año, el más cercano: «10 ene» en noviembre es del que viene y «28 dic» en
+// enero, del que pasó. Lo de hace más de mes y medio cuenta como más lejos,
+// porque se habla sobre todo de lo que falta: «30 jul» en enero es el próximo.
+export function anioCercano(hoy, mes, dia) {
+  const anio = Number(hoy.slice(0, 4));
+  const lejos = (a) => {
+    const dias = Math.round((new Date(a, mes - 1, dia) - aFecha(hoy)) / 86400000);
+    return Math.abs(dias) + (dias < -45 ? 130 : 0);
+  };
+  return [anio, anio - 1, anio + 1].filter((a) => new Date(a, mes - 1, dia).getDate() === dia)
+    .reduce((a, b) => (a === null || lejos(b) < lejos(a) ? b : a), null);
+}
 function conAnioCercano(hoy, mes, dia, anioDicho) {
-  let anio = anioDicho ? Number(anioDicho) : Number(hoy.slice(0, 4));
-  const valida = (a) => new Date(a, mes - 1, dia).getDate() === dia && dia >= 1;
-  if (!valida(anio)) return null;
-  const iso = (a) => `${a}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-  if (!anioDicho && iso(anio) < addDays(hoy, -183) && valida(anio + 1)) anio += 1;
-  return iso(anio);
+  const anio = anioDicho ? Number(anioDicho) : anioCercano(hoy, mes, dia);
+  if (!anio || dia < 1 || new Date(anio, mes - 1, dia).getDate() !== dia) return null;
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
 function fechaConMes(consulta, hoy) {
   const m = consulta.match(DIA_CON_MES);
@@ -158,6 +166,9 @@ export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
   const cifras = fechaEnCifras(texto, hoy) ?? fechaConMes(texto, hoy);
   if (cifras) {
     sumar(cifras);
+    // En enero, "28 dic" puede ser el que pasó o el próximo.
+    const conAnio = /\d{4}$|[/\-.]\d{1,2}[/\-.]\d{2}$/.test(texto);
+    if (!conAnio && cifras.slice(0, 4) < hoy.slice(0, 4)) sumar(`${hoy.slice(0, 4)}${cifras.slice(4)}`);
     return encontradas.map((iso) => candidato(hoy, iso));
   }
   for (const iso of fechasConMesEmpezado(texto, hoy)) sumar(iso);
