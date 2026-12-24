@@ -123,3 +123,8 @@ test('lo que pasa de madrugada es de la noche anterior, no de mañana', () => {
   assert.equal(diaDe('2026-12-24T12:00:00.000Z'), '2026-12-24');
   assert.equal(diaDe(null), null);
 });
+
+test('una llegada anotada sin hora cuenta el día escrito, también fuera de Lima', () => {
+  const e = { fecha: '2026-07-01', rondas: [{ n: 1, enviadoEn: '2026-07-02T10:00:00.000Z', llegoSinHora: true, revisionDesde: '2026-07-03T10:00:00.000Z' }] };
+  assert.equal(puntualidadDeRonda(e, 0).dias, 1);
+});

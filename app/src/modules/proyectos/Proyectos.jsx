@@ -2214,7 +2214,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     const ensayo = crear(data);
     if (!ensayo.ok) { toast({ body: nombre.length > 200 ? 'El nombre es muy largo: hasta 200 letras' : 'No se pudo agregar la micro', uniqueID: 'micro-escrita' }); return false; }
     aplicarConDeshacer({
-      toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'micro-escrita',
+      toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'micro-escrita',
       cambio: (d) => { const r = crear(d); return r.ok ? r.datos : d; },
       mensaje: `"${nombre}" se agregó para el ${fmtCorto(fecha)}`,
     });
@@ -2959,7 +2959,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                     {movibles.length > 0 && (
                       <button type="button" className="btn-ghost acts-inspector-accion"
                         onClick={() => aplicarConDeshacer({
-                          toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'mover-cadena',
+                          toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'mover-cadena',
                           cambio: mut.moverCadenaAContinuacion({ proyectoId: proyecto.id, clave: riesgo.clave }),
                           mensaje: movibles.length === 1 ? `"${movibles[0].nombre}" pasó al ${fmtCorto(movibles[0].inicio)}` : `Se movieron ${movibles.length} actividades`,
                         })}>

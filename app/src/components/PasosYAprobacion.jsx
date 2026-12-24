@@ -172,7 +172,7 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
           <EditorPasos pasos={pasos} nuevo={texto} onNuevo={setTexto} onAgregar={agregar}
             onEditar={(pasoId, nuevoTexto) => mutate(mut.editarPaso({ ...base, pasoId, texto: nuevoTexto }))}
             onQuitar={(pasoId) => aplicarConDeshacer({
-              toast, mutate, cambio: mut.quitarPaso({ ...base, pasoId }), colecciones: ['macros', 'micros'], uniqueID: 'paso-quitado',
+              toast, mutate, cambio: mut.quitarPaso({ ...base, pasoId }), colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'paso-quitado',
               mensaje: `Se quitó el paso "${pasos.find((paso) => paso.id === pasoId)?.texto ?? ''}"`,
             })}
             onOrdenar={(orden) => mutate(mut.ordenarPasos({ ...base, orden }))} />

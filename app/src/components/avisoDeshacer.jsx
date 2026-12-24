@@ -41,7 +41,7 @@ export function anotarLlegada({ toast, mutate, data, kind, id, fecha }) {
   if (!actividad?.espera) return;
   const { abierta, de } = actividad.espera;
   aplicarConDeshacer({
-    toast, mutate, colecciones: ['macros', 'micros'], uniqueID: 'espera-llego',
+    toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'espera-llego',
     cambio: mut.llegoLaRespuesta({ kind, id, ...(fecha ? { fecha } : {}) }),
     mensaje: abierta ? `"${actividad.nombre}" ya tiene fecha` : `Llegó la respuesta${de ? ` de ${de}` : ''}: "${actividad.nombre}" sigue su curso`,
   });

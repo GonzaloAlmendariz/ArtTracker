@@ -19,6 +19,8 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // El día al que pertenece un instante guardado: lo de la madrugada es de la
 // noche anterior, como el "hoy" con el que se compara.
 export const diaDe = (instante) => (instante ? diaDeTrabajo(instante) : null);
+// La llegada anotada sin hora guarda un mediodía de relleno: vale el día escrito.
+export const diaDeLlegada = (ronda) => (ronda?.llegoSinHora ? ronda.enviadoEn.slice(0, 10) : diaDe(ronda?.enviadoEn));
 
 // Contra qué fecha se entregó cada ronda: la primera, contra la fecha
 // pactada; las siguientes, contra la nueva fecha de la devolución anterior.
@@ -33,7 +35,7 @@ export function puntualidadDeRonda(entregable, indice) {
   const rondas = normalizarRondas(entregable?.rondas);
   const ronda = rondas[indice];
   const plazo = ronda ? plazoDeRonda(entregable, rondas, indice) : null;
-  const enviado = diaDe(ronda?.enviadoEn);
+  const enviado = diaDeLlegada(ronda);
   if (!plazo || !enviado) return { plazo, dias: null };
   const dias = Math.round((new Date(`${enviado}T12:00:00`) - new Date(`${plazo}T12:00:00`)) / 86400000);
   return { plazo, dias: Math.max(0, dias) };
@@ -64,7 +66,7 @@ export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
   if (!rondas.length) return { tramos, marcas };
   const cerrado = entregable?.estado === 'entregado';
   rondas.forEach((ronda, i) => {
-    const llego = diaDe(ronda.enviadoEn);
+    const llego = diaDeLlegada(ronda);
     const cierre = diaDe(ronda.cerradaEn);
     const siguiente = rondas[i + 1] ?? null;
     const puntualidad = puntualidadDeRonda(entregable, i);
@@ -85,7 +87,7 @@ export function tramosDeRevision(entregable, hoy, { delEquipo = false } = {}) {
     }
     if (ronda.resultado === 'comentarios') {
       const plazo = ronda.plazoCorreccion;
-      const vuelve = diaDe(siguiente?.enviadoEn);
+      const vuelve = diaDeLlegada(siguiente);
       const enCurso = !siguiente && !cerrado;
       const hasta = vuelve ?? (enCurso ? [plazo, hoy].filter(Boolean).sort().at(-1) : cierre);
       const vencido = enCurso && Boolean(plazo) && plazo < hoy;
@@ -193,7 +195,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     const conAnio = diaDe(hecho.cuando)?.slice(0, 4) !== hoy?.slice(0, 4);
     // Una llegada registrada después sin su hora se dice solo con el día.
     hecho.cuandoTexto = hecho.sinHora
-      ? `${fmtCorto(diaDe(hecho.cuando))}${conAnio ? ` ${diaDe(hecho.cuando).slice(0, 4)}` : ''}`
+      ? `${fmtCorto(hecho.cuando.slice(0, 10))}${conAnio ? ` ${hecho.cuando.slice(0, 4)}` : ''}`
       : fmtFechaHora(hecho.cuando, { conAnio });
   }
 
