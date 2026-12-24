@@ -220,7 +220,7 @@ function cadenaPorMover(probables, clave) {
   while (actual && !vistos.has(actual.nodo.clave)) {
     vistos.add(actual.nodo.clave);
     if (!actual.nodo.hecha && actual.inicio !== actual.nodo.inicio) {
-      salida.unshift({ clave: actual.nodo.clave, kind: actual.nodo.kind, id: actual.nodo.id, nombre: actual.nodo.nombre, inicio: actual.inicio, fin: actual.fin, oficial: actual.nodo.oficial });
+      salida.unshift({ clave: actual.nodo.clave, kind: actual.nodo.kind, id: actual.nodo.id, nombre: actual.nodo.nombre, inicio: actual.inicio, fin: actual.fin, mover: paraQuedar(actual.nodo, actual.inicio, actual.fin), oficial: actual.nodo.oficial });
     }
     actual = actual.nodo.predecesoraClave ? probables.get(actual.nodo.predecesoraClave) : null;
   }

@@ -67,6 +67,20 @@ test('"Mover a continuación" corre lo interno y no toca lo oficial', () => {
   assert.equal(movido.macros.find((m) => m.id === 'm-capacitacion').inicio, '2026-10-07');
 });
 
+test('"Mover a continuación" conserva los días de trabajo de una micro con un feriado de por medio', () => {
+  const data = migrarDatos(base({ de: 'Equipo investigador', que: 'Aprobación', desde: '2026-10-02', hasta: '2026-10-06' }));
+  data.macros = data.macros.map((m) => {
+    if (m.id === 'm-impresion') return { ...m, inicio: '2026-10-06', fin: '2026-10-07', predecesoraClave: null };
+    if (m.id === 'm-capacitacion') return { ...m, inicio: '2026-10-09', fin: '2026-10-09', predecesoraClave: 'micro:mi-impresion' };
+    return m;
+  });
+  data.micros = [...data.micros, { ...data.micros[0], id: 'mi-impresion', macroId: 'm-impresion', nombre: 'Imprimir', fecha: '2026-10-06', dias: 2, espera: null, predecesoraClave: 'micro:mi-aprobacion' }];
+  const movido = moverCadenaAContinuacion({ proyectoId: 'p-sa', clave: 'macro:m-capacitacion', hoy: '2026-10-02' })(data);
+  // Empieza el 7, el 8 es feriado y termina el 9.
+  const imprimir = movido.micros.find((m) => m.id === 'mi-impresion');
+  assert.deepEqual([imprimir.fecha, rangoMicro(imprimir).fin], ['2026-10-07', '2026-10-09']);
+});
+
 test('la fecha probable dice a quién se espera y qué lo causa', () => {
   const no = fechasQueNoLlegan(base(), 'p-sa', '2026-10-02');
   assert.deepEqual([...no.keys()].sort(), ['macro:m-capacitacion', 'macro:m-impresion', 'micro:mi-aprobacion']);

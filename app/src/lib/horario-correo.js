@@ -13,11 +13,9 @@ import { DIAS_LARGOS } from './selector-fecha.js';
 export const HORA_CORREOS = '08:00';
 const DIA = 86_400_000;
 
-function seTrabaja(data, iso) {
-  return trabajaEl(jornadaDelEspacio(data), iso)
-    && !feriadosSet(data).has(iso)
-    && !feriadosPeru(Number(iso.slice(0, 4))).some((f) => f.fecha === iso);
-}
+export const esFeriado = (data, iso) => feriadosSet(data).has(iso)
+  || feriadosPeru(Number(iso.slice(0, 4))).some((f) => f.fecha === iso);
+const seTrabaja = (data, iso) => trabajaEl(jornadaDelEspacio(data), iso) && !esFeriado(data, iso);
 
 // El instante (ms) en que puede salir un correo pedido en `ahora`: el mismo si
 // es hora de trabajo.

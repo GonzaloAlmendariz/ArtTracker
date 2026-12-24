@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fechaCompleta, sugerenciasDeFecha } from './fechas-naturales.js';
+import { fechasDeTexto } from './transcripcion.js';
 
 // Viernes 14 de agosto de 2026. Todo el archivo se apoya en esta fecha: fijarla
 // es lo que hace que las pruebas signifiquen lo mismo cualquier día del año.
@@ -122,4 +123,14 @@ test('el menú «$» entiende el número solo y frases enteras', () => {
   assert.deepEqual(valores('dentro de 2 semanas'), ['2027-01-01']);
   assert.deepEqual(valores('fin de año'), ['2026-12-31']);
   assert.deepEqual(valores('nada que ver'), []);
+});
+
+test('sin año es el día más cercano: en enero, un día de diciembre es el que pasó', () => {
+  assert.deepEqual(valores('28 dic', '2027-01-04'), ['2026-12-28', '2027-12-28'], 'el próximo queda de segunda opción');
+  assert.deepEqual(valores('28/12', '2027-01-04'), ['2026-12-28', '2027-12-28']);
+  assert.deepEqual(valores('28 dic 2027', '2027-01-04'), ['2027-12-28']);
+  assert.deepEqual(valores('30 jul', '2027-01-04'), ['2027-07-30']);
+  assert.deepEqual(valores('10 ene', '2026-11-20'), ['2027-01-10']);
+  assert.deepEqual(valores('31 feb', '2027-01-04'), []);
+  assert.deepEqual(fechasDeTexto('se entregó el 28 de diciembre', '2027-01-04').map((f) => f.valor), ['2026-12-28']);
 });

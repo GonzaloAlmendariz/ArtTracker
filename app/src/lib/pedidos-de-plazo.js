@@ -10,6 +10,7 @@
 import { addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, rangoMicro, responsablesDeActividad } from './domain.js';
 import { sumarHabiles } from './rondas.js';
 import { cicloDe } from './revision.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 // Una respuesta se ve en la fila unos días; después queda solo en Novedades.
@@ -56,7 +57,7 @@ export function pedidoALaVista(data, personaId, tipo, id, hoy) {
   if (!pedido) return null;
   if (pedido.estado === 'pendiente') return pedido;
   if (pedido.estado !== 'descartada' || !pedido.resueltoEn) return null;
-  return diffDays(pedido.resueltoEn.slice(0, 10), hoy) <= DIAS_DE_RESPUESTA ? pedido : null;
+  return diffDays(diaDelRegistro(pedido.resueltoEn), hoy) <= DIAS_DE_RESPUESTA ? pedido : null;
 }
 
 // Tres días hábiles para elegir de un toque: los siguientes a la fecha de hoy

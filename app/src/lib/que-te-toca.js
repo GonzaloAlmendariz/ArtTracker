@@ -12,7 +12,7 @@ import {
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
-import { diaEnZona } from './operaciones/reloj.js';
+import { diaDelRegistro } from './momento-dia.js';
 import { actividadEnCurso } from './en-curso.js';
 import { esperaActiva } from './esperas.js';
 import { fechaQueVence, pedidoALaVista } from './pedidos-de-plazo.js';
@@ -204,10 +204,7 @@ function observacionesAbiertas(entregable) {
   return String(devuelta.comentarios ?? '').split('\n').filter((l) => l.trim()).length;
 }
 
-const diaDe = (instante) => {
-  const d = new Date(instante ?? '');
-  return Number.isNaN(d.getTime()) ? null : diaEnZona(d);
-};
+const diaDe = (instante) => diaDelRegistro(instante) || null;
 
 const nombreDe = (data, id) => lista(data?.responsables).find((r) => r.id === id)?.nombre?.split(' ')[0] ?? null;
 
@@ -278,7 +275,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
         }
       }
       const entrega = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1);
-      const entregado = diaDe(entrega?.fecha) ?? (ISO.test(entrega?.fecha ?? '') ? entrega.fecha : null);
+      const entregado = diaDe(entrega?.fecha);
       if (entregado && entregado >= ayer && e.estado === 'entregado') {
         grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `"${e.nombre}" se entregó`, detalle: diaEnFrase(entregado, hoy) });
       }

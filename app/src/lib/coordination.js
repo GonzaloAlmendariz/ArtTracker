@@ -10,6 +10,7 @@ import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { leerRealizacionActividad } from './activity-completion.js';
 import { fechasClaveAbiertas } from './fechas-clave.js';
 import { actividadEnCurso } from './en-curso.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -32,7 +33,7 @@ export function proyectosEnMarcha(data) {
 // fechas-clave.js: la ficha y este tablero leen las mismas fechas clave.
 export { CONTROL_PULSO_LABEL } from './fechas-clave.js';
 
-const fechaDeIso = (valor) => (typeof valor === 'string' ? valor.slice(0, 10) : null);
+const fechaDeIso = (valor) => diaDelRegistro(valor) || null;
 
 // 1) Quién está haciendo qué: medición acotada al equipo cuantitativo. El
 // roster son solo los responsables medibles; una actividad multi-persona

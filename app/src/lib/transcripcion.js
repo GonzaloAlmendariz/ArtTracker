@@ -14,7 +14,7 @@
 // reunión entra como argumento para resolver «el lunes» o «fin de mes».
 import { ACCIONES_EN_LINEA, referenciaComoTexto, TIPOS_DE_LINEA } from './bitacora-format.js';
 import { addDays, fmtLargo } from './domain.js';
-import { MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
+import { anioCercano, MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { momentoDeTexto } from './momento-dia.js';
 import { esperaEnTexto } from './espera-en-texto.js';
@@ -95,16 +95,11 @@ const diaYMes = (valor) => {
 };
 const ultimoDiaDelMes = (anio, mes) => new Date(anio, mes, 0).getDate();
 
-// Un día con mes pero sin año es del año de la reunión; si así quedaría más de
-// medio año atrás, lo más probable es que se hable del año siguiente
-// («el 10 de enero», dicho en noviembre).
+// Un día con mes pero sin año es el más cercano a la reunión (anioCercano).
 function conAnio(fechaReunion, mes, dia, anioDicho) {
-  let anio = anioDicho ? Number(anioDicho) : Number(fechaReunion.slice(0, 4));
+  let anio = anioDicho ? Number(anioDicho) : anioCercano(fechaReunion, Number(mes), Number(dia));
   if (anioDicho && String(anioDicho).length === 2) anio = 2000 + Number(anioDicho);
-  if (!fechaValida(anio, mes, dia)) return null;
-  let valor = iso(anio, mes, dia);
-  if (!anioDicho && valor < addDays(fechaReunion, -183) && fechaValida(anio + 1, mes, dia)) valor = iso(anio + 1, mes, dia);
-  return valor;
+  return anio && fechaValida(anio, mes, dia) ? iso(anio, mes, dia) : null;
 }
 
 // Próxima vez que cae ese día, sin contar el de la reunión: si el lunes alguien

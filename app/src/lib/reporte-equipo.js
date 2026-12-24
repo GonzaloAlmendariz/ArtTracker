@@ -13,13 +13,12 @@ import {
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import { cicloDe, fechaRevision } from './revision.js';
-import { cuandoMomento, textoMomento } from './momento-dia.js';
+import { cuandoMomento, diaDeTrabajo, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { esperaActiva } from './esperas.js';
 import { pasosDelProducto } from './pasos-del-producto.js';
 import { horaDicha } from './notas-plan/horas.js';
 import { leerEspacio } from './espacio.js';
-import { diaEnZona } from './operaciones/reloj.js';
 import { tareaDelEquipo } from './que-te-toca.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -350,16 +349,16 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
   if (kind !== 'macro' && kind !== 'micro') return null;
   const actividad = lista(data?.[`${kind}s`]).find((a) => a.id === id);
   if (!actividad) return null;
-  const esHoy = (instante) => Boolean(instante) && !Number.isNaN(Date.parse(instante)) && diaEnZona(new Date(instante)) === fecha;
+  const esHoy = (instante) => Boolean(instante) && diaDeTrabajo(instante) === fecha;
   if (actividad.avisoListo?.por === personaId && esHoy(actividad.avisoListo.en)) {
-    return { avance: 'terminada', porque: `Avisaste a las ${horaDeEnvio(actividad.avisoListo.en)}` };
+    return { avance: 'terminada', porque: `Aviso enviado a las ${horaDeEnvio(actividad.avisoListo.en)}` };
   }
   const proyecto = lista(data?.proyectos).find((p) => p.id === actividad.proyectoId);
   for (const e of lista(proyecto?.entregables)) {
     const ronda = lista(e.rondas).at(-1);
     if (ronda?.enviadoPor !== personaId || !esHoy(ronda.enviadoEn)) continue;
     const suya = e[`${kind}Id`] === id || (kind === 'micro' && pasosDelProducto(data, proyecto.id, e).some((mi) => mi.id === id));
-    if (suya) return { avance: 'terminada', porque: `Enviaste la versión ${ronda.n} a las ${horaDeEnvio(ronda.enviadoEn)}` };
+    if (suya) return { avance: 'terminada', porque: `Versión ${ronda.n} enviada a las ${horaDeEnvio(ronda.enviadoEn)}` };
   }
   if (esperaActiva(actividad) && !actividad.espera.abierta && actividad.espera.de) {
     return { avance: 'trabada', porque: `En espera de ${actividad.espera.de}`, nota: [`Respuesta de ${actividad.espera.de}`, actividad.espera.que].filter(Boolean).join(': ') };
@@ -367,7 +366,7 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
   const pasos = lista(actividad.pasos);
   const hoyHechos = pasos.filter((p) => p.hecho && esHoy(p.hechoEn)).length;
   if (hoyHechos) return { avance: 'avance', porque: `${hoyHechos} de ${pasos.length} ${pasos.length === 1 ? 'paso marcado' : 'pasos marcados'} hoy` };
-  if (actividad.enEllo?.por === personaId && esHoy(actividad.enEllo.en)) return { avance: 'avance', porque: `Empezaste a las ${horaDeEnvio(actividad.enEllo.en)}` };
+  if (actividad.enEllo?.por === personaId && esHoy(actividad.enEllo.en)) return { avance: 'avance', porque: `En curso desde las ${horaDeEnvio(actividad.enEllo.en)}` };
   return null;
 }
 
@@ -376,7 +375,9 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
 export function reporteParaPersona(data, personaId, ahora = new Date()) {
   const { activo, obligatorio } = ajustesReporteEquipo(data);
   if (!activo || !personaId) return null;
-  const fecha = diaEnZona(ahora instanceof Date ? ahora : new Date(ahora));
+  // Pasada la medianoche sigue siendo el de la noche anterior, como el aviso
+  // que lo recuerda (lib/recordatorio-reporte.js).
+  const fecha = diaDeTrabajo(ahora);
   const { hora } = ajustesCierreDia(data);
   const persona = personasDeHoja(data, fecha, (id) => id === personaId)[0] ?? null;
   const enviado = reporteDe(data, fecha, personaId);

@@ -17,6 +17,7 @@ import { proximaReunionDe } from './dia-de-reunion.js';
 import { sesionesDeEstatus } from './reuniones.js';
 import { cicloDe } from './revision.js';
 import { claveActividadCronograma } from './schedule-critical.js';
+import { diaDelRegistro } from './momento-dia.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const SEMANA = 7;
@@ -152,8 +153,8 @@ function sinNota(proyecto, desde, cambios, dif) {
   const salida = [];
   for (const e of lista(proyecto.entregables)) {
     const cuando = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1)?.fecha;
-    if (e.estado === 'entregado' && cuando && cuando.slice(0, 10) >= desde && !dichos.has(e.nombre)) salida.push({ que: 'entregado', nombre: e.nombre });
-    const movida = e.macroId || e.microId ? [] : lista(e.cambiosFecha).filter((c) => c?.de && c.a && String(c.fecha ?? '').slice(0, 10) >= desde);
+    if (e.estado === 'entregado' && cuando && diaDelRegistro(cuando) >= desde && !dichos.has(e.nombre)) salida.push({ que: 'entregado', nombre: e.nombre });
+    const movida = e.macroId || e.microId ? [] : lista(e.cambiosFecha).filter((c) => c?.de && c.a && diaDelRegistro(c.fecha) >= desde);
     if (movida.length && movida[0].de !== e.fecha && !entregableCerrado(e)) {
       const motivo = movida.at(-1).motivo;
       salida.push({ que: 'fecha', nombre: e.nombre, de: movida[0].de, a: e.fecha, corrida: dif(deIso(movida[0].de), deIso(e.fecha)), deEntrega: true, ...(typeof motivo === 'string' && motivo ? { motivo } : {}) });

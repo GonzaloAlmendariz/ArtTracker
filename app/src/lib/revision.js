@@ -21,7 +21,7 @@ import { normalizarArchivo } from './drive-versiones.js';
 import { normalizarAdjuntos } from './adjuntos.js';
 import { MAX_DETALLE, MAX_MENSAJE } from './devolucion.js';
 import { normalizarPautaMarcada } from './pautas-revision.js';
-import { diaDeTrabajo } from './momento-dia.js';
+import { diaDeTrabajo, diaDelRegistro } from './momento-dia.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -366,7 +366,7 @@ export function indicadoresRevision(data) {
       rondas += propias.length;
       if (propias.length > 2) masDeDos += 1;
       const desde = fechaRevision(entregable, feriados);
-      if (desde && toISO(new Date(propias[0].enviadoEn)) > desde) sobreLaHora += 1;
+      if (desde && diaDelRegistro(propias[0].enviadoEn) > desde) sobreLaHora += 1;
     }
   }
   return {
@@ -393,7 +393,9 @@ const HORA_FRASE = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '
 export function cuandoConHora(valor, hoy) {
   const d = new Date(valor ?? '');
   if (Number.isNaN(d.getTime())) return '';
-  return `${cuandoEnFrase(toISO(d), hoy)}, ${HORA_FRASE.format(d)}`;
+  // Es algo que ya pasó: de madrugada, lo de hace un rato no es "mañana".
+  const dia = toISO(d);
+  return `${cuandoEnFrase(hoy && dia > hoy ? diaDeTrabajo(d) : dia, hoy)}, ${HORA_FRASE.format(d)}`;
 }
 
 // En qué va un producto, dicho para el dueño: la corrección y su plazo, si
@@ -439,6 +441,6 @@ export function resumenDeAvances(avances, hoy) {
   const cerrada = lista(ultimo.rondas).filter((ronda) => ronda.cerradaEn).at(-1);
   const cuantos = avances.length === 1 ? '1 avance' : `${avances.length} avances`;
   if (entregableCerrado(ultimo)) return `${cuantos}, el último ya entregado`;
-  if (ciclo.fase === 'visto_bueno' && cerrada?.cerradaEn) return `${cuantos}, el último con visto bueno ${diaEnFrase(cerrada.cerradaEn.slice(0, 10), hoy)}`;
+  if (ciclo.fase === 'visto_bueno' && cerrada?.cerradaEn) return `${cuantos}, el último con visto bueno ${diaEnFrase(diaDelRegistro(cerrada.cerradaEn), hoy)}`;
   return `${cuantos}. Último: ${textoDeProducto(ultimo, hoy).toLocaleLowerCase('es')}`;
 }

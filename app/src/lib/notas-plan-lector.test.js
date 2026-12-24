@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { crearLector } from './notas-plan/lector.js';
 import { crearPlan } from './notas-plan/plan.js';
-import { aIso } from './notas-plan/dias.js';
+import { aIso, deIso } from './notas-plan/dias.js';
 import { EQUIPO, esHabil, HOY, PROYECTOS, YO } from './notas-plan/pruebas/plan-de-prueba.js';
 
 const lector = crearLector({ hoy: HOY, esHabil, equipo: EQUIPO, yo: YO });
@@ -59,4 +59,13 @@ test('a medio escribir no falla ni deja fechas imposibles', () => {
       for (const t of plan.conCambios(base, lecturas).t) assert.ok(Number.isFinite(t.a) && t.b >= t.a, `barra al revés en "${parte}"`);
     }
   }
+});
+
+test('en enero, un día de fin de año es el que pasó y uno de setiembre, el que viene', () => {
+  const deEnero = crearLector({ hoy: deIso('2027-01-04'), esHabil, equipo: EQUIPO, yo: YO });
+  const dia = (frase) => aIso(deEnero.leer(Object.values(PROYECTOS)[0], frase)[0].op.v);
+  assert.equal(dia('El informe se entregó el 28 de diciembre'), '2026-12-28');
+  assert.equal(dia('El informe se entregó a fines de diciembre'), '2026-12-31');
+  assert.equal(dia('El informe final va a fines de setiembre'), '2027-09-30');
+  assert.equal(dia('El informe final va a fines de agosto'), '2027-08-31');
 });

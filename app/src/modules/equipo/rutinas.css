@@ -58,27 +58,7 @@
 .rutina-aviso { margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); }
 .rutina-ayuda { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
 
-/* El formulario del reporte: un grupo por proyecto, una fila por tarea. */
-.rutina-reporte { display: grid; gap: var(--space-4); }
-.rutina-grupo { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
-.rutina-grupo > legend { padding: 0 0 var(--space-1); font-size: var(--text-note); font-weight: 600; color: var(--text); }
-.rutina-tareas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.rutina-tarea {
-  display: grid; gap: var(--space-2); min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius-small);
-  background: var(--surface);
-}
-.rutina-tarea-titulo { display: grid; gap: 2px; min-width: 0; }
-.rutina-tarea-titulo strong { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
-.rutina-tarea-titulo small { font-size: var(--text-caption); color: var(--text-soft); }
-.rutina-extra { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); }
-.rutina-extra > * { min-width: 0; max-width: 100%; }
-.rutina-extra > button { justify-self: start; }
-
 @media (max-width: 767px) {
-  .rutina-tarea .rutina-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rutina-tarea .rutina-opcion { padding-inline: var(--space-2); }
   .rutina-proyecto { grid-template-columns: minmax(0, 1fr); }
   .rutina-cabeza, .hoy-lectura .rutina-lista { padding-inline: var(--space-4); }
 }
@@ -103,13 +83,6 @@
 .rutina-enviar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-width: 0; }
 .rutina-enviar > .rutina-botones { flex-wrap: nowrap; }
 .rutina-enviar > .rutina-botones:only-child { grid-column: 1 / -1; }
-/* Reporte del día del equipo (17 dic): las respuestas de cada tarea en partes
-   iguales a lo ancho (cuatro en PC e iPad, dos por fila en el teléfono), como
-   en la pregunta de la semana; «Agregar otro trabajo» es una acción discreta y
-   no una barra gris que parecía apagada. */
-.rutina-tarea .rutina-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
-.rutina-tarea .rutina-opcion { padding-inline: var(--space-2); text-align: center; }
-.rutina-agregar { justify-self: start; }
 /* Ya respondida y caja angosta: «Cambiar» sube a la fila del proyecto y la
    marca con su nota quedan a lo ancho debajo, sin hueco bajo «Bien». */
 @container rutina (max-width: 560px) {
@@ -118,22 +91,9 @@
   .rutina-respondida > .astryx-button { grid-row: 1; grid-column: 2; }
   .rutina-respondida-texto { grid-column: 1 / -1; }
 }
-/* Nota de cada tarea del reporte: crece con lo escrito (antes, una línea que
-   cortaba la nota larga al borde). Donde field-sizing no existe, el cuadro
-   se puede desplazar y conserva dos renglones de alto. */
-.rutina-tarea textarea,
-/* La nota general crece igual (antes era la única con asa para estirar). */
-.rutina-reporte textarea {
-  min-height: calc(2lh + var(--space-2) * 2); max-height: calc(8lh + var(--space-2) * 2);
-  field-sizing: content; resize: none;
-}
-
 /* Propuesta por lo registrado (23 dic): punteada hasta que se confirma. */
 .rutina-opcion[data-propuesta] { border-style: dashed; border-color: var(--primary); background: var(--primary-soft); color: var(--text); }
 .rutina-porque { margin: 0; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
-.rutina-confirmar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.rutina-confirmar > p { margin: 0; font-size: var(--text-note); }
-.rutina-sin-confirmar { flex: 1; align-self: center; color: var(--text-soft); font-size: var(--text-caption); }
 .rutina-proyecto-nombre { display: grid; gap: 2px; min-width: 0; }
 .rutina-proyecto-nombre > small { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
 /* Proyectos sin nada suyo esta semana: en un renglón que se abre. */
@@ -167,10 +127,5 @@
 .rutina-igual span > span { color: var(--text-soft); overflow-wrap: anywhere; }
 .rutina-igual:active { background: var(--surface-2); }
 @media (hover: hover) { .rutina-igual:hover { background: var(--surface-2); } }
-@media (pointer: coarse) { .rutina-igual, .rutina-tarea .rutina-opcion, .rutina-fecha .rutina-otro-dia.sf-disparador { min-height: var(--toque-minimo); } }
+@media (pointer: coarse) { .rutina-igual, .rutina-fecha .rutina-otro-dia.sf-disparador { min-height: var(--toque-minimo); } }
 .rutina-guardado { align-self: center; }
-/* En el teléfono, el aviso va en su propia fila y los botones entran enteros. */
-@media (max-width: 767px) {
-  .rutina-reporte .dialog-actions { flex-wrap: wrap; }
-  .rutina-reporte .dialog-actions > .rutina-guardado { flex-basis: 100%; }
-}

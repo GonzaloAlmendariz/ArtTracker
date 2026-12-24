@@ -52,7 +52,7 @@ const LISTA_NUMERADA = 'rondas';
 // La clave de un paso { id } o { n }, o de los elementos a los que apunta.
 const claveDelPaso = (paso) => (Object.hasOwn(paso, 'id') ? 'id' : 'n');
 
-function iguales(a, b) {
+export function iguales(a, b) {
   if (a === b) return true;
   if (Array.isArray(a)) {
     if (!Array.isArray(b) || a.length !== b.length) return false;

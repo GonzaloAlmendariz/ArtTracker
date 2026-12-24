@@ -1,5 +1,6 @@
 // Un atraso contado en el reporte y repetido en la reunión no se suma dos veces.
 // Si hace poco una nota ya movió esa actividad los mismos días, se pregunta.
+import { diaDelRegistro } from '../momento-dia.js';
 import { deIso } from './dias.js';
 import { nor } from './palabras.js';
 
@@ -13,7 +14,7 @@ export function movidaPorNotas(kind, actividad, hoy) {
   const ahora = actividad?.[campo];
   if (!ISO.test(ahora ?? '')) return [];
   return (Array.isArray(actividad.historial) ? actividad.historial : []).flatMap((h) => {
-    if (!h?.origen?.entradaId || !ISO.test(h.cuando ?? '') || hoy - deIso(h.cuando.slice(0, 10)) > HACE_POCO) return [];
+    if (!h?.origen?.entradaId || !ISO.test(h.cuando ?? '') || hoy - deIso(diaDelRegistro(h.cuando)) > HACE_POCO) return [];
     const c = (h.cambios ?? []).find((x) => x.campo === campo);
     if (!ISO.test(c?.de ?? '') || !ISO.test(c?.a ?? '')) return [];
     const enPie = c.a > c.de ? ahora >= c.a : ahora <= c.a;

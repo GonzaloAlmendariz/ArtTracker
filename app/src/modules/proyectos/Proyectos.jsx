@@ -122,8 +122,9 @@ import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import '../../components/pista-primer-uso.css';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
+import MotivoLoteDialog from './MotivoLoteDialog.jsx';
 import BarraLote, { usePresionLarga } from './BarraLote.jsx';
-import { aplicarLote, primeraDelLote, resumenLote } from '../../lib/lote.js';
+import { aplicarLote, movidasDelLote, primeraDelLote, resumenLote } from '../../lib/lote.js';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -2348,11 +2349,17 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     disparadorInspeccionRef.current = ev.currentTarget;
     setInspeccion({ kind, id: actividad.id });
   };
+  // Mover pide el motivo antes de guardar, igual que al mover una sola.
+  const [moverLote, setMoverLote] = useState(null); // { fecha, movidas }
   const aplicarEnLote = (pedido) => {
     const cambio = pedido.tipo === 'hecha' ? { ...pedido, ahora: new Date().toISOString() } : pedido;
     const resumen = resumenLote(data, itemsLote, cambio);
     if (!resumen.aplica) {
       toast({ body: resumen.texto, uniqueID: 'plan-lote', autoHideDuration: DURACION_AVISO });
+      return;
+    }
+    if (cambio.tipo === 'mover' && !cambio.motivo) {
+      setMoverLote({ fecha: cambio.fecha, movidas: movidasDelLote(data, itemsLote, cambio) });
       return;
     }
     aplicarConDeshacer({
@@ -2850,6 +2857,10 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
       {seleccionando && (
         <BarraLote cantidad={itemsLote.length} primera={primeraDelLote(data, itemsLote)} responsables={responsablesActivos(data)}
           onAplicar={aplicarEnLote} onTerminar={terminarSeleccion} />
+      )}
+      {moverLote && (
+        <MotivoLoteDialog movidas={moverLote.movidas} onClose={() => setMoverLote(null)}
+          onMover={(motivo) => { setMoverLote(null); aplicarEnLote({ tipo: 'mover', fecha: moverLote.fecha, motivo }); }} />
       )}
       {aire > 0 && <div aria-hidden="true" style={{ height: aire }} />}
       </ViewRegion>

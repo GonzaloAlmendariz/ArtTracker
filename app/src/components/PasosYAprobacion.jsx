@@ -19,6 +19,7 @@ import SelectorFecha from './SelectorFecha.jsx';
 import { leerInstrucciones } from '../lib/instrucciones.js';
 import { IconEntregable, IconHecha, IconInsumos, IconLista, IconListaTareas, IconUbicacion, IconEstadoEspera, IconAgregar } from '../lib/icons.js';
 import './pasos-aprobacion.css';
+import { diaDelRegistro } from '../lib/momento-dia.js';
 
 const nombreDe = (data, id) => (data?.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? null;
 
@@ -157,7 +158,7 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
                 <span>{paso.texto}</span>
               </label>
               {paso.hecho && (paso.hechoPor || paso.hechoEn) && (
-                <small>{[nombreDe(data, paso.hechoPor), paso.hechoEn ? fmtLargo(paso.hechoEn.slice(0, 10)) : null].filter(Boolean).join(', ')}</small>
+                <small>{[nombreDe(data, paso.hechoPor), paso.hechoEn ? fmtLargo(diaDelRegistro(paso.hechoEn)) : null].filter(Boolean).join(', ')}</small>
               )}
             </li>
           ))}
@@ -239,7 +240,7 @@ export function EsperaAprobacionActividad({ actividad, kind, proyecto, readOnly 
       <p>
         <strong>{requisito.aviso ?? `"${requisito.entregable.nombre}" ya está aprobado`}</strong>
         {requisito.confirmacion && (
-          <span>Se empezó igual{nombreDe(data, requisito.confirmacion.autorId) ? `: lo confirmó ${nombreDe(data, requisito.confirmacion.autorId)}` : ''}{requisito.confirmacion.cuando ? ` el ${fmtLargo(requisito.confirmacion.cuando.slice(0, 10))}` : ''}.</span>
+          <span>Se empezó igual{nombreDe(data, requisito.confirmacion.autorId) ? `: lo confirmó ${nombreDe(data, requisito.confirmacion.autorId)}` : ''}{requisito.confirmacion.cuando ? ` el ${fmtLargo(diaDelRegistro(requisito.confirmacion.cuando))}` : ''}.</span>
         )}
         {!requisito.confirmacion && requisito.aviso && <span>Esta tarea espera esa aprobación para empezar.</span>}
       </p>

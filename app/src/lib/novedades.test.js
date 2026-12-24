@@ -146,6 +146,8 @@ test('el resumen toca en días de trabajo, desde el inicio y hasta el fin de la 
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '08:00' }), true);
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '17:30' }), false);
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-19', hora: '09:00' }), false, 'sábado');
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-25', hora: '09:00' }), false, 'feriado nacional');
+  assert.equal(tocaResumen({ ...d, feriados: [{ fecha: '2026-12-24', nombre: '' }] }, 'r1', { dia: '2026-12-24', hora: '09:00' }), false, 'feriado del equipo');
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '09:00' }, { ultimoCorreo: '2026-12-15' }), false);
   const temprano = { ...d, responsables: [{ id: 'r1', nombre: 'Ana', jornada: { dias: [1, 2, 3, 4, 5], inicio: '07:00', fin: '16:00' } }] };
   assert.equal(tocaResumen(temprano, 'r1', { dia: '2026-12-15', hora: '07:10' }), true);
@@ -168,5 +170,7 @@ test('una fecha que cambia varias veces sin leer es un solo aviso', () => {
   assert.deepEqual([junto.de, junto.a, junto.detalle, resto.length], ['2027-01-19', '2027-01-22', 'Pasó del 19 al 22 de enero', 0]);
   assert.deepEqual(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-22', '2027-01-19')], [junto]), [], 'volvió a la que ya conocía');
   assert.equal(juntarPlazos([dos], [uno], { leidoHasta: uno.en }).length, 2, 'lo leído se queda como está');
+  const abierta = { ...uno, id: 'n1' };
+  assert.equal(juntarPlazos([aviso('2026-12-21T12:00:00.000Z', '2027-01-20', '2027-01-19')], [abierta], { leidas: ['n1'] }).length, 2, 'ya leyó la otra fecha: que volvió también se dice');
   assert.equal(juntarPlazos([{ ...dos, objetivo: { tipo: 'entregable', id: 'e2' } }], [uno]).length, 2);
 });
