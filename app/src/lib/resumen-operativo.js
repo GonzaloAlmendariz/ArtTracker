@@ -21,13 +21,6 @@ export const HORIZONTE_DIAS = 14;
 export const DIAS_SIN_REUNION = 7;
 const TOPE_POR_BLOQUE = 6;
 
-export const ORDENES_RESUMEN = Object.freeze([
-  { id: 'atencion', label: 'Prioridad' },
-  { id: 'fecha', label: 'Fecha final' },
-  { id: 'etapa', label: 'Etapa del estudio' },
-  { id: 'mio', label: 'Mi orden' },
-]);
-
 // Cómo se dice la salud en voz alta.
 const SALUD_DICHA = {
   estable: 'Va bien',
@@ -374,35 +367,22 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
   return lista.sort(porAtencion);
 }
 
-const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
-
-// Rótulos de grupo cuando el orden los tiene (fecha final: el mes de cierre;
-// etapa: la etapa del estudio). Con «atención» o «Mi orden» no hay grupos: el
-// orden es la jerarquía. Los proyectos llegan ya ordenados y cada grupo
-// conserva ese orden.
-export function gruposDelResumen(proyectos, orden, hoy) {
-  if (orden !== 'fecha' && orden !== 'etapa') return null;
-  const clave = (p) => {
-    if (orden === 'etapa') return p.etapaEstudio;
-    if (!p.deadline) return 'sin-fecha';
-    return p.deadline < hoy ? 'vencida' : p.deadline.slice(0, 7);
-  };
-  const titulo = (id) => {
-    if (orden === 'etapa') return ETAPA_ESTUDIO_LABEL[id] ?? 'Sin etapa registrada';
-    if (id === 'sin-fecha') return 'Sin fecha final';
-    if (id === 'vencida') return 'Fecha final vencida';
-    const [anio, mes] = id.split('-').map(Number);
-    const nombre = MESES_LARGOS[mes - 1];
-    return anio === Number(hoy.slice(0, 4)) ? `Cierran en ${nombre}` : `Cierran en ${nombre} de ${anio}`;
-  };
-  const grupos = [];
-  for (const proyecto of proyectos) {
-    const id = clave(proyecto);
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo?.id === id) ultimo.proyectos.push(proyecto);
-    else grupos.push({ id, titulo: titulo(id), proyectos: [proyecto] });
-  }
-  return grupos;
+// La lista única de Todos los proyectos, agrupada (dueño, 23 dic): por atención
+// o por etapa del estudio. Dentro de cada grupo, primero lo que más atención pide.
+const GRUPOS_ATENCION = [
+  { id: 'atencion', titulo: 'Necesitan atención', niveles: ['critico', 'comprometido', 'vigilado'] },
+  { id: 'sin-plan', titulo: 'Sin plan', niveles: ['sin-plan'] },
+  { id: 'bien', titulo: 'Van bien', niveles: ['estable'] },
+  { id: 'pausa', titulo: 'En pausa', niveles: ['pausa'] },
+];
+export function gruposDeCartera(proyectos, agrupar = 'atencion') {
+  const ordenados = [...proyectos].sort(porAtencion);
+  const grupos = agrupar === 'etapa'
+    ? ETAPAS_ESTUDIO.map((id) => ({ id, titulo: ETAPA_ESTUDIO_LABEL[id], proyectos: ordenados.filter((p) => p.etapaEstudio === id) }))
+    : GRUPOS_ATENCION.map(({ id, titulo, niveles }) => ({ id, titulo, proyectos: ordenados.filter((p) => niveles.includes(p.salud.nivel)) }));
+  const puestos = new Set(grupos.flatMap((g) => g.proyectos));
+  const sueltos = ordenados.filter((p) => !puestos.has(p));
+  return [...grupos, { id: 'otros', titulo: agrupar === 'etapa' ? 'Sin etapa' : 'Otros', proyectos: sueltos }].filter((g) => g.proyectos.length);
 }
 
 // La cartera: todos los proyectos no finalizados (pausados incluidos), sus indicadores y lo de cada
@@ -458,30 +438,41 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
   // Todo lo que pasó en la cartera, no solo lo terminado: los indicadores
   // cuentan las mismas líneas que muestra «Qué pasó» en cada proyecto.
-  const hechos = proyectos.flatMap((p) => p.paso.items);
-  const contar = (filtro) => hechos.filter(filtro).length;
-  const entregables = (cambio) => contar((h) => h.tipo === 'entregable' && h.cambio === cambio);
-  // Indicadores (dueño, 22 dic): cifra y rótulo, no una frase; un cero no se muestra.
-  const cifra = (valor, etiqueta, tono) => (valor ? { valor, etiqueta, tono } : null);
   const sobrecargas = moduloActivo(data.ajustes, 'equipo') ? sobrecargasPorPersona(data, planCapacidad) : [];
+  // Indicadores (dueño, 22 dic): cifra y rótulo, no una frase; un cero no se
+  // muestra. `ids`: los proyectos que cuenta cada cifra, para dejarlos
+  // en la lista; `hechos` son los movimientos contados de cada uno.
+  const deNivel = (nivel, etiqueta, tono) => (conteo[nivel]
+    ? { valor: conteo[nivel], etiqueta, tono, ids: proyectos.filter((p) => p.salud.nivel === nivel).map((p) => p.proyectoId) } : null);
+  const deHechos = (filtro, etiqueta) => {
+    const contados = proyectos.map((p) => [p.proyectoId, p.paso.items.filter(filtro)]).filter(([, hechos]) => hechos.length);
+    return contados.length ? {
+      valor: contados.reduce((total, [, hechos]) => total + hechos.length, 0), etiqueta,
+      ids: contados.map(([id]) => id), hechos: Object.fromEntries(contados),
+    } : null;
+  };
+  const entregable = (...cambios) => (h) => h.tipo === 'entregable' && cambios.includes(h.cambio);
   const estado = [
     { valor: proyectos.length, etiqueta: 'Proyectos' },
-    cifra(conteo.estable, 'Van bien', 'ok'),
-    cifra(conteo.vigilado, 'En observación', 'warn'),
-    cifra(conteo.comprometido, 'En riesgo', 'danger'),
-    cifra(conteo.critico, 'En situación crítica', 'danger'),
-    cifra(conteo['sin-plan'], 'Sin plan'),
-    cifra(conteo.pausa, 'En pausa'),
-    cifra(sobrecargas.length, 'Personas con sobrecarga', 'danger'),
+    deNivel('estable', 'Van bien', 'ok'),
+    deNivel('vigilado', 'En observación', 'warn'),
+    deNivel('comprometido', 'En riesgo', 'danger'),
+    deNivel('critico', 'En situación crítica', 'danger'),
+    deNivel('sin-plan', 'Sin plan'),
+    deNivel('pausa', 'En pausa'),
+    sobrecargas.length ? {
+      valor: sobrecargas.length, etiqueta: 'Personas con sobrecarga', tono: 'danger',
+      ids: [...new Set(sobrecargas.flatMap((s) => s.proyectoIds))],
+    } : null,
   ].filter(Boolean);
   const movimientos = [
-    cifra(contar((h) => h.tipo === 'terminado'), 'Actividades terminadas'),
-    cifra(entregables('entregado'), 'Entregas'),
-    cifra(entregables('aprobado'), 'Entregables aprobados'),
-    cifra(entregables('en_revision'), 'Enviados a revisión'),
-    cifra(entregables('en_curso') + entregables('pendiente') + entregables('otro'), 'Cambios en entregables'),
-    cifra(contar((h) => h.tipo === 'etapa'), 'Cambios de etapa'),
-    cifra(contar((h) => h.tipo === 'fecha'), 'Fechas movidas'),
+    deHechos((h) => h.tipo === 'terminado', 'Actividades terminadas'),
+    deHechos(entregable('entregado'), 'Entregas'),
+    deHechos(entregable('aprobado'), 'Entregables aprobados'),
+    deHechos(entregable('en_revision'), 'Enviados a revisión'),
+    deHechos(entregable('en_curso', 'pendiente', 'otro'), 'Cambios en entregables'),
+    deHechos((h) => h.tipo === 'etapa', 'Cambios de etapa'),
+    deHechos((h) => h.tipo === 'fecha', 'Fechas movidas'),
   ].filter(Boolean);
   return {
     hoy,

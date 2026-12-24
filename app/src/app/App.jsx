@@ -31,7 +31,7 @@ import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecRamas, IconSecBitacora, IconSecReporte,
@@ -93,7 +93,7 @@ const cargarCatalogos = () => import('../components/Catalogos.jsx');
 const cargarPaleta = () => import('../components/Paleta.jsx');
 const cargarRespaldos = () => import('../components/Respaldos.jsx');
 const Catalogos = lazy(cargarCatalogos);
-const DialogoNuevoProyecto = lazy(() => import('../components/DialogoNuevoProyecto.jsx'));
+const NuevoProyecto = lazy(() => import('../modules/proyectos/NuevoProyecto.jsx'));
 const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
@@ -113,7 +113,6 @@ const ICONO_SECCION = {
   'panorama:hoy': IconDestinoHoy,
   'panorama:vista-general': IconSecVistaGeneral,
   'panorama:linea-tiempo': IconSecLineaTiempo,
-  'panorama:resumen-operativo': IconSecResumenOperativo,
   'panorama:estado-semanal': IconSecEstadoSemanal,
   'panorama:coordinacion': IconSecCoordinacion,
   'panorama:cierre-dia': IconSecCierreDia,
@@ -953,7 +952,6 @@ function Shell({ tema, onCambiarTema }) {
       />}
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
-      <VolverA />
       <main className="app-main" id="contenido" tabIndex={-1}>
         {!soloCronograma && <BarraSuperior
           proyectos={objetoProyectos}
@@ -968,6 +966,7 @@ function Shell({ tema, onCambiarTema }) {
           grupoActivoId={grupoActual?.id ?? null}
           iconosGrupo={ICONO_GRUPO}
         />}
+        <VolverA />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
@@ -1032,7 +1031,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><AjustesEspacio data={data} mutate={mutate} onCerrar={() => setEspacioAbierto(false)} /></Suspense>
       )}
       {nuevoAbierto && (
-        <Suspense fallback={null}><DialogoNuevoProyecto data={data} onCrear={crearProyecto} onCerrar={() => setNuevoAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><NuevoProyecto data={data} onCrear={crearProyecto} onCerrar={() => setNuevoAbierto(false)} /></Suspense>
       )}
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>

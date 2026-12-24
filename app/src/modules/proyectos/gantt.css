@@ -1380,6 +1380,9 @@
 .gantt-workspace.has-inspector .gantt {
   margin-right: min(var(--gantt-inspector-w), calc(100% - var(--h-control)));
 }
+/* Sale por donde entró; mientras tanto ya no recibe toques. */
+.is-cerrando-detalle > .gantt-inspector.inspector { animation: ganttInspectorOut var(--dur-fast) var(--ease-sale) forwards; pointer-events: none; }
+@keyframes ganttInspectorOut { to { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } }
 @keyframes ganttInspectorIn { from { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } to { opacity: 1; transform: none; } }
 /* Cabecera del inspector común, con el aire propio del panel flotante. */
 .gantt-inspector .inspector-head {
@@ -2030,6 +2033,29 @@
   background: oklch(0.36 0.06 var(--persona-tono));
   color: oklch(0.92 0.04 var(--persona-tono));
 }
+/* A quién se espera, antes de la barra (PersonaGantt.jsx). */
+.gantt-espera-riel { position: absolute; left: calc(-1.25rem - var(--space-3)); right: 0; top: 0; bottom: 0; z-index: 2; display: flex; pointer-events: none; }
+.gantt-espera-a {
+  position: sticky; left: calc(var(--label-w) + var(--space-1)); pointer-events: auto;
+  display: flex; align-items: center;
+  padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+}
+.gantt-espera-a > i { flex: none; width: var(--space-3); height: 2px; background: linear-gradient(var(--primary) 0 0) left / 0 100% no-repeat var(--border-strong); transition: background-size var(--dur-panel) var(--ease-out); }
+.gantt-espera-a[data-hecha] > i { background-size: 100% 100%; }
+.gantt-espera-a .gantt-persona-cara { box-shadow: 0 0 0 1px var(--border); }
+@media (hover: hover) { .gantt-espera-a:hover .gantt-persona-cara { box-shadow: 0 0 0 2px var(--primary-border); } }
+.gantt-espera-a-visto { position: absolute; left: var(--space-2); top: calc(50% + 1px); width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--surface); color: var(--success-fg); }
+@media (prefers-reduced-motion: reduce) { .gantt-espera-a > i { transition: none; } }
+.gantt-inspector-orden { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.gantt-inspector-orden > div { display: grid; grid-template-columns: calc(8 * var(--space-2)) minmax(0, 1fr); gap: var(--space-2); }
+.gantt-inspector-orden dt { padding-top: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
+.gantt-inspector-orden dd { margin: 0; font-size: var(--text-note); }
+.gantt-vecina { display: flex; align-items: center; gap: var(--space-2); }
+.gantt-vecina + .gantt-vecina { margin-top: var(--space-2); }
+.gantt-vecina > .avatar { flex: none; }
+.gantt-vecina > span:last-child { display: grid; min-width: 0; line-height: 1.35; }
+.gantt-vecina strong { font-weight: 600; }
+.gantt-vecina .tnum { color: var(--text-soft); font-size: var(--text-caption); }
 .gantt-barra-titulo { margin-right: var(--space-2); }
 .gantt-barra-texto-fuera { display: inline-flex; align-items: center; }
 
@@ -2462,3 +2488,8 @@
   color: var(--ink-secondary); font-size: var(--text-note);
 }
 .ventana-reunion svg { width: var(--icon-standard); height: var(--icon-standard); }
+
+/* Espera a alguien de fuera: no está vencida. */
+.gantt-espera { flex: none; display: inline-flex; color: var(--text-soft); }
+.gantt-espera[data-tarde] { color: var(--danger-fg); }
+.gantt-espera svg { width: var(--space-3); height: var(--space-3); }

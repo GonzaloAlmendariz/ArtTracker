@@ -4,6 +4,7 @@
 // tronco el día que empiezan y suben hasta el día que terminan, y las micros
 // van en la tarjeta de su rama, cada una en sus días. Contrato puro: calcula posiciones; el componente dibuja.
 import { addDays, diffDays, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad } from './domain.js';
+import { estaVencida } from './estado-actividad.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -182,7 +183,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
       if (fruto) return { ...comun, kind: 'entregable', estado: fruto.estado ?? 'pendiente' };
       return {
         ...comun, kind: 'micro',
-        estado: micro.estado ?? 'pendiente', atrasada: micro.estado !== 'hecha' && r.fin < hoy,
+        estado: micro.estado ?? 'pendiente', atrasada: estaVencida(micro, r.fin, hoy),
         quienes: quienes(micro), quienesIds: responsablesDeActividad(micro), nota: micro.nota ?? '',
         entrega: entrega ? { id: entrega.id, nombre: entrega.nombre, fecha: entrega.fecha, estado: entrega.estado ?? 'pendiente' } : null,
       };
@@ -429,7 +430,7 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
     });
     return {
       id: m.id, kind: 'macro', nombre: m.nombre, inicio: m.inicio, fin: m.fin,
-      estado: m.estado ?? 'pendiente', atrasada: m.estado !== 'hecha' && m.fin < hoy,
+      estado: m.estado ?? 'pendiente', atrasada: estaVencida(m, m.fin, hoy),
       quienes: quienes(m), quienesIds: responsablesDeActividad(m), nota: m.nota ?? '', lado: r.lado,
       control, d, subida, union: { x: troncoX + r.lado * (grosorEn(r.ys) / 2 - 0.5), y: r.ys }, punta: { x: xe, y: aMedida ? r.ys : ye }, yBase: r.ys,
       hojas,

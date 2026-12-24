@@ -4,6 +4,7 @@
 // estado. Elegir una marca abre esa entrega en el detalle.
 import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { IconRepetir } from '../../lib/icons.js';
+import { estaVencida } from '../../lib/estado-actividad.js';
 import { MarcaFuera } from './GanttFuera.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
@@ -51,7 +52,7 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
           </button>
         ))}
         {visibles.map(({ micro, entregable }) => {
-          const vencida = micro.estado !== 'hecha' && Boolean(hoy) && micro.fin < hoy;
+          const vencida = estaVencida(micro, micro.fin, hoy);
           const estado = entregable
             ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado)
             : (ESTADO_LABEL[micro.estado] ?? micro.estado);
@@ -60,8 +61,8 @@ export default function GanttSerieRow({ fila, col, hoy, rango = null, selecciona
               className={`gantt-serie-marca ${micro.id === seleccionadaId ? 'is-selected' : ''}`}
               style={{ '--col': col(micro.inicio) }}
               data-estado={micro.estado}
-              title={`${micro.nombre}. ${fmtCorto(micro.inicio)}. ${vencida ? 'Fuera de fecha' : estado}`}
-              aria-label={`${micro.nombre}, ${fmtCorto(micro.inicio)}. ${vencida ? 'Fuera de fecha' : estado}. Abrir el detalle`}
+              title={`${micro.nombre}. ${fmtCorto(micro.inicio)}. ${vencida ? 'Vencida' : estado}`}
+              aria-label={`${micro.nombre}, ${fmtCorto(micro.inicio)}. ${vencida ? 'Vencida' : estado}. Abrir el detalle`}
               onClick={(event) => onSeleccionar?.(micro, event.currentTarget)}>
               {entregable
                 ? <i className={`gantt-rombo ${vencida ? 'is-vencido' : ''}`} data-estado={entregable.estado} aria-hidden="true" />

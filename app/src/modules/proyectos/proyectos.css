@@ -732,9 +732,12 @@
 .acts-fila-info > .acts-fila-copy { grid-column: 1; grid-row: 1 / span 2; }
 .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 2; }
 .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; justify-self: start; }
-.acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 4; }
 /* Fecha y marcas centradas con el nombre, aunque parta en dos renglones. */
 .acts-fila-info > :not(.acts-fila-copy) { grid-row: 1 / span 2; align-self: center; }
+/* Dos marcas van una bajo la otra: al lado quedaban tapadas por los botones. */
+.acts-fila-info:has(> .acts-vencida ~ .acts-fuera-macro) { row-gap: 2px; }
+.acts-fila-info > .acts-vencida:has(~ .acts-fuera-macro) { grid-row: 1; }
+.acts-fila-info > .acts-vencida ~ .acts-fuera-macro { grid-column: 3; grid-row: 2; }
 /* Edición en la fila (U9): el lápiz aparece al pasar por la fila o con foco;
    mientras se edita, la fila muestra solo el asa, la marca y los campos.
    Las acciones rápidas (U20: duplicar, ver en el cronograma) siguen la misma
@@ -761,10 +764,7 @@
   .acts-rapida { display: none; }
   .acts-editar { opacity: 1; color: var(--text-faint); }
 }
-/* Con mouse las acciones rápidas ya están en la fila; en el panel angosto de
-   PC partían «Ver en el / cronograma» y empujaban «Editar» fuera. */
 @media (hover: hover) {
-  .acts:not(.tiene-inspector) .acts-detalle-rapida { display: none; }
   /* Con el detalle abierto las rápidas pasan a su pie: en la fila angosta
      tapaban la fecha. */
   .acts.tiene-inspector .acts-fila .acts-rapida { display: none; }
@@ -863,13 +863,10 @@
 .acts-serie-fecha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .acts-serie-fecha:is([data-estado="en_curso"], [data-estado="en_revision"]) { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
 .acts-serie-fecha:is([data-estado="hecha"], [data-estado="aprobado"], [data-estado="entregado"]) { border-color: color-mix(in srgb, var(--success-fg) 40%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
-/* Cada resultado proyecta nombre + estado del entregable: abrir su hogar y
-   avanzar el ciclo canónico con el mismo mutador que Insumos y entregables. */
+/* Cada resultado dice nombre y estado del entregable, y al tocarlo se abre. */
 .acts-result {
   display: inline-grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   /* Sin borde: el fondo lo separa de su macro (no es una caja dentro de otra). */
@@ -886,15 +883,18 @@
   min-width: 0;
   color: var(--text);
   text-align: left;
-  transition: color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
+.acts-result-open { grid-template-columns: auto minmax(0, 1fr) auto; }
+.acts-result-open.acts-result-explica { grid-template-columns: auto minmax(0, 1fr); }
+button.acts-result-open { padding: 1px var(--space-1); margin-inline-start: calc(-1 * var(--space-1)); border-radius: var(--radius-control); }
 .acts-inspector-results button {
   padding: var(--space-1) var(--space-2);
   border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--primary-soft) 40%, var(--surface-paper));
 }
-.acts-result-open:hover strong { color: var(--primary); }
+button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .acts-result-open:active,
 .acts-inspector-results button:active { transform: scale(var(--press-tarjeta)); }
 .acts-result-open > i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--text-faint); }
@@ -905,14 +905,8 @@
 .acts-result-estado {
   min-width: calc(var(--grid-module) + var(--space-2));
   justify-content: center;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out);
 }
-.acts-result-estado:hover {
-  border-color: color-mix(in srgb, currentColor 38%, var(--border));
-  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
-}
-.acts-result-open > span,
+.acts-result-open > span:not(.acts-result-estado),
 .acts-inspector-results button > span { min-width: 0; display: grid; gap: 1px; }
 .acts-result-open strong,
 .acts-inspector-results strong { font-size: var(--text-micro); overflow-wrap: break-word; }
@@ -983,6 +977,7 @@
 }
 .acts-result-pasar:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
 .acts-inspector { display: grid; gap: var(--space-3); }
+.acts-inspector-estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .acts-inspector-state {
   display: inline-flex;
   align-items: center;
@@ -1940,9 +1935,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .acts-inspector dd:has(> .acts-inspector-micros) { min-width: 0; }
 .acts-inspector-micros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; }
 .acts-inspector-micros li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.acts-inspector-micros li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Una observación se lee entera. */
-.acts-inspector-observaciones li > span { white-space: normal; overflow-wrap: anywhere; }
+.acts-inspector-micros li > span { min-width: 0; overflow-wrap: anywhere; }
 .acts-inspector-micros small { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
 
 /* Fase sin macros: zona que invita a crear o a soltar una macro. */
@@ -1994,16 +1987,19 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 @container acts-plan (max-width: 820px) {
   /* U37: con el Plan angosto, fechas y avisos bajan a una segunda línea bajo
      el nombre, que toma todo el ancho. */
-  .acts-fila-info { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 1px; }
+  .acts-fila-info { grid-template-columns: auto minmax(0, 1fr); row-gap: 1px; }
   .acts-fila-info > .acts-fila-copy { grid-column: 1 / -1; grid-row: 1; }
   .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 1; grid-row: 2; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; }
-  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; }
+  .acts-fila-info > .acts-vencida ~ .acts-fuera-macro { grid-column: 2; grid-row: 3; }
+  /* El lápiz tiene su sitio; lo demás está en el detalle. */
+  .acts-fila .acts-rapida { display: none; }
+  .acts-acciones { width: auto; }
   /* iPad vertical (17 dic): el nombre de la macro se cortaba con «…» y los
      avisos se partían en dos renglones dentro de su píldora. El nombre
-     parte en dos líneas y cada aviso va en una. */
+     parte en dos líneas; un aviso, solo si no cabe en una (L35). */
   .acts-fila-copy strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro), .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) * { white-space: nowrap; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro), .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) * { min-width: 0; height: auto; white-space: normal; text-wrap: balance; }
 }
 /* "Sigue hasta completar las cuotas de Lima Sur": el motivo se lee entero, en
    los renglones que necesite, sin salirse de la fila ni tapar "+ Micro". */

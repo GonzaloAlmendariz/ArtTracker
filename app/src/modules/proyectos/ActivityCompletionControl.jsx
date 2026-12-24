@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom';
+import { Popover } from '@astryxdesign/core/Popover';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { ESTADO_LABEL, fmtLargo, ROL_LABEL } from '../../lib/domain.js';
+import AppDateField from '../../components/AppDateField.jsx';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { cierreDeUnToque, momentoDelDia } from '../../lib/cierre-de-un-toque.js';
 import {
   EJECUTORES_REALIZACION,
   leerRealizacionActividad,
@@ -13,6 +17,7 @@ import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
 import './activity-completion.css';
 
+const diaDe = (instante) => hoyISO(new Date(instante));
 const nombrePersona = (responsable) => responsable?.nombre ?? 'Persona no disponible';
 
 export default function ActivityCompletionControl({
@@ -27,6 +32,10 @@ export default function ActivityCompletionControl({
   aviso = null,
 }) {
   const { organizacion } = useEspacio();
+  const navegacion = useContext(NavigationContext);
+  const abrirEntregable = (id) => navegacion?.navigator?.push(
+    `/proyectos/${encodeURIComponent(guardada.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(id)}`,
+  );
   // Tanda 4: si espera una aprobación que falta, no empieza ni se cierra desde
   // aquí; se sigue con «Empezar igual» en su detalle, que deja quién confirmó.
   const store = useStoreOpcional();
@@ -36,11 +45,19 @@ export default function ActivityCompletionControl({
   const inicioBloqueado = guardada && pideConfirmarInicio(store.data, guardada)
     ? `${requisitoDeActividad(store.data, guardada).aviso}. Para seguir sin ella, usa "Empezar igual" en su detalle.`
     : null;
-  const completionBlockedReason = bloqueoPropio || inicioBloqueado;
+  // Con un entregable abierto no se guarda el cierre: se dice cuál falta y se llega a él.
+  const pendientes = guardada && guardada.estado !== 'hecha' && !bloqueoPropio && !inicioBloqueado
+    ? bloqueoFinalizacionActividad(store.data, kind, guardada.id).pendientes : [];
+  const faltaEntregable = pendientes.length
+    ? `Falta cerrar ${pendientes.length === 1 ? `"${pendientes[0].nombre}"` : `${pendientes.length} entregables`}` : null;
+  const completionBlockedReason = bloqueoPropio || inicioBloqueado || faltaEntregable;
   const realizacion = leerRealizacionActividad(actividad);
   const [abierto, setAbierto] = useState(false);
   const [ejecutor, setEjecutor] = useState(EJECUTORES_REALIZACION.PULSO);
   const [responsableIds, setResponsableIds] = useState([]);
+  const hoy = hoyISO();
+  const [dia, setDia] = useState(hoy);
+  const [preguntaDia, setPreguntaDia] = useState(false);
   const esRealizada = actividad?.estado === 'hecha';
   const cierreBloqueado = !esRealizada && Boolean(completionBlockedReason);
 
@@ -72,17 +89,39 @@ export default function ActivityCompletionControl({
       ? 'Confirmado por el cliente'
       : esRealizada
         ? 'Falta registrar quién la hizo'
-        : actividad?.estado === 'en_curso' ? 'Actividad actualmente en curso' : `Indica si lo hizo ${organizacion} o el cliente`;
+        : null;
+
+  const deUnToque = store?.data && !cierreBloqueado
+    ? cierreDeUnToque(store.data, guardada, kind, hoy) : { modo: 'ventana' };
 
   const abrirConfirmacion = () => {
     const ejecutorInicial = realizacion?.ejecutor ?? EJECUTORES_REALIZACION.PULSO;
     const idsIniciales = realizacion?.responsableIds?.length
       ? realizacion.responsableIds
-      : actividad?.responsableId ? [actividad.responsableId] : [];
+      : deUnToque.ids?.length ? deUnToque.ids : actividad?.responsableId ? [actividad.responsableId] : [];
     setEjecutor(ejecutorInicial);
     setResponsableIds(idsIniciales);
+    setDia(realizacion?.confirmadoEn ? diaDe(realizacion.confirmadoEn) : hoy);
     setAbierto(true);
   };
+
+  // El aviso dice a nombre de quién quedó y deja corregirlo.
+  const cerrarDeUnToque = (diaHecho = hoy) => {
+    setPreguntaDia(false);
+    const ids = deUnToque.ids;
+    onConfirmar?.({
+      kind, id: actividad.id, ejecutor: EJECUTORES_REALIZACION.PULSO, responsableIds: ids, confirmadoEn: momentoDelDia(diaHecho, hoy),
+    }, {
+      aNombreDe: ids.map((id) => nombrePersona(responsablesPorId.get(id))).join(' y '),
+      alCorregir: () => {
+        setEjecutor(EJECUTORES_REALIZACION.PULSO);
+        setResponsableIds(ids);
+        setDia(diaHecho);
+        setAbierto(true);
+      },
+    });
+  };
+  const alTocar = () => (deUnToque.modo === 'directo' ? cerrarDeUnToque() : abrirConfirmacion());
 
   const alternarResponsable = (id) => {
     setResponsableIds((actuales) => actuales.includes(id)
@@ -98,7 +137,8 @@ export default function ActivityCompletionControl({
       id: actividad.id,
       ejecutor,
       responsableIds: ejecutor === EJECUTORES_REALIZACION.PULSO ? responsableIds : [],
-      confirmadoEn: new Date().toISOString(),
+      // Al corregir solo quién la hizo, el registro conserva su momento.
+      confirmadoEn: realizacion?.confirmadoEn && diaDe(realizacion.confirmadoEn) === dia ? realizacion.confirmadoEn : momentoDelDia(dia, hoy),
     });
     setAbierto(false);
   };
@@ -112,14 +152,29 @@ export default function ActivityCompletionControl({
   // «compacto»: en listas densas (Plan de trabajo) basta la marca; el estado
   // completo va en el título y en el nombre accesible.
   const compacto = mode === 'compacto';
-  const trigger = (
+  const preguntar = deUnToque.modo === 'que-dia';
+  const conPregunta = (boton) => (preguntar ? (
+    <Popover isOpen={preguntaDia} onOpenChange={setPreguntaDia} placement="below" alignment="start"
+      label={`Día en que se hizo "${actividad?.nombre}"`} closeButtonLabel="Cerrar"
+      content={(
+        <div className="completion-dia">
+          <strong>¿Qué día se hizo?</strong>
+          <button type="button" className="btn-ghost tnum" onClick={() => cerrarDeUnToque(deUnToque.previsto)}>El {fmtCorto(deUnToque.previsto)}, como estaba previsto</button>
+          <button type="button" className="btn-ghost" onClick={() => cerrarDeUnToque(hoy)}>Hoy</button>
+          <button type="button" className="btn-ghost" onClick={() => { setPreguntaDia(false); abrirConfirmacion(); }}>Otro día u otra persona</button>
+        </div>
+      )}>
+      {boton}
+    </Popover>
+  ) : boton);
+  const trigger = conPregunta(
     <button
       type="button"
       className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''} ${compacto ? 'is-compacto' : ''}`}
-      aria-haspopup="dialog"
-      aria-label={`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}. ${detalleEstado}`}
-      title={compacto ? `${tituloEstado}. ${detalleEstado}` : undefined}
-      onClick={abrirConfirmacion}
+      aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'}
+      aria-label={[`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}`, detalleEstado].filter(Boolean).join('. ')}
+      title={compacto ? [tituloEstado, detalleEstado].filter(Boolean).join('. ') : undefined}
+      onClick={preguntar ? undefined : alTocar}
     >
       <span className="activity-completion-mark">{compacto && esRealizada ? <IconMarcaHecha aria-hidden="true" strokeWidth={3} />
         : compacto && actividad?.estado === 'en_curso' ? <IconEnCurso aria-hidden="true" />
@@ -163,9 +218,13 @@ export default function ActivityCompletionControl({
               {esRealizada && resumenPersonas && <small>{resumenPersonas}</small>}
               {cierreBloqueado && <small>{completionBlockedReason}</small>}
             </span>
-            <button type="button" className={esRealizada ? 'btn-ghost' : 'btn-cta'} aria-haspopup="dialog" onClick={abrirConfirmacion}>
+            {/* De un toque ya no pasa por la ventana, que tenía este cambio. */}
+            {['directo', 'que-dia'].includes(deUnToque.modo) && onCambiarEstado && (
+              <button type="button" className="btn-quiet" onClick={cambiarEstadoAbierto}>{actividad?.estado === 'en_curso' ? 'Volver a pendiente' : 'En curso'}</button>
+            )}
+            {conPregunta(<button type="button" className={esRealizada ? 'btn-ghost' : 'btn-cta'} aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'} onClick={preguntar ? undefined : alTocar}>
               {esRealizada ? 'Editar' : <><IconHecha aria-hidden="true" />Marcar como hecha</>}
-            </button>
+            </button>)}
           </div>
         </section>
       ) : trigger}
@@ -178,14 +237,26 @@ export default function ActivityCompletionControl({
           width="var(--dialog-width-form)"
         >
           <AppDialogHeader
-            title={esRealizada ? 'Editar confirmación' : 'Marcar como hecha'}
+            title={esRealizada ? 'Marcada como hecha' : 'Marcar como hecha'}
             subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} "${actividad.nombre}"`}
             onClose={() => setAbierto(false)}
           />
           <div className="astryx-dialog-cuerpo activity-completion-dialog">
-            <p className="activity-completion-intro">
-              Elige quién ejecutó el trabajo. Este registro se mostrará en Plan y Gantt.
-            </p>
+            {pendientes.length > 0 ? (
+              <>
+                <p className="activity-completion-intro">{pendientes.length === 1
+                  ? 'Se cierra cuando se envíe su entregable:' : 'Se cierra cuando se envíen sus entregables:'}</p>
+                <ul className="activity-completion-faltan">
+                  {pendientes.map((e) => (
+                    <li key={e.id}>
+                      <span><strong>{e.nombre}</strong><small>{ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente'}{fechaDeEntrega(e) ? `, para el ${fmtCorto(e.fecha)}` : ''}</small></span>
+                      <button type="button" className="btn-ghost" onClick={() => { setAbierto(false); abrirEntregable(e.id); }}>Abrir entregable</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+            <>
             {cierreBloqueado && (
               <p className="activity-completion-blocked" role="status">
                 <IconHecha aria-hidden="true" /> <strong>Antes de cerrar:</strong> {completionBlockedReason}
@@ -193,7 +264,7 @@ export default function ActivityCompletionControl({
             )}
 
             <fieldset className="activity-completion-options">
-              <legend>¿Quién realizó la actividad?</legend>
+              <legend>¿Quién la hizo?</legend>
               <button
                 type="button"
                 role="radio"
@@ -203,7 +274,6 @@ export default function ActivityCompletionControl({
               >
                 <span><IconEquipo aria-hidden="true" /></span>
                 <strong>Equipo {organizacion}</strong>
-                <small>Registra una o más personas responsables.</small>
               </button>
               <button
                 type="button"
@@ -214,16 +284,13 @@ export default function ActivityCompletionControl({
               >
                 <span><IconProyecto aria-hidden="true" /></span>
                 <strong>Cliente</strong>
-                <small>Hito completado por el cliente</small>
               </button>
             </fieldset>
 
             {ejecutor === EJECUTORES_REALIZACION.PULSO && (
               <fieldset className="activity-completion-team">
-                <legend>Responsables que lo realizaron</legend>
-                <p>{actividad?.responsableId
-                  ? 'El responsable asignado ya está seleccionado. Puedes añadir a otras personas.'
-                  : 'Esta actividad no tiene responsable asignado. Selecciona a una o más personas que la realizaron.'}</p>
+                <legend>Personas</legend>
+                {responsableIds.length === 0 && responsablesElegibles.length > 0 && <p role="status">Selecciona al menos una persona.</p>}
                 <div>
                   {responsablesElegibles.map((responsable) => (
                     <label key={responsable.id}>
@@ -243,10 +310,12 @@ export default function ActivityCompletionControl({
               </fieldset>
             )}
 
-            {realizacion?.confirmadoEn && (
-              <p className="activity-completion-history">
-                Confirmación registrada el {fmtLargo(realizacion.confirmadoEn.slice(0, 10))}.
-              </p>
+            {!cierreBloqueado && (
+              <div className="activity-completion-dia">
+                <AppDateField label="Día en que se hizo" value={dia} max={hoy} plazoDe={null} onChange={(v) => v && setDia(v)} />
+              </div>
+            )}
+            </>
             )}
 
             <footer className="activity-completion-actions">
@@ -265,14 +334,14 @@ export default function ActivityCompletionControl({
               )}
               <span />
               <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
-              <button
+              {pendientes.length === 0 && <button
                 type="button"
                 className="btn-cta"
                 disabled={cierreBloqueado || (ejecutor === EJECUTORES_REALIZACION.PULSO && responsableIds.length === 0)}
                 onClick={confirmar}
               >
-                <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar confirmación' : 'Marcar como hecha'}
-              </button>
+                <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar' : 'Marcar como hecha'}
+              </button>}
             </footer>
           </div>
         </Dialog>

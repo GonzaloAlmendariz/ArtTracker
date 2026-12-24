@@ -1,6 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
+  entregableCerrado,
   addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { normalizarPeriodo } from './periodos.js';
@@ -1113,6 +1114,24 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
       ? { ...item, entregables: [...(item.entregables ?? []), limpio] }
       : item),
   };
+};
+
+// Qué entregas van al cliente, una vez por proyecto (dueño, 24 dic 2026): las
+// de `ids`; las demás abiertas quedan internas. Lo ya entregado no se toca.
+export const marcarEntregasAlCliente = ({ proyectoId, ids }) => (d) => {
+  if (!proyectoOperativo(d, proyectoId)) return d;
+  const elegidas = new Set(ids);
+  let cambio = false;
+  const proyectos = d.proyectos.map((p) => (p.id !== proyectoId ? p : {
+    ...p,
+    entregables: (p.entregables ?? []).map((e) => {
+      const clase = elegidas.has(e.id) ? 'cliente' : 'interno';
+      if (e.noAplica || entregableCerrado(e) || e.clase === clase) return e;
+      cambio = true;
+      return { ...e, clase };
+    }),
+  }));
+  return cambio ? { ...d, proyectos } : d;
 };
 
 // La fecha de un entregable vinculado es el fin de su actividad (dueño, 29 sep:

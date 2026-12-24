@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hitosDelProyecto, recorridoPorSemanas, semanaDeInicio } from './recorrido.js';
+import { hitoVencido, hitosDelProyecto, recorridoPorSemanas, semanaDeInicio } from './recorrido.js';
 
 const proyecto = {
   id: 'p1', nombre: 'Estudio', etapas: [
@@ -73,4 +73,16 @@ test('toda entrega de una actividad aparece y los filtros valen para las sueltas
   assert.ok(todos.some((h) => h.id === 'd4'));
   const deR1 = hitosDelProyecto(data, p, { filtro: (a) => a.responsableId === 'r1' });
   assert.ok(!deR1.some((h) => h.id === 'd4'));
+});
+
+test('lo vencido se mide con su último día, y lo que empezó o espera no vence', () => {
+  const dosDias = { tipo: 'micro', fecha: '2026-12-22', fin: '2026-12-23', estado: 'pendiente' };
+  assert.equal(hitoVencido(dosDias, '2026-12-23'), false);
+  assert.equal(hitoVencido(dosDias, '2026-12-24'), true);
+  assert.equal(hitoVencido({ ...dosDias, estado: 'hecha' }, '2026-12-24'), false);
+  assert.equal(hitoVencido({ ...dosDias, tipo: 'empieza' }, '2026-12-24'), false);
+  assert.equal(hitoVencido({ ...dosDias, espera: { de: 'Cliente', que: 'la base' } }, '2026-12-24'), false);
+  assert.equal(hitoVencido({ tipo: 'entrega', fecha: '2026-12-22', estado: 'entregado' }, '2026-12-24'), false);
+  const micro = hitosDelProyecto({ macros: [], micros: [{ id: 'x', proyectoId: 'p1', nombre: 'Piloto', fecha: '2026-12-22', dias: 2, estado: 'pendiente' }] }, { id: 'p1' })[0];
+  assert.equal(micro.fin, '2026-12-23');
 });

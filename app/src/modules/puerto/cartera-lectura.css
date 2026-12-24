@@ -11,6 +11,7 @@
 @media (min-width: 1100px) and (max-width: 1359px) {
   .cartera-lectura.lista-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas" "medidas"; }
 }
+.cartera-lectura.lista-lectura[data-sin-lado] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "medidas"; }
 /* Vistas por rol (16 dic, A2): medidas del área, plegadas al pie. */
 .cartera-medidas { grid-area: medidas; padding: 0; }
 .cartera-medidas > summary { cursor: pointer; padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--text); min-height: 44px; }
@@ -27,7 +28,7 @@
 .cartera-renglon { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .cartera-fila {
   display: grid;
-  grid-template-columns: minmax(calc(26 * var(--space-2)), 1fr) minmax(0, 1.15fr) calc(15 * var(--space-2)) calc(14 * var(--space-2));
+  grid-template-columns: minmax(calc(26 * var(--space-2)), 1fr) minmax(0, 1.3fr) calc(15 * var(--space-2)) calc(14 * var(--space-2));
   align-items: center; gap: var(--space-4);
   width: 100%; min-width: 0; padding: var(--space-3) 0 var(--space-3) var(--space-5);
   border: 0; background: transparent; font: inherit; text-align: left; color: var(--text);
@@ -40,6 +41,9 @@ button.cartera-fila { cursor: pointer; }
 @media (hover: hover) { .cartera-renglon:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
 button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .cartera-tabla li { border-top: 1px solid var(--border); }
+.cartera-grupo { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: var(--space-4) var(--space-5) var(--space-2); border-top: var(--border-width) solid var(--border); font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.cartera-grupo span { color: var(--text-soft); font-weight: 400; }
+.cartera-grupo + ul > li:first-child { border-top: 0; }
 /* La primera de «Trabajo interno» ya tiene la línea de su grupo encima. */
 .cartera-tabla .cartera-frentes li:first-child { border-top: 0; }
 .cartera-abrir {
@@ -64,7 +68,6 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
 .cartera-etapa small[data-atrasado] { color: var(--warn-fg); }
 .cartera-cierre { font-size: var(--text-note); font-weight: 600; white-space: nowrap; }
 .cartera-cierre small { font-weight: 400; }
-.cartera-pie { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
 .cartera-vacio { margin: 0; padding: var(--space-3) var(--space-5); font-size: var(--text-note); color: var(--text-soft); }
 /* Lo de al lado: personas con sobrecarga y próximas entregas. */
 .cartera-lado { grid-area: fechas; display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
@@ -122,6 +125,8 @@ button.cartera-fila:focus-visible, .cartera-abrir:focus-visible { outline: 2px s
     padding-left: var(--space-4);
   }
   .cartera-tabla--sin-linea .cartera-fila { grid-template-areas: "proyecto proyecto" "etapa cierre"; }
+  .cartera-grupo { padding-inline: var(--space-4); }
+  .cartera-filtro { padding-inline: var(--space-4) var(--space-2); }
   .cartera-cabeza { grid-template-areas: "linea linea"; }
   .cartera-renglon { position: relative; }
   /* La flecha va junto al nombre y la línea aprovecha todo el ancho. */
