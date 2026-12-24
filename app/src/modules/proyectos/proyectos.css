@@ -578,7 +578,7 @@
 .form-esfuerzo-persona-fila { display: grid; grid-template-columns: minmax(0, 1fr) var(--field-min-wide, 11rem); align-items: center; gap: var(--space-3); }
 .form-esfuerzo-persona-fila.is-todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
 .form-esfuerzo-persona-fila.is-todos .form-esfuerzo-persona-nombre { font-weight: 600; }
-.form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .celda-acciones { text-align: right; }
 .celda-vacia { color: var(--text-faint); font-size: var(--text-note); padding: var(--space-3) var(--space-4) !important; line-height: 1.45; }
 

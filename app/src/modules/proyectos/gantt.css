@@ -1176,7 +1176,9 @@
 }
 .gantt-clear-filter:hover { background: var(--primary-soft); }
 
-.form-dependency { display: grid; gap: var(--space-1); }
+/* La columna no se estira con una actividad de nombre largo: el cuadro llegaba a
+   medir el triple y "Depende de" salía cortado (24 dic). */
+.form-dependency { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
 .form-dependency .panel-hint {
   margin: -1px 2px 0;
   color: var(--text-faint);

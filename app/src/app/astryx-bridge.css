@@ -33,7 +33,9 @@
   overscroll-behavior: contain;
 }
 .astryx-dialog-cuerpo .dialog-actions {
-  display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
+  /* Con cuatro botones baja de renglón: en el teléfono, "Eliminar" quedaba
+     fuera de la pantalla (24 dic). */
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
 }
 /* Las acciones del formulario siempre a la vista: se pegan al pie del
    cuerpo mientras el contenido se desplaza por detrás. */
@@ -44,6 +46,12 @@
   padding-block: var(--space-2) var(--space-5);
   background: var(--surface);
 }
+
+/* Personas elegidas en un selector: un nombre largo baja de renglón dentro de
+ * su ficha en vez de cortarse en el borde (24 dic). */
+.astryx-multi-selector [role="combobox"] > span,
+.astryx-multi-selector [role="combobox"] > span > span { min-width: 0; max-width: 100%; }
+.astryx-multi-selector [role="combobox"] .astryx-badge { max-width: 100%; height: auto; min-height: var(--space-5); white-space: normal; }
 
 /* Popover / action menu (Harmony Contract 1.2.1). La superficie manual del
  * sidebar y la capa nativa de Astryx comparten material, radio y sombra; el
