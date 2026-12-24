@@ -123,18 +123,14 @@ export function agruparMensajes(mensajes, { minutos = 5, corte = null } = {}) {
   return grupos;
 }
 
-// El primer mensaje sin leer: contando desde el final los de otras personas
-// (así los cuenta el servidor). Si hay más de los que se cargaron, el primero.
-export function primeroSinLeer(mensajes, cuantos, esPropio = () => false) {
-  let faltan = Number(cuantos) || 0;
-  let primero = null;
-  for (const m of [...lista(mensajes)].reverse()) {
-    if (faltan <= 0) break;
-    if (m.borradoEn || esPropio(m)) continue;
-    primero = m.id;
-    faltan -= 1;
-  }
-  return primero;
+// El primer mensaje de otra persona después de `hasta`, lo último leído. Si ese
+// lugar todavía no se cargó (`hayMas`), null: la línea no va donde no es.
+export function primeroSinLeer(mensajes, hasta, { esPropio = () => false, hayMas = false } = {}) {
+  if (!hasta) return null;
+  const todos = lista(mensajes);
+  const corte = Date.parse(hasta);
+  if (hayMas && !(Date.parse(todos[0]?.en) <= corte)) return null;
+  return todos.find((m) => Date.parse(m.en) > corte && !m.borradoEn && !esPropio(m))?.id ?? null;
 }
 
 // Buscar en la lista: las conversaciones y las personas a las que aún no se

@@ -9,6 +9,7 @@
 // llegan solo los de quien la abre, en `pedidosPlazo`.
 import { addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, rangoMicro, responsablesDeActividad } from './domain.js';
 import { sumarHabiles } from './rondas.js';
+import { cicloDe } from './revision.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 // Una respuesta se ve en la fila unos días; después queda solo en Novedades.
@@ -21,6 +22,13 @@ function plazoDe(p) {
   if (!p?.autorId || op?.op !== 'entregable.mover_fecha' || !op.args?.fecha) return null;
   return { tipo: 'entregable', id: op.args.entregableId, proyectoId: op.args.proyectoId, fecha: op.args.fecha, antes: null };
 }
+
+// Lo que está por vencer en un producto devuelto es su corrección, no la entrega.
+export const enCorreccion = (entregable) => {
+  const ciclo = cicloDe(entregable);
+  return ciclo.fase === 'comentarios' && Boolean(ciclo.plazo);
+};
+export const fechaQueVence = (entregable) => (enCorreccion(entregable) ? cicloDe(entregable).plazo : fechaDeEntrega(entregable));
 
 export function pedidosDePlazo(data) {
   const deLaVista = lista(data?.pedidosPlazo);
@@ -86,6 +94,7 @@ function inicioParaTerminar(micro, fin) {
 
 export function operacionDelPedido({ tipo, actividad = null, entregable = null, proyectoId, fecha, motivo }) {
   const nota = motivo ? { motivo } : {};
+  if (tipo === 'entregable' && enCorreccion(entregable)) return { op: 'entregable.mover_correccion', args: { proyectoId, entregableId: entregable.id, ronda: entregable.rondas.length, fecha, ...nota } };
   if (tipo === 'entregable') return { op: 'entregable.mover_fecha', args: { proyectoId, entregableId: entregable.id, fecha, ...nota } };
   if (tipo === 'micro') return { op: 'actividad.mover', args: { tipo, id: actividad.id, fecha: inicioParaTerminar(actividad, fecha), ...nota } };
   return { op: 'actividad.mover', args: { tipo, id: actividad.id, fin: fecha, ...nota } };

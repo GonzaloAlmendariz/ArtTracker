@@ -11,14 +11,15 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
-import { devolucionConPendientes, observacionesEscritas } from '../../lib/devolucion.js';
+import { observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
-import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/useCorreoDeDevolucion.jsx';
+import { useCorreoAlCerrar } from '../../components/useCorreoDeDevolucion.jsx';
+import { hayBorradorDevolucion, useBorradorDevolucion } from '../../components/useBorradorDevolucion.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { fechaDeEntrega, feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, normalizarRondas, plazoCorreccionPorDefecto, proximasPorDia } from '../../lib/revision.js';
-import { IconDesplegar, IconEntregable, IconEstadoVencido, IconHecha, IconActual, IconSecRevisiones } from '../../lib/icons.js';
+import { IconDesplegar, IconEditar, IconEntregable, IconEstadoVencido, IconHecha, IconActual, IconSecRevisiones } from '../../lib/icons.js';
 import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable } from '../../lib/drive-versiones.js';
@@ -39,18 +40,21 @@ import { salirYAplicar } from '../../lib/salida.js';
 function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
-  const [devolucion, setDevolucion] = useState(() => devolucionConPendientes(observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2))));
-  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
+  const borrador = useBorradorDevolucion({
+    entregableId: item.entregable.id, ronda: item.ciclo.ronda, hoy, plazoPropuesto: () => plazoCorreccionPorDefecto(hoy, feriados),
+    observado: observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2)),
+  });
+  const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
   const escritas = observacionesEscritas(devolucion.observaciones);
   const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
   const alarga = plazo ? alargueDe(plazo) : null;
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" conserva width="var(--dialog-width-form)">
       <AppDialogHeader title={`Ronda ${item.ciclo.ronda} de observaciones`} onClose={onClose} />
       <form
         className="astryx-dialog-cuerpo form-stack revision-devolver"
-        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }); }}
+        onSubmit={(event) => { event.preventDefault(); if (listo) { borrador.entregar(); onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }, borrador.recuperar); } }}
       >
         <p className="revision-devolver-producto">
           <strong>{item.entregable.nombre}</strong>
@@ -60,7 +64,8 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
         <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} />
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
-          <Button label="Cancelar" variant="ghost" onClick={onClose} />
+          {borrador.cambiada && <Button label="Descartar" variant="ghost" onClick={() => { borrador.descartar(); onClose(); }} />}
+          <Button label={borrador.cambiada ? 'Cerrar' : 'Cancelar'} variant="ghost" onClick={onClose} />
           <Button label={escritas.length > 1 ? `Devolver con ${escritas.length} observaciones` : 'Devolver al equipo'} variant="primary" type="submit" isDisabled={!listo} />
         </div>
       </form>
@@ -261,6 +266,9 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
 
       {enRevision && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
+          {hayBorradorDevolucion(entregable.id, ciclo.ronda) && (
+            <button type="button" className="revision-sin-enviar" onClick={onDevolver}><IconEditar aria-hidden="true" />Observaciones sin enviar</button>
+          )}
           {grupo === 'esperando' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={onEmpezar} />}
           {/* Con algo por verificar, lo principal es devolver (23 dic). */}
           <Button label={sinVerificar ? `Devolver con ${sinVerificar === 1 ? '1 pendiente' : `${sinVerificar} pendientes`}` : 'Devolver con observaciones'}
@@ -358,8 +366,8 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const ids = (item) => ({ proyectoId: item.proyecto.id, entregableId: item.entregable.id });
 
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
-  const avisarPorCorreo = useCorreoDeDevolucion();
-  const correoDeVistoBueno = useCorreoDeVistoBueno();
+  const correoDeDevolucion = useCorreoAlCerrar('devolucion');
+  const correoDeVistoBueno = useCorreoAlCerrar('visto_bueno');
   const vistoBueno = (item) => {
     const correo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
     aplicarConDeshacer({
@@ -375,13 +383,15 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos', 'micros'],
     mensaje: `Versión ${item.ciclo.ronda + 1} de "${item.entregable.nombre}" en tu revisión`, uniqueID: 'revision-recibir',
   });
-  const devolver = (item, { mensaje, observaciones, plazo }) => {
+  const devolver = (item, { mensaje, observaciones, plazo }, recuperar) => {
+    const correo = correoDeDevolucion({ ...ids(item), ronda: item.ciclo.ronda });
     setDevolviendo(null);
     aplicarConDeshacer({
       toast, mutate, cambio: devolverYAlargar({ ...ids(item), mensaje, observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `"${item.entregable.nombre}" vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
+      // Al deshacer, la lista vuelve a abrirse como estaba y el correo no sale.
+      alDeshacer: () => { correo.cancelar(); recuperar(); setDevolviendo(item); }, alCerrar: correo.salir,
     });
-    avisarPorCorreo({ ...ids(item), ronda: item.ciclo.ronda });
   };
   // Un punto puede reunir varias observaciones guardadas: se marcan juntas.
   const marcar = (item, ronda, punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => (
@@ -453,7 +463,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           hoy={hoy}
           feriados={feriados}
           alargueDe={(plazo) => textoDeDevolucion(data, devolviendo.proyecto.id, devolviendo.entregable.id, plazo, hoy)}
-          onDevolver={(datos) => devolver(devolviendo, datos)}
+          onDevolver={(datos, recuperar) => devolver(devolviendo, datos, recuperar)}
           onClose={() => setDevolviendo(null)}
         />
       )}

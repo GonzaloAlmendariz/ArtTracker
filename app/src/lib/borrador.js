@@ -38,6 +38,16 @@ export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
 }
 
+// Los borradores de una misma clase, por lo que sigue al prefijo: el del reporte
+// va por día.
+export function borradoresDe(prefijo, { campos = null, almacen = almacenPorDefecto() } = {}) {
+  try {
+    return Array.from({ length: almacen?.length ?? 0 }, (_, i) => almacen.key(i))
+      .filter((clave) => clave?.startsWith(prefijo) && leerBorrador(clave, { campos, almacen }))
+      .map((clave) => clave.slice(prefijo.length)).sort();
+  } catch { return []; }
+}
+
 // El día en que se escribió, en hora de Lima. Hasta las 6:00 a. m. es el anterior.
 export function diaDelBorrador(borrador) {
   if (borrador?.fecha) return borrador.fecha;

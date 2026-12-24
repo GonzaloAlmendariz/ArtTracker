@@ -13,7 +13,7 @@ import './plazo-devolucion.css';
 import './pedir-plazo.css';
 
 // `pieza`: { tipo, id, fecha }. `onEnviar({ fecha, motivo })`.
-export function PedirPlazo({ data, personaId, pieza, salvo = [], hoy, ocupado = false, onEnviar, onCancelar }) {
+export function PedirPlazo({ data, personaId, pieza, salvo = [], hoy, ocupado = false, etiqueta = 'Nueva fecha', onEnviar, onCancelar }) {
   const [fecha, setFecha] = useState('');
   const [motivo, setMotivo] = useState('');
   const dias = useMemo(() => diasParaPedir(pieza.fecha, hoy, feriadosSet(data)), [data, pieza.fecha, hoy]);
@@ -22,8 +22,8 @@ export function PedirPlazo({ data, personaId, pieza, salvo = [], hoy, ocupado = 
   }) : []), [data, personaId, fecha, pieza, salvo]);
   return (
     <form className="pedir-plazo" aria-label="Pedir más plazo" onSubmit={(e) => { e.preventDefault(); if (fecha && !ocupado) onEnviar({ fecha, motivo: motivo.trim() }); }}>
-      <span className="micro-label">Nueva fecha</span>
-      <div className="pedir-plazo-dias" role="radiogroup" aria-label="Nueva fecha">
+      <span className="micro-label">{etiqueta}</span>
+      <div className="pedir-plazo-dias" role="radiogroup" aria-label={etiqueta}>
         {dias.map((dia) => (
           <button key={dia} type="button" role="radio" aria-checked={fecha === dia} className="plazo-devolucion-atajo" onClick={() => setFecha(dia)}>
             <strong className="tnum">{fechaCorta(dia, hoy)}</strong>
