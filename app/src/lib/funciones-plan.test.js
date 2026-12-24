@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cambioDeshacible } from './deshacer.js';
 import {
-  devolverPendientes, esPasoDeCoordinacion, funcionDeActividad, funcionesNecesarias, pasarPendientes, pendientesDelRelevo, relevosDeFuncion, responsablePorFuncion,
+  devolverPendientes, esPasoDeCoordinacion, funcionDeActividad, funcionesNecesarias, pasarPendientes, agruparPendientes, pendientesDelRelevo, relevosDeFuncion, responsablePorFuncion,
 } from './funciones-plan.js';
 
 const persona = (responsabilidad, responsableId) => ({ responsabilidad, sujetoTipo: 'persona', responsableId, recurso: null });
@@ -170,4 +170,16 @@ test('un proyecto necesita Coordina, Ejecuta y lo que pide su plan; el trabajo i
   d.macros.forEach((m) => { m.estado = 'hecha'; });
   assert.deepEqual(funcionesNecesarias(d, d.proyectos[0]), ['coordina', 'ejecuta']);
   assert.deepEqual(funcionesNecesarias(d, { ...d.proyectos[0], naturaleza: 'frente' }), []);
+});
+
+test('una fila por actividad con sus pasos y una por entrega que se repite', () => {
+  const x = (tipo, id, mas = {}) => ({ clave: `${tipo}:${id}`, tipo, id, nombre: id, ...mas });
+  const grupos = agruparPendientes({ macros: [{ id: 'M', nombre: 'Campo' }, { id: 'N', nombre: 'Otra' }] }, [
+    x('macro', 'M', { fecha: '2027-01-22' }), x('micro', 'm1', { macroId: 'M', fecha: '2027-01-05' }), x('micro', 'm2', { macroId: 'M', fecha: '2027-01-08' }),
+    x('micro', 'n1', { macroId: 'N', fecha: '2027-01-02' }),
+    x('entregable', 'e1', { serie: 's', fecha: '2027-01-01' }), x('entregable', 'e2', { serie: 's', fecha: '2027-01-09' }),
+  ]);
+  assert.deepEqual(grupos.map((g) => [g.nombre, g.pasos, g.entregas, g.items.length, g.fecha]), [
+    ['n1', 1, 0, 1, '2027-01-02'], ['e1', 0, 2, 2, '2027-01-09'], ['Campo', 2, 0, 3, '2027-01-22'],
+  ]);
 });

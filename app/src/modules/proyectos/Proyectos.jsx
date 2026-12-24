@@ -1418,7 +1418,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         </aside>
       )}
       {/* En el teléfono, el equipo abre en lo suyo antes que en la etapa (23 dic). */}
-      {vistaDelEquipo && enTelefono && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+      {vistaDelEquipo && enTelefono && <TuParteProyecto data={data} proyecto={proyecto} />}
       {/* Lo primero del Resumen (22 dic): en qué etapa está, qué se entrega
           después y cuándo termina, en una sola región. Antes la etapa, el
           cliente y la fecha final iban en dos tarjetas seguidas. */}
@@ -1586,7 +1586,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
       <div className="ficha-columnas">
         <div className="ficha-col-main">
           {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
-          {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} />}
           {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
           {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
           {!esFrente(proyecto) && <PlanEnFicha key={`plan-${proyecto.id}`} data={data} proyecto={proyecto} mutate={mutate} esLectura={esLectura || vistaDelEquipo} onNavegar={onNavegar} alEnsayar={setEnsayado} />}

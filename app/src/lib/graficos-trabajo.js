@@ -110,16 +110,17 @@ export function posicionesDelCamino(camino) {
 // Versiones que envió la persona: las que firmó, o las registradas sin
 // remitente de un producto que tiene a su cargo.
 function versionesDe(data, personaId) {
-  const dias = [];
+  const salida = [];
   for (const proyecto of lista(data?.proyectos)) {
     for (const e of lista(proyecto.entregables)) {
       const suyo = responsablesDeEntregable(e).includes(personaId);
       for (const r of normalizarRondas(e.rondas)) {
-        if (r.enviadoPor ? r.enviadoPor === personaId : suyo) dias.push(diaDe(r.enviadoEn));
+        const dia = diaDe(r.enviadoEn);
+        if (dia && (r.enviadoPor ? r.enviadoPor === personaId : suyo)) salida.push({ tipo: 'version', id: e.id, nombre: e.nombre, proyecto, dia });
       }
     }
   }
-  return dias.filter(Boolean);
+  return salida;
 }
 
 // Cuándo quedó hecha una actividad: su confirmación (realizacion) o, si se
@@ -135,16 +136,27 @@ function cuandoQuedoHecha(a) {
 
 // Actividades del cronograma que la persona dejó hechas.
 function actividadesDe(data, personaId) {
-  const dias = [];
-  for (const a of [...lista(data?.macros), ...lista(data?.micros)]) {
+  const salida = [];
+  const proyectos = new Map(lista(data?.proyectos).map((p) => [p.id, p]));
+  for (const [tipo, a] of [...lista(data?.macros).map((x) => ['macro', x]), ...lista(data?.micros).map((x) => ['micro', x])]) {
     if (a?.estado !== 'hecha') continue;
     const hecha = cuandoQuedoHecha(a);
     if (!hecha?.dia) continue;
     // Sin confirmación (marcada hecha a mano), se le cuenta a sus responsables.
     const quienes = hecha.registrada ? hecha.quienes : responsablesDeActividad(a);
-    if (quienes.includes(personaId)) dias.push(hecha.dia);
+    if (quienes.includes(personaId)) salida.push({ tipo, id: a.id, nombre: a.nombre, proyecto: proyectos.get(a.proyectoId) ?? null, dia: hecha.dia });
   }
-  return dias;
+  return salida;
+}
+
+// Lo que envió y terminó desde un día, lo último primero. Un entregable con
+// dos versiones en esos días sale una vez.
+export function terminadoDesde(data, personaId, desde, hoy) {
+  const vistos = new Set();
+  return [...versionesDe(data, personaId), ...actividadesDe(data, personaId)]
+    .filter((x) => x.proyecto && x.dia >= desde && x.dia <= hoy)
+    .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre, 'es'))
+    .filter((x) => !vistos.has(`${x.tipo}:${x.id}`) && vistos.add(`${x.tipo}:${x.id}`));
 }
 
 // Las últimas `semanas` semanas (de lunes a domingo), la última es la actual.
@@ -154,8 +166,8 @@ export function ritmoSemanal(data, personaId, hoy, { semanas = 8 } = {}) {
   const actual = lunesDe(hoy);
   const lunes = Array.from({ length: semanas }, (_, i) => addDays(actual, (i - semanas + 1) * 7));
   const filas = new Map(lunes.map((l) => [l, { lunes: l, versiones: 0, actividades: 0, total: 0, actual: l === actual }]));
-  const sumar = (dias, campo) => {
-    for (const dia of dias) {
+  const sumar = (items, campo) => {
+    for (const { dia } of items) {
       const fila = filas.get(lunesDe(dia));
       if (fila && dia <= hoy) { fila[campo] += 1; fila.total += 1; }
     }

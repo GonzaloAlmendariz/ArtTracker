@@ -5,8 +5,10 @@
 import { useEffect, useRef } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { fmtCorto } from '../../lib/domain.js';
+import { vaciasAlFinal } from '../../lib/carga-semanas.js';
 import { fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
 import './carga-por-semana.css';
 
@@ -16,10 +18,10 @@ const estadoDe = ({ dias, deMas, libres, capacidad, sinTerminar }) => (deMas > 0
   : dias === 0 ? 'Libre' : libres > 0 ? `${fmtDias(libres)} ${libres === 1 ? 'libre' : 'libres'}` : 'Completa');
 const detalleDe = (partes) => partes.map((p) => `${p.proyecto.nombre}: ${fmtDias(p.dias)}`);
 
-function SemanaEquipo({ c, i, alto, elegida, onElegir }) {
+function SemanaEquipo({ c, i, alto, elegida, enfocable, angosta, onElegir }) {
   const estado = estadoDe({ ...c, dias: c.total });
   return (
-    <button type="button" className="cps-semana" aria-pressed={elegida} data-sobre={c.deMas > 0 ? '' : undefined} data-semana={c.semana}
+    <button type="button" className="cps-semana" tabIndex={enfocable ? 0 : -1} data-fila={0} data-columna={i} data-angosta={angosta ? '' : undefined} aria-pressed={elegida} data-sobre={c.deMas > 0 ? '' : undefined} data-semana={c.semana}
       onClick={() => onElegir(c.semana)}
       title={[`${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días`, ...detalleDe(c.partes)].join('\n')}
       aria-label={`Todo el equipo, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.total)} de ${fmtDias(c.capacidad)} días, ${estado}`}>
@@ -39,7 +41,7 @@ function SemanaEquipo({ c, i, alto, elegida, onElegir }) {
   );
 }
 
-export default function CargaPorSemana({ columnas, proyectos, tope, filas, seleccion, onElegir, onElegirSemana, acciones }) {
+export default function CargaPorSemana({ columnas, proyectos, tope, filas, orden = '', seleccion, onElegir, onElegirSemana, acciones }) {
   const alto = (dias) => `${(dias / tope) * 100}%`;
   // La semana elegida queda a la vista cuando no entran todas.
   const tabla = useRef(null);
@@ -53,6 +55,23 @@ export default function CargaPorSemana({ columnas, proyectos, tope, filas, selec
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     caja.scrollTo({ left: izquierda, behavior: quieto ? 'auto' : 'smooth' });
   }, [seleccion?.semana, columnas.length]);
+  // Una sola parada de Tab en la tabla: las flechas cambian de semana y de
+  // persona, y Enter abre el detalle.
+  const elegidaFila = filas.findIndex((f) => f.persona.id === seleccion?.personaId) + 1;
+  const elegidaColumna = Math.max(0, columnas.findIndex((c) => c.semana === seleccion?.semana));
+  const sinNada = (f) => f.celdas.every((c) => c.dias === 0 && !c.sinTerminar && c.capacidad > 0);
+  const flechas = (e) => {
+    const paso = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    const celda = e.target.closest('[data-columna]');
+    if (!paso || !celda || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const fila = Math.min(filas.length, Math.max(0, Number(celda.dataset.fila) + paso[0]));
+    const columna = Math.min(columnas.length - 1, Math.max(0, (celda.dataset.entera ? Number(tabla.current.dataset.columna ?? 0) : Number(celda.dataset.columna)) + paso[1]));
+    tabla.current.dataset.columna = columna;
+    (tabla.current.querySelector(`[data-fila="${fila}"][data-columna="${columna}"]`) ?? tabla.current.querySelector(`[data-fila="${fila}"]`))?.focus();
+  };
+  const angostas = columnas.length - vaciasAlFinal(columnas);
+  const anchos = `repeat(${angostas}, minmax(5rem, 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, 3.25rem)` : ''}`;
   return (
     <section className="cps" aria-labelledby="carga-semana-titulo">
       <header>
@@ -62,19 +81,23 @@ export default function CargaPorSemana({ columnas, proyectos, tope, filas, selec
           {proyectos.map((p) => <li key={p.id} style={{ '--p-color': colorPintado(p.color) }}><i aria-hidden="true" /><IconoProyecto proyecto={p} size="micro" />{p.nombre}</li>)}
         </ul>
       </header>
-      <div className="cps-tabla" ref={tabla} style={{ '--cps-n': columnas.length }}>
+      <div className="cps-tabla" ref={tabla} onKeyDown={flechas} style={{ '--cps-n': columnas.length, '--cps-anchos': anchos }}>
+        <Reacomodo clave={orden} raiz={tabla} piezas="[data-pieza]" />
         <div className="cps-fila cps-equipo">
           <span className="cps-fijo"><strong>Todo el equipo</strong></span>
-          {columnas.map((c, i) => <SemanaEquipo key={c.semana} c={c} i={i} alto={alto} elegida={c.semana === seleccion?.semana} onElegir={onElegirSemana} />)}
+          {columnas.map((c, i) => <SemanaEquipo key={c.semana} c={c} i={i} alto={alto} angosta={i >= angostas} enfocable={elegidaFila === 0 && i === elegidaColumna} elegida={c.semana === seleccion?.semana} onElegir={onElegirSemana} />)}
         </div>
-        {filas.map(({ persona, celdas }) => (
-          <div key={persona.id} className="cps-fila" role="group" aria-label={persona.nombre}>
+        {filas.map(({ persona, celdas }, f) => (
+          <div key={persona.id} data-pieza={persona.id} className="cps-fila" role="group" aria-label={persona.nombre}>
             <span className="cps-fijo"><QuienEs persona={persona} /></span>
-            {celdas.map((c) => {
+            {sinNada({ celdas }) ? (
+              <button type="button" className="cps-celda cps-sin-nada" tabIndex={elegidaFila === f + 1 ? 0 : -1} data-fila={f + 1} data-columna={0} data-entera="1" aria-pressed={elegidaFila === f + 1}
+                onClick={() => onElegir({ personaId: persona.id, semana: columnas[elegidaColumna].semana })}>Sin actividades</button>
+            ) : celdas.map((c, i) => {
               const elegida = seleccion?.personaId === persona.id && seleccion?.semana === c.semana;
               const estado = estadoDe({ ...c, libres: Math.round((c.capacidad - c.dias) * 10) / 10 });
               return (
-                <button key={c.semana} type="button" className="cps-celda" aria-pressed={elegida}
+                <button key={c.semana} type="button" className="cps-celda" tabIndex={elegida ? 0 : -1} data-fila={f + 1} data-columna={i} data-angosta={i >= angostas ? '' : undefined} aria-pressed={elegida}
                   data-sobre={c.deMas > 0 ? '' : undefined} data-vacia={c.dias === 0 ? '' : undefined}
                   onClick={() => onElegir({ personaId: persona.id, semana: c.semana })}
                   title={[`${fmtDias(c.dias)} de ${fmtDias(c.capacidad)} días, ${estado}`, ...detalleDe(c.partes)].join('\n')}

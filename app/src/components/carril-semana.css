@@ -58,6 +58,10 @@
 .carril-act:not([data-lado="dentro"]) .carril-bloque { justify-content: center; }
 .carril-act.is-saliendo { animation: carril-sale calc(var(--dur-slow) * 3) var(--ease-std) forwards; }
 
+/* Una entrega: el mismo rombo de la ficha. */
+.carril-rombo { grid-row: 1; display: grid; place-items: center; }
+.carril-rombo > i { width: 11px; height: 11px; border-radius: 2px; background: var(--cr-tono); transform: rotate(45deg); }
+
 /* La cabecera de días: las mismas columnas. */
 .carril-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 0; }
 .carril-dias > span { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: var(--space-1) 0; color: var(--text-soft); line-height: 1.3; }

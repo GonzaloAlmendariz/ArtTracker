@@ -21,6 +21,20 @@ export function filasDeCarga({ semanas, matriz, responsables, proyectos, capacid
   }));
 }
 
+// Quien va más pasado primero, y quien tiene más espacio al final. Se pide con
+// un botón: el orden de siempre es donde cada quien se encuentra.
+export function porCarga(filas, medidaDe) {
+  const orden = new Map(filas.map((f) => [f, medidaDe(f)]));
+  return [...filas].sort((a, b) => orden.get(b) - orden.get(a));
+}
+export const medidaDeFila = ({ celdas }) => celdas.reduce((n, c) => n + c.deMas * 1000 + c.dias, 0);
+
+// Cuántas semanas del final van sin nada para nadie: se dibujan angostas.
+export function vaciasAlFinal(columnas) {
+  const ultima = columnas.findLastIndex((c) => c.total > 0);
+  return ultima < 0 ? 0 : columnas.length - 1 - ultima;
+}
+
 // Lo primero que conviene mirar: a quién le sobra más y en qué semana (la más
 // cercana si hay empate). Si a nadie le sobra, quien más tiene esta semana.
 export function celdaPorMirar(filas, semana = null) {

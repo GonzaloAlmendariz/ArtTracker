@@ -2024,6 +2024,24 @@ export const avisarActividadLista = ({ kind, id, aviso }) => (d) => {
   return { ...d, [coleccion]: patchList(d[coleccion], id, { avisoListo: { por: aviso.por, en: aviso.en } }) };
 };
 
+// «Ando en ello» y «Pedir apoyo» (dueño, 23 dic): quién y cuándo, en
+// `enEllo` y `apoyo`. Lo primero pone en curso la actividad y el producto que
+// se entrega con ella; ninguno mueve fechas ni la cierra.
+export const marcarEnEllo = ({ kind, id, por, en, producto = null }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || actual.estado === 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
+  const siguiente = (kind === 'micro' ? updMicro : updMacro)(id, { estado: 'en_curso', enEllo: { por, en } })(d);
+  if (siguiente === d) return d;
+  return producto?.estado === 'pendiente' ? updSub(actual.proyectoId, 'entregables', producto.id, { estado: 'en_curso' })(siguiente) : siguiente;
+};
+export const anotarApoyo = ({ kind, id, por, en }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { apoyo: { por, en } }) };
+};
+
 export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;

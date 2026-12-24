@@ -192,7 +192,11 @@ export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.
     await quitarRetirados(bucket, encargosRetirados(antes, despues));
     const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
     const fuera = novedadesQueSeRetiran(antes, despues);
-    if (fuera.length) await retirarNovedades(bucket, PARA_COORDINACION, fuera);
+    // Cada una sale de la bandeja donde está: la de quien la recibió o, sin
+    // `para`, la de coordinación.
+    const porBandeja = new Map();
+    for (const { para = [PARA_COORDINACION], ...n } of fuera) for (const quien of para) porBandeja.set(quien, [...(porBandeja.get(quien) ?? []), n]);
+    for (const [quien, suyas] of porBandeja) await retirarNovedades(bucket, quien, suyas);
     const todas = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() });
     const novedades = deReunion ? todas.filter((n) => !TIPOS_DE_REUNION.has(n.tipo)) : await sinLoDeReunion(bucket, todas);
     if (!novedades.length) return 0;

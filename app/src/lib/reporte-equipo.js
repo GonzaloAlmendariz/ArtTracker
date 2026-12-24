@@ -15,6 +15,8 @@ import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, te
 import { cicloDe, fechaRevision } from './revision.js';
 import { cuandoMomento, diaDeTrabajo, textoMomento } from './momento-dia.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { esperaActiva } from './esperas.js';
+import { pasosDelProducto } from './pasos-del-producto.js';
 import { horaDicha } from './notas-plan/horas.js';
 import { leerEspacio } from './espacio.js';
 import { tareaDelEquipo } from './que-te-toca.js';
@@ -337,6 +339,37 @@ export const reportaEnApp = (data, persona) => Boolean(leerEspacio(data).equipoA
 // Instante límite del día en Lima (UTC-5, sin horario de verano).
 const instanteLimite = (fecha, hora) => Date.parse(`${fecha}T${hora}:00-05:00`);
 
+// La respuesta que la app ya puede proponer, con el hecho que la sostiene
+// (dueño, 23 dic). Solo con algo registrado ese día: que no haya registro no
+// quiere decir que no se trabajó. Completada, nunca por pasos marcados: solo
+// por un aviso o un envío.
+// { avance, porque, nota? } o null.
+function respuestaPropuesta(data, personaId, tarea, fecha) {
+  const [kind, id] = String(tarea.clave ?? '').split(/:(.*)/s);
+  if (kind !== 'macro' && kind !== 'micro') return null;
+  const actividad = lista(data?.[`${kind}s`]).find((a) => a.id === id);
+  if (!actividad) return null;
+  const esHoy = (instante) => Boolean(instante) && !Number.isNaN(Date.parse(instante)) && diaEnZona(new Date(instante)) === fecha;
+  if (actividad.avisoListo?.por === personaId && esHoy(actividad.avisoListo.en)) {
+    return { avance: 'terminada', porque: `Avisaste a las ${horaDeEnvio(actividad.avisoListo.en)}` };
+  }
+  const proyecto = lista(data?.proyectos).find((p) => p.id === actividad.proyectoId);
+  for (const e of lista(proyecto?.entregables)) {
+    const ronda = lista(e.rondas).at(-1);
+    if (ronda?.enviadoPor !== personaId || !esHoy(ronda.enviadoEn)) continue;
+    const suya = e[`${kind}Id`] === id || (kind === 'micro' && pasosDelProducto(data, proyecto.id, e).some((mi) => mi.id === id));
+    if (suya) return { avance: 'terminada', porque: `Enviaste la versión ${ronda.n} a las ${horaDeEnvio(ronda.enviadoEn)}` };
+  }
+  if (esperaActiva(actividad) && !actividad.espera.abierta && actividad.espera.de) {
+    return { avance: 'trabada', porque: `En espera de ${actividad.espera.de}`, nota: [`Respuesta de ${actividad.espera.de}`, actividad.espera.que].filter(Boolean).join(': ') };
+  }
+  const pasos = lista(actividad.pasos);
+  const hoyHechos = pasos.filter((p) => p.hecho && esHoy(p.hechoEn)).length;
+  if (hoyHechos) return { avance: 'avance', porque: `${hoyHechos} de ${pasos.length} ${pasos.length === 1 ? 'paso marcado' : 'pasos marcados'} hoy` };
+  if (actividad.enEllo?.por === personaId && esHoy(actividad.enEllo.en)) return { avance: 'avance', porque: `Empezaste a las ${horaDeEnvio(actividad.enEllo.en)}` };
+  return null;
+}
+
 // Lo que ve la persona en Tu espacio: su hoja de hoy y lo que ya envió.
 // null si el reporte no está encendido.
 export function reporteParaPersona(data, personaId, ahora = new Date()) {
@@ -354,7 +387,12 @@ export function reporteParaPersona(data, personaId, ahora = new Date()) {
     .sort((a, b) => b.fecha.localeCompare(a.fecha))[0] ?? null;
   const tareas = (persona?.tareas ?? []).map((tarea) => {
     const previo = anterior?.tareas?.find((t) => t.clave === tarea.clave);
-    return previo ? { ...tarea, anterior: { fecha: anterior.fecha, avance: previo.avance, nota: previo.nota } } : tarea;
+    const propuesta = respuestaPropuesta(data, personaId, tarea, fecha);
+    return {
+      ...tarea,
+      ...(previo ? { anterior: { fecha: anterior.fecha, avance: previo.avance, nota: previo.nota } } : {}),
+      ...(propuesta ? { propuesta } : {}),
+    };
   });
   const conTareas = new Set(tareas.map((t) => t.proyectoId).filter(Boolean));
   return {

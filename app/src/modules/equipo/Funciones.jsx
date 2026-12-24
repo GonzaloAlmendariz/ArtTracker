@@ -10,7 +10,27 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 import { contar, RESPONSABILIDAD_LABEL } from '../../lib/domain.js';
 import { IconAgregar, IconEditar, IconHerramienta, IconProyecto } from '../../lib/icons.js';
 import { nombreCorto } from '../../lib/team-management.js';
+import { useConSalida } from '../../lib/use-con-salida.js';
 import './funciones-equipo.css';
+
+// Las caras de una función. Al guardar, la nueva entra en su sitio mientras
+// sale la anterior.
+const claveDe = (x) => x.clave;
+function Caras({ lista, cara, children }) {
+  const visibles = useConSalida(lista, claveDe, 240);
+  let i = -1;
+  return (
+    <dd>
+      {visibles.map(({ x, sale }) => {
+        i += 1;
+        return sale
+          ? <span key={`sale:${x.clave}`} className="fun-cara" data-sale="" style={{ '--i': i }} inert>{cara(x)}</span>
+          : <span key={x.clave} className="fun-cara">{cara(x)}</span>;
+      })}
+      {children}
+    </dd>
+  );
+}
 
 export default function Funciones({ data, tablero, mutate, abrirProyecto, lectura = false }) {
   const [elegida, setElegida] = useState(null);
@@ -19,6 +39,9 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
   const columnas = [...tablero.funciones, ...(hayParticipantes ? ['participa'] : [])];
   // Si a la persona resaltada la retiran, el tablero vuelve a verse entero.
   const activa = personas.some((x) => x.persona.id === elegida) ? elegida : null;
+  // Con alguien sin función queda encendido lo que está por asignar.
+  const sinFuncion = activa && filas.some((f) => f.faltan.length) && !filas.some((f) => f.personaIds.has(activa));
+  const encendida = (f) => !activa || f.personaIds.has(activa) || (sinFuncion && f.faltan.length > 0);
   const alternar = (id) => setElegida(activa === id ? null : id);
   const proyecto = editando && data.proyectos.find((p) => p.id === editando.proyectoId);
   const rotulo = (id) => (id === 'participa' ? 'Sin función' : RESPONSABILIDAD_LABEL[id]);
@@ -48,8 +71,8 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
       </div>
       <div className="fun-tablero">
         <ul>
-          {filas.map(({ proyecto: p, celdas, participan, personaIds, faltan }) => (
-            <li key={p.id} className="fun-fila" data-destacable={`proyecto:${p.id}`} data-fuera={activa && !personaIds.has(activa) ? '' : undefined} style={{ '--p-color': colorPintado(p.color) }}>
+          {filas.map(({ proyecto: p, celdas, participan, faltan }, n) => (
+            <li key={p.id} className="fun-fila" data-destacable={`proyecto:${p.id}`} data-fuera={encendida(filas[n]) ? undefined : ''} style={{ '--p-color': colorPintado(p.color) }}>
               <button type="button" className="fun-proyecto-nombre" onClick={() => abrirProyecto(p.id)} title={`Abrir ${p.nombre}`}>
                 <IconoProyecto proyecto={p} size="compacto" /><strong>{p.nombre}</strong>
               </button>
@@ -62,10 +85,9 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
                   return (
                     <div key={id}>
                       <dt>{rotulo(id)}</dt>
-                      <dd>
-                        {lista.map((x) => cara(x.clave, x.persona, x.herramienta))}
+                      <Caras lista={lista} cara={(x) => cara(x.clave, x.persona, x.herramienta)}>
                         {falta && <Hueco Icon={IconAgregar} data-tono={id === 'coordina' ? 'warn' : undefined} aria-label={`Asignar ${rotulo(id)} en ${p.nombre}`} onClick={() => setEditando({ proyectoId: p.id, funcion: id })}>Asignar</Hueco>}
-                      </dd>
+                      </Caras>
                     </div>
                   );
                 })}
