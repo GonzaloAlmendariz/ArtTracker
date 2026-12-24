@@ -18,6 +18,7 @@ import { esperaActiva } from './esperas.js';
 import { fechaQueVence, pedidoALaVista } from './pedidos-de-plazo.js';
 import { pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { progresoPasos } from './pasos.js';
+import { cambioVigente, quienEspera } from './cadena-del-equipo.js';
 
 // Sin atraso posible: espera a alguien o sigue abierta hasta que se cumpla
 // algo («hasta completar las cuotas»). En la vista del equipo llega la marca
@@ -70,12 +71,14 @@ export function estadoLlano(entregable, hoy) {
   const ciclo = cicloDe(entregable);
   const plazo = lecturaPlazo(entregable, hoy);
   const atraso = plazo.vencido;
-  if (ciclo.fase === 'listo') return { texto: 'Enviado, espera revisión', tono: 'revision', atraso: false };
+  // Los estados avanzan con lo que pasa (dueño, 23 dic): en espera de
+  // comentarios, comentada, subsanada y versión final aprobada.
+  if (ciclo.fase === 'listo') return { texto: `${ciclo.ronda > 1 ? 'Subsanada, en' : 'En'} espera de comentarios`, tono: 'revision', atraso: false };
   if (ciclo.fase === 'revision') return { texto: 'En revisión', tono: 'revision', atraso: false };
-  if (ciclo.fase === 'visto_bueno') return { texto: 'Con visto bueno', tono: 'hecho', atraso: false };
+  if (ciclo.fase === 'visto_bueno') return { texto: 'Versión final aprobada', tono: 'hecho', atraso: false };
   if (ciclo.fase === 'comentarios') {
     if (atraso) return { texto: `Corrección con ${contarDias(-plazo.dias)} de atraso`, tono: 'por-vencer', atraso: true };
-    return { texto: ciclo.plazo ? `Corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'Volvió con observaciones', tono: 'espera', atraso: false };
+    return { texto: ciclo.plazo ? `Comentada, corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'Comentada', tono: 'espera', atraso: false };
   }
   if (atraso) return { texto: `${contarDias(-plazo.dias)} de atraso`, tono: 'por-vencer', atraso: true };
   const fecha = fechaDeEntrega(entregable);
@@ -149,9 +152,10 @@ export function tareaDelEquipo(data, personaId, clave, hoy = hoyISO()) {
   const pedido = pedidoALaVista(data, personaId, kind, id, hoy);
   // «Todavía falta» de coordinación, mientras siga sin cerrarse.
   const devuelta = actividad.estado === 'hecha' ? null : actividad.devuelta ?? null;
-  const base = { kind, id, actividad, proyecto, macro, inicio, fin, pedido, devuelta, puedePedirPlazo: false, hecha: actividad.estado === 'hecha', producto: null, avisada: actividadAvisada(actividad), puedeAvisar: false, puedeRetirar: false, motivo: null };
+  const base = { kind, id, actividad, proyecto, macro, inicio, fin, pedido, devuelta, puedePedirPlazo: false, hecha: actividad.estado === 'hecha', producto: null, avisada: actividadAvisada(actividad), puedeAvisar: false, puedeRetirar: false, puedeEmpezar: false, motivo: null };
   base.puedePedirPlazo = !base.hecha && !base.avisada && !esperaAOtro(actividad) && !sigueAbierta(actividad)
     && ISO.test(fin ?? '') && pedido?.estado !== 'pendiente';
+  base.puedeEmpezar = !base.hecha && !base.avisada && !enPausaDePlazo(actividad) && actividad.estado !== 'en_curso' && !actividad.enEllo && (kind === 'micro' || !lista(data?.micros).some((mi) => mi.macroId === id && !mi.noAplica));
   const { entrega } = enlacesConProductos(data, personaId, [proyecto]);
   const suyo = entrega.get(clave)?.entregable ?? null;
   if (base.hecha) return base;
@@ -352,6 +356,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
       const texto = espera ? textoDeEspera(a, hoy)
         : abierta ? textoAbierta(a)
         : atraso ? `debía terminar ${diaEnFrase(fin, hoy)}`
+        : a.enEllo ? `en avance, ${fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`}`
         : enCurso ? (fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`)
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
       return {
@@ -360,8 +365,9 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
         macroId: kind === 'micro' ? a.macroId ?? null : null,
         detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
         enCurso: enCurso || abierta, atraso, espera, abierta, texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
-        pasos: progresoPasos(a), desdeEspera: a.espera?.desde ?? null, devuelta: a.devuelta ?? null,
+        pasos: progresoPasos(a), esperaDe: espera ? a.espera.de ?? null : null, desdeEspera: a.espera?.desde ?? null, devuelta: a.devuelta ?? null,
         pedido: pedidoALaVista(data, personaId, kind, a.id, hoy),
+        fechaAntes: cambioVigente(a.fechaAntes, fin, hoy) ? a.fechaAntes.de : null, apoyo: a.apoyo ?? null,
         entrega: entrega.get(`${kind}:${a.id}`)?.entregable ?? null,
       };
     })
@@ -440,6 +446,15 @@ export const GRUPOS_MI_DIA = Object.freeze([
   { id: 'espera', titulo: 'En espera' },
 ]);
 
+// Con nada atrasado, para hoy ni en curso: lo primero que viene, aparte de los
+// demás. { item, resto } o null.
+export function loSiguiente(grupos) {
+  if (grupos.atrasado.length || grupos.hoy.length || grupos.curso.length) return null;
+  const de = grupos.semana.length ? 'semana' : 'despues';
+  const [item, ...otros] = grupos[de];
+  return item ? { item, resto: { ...grupos, [de]: otros } } : null;
+}
+
 // «Hoy» es lo que vence o empieza hoy y lo devuelto para corregir; lo que
 // sigue en curso y termina después va aparte, para que «para hoy» no mienta.
 export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
@@ -476,10 +491,10 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
   const porNombre = new Map(Object.values(grupos).flat().map((x) => [claveNombre(x), x]));
   const desdeSuTarea = new Set();
   for (const a of espacio.cronograma) {
-    const base = { clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta, texto: a.texto, tarea: a.clave, pasos: a.pasos, devuelta: a.devuelta, pedido: a.pedido, fechaActual: a.fin };
+    const base = { clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta, texto: a.texto, tarea: a.clave, pasos: a.pasos, devuelta: a.devuelta, pedido: a.pedido, fechaActual: a.fin, fechaAntes: a.fechaAntes, apoyo: a.apoyo };
     // Lo que espera a otra persona no es atraso suyo: va aparte, con la fecha
     // desde la que espera. Lo abierto hasta completar algo sigue en curso.
-    if (a.espera) { grupos.espera.push({ ...base, orden: a.desdeEspera ?? '9999', tono: 'espera', entregar: false }); continue; }
+    if (a.espera) { grupos.espera.push({ ...base, orden: a.desdeEspera ?? '9999', tono: 'espera', entregar: false, esperaDe: a.esperaDe }); continue; }
     if (a.abierta) { grupos.curso.push({ ...base, orden: '9999', tono: 'curso', entregar: false }); continue; }
     const mismo = porNombre.get(claveNombre(a));
     if (mismo) {
@@ -507,13 +522,39 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
   // Si el borrador a la vista ya lleva «Entregar», su producto no repite el botón.
   for (const fila of Object.values(grupos).flat()) if (desdeSuTarea.has(fila.clave)) fila.entregar = false;
   for (const id of Object.keys(grupos)) grupos[id].sort((x, y) => String(x.orden).localeCompare(String(y.orden)));
+  // Entre lo de hoy, primero lo que otra persona necesita para empezar (M3). La
+  // razón se lee en la primera fila que la tenga; nada cambia de grupo ni de día.
+  const espera = new Map(grupos.hoy.map((x) => [x.clave, x.tarea ? quienEspera(data, x.tarea, personaId, hoy) : null]));
+  grupos.hoy.sort((x, y) => Number(!espera.get(x.clave)) - Number(!espera.get(y.clave)));
+  if (espera.get(grupos.hoy[0]?.clave)) grupos.hoy[0].quienEspera = espera.get(grupos.hoy[0].clave);
+  // Lo que se puede hacer desde la fila, solo en lo atrasado y lo de hoy (M15).
+  // Con pasos sin marcar, primero se abre la tarea.
+  for (const x of [...grupos.atrasado, ...grupos.hoy]) {
+    if (!x.tarea || x.entregar || x.tipo !== 'actividad') continue;
+    const t = tareaDelEquipo(data, personaId, x.tarea, hoy);
+    // Un solo botón, el que sigue: empezarla o avisar que terminó.
+    x.accion = t?.puedeEmpezar && t.puedeAvisar ? 'en_ello'
+      : t?.puedeAvisar && !(x.pasos?.total > x.pasos?.hechos) ? 'avisar' : null;
+  }
   const enRevision = espacio.productos.filter((x) => x.estado.tono === 'revision').length;
   const total = Object.values(grupos).reduce((n, g) => n + g.length, 0);
   // Lo que avisó que terminó, hasta que coordinación lo cierre.
   const enMarcha = new Set(proyectosEnMarcha(data).map((p) => p.id));
   const avisadas = actividadesDe(data)
     .filter(({ a }) => enMarcha.has(a.proyectoId) && !a.noAplica && actividadAvisada(a) && a.avisoListo.por === personaId)
-    .map(({ kind, a }) => ({ clave: `avisada:${kind}:${a.id}`, tarea: `${kind}:${a.id}`, tipo: 'actividad', nombre: a.nombre, proyectoId: a.proyectoId, texto: 'En revisión', tono: 'revision' }));
+    // La misma clave de cuando estaba en la lista: así la fila baja hasta aquí.
+    .map(({ kind, a }) => ({ clave: `actividad:${kind}:${a.id}`, tarea: `${kind}:${a.id}`, tipo: 'actividad', nombre: a.nombre, detalle: kind === 'micro' ? lista(data?.macros).find((m) => m.id === a.macroId)?.nombre ?? null : null, proyectoId: a.proyectoId, texto: 'Completada, por cerrar', tono: 'revision', accion: 'deshacer' }));
+  // Lo enviado, con su estado; la versión aprobada se queda hasta el día siguiente.
+  for (const p of proyectosEnMarcha(data)) {
+    for (const e of lista(p.entregables)) {
+      if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
+      const { fase } = cicloDe(e);
+      const cerrada = diaDe(lista(e.rondas).at(-1)?.cerradaEn);
+      if (fase !== 'listo' && fase !== 'revision' && !(fase === 'visto_bueno' && cerrada && cerrada >= addDays(hoy, -1))) continue;
+      const estado = estadoLlano(e, hoy);
+      avisadas.push({ clave: `producto:${e.id}`, tipo: 'producto', nombre: e.nombre, proyectoId: p.id, ruta: rutaProducto(p.id, e.id), texto: estado.texto, tono: estado.tono });
+    }
+  }
   return { grupos, total, enRevision, productos: espacio.productos.length, avisadas };
 }
 
@@ -524,22 +565,26 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
 export function misProyectos(data, personaId, hoy) {
   const espacio = personaId ? espacioDe(data, personaId, hoy, { dias: 60 }) : { productos: [], cronograma: [], proyectos: [] };
   const suyos = new Set(espacio.proyectos.map((g) => g.proyecto.id));
+  // Lo mismo que dice Mi día, por proyecto: lo atrasado y lo de hoy; si no hay,
+  // lo primero que sigue (M9).
+  const dia = miDia(data, personaId, hoy, { dias: 60 });
   const mios = espacio.proyectos.map((g) => {
     const p = g.proyecto;
-    const producto = espacio.productos.find((x) => x.proyectoId === p.id && x.estado.tono !== 'revision')
-      ?? espacio.productos.find((x) => x.proyectoId === p.id) ?? null;
-    const actividad = espacio.cronograma.find((a) => a.proyectoId === p.id) ?? null;
+    const de = (ids) => ids.flatMap((id) => dia.grupos[id]).filter((x) => x.proyectoId === p.id);
+    const ahora = de(['atrasado', 'hoy']);
+    const luego = de(['curso', 'semana', 'despues', 'espera']);
+    const tareas = ahora.length ? ahora : luego.slice(0, 1);
     return {
       proyecto: p,
       fechaFinal: p.deadline ?? null,
       etapa: p.etapaEstudio ?? null,
-      producto: producto && { nombre: producto.nombre, texto: producto.estado.texto, tono: producto.estado.tono, ruta: producto.ruta },
-      actividad: actividad && { clave: actividad.clave, nombre: actividad.nombre, texto: actividad.texto, atraso: actividad.atraso, ruta: actividad.ruta },
+      tareas,
+      orden: tareas[0] ? `${ahora.length ? 0 : 1}${tareas[0].orden}` : '9',
       productosAbiertos: g.productosAbiertos,
       actividades: g.actividades,
       hechas: g.hechas,
     };
-  }).sort((x, y) => String(x.fechaFinal ?? '9999').localeCompare(String(y.fechaFinal ?? '9999')));
+  }).sort((x, y) => x.orden.localeCompare(y.orden) || String(x.fechaFinal ?? '9999').localeCompare(String(y.fechaFinal ?? '9999')));
   const otros = trabajoDelEquipo(data, hoy, { personaId }).filter((g) => !suyos.has(g.proyecto.id));
   return { mios, otros };
 }

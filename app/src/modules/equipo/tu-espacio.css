@@ -70,23 +70,3 @@
    icono delante, así que el nombre caía en la columna del icono (0 px) y se
    leía una letra por renglón en el iPad. El nombre toma la columna ancha. */
 .hoy-fila.trabajo-sin-productos-fila { grid-template-columns: minmax(0, 1fr); }
-
-/* Los pasos marcados de una actividad, junto a su nombre (23 dic). */
-.mi-dia-pasos { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-.mi-dia-pasos > svg { width: var(--icon-micro); height: var(--icon-micro); }
-
-/* Un producto propio lleva «Entregar» al final de su fila (21 dic). */
-.mi-dia-fila-entregar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.mi-dia ul:has(> .mi-dia-fila-entregar) > li > .hoy-fila { padding-right: var(--space-3); }
-/* Ancho fijo: con «auto», Safari medía el alto del texto antes de reservar el
-   botón y la fila quedaba corta. */
-@media (min-width: 768px) {
-  .hoy-lectura .mi-dia .hoy-grupo ul:has(> .mi-dia-fila-entregar) { grid-template-columns: minmax(0, 1fr) 8rem; }
-}
-.mi-dia-fila-entregar > .mi-dia-entregar { justify-self: end; margin-right: var(--space-5); }
-@media (max-width: 767px) {
-  /* «Entregar» baja junto al plazo: al lado, partía el nombre en tres. */
-  .mi-dia-fila-entregar > .hoy-fila { grid-column: 1 / -1; grid-row: 1 / 3; padding-right: var(--space-5); }
-  .mi-dia-fila-entregar > .hoy-fila > .hoy-fila-plazo { max-width: calc(100% - 8rem); margin-block: var(--space-2) var(--space-3); }
-  .mi-dia-fila-entregar > .mi-dia-entregar { grid-column: 2; grid-row: 2; align-self: end; margin: 0 var(--space-4) var(--space-2) 0; }
-}

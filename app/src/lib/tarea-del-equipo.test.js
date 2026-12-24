@@ -90,7 +90,7 @@ test('avisar que terminó no cierra: sale de sus pendientes y coordinación la c
   assert.equal(avance.avisoListo.en, '2026-12-23T15:00:00.000Z');
   const d = datos({ micros: { avance: aviso } });
   assert.equal(filas(d).some((x) => x.nombre === 'Libro de códigos'), false);
-  assert.deepEqual(miDia(d, 'ana', HOY).avisadas.map((x) => [x.nombre, x.texto]), [['Libro de códigos', 'En revisión']]);
+  assert.deepEqual(miDia(d, 'ana', HOY).avisadas.map((x) => [x.nombre, x.texto]), [['Libro de códigos', 'Completada, por cerrar']]);
   assert.equal(tareaDelEquipo(vistaEquipo(d), 'ana', 'micro:avance').puedeRetirar, true);
   // En Hoy de coordinación, por cerrar y sin atraso, aunque su fecha pasara.
   const tarde = urgenciasDeHoy(datos({ micros: { avance: { ...aviso, fecha: '2026-12-21' } } }), HOY).grupos;
