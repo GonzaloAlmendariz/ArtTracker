@@ -211,6 +211,13 @@
    en curso y pendiente se distinguen de un vistazo (dueño, 21 dic). */
 .activity-completion-trigger.is-compacto.is-done:hover { background: color-mix(in srgb, var(--success) 14%, transparent); }
 
+/* Lo que falta enviar para poder cerrarla. */
+.activity-completion-faltan { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.activity-completion-faltan > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3); }
+.activity-completion-faltan > li + li { border-top: 1px solid var(--border); }
+.activity-completion-faltan > li > span { display: grid; gap: 2px; min-width: 0; flex: 1 1 calc(22 * var(--space-2)); overflow-wrap: anywhere; }
+.activity-completion-faltan strong { font-size: var(--text-body); font-weight: 600; }
+.activity-completion-faltan small { color: var(--text-soft); font-size: var(--text-caption); }
 /* Ya venció: qué día se hizo, junto al círculo. */
 .completion-dia { display: grid; gap: var(--space-2); min-width: calc(30 * var(--space-2)); }
 .completion-dia > strong { color: var(--text); font-size: var(--text-note); font-weight: 600; }

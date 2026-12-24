@@ -31,7 +31,7 @@ import './explicar-cambio.css';
 
 const CTX = { canal: 'interfaz' };
 const LIMITE = 3000;
-const SALIDA = 180;
+const SALIDA = 500; // tope: se quita cuando la animación termina
 const PAUSA_DE_FLECHAS = 900;
 const ESPERA_DE_HOJA = 320; // ya subió y dejó de crecer
 const CRECE = 170; // lo que gana de alto la ventana con los porqués
@@ -137,7 +137,11 @@ export default function ExplicarCambio(entradas) {
     releer(editor.view);
     puente.mostrarYa?.();
   }, [movidas, editor, puente]);
-  const { lugar, fantasma, sugerida } = useLoGris({ editor, leido, hoja });
+  const gris = useLoGris({ editor, leido, hoja });
+  const { fantasma } = gris;
+  const loGris = useRef(gris);
+  if (!saliendo) loGris.current = gris; // al irse se queda como estaba
+  const { lugar, sugerida } = loGris.current;
 
   // Mientras se teclea se mira lo que ya no va a cambiar, como en Notas.
   const estado = leido?.estado ?? null;
@@ -196,7 +200,9 @@ export default function ExplicarCambio(entradas) {
   };
 
   // ── Guardar o dejar como estaba ─────────────────────────────────────────
-  const irse = () => { setSaliendo(true); window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
+  const cerrado = useRef(0);
+  const cerrar = () => { window.clearTimeout(cerrado.current); alCerrar(); };
+  const irse = () => { setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
   useEffect(() => { if (seVa) irse(); }, [seVa]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tocar otra cosa del cronograma recuerda lo que falta.
@@ -322,7 +328,7 @@ export default function ExplicarCambio(entradas) {
 
   return createPortal(
     <section ref={raiz} className={`exp-cambio app-popover-surface ${lugarPanel?.arriba ? 'es-arriba' : ''}`.trim()} role="dialog" aria-label="Explicar el cambio"
-      data-se-va={saliendo || undefined} data-lista={lugarPanel ? '' : undefined}
+      data-se-va={saliendo || undefined} onAnimationEnd={(e) => { if (saliendo && e.target === e.currentTarget) cerrar(); }} data-lista={lugarPanel ? '' : undefined}
       style={{ left: lugarPanel?.left, top: lugarPanel?.top, bottom: lugarPanel?.top == null ? lugarPanel?.bottom ?? 0 : undefined, '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') }}>
       <EstampasDeCapsulas destino={raiz} personas={data.responsables ?? []} proyectos={[proyecto]} />
       <div className="exp-cuerpo">

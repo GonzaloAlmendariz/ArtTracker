@@ -1,19 +1,17 @@
-/* «Volver a …»: píldora flotante abajo al centro, lejos de los avisos (abajo a
-   la izquierda) y de los pies de diálogo (abajo a la derecha). Sobre el riel,
-   bajo los diálogos. */
+/* «Volver a …»: arriba, sobre el nombre de la página. Flotando abajo tapaba
+   botones y filas (L31). */
 .volver-a {
-  position: fixed; left: 50%; bottom: var(--space-5); z-index: 40;
+  flex: none; align-self: flex-start; justify-self: start;
   display: inline-flex; align-items: center; gap: 2px;
-  /* Con left: 50% el ancho libre sería media pantalla y el texto se partiría. */
-  width: max-content; max-width: calc(100vw - var(--space-9) * 4);
-  padding: var(--space-1); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill);
-  background: var(--surface); box-shadow: var(--shadow-popover);
-  transform: translateX(-50%);
+  width: max-content; max-width: 100%;
+  margin-block-end: var(--space-2);
+  padding: 2px; border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill);
+  background: var(--surface);
   animation: volver-a-entra var(--dur-pop) var(--ease-arrive) both;
 }
 @keyframes volver-a-entra {
-  from { opacity: 0; transform: translate(-50%, var(--space-3)); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; transform: translateX(var(--space-3)); }
+  to { opacity: 1; transform: none; }
 }
 .volver-a button {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--space-7);
@@ -29,13 +27,3 @@
 .volver-a-cerrar svg { width: var(--icon-compact); height: var(--icon-compact); }
 .volver-a-cerrar:hover { background: var(--surface-ice); color: var(--text); }
 .volver-a button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-
-/* Teléfono: la barra de abajo es una cápsula fija; la píldora flota justo
-   encima, sin tapar sus pestañas, y usa el ancho que haga falta para decir
-   «Volver a …» en una línea. */
-@media (max-width: 767px) {
-  .volver-a {
-    bottom: calc(var(--toque-minimo, 44px) + var(--space-7) + env(safe-area-inset-bottom));
-    max-width: calc(100vw - var(--space-6) * 2);
-  }
-}

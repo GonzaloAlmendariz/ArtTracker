@@ -2,10 +2,18 @@
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
 import { senalar } from '../../app/llegada.js';
+import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
+import HojaDetalle from '../../components/HojaDetalle.jsx';
+import { estadoDeActividad } from '../../lib/estado-actividad.js';
+import { destapar, loQueFalta } from '../../lib/destapar.js';
+import { useReunionAbierta } from '../../lib/entre-ventanas.js';
+import { useSalida } from '../../lib/use-salida.js';
+import ExplicarCambio from './ExplicarCambio.jsx';
+import { useCambioPropuesto } from './useCambioPropuesto.js';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { Capsula } from '../../components/Piezas.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useStore, useStoreOpcional } from '../../lib/store.jsx';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
@@ -36,7 +44,7 @@ import {
   bloqueoFinalizacionActividad, macroTieneMicros, responsablesDeActividad, entregablesDeMicro, OPCIONES_DIAS_MICRO,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
-import { useEnTelefono } from '../../lib/use-en-telefono.js';
+import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
 import { useRecorridoTeclado } from '../../lib/use-recorrido-teclado.js';
 import {
   Avatar, ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
@@ -86,13 +94,12 @@ import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CampoMotivoCambio, { motivoValido, pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import CampoEspera from '../../components/CampoEspera.jsx';
-import { deQuien, esperaActiva, esperaVencida, sugerenciasDeQuien, textoEspera } from '../../lib/esperas.js';
+import { esperaActiva, sugerenciasDeQuien } from '../../lib/esperas.js';
 import { MOMENTOS, cuandoMomento, textoMomento, vencioAhora } from '../../lib/momento-dia.js';
 import { riesgosDeCascada } from '../../lib/cascada.js';
 
 // «Hora límite» del último día (C3): todo el día o una de tres marcas.
 const OPCIONES_MOMENTO = [{ value: 'todo', label: 'Todo el día' }, ...MOMENTOS.map((m) => ({ value: m.id, label: m.etiqueta }))];
-import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
@@ -136,12 +143,8 @@ import { DURACION_AVISO } from '../../lib/avisos.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
 // Proyección del ciclo del entregable en el Plan: el estado pertenece a
-// Entregables, pero aquí se avanza con el MISMO mutador (updSub). El tono sale
-// de TONO_ENTREGABLE (Estado.jsx), igual en todas las vistas.
-const siguienteEstadoEntregable = (estado) => {
-  const indice = ESTADO_ENTREGABLE.indexOf(estado);
-  return ESTADO_ENTREGABLE[(indice + 1) % ESTADO_ENTREGABLE.length];
-};
+// Entregables y aquí se lee. El tono sale de TONO_ENTREGABLE (Estado.jsx),
+// igual en todas las vistas.
 
 // Opciones de responsable para los selectores de Astryx (D6). El MultiSelector
 // guarda `responsableIds`: varias personas pueden hacer juntas una actividad y
@@ -458,11 +461,11 @@ export default function Proyectos({
     });
   };
 
-  // Desde el cronograma, las fechas no se guardan aquí: el cambio se explica
+  // Desde el Cronograma y el Plan, las fechas no se guardan aquí: el cambio se explica
   // en una nota (ExplicarCambio.jsx, dueño 23 dic). Volver algo un evento de
   // un día no es mover su fecha.
   const [porExplicar, setPorExplicar] = useState(null);
-  const seExplica = (form, original) => form?.editor === 'cronograma' && Boolean(original) && Boolean(form.evento) === Boolean(original.evento);
+  const seExplica = (form, original) => ['cronograma', 'plan'].includes(form?.editor) && Boolean(original) && Boolean(form.evento) === Boolean(original.evento);
   const fechasMovidas = (kind, form, original) => {
     if (!original) return null;
     const ahora = kind === 'macro' ? { inicio: form.inicio, fin: form.fin } : { fecha: form.fecha, dias: form.dias ?? 1 };
@@ -700,6 +703,7 @@ export default function Proyectos({
               {seccionVisible === 'plan-trabajo' && (
                 <PlanTrabajo data={data} proyecto={proyecto} mutate={mutate}
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
+                  cambioSolicitado={porExplicar} onCambioAtendido={() => setPorExplicar(null)}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
                   onEliminar={(kind, actividad) => pedirEliminar({ kind, id: actividad.id, nombre: actividad.nombre })}
@@ -1735,11 +1739,50 @@ function HuecoVincular() {
   return <span className="acts-vincular-hueco" aria-hidden="true" />;
 }
 
-function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel, onEliminar }) {
+// El detalle, a un lado o en una hoja.
+const EnHoja = ({ hoja, children, ...resto }) => (hoja ? <HojaDetalle {...resto}>{children}</HojaDetalle> : children);
+
+const CAMPOS_DE_FECHA = ['inicio', 'fin', 'fecha', 'dias'];
+
+function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, actividadSolicitada = null, onActividadAtendida, cambioSolicitado = null, onCambioAtendido, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel, onEliminar }) {
   const [verGlosario, setVerGlosario] = useState(false);
   // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
-  const conEquipo = moduloActivo(data.ajustes, 'equipo');
-  const [inspeccion, setInspeccion] = useState(null);
+  const conEquipo = moduloActivo(guardada.ajustes, 'equipo');
+  // Sin sitio a un lado, el detalle es una hoja que sube desde abajo.
+  const enHoja = useConsultaMedios('(max-width: 1100px)');
+  const [inspeccionPedida, setInspeccion] = useState(null);
+  const { mostrado: inspeccion, saliendo: detalleSaliendo, terminar: quitarDetalle } = useSalida(inspeccionPedida, { anima: enHoja });
+  // Cambiar una fecha se explica en una nota antes de guardarse: mientras
+  // tanto el plan se ve como va a quedar, con lo que se mueve con ella.
+  const toast = useToast();
+  const cambio = useCambioPropuesto({ data: guardada, hoy: hoyISO(), toast });
+  const data = cambio.dibujo;
+  const proyecto = data === guardada ? proyectoGuardado : data.proyectos.find((p) => p.id === proyectoGuardado.id) ?? proyectoGuardado;
+  const reunion = useReunionAbierta();
+  const proponer = (que) => { setInspeccion(null); cambio.proponer(que); };
+  useEffect(() => {
+    if (!cambioSolicitado) return;
+    proponer(cambioSolicitado);
+    onCambioAtendido?.();
+  }, [cambioSolicitado]); // eslint-disable-line react-hooks/exhaustive-deps
+  // La hoja no tapa la fila tocada: si es de las últimas, se abre sitio debajo.
+  const [aire, setAire] = useState(0);
+  const filaDe = (clave) => document.querySelector(`[data-fila-id="${CSS.escape(clave.slice(clave.indexOf(':') + 1))}"]`);
+  const porDestapar = useRef(null);
+  const dejarALaVista = (fila, borde) => {
+    const falta = loQueFalta(fila, borde);
+    if (falta > 0) { porDestapar.current = { fila, borde }; setAire((a) => a + falta); } else destapar(fila, borde);
+  };
+  useLayoutEffect(() => {
+    if (!porDestapar.current) return;
+    const { fila, borde } = porDestapar.current;
+    // Si a la lista le sobraba sitio, ese hueco se come parte del aire: se completa.
+    const falta = loQueFalta(fila, borde);
+    if (falta > 1) { setAire((a) => a + falta); return; }
+    porDestapar.current = null;
+    destapar(fila, borde);
+  }, [aire]);
+  useEffect(() => { if (!inspeccion && !cambio.hay) setAire(0); }, [inspeccion, cambio.hay]);
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
   // Reordenamiento por arrastre entre pares del mismo tipo: fases entre sí,
@@ -1953,7 +1996,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   };
   // Cada arrastre se puede deshacer desde el aviso: vuelve al orden exacto si
   // nada cambió después; si no, hace el movimiento inverso.
-  const toast = useToast();
   // El último movimiento también se deshace con ⌘Z (Ctrl+Z), aunque el aviso
   // ya se haya cerrado; solo una vez, y nunca mientras se escribe en un campo.
   const ultimoMovimientoRef = useRef(null);
@@ -2168,8 +2210,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const clavePlan = [
     proyecto.etapas, macros, micros, proyecto.entregables,
   ].map((lista) => lista.map((x) => `${x.id}${x.etapaId ?? ''}${x.macroId ?? ''}${x.microId ?? ''}`).join()).concat(filtrando, seleccionando, editandoFila?.id, escribiendoEn).join('|');
-  // Fecha oficial cambiada en la fila: el motivo se pide aparte (U5).
-  const [motivoFila, setMotivoFila] = useState(null);
   const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
   const empezarEdicion = (kind, actividad) => { setInspeccion(null); setEditandoFila({ kind, id: actividad.id }); };
   // `pedirMotivo`: quien pregunta el motivo si la fila se guarda desde "Cambios sin guardar".
@@ -2180,21 +2220,30 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       const previo = responsablesDeActividad(actividad)[0] ?? patch.responsableIds[0];
       patch.esfuerzoPorResponsable = { [patch.responsableIds[0]]: esfuerzoDeActividadPersona(actividad, previo) };
     }
-    if (!pedirMotivo) { setEditandoFila(null); enfocarFila(actividad.id); }
+    if (pedirMotivo) {
+      // Desde "Cambios sin guardar" ya se va a otra parte: se guarda todo junto
+      // y el motivo se pide ahí mismo.
+      const deshacible = cambioDeshacible((kind === 'macro' ? mut.updMacro : mut.updMicro)(actividad.id, patch));
+      if (!Object.keys(patch).length) return;
+      mutate(deshacible.aplicar);
+      if (CAMPOS_DE_FECHA.some((campo) => Object.hasOwn(patch, campo)) && pideMotivoCambio(proyecto, actividad, kind)) {
+        pedirMotivo({ nombre: patch.nombre ?? actividad.nombre, alCancelar: () => mutate(deshacible.deshacer), alGuardar: (motivo) => mutate(mut.anotarMotivoUltimoCambio({ kind, id: actividad.id, motivo })) });
+      }
+      return;
+    }
+    setEditandoFila(null);
+    enfocarFila(actividad.id);
+    // Las fechas se explican antes de guardarse, como en el Cronograma; lo
+    // demás se guarda ya.
+    const fechas = Object.fromEntries(CAMPOS_DE_FECHA.filter((campo) => Object.hasOwn(patch, campo)).map((campo) => [campo, patch[campo]]));
+    if (Object.keys(fechas).length) proponer({ kind, id: actividad.id, ahora: fechas });
+    for (const campo of CAMPOS_DE_FECHA) delete patch[campo];
     if (!Object.keys(patch).length) return;
     const actualizar = kind === 'macro' ? mut.updMacro : mut.updMicro;
     const deshacible = cambioDeshacible(actualizar(actividad.id, patch), {
       siCambioDespues: actualizar(actividad.id, inversoDeFila(actividad, patch)),
     });
     mutate(deshacible.aplicar);
-    // Una fecha oficial no cambia sin motivo: se pide ya, y cancelar deshace.
-    const mueveFechas = ['inicio', 'fin', 'fecha', 'dias'].some((campo) => Object.hasOwn(patch, campo));
-    if (mueveFechas && pideMotivoCambio(proyecto, actividad, kind)) {
-      const nombre = patch.nombre ?? actividad.nombre;
-      if (pedirMotivo) pedirMotivo({ nombre, alCancelar: () => mutate(deshacible.deshacer), alGuardar: (motivo) => mutate(mut.anotarMotivoUltimoCambio({ kind, id: actividad.id, motivo })) });
-      else setMotivoFila({ kind, id: actividad.id, nombre, deshacer: deshacible.deshacer });
-      return;
-    }
     let cerrar = null;
     cerrar = toast({
       body: `Se guardó "${patch.nombre ?? actividad.nombre}"`,
@@ -2434,42 +2483,28 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
   // Un resultado (entregable) se pinta igual cuelgue de una macro-hoja o de una
   // micro; su leyenda declara de qué actividad depende su cierre.
+  // Tocar un entregable lo abre; su estado se lee aquí y se cambia allí.
   const pintarResultado = (entregable) => {
     // Si se llama igual que su actividad, el nombre ya está en la fila de arriba.
     const suya = micros.find((x) => x.id === entregable.microId) ?? macros.find((x) => x.id === entregable.macroId);
     const repite = suya?.nombre.trim().toLocaleLowerCase('es') === entregable.nombre.trim().toLocaleLowerCase('es');
-    const siguiente = siguienteEstadoEntregable(entregable.estado);
-    // En revisión no se aprueba de un clic: se abre para dar el visto bueno o
-    // devolverlo con observaciones.
-    const porRevisar = entregable.estado === 'en_revision';
-    const estadoTexto = cicloDe(entregable).fase === 'comentarios' ? 'En subsanación' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
     return (
-      <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
-        <button type="button" className="acts-result-open"
-          title="Abrir en Entregables"
-          onClick={() => onAbrirEntregables?.(entregable.id)}>
-          <i aria-hidden="true" />
-          <span><strong>{repite ? 'Entregable' : entregable.nombre}</strong></span>
-        </button>
-        <MarcaEstado as="button" type="button" tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado"
-          title={porRevisar ? 'Abrir para revisar' : `Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
-          aria-label={`${entregable.nombre}: ${estadoTexto}, ${porRevisar ? 'abrir para revisar' : `avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}`}
-          onClick={() => (porRevisar ? onAbrirEntregables?.(entregable.id) : aplicarConDeshacer({
-            toast,
-            mutate,
-            cambio: mut.pasarEntregableA({ proyectoId: proyecto.id, entregableId: entregable.id, estado: siguiente }),
-            colecciones: ['proyectos', 'micros'],
-            mensaje: `"${entregable.nombre}" pasó a ${(ESTADO_ENTREGABLE_LABEL[siguiente] ?? siguiente).toLocaleLowerCase('es')}`,
-            uniqueID: 'estado-entregable',
-          }))}>
-          {estadoTexto}
+    <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
+      <button type="button" className="acts-result-open"
+        title="Abrir en Entregables"
+        onClick={() => onAbrirEntregables?.(entregable.id)}>
+        <i aria-hidden="true" />
+        <span><strong>{repite ? 'Entregable' : entregable.nombre}</strong></span>
+        <MarcaEstado tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado">
+          {cicloDe(entregable).fase === 'comentarios' ? 'En subsanación' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
         </MarcaEstado>
-      </span>
+      </button>
+    </span>
     );
   };
 
   return (
-    <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`} style={{ '--p-color': colorPintado(proyecto.color) }}>
+    <div className={`acts ${mostrarInspector && !enHoja ? 'tiene-inspector' : ''}`} style={{ '--p-color': colorPintado(proyecto.color) }}>
       {/* Las cifras primero y un solo botón para agregar (dueño, 23 dic 2026). */}
       {(frente || grupos.length > 0 || micros.length > 0) && <header className="panel acts-overview">
         <div className="acts-barra">
@@ -2568,11 +2603,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             const entregables = entregablesDeMacro(proyecto, m.id);
             const asignadosMacro = asignadosDe(m);
             const esHoja = !micros.some((mi) => mi.macroId === m.id);
-            const pendientes = entregables.filter((item) => !entregableCerrado(item));
-            const razonBloqueo = pendientes.length
-              ? `${pendientes.length} ${pendientes.length === 1 ? 'entregable abierto debe' : 'entregables abiertos deben'} llegar a Entregado antes de cerrar la macro.`
-              : undefined;
-            return <div key={m.id} className="acts-macro" {...propsZona('macro', m.id, e.id)}>
+            const zona = propsZona('macro', m.id, e.id);
+            // Sin fase no hay orden que cambiar: la macro recibe micros, no otras macros.
+            if (!e.id && arrastre?.tipo === 'macro') { delete zona.onDragOver; delete zona.onDrop; }
+            return <div key={m.id} className="acts-macro" {...zona}>
               <div className={`acts-fila fila-tinte${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('macro', m.id)} data-lote-clave={claveLote('macro', m.id)}>
                 {casillaLote('macro', m)}
                 {(macrosDeFase(e).length > 1 || proyecto.etapas.length > 1) && <span {...propsArrastre('macro', m.id, e.id, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
@@ -2585,7 +2619,6 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   onConfirmar={realizacion.confirmar}
                   onReabrir={realizacion.reabrir}
                   onCambiarEstado={realizacion.cambiarEstado}
-                  completionBlockedReason={razonBloqueo}
                 />
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
@@ -2818,9 +2851,13 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         <BarraLote cantidad={itemsLote.length} primera={primeraDelLote(data, itemsLote)} responsables={responsablesActivos(data)}
           onAplicar={aplicarEnLote} onTerminar={terminarSeleccion} />
       )}
+      {aire > 0 && <div aria-hidden="true" style={{ height: aire }} />}
       </ViewRegion>
 
       {mostrarInspector && (
+        <EnHoja hoja={enHoja} clave={`${inspeccion.kind}:${inspeccion.id}`} saliendo={detalleSaliendo}
+          alSubir={(borde) => dejarALaVista(filaDe(`${inspeccion.kind}:${inspeccion.id}`), borde)}
+          alSalir={quitarDetalle} onClose={() => setInspeccion(null)}>
         <DetailPanel
           // Sin el código: ya está en el encabezado y partía el antetítulo en
           // «SAT-» / «2026» a 1180 (V15).
@@ -2902,36 +2939,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   </dd></div>
                 );
               })()}
-              {inspeccion.kind !== 'etapa' && itemInspeccion.espera?.abierta && !itemInspeccion.espera.llegoEn && (
-                <div><dt>Cierre</dt><dd>
-                  {textoEspera(itemInspeccion.espera)}
-                  {esperaActiva(itemInspeccion) && (
-                    <button type="button" className="btn-ghost acts-inspector-accion"
-                      onClick={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))}>
-                      Ya tiene fecha
-                    </button>
-                  )}
-                </dd></div>
-              )}
-              {inspeccion.kind !== 'etapa' && itemInspeccion.espera && !itemInspeccion.espera.abierta && (
-                <div><dt>Espera</dt><dd>
-                  {itemInspeccion.espera.de ? `De ${itemInspeccion.espera.de}` : 'De alguien de fuera'}
-                  {itemInspeccion.espera.que ? `: ${itemInspeccion.espera.que}` : ''}
-                  <small className="acts-inspector-nota tnum">
-                    {itemInspeccion.espera.llegoEn
-                      ? `Llegó el ${fmtLargo(itemInspeccion.espera.llegoEn)}`
-                      : [
-                        itemInspeccion.espera.desde ? `Desde el ${fmtLargo(itemInspeccion.espera.desde)}` : null,
-                        itemInspeccion.espera.hasta ? `respuesta esperada hasta el ${fmtLargo(itemInspeccion.espera.hasta)}` : null,
-                      ].filter(Boolean).join(', ')}
-                  </small>
-                  {esperaVencida(itemInspeccion.espera, hoyISO()) && <small className="acts-inspector-aviso">La respuesta no llegó a tiempo: insiste o mueve la fecha</small>}
-                  {esperaActiva(itemInspeccion) && (
-                    <button type="button" className="btn-ghost acts-inspector-accion"
-                      onClick={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))}>
-                      Llegó la respuesta
-                    </button>
-                  )}
+              {inspeccion.kind !== 'etapa' && itemInspeccion.espera && (
+                <div><dt>{rotuloDeEspera(itemInspeccion.espera)}</dt><dd>
+                  <EsperaDeActividad actividad={itemInspeccion}
+                    onLlego={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))} />
                 </dd></div>
               )}
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
@@ -3025,6 +3036,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             )}
           </div>
         </DetailPanel>
+        </EnHoja>
       )}
       </div>
       {porDuplicar && (
@@ -3048,16 +3060,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           Se creará una copia justo debajo de la original.
         </ConfirmActionDialog>
       )}
-      {motivoFila && (
-        <MotivoCambioDialog
-          nombre={motivoFila.nombre}
-          onClose={() => { mutate(motivoFila.deshacer); setMotivoFila(null); enfocarFila(motivoFila.id); }}
-          onGuardar={(motivo) => {
-            mutate(mut.anotarMotivoUltimoCambio({ kind: motivoFila.kind, id: motivoFila.id, motivo }));
-            setMotivoFila(null);
-            enfocarFila(motivoFila.id);
-          }}
-        />
+      {cambio.hay && (
+        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+          anclaDe={(clave) => { const r = filaDe(clave)?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, columna: r.left, dias: 0 } : null; }}
+          alTapar={(clave, borde) => dejarALaVista(filaDe(clave), borde)}
+          alProponer={cambio.proponer} alVer={cambio.setVisto}
+          alCerrar={() => { const { id } = cambio.movidas.at(-1) ?? {}; cambio.cerrar(); if (id) enfocarFila(id); }} />
       )}
     </div>
   );
@@ -3080,14 +3088,13 @@ function Quien({ people = [] }) {
 
 function MarcaVencida({ estado, fin, espera = null, momento = null }) {
   const hoy = hoyISO();
-  // Lo que espera a alguien de fuera no está vencido: dice a quién espera y,
-  // si la respuesta no llegó a tiempo, lo marca.
+  // Lo que espera a alguien de fuera no está vencido: dice a quién espera.
   if (esperaActiva({ estado, espera })) {
-    const tarde = esperaVencida(espera, hoy);
+    const { clave, texto } = estadoDeActividad({ estado, espera }, { fin, hoy });
     return (
-      <MarcaEstado tono="espera" className="acts-vencida tnum" data-espera={tarde ? 'tarde' : 'activa'}
+      <MarcaEstado tono="espera" className="acts-vencida tnum" data-espera={clave === 'sin-respuesta' ? 'tarde' : 'activa'}
         title={[espera.de ? `Se espera a ${espera.de}` : null, espera.que, espera.hasta ? `Respuesta esperada hasta el ${fmtLargo(espera.hasta)}` : null].filter(Boolean).join('. ')}>
-        {tarde ? `Sin respuesta${espera.de ? ` ${deQuien({ de: String(espera.de).split(' (')[0] })}` : ''}` : textoEspera(espera)}
+        {texto}
       </MarcaEstado>
     );
   }

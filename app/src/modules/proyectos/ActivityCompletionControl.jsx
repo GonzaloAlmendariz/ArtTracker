@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
-import { bloqueoFinalizacionActividad, ESTADO_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import { cierreDeUnToque, momentoDelDia } from '../../lib/cierre-de-un-toque.js';
 import {
   EJECUTORES_REALIZACION,
@@ -31,6 +32,10 @@ export default function ActivityCompletionControl({
   aviso = null,
 }) {
   const { organizacion } = useEspacio();
+  const navegacion = useContext(NavigationContext);
+  const abrirEntregable = (id) => navegacion?.navigator?.push(
+    `/proyectos/${encodeURIComponent(guardada.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(id)}`,
+  );
   // Tanda 4: si espera una aprobación que falta, no empieza ni se cierra desde
   // aquí; se sigue con «Empezar igual» en su detalle, que deja quién confirmó.
   const store = useStoreOpcional();
@@ -40,7 +45,7 @@ export default function ActivityCompletionControl({
   const inicioBloqueado = guardada && pideConfirmarInicio(store.data, guardada)
     ? `${requisitoDeActividad(store.data, guardada).aviso}. Para seguir sin ella, usa "Empezar igual" en su detalle.`
     : null;
-  // Con un entregable abierto no se guarda el cierre: se dice cuál falta.
+  // Con un entregable abierto no se guarda el cierre: se dice cuál falta y se llega a él.
   const pendientes = guardada && guardada.estado !== 'hecha' && !bloqueoPropio && !inicioBloqueado
     ? bloqueoFinalizacionActividad(store.data, kind, guardada.id).pendientes : [];
   const faltaEntregable = pendientes.length
@@ -241,6 +246,21 @@ export default function ActivityCompletionControl({
             onClose={() => setAbierto(false)}
           />
           <div className="astryx-dialog-cuerpo activity-completion-dialog">
+            {pendientes.length > 0 ? (
+              <>
+                <p className="activity-completion-intro">{pendientes.length === 1
+                  ? 'Se cierra cuando se envíe su entregable:' : 'Se cierra cuando se envíen sus entregables:'}</p>
+                <ul className="activity-completion-faltan">
+                  {pendientes.map((e) => (
+                    <li key={e.id}>
+                      <span><strong>{e.nombre}</strong><small>{ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente'}{fechaDeEntrega(e) ? `, para el ${fmtCorto(e.fecha)}` : ''}</small></span>
+                      <button type="button" className="btn-ghost" onClick={() => { setAbierto(false); abrirEntregable(e.id); }}>Abrir entregable</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+            <>
             {cierreBloqueado && (
               <p className="activity-completion-blocked" role="status">
                 <IconHecha aria-hidden="true" /> <strong>Antes de cerrar:</strong> {completionBlockedReason}
@@ -299,6 +319,8 @@ export default function ActivityCompletionControl({
                 <AppDateField label="Día en que se hizo" value={dia} max={hoy} plazoDe={null} onChange={(v) => v && setDia(v)} />
               </div>
             )}
+            </>
+            )}
 
             <footer className="activity-completion-actions">
               {esRealizada && (
@@ -316,14 +338,14 @@ export default function ActivityCompletionControl({
               )}
               <span />
               <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
-              <button
+              {pendientes.length === 0 && <button
                 type="button"
                 className="btn-cta"
                 disabled={cierreBloqueado || (ejecutor === EJECUTORES_REALIZACION.PULSO && responsableIds.length === 0)}
                 onClick={confirmar}
               >
                 <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar' : 'Marcar como hecha'}
-              </button>
+              </button>}
             </footer>
           </div>
         </Dialog>

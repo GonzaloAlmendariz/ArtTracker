@@ -34,7 +34,7 @@ import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconDesplegar, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
   IconEntregable, IconExportar, IconFiltros, IconHecha, IconHora, IconJerarquia, IconListaTareas, IconNuevoEvento,
-  IconParticipantes, IconProyecto, IconRecordatorio, IconSecRevisiones, IconSiguiente,
+  IconEstadoEspera, IconParticipantes, IconProyecto, IconRecordatorio, IconSecRevisiones, IconSiguiente,
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
 import {
@@ -45,6 +45,8 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
+import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
+import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import './calendario.css';
 import ArrastreCalendario, { minutoEnColumna } from './ArrastreCalendario.jsx';
 import EnCurso from './EnCurso.jsx';
@@ -286,7 +288,7 @@ const ESTADO_EVENTO_LABEL = {
   'en-curso': 'En curso', en_curso: 'En curso', en_espera: 'En espera', pausado: 'Pausado',
   hecha: 'Completada', completada: 'Completada', completado: 'Completado',
   entregado: 'Entregado', aprobado: 'Aprobado', cerrado: 'Cerrado',
-  cancelado: 'Cancelado', atrasado: 'Fuera de fecha', retrasado: 'Fuera de fecha',
+  cancelado: 'Cancelado', atrasado: 'Vencida', retrasado: 'Vencida',
 };
 const estadoEventoLabel = (evento) => estadoVisual(evento)?.label
   ?? ESTADO_EVENTO_LABEL[evento.estado]
@@ -939,7 +941,7 @@ function PeriodoControl({ data, fecha, onMarcar, onQuitar }) {
 const mesDeAgenda = (fecha) => (parseISO(fecha).getFullYear() === new Date().getFullYear()
   ? mesTitulo(fecha).replace(/\s\d{4}$/, '')
   : mesTitulo(fecha));
-function Inspector({ data, evento, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, onGuardarNota, onMover, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, onLlegoRespuesta = null, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onMarcarPeriodo, onQuitarPeriodo, onGuardarNota, onMover, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida
@@ -1037,6 +1039,9 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
   const personas = evento.responsableIds.map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
   const comite = leerComiteCalendario(data, evento);
   const editable = evento.sourceKind === 'evento' && !comite;
+  // Una macro o una micro se lee igual que en el Plan y el Cronograma (G29).
+  const actividad = ['macro', 'micro'].includes(evento.sourceKind)
+    ? (evento.sourceKind === 'macro' ? data.macros : data.micros).find((item) => item.id === evento.sourceId) ?? null : null;
   const editableCronograma = ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   // En la fecha final lo que importa es qué proyecto termina: su nombre es el
   // título («Fecha final» ya va arriba) y no se repite en la fila Proyecto.
@@ -1081,7 +1086,10 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
             valor={evento.fechaInicio} onCambio={(v) => v && onMover(evento, { dias: diasEntre(evento.fechaInicio, v) })} />}
         </dd></div>
         {evento.macroNombre && <div><dt><IconCronograma aria-hidden="true" />Macro</dt><dd>{evento.macroNombre}</dd></div>}
-        {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>}
+        {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{actividad ? estadoDeActividad(actividad, { fin: evento.fechaFin, hoy: hoyISO() }).texto : estadoEventoLabel(evento)}</dd></div>}
+        {actividad?.espera && <div><dt><IconEstadoEspera aria-hidden="true" />{rotuloDeEspera(actividad.espera)}</dt><dd>
+          <EsperaDeActividad actividad={actividad} onLlego={onLlegoRespuesta && (() => onLlegoRespuesta(evento.sourceKind, evento.sourceId))} />
+        </dd></div>}
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b></dd></div>}
         {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconCalendario aria-hidden="true" />Serie</dt><dd>
           <b>{RECURRENCIA_EVENTO_LABEL[evento.recurrencia]}</b>
@@ -1097,7 +1105,7 @@ function Inspector({ data, evento, navegador = null, conflictos = [], resumenPer
           </dd></div>;
         })()}
         {proyecto && !esFechaFinal && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
-        {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />Responsables</dt><dd className="cal-people cal-people-detalle">
+        {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />{personas.length === 1 ? 'Responsable' : 'Responsables'}</dt><dd className="cal-people cal-people-detalle">
           {/* En el detalle, cada persona con su avatar del chat (dueño, 20 dic). */}
           {personas.map((p) => <span key={p.id} className="cal-persona"><Avatar resp={p} title={p.nombre} dibujo /><span>{p.nombre}</span></span>)}
         </dd></div>}
@@ -1998,7 +2006,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         }));
                         const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
                         if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                      }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} onGuardarNota={guardarNota} onMover={moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                      }} onLlegoRespuesta={(kind, id) => mutate(mut.llegoLaRespuesta({ kind, id }))} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} onMarcarPeriodo={marcarPeriodo} onQuitarPeriodo={quitarPeriodo} onGuardarNota={guardarNota} onMover={moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                         reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                         verVinculado: abrirComiteVinculado,
                         exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
