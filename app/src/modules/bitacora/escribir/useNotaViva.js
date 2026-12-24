@@ -7,7 +7,7 @@ import { colorPintado } from '../../../lib/colorProyecto.js';
 import { conFecha, conQuien, valeOfrecer } from '../../../lib/notas-plan/completar.js';
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
-import { anclaDe, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { anclaDe, conSuPersona, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { claveDeEstampa } from './EstampasDeCapsulas.jsx';
 import { cajaDe, conAnclas, contestarCon, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer } from './lectura-en-editor.js';
@@ -154,7 +154,7 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, aclarar 
     const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.ini === x.ini && y.op.c.o === x.op.c.o) ?? x;
     if (op) entraEnSuFrase(view, viva, actual, boton);
     const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
-    const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
+    const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : op?.o === 'quien' ? conSuPersona(viva, op) : op?.o === 'otro' ? null : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
     if (cambio) {
       const corre = cambio.t.length - cambio.l;
       const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);

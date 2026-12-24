@@ -54,7 +54,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'abierta': return t ? { Icono, que: t.n, dato: <b>Sigue hasta {op.q}</b> } : null;
     case 'enespera': return t ? { Icono, que: t.n, dato: <b>En espera</b>, falta: loQueFalta(op, base.personas), quien: t.rs } : null;
     case 'siguen': return {
-      Icono: op.v === 'quedan' ? IconFijar : Icono, que: op.v === 'todos' || op.todo ? 'Todo lo demás' : 'Lo que sigue',
+      Icono: op.v === 'quedan' ? IconFijar : Icono, que: op.total ? 'Todo lo pendiente' : op.v === 'todos' || op.todo ? 'Todo lo demás' : 'Lo que sigue',
       dato: <b>{op.v === 'quedan' ? 'Se mantiene' : op.k ? cuantoSeCorre(op.k) : 'Se mueve igual'}</b>,
     };
     case 'vencidas': return { Icono, que: lasVencidas(op, base), dato: <b>{cuantoSeCorre(op.k)}</b> };
@@ -84,6 +84,9 @@ export function rotuloDeOpcion(op, base, mas) {
   if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
   if (op.o === 'leccion') return { Icono: op.tipo === 'repetir' ? IconHecha : IconRehacer, que: TIPO_LECCION_LABEL[op.tipo], dato: null, quien: [] };
   if (op.o === 'vencidas') return { Icono: ICONO_DE_TIPO.vencidas, que: lasVencidas(op, base), dato: <b>{cuantoSeCorre(op.k)}</b>, quien: [] };
+  if (op.o === 'quien') return { Icono: IconTeclaPersona, que: op.nombre, dato: op.nombre.startsWith(op.dicho) ? null : <s>{op.dicho}</s>, quien: [op.n] };
+  // El proyecto entero: la última fecha de lo que falta.
+  if (op.o === 'siguen' && op.total) return { Icono: ICONO_DE_TIPO.siguen, que: 'Todo lo pendiente', dato: <Paso de={corta(op.total)} a={corta(mas(op.total, op.k))} />, quien: [] };
   if (op.o === 'cierra') {
     const n = (base.notas ?? []).find((x) => x.id === op.id);
     return n ? { Icono: ICONO_DE_TIPO.cierra, que: n.n, dato: <b>Terminado</b>, quien: n.rs } : null;

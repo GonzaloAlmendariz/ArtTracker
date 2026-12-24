@@ -233,6 +233,7 @@
 .np-pregunta > button[data-marcada] { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
 .np-pregunta > button > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--np-color); }
 .np-pregunta-que { min-width: 0; overflow-wrap: anywhere; font-weight: var(--control-weight); }
+.np-pregunta-que small { margin-inline-start: var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; }
 .np-pregunta-dato { color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .np-pregunta-dato b { color: var(--text); font-weight: 600; }
 .np-pregunta-dato s { text-decoration-thickness: 1px; }

@@ -235,11 +235,13 @@ export function crearBuscador() {
     }
     if (!halladas.length) return [];
     const enTexto = (z.match(/[a-zñ]{3,}/g) ?? []).map(raizDe);
+    // "El campo y la supervisión" son dos actividades, aunque una sea "Supervisión de campo".
+    const esOtra = (union, h) => /\s[ye]\s/.test(union) && !/\s[ye]\s/.test(nor(h.x.t.n));
     for (const h of halladas) {
       // La actividad cubre también el resto de su nombre: "la revisión de inconsistencias".
       for (;;) {
         const sigue = z.slice(h.i + h.l).match(new RegExp(`^${UNION}\\s+([a-zñ]{3,})\\b`));
-        if (!sigue || !h.x.raices.has(raizDe(sigue[1]))) break;
+        if (!sigue || !h.x.raices.has(raizDe(sigue[1])) || esOtra(sigue[0], h)) break;
         // "del informe" es un nombre aunque se escriba como el verbo.
         const esNombre = /\b(?:de|del|el)\s+\S+$/.test(sigue[0]);
         if (!esNombre && formas(sigue[1]).some((f) => /[pfa]/.test(f.t) && !f.n)) break;
@@ -247,7 +249,7 @@ export function crearBuscador() {
       }
       // Y lo que va delante: "el trabajo de campo".
       const antes = z.slice(0, h.i).match(new RegExp(`\\b([a-zñ]{4,})${UNION}\\s+$`));
-      if (antes && h.x.raices.has(raizDe(antes[1])) && !formas(antes[1]).some((f) => /[pfa]/.test(f.t) && !f.n)) {
+      if (antes && !esOtra(antes[0], h) && h.x.raices.has(raizDe(antes[1])) && !formas(antes[1]).some((f) => /[pfa]/.test(f.t) && !f.n)) {
         h.l += h.i - antes.index;
         h.i = antes.index;
       }

@@ -212,6 +212,8 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       const vs = [
           ...verbos(f)
             .filter(conjug)
+            // "El trabajo de campo": ahí no es el verbo.
+            .filter((v) => !(/\b(?:el|del|al|un|este|su)\s+$/.test(f.slice(0, v.i)) && /^\s+de\b/.test(f.slice(v.i + v.l))))
             .filter((v) => !acts(f, s).some((a) => v.i >= a.i && v.i < a.i + a.l)),
           ...[...f.matchAll(/(?<=,\s*)(?:(?:aun|todavia)\s+)?(?:nada|sin respuesta)\b/g)].map((m) => ({
             w: m[0],

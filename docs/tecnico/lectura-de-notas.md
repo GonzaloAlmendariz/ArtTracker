@@ -40,6 +40,13 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   supervisión" mueve el campo sin arrastrar la supervisión.
   "Todo se corre una semana" mueve lo que falta: lo empezado conserva su inicio, y si
   hay algo vencido se pregunta si también se corre.
+- "El proyecto se atrasa una semana" o "SAT-2026 se atrasa una semana" pregunta por todo
+  lo pendiente (`todo-el-proyecto.js`). Lo vencido se pregunta después, aparte.
+- Un nombre con una letra cambiada, en diminutivo, con otro apellido o que tienen dos
+  personas pregunta quién es (`quien-es.js`), y al confirmar queda escrito. Un nombre
+  distinto que existe ("Carlos") se respeta. Sin confirmar, es alguien de fuera.
+- Una frase con el nombre completo de una actividad que solo tiene otro proyecto pregunta
+  si es de ese (`de-otro-proyecto.js`). Nada se mueve hasta confirmarlo.
 - **Se corrige después**: "se atrasa una semana. Mejor dos" vale por lo último, y lo
   primero queda tachado (`notas-plan/matices.js`).
 - **Lecciones**: "Lección: …" pregunta si funcionó bien o está por mejorar, y lo
