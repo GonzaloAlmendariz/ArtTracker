@@ -641,6 +641,11 @@
 .acts-etapa-title:focus-visible { outline: 2px solid var(--primary-border); outline-offset: var(--active-rail-w); }
 .acts-etapa-head .section-title { font-size: var(--text-body); }
 .acts-etapa-rango { font-size: var(--text-caption); color: var(--text-faint); }
+/* Plegada, su cuenta va junto al nombre: a la derecha la tapaban los meses. */
+@media (min-width: 768px) {
+  .acts-etapa-head:has(> .acts-colapso-count) > .acts-etapa-title { flex: 0 1 auto; }
+  .acts-etapa-head:has(> .acts-colapso-count) > :is(.acts-etapa-rango, .acts-colapso-count ~ .btn-ghost:not(.acts-etapa-rango ~ *)) { margin-inline-start: auto; }
+}
 /* Reordenamiento por arrastre (fases, macros y micros del plan) */
 .acts-drag {
   display: inline-flex; align-items: center; justify-content: center;
@@ -960,6 +965,9 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
   .acts-etapa-head { flex-wrap: wrap; row-gap: 0; }
   .acts-etapa-head > .acts-etapa-title { flex: 1 1 8rem; }
   .acts-etapa-head > .acts-etapa-rango { order: 1; flex: 1 0 100%; padding-inline-start: calc(var(--toque-minimo) - var(--space-4)); }
+  /* Plegada, "+ Macro" sigue junto al nombre; la cuenta y las vencidas van con las fechas. */
+  .acts-etapa-head:has(> .acts-colapso-count) > .acts-etapa-rango { flex: 0 1 auto; }
+  .acts-etapa-head > .acts-colapso-count, .acts-etapa-head > .acts-colapso-count + .estado { order: 2; }
 }
 .acts-vincular-mini {
   flex: none;

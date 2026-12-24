@@ -492,7 +492,8 @@ button.np-marca:active { transform: scale(var(--press-control)); }
 
 /* ── Una columna: la nota, el plan y las notas anteriores ─────────────────── */
 @container page-frame (max-width: 940px) {
-  .np-escribir { grid-template-columns: minmax(0, 1fr); gap: var(--view-gap); }
+  /* Las filas miden lo suyo: el alto que sobra dejaba un hueco entre la nota y el plan. */
+  .np-escribir { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--view-gap); }
   .np-izquierda, .np-derecha { display: contents; }
   .np-resumen { order: 0; }
   .np-hoja { order: 1; }
