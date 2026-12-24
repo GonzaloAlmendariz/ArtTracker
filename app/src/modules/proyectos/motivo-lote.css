@@ -1,0 +1,8 @@
+/* Mover varias a la vez: cada actividad con su día de antes y el nuevo. */
+.motivo-lote { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: var(--text-caption); }
+.motivo-lote li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.motivo-lote li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.motivo-lote-fechas { flex: none; white-space: nowrap; }
+.motivo-lote-fechas s { margin-right: var(--space-1); color: var(--text-soft); }
+.motivo-lote-resto { color: var(--text-soft); }
+.motivo-lote-campo { display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }

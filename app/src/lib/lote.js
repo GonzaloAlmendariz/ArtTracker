@@ -6,6 +6,7 @@
 import { addDays, bloqueoFinalizacionActividad, feriadosSet, fmtCorto, responsablesDeActividad } from './domain.js';
 import { pideConfirmarInicio } from './aprobacion-final.js';
 import { confirmarActividadRealizada, updMacro, updMicro } from './mutators.js';
+import { pideMotivoCambio } from './motivo-cambio.js';
 import { habilesEntre, primerHabil } from './rondas.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -74,9 +75,21 @@ export function planDeLote(data, items, cambio) {
   return { cambios: unicos, omitidas, total: lista.length };
 }
 
+// Lo que se mueve, con su fecha de antes y la nueva, y si algo es oficial
+// (pactado con el cliente): para pedir el motivo antes de guardar.
+export function movidasDelLote(data, items, cambio) {
+  const lista = planDeLote(data, items, cambio).cambios.filter((c) => c.patch && (c.patch.fecha || c.patch.inicio)).map(({ kind, id, patch }) => {
+    const actividad = data[kind === 'macro' ? 'macros' : 'micros'].find((x) => x.id === id);
+    const proyecto = data.proyectos.find((p) => p.id === actividad.proyectoId);
+    return { kind, id, nombre: actividad.nombre, de: inicioDe({ kind, actividad }), a: patch.fecha ?? patch.inicio, oficial: pideMotivoCambio(proyecto, actividad, kind) };
+  }).sort((x, y) => String(x.de).localeCompare(String(y.de)));
+  return { lista, oficial: lista.some((x) => x.oficial) };
+}
+
 export const aplicarLote = (items, cambio) => (d) => {
   const { cambios } = planDeLote(d, items, cambio);
-  return cambios.reduce((acc, c) => (c.realizacion ? confirmarActividadRealizada({ kind: c.kind, id: c.id, ...c.realizacion }) : c.kind === 'macro' ? updMacro(c.id, c.patch) : updMicro(c.id, c.patch))(acc), d);
+  const nota = cambio.motivo?.trim() ? { motivo: cambio.motivo } : {};
+  return cambios.reduce((acc, c) => (c.realizacion ? confirmarActividadRealizada({ kind: c.kind, id: c.id, ...c.realizacion }) : c.kind === 'macro' ? updMacro(c.id, c.patch, nota) : updMicro(c.id, c.patch, nota))(acc), d);
 };
 
 export function resumenLote(data, items, cambio) {

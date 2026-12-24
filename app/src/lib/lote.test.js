@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarLote, planDeLote, resumenLote } from './lote.js';
+import { aplicarLote, movidasDelLote, planDeLote, resumenLote } from './lote.js';
 
 const base = () => ({
   proyectos: [{ id: 'p', estado: 'ejecucion', etapas: [], riesgos: [], controles: [], controlHistorial: [] }],
@@ -64,4 +64,16 @@ test('lote vacío o sin efecto no cambia nada', () => {
   assert.strictEqual(aplicarLote([], { tipo: 'mover', fecha: '2026-07-09' })(d), d);
   assert.strictEqual(aplicarLote([{ kind: 'micro', id: 'a' }], { tipo: 'mover', fecha: '2026-07-02' })(d), d);
   assert.strictEqual(resumenLote(d, [{ kind: 'micro', id: 'b' }], { tipo: 'responsable', responsableId: 'r1' }).aplica, false);
+});
+
+test('mover en lote enseña lo que se mueve y guarda el motivo en cada una', () => {
+  const d = base();
+  const cambio = { tipo: 'mover', fecha: '2026-07-02' };
+  const { lista, oficial } = movidasDelLote(d, [{ kind: 'macro', id: 'm1' }], cambio);
+  assert.deepStrictEqual(lista.map((x) => [x.nombre, x.de, x.a]), [['Campo', '2026-07-01', '2026-07-02'], ['Piloto', '2026-07-02', '2026-07-03'], ['Cierre', '2026-07-06', '2026-07-07']]);
+  assert.strictEqual(oficial, false);
+  const conOficial = { ...d, macros: d.macros.map((m) => (m.id === 'm1' ? { ...m, oficial: true } : m)) };
+  assert.strictEqual(movidasDelLote(conOficial, [{ kind: 'macro', id: 'm1' }], cambio).oficial, true);
+  const siguiente = aplicarLote([{ kind: 'macro', id: 'm1' }], { ...cambio, motivo: 'Falta la autorización' })(d);
+  for (const x of [siguiente.macros[0], ...siguiente.micros]) assert.strictEqual(x.historial.at(-1).motivo, 'Falta la autorización', x.nombre);
 });
