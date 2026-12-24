@@ -509,39 +509,6 @@ export function arbolDelProyecto(data, proyectoId, { pxDia = 10, hoy = hoyISO(),
   };
 }
 
-// Con las micros a la vista, cada fila de micro (unas 60 px con su nombre en
-// dos o tres líneas) debe caber a la altura de su día: los píxeles por día que
-// hacen falta para que dos micros de días seguidos no se empujen (tope: max).
-export function pxDiaParaMicros(data, proyectoId, { max = 64, caracteres = 21 } = {}) {
-  const ids = new Set(lista(data?.macros).filter((m) => m.proyectoId === proyectoId).map((m) => m.id));
-  const porMacro = new Map();
-  for (const x of lista(data?.micros)) {
-    if (x.proyectoId !== proyectoId || !x.fecha || !ids.has(x.macroId)) continue;
-    const r = rangoMicro(x);
-    const g = porMacro.get(x.macroId) ?? [];
-    g.push({ dia: r.fin, inicio: r.inicio, alto: lineas(x.nombre, caracteres, Infinity).length * 15 + 25 });
-    porMacro.set(x.macroId, g);
-  }
-  let px = 0;
-  // Que cada fila quepa en la caja de sus días (y las que comparten días, juntas).
-  for (const g of porMacro.values()) {
-    const cajas = new Map();
-    for (const f of g) { const k = `${f.inicio}|${f.dia}`; cajas.set(k, [...(cajas.get(k) ?? []), f]); }
-    for (const c of cajas.values()) {
-      const dias = diffDays(c[0].inicio, c[0].dia) + 1;
-      px = Math.max(px, (c.reduce((n, f) => n + f.alto, 0) + 7 + 4 * (c.length - 1)) / dias); // 7: el aire de la caja y el borde de la tarjeta
-    }
-  }
-  for (const g of porMacro.values()) {
-    g.sort((a, b) => (a.dia < b.dia ? -1 : 1));
-    for (let i = 1; i < g.length; i += 1) {
-      const dias = diffDays(g[i - 1].dia, g[i].dia);
-      if (dias > 0) px = Math.max(px, (g[i - 1].alto + g[i].alto) / 2 / dias);
-    }
-  }
-  return Math.min(max, Math.ceil(px));
-}
-
 // Proyectos que tienen algo que dibujar, el de trabajo más próximo primero.
 export function proyectosConArbol(data, hoy = hoyISO()) {
   const conMacros = new Set(lista(data?.macros).map((m) => m.proyectoId));

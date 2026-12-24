@@ -1,0 +1,62 @@
+/* Bosque: una columna por proyecto, todas sobre los mismos días. */
+.bosque { position: absolute; inset: 0; display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); container: bosque / inline-size; }
+.bosque-arboles { display: grid; grid-template-columns: var(--bosque-columnas); min-width: 0; min-height: 0; transition: grid-template-columns 240ms var(--ease-out); }
+.bosque-arbol { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: 3.75rem minmax(0, 1fr); border-left: 1px solid var(--border); }
+.bosque-arbol > header { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-1); border-bottom: 1px solid var(--border); }
+.bosque-nombre { flex: 1; min-width: 0; height: 100%; display: grid; align-content: center; gap: 2px; padding: 0 var(--space-2); border-radius: var(--radius-control); text-align: left; }
+.bosque-nombre strong {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  color: color-mix(in srgb, var(--ramas-color) 72%, var(--text)); font-size: var(--text-caption); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere;
+}
+.bosque-nombre span { overflow: hidden; color: var(--text-soft); font-size: var(--text-micro); white-space: nowrap; }
+.bosque-nombre:hover, .bosque-tronco:hover { background: color-mix(in srgb, var(--ramas-color) 6%, transparent); }
+
+/* Los días: el mismo alto en la regla y en cada columna. */
+.bosque-regla { display: grid; grid-template-rows: 3.75rem minmax(0, 1fr); }
+.bosque-regla > .ramas-leyenda { grid-row: 1; display: none; align-self: end; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-1); }
+.bosque-regla > .bosque-dias { grid-row: 2; }
+.bosque-dias { position: relative; display: block; width: 100%; height: 100%; }
+.bosque-regla .bosque-dias > i { position: absolute; right: var(--space-2); translate: 0 50%; color: var(--text-soft); font-size: var(--text-micro); font-style: normal; font-weight: 600; }
+.bosque-regla b { position: absolute; z-index: 1; right: var(--space-1); translate: 0 50%; }
+.bosque-tronco { overflow: hidden; cursor: pointer; }
+.bosque-tronco:focus-visible { outline-offset: -3px; }
+.bosque-mes, .bosque-hoy { position: absolute; inset-inline: 0; height: 1px; background: color-mix(in srgb, var(--border) 70%, transparent); }
+.bosque-hoy { z-index: 2; background: var(--primary); }
+.bosque-madera { position: absolute; left: calc(50% - 2px); width: 4px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ramas-color) 40%, var(--surface-paper)); }
+.bosque-fase {
+  position: absolute; inset-inline: 14%; display: grid; place-items: center; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ramas-color) 30%, var(--border)); border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--ramas-color) 9%, var(--surface-paper));
+}
+.bosque-fase[data-par] { background: color-mix(in srgb, var(--ramas-color) 18%, var(--surface-paper)); }
+.bosque-fase em { max-height: 100%; padding-inline: var(--space-1); overflow: hidden; color: color-mix(in srgb, var(--ramas-color) 60%, var(--text)); font-size: var(--text-micro); font-style: normal; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.bosque-entrega {
+  position: absolute; z-index: 3; right: calc(14% - 6px); width: 11px; height: 11px; translate: 0 50%; rotate: 45deg;
+  border: 1.5px solid var(--surface-paper); border-radius: 2px; background: var(--ramas-color);
+}
+.bosque-entrega[data-hecha] { background: color-mix(in srgb, var(--ramas-color) 45%, var(--surface-paper)); }
+
+/* Uno abierto: su árbol, en una hoja aparte porque ya no sigue los días de la
+   regla; los demás, angostos y sin palabras que no caben. */
+.bosque-arbol[data-abierto] { z-index: 4; margin: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; background: var(--surface-paper); box-shadow: var(--shadow-popover); }
+.bosque-detallado { position: relative; min-height: 0; animation: bosque-abre 240ms var(--ease-out); }
+.bosque[data-abierto] .bosque-arbol:not([data-abierto]) :is(.bosque-fase em, .bosque-nombre span) { display: none; }
+.bosque[data-abierto] .bosque-arbol:not([data-abierto]) .bosque-nombre { padding: 0; }
+@keyframes bosque-abre { from { opacity: 0; } }
+
+/* Teléfono: caben cinco columnas; el nombre va de lado y el abierto ocupa todo. */
+@container bosque (max-width: 700px) {
+  .bosque-arbol, .bosque-regla { grid-template-rows: 9.5rem minmax(0, 1fr); }
+  /* De lado va el texto y no el botón: Safari no gira un botón ni un texto con tope de líneas. */
+  .bosque-arbol:not([data-abierto]) .bosque-nombre { justify-content: center; padding: 0; }
+  .bosque-arbol:not([data-abierto]) .bosque-nombre strong { display: block; height: 9rem; max-width: 2.4em; writing-mode: vertical-rl; rotate: 180deg; }
+  .bosque-arbol:not([data-abierto]) .bosque-nombre span { display: none; }
+  .bosque-fase em { padding: 0; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
+  .bosque-fase[data-corta] em { display: none; }
+  .bosque-regla > .ramas-leyenda { display: flex; }
+  .bosque-arboles:has(> [data-abierto]) { grid-column: 1 / -1; display: block; height: 100%; }
+  .bosque-arboles > [data-abierto] { height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; grid-template-rows: 3.75rem minmax(0, 1fr); }
+  .bosque-arboles:has(> [data-abierto]) > :not([data-abierto]) { display: none; }
+}
+@container bosque (max-width: 700px) { .bosque[data-abierto] .bosque-regla { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bosque-arboles { transition: none; } .bosque-detallado { animation: none; } }

@@ -13,6 +13,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Switch } from '@astryxdesign/core/Switch';
 import { useToast } from '@astryxdesign/core/Toast';
+import { tareaDelEquipo } from '../../lib/que-te-toca.js';
 import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import { useStore } from '../../lib/store.jsx';
 import {
@@ -191,7 +192,7 @@ export default function Gantt({
   // Fechas o responsables cambiados en un formulario del anfitrión, por explicar.
   cambioSolicitado = null, onCambioAtendido = null,
 }) {
-  const { mutate, vistaDelEquipo = false } = useStore();
+  const { mutate, vistaDelEquipo = false, accionDelEquipo = null } = useStore();
   const toast = useToast();
   const hoy = hoyISO();
   // Lo que se mueve se explica antes de guardarse: mientras tanto el
@@ -2126,7 +2127,7 @@ export default function Gantt({
         </div>
 
         <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
-        <span className="sr-only" id="gantt-keyboard-help">Flechas arriba y abajo recorren las actividades. Derecha e izquierda expanden y contraen. Enter abre el detalle. Alt y flechas ajustan fechas.</span>
+        <span className="sr-only" id="gantt-keyboard-help">Flechas arriba y abajo recorren las actividades. Derecha e izquierda expanden y contraen. Enter abre el detalle.{readOnly ? '' : ' Alt y flechas ajustan fechas.'}</span>
       </section>
 
       {construyendo ? (
@@ -2176,7 +2177,7 @@ export default function Gantt({
             variosProyectos={proyectosVisibles.length > 1} seleccion={seleccion}
             onAbrir={(hito, trigger) => seleccionarFila(hito, trigger)} />
         )}
-        <div ref={scrollRef} className={`gantt-scroll ${nivel === 'semanas' ? 'is-oculto' : ''} ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''} ${diaW < 28 ? 'is-dias-angostos' : ''}`}
+        <div ref={scrollRef} className={`gantt-scroll ${nivel === 'semanas' ? 'is-oculto' : ''} ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${readOnly ? 'es-lectura' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''} ${diaW < 28 ? 'is-dias-angostos' : ''}`}
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>
@@ -2410,7 +2411,8 @@ export default function Gantt({
               // La barra prueba una línea, luego dos; si el texto aún desborda, sale al costado.
               const etiquetaDentro = layoutEtiqueta !== 'fuera';
               const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
-              const r = resp(f.responsableId);
+              // Con el filtro en una sola persona, su nombre no se repite en cada barra.
+              const r = responsableFiltro !== 'todos' && f.responsableId === responsableFiltro ? null : resp(f.responsableId);
               const enDrag = drag?.id === f.id;
               const estadoFila = estadoDeActividad(f, { fin: f.fin, hoy });
               // Lo que crecería la macro con la micro que se está escribiendo.
@@ -2531,7 +2533,7 @@ export default function Gantt({
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}.${paso ? ` ${paso.etiqueta}.` : ''}${textoAtras ? ` ${textoAtras}.` : ''}${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha || enEspera ? `. ${estadoFila.texto}` : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle. Alt más flechas para mover`}
+                          aria-label={`${f.nombre}.${paso ? ` ${paso.etiqueta}.` : ''}${textoAtras ? ` ${textoAtras}.` : ''}${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha || enEspera ? `. ${estadoFila.texto}` : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle${readOnly ? '' : '. Alt más flechas para mover'}`}
                           title={`${f.nombre}. ${fechas}${avanceBarra !== null ? `. ${avanceBarra}% hecho` : ''}${fueraDeFecha || enEspera ? `. ${estadoFila.texto}` : ''}. Clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
@@ -2711,6 +2713,8 @@ export default function Gantt({
           />
         ) : <GanttInspector
           readOnly={readOnly}
+          paraElEquipo={vistaDelEquipo} personaId={personaEquipo}
+          tuTarea={vistaDelEquipo && accionDelEquipo && claveDetalle ? tareaDelEquipo(data, personaEquipo, claveDetalle, hoy) : null}
           avisos={claveDetalle && (probables.has(claveDetalle) || choques.has(claveDetalle)) ? (
             <AvisosDeActividad probable={probables.get(claveDetalle)} choque={choques.get(claveDetalle)}
               alMover={(ahora) => proponer({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id, ahora })}
