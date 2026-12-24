@@ -10,6 +10,7 @@ const ICONO = {
   corregir: IconPasoCorreccion,
   enviar: IconPasoEnvio,
   entregar: IconPasoEnvio,
+  para_quien: IconPasoEnvio,
   preparar: IconPasoBorrador,
   esperar: IconEstadoEspera,
 };

@@ -109,7 +109,7 @@ export function fechasClaveDeProyecto(data, proyecto, hoy = hoyISO()) {
     });
   }
   for (const entregable of lista(objetivo.entregables)) {
-    if (entregable?.estado !== 'entregado' || entregable.noAplica || !tieneFecha(entregable.fecha)) continue;
+    if (!entregableCerrado(entregable) || entregable.noAplica || !tieneFecha(entregable.fecha)) continue;
     items.push({
       tipo: 'entregable', id: entregable.id, titulo: entregable.nombre,
       fecha: entregable.fecha, dias: diffDays(hoy, entregable.fecha), estado: 'cumplida',

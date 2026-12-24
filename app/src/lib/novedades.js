@@ -350,7 +350,7 @@ export function novedadesQueSeRetiran(antes, despues) {
     const era = rondasAntes.at(-1)?.resultado;
     if (era && rondas.length === rondasAntes.length && !rondas.at(-1).resultado) fuera.push({ tipo: era === 'visto_bueno' ? 'visto_bueno' : 'observaciones', para: quienes, objetivo });
     if (rondas.length < rondasAntes.length && cicloDe(a).fase === 'listo') fuera.push({ tipo: 'para_revisar', objetivo });
-    if (entregableCerrado(a) && !entregableCerrado(e)) fuera.push({ tipo: 'visto_bueno', para: quienes, objetivo });
+    if (entregableCerrado(a) && !entregableCerrado(e) && era !== 'visto_bueno') fuera.push({ tipo: 'visto_bueno', para: quienes, objetivo });
   }
   for (const [kind, coleccion] of [['macro', 'macros'], ['micro', 'micros']]) {
     const siguen = porId(despues?.[coleccion]);

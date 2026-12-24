@@ -1,7 +1,7 @@
 // La misma entrega cada semana ("Reporte de avance, semana 1", "…, semana 2")
 // ocupa una fila, con sus fechas como puntos. La semana con atraso o con
 // observaciones sale en su propia fila: no se esconde en la serie.
-import { entregableCerrado, entregablePorDefinir } from './domain.js';
+import { entregableCerrado, entregablePorDefinir, internoTerminado } from './domain.js';
 import { cicloDe, entregableVencido } from './revision.js';
 
 const ENTREGA = /^(.*\S),\s*(semana|entrega|quincena|mes)\s+(\d+)$/i;
@@ -16,7 +16,7 @@ const pideAtencion = (e, hoy) => cicloDe(e).fase === 'comentarios' || (!entregab
 
 // 'entregado' | 'revision' | 'visto_bueno' | 'pendiente', para el punto.
 export function puntoDe(entregable) {
-  if (entregableCerrado(entregable)) return 'entregado';
+  if (entregableCerrado(entregable) && !internoTerminado(entregable)) return 'entregado';
   const { fase } = cicloDe(entregable);
   return fase === 'listo' || fase === 'revision' ? 'revision' : fase === 'visto_bueno' ? 'visto_bueno' : 'pendiente';
 }

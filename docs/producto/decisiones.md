@@ -349,6 +349,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El nombre propone el tipo y de qué es avance. Nada se asigna sin un toque | 23 dic 2026 | Ídem |
 | Un proyecto sin entregables propone los envíos que ya están en su plan | 23 dic 2026 | Ídem |
 | Un insumo se escribe en una frase, que se separa en qué, de quién y para cuándo | 23 dic 2026 | Ídem |
+| Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

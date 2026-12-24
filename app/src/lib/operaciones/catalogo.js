@@ -791,7 +791,7 @@ const definiciones = [
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
-    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente: si el producto lleva borrador o revisión, primero tiene que estar el borrador y el visto bueno (estado aprobado).',
+    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. Uno interno termina en "aprobado": no se envía. "entregado" = enviado al cliente: si el producto lleva borrador o revisión, primero tiene que estar el borrador y el visto bueno (estado aprobado).',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
@@ -981,7 +981,7 @@ const definiciones = [
     nombre: 'entregable.visto_bueno',
     grupo: 'entregables',
     titulo: 'Dar visto bueno',
-    descripcion: 'Cierra la ronda de revisión abierta con visto bueno: el entregable queda aprobado.',
+    descripcion: 'Cierra la ronda de revisión abierta con visto bueno: el entregable queda aprobado y, si es interno, terminado.',
     esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
     construir: (a, d, ctx) => {
       entregable(d, a.proyectoId, a.entregableId);

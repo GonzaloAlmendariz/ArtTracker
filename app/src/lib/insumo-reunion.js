@@ -4,7 +4,7 @@
 // ya está en el plan y en las notas; no se guarda nada aparte.
 import { textoPlano } from './bitacora-format.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import { addDays, entregableCerrado, ETAPA_ESTUDIO_LABEL, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { addDays, entregableCerrado, ETAPA_ESTUDIO_LABEL, internoTerminado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { actividadAbierta, loQueEsperoDeOtros, textoEspera } from './esperas.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { aIso, conDia, crearCalendario, deIso, enDias } from './notas-plan/dias.js';
@@ -154,6 +154,8 @@ function sinNota(proyecto, desde, cambios, dif) {
   for (const e of lista(proyecto.entregables)) {
     const cuando = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1)?.fecha;
     if (e.estado === 'entregado' && cuando && diaDelRegistro(cuando) >= desde && !dichos.has(e.nombre)) salida.push({ que: 'entregado', nombre: e.nombre });
+    const visto = internoTerminado(e) ? lista(e.transiciones).filter((t) => t.a === 'aprobado').at(-1)?.fecha : null;
+    if (visto && diaDelRegistro(visto) >= desde && !dichos.has(e.nombre)) salida.push({ que: 'hecha', nombre: e.nombre });
     const movida = e.macroId || e.microId ? [] : lista(e.cambiosFecha).filter((c) => c?.de && c.a && diaDelRegistro(c.fecha) >= desde);
     if (movida.length && movida[0].de !== e.fecha && !entregableCerrado(e)) {
       const motivo = movida.at(-1).motivo;

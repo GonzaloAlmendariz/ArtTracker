@@ -22,7 +22,9 @@ test('la pregunta de si ya se entregó sale solo desde el día de la entrega', (
 });
 test('con el visto bueno toca enviarlo, al cliente solo si va al cliente', () => {
   assert.equal(toca({ estado: 'aprobado', clase: 'cliente' }).titulo, 'Enviar al cliente');
-  assert.equal(toca({ estado: 'aprobado' }).titulo, 'Entregar');
+  // Lo interno termina ahí; lo que nadie marcó se pregunta.
+  assert.equal(toca({ estado: 'aprobado', clase: 'interno' }), null);
+  assert.equal(toca({ estado: 'aprobado', clase: undefined }).titulo, '¿Va al cliente?');
 });
 test('en revisión lo dice el panel, y uno cerrado no pide nada', () => {
   assert.equal(toca({ estado: 'en_revision', rondas: [{ n: 1, enviadoEn: '2027-01-10T15:00:00.000Z' }] }), null);

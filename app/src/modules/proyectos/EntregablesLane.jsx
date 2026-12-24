@@ -73,6 +73,7 @@ import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
 import SeguimientoCliente from '../../components/SeguimientoCliente.jsx';
 import { seguimientoDelCliente, textoDelCliente } from '../../lib/con-el-cliente.js';
 import LoQueToca from '../../components/LoQueToca.jsx';
+import ParaQuienEs from '../../components/ParaQuienEs.jsx';
 import ContenidoEntrega from '../../components/ContenidoEntrega.jsx';
 import { aplicar } from '../../lib/operaciones/index.js';
 import { piezasDe } from '../../lib/piezas-de-entrega.js';
@@ -323,10 +324,12 @@ export default function EntregablesLane({
     const itemRapido = {
       clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
       desde: fechaDeEntrega(entregable),
-      textoBoton: toca?.clave === 'enviar' && claseDe(entregable) === 'cliente' ? 'Ya se envió' : 'Entregado',
+      textoBoton: toca?.clave === 'enviar' ? 'Ya se envió' : 'Entregado',
       lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
     };
     const avances = avancesDe(proyecto, entregable.id);
+    // Lo interno termina con el visto bueno: no hay paso de entrega.
+    const sinEnvio = entregable.clase === 'interno' && entregable.estado !== 'entregado';
     // Solo al terminar con este: devuelto o con el visto bueno.
     const conPanel = revision && !soloLectura && !delEquipo && FASES_CON_PANEL.has(ciclo.fase);
     // Con una sola versión, sus archivos ya están arriba (en la revisión o en
@@ -355,7 +358,7 @@ export default function EntregablesLane({
               <MenuMas label={`Más acciones para ${entregable.nombre}`} items={[
                 ...(entregableCerrado(entregable) ? [] : [{ label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => cierreRapido.abrirMover(itemRapido) }]),
                 ...(entregableCerrado(entregable) || piezasDe(entregable).length ? [] : [{ label: 'Archivos que incluye', icon: <IconArchivo aria-hidden="true" />, onClick: () => setContenidoDe(entregable.id) }]),
-                ...(entregableNoAplica(entregable) ? [] : [{ type: 'section', title: 'Cambiar estado', items: ESTADO_ENTREGABLE_ORDEN.filter((paso) => paso !== entregable.estado)
+                ...(entregableNoAplica(entregable) ? [] : [{ type: 'section', title: 'Cambiar estado', items: ESTADO_ENTREGABLE_ORDEN.filter((paso) => paso !== entregable.estado && (paso !== 'entregado' || !sinEnvio))
                   .map((paso) => ({ label: ESTADO_ENTREGABLE[paso].label, onClick: () => onSolicitarCambioEstado(entregable, paso) })) }, { type: 'divider' }]),
                 { label: `Eliminar ${palabra}`, icon: <IconEliminar aria-hidden="true" />, onClick: () => onSolicitarEliminacion({ kind: 'entregable', item: entregable }) },
               ]} />
@@ -398,10 +401,10 @@ export default function EntregablesLane({
         role="group"
         aria-label={`Estados del ${palabra} ${entregable.nombre}, estado actual ${estado.label}`}
       >
-        {/* Una línea con los cinco estados, igual para todos y solo de lectura:
+        {/* Una línea con sus estados, igual para todos y solo de lectura:
             el estado se cambia desde el menú de tres puntos (dueño, 23 dic). */}
         <ol className="entregable-stepper">
-          {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
+          {ESTADO_ENTREGABLE_ORDEN.filter((paso) => paso !== 'entregado' || !sinEnvio).map((paso, indice) => {
             const esActual = paso === entregable.estado;
             // Volvió con cambios del cliente: no se pinta de terminado.
             const conCambios = seguimientoDelCliente(entregable)?.clave === 'cambios';
@@ -424,7 +427,8 @@ export default function EntregablesLane({
             <div className="lo-que-toca-acciones hoy-li-rapido" data-principal={toca.clave !== 'esperar' || undefined}>
               {toca.clave === 'esperar'
                 ? <Button label="La recibí por otro medio" variant="secondary" size="sm" onClick={() => onSolicitarCambioEstado(entregable, 'en_revision')} />
-                : <AccionesRapidas item={itemRapido} ctl={cierreRapido} hoy={hoyCierre} />}
+                : toca.clave === 'para_quien' ? <ParaQuienEs onElegir={(clase) => guardarDatos(entregable.id, { clase })} />
+                  : <AccionesRapidas item={itemRapido} ctl={cierreRapido} hoy={hoyCierre} />}
             </div>
           </LoQueToca>
         )}
