@@ -55,7 +55,7 @@ export default function DescargarCronograma({ data, proyectos, filtros, hoy, onC
       </div>
       <footer className="descargar-pie">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-        <button type="button" className="btn-cta" onClick={descargar} disabled={!hojas.length}>
+        <button type="button" className="btn-cta" data-autofocus onClick={descargar} disabled={!hojas.length}>
           <IconExportar aria-hidden="true" /> Descargar PDF
         </button>
       </footer>

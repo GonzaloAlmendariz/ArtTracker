@@ -21,7 +21,7 @@ export default function AvisoSinGuardar() {
         <div className="sin-guardar" role="region" aria-label="Cambios sin guardar">
           {pendientes.map((p) => (
             <div key={p.clave} role="status">
-              <span><b>Cambios sin guardar</b><small>{p.nombre}</small></span>
+              <span><b>{p.nombre}</b><small>Cambios sin guardar</small></span>
               <button type="button" className="btn-cta" disabled={p.falta || undefined}
                 onClick={() => { sinGuardar.quitar(p.clave); p.guardar(p.borrador, { pedirMotivo: setMotivo }); }}>Guardar</button>
               <button type="button" className="btn-ghost" onClick={() => sinGuardar.quitar(p.clave)}>Descartar</button>

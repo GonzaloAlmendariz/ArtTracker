@@ -16,7 +16,9 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
         const salidas = (
           <span className="np-pregunta-mas">
             {!x.leidaComo && <button type="button" className="np-pregunta-otra" onClick={(e) => alVerOtras(x, e.currentTarget)}>Otra<IconDesplegar aria-hidden="true" /></button>}
-            <IconButton label="Dejar solo como texto" Icon={IconCerrar} onClick={() => alElegir(x, null)} />
+            {x.leidaComo && !conFrase
+              ? <button type="button" className="np-pregunta-otra" onClick={() => alElegir(x, null)}>Ninguna</button>
+              : <IconButton label="Dejar solo como texto" Icon={IconCerrar} onClick={() => alElegir(x, null)} />}
           </span>
         );
         return (

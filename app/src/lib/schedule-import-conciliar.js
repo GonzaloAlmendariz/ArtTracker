@@ -101,6 +101,8 @@ export function conciliarConElExcel(data, projectId, plan, elecciones = {}) {
     plan: { ...plan, activities: lista(plan?.activities).map((a) => resueltas.get(a.key) ?? a) },
     // Lo que cambió solo en ArtTracker se conserva sin preguntar.
     cambios: cambios.filter((c) => c.nueva || c.misma || c.campos.some((x) => x.pregunta || x.elegido === 'excel')),
-    conservadas: cambios.filter((c) => !c.nueva && c.campos.some((x) => !x.pregunta && x.elegido === 'app')).map((c) => ({ id: c.id, nombre: c.nombre })),
+    conservadas: cambios.filter((c) => !c.nueva && c.campos.some((x) => !x.pregunta && x.elegido === 'app')).map((c) => ({
+      id: c.id, nombre: c.nombre, campos: c.campos.filter((x) => !x.pregunta && x.elegido === 'app').map((x) => x.campo),
+    })),
   };
 }
