@@ -3,9 +3,11 @@
 // las actividades que se siguen o se cruzan. Solo días de trabajo (lunes a
 // viernes). Lecturas puras, sin React.
 import {
-  addDays, diffDays, entregableCerrado, lunesDe,
+  addDays, diasLaborables, diffDays, entregableCerrado, feriadosSet, lunesDe, porTerminarVigente,
   rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
+import { horasEnSemana, leerDisponibilidadSemanal } from './availability.js';
+import { esperaActiva } from './esperas.js';
 import { proyectosEnMarcha } from './que-te-toca.js';
 import { plazoVigente } from './revision.js';
 
@@ -42,10 +44,11 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
     return porProyecto.get(p.id);
   };
   const abiertas = actividadesAbiertasDe(data, personaId);
-  let atrasadas = 0;
+  const vencidas = [];
   let despues = 0;
   for (const x of abiertas) {
-    if (x.fin < hoy) { atrasadas += 1; continue; }
+    // Lo que espera a otro no es atraso.
+    if (x.fin < hoy) { if (!esperaActiva(x.a)) vencidas.push({ nombre: x.a.nombre, fecha: x.fin }); continue; }
     if (x.inicio > fin) { despues += 1; continue; }
     const desde = Math.max(0, columnaDe(x.inicio, inicio));
     const hasta = Math.min(total - 1, columnaDe(x.fin, inicio, 'fin'));
@@ -60,7 +63,7 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
       // El plazo que corre: en revisión no hay ninguno, así que no es atraso.
       const fecha = plazoVigente(e)?.fecha;
       if (!fecha) continue;
-      if (fecha < hoy) { atrasadas += 1; continue; }
+      if (fecha < hoy) { vencidas.push({ nombre: e.nombre, fecha }); continue; }
       if (fecha <= fin) de(p).entregas.push({ id: e.id, nombre: e.nombre, fecha, columna: columnaDe(fecha, inicio, 'fin') });
     }
   }
@@ -78,7 +81,39 @@ export function semanasDePersona(data, personaId, { hoy, semanas = 4 }) {
     return { ...f, tramos: juntos };
   }).sort((a, b) => (a.tramos[0]?.desde ?? a.entregas[0]?.columna ?? 99) - (b.tramos[0]?.desde ?? b.entregas[0]?.columna ?? 99)
     || a.proyecto.nombre.localeCompare(b.proyecto.nombre, 'es'));
-  return { filas, abiertas: abiertas.length, atrasadas, despues };
+  vencidas.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es'));
+  return { filas, abiertas: abiertas.length, atrasadas: vencidas.length, vencidas, despues, ausencias: ausenciasDe(data, personaId, { hoy, semanas }) };
+}
+
+// Las semanas enteras en que no trabaja (salen de Horarios), juntas si se
+// siguen: [{ motivo, desde, hasta, columna, columnas, vuelve }]. `vuelve`, el
+// primer día hábil después.
+export function ausenciasDe(data, personaId, { hoy, semanas = 4 }) {
+  const feriados = feriadosSet(data);
+  const inicio = lunesDe(hoy);
+  const falta = (lunes) => horasEnSemana(data, personaId, lunes) === 0;
+  const salida = [];
+  for (let i = 0; i < semanas; i += 1) {
+    const lunes = addDays(inicio, i * 7);
+    if (!falta(lunes)) continue;
+    let cuantas = 1;
+    while (cuantas < 26 && falta(addDays(lunes, cuantas * 7))) cuantas += 1;
+    const regreso = addDays(lunes, cuantas * 7);
+    salida.push({
+      motivo: leerDisponibilidadSemanal(data?.disponibilidades, personaId, lunes)?.motivo || 'No trabaja',
+      desde: lunes, hasta: addDays(regreso, -3), columna: i * 5, columnas: Math.min(cuantas, semanas - i) * 5,
+      vuelve: cuantas < 26 ? diasLaborables(regreso, addDays(regreso, 13), feriados)[0] ?? regreso : null,
+    });
+    i += cuantas - 1;
+  }
+  return salida;
+}
+
+// Lo vencido de alguien: cuántas siguen sin terminar y de cuáles no se sabe
+// cuánto falta (nadie lo dijo, o ya pasó el plazo que se dijo).
+export function sinTerminarDe(abiertas, hoy, feriados) {
+  const vencidas = abiertas.filter((x) => x.fin < hoy && !esperaActiva(x.a));
+  return { total: vencidas.length, porPreguntar: vencidas.filter((x) => !porTerminarVigente(x.a, hoy, feriados)) };
 }
 
 // De esta semana: lo que la cruza y lo que ya debía terminar. Lo demás espera.
@@ -91,8 +126,9 @@ export function esDeEstaSemana({ inicio, fin }, hoy) {
 export function resumenCarga(cargas, abiertas, hoy) {
   return {
     sobre: cargas.filter((c) => c.dias > c.capacidad).length,
-    conEspacio: cargas.filter((c) => c.dias < c.capacidad).length,
-    vencidas: new Set(abiertas.filter((x) => x.fin < hoy).map((x) => `${x.kind}:${x.a.id}`)).size,
+    // Con algo vencido sin terminar no se sabe si le queda espacio.
+    conEspacio: cargas.filter((c) => c.dias < c.capacidad && !c.sinTerminar).length,
+    vencidas: new Set(abiertas.filter((x) => x.fin < hoy && !esperaActiva(x.a)).map((x) => `${x.kind}:${x.a.id}`)).size,
   };
 }
 

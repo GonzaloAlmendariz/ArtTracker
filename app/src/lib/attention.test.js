@@ -171,7 +171,7 @@ test('un control de recuperación vive en calendario sin duplicar su seguimiento
   assert.ok(!items.some((item) => item.tipo === 'agenda' && item.titulo.includes('recuperación')));
 });
 
-test('propaga funciones implícitas y concentración de coordinación como señales de gobernanza', () => {
+test('avisa de los proyectos sin funciones; coordinar varios no es una alerta', () => {
   const data = base();
   data.proyectos = Array.from({ length: 5 }, (_, indice) => ({
     ...data.proyectos[0], id: `p-gob-${indice}`, codigo: `G-${indice}`,
@@ -189,8 +189,7 @@ test('propaga funciones implícitas y concentración de coordinación como seña
   data.bitacora = [];
   const items = calcularAtenciones(data, '2026-07-18').filter((item) => item.tipo === 'gobernanza');
   assert.equal(items.filter((item) => item.id.startsWith('gobernanza:formalizar:')).length, 2);
-  assert.equal(items.filter((item) => item.id.startsWith('gobernanza:concentracion:')).length, 1);
-  assert.equal(items.find((item) => item.id.startsWith('gobernanza:concentracion:')).prioridad, 'alta');
+  assert.equal(items.filter((item) => item.id.startsWith('gobernanza:concentracion:')).length, 0);
 });
 
 test('un compromiso de reunión vencido pide atención a su dueño y lleva al calendario', () => {

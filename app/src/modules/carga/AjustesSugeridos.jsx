@@ -7,11 +7,12 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { AntesAhora, Cambio } from '../../components/Piezas.jsx';
-import { contar, fmtCorto, hoyISO, SOBRECARGA_DIAS } from '../../lib/domain.js';
+import { addDays, contar, fmtCorto, hoyISO, SOBRECARGA_DIAS } from '../../lib/domain.js';
 import { IconCronograma, IconEquipo, IconHistorial } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import { fmtDias } from '../equipo/piezas-equipo.jsx';
 
+const enLista = (nombres) => (nombres.length > 3 ? `${nombres.slice(0, 2).join(', ')} y ${nombres.length - 2} más` : nombres.join(', ').replace(/, ([^,]*)$/, ' y $1'));
 const rango = ({ inicio, fin }) => `${fmtCorto(inicio)} al ${fmtCorto(fin)}`;
 
 export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
@@ -45,6 +46,7 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
                 {reasigna
                   ? <AntesAhora Icon={IconEquipo} antes={persona} ahora={s.responsableDestinoNombre} />
                   : <><AntesAhora Icon={IconCronograma} antes={rango(s.original)} ahora={rango(s.propuesta)} /><small>{persona}</small></>}
+                {s.tambien?.length > 0 && <small>Con {s.tambien.length === 1 ? 'su micro' : `sus ${s.tambien.length} micros`}: {enLista(s.tambien.map((x) => x.nombre))}</small>}
                 {s.lineaBaseAfectada && <small className="carga-ajuste-base"><IconHistorial aria-hidden="true" /> Cambia fechas del plan aprobado</small>}
                 <span className="carga-ajuste-pie">
                   <Cambio tono="ok">{`${fmtDias(s.beneficio)} ${s.beneficio === 1 ? 'día' : 'días'} menos`}</Cambio>
@@ -56,7 +58,7 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
         </ul>
       ) : (
         <p className="carga-detalle-vacio">{plan.excesoTotal
-          ? 'Mover o reasignar una actividad no alcanza. Hay que cambiar el alcance o acordar otra fecha con el cliente.'
+          ? 'Ningún cambio alivia sin cargar otra semana. Hay que cambiar el alcance o acordar otra fecha con el cliente.'
           : sinCarga ? 'Sin actividades en este periodo' : 'Nadie tiene carga de más'}</p>
       )}
       {propuestaPendiente && detallePropuesta && (
@@ -128,6 +130,9 @@ export default function AjustesSugeridos({ plan, datos, sinCarga, mutate }) {
               </div>
             </dl>
 
+            {propuestaPendiente.tambien?.length > 0 && (
+              <p className="carga-review-audit">También se mueve: {propuestaPendiente.tambien.map((x) => `${x.nombre}, al ${fmtCorto(addDays(x.fecha, propuestaPendiente.desplazamientoDias))}`).join('. ')}.</p>
+            )}
             {propuestaPendiente.lineaBaseAfectada && (
               <div className="carga-review-warning" role="note">
                 <IconHistorial aria-hidden="true" />

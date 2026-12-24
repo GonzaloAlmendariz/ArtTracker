@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, DIAS_MICRO, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
+  addDays, DIAS_MICRO, DIAS_POR_TERMINAR, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { normalizarPeriodo } from './periodos.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
@@ -1996,6 +1996,20 @@ export const devolverActividadAvisada = ({ kind, id, por = null, texto = '', en 
   return { ...d, [coleccion]: d[coleccion].map((item) => (item.id === id ? { ...resto, devuelta } : item)) };
 };
 
+// Cuánto falta de algo vencido, dicho por quien lo sigue: suma esos días a la
+// carga desde hoy. `dias: null` lo quita.
+export const decirCuantoFalta = ({ kind, id, dias, hoy = hoyISO() }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual || actual.estado === 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
+  if (dias == null) {
+    const { porTerminar: _quitado, ...resto } = actual;
+    return { ...d, [coleccion]: d[coleccion].map((item) => (item.id === id ? resto : item)) };
+  }
+  if (!DIAS_POR_TERMINAR.includes(dias) || !fechaIsoValida(hoy)) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { porTerminar: { dias, desde: hoy } }) };
+};
+
 // «Terminé» de quien la hace: { por, en }. La actividad sigue abierta hasta
 // que coordinación la cierre; null retira el aviso.
 export const avisarActividadLista = ({ kind, id, aviso }) => (d) => {
@@ -2080,8 +2094,12 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
     && responsableDestino.rol === responsableOrigen.rol
     && equipoIds.has(responsableDestino.id)
   );
+  // Al correr una macro van sus micros: si alguna ya cambió, la propuesta es vieja.
+  const tambien = new Map((esReasignacion ? [] : sugerencia?.tambien ?? []).map((x) => [x.id, x]));
+  const microsVigentes = [...tambien].every(([id, x]) => d.micros.some((m) => m.id === id && m.macroId === tarea?.id
+    && m.fecha === x.fecha && m.estado === 'pendiente'));
   if (
-    !tarea || !proyecto || !fechasValidas || !fechasVigentes || !reasignacionValida
+    !tarea || !proyecto || !fechasValidas || !fechasVigentes || !microsVigentes || !reasignacionValida
     || tarea.proyectoId !== proyecto.id || !responsablesDeActividad(tarea).includes(sugerencia.responsableId)
   ) return d;
 
@@ -2097,21 +2115,24 @@ export const aplicarReprogramacionCarga = (sugerencia, fecha) => (d) => {
       ? { inicio: sugerencia.propuesta.inicio, fin: sugerencia.propuesta.fin }
       : { fecha: sugerencia.propuesta.inicio };
   const actualizadas = patchList(lista, tarea.id, patch);
+  const microsMovidas = d.micros.map((m) => (tambien.has(m.id) ? { ...m, fecha: addDays(m.fecha, sugerencia.desplazamientoDias) } : m));
+  const finMicro = new Map(microsMovidas.filter((m) => tambien.has(m.id)).map((m) => [m.id, rangoMicro(m).fin]));
   const accion = esReasignacion
     ? `se reasignó de ${responsableOrigen.nombre} a ${responsableDestino.nombre}, conservando sus fechas del ${sugerencia.original.inicio} al ${sugerencia.original.fin}`
-    : `cambió de fechas, antes del ${sugerencia.original.inicio} al ${sugerencia.original.fin} y ahora del ${sugerencia.propuesta.inicio} al ${sugerencia.propuesta.fin} (+${sugerencia.desplazamientoDias} días)`;
+    : `cambió de fechas, antes del ${sugerencia.original.inicio} al ${sugerencia.original.fin} y ahora del ${sugerencia.propuesta.inicio} al ${sugerencia.propuesta.fin} (+${sugerencia.desplazamientoDias} días${tambien.size ? `, con ${tambien.size === 1 ? 'su micro' : `sus ${tambien.size} micros`}` : ''})`;
   const texto = `Ajuste por capacidad: "${tarea.nombre}" ${accion}. La decisión reduce el exceso estimado de ${sugerencia.excesoPortafolioAntes} a ${sugerencia.excesoPortafolioDespues} días de carga${sugerencia.lineaBaseAfectada ? ' y cambia fechas del plan aprobado' : ''}.`;
   return {
     ...d,
     ...(sugerencia.kind === 'macro' ? {
       macros: actualizadas,
+      ...(tambien.size ? { micros: microsMovidas } : {}),
       proyectos: d.proyectos.map((item) => item.id === proyecto.id
         ? {
           ...item,
           entregables: (item.entregables ?? []).map((entregable) =>
             entregable.macroId === tarea.id
               ? { ...entregable, fecha: patch.fin ?? tarea.fin }
-              : entregable),
+              : finMicro.has(entregable.microId) ? { ...entregable, fecha: finMicro.get(entregable.microId) } : entregable),
         }
         : item),
     } : { micros: actualizadas }),
