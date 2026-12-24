@@ -309,6 +309,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Al escribir en el chat, una entrega se ofrece con dos palabras de su nombre, y una fecha, cuando está completa | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 | Chat: el buscador encuentra también lo que dicen los mensajes de las conversaciones que cada quien puede ver, y abre la conversación en ese mensaje (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 | Chat: un día hábil antes de la fecha de un recordatorio, quien lo envió ve quién falta confirmar y puede volver a avisar una vez por día. Nada se reenvía solo y no sale otro correo (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| Un recordatorio del chat también puede ser de un paso del plan, como el borrador, con su propia fecha. Al elegir un día salen las entregas y los pasos que vencen ese día. Un paso hecho, o que su responsable avisó que terminó, deja de recordarse y dice "Terminada" | 24 dic 2026 | «si bien ese día se tiene el entregable, yo quería hacer recordar cuándo tenían que tener listo su borrador y no me deja» |
 | Una nota puede cerrar lo que otra dejó pendiente. Siempre se pregunta y Tab lo acepta, y esos pendientes se ven también en el plan | 23 dic 2026 | «Sí» a la propuesta |
 | El texto en gris va de una palabra en una: Tab la pone y sigue con la siguiente | 23 dic 2026 | «Sí» a la propuesta |
 | Cuando una frase no se entiende, la app lo dice y ofrece respuestas para escoger. "Solo un comentario" la deja como está | 23 dic 2026 | «debe aclar que no se entedió bien de forma elegante y dar sugerencias para escoger» |
@@ -350,6 +351,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un proyecto sin entregables propone los envíos que ya están en su plan | 23 dic 2026 | Ídem |
 | Un insumo se escribe en una frase, que se separa en qué, de quién y para cuándo | 23 dic 2026 | Ídem |
 | Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
+| El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 | Los periodos especiales ("Baja carga") se quitan del Calendario, el Cronograma y la Vista de árbol: ningún día se pinta por eso ni se puede marcar. Los feriados siguen. Los periodos ya guardados no se borran, solo dejan de verse (lectura de Claude) | 24 dic 2026 | «que los das esten pintados de moradod lo hace confusi [...] no lo pintemos, croe que es mejor no inckuir ese feutra» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

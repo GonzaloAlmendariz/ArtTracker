@@ -39,7 +39,8 @@ const todas = (nombres) => lista.format(nombres);
 // la del plan al lado.
 function LoSuyo({ items, hoy }) {
   const faltan = items.filter((i) => !i.enviada);
-  const enviadas = items.filter((i) => i.enviada && i.nombre);
+  const enviadas = items.filter((i) => i.enviada && !i.terminada && i.nombre);
+  const terminadas = items.filter((i) => i.terminada && i.nombre);
   const proxima = faltan.filter((i) => i.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
   const nombres = (faltan.length ? faltan : items).map((i) => i.nombre).filter(Boolean);
   return (
@@ -47,11 +48,17 @@ function LoSuyo({ items, hoy }) {
       {nombres.length > 0 && <span>{todas(nombres)}</span>}
       {proxima && <span className="tnum">{vence(proxima.fecha, hoy)}{proxima.enPlan ? `. En el plan, ${fmtCorto(proxima.enPlan)}` : ''}</span>}
       {faltan.length > 0 && enviadas.length > 0 && <span>Ya se envió: {todas(enviadas.map((i) => i.nombre))}</span>}
+      {faltan.length > 0 && terminadas.length > 0 && <span>Ya se terminó: {todas(terminadas.map((i) => i.nombre))}</span>}
     </>
   );
 }
 
-const Enviada = ({ varias }) => <span className="chat-recordatorio-enviada"><IconActual size={13} aria-hidden="true" />{varias ? 'Enviadas' : 'Enviada'}</span>;
+// Una entrega se envía; un paso del plan se termina.
+const Enviada = ({ items }) => {
+  const terminadas = items.filter((i) => i.terminada).length;
+  const palabra = !terminadas ? 'Enviada' : terminadas === items.length ? 'Terminada' : 'Lista';
+  return <span className="chat-recordatorio-enviada"><IconActual size={13} aria-hidden="true" />{palabra}{items.length > 1 ? 's' : ''}</span>;
+};
 
 export default function RecordatorioMensaje({ mensaje, estado, onConfirmar, onReavisar = null }) {
   const { recordatorio: guardado, texto } = mensaje;
@@ -88,7 +95,7 @@ export default function RecordatorioMensaje({ mensaje, estado, onConfirmar, onRe
             {!enviado && <strong>Te toca</strong>}
             <LoSuyo items={mios} hoy={hoy} />
           </span>
-          {enviado ? <Enviada varias={mios.length > 1} /> : confirmaron[yo]
+          {enviado ? <Enviada items={mios} /> : confirmaron[yo]
             ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" />Confirmaste <time className="tnum" dateTime={confirmaron[yo]}>{horaDeMensaje(confirmaron[yo])}</time></span>
             : (
               <Button
@@ -123,7 +130,7 @@ export default function RecordatorioMensaje({ mensaje, estado, onConfirmar, onRe
                 <strong>{primerNombre(nombreDe(id, estado))}</strong>
                 <LoSuyo items={suyos} hoy={hoy} />
               </span>
-              {enviado ? <Enviada varias={suyos.length > 1} /> : confirmaron[id]
+              {enviado ? <Enviada items={suyos} /> : confirmaron[id]
                 ? <span className="chat-recordatorio-ok"><IconActual size={13} aria-hidden="true" /><time className="tnum" dateTime={confirmaron[id]}>{horaDeMensaje(confirmaron[id])}</time><span className="sr-only">Confirmó</span></span>
                 : <span className="chat-recordatorio-falta">Sin confirmar</span>}
             </li>

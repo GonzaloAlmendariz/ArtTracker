@@ -616,6 +616,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
             onQuitar={() => setRecordar(null)}
             personas={estado.personas ?? []}
             proyectos={data?.proyectos ?? []}
+            micros={data?.micros ?? []}
             hoy={hoy}
             feriados={feriadosSet(data)}
           />

@@ -12,7 +12,8 @@
 import { partesDeMensaje, piezaComoTexto } from './chat-piezas.js';
 import { colorSeguro, diaDe, escapar, hojaDeFecha, marcoDeCorreo } from './correo-html.js';
 import { fechaLlana } from './novedades.js';
-import { entregableCerrado } from './domain.js';
+import { entregableCerrado, rangoMicro } from './domain.js';
+import { proyectoFinalizado } from './project-lifecycle.js';
 
 export const COMANDO_RECORDAR = /^\s*\/recordar\b\s*/i;
 export const MAX_ITEMS_RECORDATORIO = 20;
@@ -29,8 +30,25 @@ export const sinComando = (texto) => String(texto ?? '').replace(COMANDO_RECORDA
 
 const responsablesDe = (e) => [...new Set([...lista(e?.responsableIds), e?.responsableId].filter(Boolean))];
 
+// Un paso del plan (24 dic, dueño: recordar el borrador, que se tiene listo
+// antes de la entrega): su fecha es el día en que termina.
+const finDePaso = (micro) => {
+  const fin = ISO.test(micro?.fecha ?? '') ? rangoMicro(micro).fin : null;
+  return ISO.test(fin ?? '') ? fin : null;
+};
+// Lo hecho, lo que su responsable avisó que terminó y lo que no aplica.
+const pasoCerrado = (micro) => micro?.estado === 'hecha' || Boolean(micro?.noAplica) || Boolean(micro?.avisoListo?.por);
+
+// Qué es una cosa del recordatorio dentro del plan: una entrega, un paso
+// (`microId`) o el proyecto entero.
+export const claveDeCosa = (c) => `${c.proyectoId ?? ''}/${c.entregableId ?? (c.microId ? `micro:${c.microId}` : '')}`;
+const piezaDeCosa = (c) => (c.entregableId
+  ? piezaComoTexto('entregable', `${c.proyectoId}/${c.entregableId}`, c.nombre)
+  : c.microId ? piezaComoTexto('actividad', `${c.proyectoId}/${c.microId}`, c.nombre)
+    : piezaComoTexto('proyecto', c.proyectoId, c.nombre));
+
 // Lee un «/recordar …» y devuelve a quién y qué:
-//   { para: [personaId], items: [{ personaId, proyectoId?, entregableId?, nombre?, fecha? }] }
+//   { para: [personaId], items: [{ personaId, proyectoId?, entregableId? | microId?, nombre?, fecha? }] }
 // o { error }. `datos` (opcional) da nombres y fechas de los entregables y
 // descarta personas o entregables que ya no existen.
 export function leerRecordatorio(texto, { datos = null } = {}) {
@@ -66,6 +84,15 @@ export function leerRecordatorio(texto, { datos = null } = {}) {
       const dia = fecha ?? (ISO.test(entregable?.fecha ?? '') ? entregable.fecha : null);
       if (dia) item.fecha = dia;
       if (persona) { items.push({ personaId: persona, ...item }); conAlgo = true; } else sueltos.push({ item, entregable });
+    } else if (p.clase === 'actividad') {
+      const [proyectoId, microId] = p.valor.split('/');
+      if (!ID.test(proyectoId ?? '') || !ID.test(microId ?? '')) continue;
+      const micro = lista(datos?.micros).find((m) => m.id === microId && m.proyectoId === proyectoId);
+      if (datos && (!micro || !proyectos.has(proyectoId))) continue;
+      const item = { proyectoId, microId, nombre: recortar(micro?.nombre ?? p.texto, 120) };
+      const dia = fecha ?? finDePaso(micro);
+      if (dia) item.fecha = dia;
+      if (persona) { items.push({ personaId: persona, ...item }); conAlgo = true; } else sueltos.push({ item, entregable: micro });
     }
   }
   cerrarPersona();
@@ -77,7 +104,7 @@ export function leerRecordatorio(texto, { datos = null } = {}) {
   }
   const vistos = new Set();
   const unicos = items.filter((i) => {
-    const clave = `${i.personaId}|${i.proyectoId ?? ''}|${i.entregableId ?? ''}`;
+    const clave = `${i.personaId}|${claveDeCosa(i)}`;
     return !vistos.has(clave) && vistos.add(clave);
   }).slice(0, MAX_ITEMS_RECORDATORIO);
   if (!unicos.length) return { error: 'Nombra con @ a quién se lo recuerdas.' };
@@ -90,7 +117,7 @@ export function recordatorioValido(r) {
   const items = lista(r.items).slice(0, MAX_ITEMS_RECORDATORIO).map((i) => ({
     personaId: ID.test(i?.personaId ?? '') ? i.personaId : null,
     ...(ID.test(i?.proyectoId ?? '') ? { proyectoId: i.proyectoId } : {}),
-    ...(ID.test(i?.entregableId ?? '') ? { entregableId: i.entregableId } : {}),
+    ...(ID.test(i?.entregableId ?? '') ? { entregableId: i.entregableId } : ID.test(i?.microId ?? '') ? { microId: i.microId } : {}),
     ...(recortar(i?.nombre, 120) ? { nombre: recortar(i.nombre, 120) } : {}),
     ...(ISO.test(i?.fecha ?? '') ? { fecha: i.fecha } : {}),
   })).filter((i) => i.personaId);
@@ -98,7 +125,8 @@ export function recordatorioValido(r) {
   return { para: [...new Set(items.map((i) => i.personaId))], items };
 }
 
-// Lo que el plan dice hoy de cada entrega: { 'proyecto/entrega': { fecha, enviada } }.
+// Lo que el plan dice hoy de cada entrega y de cada paso, por claveDeCosa:
+// { fecha, enviada, terminada? }. `terminada` es de los pasos, que no se envían.
 export function entregasDelPlan(datos) {
   const plan = {};
   for (const p of lista(datos?.proyectos)) {
@@ -106,11 +134,16 @@ export function entregasDelPlan(datos) {
       if (p?.id && e?.id) plan[`${p.id}/${e.id}`] = { fecha: ISO.test(e.fecha ?? '') ? e.fecha : null, enviada: entregableCerrado(e) };
     }
   }
+  for (const m of lista(datos?.micros)) {
+    if (!m?.proyectoId || !m.id) continue;
+    const cerrado = pasoCerrado(m);
+    plan[claveDeCosa({ proyectoId: m.proyectoId, microId: m.id })] = { fecha: finDePaso(m), enviada: cerrado, ...(cerrado ? { terminada: true } : {}) };
+  }
   return plan;
 }
 
-// El recordatorio al día con el plan. Lo ya enviado lleva `enviada` y no se
-// recuerda. Si la fecha salió del plan, sigue al plan; si se escribió en el
+// El recordatorio al día con el plan. Lo ya enviado (o el paso terminado) lleva
+// `enviada` y no se recuerda. Si la fecha salió del plan, sigue al plan; si se escribió en el
 // mensaje, se respeta y `enPlan` dice la otra.
 export function recordatorioAlDia({ recordatorio, texto = '' } = {}, plan = {}) {
   if (!recordatorio) return null;
@@ -118,9 +151,9 @@ export function recordatorioAlDia({ recordatorio, texto = '' } = {}, plan = {}) 
   return {
     ...recordatorio,
     items: lista(recordatorio.items).map((i) => {
-      const entrega = i.entregableId ? plan[`${i.proyectoId}/${i.entregableId}`] : null;
+      const entrega = i.entregableId || i.microId ? plan[claveDeCosa(i)] : null;
       if (!entrega) return i;
-      if (entrega.enviada) return { ...i, enviada: true };
+      if (entrega.enviada) return { ...i, enviada: true, ...(entrega.terminada ? { terminada: true } : {}) };
       if (!entrega.fecha || entrega.fecha === i.fecha) return i;
       return escrita && i.fecha ? { ...i, enPlan: entrega.fecha } : { ...i, fecha: entrega.fecha };
     }),
@@ -208,7 +241,7 @@ export function correoDeRecordatorio({ recordatorio, personaId, texto = '', auto
   const una = fechas.length === 1 && mios.every((i) => i.fecha) ? fechas[0] : null;
   const nombres = listaDeNombres(cosas.map((i) => i.nombre));
   const asunto = [nombres ? `Recordatorio: ${nombres}` : 'Recordatorio', una ? `para el ${fechaLlana(una)}` : ''].filter(Boolean).join(', ');
-  const proyectoDe = (i) => (i.entregableId ? proyectos.get(i.proyectoId) ?? null : null);
+  const proyectoDe = (i) => (i.entregableId || i.microId ? proyectos.get(i.proyectoId) ?? null : null);
   const escrito = loEscrito(texto);
 
   const entrada = cosas.length
@@ -257,9 +290,7 @@ export function textoDelDia(recordatorio, dia, nombres = new Map()) {
   }
   const partes = [...porPersona].map(([personaId, cosas]) => [
     piezaComoTexto('persona', personaId, nombres.get(personaId) ?? 'Persona'),
-    ...cosas.map((i) => (i.entregableId
-      ? piezaComoTexto('entregable', `${i.proyectoId}/${i.entregableId}`, i.nombre)
-      : piezaComoTexto('proyecto', i.proyectoId, i.nombre))),
+    ...cosas.map(piezaDeCosa),
   ].join(' '));
   return `Vence hoy: ${partes.join(', ')}`;
 }
@@ -267,14 +298,12 @@ export function textoDelDia(recordatorio, dia, nombres = new Map()) {
 // ── Editor de «/recordar» (21 dic, dueño: «sigue sin habilitarse un editor
 // profesional cuando le doy a recordar») ──────────────────────────────────
 // El editor arma { fecha, filas: [{ personaId, nombre, cosas: [{ proyectoId,
-// entregableId?, nombre }] }] } y esto lo vuelve el texto con piezas que lee
+// entregableId? | microId?, nombre }] }] } y esto lo vuelve el texto con piezas que lee
 // leerRecordatorio: «Para 23 dic: Bruno Informe y Diana Base».
 export function lineaDeRecordatorio({ fecha = null, fechaEtiqueta = null, filas = [] }) {
   const personas = lista(filas).filter((f) => f?.personaId).map((f) => [
     piezaComoTexto('persona', f.personaId, f.nombre ?? 'Persona'),
-    ...lista(f.cosas).map((c) => (c.entregableId
-      ? piezaComoTexto('entregable', `${c.proyectoId}/${c.entregableId}`, c.nombre)
-      : piezaComoTexto('proyecto', c.proyectoId, c.nombre))),
+    ...lista(f.cosas).map(piezaDeCosa),
   ].join(' '));
   if (!personas.length) return '';
   const juntas = personas.length === 1 ? personas[0] : `${personas.slice(0, -1).join(', ')} y ${personas.at(-1)}`;
@@ -295,13 +324,22 @@ export function textoDelEditor({ saludo = '', ...resto }) {
 // Abierto mientras no se entregó (uno aprobado aún puede faltar enviarlo).
 const abiertoEnt = (e) => !entregableCerrado(e);
 
-// Lo que conviene ofrecer para una persona: sus entregables abiertos (los que
-// vencen en la fecha elegida primero, luego por fecha) y, al buscar, también
-// los de otros y los proyectos.
-export function opcionesParaPersona({ proyectos = [], personaId = null, fecha = null, consulta = '', ya = [] }) {
+// Los pasos abiertos del plan con fecha, en proyectos en marcha.
+const pasosAbiertos = (micros, proyectos) => {
+  const enMarcha = new Map(lista(proyectos).filter((p) => p?.id && !proyectoFinalizado(p)).map((p) => [p.id, p]));
+  return lista(micros).filter((m) => m?.id && m.nombre && enMarcha.has(m.proyectoId) && !pasoCerrado(m))
+    .map((m) => ({ m, p: enMarcha.get(m.proyectoId), fecha: finDePaso(m) })).filter((x) => x.fecha);
+};
+// El paso que lleva una entrega y termina el mismo día es esa entrega.
+const mismaEntrega = (p, m, fecha) => lista(p.entregables).filter((e) => e.microId === m.id && e.fecha === fecha).map((e) => e.id);
+
+// Lo que conviene ofrecer para una persona: sus entregables y pasos abiertos
+// (los que vencen en la fecha elegida primero, luego por fecha) y, al buscar,
+// también los de otros y los proyectos.
+export function opcionesParaPersona({ proyectos = [], micros = [], personaId = null, fecha = null, consulta = '', ya = [] }) {
   const aguja = String(consulta ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
   const coincide = (t) => !aguja || String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(aguja);
-  const tomadas = new Set(lista(ya).map((c) => `${c.proyectoId}/${c.entregableId ?? ''}`));
+  const tomadas = new Set(lista(ya).map(claveDeCosa));
   const salida = [];
   for (const p of lista(proyectos)) {
     for (const e of lista(p.entregables)) {
@@ -312,15 +350,23 @@ export function opcionesParaPersona({ proyectos = [], personaId = null, fecha = 
       salida.push({ proyectoId: p.id, entregableId: e.id, nombre: e.nombre, proyecto: p.nombre, fecha: ISO.test(e.fecha ?? '') ? e.fecha : null, suyo, venceEse: Boolean(fecha) && e.fecha === fecha });
     }
   }
+  const entregas = new Set([...tomadas, ...salida.map(claveDeCosa)]);
+  for (const { m, p, fecha: fin } of pasosAbiertos(micros, proyectos)) {
+    const paso = { proyectoId: p.id, microId: m.id, nombre: m.nombre };
+    const suyo = Boolean(personaId) && responsablesDe(m).includes(personaId);
+    if (tomadas.has(claveDeCosa(paso)) || (!suyo && !aguja) || (!coincide(m.nombre) && !coincide(p.nombre))) continue;
+    if (mismaEntrega(p, m, fin).some((id) => entregas.has(`${p.id}/${id}`))) continue;
+    salida.push({ ...paso, proyecto: p.nombre, fecha: fin, suyo, venceEse: Boolean(fecha) && fin === fecha });
+  }
   salida.sort((a, b) => (b.venceEse - a.venceEse) || (b.suyo - a.suyo) || String(a.fecha ?? '9').localeCompare(String(b.fecha ?? '9')));
   const proyectosOk = aguja ? lista(proyectos).filter((p) => !tomadas.has(`${p.id}/`) && coincide(p.nombre))
     .map((p) => ({ proyectoId: p.id, nombre: p.nombre, esProyecto: true })) : [];
-  return [...salida.slice(0, 12), ...proyectosOk.slice(0, 4)];
+  return [...salida.slice(0, 20), ...proyectosOk.slice(0, 4)];
 }
 
 // Con una fecha elegida: lo abierto que vence ese día, con sus responsables,
 // para sumarlo de un toque.
-export function vencenEse({ proyectos = [], fecha = null, personas = [] }) {
+export function vencenEse({ proyectos = [], micros = [], fecha = null, personas = [] }) {
   if (!ISO.test(fecha ?? '')) return [];
   const activas = new Map(lista(personas).map((p) => [p.id, p.nombre]));
   const salida = [];
@@ -330,6 +376,15 @@ export function vencenEse({ proyectos = [], fecha = null, personas = [] }) {
       for (const id of responsablesDe(e)) {
         if (activas.has(id)) salida.push({ personaId: id, persona: activas.get(id), proyectoId: p.id, entregableId: e.id, nombre: e.nombre });
       }
+    }
+  }
+  const entregas = new Set(salida.map((v) => `${v.personaId}|${claveDeCosa(v)}`));
+  for (const { m, p, fecha: fin } of pasosAbiertos(micros, proyectos)) {
+    if (fin !== fecha) continue;
+    const mismas = mismaEntrega(p, m, fin);
+    for (const id of responsablesDe(m)) {
+      if (!activas.has(id) || mismas.some((e) => entregas.has(`${id}|${p.id}/${e}`))) continue;
+      salida.push({ personaId: id, persona: activas.get(id), proyectoId: p.id, microId: m.id, nombre: m.nombre });
     }
   }
   return salida;
@@ -347,9 +402,8 @@ export function sumarCosa(filas, { personaId, persona, ...cosa }) {
   const lista2 = lista(filas).map((f) => ({ ...f, cosas: [...lista(f.cosas)] }));
   let fila = lista2.find((f) => f.personaId === personaId);
   if (!fila) { fila = { personaId, nombre: persona, cosas: [] }; lista2.push(fila); }
-  const clave = (c) => `${c.proyectoId}/${c.entregableId ?? ''}`;
-  if (cosa.proyectoId && !fila.cosas.some((c) => clave(c) === clave(cosa))) {
-    fila.cosas.push({ proyectoId: cosa.proyectoId, ...(cosa.entregableId ? { entregableId: cosa.entregableId } : {}), nombre: cosa.nombre });
+  if (cosa.proyectoId && !fila.cosas.some((c) => claveDeCosa(c) === claveDeCosa(cosa))) {
+    fila.cosas.push({ proyectoId: cosa.proyectoId, ...(cosa.entregableId ? { entregableId: cosa.entregableId } : cosa.microId ? { microId: cosa.microId } : {}), nombre: cosa.nombre });
   }
   return lista2;
 }

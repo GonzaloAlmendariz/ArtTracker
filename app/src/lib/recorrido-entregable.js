@@ -159,14 +159,13 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     if (ronda.resultado === 'comentarios') {
       // Se leen como en Por revisar: el saludo y la despedida no son puntos.
       const lectura = ronda.observaciones?.length ? leerDevolucion(ronda) : null;
-      const observaciones = lectura?.puntos.map((p) => ({ id: p.ids[0], texto: p.texto, ...(p.detalle ? { detalle: p.detalle } : {}), estado: p.resuelta ? 'resuelta' : 'pendiente' }));
-      const n = observaciones?.length;
+      const n = lectura?.puntos.length;
       hechos.push({
         id: `devuelta-${ronda.n}`, tipo: 'devuelta', cuando: ronda.cerradaEn, ronda: ronda.n,
         titulo: n ? `${voz.devolvio} con ${n === 1 ? '1 observación' : `${n} observaciones`}` : `${voz.devolvio} con comentarios`,
         detalle: ronda.plazoCorreccion ? `Nueva fecha: ${fmtCorto(ronda.plazoCorreccion)}` : null,
-        observaciones: observaciones ?? null,
-        comentarios: lectura ? [...lectura.apertura, ...lectura.cierre].map((p) => p.texto).join('\n') || null : ronda.comentarios,
+        // Las devoluciones antiguas, sin lista guardada, traen solo su comentario.
+        ...(lectura ? { devolucion: lectura } : { comentarios: ronda.comentarios }),
       });
     }
     if (ronda.resultado === 'visto_bueno') {
