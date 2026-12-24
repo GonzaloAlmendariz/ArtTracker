@@ -1,0 +1,8 @@
+.pdr { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); min-width: 0; }
+.pdr-rotulo { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+.pdr ul { display: grid; margin: 0 0 var(--space-1); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-control); list-style: none; }
+.pdr li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--row-standard); padding: 0 var(--space-1) 0 var(--space-3); font-size: var(--text-note); animation: pdr-entra var(--dur-base) var(--ease-out); }
+.pdr li + li { border-top: 1px solid var(--border); }
+.pdr li > span { min-width: 0; overflow-wrap: anywhere; }
+@keyframes pdr-entra { from { opacity: 0; translate: 0 var(--space-1); } }
+@media (prefers-reduced-motion: reduce) { .pdr li { animation: none; } }

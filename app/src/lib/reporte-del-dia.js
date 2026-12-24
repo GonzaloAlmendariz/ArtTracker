@@ -2,8 +2,10 @@
 // al lado mientras se escribe. Sale del plan, de los entregables, de lo que
 // avisó cada persona del equipo y de las notas; no se guarda nada aparte. Lo
 // que sí se guarda es una nota tipo reporte por proyecto.
-import { addDays } from './domain.js';
-import { insumoDeReunion, vieneHasta } from './insumo-reunion.js';
+import { textoPlano } from './bitacora-format.js';
+import { diasHabilesPrevios } from './cierre-dia.js';
+import { addDays, diasLaborables, feriadosSet } from './domain.js';
+import { acuerdosDeSesion, insumoDeReunion, vieneHasta } from './insumo-reunion.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { diaLocal } from './notas-plan/detras.js';
 import { aIso, crearCalendario } from './notas-plan/dias.js';
@@ -11,6 +13,7 @@ import { esAparte } from './notas-plan/lector.js';
 import { nor } from './notas-plan/palabras.js';
 import { cambiosDelPlan, decisionesDeNota, planEntonces, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { AVANCE_LABEL } from './reporte-equipo.js';
+import { nombreCorto, responsablesActivos } from './team-management.js';
 import { proyectoParecido } from './transcripcion.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -30,20 +33,41 @@ function entregablesDelDia(proyecto, fecha) {
   });
 }
 
+// Cuántos días hábiles lleva una tarea igual, según lo que reportó su
+// responsable. Un día sin reporte no corta la cuenta; dos seguidos, sí.
+const DIAS_ATRAS = 40;
+function diasIgual(data, fecha, responsableId, { clave, avance }) {
+  let dias = 1;
+  let sinDecir = 0;
+  for (const dia of diasHabilesPrevios(data, fecha, DIAS_ATRAS).reverse()) {
+    const antes = lista(lista(data.reportesDia).find((r) => r.fecha === dia && r.responsableId === responsableId)?.tareas).find((t) => t.clave === clave);
+    if (antes && antes.avance !== avance) break;
+    if (antes) { dias += sinDecir + 1; sinDecir = 0; } else if ((sinDecir += 1) > 1) break;
+  }
+  return dias;
+}
+// Desde el tercer día se dice cuántos lleva "En espera" o "Sin avance".
+const DESDE_EL_DIA = 3;
+const SE_CUENTAN = ['trabada', 'nada'];
+
 // Lo que cada persona reportó de sus tareas, y lo que agregó.
 function reportadoDelDia(data, fecha, proyectoId) {
   return lista(data.reportesDia).filter((r) => r.fecha === fecha).flatMap((r) => [
-    ...lista(r.tareas).filter((t) => t.proyectoId === proyectoId && (t.nota || !['nada', undefined].includes(t.avance)))
-      .map((t) => ({ que: 'reportado', avance: t.avance, hecho: t.avance === 'terminada', nombre: t.titulo, dato: AVANCE_LABEL[t.avance] ?? null, motivo: t.nota || null, quienes: [r.responsableId] })),
+    ...lista(r.tareas).filter((t) => t.proyectoId === proyectoId)
+      .map((t) => ({ ...t, lleva: SE_CUENTAN.includes(t.avance) ? diasIgual(data, fecha, r.responsableId, t) : 0 }))
+      .filter((t) => t.nota || !['nada', undefined].includes(t.avance) || t.lleva >= DESDE_EL_DIA)
+      .map((t) => ({ que: 'reportado', clave: t.clave, avance: t.avance, hecho: t.avance === 'terminada', nombre: t.titulo, dato: AVANCE_LABEL[t.avance] ? `${AVANCE_LABEL[t.avance]}${t.lleva >= DESDE_EL_DIA ? `, ${t.lleva} días` : ''}` : null, motivo: t.nota || null, ...(t.nuevaFecha ? { a: t.nuevaFecha } : {}), quienes: [r.responsableId] })),
     ...lista(r.extras).filter((x) => x.proyectoId === proyectoId && x.nota)
       .map((x) => ({ que: 'reportado', avance: 'extra', nombre: x.nota, dato: null, quienes: [r.responsableId] })),
   ]);
 }
 
-// La "Nota general" de cada persona: [{ responsableId, texto }].
+// La "Nota general" de cada persona y lo que hizo fuera de los proyectos:
+// [{ responsableId, texto }].
 export const notasGenerales = (data, fecha) => lista(data.reportesDia)
-  .filter((r) => r.fecha === fecha && r.general?.trim())
-  .map((r) => ({ responsableId: r.responsableId, texto: r.general.trim() }));
+  .filter((r) => r.fecha === fecha)
+  .map((r) => ({ responsableId: r.responsableId, texto: [...lista(r.extras).filter((x) => !x.proyectoId).map((x) => x.nota), r.general].map((t) => t?.trim()).filter(Boolean).join('\n') }))
+  .filter((n) => n.texto);
 
 // Lo mismo dicho por dos lados se cuenta una vez, con quién y su nota.
 function juntar(items) {
@@ -51,10 +75,46 @@ function juntar(items) {
   for (const x of items) {
     const previo = x.nombre && salida.find((y) => y.nombre && nor(y.nombre) === nor(x.nombre) && (x.que !== 'fecha' && y.que !== 'fecha'));
     if (!previo) salida.push(x);
-    else Object.assign(previo, { motivo: previo.motivo ?? x.motivo, quienes: previo.quienes?.length ? previo.quienes : x.quienes });
+    else Object.assign(previo, { motivo: previo.motivo ?? x.motivo, ...(x.avance ? { avance: x.avance } : {}), quienes: previo.quienes?.length ? previo.quienes : x.quienes });
   }
   return salida;
 }
+
+// Lo que se anotó ese día en una reunión y no se ve en el plan: los encargos, lo
+// que se espera y los problemas, en una línea que se abre.
+const DE_LA_REUNION = [
+  [['encargo', 'pendiente'], 'encargo', 'encargos'],
+  [['espera', 'en_espera'], 'en espera', 'en espera'],
+  [['riesgo'], 'problema', 'problemas'],
+];
+function reunionDelDia(data, proyectoId, fecha) {
+  const notas = lista(data.bitacora).filter((n) => n.tipo === 'reunion' && n.fecha === fecha);
+  const equipo = responsablesActivos(data);
+  // La nota guarda el nombre corto de quien quedó a cargo.
+  const conCara = (c) => (c.quienes || c.que !== 'pendiente' ? c : { ...c, quienes: equipo.filter((r) => String(c.de ?? '').split(', ').includes(nombreCorto(r, equipo))).map((r) => r.id) });
+  const acuerdos = notas.length ? acuerdosDeSesion({ notas }, proyectoId).map(conCara) : [];
+  const grupos = DE_LA_REUNION.map(([que, uno, varios]) => ({ uno, varios, items: acuerdos.filter((c) => que.includes(c.que)) })).filter((g) => g.items.length);
+  if (!grupos.length) return [];
+  const items = grupos.flatMap((g) => g.items);
+  return [{
+    que: 'reunion', nombre: 'Reunión', items, quienes: [...new Set(items.flatMap((c) => c.quienes ?? []))],
+    dato: grupos.map((g) => `${g.items.length} ${g.items.length === 1 ? g.uno : g.varios}`).join(', '),
+  }];
+}
+
+// Primero lo que cambia algo: lo que espera, lo que pasó a otro día, lo
+// terminado, lo devuelto y lo recibido. Lo que sigue en avance va después.
+const ORDEN = ['trabada', 'reprogramada', 'terminada', 'devuelto', 'recibido', 'decision', 'reunion', 'avance', 'extra', 'nada'];
+function claseDe(c) {
+  if (c.que === 'fecha') return 'reprogramada';
+  if (c.que === 'decision' || c.que === 'reunion') return c.que;
+  if (c.que === 'reportado') return c.avance;
+  if (c.que === 'entregado' && !c.hecho) return /^Versión/.test(c.dato ?? '') ? 'recibido' : 'devuelto';
+  return c.que === 'llego' ? 'recibido' : 'terminada';
+}
+const lugarDe = (c) => { const i = ORDEN.indexOf(claseDe(c)); return i < 0 ? ORDEN.length : i; };
+// Lo que pide mirar o decidir algo no se esconde bajo "N más".
+export const pideAlgo = (c) => lugarDe(c) <= ORDEN.indexOf('recibido');
 
 export function pasoEnElDia(data, proyecto, fecha) {
   const { dif } = crearCalendario(calendarioDe(data));
@@ -64,13 +124,13 @@ export function pasoEnElDia(data, proyecto, fecha) {
   const llegaron = lista(proyecto.insumos).filter((i) => i.estado === 'recibido' && delDia(i.llegoEn, fecha)).map((i) => ({ que: 'llego', nombre: i.nombre }));
   const decisiones = lista(data.bitacora).filter((n) => n.proyectoId === proyecto.id && n.fecha === fecha && n.tipo !== 'reporte')
     .flatMap(decisionesDeNota).map((texto) => ({ que: 'decision', texto }));
-  return sinMotivoRepetido(juntar([
+  return [...sinMotivoRepetido(juntar([
     ...entregablesDelDia(proyecto, fecha),
     ...delPlan.filter((c) => c.que === 'hecha'), ...llegaron,
     ...delPlan.filter((c) => c.que === 'fecha'),
     ...reportadoDelDia(data, fecha, proyecto.id),
     ...decisiones,
-  ]));
+  ])), ...reunionDelDia(data, proyecto.id, fecha)].sort((a, b) => lugarDe(a) - lugarDe(b));
 }
 
 // Las notas del reporte de un día, en el orden en que van los proyectos.
@@ -78,6 +138,34 @@ export function notasDelReporte(data, fecha) {
   const lugar = new Map(lista(data.proyectos).map((p, i) => [p.id, i]));
   return lista(data.bitacora).filter((n) => n.tipo === 'reporte' && n.fecha === fecha)
     .sort((a, b) => (lugar.get(a.proyectoId) ?? 99) - (lugar.get(b.proyectoId) ?? 99));
+}
+
+// El día completo como texto, para pegarlo en un correo o en el chat.
+export function reporteEnTexto(data, fecha) {
+  const nombre = new Map(lista(data.proyectos).map((p) => [p.id, p.nombre]));
+  const notas = notasDelReporte(data, fecha);
+  return [...new Set(notas.map((n) => n.proyectoId))]
+    .map((id) => [`${nombre.get(id) ?? 'Proyecto'}:`, ...notas.filter((n) => n.proyectoId === id).map((n) => textoPlano(n.texto))].join('\n')).join('\n\n');
+}
+
+// Los días del reporte, de cinco en cinco: [{ fecha, estado }], con el elegido
+// dentro. `estado`: "listo" si tiene reporte, "falta" si pasó sin él. Van los
+// días hábiles, hoy y cualquier otro que tenga reporte. `antes` y `despues`: el
+// día al que llevan las flechas.
+const POR_TANDA = 5;
+export function diasDelReporte(data, { fecha, hoy }) {
+  const conReporte = new Set(lista(data.bitacora).filter((n) => n.tipo === 'reporte').map((n) => n.fecha));
+  const primero = [...conReporte].sort()[0] ?? hoy;
+  const desde = addDays([fecha, primero].sort()[0], -21);
+  const dias = [...new Set([...diasLaborables(desde, hoy, feriadosSet(data)), ...[...conReporte].filter((d) => d >= desde && d <= hoy), fecha, hoy])].sort();
+  const lugar = dias.length - 1 - dias.indexOf(fecha);
+  const fin = dias.length - Math.floor(lugar / POR_TANDA) * POR_TANDA;
+  const estado = (d) => (conReporte.has(d) ? 'listo' : d < hoy && d > primero ? 'falta' : null);
+  return {
+    dias: dias.slice(Math.max(0, fin - POR_TANDA), fin).map((d) => ({ fecha: d, estado: estado(d) })),
+    antes: dias[fin - POR_TANDA - 1] ?? null,
+    despues: dias[Math.min(fin + POR_TANDA, dias.length) - 1] > dias[fin - 1] ? dias[Math.min(fin + POR_TANDA, dias.length) - 1] : null,
+  };
 }
 
 // Cada proyecto con lo de ese día: [{ id, proyecto, paso, viene, conNota }].
@@ -88,7 +176,11 @@ export function diaPorProyecto(data, { fecha }) {
   const conNota = new Set(notasDelReporte(data, fecha).map((n) => n.proyectoId));
   const filas = insumo.proyectos.map((fila) => {
     const vencidas = fila.paso.filter((c) => c.que === 'vencida').map((c) => ({ ...c, tarde: !c.fase }));
-    return { id: fila.id, proyecto: fila.proyecto, conNota: conNota.has(fila.id), paso: pasoEnElDia(data, fila.proyecto, fecha), viene: [...vencidas, ...vieneHasta(fila, insumo.hasta)] };
+    const paso = pasoEnElDia(data, fila.proyecto, fecha);
+    // Lo que el equipo ya terminó o pasó a otro día no se anuncia con la fecha anterior.
+    const resueltas = new Set(paso.filter((c) => c.que === 'reportado' && (c.avance === 'terminada' || c.a)).map((c) => c.clave));
+    const viene = [...vencidas, ...vieneHasta(fila, insumo.hasta)].filter((v) => !resueltas.has(v.id));
+    return { id: fila.id, proyecto: fila.proyecto, conNota: conNota.has(fila.id), paso, viene };
   });
   return [...filas.filter((f) => f.paso.length || f.viene.length), ...filas.filter((f) => !f.paso.length && !f.viene.length)];
 }

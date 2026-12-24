@@ -1,0 +1,22 @@
+/* El estado de un proyecto y quién respondió. La marca crece cuando llega una
+ * respuesta con la pantalla abierta. */
+.cva { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.cva-estado { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.cva-estado svg { width: var(--icon-compact); height: var(--icon-compact); }
+.cva-estado[data-tono="bien"] { background: var(--success-bg); color: var(--success-fg); }
+.cva-estado:is([data-tono="atento"], [data-tono="riesgo"]) { background: var(--warn-bg); color: var(--warn-fg); }
+.cva-estado[data-tono="pausa"] { background: color-mix(in srgb, var(--text) 8%, var(--surface)); color: var(--text-soft); }
+.cva ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.cva li > span:last-child { position: relative; display: block; }
+.cva li .avatar { width: var(--space-6); height: var(--space-6); transition: opacity var(--dur-base) var(--ease-std); }
+.cva li i {
+  position: absolute; right: calc(var(--space-1) * -1); bottom: calc(var(--space-1) * -1); display: grid; place-items: center;
+  width: var(--space-4); height: var(--space-4); border: 1.5px solid var(--surface); border-radius: 50%; background: var(--success-bg); color: var(--success-fg);
+  transition: scale var(--dur-pop) var(--ease-arrive);
+}
+.cva li i svg { width: 10px; height: 10px; stroke-width: 3; }
+.cva li:is([data-respuesta="dudas"], [data-respuesta="trabada"]) i { background: var(--warn-bg); color: var(--warn-fg); }
+.cva li[data-respuesta="falta"] i { scale: 0; }
+.cva li[data-respuesta="falta"] .avatar { opacity: .45; }
+.cva li[data-respuesta="falta"] > span:last-child::after { content: ""; position: absolute; inset: -2px; border: 1.5px dashed var(--border-strong); border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .cva li :is(.avatar, i) { transition: none; } }

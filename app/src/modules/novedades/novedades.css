@@ -42,6 +42,7 @@
 .novedad-texto { color: var(--text-soft); font-size: var(--text-note); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; transition: color var(--dur-base) var(--ease-std); }
 .novedad[data-no-leida] .novedad-texto { color: var(--text); font-weight: 600; }
 .novedad-detalle { min-width: 0; overflow-wrap: anywhere; }
+.novedad-plazo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .novedad-hora { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .novedad-pie {
   display: flex;

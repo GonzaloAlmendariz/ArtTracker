@@ -2,6 +2,7 @@
 // otro proyecto. Ese pedazo se lee en el plan de ese proyecto y no en el que se
 // venía escribiendo, donde movería una actividad que no es.
 import { nor, suena } from './palabras.js';
+import { SE_MUEVE_ENTERO } from './todo-el-proyecto.js';
 import { formas } from './verbos.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -55,6 +56,8 @@ function deQuien(z, a, b, nombrados, nombra) {
   for (const m of nombrados) {
     if (m.i < a || m.i >= b) continue;
     const antes = z.slice(a, m.i);
+    // "Censo se atrasa una semana": el proyecto entero.
+    if (new RegExp(`^\\s*[-–•*]?\\s*${ENLACE}(?:(?:el\\s+)?(?:proyecto|estudio)\\s+(?:de\\s+)?)?$`).test(antes) && SE_MUEVE_ENTERO.test(z.slice(m.i + m.l, b))) return m.pid;
     if (/\b(?:igual|mismo|como|asi)\s+(?:que\s+)?(?:en|de|con)\s+(?:la\s+|el\s+)?$/.test(antes)) continue;
     if (new RegExp(`^\\s*${ENLACE}(?:[a-zñ]+\\s+)?(?:(?:lo|los)\\s+)?(?:en|de|con)\\s+(?:la\\s+|el\\s+)?$`).test(antes)) return m.pid;
     if (/\b(?:(?:el|la|los|las|lo)\s+de|en)\s+(?:la\s+|el\s+)?$/.test(antes) && !/\best(?:a|oy|an|amos)\s+en\s+(?:la\s+|el\s+)?$/.test(antes)) return m.pid;

@@ -35,6 +35,8 @@ export function crearPlan({ hoy, esHabil }) {
       t: base.t.map((t) => ({ ...copia(t), a0: t.a, b0: t.b, r0: t.r, rs0: t.rs ?? [t.r].filter(Boolean) })),
       e: base.e.map((e) => ({ ...copia(e), v0: e.v })),
       p: base.p.map((e) => ({ ...copia(e), v0: e.v })),
+      // Lo que dejaron por hacer otras notas (casillas.js).
+      notas: (base.notas ?? []).map((e) => ({ ...copia(e), v0: e.v })),
       d: [],
     };
     // Qué hace lo que sigue a cada cambio, si la nota lo dice.
@@ -215,7 +217,7 @@ export function crearPlan({ hoy, esHabil }) {
 
     lecturas.forEach(({ op: o }, n) => {
       const t = o.t ? s.t.find((x) => x.id === o.t) : null;
-      const suelto = o.id ? [...s.e, ...s.p].find((x) => x.id === o.id) : null;
+      const suelto = o.id ? [...s.e, ...s.p, ...s.notas].find((x) => x.id === o.id) : null;
       const abierta = t && !t.hecho;
       if (o.o === 'fin' && abierta) { t.abierta = null; t.hora = o.hora ?? null; correr(t, dif(t.b, o.v), n, { dura: Boolean(o.dura) }); }
       else if (o.o === 'mover' && abierta) correr(t, o.k - (arrastrado.get(t.id) ?? 0), n);
@@ -262,6 +264,10 @@ export function crearPlan({ hoy, esHabil }) {
       } else if (o.o === 'abierta' && abierta) { t.abierta = o.q; t.h.push({ n }); }
       else if (o.o === 'enespera' && abierta) { t.espera = { de: o.de, q: o.q, v: o.v ?? null }; t.h.push({ n }); }
       else if (o.o === 'quiza' && t) { t.quiza = o.c === 'ini' ? null : (o.v ?? mas(t.b, o.k)); t.h.push({ n }); }
+      else if (o.o === 'cierra' && suelto) { suelto.h.push({ n }); if (!o.porConfirmar) suelto.fin = hoy; }
+      else if (o.o === 'duda' && o.c.o === 'cierra') { if (suelto) { suelto.porConfirmar = true; suelto.h.push({ n }); } }
+      // Una frase que no se entendió, dejada como comentario, no toca el plan.
+      else if (o.o === 'duda' && ['comentario', 'otra-fecha'].includes(o.c.o)) t.h.push({ n });
       // Falta confirmarlo: se ve hasta dónde llegaría y nada se corre.
       else if (o.o === 'duda' && t) { t.quiza = o.c.o === 'fin' ? o.c.v : o.c.o === 'mover' ? mas(t.b, o.c.k) : null; t.porConfirmar = true; t.h.push({ n }); }
       else if (o.o === 'resp' && t) {

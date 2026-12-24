@@ -119,32 +119,6 @@ const ESCENARIOS = [
     },
   },
   {
-    // Cierre del día: una tarea marcada «No va bien» abre su «¿Qué pasa?» con
-    // el porqué escrito, y otra queda «Va bien». Mide la tarjeta ya revisada.
-    ruta: '/panorama/cierre-dia',
-    toca: ['/panorama/cierre-dia'],
-    async *pasos(pagina) {
-      await pagina.getByRole('button', { name: 'No va bien', exact: true }).first().click({ timeout: 5000 });
-      await pagina.keyboard.type('Faltan dos encuestadores por confirmar la visita al distrito', { delay: 5 });
-      await pagina.keyboard.press('Enter');
-      await pagina.getByRole('button', { name: 'Va bien', exact: true }).nth(1).click({ timeout: 5000 });
-      await pagina.mouse.move(0, 0);
-      await pagina.waitForTimeout(500);
-      yield '/panorama/cierre-dia · una tarea con problema y otra al día';
-      // Una tarea diaria fija para quien no tenía tareas: su tarjeta aparece.
-      await pagina.getByRole('button', { name: 'Tareas diarias', exact: true }).click({ timeout: 5000 });
-      const dialogo = pagina.locator('dialog[open]');
-      await dialogo.getByLabel('Tarea', { exact: true }).fill('Pasar las fichas del día anterior a la base');
-      await dialogo.getByRole('button', { name: 'Agregar tarea', exact: true }).click({ timeout: 5000 });
-      // El diálogo abierto lo mide qa:dialogos; aquí se mide lo que queda.
-      await pagina.waitForTimeout(300);
-      await dialogo.getByRole('button', { name: 'Cerrar', exact: true }).click({ timeout: 5000 });
-      await pagina.mouse.move(0, 0);
-      await pagina.waitForTimeout(500);
-      yield '/panorama/cierre-dia · con una tarea diaria fija';
-    },
-  },
-  {
     // Reporte del día en una sola hoja (23 dic 2026): pegado como lo escribe el
     // dueño, con el título de cada proyecto y viñetas, y lo que no tiene
     // proyecto al final. Se mide con el plan de un proyecto al lado y con todos.
@@ -181,25 +155,25 @@ const ESCENARIOS = [
   {
     // ?demo=reporte: reportes del equipo de hoy, un producto al cliente con
     // dos rondas y un evento reprogramado. Mide la bandeja con productos, el
-    // Cierre del día con lo que contó cada persona y la cinta del cronograma
+    // Reporte del día con lo que contó cada persona y la cinta del cronograma
     // con la ventana de revisión. Recarga los datos y deja la página en ?demo.
     ruta: '/panorama/revisiones',
-    toca: ['/panorama/revisiones', '/panorama/cierre-dia', '/panorama/linea-tiempo'],
+    toca: ['/panorama/revisiones', '/gestion-area/reporte', '/panorama/linea-tiempo'],
     async *pasos(pagina) {
       const origen = new URL(pagina.url()).origin;
       const reposo = async () => { await pagina.mouse.move(0, 0); await pagina.waitForTimeout(400); };
       await pagina.goto(`${origen}/?demo=reporte#/panorama/revisiones`);
       await pagina.waitForTimeout(1500);
-      // Datos nuevos: los módulos opcionales (Cierre del día) vuelven a apagarse.
+      // Datos nuevos: los módulos opcionales vuelven a apagarse.
       await encenderModulos(pagina);
       await pagina.evaluate(() => { location.hash = '#/panorama/revisiones'; });
       await pagina.locator('.revision-fila').first().waitFor({ timeout: 8000 });
       await reposo();
       yield '/panorama/revisiones · con productos por revisar';
-      await pagina.evaluate(() => { location.hash = '#/panorama/cierre-dia'; });
-      await pagina.locator('.cierre-contado').first().waitFor({ timeout: 8000 });
+      await pagina.evaluate(() => { location.hash = '#/gestion-area/reporte'; });
+      await pagina.locator('.dia-persona').first().waitFor({ timeout: 8000 });
       await reposo();
-      yield '/panorama/cierre-dia · con los reportes del equipo';
+      yield '/gestion-area/reporte · con los reportes del equipo';
       await pagina.evaluate(() => { location.hash = '#/panorama/linea-tiempo'; });
       await pagina.locator('.gantt-ventana-revision').first().waitFor({ timeout: 8000 });
       await reposo();
@@ -358,7 +332,7 @@ export async function abrirNavegador() {
     : { channel: 'chrome' });
 }
 
-// Un sábado o domingo, Cierre del día no tiene tarjetas (nadie trabaja en la
+// Un sábado o domingo, el reporte del equipo no pide nada (nadie trabaja en la
 // demo) y los escenarios que lo recorren no encuentran qué marcar. La página
 // de prueba vive entonces en el viernes anterior, a la misma hora: la demo se
 // arma alrededor de «hoy» y queda igual de rica.

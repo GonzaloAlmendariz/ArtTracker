@@ -55,7 +55,7 @@ test('arma el reporte validado contra la hoja y lo marca a tiempo o no', () => {
   assert.deepEqual(reporte.extras, [{ proyectoId: 'p1', nota: 'Llamada con el cliente' }, { proyectoId: null, nota: 'Otra cosa' }]);
   assert.deepEqual(reporte.proyectos, ['p1']);
   assert.equal(reporte.general, 'Todo bien');
-  // Sobrevive la normalización de siempre (Cierre del día).
+  // Sobrevive la normalización de siempre (Reporte del día).
   assert.equal(normalizarReportesDia([reporte])[0].enApp, true);
 
   const tarde = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('18:30')).reporte;
@@ -131,4 +131,20 @@ test('"Completada" avisa a coordinación; al corregir el reporte, el aviso se re
   // El aviso puesto con "Avisar que terminaste" no lo toca el reporte.
   const aMano = { ...con, macros: con.macros.map((m) => ({ ...m, avisoListo: { por: 'r-uli', en: 'x' } })) };
   assert.ok(enviar(aMano, 'avance', '17:30').macros[0].avisoListo);
+});
+
+test('lo reprogramado lleva su fecha aparte del motivo', () => {
+  const d = datos();
+  d.macros.push({ id: 'm-ev', proyectoId: 'p1', nombre: 'Capacitación', inicio: HOY, fin: HOY, estado: 'pendiente', evento: true, responsableIds: ['r-uli'] });
+  d.feriados = [{ fecha: '2026-10-01', nombre: 'Feriado' }];
+  assert.deepEqual(reporteParaPersona(d, 'r-uli', a('15:00')).proximosDias, ['2026-09-30', '2026-10-02', '2026-10-05']);
+  const con = (extra) => armarReporteEnApp(d, 'r-uli', { tareas: [{ clave: 'macro:m-ev', avance: 'reprogramada', nota: 'No hubo local', ...extra }] }, a('17:00'));
+  const { reporte } = con({ nuevaFecha: '2026-10-02' });
+  assert.equal(reporte.tareas[0].nuevaFecha, '2026-10-02');
+  assert.equal(guardarReporteDia(reporte)(d).reportesDia[0].tareas[0].nuevaFecha, '2026-10-02');
+  assert.equal(normalizarReportesDia([reporte])[0].tareas[0].nuevaFecha, '2026-10-02');
+  // Una fecha que ya pasó no se guarda, y un reporte sin fecha sigue entrando.
+  assert.equal(con({ nuevaFecha: HOY }).reporte.tareas[0].nuevaFecha, undefined);
+  assert.equal(con({}).error, undefined);
+  assert.equal(con({ nota: '', nuevaFecha: '2026-10-02' }).error, 'Falta el motivo en "Capacitación".');
 });

@@ -288,7 +288,7 @@ function SeccionReporte() {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null, fecha = null, titulo = null, proyectos = null, agendar = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -310,7 +310,7 @@ export default function GestionArea({
 
   if (seccion === 'reuniones') {
     return (
-      <Reuniones navegar={navegar} reunion={reunion} proyectoId={proyectoId} cambiarParametro={cambiarParametro} />
+      <Reuniones navegar={navegar} reunion={reunion} fecha={fecha} titulo={titulo} proyectos={proyectos} proyectoId={proyectoId} agendar={agendar} cambiarParametro={cambiarParametro} />
     );
   }
 
@@ -318,10 +318,10 @@ export default function GestionArea({
   // antes lleva ahí, con la reunión de la que se venía.
   if (!TITULOS[seccion]) return <Navigate replace state={location.state} to={`/gestion-area/bitacora?modo=diario&ver=decisiones${eventoId ? `&evento=${encodeURIComponent(eventoId)}` : ''}`} />;
   const destino = seccion;
-  const titulo = TITULOS[destino];
+  const vista = TITULOS[destino];
   return (
     <div className="page-frame gestion-frame">
-      <PageHeader eyebrow="Notas" title={titulo.title} />
+      <PageHeader eyebrow="Notas" title={vista.title} />
       <section className="page-frame-body es-workbench gestion-body">
         {destino === 'cierres-anio' && <CierresAnio data={data} abrirProyecto={abrirProyecto} />}
         {destino === 'cobertura-datos' && <CoberturaDatos data={data} />}

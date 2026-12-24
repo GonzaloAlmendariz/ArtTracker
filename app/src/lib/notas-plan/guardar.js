@@ -45,7 +45,7 @@ export function tipoDeNota(lecturas) {
   const hay = (...clases) => lecturas.some((x) => clases.includes(x.op.o));
   if (hay('dec')) return 'decision';
   if (hay('riesgo')) return 'dificultad';
-  if (hay('mover', 'fin', 'ini', 'siguen', 'vencidas', 'hecho', 'hechop', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
+  if (hay('mover', 'fin', 'ini', 'siguen', 'vencidas', 'hecho', 'hechop', 'cierra', 'llego', 'resp', 'cambia', 'sinriesgo', 'pend', 'abierta')) return 'avance';
   return hay('espera', 'enespera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 
@@ -146,6 +146,12 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     } else if (op.o === 'hechop' && suelto) {
       pide('actividad.marcar_hecha', { tipo: 'micro', id: suelto.ref }, suelto.n);
       anota('hecha', suelto, n);
+    } else if (op.o === 'cierra') {
+      const c = base.notas.find((y) => y.id === op.id);
+      if (!c) return;
+      if (c.tipo === 'nota') pide('acuerdo.seguimiento', { entradaId: c.ref, estado: 'resuelto' }, c.n);
+      else pide('compromiso.cumplir', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
+      anota('hecha', { n: c.n }, n);
     } else if (op.o === 'llego' && suelto) {
       if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);
       else pide('espera.cerrar', { tipo: suelto.kind, id: suelto.ref }, suelto.n);
@@ -200,7 +206,8 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
 // { pedidos, notas: [{ proyectoId, texto, tipo }], fuera: [{ nombre, motivo }], error }
 // `fuera`: lo que las reglas del plan no dejan hacer (una actividad con su
 // entregable sin entregar no se da por terminada). La nota se guarda igual.
-// `reunion`: { id, fecha } si la nota se escribe en la reunión de estatus;
+// `reunion`: { id, fecha, titulo } si la nota se escribe en una reunión; el
+// título, si trata un tema concreto;
 // `reporte`, si es el reporte del día.
 export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion = null, reporte = false, tipo: tipoFijo = null, solo = null }) {
   // `solo`: al corregir una nota guardada, todo el texto es de su proyecto.
@@ -218,7 +225,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
   if (larga) return { ...vacio, error: 'La nota es muy larga para un solo proyecto: divídela en dos.' };
 
   const fecha = reunion?.fecha ?? aIso(hoy);
-  const enReunion = reunion ? { reunionId: reunion.id } : {};
+  const enReunion = reunion ? { reunionId: reunion.id, ...(reunion.titulo ? { titulo: reunion.titulo } : {}) } : {};
   const pedidos = notas.map(({ proyectoId, texto, tipo }) => ({ op: 'nota.registrar', args: { proyectoId, texto, tipo, fecha, ...enReunion } }));
   let ensayo = aplicarLote(data, pedidos, CTX);
   if (!ensayo.ok) return { ...vacio, error: ensayo.errores?.join('; ') || 'No se pudo guardar la nota.' };
