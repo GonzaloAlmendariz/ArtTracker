@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
-import { fechasDeEvento, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { esTramoDeDias, fechasDeEvento, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { cancelarEnGoogleCalendar } from '../../lib/google-calendar.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import * as mut from '../../lib/mutators.js';
@@ -16,7 +16,7 @@ const conDia = (fecha) => conDiaDe(deIso(fecha));
 export default function EliminarEvento({ evento, original, tipo, fallbackFocusRef, onClose, onConfirm }) {
   const [alcance, setAlcance] = useState('esta');
   const fechas = fechasDeEvento(original);
-  const seRepite = fechas.length > 1;
+  const seRepite = fechas.length > 1 && !esTramoDeDias(original);
   const pasadas = fechas.filter((fecha) => fecha < hoyISO()).length;
   const opciones = [
     { id: 'esta', titulo: `Solo el ${conDia(evento.fechaInicio)}` },
@@ -62,7 +62,7 @@ export function useEliminarEvento({ alFallar }) {
     aplicarConDeshacer({
       toast, mutate, colecciones: ['eventos'], uniqueID: 'evento-eliminado',
       cambio: soloEsta ? mut.omitirFechaDeEvento(original.id, evento.fechaInicio) : mut.delEvento(original.id),
-      mensaje: soloEsta ? `"${original.titulo}" ya no está el ${conDia(evento.fechaInicio)}` : `"${original.titulo}" eliminado${cuantas > 1 ? `, ${cuantas} fechas` : ''}`,
+      mensaje: soloEsta ? `"${original.titulo}" ya no está el ${conDia(evento.fechaInicio)}` : `"${original.titulo}" eliminado${cuantas > 1 && !esTramoDeDias(original) ? `, ${cuantas} fechas` : ''}`,
       alDeshacer: () => { pendiente = false; window.removeEventListener('pagehide', cancelar); },
       alCerrar: cancelar,
     });

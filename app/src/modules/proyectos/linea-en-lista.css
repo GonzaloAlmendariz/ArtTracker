@@ -1,0 +1,40 @@
+/* Línea de tiempo de la lista del Plan. Se ancla al borde derecho de la región
+   para que todas las filas compartan escala aunque su sangría cambie. */
+.plan-linea { display: none; }
+.plan-linea-eje { display: none; }
+
+.acts-fila-copy > strong { grid-column: 1; }
+.acts-fila-copy:has(> .macro-tramos) { grid-template-columns: fit-content(100%) auto; justify-content: start; align-items: center; column-gap: var(--space-3); }
+.acts-fila-copy:has(> .macro-tramos) > small { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .acts-fila-copy:has(> .macro-tramos) { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
+}
+.macro-tramos { display: inline-flex; gap: 2px; width: min(calc(8 * var(--space-2)), 100%); min-width: var(--space-7); }
+.macro-tramos > i { flex: 0 1 var(--space-3); height: var(--space-1); min-width: 2px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--border-strong) 60%, var(--surface)); transition: background-color var(--dur-panel) var(--ease-std); }
+.macro-tramos > i[data-estado="hecha"] { background: var(--success); }
+.macro-tramos > i[data-estado="en_curso"] { background: var(--brand-primary); }
+.nombre-repetido { color: var(--text-faint); }
+
+@container acts-plan (min-width: 1101px) {
+  .acts-region .acts-etapa, .acts-region .acts-fila { position: relative; }
+  .plan-linea { position: absolute; right: calc(var(--plan-linea-derecha) + var(--space-4)); width: calc(100cqw - var(--plan-linea-texto) - var(--plan-linea-derecha)); pointer-events: none; }
+  /* Sin alto propio: al abrir el detalle se retira y las filas no se corren. */
+  .plan-linea-eje { position: sticky; top: 0; z-index: 3; display: block; height: 0; }
+  .plan-linea-eje > .plan-linea { display: grid; height: var(--space-6); background: var(--surface); }
+  .plan-linea-fondo { display: block; inset-block: 0; }
+  .plan-linea-fondo > * { position: absolute; inset-block: 0; }
+  .plan-linea-fondo > i { width: 1px; background: color-mix(in srgb, var(--border) 60%, transparent); }
+  .plan-linea-fondo > b { width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--brand-primary) 55%, transparent); }
+  /* La fila ya descuenta el margen de la fase y el de la macro. */
+  .plan-linea-fila { display: grid; inset-block: 0; right: calc(var(--plan-linea-derecha) - var(--space-2)); z-index: 1; }
+  .plan-linea-fila .linea-pista { pointer-events: auto; }
+  .plan-linea-fila[data-macro] .linea-tramo { top: calc(50% - 2px); height: var(--space-1); }
+  .acts-region .acts-results > * { position: relative; z-index: 1; background-color: var(--surface); }
+  .acts-region .acts-results > * { justify-self: start; }
+}
+
+/* Teléfono: las tres cifras en un renglón, con su rótulo debajo. */
+@media (max-width: 767px) {
+  .acts-barra > .indicadores { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; gap: var(--space-1); }
+  .acts-barra > .indicadores > * { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 0; padding-inline: var(--space-2); }
+}

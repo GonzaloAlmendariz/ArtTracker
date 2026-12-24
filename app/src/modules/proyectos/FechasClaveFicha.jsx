@@ -3,9 +3,10 @@
 // Seleccionar una fila lleva a la sección donde se edita; aquí no se cambia
 // ningún dato.
 import { useMemo, useState } from 'react';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
-import { Avatar, EmptyState, ViewRegion } from '../../components/ui.jsx';
+import { Avatar, ViewRegion } from '../../components/ui.jsx';
 import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
 
 const ICONO_TIPO = {
@@ -38,7 +39,7 @@ const textoPlazo = (item) => {
 
 // Un campo de «Datos del proyecto»: la ficha abre su edición con el foco en
 // él. Sin permiso de edición (proyecto finalizado), solo se lleva a la vista.
-export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, onEditarCampo = null, ensayado = null }) {
+export default function FechasClaveFicha({ data, proyecto, onNavegar, onEditarCampo = null, ensayado = null }) {
   const enfocarCampo = (id) => {
     if (onEditarCampo) { onEditarCampo(id); return; }
     document.querySelector('.ficha-region-datos')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -68,28 +69,22 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
     ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
     : null;
 
+  // Solo con la fecha final no hay lista: ya está arriba.
+  if (items.every((item) => item.tipo === 'fecha-final')) return null;
   return (
     <ViewRegion
       title="Fechas clave"
       meta={meta && <span className={`tnum ${vencidas > 0 ? 'ficha-fechas-meta-vencida' : ''}`}>{meta}</span>}
       className="ficha-resumen-card ficha-fechas-clave"
     >
-      {!aprobado && onEditarCampo && (
-        <p className="ficha-fechas-sin-aprobacion">
-          Sin fecha de aprobación.{' '}
-          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar fecha</button>
-        </p>
-      )}
-      {items.length === 0 ? (
-        <EmptyState variant="compact" Icon={IconDeadline} title="Sin fechas clave" />
-      ) : (
+      <Reacomodo raiz=".ficha" piezas=".view-region" clave={String(todas)} />
         <ul className="ficha-fechas-lista" aria-label="Fechas clave en orden de fecha">
-          {visibles.map((item) => {
+          {visibles.map((item, indice) => {
             const Icono = ICONO_TIPO[item.tipo] ?? IconDeadline;
             const nueva = fechasEnsayadas.get(`${item.tipo}:${item.id}`) ?? item;
             const personas = item.responsableIds.map(personaDe).filter(Boolean);
             return (
-              <li key={`${item.tipo}:${item.id}`} data-estado={item.estado}>
+              <li key={`${item.tipo}:${item.id}`} data-estado={item.estado} className={indice >= TOPE ? 'llega-en-orden' : undefined} style={indice >= TOPE ? { '--orden': indice - TOPE } : undefined}>
                 <button type="button" onClick={() => abrir(item)} title={tituloFila(item)}>
                   <span className="ficha-fechas-icono" aria-hidden="true"><Icono /></span>
                   <span className="ficha-fechas-detalle">
@@ -106,7 +101,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
                         <span className="ficha-fechas-resp ficha-fechas-avatares" aria-label={personas.map((persona) => persona.nombre).join(', ')}>
                           {personas.map((persona) => <Avatar key={persona.id} resp={persona} title={persona.nombre} />)}
                         </span>
-                      ) : (
+                      ) : item.tipo !== 'fecha-final' && (
                         <span className="ficha-fechas-resp ficha-fechas-sin">Sin responsable</span>
                       ))}
                     </span>
@@ -116,7 +111,6 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
             );
           })}
         </ul>
-      )}
       {items.length > TOPE + 1 && (
         <button type="button" className="btn-quiet" aria-expanded={todas} onClick={() => setTodas((valor) => !valor)}>
           {todas ? 'Ver menos' : `Ver ${items.length - TOPE} más`}

@@ -6,6 +6,7 @@ import Reacomodo from '../../components/Reacomodo.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { nombresDeFeriados } from '../../lib/domain.js';
 import { GRUPOS_MI_DIA, loSiguiente } from '../../lib/que-te-toca.js';
+import { useRecorridoTeclado } from '../../lib/use-recorrido-teclado.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
@@ -53,6 +54,7 @@ export default function ListaMiDia({ data, dia, hoy, personaId = null, navegar, 
       ayuda={ayuda?.fila === item.clave ? ayuda.texto : null} onCerrarAyuda={() => cerrarAyuda(ayuda.clave)} />
   );
   const claveLista = GRUPOS.map((g) => `${g.id}:${Boolean(abiertos[g.id])}:${(grupos[g.id] ?? []).map((i) => i.clave).join()}`).join('|');
+  useRecorridoTeclado(listaRef, { filas: '.hoy-grupo > ul > li', principales: ['.hoy-fila'] });
   return (
     <section ref={listaRef} className="panel hoy-principal mi-dia-lista" aria-label={titulo}>
       {cabeza}

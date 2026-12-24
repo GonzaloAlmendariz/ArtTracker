@@ -4,6 +4,7 @@ const compararSegmentos = (a, b) =>
   Number(b.continuaAntes) - Number(a.continuaAntes)
   || a.columnaInicio - b.columnaInicio
   || b.dias - a.dias
+  || String(a.evento.horaInicio ?? '').localeCompare(String(b.evento.horaInicio ?? ''))
   || String(a.evento.titulo ?? '').localeCompare(String(b.evento.titulo ?? ''), 'es')
   || String(a.evento.id).localeCompare(String(b.evento.id));
 

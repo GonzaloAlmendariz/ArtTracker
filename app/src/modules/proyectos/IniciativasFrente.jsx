@@ -18,7 +18,6 @@ export default function IniciativasFrente({ data, proyecto, onNavegar, enPausa =
   const resumen = resumenDeFrente(data, proyecto.id);
   return (
     <ViewRegion
-      eyebrow="Frente interno"
       title="Iniciativas"
       meta={`${textoResumenFrente(resumen)}${enPausa ? ', En pausa' : ''}`}
       className="frente-iniciativas"

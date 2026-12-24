@@ -16,7 +16,7 @@ import { conDiasDichos } from '../../lib/chat-dias-dichos.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { hoyISO } from '../../lib/domain.js';
 import Avatar from './Avatar.jsx';
-import { aCargoDe, esEstado, etiquetaDeEstado, OPCIONES_ESTADO, proyectoDePregunta, puedeResponder, MAX_NOTA_ESTADO } from '../../lib/chat-estado.js';
+import { aCargoDe, esEstado, etiquetaDeEstado, OPCIONES_ESTADO, preguntaEscrita, proyectoDePregunta, puedeResponder, MAX_NOTA_ESTADO } from '../../lib/chat-estado.js';
 import { horaDeMensaje, nombreDeAutor } from '../../lib/chat.js';
 import { useChat } from './chat-contexto.jsx';
 import { IconActual, IconArchivoDrive, IconCarpetaDrive } from '../../lib/icons.js';
@@ -88,6 +88,7 @@ function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
   const [enviando, setEnviando] = useState(false);
   const proyectoId = proyectoDePregunta(texto, { canal });
   const proyecto = (data?.proyectos ?? []).find((p) => p.id === proyectoId);
+  const pregunta = preguntaEscrita(texto);
   const nombres = new Map((data?.responsables ?? []).map((r) => [r.id, r.nombre]));
   const aCargo = aCargoDe(proyecto).map((id) => nombres.get(id)).filter(Boolean);
   const yo = estado.yo;
@@ -103,7 +104,8 @@ function TarjetaEstado({ texto, canal, mensaje, respuestas, onResponder }) {
   return (
     <div className="chat-tarea chat-estado-pregunta">
       <p className="chat-tarea-cabeza"><span>Estado</span></p>
-      <strong className="chat-tarea-titulo">{proyecto ? `¿Cómo va ${proyecto.nombre}?` : 'Escribe /estado en el canal del proyecto o nómbralo con #.'}</strong>
+      <strong className="chat-tarea-titulo">{proyecto ? pregunta ?? `¿Cómo va ${proyecto.nombre}?` : 'Escribe /estado en el canal del proyecto o nómbralo con #.'}</strong>
+      {proyecto && pregunta && <p className="chat-tarea-datos">{proyecto.nombre}</p>}
       {proyecto && <p className="chat-tarea-datos">{aCargo.length ? `Responde ${aCargo.join(', ')}` : 'El proyecto no tiene a nadie a cargo: responde coordinación.'}</p>}
       {respuestas.length > 0 && (
         <ul className="chat-estado-respuestas">

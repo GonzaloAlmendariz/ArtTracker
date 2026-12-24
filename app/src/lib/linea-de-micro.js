@@ -139,11 +139,15 @@ export function crearLectorDeMicro(data, proyectoId, hoy) {
       const g = lector.fechas(dicho.replace('desde ', ''))[0];
       if (g) { a = g.v; v = g.v; }
     }
+    // "Comentarios del cliente hasta el viernes": lo que se espera de él y su plazo.
+    const respuesta = /\b(?:comentarios?|observaciones|respuestas?|revision|aprobacion|conformidad|visto bueno|validacion)\b.*\bcliente\b/;
+    const plazo = f && v !== null && respuesta.test(llano(nombre)) && /\bhasta\b/.test(z.slice(inicio + nombre.length, f.j));
+    const espera = plazo ? { de: 'Cliente', hasta: aIso(v), textoEntero: limpiarNombre(texto.slice(inicio, f.j)) } : null;
     const inicioIso = a === null ? null : aIso(a);
     const dias = a === null || a === v
       ? de('dias')?.n ?? 1
       : Math.max(1, habilesEntre(aIso(a), aIso(v), new Set()) + 1);
-    return { nombre, responsableIds: [...new Set(usa.filter((q) => q.tipo === 'persona').map((q) => q.id))], fecha: inicioIso, dias };
+    return { nombre, responsableIds: [...new Set(usa.filter((q) => q.tipo === 'persona').map((q) => q.id))], fecha: inicioIso, dias, espera };
   };
 }
 

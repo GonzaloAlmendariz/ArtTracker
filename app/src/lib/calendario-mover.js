@@ -1,7 +1,7 @@
 // Mover algo del calendario a otro día (arrastrándolo o con «Mover»): qué se
 // puede mover, qué cambio hace y si pide motivo. Las mismas reglas que el
 // Cronograma: una fecha pactada con el cliente pide su motivo. Sin React.
-import { addDays, diffDays, fmtCorto } from './domain.js';
+import { addDays, diffDays, esTramoDeDias, fechasDeEvento, fmtCorto } from './domain.js';
 import * as mut from './mutators.js';
 import { pideMotivoCambio, pideMotivoFechaEntregable } from './motivo-cambio.js';
 
@@ -35,8 +35,10 @@ export function franjaEstirada(evento, finNuevo) {
 /**
  * Plan del movimiento. `dias`: cuántos días se corre; `franja`: { horaInicio,
  * horaFin } si cambia de hora. Devuelve null si no hay nada que mover, o
- *  { formulario: campos }  → conviene confirmarlo en el formulario (serie, con
+ *  { formulario: campos }  → conviene confirmarlo en el formulario (con
  *                            invitados de Google o atado a un entregable);
+ *  { actividad, … }        → macro o micro: se explica antes de guardarse;
+ *  { serie }               → se repite: se pregunta si esa fecha o también las que siguen;
  *  { cambio(motivo), mensaje, pideMotivo, nombre, colecciones }.
  */
 export function planDeMovimiento(data, evento, { dias = 0, franja = null } = {}) {
@@ -47,12 +49,18 @@ export function planDeMovimiento(data, evento, { dias = 0, franja = null } = {})
     const original = data.eventos.find((item) => item.id === evento.sourceId);
     if (!original) return null;
     const campos = { fecha: addDays(original.fecha, dias), ...(cambiaHora ? franja : {}) };
-    const esSerie = original.recurrencia && original.recurrencia !== 'ninguna';
-    if (esSerie || original.google?.eventoId || (original.origenEntregable && dias)) {
+    const corrido = original.recurrenciaHasta ? { recurrenciaHasta: addDays(original.recurrenciaHasta, dias) } : {};
+    const fechas = fechasDeEvento(original);
+    if (fechas.length > 1 && !esTramoDeDias(original) && !original.google?.eventoId) {
+      const de = evento.fechaInicio;
+      return { serie: { id: original.id, nombre: original.titulo, de, fecha: addDays(de, dias), siguientes: fechas.filter((f) => f > de).length, ...(cambiaHora ? franja : {}) } };
+    }
+    // "Del 11 al 13" es una sola barra: se mueve entera.
+    Object.assign(campos, corrido);
+    if (original.google?.eventoId || (original.origenEntregable && dias)) {
       return {
         formulario: {
           ...original, ...campos,
-          ...(esSerie && original.recurrenciaHasta ? { recurrenciaHasta: addDays(original.recurrenciaHasta, dias) } : {}),
         },
       };
     }
@@ -81,16 +89,29 @@ export function planDeMovimiento(data, evento, { dias = 0, franja = null } = {})
   const campos = esMacro
     ? { inicio: addDays(actual.inicio, dias), fin: addDays(actual.fin, dias) }
     : { fecha: addDays(actual.fecha, dias) };
+  // Las fechas del plan se explican, como en el Cronograma (ExplicarCambio).
+  const actividad = { kind: evento.sourceKind, id: actual.id, ahora: campos };
   const mensaje = esMacro && campos.inicio !== campos.fin
     ? `"${actual.nombre}" ahora va del ${fmtCorto(campos.inicio)} al ${fmtCorto(campos.fin)}`
     : `"${actual.nombre}" pasa al ${fmtCorto(esMacro ? campos.inicio : campos.fecha)}`;
   return {
+    actividad,
     nombre: actual.nombre,
     pideMotivo: pideMotivoCambio(proyecto, actual, evento.sourceKind),
     cambio: (motivo) => (esMacro ? mut.updMacro : mut.updMicro)(actual.id, campos, motivo ? { motivo } : {}),
     mensaje,
     // Sus entregables siguen la fecha nueva: también se devuelven al deshacer.
     colecciones: ['macros', 'micros', 'proyectos'],
+  };
+}
+
+// El cambio de una serie, una vez elegido el alcance.
+export function planDeSerie({ id, nombre, de, fecha, horaInicio, horaFin }, alcance) {
+  const cuando = `${de === fecha ? '' : `pasa al ${fmtCorto(fecha)}`}${horaInicio ? `${de === fecha ? 'pasa a las' : ','} ${horaInicio}` : ''}`;
+  return {
+    nombre, pideMotivo: false, colecciones: ['eventos'],
+    cambio: () => mut.pasarFechaDeEvento(id, de, { fecha, horaInicio, horaFin, alcance }),
+    mensaje: `"${nombre}" ${cuando}${alcance === 'siguientes' ? ', con las que siguen' : ''}`,
   };
 }
 

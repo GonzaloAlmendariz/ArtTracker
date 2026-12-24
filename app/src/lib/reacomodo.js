@@ -20,8 +20,9 @@ const identidad = (el) => el.getAttribute(ATRIBUTO_PIEZA) || el;
 export function medirPiezas(raiz, selector) {
   const medidas = new Map();
   for (const el of raiz?.querySelectorAll?.(selector) ?? []) {
+    if (el.closest('[data-plegandose]')) continue;
     const { left, top, width, height } = el.getBoundingClientRect();
-    if (width || height) medidas.set(identidad(el), { el, left, top, height });
+    if (width || height) medidas.set(identidad(el), { el, padre: el.parentElement, left, top, width, height });
   }
   return medidas;
 }

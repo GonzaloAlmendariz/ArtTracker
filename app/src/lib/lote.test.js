@@ -25,32 +25,43 @@ test('responsable en lote: cambia solo lo que no estaba ya así', () => {
   assert.deepStrictEqual(siguiente.micros.map((mi) => mi.responsableIds), [['r1'], ['r1']]);
 });
 
-test('esfuerzo en lote: la macro con micros se omite y se dice por qué', () => {
-  const d = base();
-  const items = [{ kind: 'macro', id: 'm1' }, { kind: 'macro', id: 'm2' }, { kind: 'micro', id: 'a' }];
-  const resumen = resumenLote(d, items, { tipo: 'esfuerzo', esfuerzo: 8 });
-  assert.match(resumen.texto, /^1 macro y 1 micro quedan con esfuerzo 8 de 10, sin cambio: "Campo" \(su esfuerzo se define en sus micros\)$/);
-  const siguiente = aplicarLote(items, { tipo: 'esfuerzo', esfuerzo: 8 })(d);
-  assert.strictEqual(siguiente.macros[1].esfuerzo, 8);
-  assert.strictEqual(siguiente.micros[0].esfuerzo, 8);
-  assert.strictEqual(siguiente.macros[0].esfuerzo, undefined);
+test('mover en lote: la primera pasa al día elegido y las demás conservan su distancia en días hábiles', () => {
+  const d = base(); // a: jueves 2; b: lunes 6, dos días hábiles después
+  const items = [{ kind: 'micro', id: 'b' }, { kind: 'micro', id: 'a' }];
+  const siguiente = aplicarLote(items, { tipo: 'mover', fecha: '2026-07-10' })(d);
+  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.fecha), ['2026-07-10', '2026-07-14']);
+  const antes = aplicarLote(items, { tipo: 'mover', fecha: '2026-07-01' })(d);
+  assert.deepStrictEqual(antes.micros.map((mi) => mi.fecha), ['2026-07-01', '2026-07-03']);
+  // Un sábado elegido pasa al lunes.
+  assert.strictEqual(aplicarLote([items[1]], { tipo: 'mover', fecha: '2026-07-04' })(d).micros[0].fecha, '2026-07-06');
 });
 
-test('mover en lote: la macro arrastra sus micros no seleccionadas y nada se mueve dos veces', () => {
+test('mover en lote: la macro lleva sus micros y nada se mueve dos veces', () => {
   const d = base();
   const items = [{ kind: 'macro', id: 'm1' }, { kind: 'micro', id: 'a' }];
-  const { cambios } = planDeLote(d, items, { tipo: 'mover', dias: 3 });
-  assert.strictEqual(cambios.length, 3);
-  const siguiente = aplicarLote(items, { tipo: 'mover', dias: 3 })(d);
-  assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-07-04', '2026-07-13']);
-  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.fecha), ['2026-07-05', '2026-07-09']);
+  const cambio = { tipo: 'mover', fecha: '2026-07-02' };
+  assert.strictEqual(planDeLote(d, items, cambio).cambios.length, 3);
+  const siguiente = aplicarLote(items, cambio)(d);
+  assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-07-02', '2026-07-13']);
+  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.fecha), ['2026-07-03', '2026-07-07']);
   assert.strictEqual(siguiente.macros[1].inicio, '2026-07-11');
-  assert.match(resumenLote(d, items, { tipo: 'mover', dias: -2 }).texto, /^1 macro y 1 micro se mueven 2 días antes, con 1 micro de sus macros$/);
+  assert.match(resumenLote(d, items, cambio).texto, /^1 macro y 1 micro se movieron, la primera al 2 jul, con 1 micro de sus macros$/);
+});
+
+test('marcar hechas en lote: cierra lo que puede y dice qué quedó y por qué', () => {
+  const d = base();
+  d.micros[1].responsableIds = [];
+  const items = [{ kind: 'macro', id: 'm1' }, { kind: 'micro', id: 'a' }, { kind: 'micro', id: 'b' }];
+  const cambio = { tipo: 'hecha', ahora: '2026-07-06T15:00:00.000Z' };
+  const siguiente = aplicarLote(items, cambio)(d);
+  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.estado), ['hecha', 'pendiente']);
+  assert.deepStrictEqual(siguiente.micros[0].realizacion.responsableIds, ['r2']);
+  assert.strictEqual(resumenLote(d, items, cambio).texto, '1 micro quedó hecha, sin cambio: "Campo" (se cierra con sus micros), "Cierre" (falta el responsable)');
 });
 
 test('lote vacío o sin efecto no cambia nada', () => {
   const d = base();
-  assert.strictEqual(aplicarLote([], { tipo: 'mover', dias: 4 })(d), d);
-  assert.strictEqual(aplicarLote([{ kind: 'micro', id: 'a' }], { tipo: 'mover', dias: 0 })(d), d);
+  assert.strictEqual(aplicarLote([], { tipo: 'mover', fecha: '2026-07-09' })(d), d);
+  assert.strictEqual(aplicarLote([{ kind: 'micro', id: 'a' }], { tipo: 'mover', fecha: '2026-07-02' })(d), d);
   assert.strictEqual(resumenLote(d, [{ kind: 'micro', id: 'b' }], { tipo: 'responsable', responsableId: 'r1' }).aplica, false);
 });

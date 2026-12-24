@@ -1086,7 +1086,7 @@ export const abrirRonda = ({ proyectoId, macroBaseId, nombre, llegada, insumoId 
   }
   return siguiente;
 };
-export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null }) => (d) => {
+export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null, clase = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
   // del padre (fin de la macro o último día laborable de la micro).
@@ -1101,7 +1101,7 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ? responsableIds : (responsableId ? [responsableId] : []));
   const encargado = encargadoEntregaId && responsablesSeguros(d, [encargadoEntregaId]).length ? encargadoEntregaId : null;
   const limpio = normalizarSub('entregables', {
-    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente',
+    id: uid('d'), nombre, fecha: fechaPadre ?? fecha, estado: 'pendiente', ...(clase ? { clase } : {}),
     ...(micro ? { microId: micro.id } : macro ? { macroId: macro.id } : {}),
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
@@ -1902,6 +1902,11 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
   let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
+  // El plazo de una respuesta que vence con la micro se mueve con ella.
+  if (actual.espera?.hasta && !actual.espera.llegoEn && !Object.hasOwn(patch, 'espera') && actual.espera.hasta === rangoMicro(actual).fin) {
+    const hasta = rangoMicro({ ...actual, ...patch }).fin;
+    if (hasta !== actual.espera.hasta) patchConReglas = { ...patchConReglas, espera: { ...actual.espera, hasta } };
+  }
   if (Object.hasOwn(patchConReglas, 'esfuerzo')) {
     patchConReglas = { ...patchConReglas, esfuerzo: esfuerzoSeguro(patchConReglas.esfuerzo) };
   }
@@ -2434,6 +2439,30 @@ export const omitirFechaDeEvento = (id, fecha) => (d) => {
   if (fechas.length === 1) return delEvento(id)(d);
   if (evento.origenComite?.tipo === 'cartera' || (evento.proyectoId && !proyectoOperativo(d, evento.proyectoId))) return d;
   return { ...d, eventos: patchList(d.eventos, id, { fechasOmitidas: [...(evento.fechasOmitidas ?? []), fecha].sort() }) };
+};
+// Pasa a otro día (u hora) una fecha de un evento que se repite. `alcance`:
+// "esta" la saca de la serie y la deja sola en su día nuevo; "siguientes" corta
+// la serie ahí y la sigue desde el día nuevo. Lo anterior no cambia.
+export const pasarFechaDeEvento = (id, de, { fecha, horaInicio, horaFin, alcance = 'esta' }) => (d) => {
+  const evento = d.eventos.find((e) => e.id === id);
+  const fechas = fechasDeEvento(evento);
+  if (!fechas.includes(de) || !fechaIsoValida(fecha)) return d;
+  const horas = horaInicio === undefined ? {} : { horaInicio, horaFin: horaFin ?? '' };
+  const dias = diffDays(de, fecha);
+  const corridos = alcance === 'siguientes' ? {
+    recurrenciaHasta: evento.recurrenciaHasta ? addDays(evento.recurrenciaHasta, dias) : '',
+    ...(evento.recurrenciaDias?.length ? { recurrenciaDias: evento.recurrenciaDias.map((dia) => (((dia + dias) % 7) + 7) % 7) } : {}),
+  } : null;
+  if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(corridos ?? {}) })(d);
+  if (corridos && de === fechas[0]) return updEvento(id, { fecha: addDays(evento.fecha, dias), ...horas, ...corridos })(d);
+  const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], ...copia } = evento;
+  const conCopia = addEvento({
+    ...copia, fecha, ...horas,
+    ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)) }
+      : { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] }),
+  })(d);
+  if (conCopia === d) return d;
+  return corridos ? updEvento(id, { recurrenciaHasta: addDays(de, -1), fechasOmitidas: fechasOmitidas.filter((f) => f < de) })(conCopia) : omitirFechaDeEvento(id, de)(conCopia);
 };
 export const delEvento = (id) => (d) =>
   d.eventos.some((evento) => evento.id === id && (
